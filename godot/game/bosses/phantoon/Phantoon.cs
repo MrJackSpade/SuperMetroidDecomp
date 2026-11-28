@@ -155,26 +155,14 @@ public partial class Phantoon : Enemy
             _waveShown = (_waveAngle, _waveQuarters);
         }
 
-        // A wave of no width is his body as it lies. As he dies his mouth and tentacles are drawn out with his body,
-        // by the same wave: the lines of the screen move, whatever of him lies on them.
-        bool shifts = _waving && _waveShown.Quarters > 0;
-        // A row the wave carries off the screen is gone from it, as the cartridge's body layer does not come round:
-        // at its widest the wave leaves only the rows near its crossings in sight, as straight bands.
-        Visual?.ShiftRows(shifts ? WaveShiftAt : null);
-        foreach (string part in DrawnOutWithBody)
-            PartVisual(part)?.ShiftRows(shifts && _dissolve > 0 ? WaveShiftAt : null);
+        // A wave of no width is him as he lies. The wave is of the whole picture his parts make together, as the
+        // cartridge moves the lines of the layer he is drawn on, whatever of him lies on them; a row it carries off
+        // the screen is gone from it.
+        Whole.ShiftRows(_waving && _waveShown.Quarters > 0 ? WaveShiftAt : null);
     }
 
-    /// <summary>The parts of him that are drawn out with his body as he dies.</summary>
-    private static readonly string[] DrawnOutWithBody = ["Mouth", "Tentacles"];
-
-    /// <summary>Shows his body, and the parts drawn out with it, in blocks of the size his death has reached.</summary>
-    private void ShowDissolve(int size)
-    {
-        Visual?.ShowInBlocks(size);
-        foreach (string part in DrawnOutWithBody)
-            PartVisual(part)?.ShowInBlocks(size);
-    }
+    /// <summary>The group his visuals are drawn in as one picture, which is faded, drawn out and broken up as a whole.</summary>
+    private VisualGroup Whole => GetNode<VisualGroup>(PartsGroup);
 
     /// <summary>
     /// How far the wave moves the row of his body on a line of the screen: the cartridge's sine at the wave's angle
@@ -804,9 +792,10 @@ public partial class Phantoon : Enemy
 
                 // Its body wavers as it goes: a longer wave that starts flat and grows a pixel an update.
                 (_waveQuarters, _waveAsked) = (0, DyingWaveLines);
-                ShowDissolve(_dissolve);
+                Whole.ShowInBlocks(_dissolve);
 
-                // His eye goes; his mouth and tentacles stay, and are drawn out with his body until he is gone.
+                // His eye goes; his mouth and tentacles stay, and are drawn out with his body until he is gone, as
+                // the cartridge's body layer shows the whole of him.
                 PartVisual("Eye")?.SetShown(false);
                 Sound(DyingCry);
                 break;
@@ -822,7 +811,7 @@ public partial class Phantoon : Enemy
                 {
                     // Its body is shown in blocks of the size it has reached.
                     _dissolve++;
-                    ShowDissolve(_dissolve);
+                    Whole.ShowInBlocks(_dissolve);
                     break;
                 }
 
@@ -839,8 +828,8 @@ public partial class Phantoon : Enemy
             case Phase.AlmostDead:
                 // An update of its own, on which what is left of it is cleared away and the wait for the power begins.
                 (_waving, _waveAsked) = (false, null);
-                Visual?.ShiftRows(null);
-                ShowDissolve(1);
+                Whole.ShiftRows(null);
+                Whole.ShowInBlocks(1);
                 _phase = Phase.Dead;
                 _wait = PowerWaitUpdates;
                 _powerStep = 0;
@@ -1168,7 +1157,7 @@ public partial class Phantoon : Enemy
     private void SetVisible(float alpha)
     {
         _alpha = Math.Clamp(alpha, 0f, 1f);
-        GetNode<CanvasGroup>(PartsGroup).SelfModulate = new Color(1, 1, 1, _alpha);
+        Whole.SelfModulate = new Color(1, 1, 1, _alpha);
     }
 
     /// <summary>Says which of it shots can land on, and whether its touch hurts.</summary>

@@ -242,9 +242,11 @@ public partial class PhantoonFlame : Projectile, IHasValues
             case Doing.Hanging:
                 if (--_wait > 0)
                     break;
+
+                // Its hang over, it is heard and takes the first step of its fall on this same update.
                 _doing = Doing.Raining;
                 room.Session.Sounds.Request(RainSound, channel: "enemies");
-                break;
+                goto case Doing.Raining;
 
             case Doing.Raining:
                 Velocity = Velocity.WithY(Velocity.Y + gravity);

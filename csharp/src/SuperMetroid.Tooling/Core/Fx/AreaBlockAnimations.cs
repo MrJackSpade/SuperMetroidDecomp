@@ -10,9 +10,9 @@ namespace SuperMetroid.Core.Fx;
 /// (#1526).
 /// </summary>
 /// <remarks>
-/// A bit that selects a still object starts nothing (#2054): the cartridge's vertical spikes (every area's second bit),
-/// Crateria's lake, Brinstar's plant and the Wrecked Ship's screen have no animation loop and no pictures of their own, so
-/// their blocks keep showing their own pictures and the decode drops the bit.
+/// The cartridge's vertical spikes (every area's second bit), Crateria's lake, Brinstar's mouth and the Wrecked Ship's
+/// screen were once taken for still objects (#2054). They are not: each plays three pictures of its own, 0, 1, 2, 1,
+/// read from the cartridge's own lists at $87:816A, $87:8192, $87:820D and $87:81CB.
 /// </remarks>
 internal static class AreaBlockAnimations
 {
@@ -36,6 +36,10 @@ internal static class AreaBlockAnimations
     /// <summary>Maps the area-specific FX bits after the shared horizontal spike selector.</summary>
     private static BlockAnimation? SelectAreaObject(AreaId area, int bit) => new AreaFxBit(area, bit) switch
     {
+        (_, 1) => BlockAnimation.VerticalSpikes,
+        (AreaId.Crateria, 2) => BlockAnimation.CrateriaLake,
+        (AreaId.Brinstar, 2) => BlockAnimation.BrinstarMouth,
+        (AreaId.WreckedShip, 4) => BlockAnimation.WreckedShipScreen,
         (AreaId.WreckedShip, 2) => BlockAnimation.WreckedShipTreadmillRightwards,
         (AreaId.WreckedShip, 3) => BlockAnimation.WreckedShipTreadmillLeftwards,
         (AreaId.Maridia, 2) => BlockAnimation.MaridiaSandCeiling,
@@ -44,14 +48,7 @@ internal static class AreaBlockAnimations
     };
 
     /// <summary>Whether a retail area's FX bit selects a still object, which starts nothing.</summary>
-    internal static bool SelectsStillObject(AreaId area, int bit) => new AreaFxBit(area, bit) switch
-    {
-        (_, 1) => true,
-        (AreaId.Crateria, 2) => true,
-        (AreaId.Brinstar, 2) => true,
-        (AreaId.WreckedShip, 4) => true,
-        _ => false,
-    };
+    internal static bool SelectsStillObject(AreaId area, int bit) => false;
 
     /// <summary>Returns the object selected by one retail area/bit pair, or null for a bit that starts no animation.</summary>
     public static BlockAnimation? Read(AreaId area, int bit)

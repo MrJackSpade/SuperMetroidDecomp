@@ -425,7 +425,8 @@ internal static partial class RoomBlockUploads
                     RoomFxBlockAnimationLoops.TreadmillFrameByteCount, AnimatedTileVramDestinations.WordOf(animatedObject));
             yield break;
         }
-        if (animatedObject is not (BlockAnimation.HorizontalSpikes or BlockAnimation.MaridiaSandCeiling or BlockAnimation.MaridiaSandFalling))
+        if (animatedObject is not (BlockAnimation.HorizontalSpikes or BlockAnimation.MaridiaSandCeiling or BlockAnimation.MaridiaSandFalling
+            or BlockAnimation.VerticalSpikes or BlockAnimation.CrateriaLake or BlockAnimation.BrinstarMouth or BlockAnimation.WreckedShipScreen))
             yield break;
         BlockAnimation mechanics = RoomFxBlockAnimationLoops.Require(animatedObject);
         for (int frame = 0; frame < mechanics.Frames.Count; frame++)

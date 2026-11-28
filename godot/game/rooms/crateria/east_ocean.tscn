@@ -312,3 +312,4 @@ position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/scrolling_sky_east_ocean.png"
 ScrollShare = Vector2(0, 1)
 BandsFile = "backdrops/scrolling_sky_bands.json"
+MovingFile = "backdrops/{graphics}/scrolling_sky_east_ocean_crateria_lake.json"

@@ -18,6 +18,10 @@ internal static partial class AnimatedTileVramDestinationDefinitions
     internal static readonly FrozenDictionary<BlockAnimation, ushort> Destinations = new Dictionary<BlockAnimation, ushort>
     {
         [BlockAnimation.HorizontalSpikes] = 0x3d60,
+        [BlockAnimation.VerticalSpikes] = 0x3880,
+        [BlockAnimation.CrateriaLake] = 0x1b00,
+        [BlockAnimation.BrinstarMouth] = 0x0410,
+        [BlockAnimation.WreckedShipScreen] = 0x19c0,
         [BlockAnimation.MaridiaSandCeiling] = 0x1000,
         [BlockAnimation.MaridiaSandFalling] = 0x1020,
         [BlockAnimation.Lava] = 0x4280,

@@ -32,6 +32,19 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     [Export]
     public Vector2 ScrollShare { get; set; } = Vector2.One;
 
+    /// <summary>
+    /// The data file of the pictures the layer steps through, as a path within the assets tree; empty for a layer
+    /// that shows its one picture. It lists the whole picture as it is shown by turns ("pictures") and how many
+    /// updates each is shown ("updates"), counted as a room's moving tiles are, so the two keep time.
+    /// </summary>
+    [Export(PropertyHint.File)]
+    public string MovingFile { get; set; } = "";
+
+    /// <summary>The pictures the layer steps through, none for one that shows one picture; how long each is shown; and the updates it has been stepped.</summary>
+    private Texture2D[] _moving = [];
+    private int _movingUpdates = 1;
+    private long _updates;
+
     /// <summary>Whether the picture repeats to fill the room.</summary>
     [Export]
     public bool Repeats { get; set; } = true;
@@ -69,6 +82,17 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         _texture = Picture.Length > 0 ? content.LoadTexture(Picture) : null;
         _textureInFront = Picture.Length > 0 ? content.LoadFrontOf(Picture) : null;
         _pictureNamed = Picture.Length > 0 ? content.Named(Picture) : "";
+        (_moving, _updates) = ([], 0);
+        if (MovingFile.Length > 0)
+        {
+            DataNode moving = content.ReadData(MovingFile);
+            _moving = [.. moving.List("pictures").Select(picture => content.LoadTexture(picture.AsText()))];
+            _movingUpdates = moving.Int("updates");
+            if (_moving.Length == 0 || _movingUpdates < 1)
+                throw moving.Problem("lists no pictures, or shows each for no time");
+            _texture = _moving[0];
+        }
+
         if (_textureInFront is not null && _front is null)
         {
             _front = new BackdropFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = RoomDepth.BackdropInFront, UseParentMaterial = true };
@@ -89,6 +113,19 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         if (wave is null && _recolouring is null)
             return;
         (_recolouring ??= new Ui.Recolouring(this)).Wave(wave);
+    }
+
+    /// <summary>Moves a layer that steps through pictures on by one update, with the room's tiles.</summary>
+    internal void Step()
+    {
+        if (_moving.Length == 0)
+            return;
+        _updates++;
+        Texture2D shown = _moving[(int)(_updates / _movingUpdates % _moving.Length)];
+        if (ReferenceEquals(shown, _texture))
+            return;
+        _texture = shown;
+        QueueRedraw();
     }
 
     /// <summary>Places the layer for a view whose top-left corner is at <paramref name="viewTopLeft"/> in the room.</summary>

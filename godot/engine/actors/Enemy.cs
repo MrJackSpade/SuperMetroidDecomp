@@ -633,6 +633,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         bool lethal = damage > 0 && health.WouldBeEmptiedBy(damage);
         bool takesStatus = reaction.StatusWhen == StatusWhen.Always ||
             (reaction.StatusWhen == StatusWhen.InsteadOfDying && lethal && Status != reaction.Status);
+        bool wasFrozen = IsFrozen;
         if (takesStatus)
         {
             BeginStatus(reaction.Status, Room.StatusUpdatesFor(reaction.Status, reaction.StatusUpdates));
@@ -640,7 +641,15 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         }
 
         if (reaction.StatusWhen == StatusWhen.InsteadOfDying && takesStatus)
+        {
+            // The hit that would have killed it hurts it in everything but its health: it flashes and is heard as
+            // from any hit, and the hurt holds off its turns, the status's time with them, for as long.
+            _flash = Countdown.Of(Math.Max(0, HurtFlashUpdates - hit.FlashFewer));
+            _hurt = true;
+            if (!wasFrozen && !hit.Quiet)
+                Sound(_hurtSound);
             return HitResult.Hurt;
+        }
         if (damage == 0)
         {
             if (takesStatus)

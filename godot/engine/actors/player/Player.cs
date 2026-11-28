@@ -357,10 +357,21 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         LandingSpeed = speed;
         _landingHeld = IsRising || IsAdrift ? -speed : speed;
         _cameDown = true;
-        _restedByLanding = (Velocity.X, Steering);
         FallFromRest();
-        ComeToRest();
+        ComeToRestLanded();
         ArmJumpBuffer();
+    }
+
+    /// <summary>
+    /// Brings the player's own speed across to rest as a landing does, and notes what it was: the rest is the
+    /// landing's own, and is not taken where something interrupts the player on the same update
+    /// (<see cref="LeaveLandingUntaken"/>). A state that lands the player in a way of its own, as the low form
+    /// does, comes to rest by this.
+    /// </summary>
+    public void ComeToRestLanded()
+    {
+        _restedByLanding = (Velocity.X, Steering);
+        ComeToRest();
     }
 
     /// <summary>

@@ -1048,7 +1048,8 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   air, steered with no direction held it loses everything across; where it cannot jump it otherwise keeps falling
   unsteered once an update has asked nothing of it. Coming down at `crawl_bounce_fall_speed` or faster it bounces
   at `crawl_bounce_speed`, and on its next landing once more at `crawl_second_bounce_speed`, and is on the ground
-  at the landing after; slower, it is on the ground at once, at rest across. Where it can jump, the jump is a rise
+  at the landing after; slower, it is on the ground at once, at rest across (a rest that, like any landing's, is
+  not taken where a knockback takes the landing's place on the same update). Where it can jump, the jump is a rise
   cut short like any jump and steered by its own move values (`crawling_jumping`) for the whole jump, and landing
   with the jump held jumps again at once. Up leaves the low form, and so does the jump for a player who cannot jump
   in it. A game may take a low form that is in the air to be on the ground (`CrawlingState.TakeAsOnGround`): until

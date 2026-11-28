@@ -143,6 +143,9 @@ public partial class Botwoon : Enemy
     private readonly bool[] _segmentHidden = new bool[Segments];
     private readonly int[] _segmentFallWait = new int[Segments];
     private readonly int[] _segmentFallPlace = new int[Segments];
+
+    /// <summary>The part of a pixel each falling segment has fallen beyond the whole pixel it is shown at.</summary>
+    private readonly int[] _segmentFallPart = new int[Segments];
     private readonly bool[] _segmentLanded = new bool[Segments];
 
     /// <summary>
@@ -367,6 +370,7 @@ public partial class Botwoon : Enemy
             {
                 if (_segmentPlaces[segment] is { } held)
                     _segmentFallWait[segment] = 160 - 8 * (Room.PlaceOf(held) ?? throw new InvalidOperationException("A segment of Botwoon holds no place."));
+                _segmentFallPart[segment] = 0;
             }
         }
 
@@ -679,8 +683,11 @@ public partial class Botwoon : Enemy
                 continue;
             }
 
+            // It falls by the whole of the curve's speed, parts of a pixel and all, as its head does: slowly at
+            // first, so that a segment hangs for a while before it is seen to drop.
             (int x, int y) = _segmentAt[segment];
-            y += Math.Max(1, Curve.SpeedAt(_segmentFallPlace[segment]).Whole);
+            Pixels down = Pixels.FromParts(y, _segmentFallPart[segment]) + Curve.SpeedAt(_segmentFallPlace[segment]);
+            (y, _segmentFallPart[segment]) = (down.Whole, down.Fraction);
             _segmentFallPlace[segment] += FallStep;
             if (y >= FloorY)
             {

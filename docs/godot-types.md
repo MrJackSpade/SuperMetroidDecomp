@@ -765,7 +765,8 @@ Every kind here is the engine's except `Gunship`.
   arrived at takes no one until they have been in control and clear of it once, so that a player something brings
   in through it is not taken straight back.
 - A `Barrier` is a solid object with health that only certain damage wears down. It stands wherever something must
-  be got through. It knows nothing about exits. One opened and remembered as plain comes back as a plain one: its
+  be got through. It knows nothing about exits. One opened and remembered as plain comes back as a plain one,
+  which no condition holds shut any more: its
   data may give it other timelines and other kinds of hit that open it for then, as a red door's cap comes back
   blue.
 

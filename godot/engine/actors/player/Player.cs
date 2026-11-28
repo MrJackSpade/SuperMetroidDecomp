@@ -1526,9 +1526,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             return true;
 
         // A fitting that answers with another form is taken only where a state is being entered (Admit): here, in
-        // the midst of a state, the player stays as they are.
+        // the midst of a state, the player stays as they are. One that answers with the form they are already in leaves
+        // them in it, where the fitting left them, as one that answers with none does.
         FormFit fit = FitForm(form, aroundMiddle);
-        if (fit.Form is not null && fit.Form != form)
+        if (fit.Form is not null && fit.Form != form && fit.Form != Form)
             return false;
         if (TakeFit(fit) != form)
             return false;

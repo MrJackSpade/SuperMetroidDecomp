@@ -85,6 +85,18 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         _front?.QueueRedraw();
     }
 
+    /// <summary>
+    /// Waves the layer's rows as <paramref name="wave"/> says, or not at all for null: what a room's
+    /// <see cref="BackdropWaveEffect"/> asks of what lies behind the room. A kind that places its picture some other
+    /// way than by its share of the view's place is not waved.
+    /// </summary>
+    internal virtual void ShowWave(Ui.RowWave? wave)
+    {
+        if (wave is null && _recolouring is null)
+            return;
+        (_recolouring ??= new Ui.Recolouring(this)).Wave(wave);
+    }
+
     /// <summary>Places the layer for a view whose top-left corner is at <paramref name="viewTopLeft"/> in the room.</summary>
     internal virtual void Follow(Vector2I viewTopLeft, Vector2I thrown)
     {

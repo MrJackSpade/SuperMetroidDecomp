@@ -418,8 +418,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>
     /// Whether an enemy's answer has spent it, and how it then goes. A shot of the player's is tried against each
     /// enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still
-    /// delivering its hit to the enemies whose turns come after and met by no shot of theirs (but for a class that
-    /// says otherwise, <see cref="MeetsShotsWhenSpent"/>), until its own next update takes it away. So one shot
+    /// delivering its hit to the enemies whose turns come after and tried against their shots (but for a class
+    /// that says otherwise, <see cref="MeetsShotsWhenSpent"/>), until its own next update takes it away. So one shot
     /// harms every enemy it lies on in one pass.
     /// </summary>
     private Spent _spent;
@@ -998,9 +998,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <exception cref="InvalidOperationException">The game's definition gives the squares no size.</exception>
     private void MeetShot(Projectile enemyShot)
     {
-        // One an enemy's answer has spent meets no shot of theirs, unless its class says it still does. One spent on
-        // a shot of theirs in this same pass is only marked, and shoots down every other of their shots that stands
-        // in its square all the same.
+        // One an enemy's answer has spent still meets their shots on that update, unless its class says it does not.
+        // One spent on a shot of theirs in this same pass is only marked, and shoots down every other of their shots
+        // that stands in its square all the same.
         if (HasEnded || enemyShot.HasEnded || !HarmsNow || !MeetsShots || Side != HitSide.Player
             || (_spent != Spent.No && !_spentOnTheirShots && !MeetsShotsWhenSpent))
         {
@@ -1043,9 +1043,11 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
     /// <summary>
     /// Whether, spent by an enemy's answer, it is still tried against the enemies' shots in the room's pass of that
-    /// update. None is, unless its class says so: one with a second body that the enemy's answer left whole.
+    /// update. It is: the answer only marks it, and it lies where it is until its own next update takes it away,
+    /// shooting down what of theirs stands in its square meanwhile. A class whose shot the answer does take away
+    /// says when it is not.
     /// </summary>
-    protected virtual bool MeetsShotsWhenSpent => false;
+    protected virtual bool MeetsShotsWhenSpent => true;
 
     /// <summary>The square along one axis that holds a whole pixel, counted from the room's corner.</summary>
     private static int SquareOf(int pixel, int square) => (int)Math.Floor(pixel / (double)square);

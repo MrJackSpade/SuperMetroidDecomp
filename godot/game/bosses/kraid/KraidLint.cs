@@ -232,7 +232,12 @@ public partial class KraidLint : Enemy
                 break;
 
             case Phase.Fire:
-                MoveCarrying(new PixelOffset(-Pixels.FromNumber(FireSpeed), Pixels.Zero));
+                // It flies on through whatever is there and pushes no one ahead of it, as the cartridge's does not:
+                // only Samus standing on it once it has moved goes with it, by its own way, as far as terrain lets her.
+                var flown = new PixelOffset(-Pixels.FromNumber(FireSpeed), Pixels.Zero);
+                Position += flown;
+                if (IsRiddenByPlayer(Riding.FeetAbove))
+                    ShiftPlayer(flown);
                 if (Position.X.Whole < HarmlessX)
                     _harmless = true;
                 if (Position.X.Whole >= ReturnX)

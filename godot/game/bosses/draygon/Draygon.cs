@@ -946,9 +946,14 @@ public partial class Draygon : Enemy
     {
         PixelPosition gaze = Position + PixelOffset.FromWhole(side == Facing.Right ? 24 : -24, -32);
         // Bubbles rise from by its eye all the while it watches her: one of the enemies' shots on the cartridge, which
-        // holds one of the room's places while it rises and is not made with none free.
+        // holds one of the room's places while it rises and is not made with none free. It is of the cartridge's kind
+        // for dust and explosions, which is gone as soon as it lies outside the view its enemies count: one breathed
+        // while the eye is off the screen's edge holds its place for no time at all.
         if (Updates % 128 == 0 && EyeBubbleEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(EyeBubbleEffect)), gaze, holdsPlace: true));
+        {
+            Room.Spawn(Effect.Of(
+                FrameTimeline.Read(Room.Content.ReadData(EyeBubbleEffect)), gaze, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        }
         int aim = CartridgeAngles.AimAngle(samus.Position.X.Whole - gaze.X.Whole, samus.Position.Y.Whole - gaze.Y.Whole);
         if (aim == _eyeAim)
             return;

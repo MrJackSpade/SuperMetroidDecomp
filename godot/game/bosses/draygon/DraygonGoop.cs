@@ -14,7 +14,7 @@ namespace Game.Enemies;
 /// with. A power bomb's blast clears every one it reaches and frees her of them all. Its settings say what a shot
 /// does to it in flight and what it may leave.
 /// </summary>
-public partial class DraygonGoop : Projectile, IHasValues
+public partial class DraygonGoop : Projectile, IHasValues, IBlasted
 {
     /// <inheritdoc/>
     [Export(PropertyHint.File)]

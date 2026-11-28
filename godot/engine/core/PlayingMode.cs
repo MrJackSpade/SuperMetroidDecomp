@@ -154,7 +154,7 @@ public partial class PlayingMode : GameMode, IRoomPlay
         // whole update is played in, the pause and what the update holds still decided by it.
         Room.Player.GiveWayAsUpdateBegins();
 
-        // A pause that play asked for comes once the messages asked for with it have been shown, before play goes on.
+        // A pause asked for outside an update of play, or one an update could not give, comes before play goes on.
         if (terms.MayPause && Session.TakePauseRequest() is { } askedBy)
             return Session.Definition.CreatePauseMode(this, askedBy);
         Room.Step(input, WhatIsStopped(), this);
@@ -240,6 +240,11 @@ public partial class PlayingMode : GameMode, IRoomPlay
         // An exit entered is gone through, and the pause is not given on the update that entered it.
         if (Room.ExitEntered is { } exit)
             return Session.Definition.CreateRoomTransition(this, exit);
+        // A pause something of the room asked for on this update, as a station does, has control from the next, as
+        // the player's has: the update that asked for it is played out first, and the messages asked for with it
+        // shown.
+        if (!saved && _terms.MayPause && Session.TakePauseRequest() is { } askedByRoom)
+            return Session.Definition.CreatePauseMode(this, askedByRoom);
         if (!saved && PauseIsAsked())
             return Session.Definition.CreatePauseMode(this, PauseAsker.Player);
         return this;

@@ -2153,6 +2153,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
+    /// Whether the player's move under gravity (<see cref="MoveDownUnderGravity"/>) would carry them downward now:
+    /// by the speed they have and what they were given to go down by this update, together, and at rest too. It is
+    /// the way of the move made that says what stops it, and not the player's own speed: ground stops a move
+    /// downward, and so lands a player who rises by their own speed while a block pulls them down faster; a ceiling
+    /// stops a move upward. A state that lands the player or ends their rise asks this before it moves them.
+    /// </summary>
+    public bool GoesDownUnderGravity => !(InLiquid(Velocity.Y) + _blockMove.Y).IsNegative;
+
+    /// <summary>
     /// Moves the player down by the speed they have, upward when it is negative, and lets gravity act on that speed
     /// for the next update. Stopped by a floor or a ceiling, their speed up and down is at rest.
     /// </summary>

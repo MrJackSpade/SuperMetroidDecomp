@@ -67,7 +67,7 @@ public readonly record struct AirStance(Aim Aim, AirArm Arm)
     /// </summary>
     public static PlayerState? FallAndLand(Player owner, PlayerState from)
     {
-        bool falling = !owner.Velocity.Y.IsNegative;
+        bool falling = owner.GoesDownUnderGravity;
         MoveResult down = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
 
         // A body whose moves are tried only where they end has landed only when ground stopped its move: it may come

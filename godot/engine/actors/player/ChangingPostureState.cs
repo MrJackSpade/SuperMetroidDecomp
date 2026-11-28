@@ -97,7 +97,7 @@ public sealed class ChangingPostureState : PlayerState
             // A rise stopped by a ceiling keeps its speed for gravity to wear away; a fall stopped by ground is over,
             // and the player is on the ground from then on.
             owner.TurnAtTop();
-            bool falling = !owner.Velocity.Y.IsNegative;
+            bool falling = owner.GoesDownUnderGravity;
             MoveResult down = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
             if (falling && down.Blocked)
             {

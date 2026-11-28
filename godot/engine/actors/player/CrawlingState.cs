@@ -299,7 +299,7 @@ public sealed class CrawlingState : PlayerState
     private bool RiseOrFall(Player owner)
     {
         owner.TurnAtTop();
-        bool falling = !owner.Velocity.Y.IsNegative;
+        bool falling = owner.GoesDownUnderGravity;
         MoveResult down = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
         if (!down.Blocked)
             return false;

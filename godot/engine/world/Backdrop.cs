@@ -18,12 +18,6 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// <inheritdoc/>
     public void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps) => (_recolouring ??= new Ui.Recolouring(this)).Recolour(source, swaps);
 
-    /// <summary>
-    /// Adds a colour to, or takes one from, every colour of its picture, in place of what <paramref name="source"/>
-    /// last asked; <see cref="Shared.ColourShift.None"/> takes it back.
-    /// </summary>
-    public void Shift(string source, Shared.ColourShift shift) => (_recolouring ??= new Ui.Recolouring(this)).Shift(source, shift);
-
     /// <summary>The picture it shows as its room's content names it, with the room's set of graphics put in; empty before it is set up or with no picture.</summary>
     private string _pictureNamed = "";
 
@@ -83,6 +77,18 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
 
         QueueRedraw();
         _front?.QueueRedraw();
+    }
+
+    /// <summary>
+    /// Waves the layer's rows as <paramref name="wave"/> says, or not at all for null: what a room's
+    /// <see cref="BackdropWaveEffect"/> asks of what lies behind the room. A kind that places its picture some other
+    /// way than by its share of the view's place is not waved.
+    /// </summary>
+    internal virtual void ShowWave(Ui.RowWave? wave)
+    {
+        if (wave is null && _recolouring is null)
+            return;
+        (_recolouring ??= new Ui.Recolouring(this)).Wave(wave);
     }
 
     /// <summary>Places the layer for a view whose top-left corner is at <paramref name="viewTopLeft"/> in the room.</summary>

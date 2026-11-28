@@ -1176,18 +1176,6 @@ public partial class Room : Node2D
     }
 
     /// <summary>
-    /// Adds a colour to, or takes one from, every colour of the room's backdrops, the pictures behind its tiles, at
-    /// once, in place of whatever <paramref name="source"/> last asked for there: the cartridge's arithmetic on the
-    /// colours of what lies behind a room, which leaves the room's tiles and what stands in it as they are.
-    /// <see cref="ColourShift.None"/> takes back what the source asked for.
-    /// </summary>
-    public void ShiftBackdrops(string source, ColourShift shift)
-    {
-        foreach (Backdrop backdrop in _backdrops)
-            backdrop.Shift(source, shift);
-    }
-
-    /// <summary>
     /// Adds a room-wide condition to the room while it is being played: whatever starts one that the room's scene does
     /// not place. It is the room's from then on, set up at once and stepped with the room's other effects from the
     /// next update that steps them.
@@ -1503,8 +1491,14 @@ public partial class Room : Node2D
         Vector2I thrown = quake?.Thrown ?? Vector2I.Zero;
         Position = new Vector2(-viewTopLeft.X, -viewTopLeft.Y);
         Terrain.Thrown = quake is { ThrowsTiles: true } ? thrown : Vector2I.Zero;
+        BackdropWaveEffect? waver = _roomEffects.OfType<BackdropWaveEffect>().FirstOrDefault(effect => effect.IsActive);
         foreach (Backdrop backdrop in _backdrops)
+        {
             backdrop.Follow(viewTopLeft, quake is { ThrowsBackdrops: true } ? thrown : Vector2I.Zero);
+
+            // What lies behind the room wavers as the room's effect for that says, row by row of the screen.
+            backdrop.ShowWave(waver?.WaveOver(this, viewTopLeft.Y, Mathf.FloorToInt(backdrop.Position.Y)));
+        }
         foreach (OverlayEffect overlay in _roomEffects.OfType<OverlayEffect>())
             overlay.Follow(Session.Camera.View);
         Liquid?.Follow(Session.Camera.View);

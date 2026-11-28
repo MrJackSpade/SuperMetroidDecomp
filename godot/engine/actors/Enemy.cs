@@ -229,7 +229,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         Solid = EntityNode.ColliderOf(this, ColliderRole.Solid);
         _solidWhenNotFrozen = Solid is { Enabled: true };
         // Its own visual is the one named "Visual", wherever among its visuals that stands; failing that, the first.
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        foreach (ActorVisual visual in Visuals)
         {
             visual.Bind(room.Content);
             if (Visual is null || (visual.Name == "Visual" && Visual.Name != "Visual"))
@@ -238,6 +238,19 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
         OnEnterRoom();
     }
+
+    /// <summary>
+    /// The enemy's visuals: those that are its children, and those of a group of its scene that draws its children as
+    /// one picture (Godot's <see cref="CanvasGroup"/>). An enemy of several visuals that is to be seen through as a
+    /// whole stands them in such a group and sets the group's opacity, so that where one visual lies over another
+    /// the one beneath does not show through.
+    /// </summary>
+    private IEnumerable<ActorVisual> Visuals => GetChildren().SelectMany(child => child switch
+    {
+        ActorVisual visual => [visual],
+        CanvasGroup group => group.GetChildren().OfType<ActorVisual>(),
+        _ => Enumerable.Empty<ActorVisual>(),
+    });
 
     private Standing _standing = Standing.Behind;
 
@@ -335,7 +348,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         if (data.Has("picture_offset"))
         {
             var offset = new Vector2I(data.Get("picture_offset").Int("x"), data.Get("picture_offset").Int("y"));
-            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+            foreach (ActorVisual visual in Visuals)
                 visual.PictureOffset = offset;
         }
     }
@@ -1091,7 +1104,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     {
         if (colours is null || (!shows && shownOn.Count == 0))
             return;
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        foreach (ActorVisual visual in Visuals)
         {
             if (visual.Picture.Length == 0 || (!shows && !shownOn.Contains(visual)))
                 continue;

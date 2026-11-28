@@ -49,6 +49,11 @@ public partial class BandedBackdrop : Backdrop
         _bands = bands;
     }
 
+    /// <summary>Its bands drift by themselves: no wave of the room's is shown on it.</summary>
+    internal override void ShowWave(Ui.RowWave? wave)
+    {
+    }
+
     /// <inheritdoc/>
     internal override void Follow(Vector2I viewTopLeft, Vector2I thrown)
     {

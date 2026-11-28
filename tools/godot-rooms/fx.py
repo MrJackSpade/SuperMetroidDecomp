@@ -16,6 +16,7 @@ import legacy
 
 LIQUID = 'res://engine/world/Liquid.cs'
 OVERLAY = 'res://engine/world/OverlayEffect.cs'
+WAVE = 'res://engine/world/BackdropWaveEffect.cs'
 DARKNESS = 'res://game/effects/FirefleaDarkness.cs'
 COLOURS = 'res://engine/world/ColourEffect.cs'
 
@@ -140,6 +141,13 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
             raise ValueError(f'No liquid is known for the effect {kind} coloured {effect["tint"]}.')
         placed.append(Placed(LIQUID, 'Liquid', {
             'TypeFile': quoted(f'liquids/{LIQUIDS[kind] + COLOURED[coloured]}.json'), 'LiesBelowRoom': 'true'}, at=(0, 0), enemy=False))
+    # What lies behind the room wavers with its water, or sways with the heat of its lava or acid, where the old
+    # effect says so, whether or not any liquid is in sight. The statue's water moves the statue with that motion,
+    # not the background.
+    if effect['waves_backdrops'] and kind in ('Water', 'Lava', 'Acid'):
+        placed.append(Placed(WAVE, 'BackdropWave', {
+            'EffectName': quoted('backdrop_wave'),
+            'WaveFile': quoted(f'effects/backdrop_wave_{"water" if kind == "Water" else "heat"}.json')}, at=(0, 0), enemy=False))
     if 'SamusInHeat' in effect['colours']:
         placed.append(Placed(OVERLAY, 'Heat', {'EffectName': quoted('heat'), 'DamageHundredths': str(HEAT_DAMAGE)}, at=(0, 0), enemy=False))
     if kind in OVERLAYS:

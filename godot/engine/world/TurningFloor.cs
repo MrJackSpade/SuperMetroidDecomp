@@ -25,6 +25,11 @@ public partial class TurningFloor : Backdrop
         LayLevel();
     }
 
+    /// <summary>The floor is laid by its turn: no wave of the room's is shown on it.</summary>
+    internal override void ShowWave(Ui.RowWave? wave)
+    {
+    }
+
     /// <summary>The floor keeps the place its turn gave it, whatever the view does and whatever shakes the room.</summary>
     internal override void Follow(Vector2I viewTopLeft, Vector2I thrown)
     {

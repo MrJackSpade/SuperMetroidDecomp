@@ -454,7 +454,7 @@ public partial class Draygon : Enemy
             case Phase.SwoopDown:
                 if (_swoopLeft == 26)
                     PlayPart("Arms", _pass == Facing.Right ? "arms_reach_right" : "arms_reach_left");
-                Position = new PixelPosition(Position.X, Pixels.FromWhole(HeightAt(_swoopLeft)));
+                Position = new PixelPosition(Position.X, Position.Y.WithWhole(HeightAt(_swoopLeft)));
                 if (--_swoopLeft == 0)
                     _phase = Phase.SwoopApex;
                 else
@@ -470,7 +470,7 @@ public partial class Draygon : Enemy
             case Phase.SwoopUp:
                 if (_swoopLeft == 26)
                     PlayPart("Arms", _pass == Facing.Right ? "arms_right" : "arms_left");
-                Position = new PixelPosition(Position.X, Pixels.FromWhole(HeightAt(_swoopLeft)));
+                Position = new PixelPosition(Position.X, Position.Y.WithWhole(HeightAt(_swoopLeft)));
                 if (++_swoopLeft < _swoopHeights.Count)
                 {
                     Position += new PixelOffset(_acrossSpeed, Pixels.Zero);
@@ -487,7 +487,7 @@ public partial class Draygon : Enemy
                 }
                 else
                 {
-                    Position = swoops ? _leftStart : new PixelPosition(_leftStart.X, Position.Y);
+                    PutAt(_leftStart.X.Whole, swoops ? _leftStart.Y.Whole : Position.Y.Whole);
                     _pass = Facing.Right;
                     _phase = swoops ? Phase.SwoopSetupRight : Phase.GoopSetup;
                     _afterGoop = Phase.SwoopSetupLeft;
@@ -496,7 +496,7 @@ public partial class Draygon : Enemy
                 break;
 
             case Phase.GoopSetup:
-                Position = PixelPosition.FromWhole(_pass == Facing.Right ? -80 : _leftStart.X.Whole + RightSideDistance, SwimLineY);
+                PutAt(_pass == Facing.Right ? -80 : _leftStart.X.Whole + RightSideDistance, SwimLineY);
                 _acrossSpeed = _pass.Toward(Pixels.FromWhole(1));
                 _goopAngle = 0;
                 _phase = Phase.GoopApproach;
@@ -548,7 +548,7 @@ public partial class Draygon : Enemy
                 if (!HasLeftArena())
                     break;
                 _phase = _afterGoop;
-                Position = PixelPosition.FromWhole(_pass == Facing.Right ? 592 : -80, -80);
+                PutAt(_pass == Facing.Right ? 592 : -80, -80);
                 _pass = _pass.Opposite();
                 break;
 
@@ -613,7 +613,7 @@ public partial class Draygon : Enemy
                 }
 
                 // It winds upward in a widening spiral, four times as wide as it is tall.
-                Position = PixelPosition.FromWhole(
+                PutAt(
                     256 + CartridgeAngles.CircleCosine(_spiralAngle, _spiralRadius.Whole).Whole,
                     _spiralY.Whole + CartridgeAngles.CircleSine(_spiralAngle + Turns.PerTurn / 2, _spiralRadius.Whole / 4).Whole);
                 if (Updates % 8 == 0 && FoamEffect.Length > 0)
@@ -673,7 +673,7 @@ public partial class Draygon : Enemy
                 _passesThroughSamus = false;
                 _phase = Phase.SwoopSetupRight;
                 _pass = Facing.Right;
-                Position = _leftStart;
+                PutAt(_leftStart.X.Whole, _leftStart.Y.Whole);
                 break;
 
             case Phase.Dying:
@@ -817,6 +817,12 @@ public partial class Draygon : Enemy
     /// <summary>Whether its pass has carried it out of the chamber.</summary>
     private bool HasLeftArena() => _pass == Facing.Right ? Position.X.Whole >= RightSideDistance : Position.X.Whole < -80;
 
+    /// <summary>
+    /// Puts it at a place by whole pixels, as the cartridge writes its place. The part of a pixel it lay at, across
+    /// and down, stays: what its last move along a bearing left it, which goes on into the moves after.
+    /// </summary>
+    private void PutAt(int x, int y) => Position = new PixelPosition(Position.X.WithWhole(x), Position.Y.WithWhole(y));
+
     /// <summary>Moves it straight toward a place at a speed.</summary>
     private void MoveToward(PixelPosition target, int speed)
     {
@@ -846,7 +852,9 @@ public partial class Draygon : Enemy
             return;
         }
 
-        samus.Position = PixelPosition.FromWhole(Position.X.Whole + (Facing == Facing.Right ? 8 : -8), Position.Y.Whole + 40);
+        // She is put there by whole pixels, and keeps the part of a pixel she lay at.
+        samus.Position = new PixelPosition(
+            samus.Position.X.WithWhole(Position.X.Whole + (Facing == Facing.Right ? 8 : -8)), samus.Position.Y.WithWhole(Position.Y.Whole + 40));
 
         // The view follows where he carries her by twelve pixels and one more at most.
         Samus.CapViewOfHeld(samus);

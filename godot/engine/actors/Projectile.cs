@@ -767,8 +767,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// against the terrain as one that meets terrain by its leading side is tried
     /// (<see cref="ProjectileSettings.TerrainBy.LeadingSide"/>): a move of no distance tries the side where it lies.
     /// Stopped, it rests against the tile on whole pixels, no further back than where it began; it does not end, its
-    /// hit lands on nothing and nothing is told. For a projectile whose own class moves it so and says what meeting
-    /// terrain then does. Returns whether terrain stopped it.
+    /// hit lands on nothing and nothing is told. What stands as part of the room stops the side as a tile of its
+    /// terrain does: a way out of the room, a wall to all but the player who leaves by it, and a solid that stands
+    /// as terrain, as a door's cap does. For a projectile whose own class moves it so and says what meeting terrain
+    /// then does. Returns whether it was stopped.
     /// </summary>
     protected bool MoveAgainstTerrain(Room room, Pixels distance, bool across)
     {
@@ -776,9 +778,22 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         PixelPosition from = Position;
         Position = across ? new PixelPosition(Position.X + distance, Position.Y) : new PixelPosition(Position.X, Position.Y + distance);
         int way = distance.IsNegative ? -1 : 1;
-        EdgeStop stop = room.Terrain.StopsEdge(LeadingStrip(across, distance.IsNegative), across ? way : 0, across ? 0 : way, SlopeTreatment.Wall);
+        PixelRect side = LeadingStrip(across, distance.IsNegative);
+        EdgeStop stop = room.Terrain.StopsEdge(side, across ? way : 0, across ? 0 : way, SlopeTreatment.Wall);
         if (!stop.Stopped)
-            return false;
+        {
+            PixelRect? standing = room.Collision.OpenToPlayerAloneOver(side)
+                ?? room.Collision.Overlapping(side, ColliderRole.Solid).FirstOrDefault(solid => solid.StandsAsTerrain)?.RoomRect;
+            if (standing is not { } stopper)
+                return false;
+
+            // How far the side lies into what stopped it is how far back it rests, as from a tile.
+            int into = across
+                ? (way > 0 ? side.Left - stopper.Left + 1 : stopper.Right - side.Left)
+                : (way > 0 ? side.Top - stopper.Top + 1 : stopper.Bottom - side.Top);
+            stop = new EdgeStop(true, into, false);
+        }
+
         RestAgainst(stop, across, way, from);
         return true;
     }

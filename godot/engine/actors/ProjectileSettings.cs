@@ -200,7 +200,10 @@ public sealed record ProjectileSettings
     /// <summary>How many updates it lasts; zero for no limit.</summary>
     public int LastsUpdates { get; init; }
 
-    /// <summary>How far outside the view, in pixels, it may travel before it is gone; negative for no limit.</summary>
+    /// <summary>
+    /// How far outside the view, in pixels, it may travel before it is gone; negative for no limit. It is gone once
+    /// its middle point lies beyond the margin, whatever its size.
+    /// </summary>
     public int ViewMargin { get; init; } = 64;
 
     /// <summary>

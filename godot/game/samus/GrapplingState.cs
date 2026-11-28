@@ -468,7 +468,7 @@ public sealed class GrapplingState : PlayerState, ISamusLook
         owner.Velocity = new PixelVelocity(FromFractions(owner.Facing == Facing.Left ? -across : across), FromFractions(down));
 
         // Her flight moves her on this same update; one that is over at once leaves her in the jump it ends in.
-        var flight = new GrappleReleasedState(look);
+        var flight = new GrappleReleasedState(look, ViewFollowsSlowly(owner));
         return flight.Move(owner) ?? flight;
     }
 

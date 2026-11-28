@@ -141,8 +141,8 @@ internal static class InstalledSporesTests
         string nativeArtworkDirectory)
     {
         using var currentPng = File.OpenRead(Path.Combine(maps, RoomFxBlockAnimationAtlasFile.FileName));
-        IndexedPngImage image = IndexedPng.Read(currentPng, new(RoomFxBlockAnimationAtlasFile.Width, 8));
-        byte[] planar = SnesPlanarTileEncoder.Encode(image.Pixels, new(image.Size.X, image.Size.Y), 2);
+        IndexedPngImage image = IndexedPng.Read(currentPng, new(RoomFxBlockAnimationAtlasFile.Width, RoomFxBlockAnimationAtlasFile.Height));
+        byte[] planar = SnesPlanarTileEncoder.Encode(image.Pixels, new(image.Size.X, image.Size.Y), 2)[..RoomFxBlockAnimationAtlasFormat.TotalByteCount];
         // Appending spores must not shift any earlier strip: every segment of the installed sheet,
         // frames and shared treadmill/statue strips alike, equals its native cartridge bytes.
         var rom = SuperMetroid.AssetExtraction.Cartridge.CartridgeImportAddressSpaceTooling.LoadRetailRom(romPath);

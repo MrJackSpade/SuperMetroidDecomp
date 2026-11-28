@@ -25,6 +25,10 @@ internal static partial class RoomFxBlockAnimationSources
         (SnesAddress first, int byteCount) = image.Object switch
         {
             BlockAnimation.HorizontalSpikes => Simple(RoomFxBlockAnimationSourceDefinitions.HorizontalSpikes),
+            BlockAnimation.VerticalSpikes => Simple(RoomFxBlockAnimationSourceDefinitions.VerticalSpikes),
+            BlockAnimation.CrateriaLake => Simple(RoomFxBlockAnimationSourceDefinitions.CrateriaLake),
+            BlockAnimation.BrinstarMouth => Simple(RoomFxBlockAnimationSourceDefinitions.BrinstarMouth),
+            BlockAnimation.WreckedShipScreen => Simple(RoomFxBlockAnimationSourceDefinitions.WreckedShipScreen),
             BlockAnimation.MaridiaSandCeiling => Simple(RoomFxBlockAnimationSourceDefinitions.MaridiaSandCeiling),
             BlockAnimation.MaridiaSandFalling => Simple(RoomFxBlockAnimationSourceDefinitions.MaridiaSandFalling),
             BlockAnimation.Lava => Simple(RoomFxBlockAnimationSourceDefinitions.Lava),

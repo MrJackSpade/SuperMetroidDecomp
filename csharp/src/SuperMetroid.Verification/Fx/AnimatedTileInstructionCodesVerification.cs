@@ -25,7 +25,7 @@ internal static class AnimatedTileInstructionCodesVerification
             Enum.GetValues<AnimatedTileInstruction>().Select(code => (ushort)code).ToArray(), 14);
         AssertAnimatedTileCatalog(nameof(BlockAnimation),
             Enum.GetValues<BlockAnimation>()
-                .Select(FxNativeWords.AnimatedTileObjects.Word).ToArray(), 13);
+                .Select(FxNativeWords.AnimatedTileObjects.Word).ToArray(), 17);
         AssertAnimatedTileCatalog(nameof(AnimatedTileAnimationScriptPointers),
             [AnimatedTileAnimationScriptPointers.WreckedShipTreadmillRightwardsWait, AnimatedTileAnimationScriptPointers.WreckedShipTreadmillLeftwardsWait,
              AnimatedTileAnimationScriptPointers.WreckedShipTreadmillLeftwardsLoop, AnimatedTileAnimationScriptPointers.WreckedShipTreadmillRightwardsLoop], 4);

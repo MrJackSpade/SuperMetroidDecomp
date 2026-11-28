@@ -14,7 +14,8 @@ public static partial class RoomFxBlockAnimationAtlasPng
         Ensure.NotNull(png);
         IndexedPngImage image = IndexedPng.Read(png,
             new(RoomFxBlockAnimationAtlasFile.Width, RoomFxBlockAnimationAtlasFile.Height));
+        // The last row's unused places are no characters of the strip.
         return new(SnesPlanarTileEncoder.Encode(image.Pixels, image.Size,
-            RoomFxBlockAnimationAtlasFile.BitsPerPixel));
+            RoomFxBlockAnimationAtlasFile.BitsPerPixel)[..RoomFxBlockAnimationAtlasFormat.TotalByteCount]);
     }
 }

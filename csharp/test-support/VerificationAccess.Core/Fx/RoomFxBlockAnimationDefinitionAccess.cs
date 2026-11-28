@@ -9,6 +9,11 @@ internal static class RoomFxBlockAnimationDefinitionAccess
     internal static ushort FirstCursor(BlockAnimation animation) => animation switch
     {
         BlockAnimation.HorizontalSpikes => 0x817e,
+        BlockAnimation.VerticalSpikes => 0x816a,
+        BlockAnimation.CrateriaLake => 0x8192,
+        BlockAnimation.BrinstarMouth => 0x820d,
+        // The screen's program waits for the area's boss at $87:81CB; its timed frames follow.
+        BlockAnimation.WreckedShipScreen => 0x81cd,
         BlockAnimation.MaridiaSandCeiling => 0x8221,
         BlockAnimation.MaridiaSandFalling => 0x8235,
         BlockAnimation.Lava => 0x8293,
@@ -26,7 +31,7 @@ internal static class RoomFxBlockAnimationDefinitionAccess
     extension(BlockAnimation self)
     {
         /// <summary>Whether the loop is a Wrecked Ship treadmill's, whose program waits for the area's boss first.</summary>
-        internal bool IsTreadmill => BlockAnimationLoops.WaitsForAreaBoss(self);
+        internal bool IsTreadmill => self is BlockAnimation.WreckedShipTreadmillRightwards or BlockAnimation.WreckedShipTreadmillLeftwards;
         /// <summary>The first timed instruction in the object's bank-$87 loop.</summary>
         public ushort InstructionPointer => FirstCursor(self);
         /// <summary>The address of the terminal <c>goto</c> command after the final frame.</summary>

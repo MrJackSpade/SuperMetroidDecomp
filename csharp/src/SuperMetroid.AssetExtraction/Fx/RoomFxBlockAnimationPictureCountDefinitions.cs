@@ -16,6 +16,10 @@ internal static partial class RoomFxBlockAnimationPictureCountDefinitions
     internal static readonly FrozenDictionary<BlockAnimation, int> PictureCounts = new Dictionary<BlockAnimation, int>
     {
         [BlockAnimation.HorizontalSpikes] = 3,
+        [BlockAnimation.VerticalSpikes] = 3,
+        [BlockAnimation.CrateriaLake] = 3,
+        [BlockAnimation.BrinstarMouth] = 3,
+        [BlockAnimation.WreckedShipScreen] = 3,
         [BlockAnimation.MaridiaSandCeiling] = 4,
         [BlockAnimation.MaridiaSandFalling] = 4,
         [BlockAnimation.Lava] = 5,

@@ -24,6 +24,9 @@ public sealed class Weapons
     {
         public string Pool { get; } = pool;
 
+        /// <summary>The name of the weapon whose firing holds them; empty for a projectile no weapon fired.</summary>
+        public string Weapon { get; init; } = "";
+
         public int Places { get; } = places;
 
         /// <summary>The places it holds, by their numbers in the pool, counted from nought.</summary>
@@ -159,7 +162,7 @@ public sealed class Weapons
     {
         if (weapon.PlacesTaken > 0)
         {
-            var together = new Held(weapon.Pool, weapon.PlacesTaken, FreePlaces(weapon.Pool, weapon.PlacesTaken));
+            var together = new Held(weapon.Pool, weapon.PlacesTaken, FreePlaces(weapon.Pool, weapon.PlacesTaken)) { Weapon = weapon.Name };
             foreach (Projectile projectile in projectiles)
             {
                 together.Shots.Add(projectile);
@@ -172,7 +175,7 @@ public sealed class Weapons
 
         foreach (Projectile projectile in projectiles)
         {
-            var alone = new Held(weapon.Pool, 1, FreePlaces(weapon.Pool, 1));
+            var alone = new Held(weapon.Pool, 1, FreePlaces(weapon.Pool, 1)) { Weapon = weapon.Name };
             alone.Shots.Add(projectile);
             KeepWhatIsLeft(alone, projectile);
             _held.Add(alone);
@@ -369,6 +372,10 @@ public sealed class Weapons
         IReadOnlyList<WeaponShot> shots = weapon.ShotsFor(player.Inventory, charged);
         int places = weapon.PlacesTaken > 0 ? weapon.PlacesTaken : shots.Count;
         if (weapon.MaxLive > 0 && PlacesHeld(weapon.Pool) + places > weapon.MaxLive)
+            return false;
+
+        // A weapon with a limit of its own is held back by its own firings still out, whatever its pool has free.
+        if (weapon.MostOut > 0 && _held.Count(held => held.Weapon == weapon.Name && held.StillHolds) >= weapon.MostOut)
             return false;
         if (weapon.Cost > 0 && !player.Inventory.Spend(weapon.Costs, weapon.Cost))
             return false;

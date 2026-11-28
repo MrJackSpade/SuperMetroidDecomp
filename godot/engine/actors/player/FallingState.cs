@@ -8,6 +8,9 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class FallingState : PlayerState
 {
+    /// <summary>A throw that goes on carrying the player in this state carries them by the move values the state itself steers by.</summary>
+    public override string? MovesWhenThrown => FallingMoves;
+
     /// <summary>The stance the player last held in this fall, once they have held one, and the one this update's input asks for.</summary>
     private AirStance? _stance;
     private AirStance _stanceAsked;

@@ -5,7 +5,7 @@ namespace Engine.Actors;
 
 /// <summary>
 /// Knocked back by a hit: an upright player thrown away from it for a moment, out of their control, still facing as
-/// they were. The throw itself (<see cref="Throw"/>) moves them; this is what they are meanwhile. The throw is kept
+/// they were and aiming level whatever they aimed at. The throw itself (<see cref="Throw"/>) moves them; this is what they are meanwhile. The throw is kept
 /// low when the player was holding the way they face as it began. Each update they are steered again and their
 /// momentum ends. When the throw's time is up they spend one update more being set down, and then stand or fall.
 /// The low form is not put in this state: it is thrown as it is, in its own (<see cref="Player.Admit"/>).
@@ -77,6 +77,9 @@ public sealed class KnockedBackState : PlayerState
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
+        // Knocked back they aim nowhere: whatever they aimed at is let go, and they come out of it aiming level
+        // until their input is asked again.
+        owner.Aim = Aim.Forward;
         bool low = owner.Input.IsHeld(owner.Facing == Facing.Right ? GameAction.Right : GameAction.Left);
         owner.BeThrown(new Throw(_toward, Length(owner), low, KnockedBackMoves));
     }

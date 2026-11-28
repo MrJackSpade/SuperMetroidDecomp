@@ -38,6 +38,15 @@ public sealed class StandingState : PlayerState
     /// <summary>Whether an aim taken up on this update ends the settling once the state has moved.</summary>
     private bool _aimEndsSettling;
 
+    /// <summary>Whether the landing's own end fell on this state's latest move.</summary>
+    private bool _landingEnded;
+
+    /// <summary>
+    /// The landing's own end outranks what would interrupt the player on the update it falls, as it outranks what
+    /// the input asks: a throw or a knockback given them then waits an update.
+    /// </summary>
+    public override bool HoldsOffInterruptions => _landingEnded;
+
     /// <inheritdoc/>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing);
 
@@ -79,6 +88,7 @@ public sealed class StandingState : PlayerState
         bool grounded = owner.PressToGround();
         owner.StopAcross();
         MovedSettling = _settling.IsRunning;
+        _landingEnded = false;
         if (_aimEndsSettling)
         {
             (_settling, _aimEndsSettling) = (PictureCount.Over, false);
@@ -87,7 +97,10 @@ public sealed class StandingState : PlayerState
         {
             _settling = _settling.Stepped(owner);
             if (_settling.IsOver)
+            {
                 owner.ArmJumpBuffer();
+                _landingEnded = true;
+            }
         }
 
         return grounded ? null : new FallingState(offFloor: true);

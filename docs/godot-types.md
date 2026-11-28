@@ -1112,7 +1112,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
     ends the throw.
   - *The low form* is thrown as it is, in its own state (`Player.Admit`), always upward, by its own move values:
     it goes on being asked its input, so it turns, rolls on, jumps where it can and may leave the low form, and
-    the throw goes on carrying whatever it becomes. A state told it is thrown notes it (`PlayerState.OnThrown`):
+    the throw goes on carrying whatever it becomes, by the move values that state names for a throw where it names
+    any (`PlayerState.MovesWhenThrown`: a change of posture, by `changing_posture`) and otherwise by those the
+    throw began with. A state told it is thrown notes it (`PlayerState.OnThrown`):
     the low form forgets its bounces as the throw ends and not before, so one left in the middle of a throw is
     still left in the middle of its bounce; and one that lasts a time of its own goes on
     counting it (`PlayerState.WhileThrown`: a change of posture, and a jump's gathering, at whose end the game's

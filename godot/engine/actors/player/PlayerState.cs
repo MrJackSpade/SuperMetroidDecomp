@@ -50,6 +50,9 @@ public abstract class PlayerState : State<Player>
     /// <summary>The name of the move values the player is thrown by when knocked back.</summary>
     public const string KnockedBackMoves = "knocked_back";
 
+    /// <summary>The name of the move values a throw carries the player by through a change of posture.</summary>
+    public const string ChangingPostureMoves = "changing_posture";
+
     /// <summary>Whether the player can use weapons in this state.</summary>
     public virtual bool CanAttack => true;
 
@@ -251,6 +254,13 @@ public abstract class PlayerState : State<Player>
     public virtual void OnThrown(Player owner)
     {
     }
+
+    /// <summary>
+    /// The name of the move values a throw carries the player by while they are in this state; null for those the
+    /// throw began with. A state the player comes to in the middle of a throw, with a pace across of its own, names
+    /// it here.
+    /// </summary>
+    public virtual string? MovesWhenThrown => null;
 
     /// <summary>
     /// Passes an update of the state while a throw moves the player in its place: a state that lasts a length of

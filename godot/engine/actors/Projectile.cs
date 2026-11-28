@@ -235,6 +235,14 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             return;
         }
 
+        // One whose timeline is its life goes on the update after the timeline's last: its last picture shows its
+        // time through, and through it the projectile still moves and still harms what meets it.
+        if (_timeline is { IsOver: true } && !_shotDown && _settings.LastsUpdates == 0)
+        {
+            End(room);
+            return;
+        }
+
         Age++;
         // A cue that turns it to another timeline leaves the rest of its step's cues behind, and the first update of
         // the timeline it turns to is this one: the cartridge's list goes on from where it was sent at once.
@@ -253,17 +261,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             }
         }
 
+        // The picture is that of the step this update fell in: it changes on the update the step's cues come.
         if (_timeline is { } shown)
-        {
-            if (shown.IsOver && !_shotDown && _settings.LastsUpdates == 0)
-            {
-                End(room);
-                return;
-            }
-
-            // The picture is that of the step this update fell in: it changes on the update the step's cues come.
             _visual?.Show(shown.Shown);
-        }
 
         // Shot down, it holds still and only meets what is where it lies.
         if (_shotDown)

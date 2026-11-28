@@ -70,8 +70,14 @@ public sealed class ChangingPostureState : PlayerState
         // middle, and follows nothing of this update's way down.
         if (_form != Player.Crawling)
         {
-            if (owner.TrySetForm(_form, atOnce: owner.HalfHeightOf(_form) < owner.HalfHeight))
-                owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
+            // A smaller upright body is taken by its feet wherever they are, with nothing asked of the ground: it
+            // fits inside the one they had, and the cartridge drops the middle of a body that crouches by the
+            // difference outright, on a slope that holds them a pixel clear of it as on a floor.
+            if (owner.HalfHeightOf(_form) < owner.HalfHeight)
+                owner.TakeFormOutright(_form, feetKept: true, atOnce: true);
+            else if (!owner.TrySetForm(_form))
+                return;
+            owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
             return;
         }
 

@@ -208,7 +208,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
 
     /// <summary>
     /// With nothing asked, the spin goes on as it is. A spin looks for a wall to jump from only once it has done so,
-    /// or turned, or come out of a wall jump: one held steadily from the ground does not.
+    /// or turned, or come out of a wall jump, or met a ceiling as it rose: one held steadily from the ground does not.
     /// </summary>
     public override PlayerState? Unasked(Player owner)
     {
@@ -273,7 +273,12 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
                 return new WallJumpingState();
         }
 
-        return AirStance.FallAndLand(owner, this);
+        // Her rise stopped by a ceiling, the cartridge takes her pose up afresh though it is the pose she is in, and
+        // the pose she had before it is then a spin's: from her next update the spin looks for walls.
+        PlayerState? met = AirStance.FallAndLand(owner, this);
+        if (ReferenceEquals(met, this))
+            _looksForWalls = true;
+        return met;
     }
 
     /// <summary>

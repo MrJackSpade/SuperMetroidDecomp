@@ -1733,6 +1733,9 @@ public partial class Samus : Player
                 if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } fromFlight)
                 {
                     fromFlight.Fire(this);
+
+                    // The jump's body is hers outright, as the flight would have given it her: the jump fits nothing.
+                    TakeFormOutright(FormOr(Jumping), atOnce: true);
                     return new JumpingState(keepsSpeed: true, keepsSteering: true);
                 }
 

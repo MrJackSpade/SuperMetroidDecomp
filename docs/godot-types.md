@@ -1035,7 +1035,10 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   the change's own, `changing_to_crouch` and `changing_to_stand` in her shot heights); through one into or out of the
   low form they cannot. A stand asked of a crouch with no room to stand is refused and the player stays as they
   are: it was asked, so nothing else is that update, and their momentum is not ended. A
-  change into or out of the low form made in the air goes on rising and falling. The low form is taken as from a
+  change into or out of the low form made in the air goes on rising and falling; a fall of its that ground stops
+  leaves the player at rest up and down, neither rising nor about to fall, so that the state the change leads to
+  takes them as on the ground, as the low form does one adrift, where a slope leaves no ground to be found a
+  pixel under them. The low form is taken as from a
   crouch wherever the player is: the body shrinks about its middle and the middle drops by as much as a crouch is
   taller, or as far as there is room; how the room is felt for is the game's player's (`Player.DropIntoLowForm`),
   and this game's Samus feels for it in two goes, as for any change of her body of half a block or more. Leaving it leads to a crouch even in the air, which then walks off into a fall

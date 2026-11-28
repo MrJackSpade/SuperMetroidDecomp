@@ -95,13 +95,15 @@ public sealed class ChangingPostureState : PlayerState
         if (_inAir)
         {
             // A rise stopped by a ceiling keeps its speed for gravity to wear away; a fall stopped by ground is over,
-            // and the player is on the ground from then on.
+            // and the player is on the ground from then on. They are left with no way up or down at all, not about
+            // to fall, as the cartridge leaves a change that lands: so the state the change leads to takes them as
+            // on the ground whether or not ground is found a pixel under them, which on a slope it may not be.
             owner.TurnAtTop();
             bool falling = owner.GoesDownUnderGravity;
             MoveResult down = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
             if (falling && down.Blocked)
             {
-                owner.FallFromRest();
+                owner.Drift();
                 _inAir = false;
             }
         }

@@ -1309,8 +1309,13 @@ public partial class Samus : Player
             (_strideAt, _strideLeft) = (0, RunStrideUpdates[0] + PictureHold(asChangeBegins: true));
 
         // A run that goes on with nothing asked of it stays in the pose it has: fire held with no way held brings no
-        // arm out, so that fire held with a way afterwards still does, and steps her on for it.
-        RunPose pose = alreadyRunning && unasked ? _runPose : NextRunPose(alreadyRunning);
+        // arm out, so that fire held with a way afterwards still does, and steps her on for it. A run taken up out of
+        // a moonwalk begins in the plain running pose, aiming level, whatever aim is held: the moonwalk's poses give
+        // way to that one alone, and the aim held is taken up, with its step, on the update after.
+        bool fromMoonwalk = from is MoonwalkingState;
+        if (fromMoonwalk)
+            Aim = Aim.Forward;
+        RunPose pose = fromMoonwalk ? RunPose.Plain : alreadyRunning && unasked ? _runPose : NextRunPose(alreadyRunning);
         bool stepsOn = !alreadyRunning || unasked || pose != _runPose;
         _runPose = pose;
         if (!stepsOn)
@@ -1362,11 +1367,15 @@ public partial class Samus : Player
     private bool SpendsShine(AirStance stance) =>
         ReadsAsHoldingShine && (stance.Aim is Aim.Up or Aim.DiagonalUp || stance == new AirStance(Aim.Forward));
 
-    /// <summary>The first pose of a jump from the ground spends a stored shine as it is taken up, and the windup starts lifted.</summary>
+    /// <summary>
+    /// The jump a gathering gives way to spends a stored shine as it is taken up, and the windup starts lifted. It is
+    /// the stance she is then taking up that says so, as the cartridge's change of pose does: a gathering that the
+    /// way ahead cut short gives way to a jump steered ahead, which spends none.
+    /// </summary>
     protected override PlayerState? JumpGathered(JumpingState jump)
     {
         _gatheringJump = null;
-        return SpendsShine(jump.Stance) ? new ShinesparkState(lifted: true) : null;
+        return SpendsShine(jump.StanceAsked) ? new ShinesparkState(lifted: true) : null;
     }
 
     /// <summary>Selects one of the things she can select; given nothing, the beam alone.</summary>

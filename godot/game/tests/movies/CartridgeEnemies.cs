@@ -35,5 +35,9 @@ public static class CartridgeEnemies
 
         // The Waver.
         [0xD63F] = new(nameof(Game.Enemies.Waver)),
+
+        // Crocomire, and its tongue, which Crocomire plays itself as a visual of its own.
+        [0xDDBF] = new(nameof(Game.Enemies.Crocomire)),
+        [0xDDFF] = new(null, "Crocomire's own tongue"),
     };
 }

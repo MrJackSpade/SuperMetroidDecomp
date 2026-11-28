@@ -1000,7 +1000,8 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   holds it while it gathers, the input asked nothing but on the updates of a gathering before its last
   (`GatheringListens`; only where it lasts more than one, as in a liquid), when the jump held with the way behind
   turns the player and the jump with an aim or the way ahead, or the attack, ends it; a jump aimed straight down keeps that aim with the jump alone held; as the gathering ends the game's player is told
-  (`JumpGathered`) and may name another state, which takes effect as a state's own end does. A jump that carries on
+  (`JumpGathered`) and may name another state, which takes effect as a state's own end does; the stance the jump is
+  then taking up (`StanceAsked`) is the one it gathered in, or the one that was held for where what is held ended it. A jump that carries on
   from something else starts in the stance it is given (`JumpingState(AirStance)`), or failing that the one the
   input asks for as it begins. A change of stance within a jump takes effect only when the body can take the form
   of the new one, and the jump says so for that update (`TookUpStance`), which the game's player can read as it is
@@ -1544,6 +1545,9 @@ The base is the engine's. One scene per enemy in `game/enemies/<name>/`, per bos
 - **An enemy replaced when killed** (`RespawnsWhenKilled`) is replaced by a copy of it as it was placed. As it dies
   it is told of that copy (`Enemy.OnReplacedBy`), so that a kind something of which its setup does not set afresh
   hands that on: this game's Beetom the way it last faced, and its Bull what is left of its guard against a knock.
+  The copy takes its turns among the enemies where the one it replaces took them (`Room.GiveTurnOf`), not after
+  everything that joined the room meanwhile: the cartridge brings such an enemy back in its own slot, so five
+  Gamets killed and come back still take their turns leader first.
 - **A hit carried onto another enemy.** An enemy may be given what a hit left of another, or of a part another keeps
   to itself (`Enemy.TakeAftermath`, a `HitAftermath`: the shake, the time of not being hit, the hurt flash and the
   status, each with its updates), or be taken out of the room at another's word with no death (`BeTakenOut`). This
@@ -1684,7 +1688,7 @@ How a projectile behaves is settings, not code:
 | Meeting a target | Ends; passes through and can hit others; passes through and can hit the same one again once that one can be hit again. A target that takes no damage from it, or turns it back, stops it either way. |
 | Met by the other side's shot | Destroyed; ignored. |
 | Motion | Straight; accelerating; homing; does not travel (a bomb); with gravity. |
-| Lifetime | Until it leaves the view by a margin; a set number of updates; until its animation ends: it is there through the last update of its timeline's last step, still moving and still harming what meets it, and goes as the update after begins. |
+| Lifetime | Until it leaves the view by a margin, which its middle point is measured against, whatever its size; a set number of updates; until its animation ends: it is there through the last update of its timeline's last step, still moving and still harming what meets it, and goes as the update after begins. |
 | Ending | Nothing; an `Effect`; another `Projectile` (an explosion with its own hit), which plays its first update in the turn that leaves it, being the projectile gone on to its end. Either is left at its middle, or at its front: half its size on along each way it was launched, as a beam's burst is. |
 | Size | Its settings' own; a step of its timeline may give it another with the cue `size:<width>:<height>`, so a shot can swell or spread as it flies. The size a step gives on the projectile's first update is its own at once; one given later is its own once that update's move is made, so the move, and the terrain and the room's fittings met on it, go by the size it had, as the cartridge moves a shot and then plays its pictures. |
 | Where it stands | In front of the player with whatever else is launched, or a `Standing` of its own against the player: Samus's beams and missiles stand just behind her, as the cartridge draws them. |

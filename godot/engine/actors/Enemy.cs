@@ -169,6 +169,12 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// <summary>Whether its timeline is held where it is rather than moving on each update. An enemy sets this for as long as something keeps it from acting.</summary>
     protected bool HoldsTimeline { get; set; }
 
+    /// <summary>
+    /// Ends the step of its timeline it is on, whatever time the step had left (<see cref="TimelinePlayer.EndStep"/>):
+    /// what it shows stays, and its timeline's next update is the first of what follows.
+    /// </summary>
+    protected void EndTimelineStep() => _animation?.EndStep();
+
     /// <summary>Whether the timeline it is showing, one that does not loop, has played through.</summary>
     public bool AnimationIsOver => _animation is { IsOver: true };
 
@@ -759,7 +765,11 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         Enemy? replacement = _replacement;
         _replacement = null;
         if (replacement is not null)
+        {
+            // What comes back in its place takes its turns where it took them.
+            Room.GiveTurnOf(this, replacement);
             OnReplacedBy(replacement);
+        }
         if (death.Length > 0)
         {
             var remains = Remains.Of(FrameTimeline.Read(Room.Content.ReadData(death)), Position, _drops);

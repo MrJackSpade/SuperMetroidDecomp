@@ -394,6 +394,9 @@ public partial class Crocomire : Enemy, ILatchable
     private string _mouth = "not_open";
     private string _acidBody = "whole";
     private int _meltBaseX;
+
+    /// <summary>How many updates it has spent melting, all its melts together: its shake goes on from one to the next.</summary>
+    private int _meltedFor;
     private int _fragmentsFallen;
     private TimelinePlayer? _tongue;
 
@@ -574,8 +577,11 @@ public partial class Crocomire : Enemy, ILatchable
             bool beam = hit.Carries(new HitKind(HitKinds.Beam));
             if (beam && !hit.Carries(new HitKind(HitKinds.Charged)))
             {
-                // A beam that is not charged only holds it a moment and bursts.
-                _hold = MouthShotHold;
+                // A beam that is not charged only holds it a moment and bursts: what it shows is given the hold's
+                // length in place of whatever time it had left, this turn the first of it, and its timeline goes on
+                // from what follows, as the cartridge sets the time left of its picture where a harder hit adds to it.
+                EndTimelineStep();
+                _hold = MouthShotHold - 1;
                 BurstShot(hit, at);
                 return;
             }
@@ -707,10 +713,11 @@ public partial class Crocomire : Enemy, ILatchable
     {
         ShapeSolid();
         AimJustSpat();
-        // A shot in the mouth holds its timeline where it is for a moment.
+        // A shot in the mouth holds its timeline where it is for a moment: through so many of its turns, this one,
+        // the turn the shot landed on, the first of them.
+        HoldsTimeline = _hold > 0;
         if (_hold > 0)
             _hold--;
-        HoldsTimeline = _hold > 0;
 
         if (_dying == Dying.Fighting)
         {
@@ -878,15 +885,18 @@ public partial class Crocomire : Enemy, ILatchable
         LeaveHoldingPlace(DustEffect, PixelPosition.FromWhole(Position.X.Whole + across + Random.Last.Part(0, 3), Position.Y.Whole + below));
     }
 
-    /// <summary>Keeps Samus from ever getting past it: at its near edge she is hurt and thrown back.</summary>
+    /// <summary>
+    /// Keeps Samus from ever getting past it: at its near edge she is hurt and thrown back, whether or not a hit a
+    /// moment ago has made her safe, as the cartridge hurts her here without asking.
+    /// </summary>
     private void BlockSamus()
     {
-        Player samus = Room.Player;
+        var samus = (Samus)Room.Player;
         int halfWidth = (Body?.Size.X ?? 0) / 2;
         int edge = Position.X.Whole - halfWidth - samus.BodyRect.Width / 2;
         if (edge >= samus.Position.X.Whole)
             return;
-        samus.TakeHit(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this }, samus.Hurtbox);
+        samus.TakeHitRegardless(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this });
         samus.Position = new PixelPosition(samus.Position.X.WithWhole(edge), samus.Position.Y);
         ShiftPlayer(PixelOffset.FromWhole(-4, -1));
     }
@@ -1128,11 +1138,11 @@ public partial class Crocomire : Enemy, ILatchable
                 break;
 
             case Acid.Rise:
+                // Risen, it goes on to what it does next with the speed and the quickening the rise left it: it sinks
+                // again as fast as it was rising.
                 if (Position.Y.Whole < RisenY)
                 {
                     NextAcidStep();
-                    _downSpeed = Pixels.Zero;
-                    _downQuickening = Pixels.FromNumber(1.0 / 32);
                     break;
                 }
 
@@ -1149,11 +1159,18 @@ public partial class Crocomire : Enemy, ILatchable
                 break;
 
             case Acid.Melt:
-                // It shakes as it melts: a little to the right on every other pair of updates.
-                Position = new PixelPosition(Pixels.FromWhole(_meltBaseX + (_wait / Math.Max(1, step.ShakeHalfPeriod) % 2 == 1 ? step.Shake : 0)), Position.Y);
+                // It shakes as it melts: a little to the right of where the melt began through every other run of
+                // updates, the first run of its first melt among them. The runs are counted on from one melt to the
+                // next, and it is left where the melt's last update puts it: its first melt leaves it shifted, and
+                // its second, begun from there, back where the second began.
+                bool shifted = _meltedFor++ / Math.Max(1, step.ShakeHalfPeriod) % 2 == 0;
+                Position = new PixelPosition(Pixels.FromWhole(_meltBaseX + (shifted ? step.Shake : 0)), Position.Y);
                 if (--_wait > 0)
                     break;
-                Position = new PixelPosition(Pixels.FromWhole(_meltBaseX), Position.Y);
+
+                // Melted, it is at rest, whatever speed its rise left it: it sinks again from nothing, slowly at first.
+                (_downSpeed, _downQuickening) = (Pixels.Zero, Pixels.FromNumber(1.0 / 32));
+                Position = new PixelPosition(Position.X, Pixels.FromWhole(Position.Y.Whole));
                 NextAcidStep();
                 break;
         }

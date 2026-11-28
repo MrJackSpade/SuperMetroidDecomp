@@ -146,7 +146,13 @@ public sealed class ShinesparkState : PlayerState, IUntouchable, ISamusLook
         // Her boost is held at its full stage until the windup lets her run's momentum go, so whether she had it is
         // kept for then.
         _momentumToLetGo = owner.HasMomentum;
+
+        // Her speed across is brought to rest, but whether she was steering, coasting or reversing is left as it
+        // was: the cartridge's windup does not touch that, so a spark begun out of a spin that was still turning back
+        // goes on reading as turning back, to the view that leads the other way for it, until something else settles it.
+        Steering steering = owner.Steering;
         owner.StopAcross();
+        owner.Steering = steering;
 
         // A knockback she carries ends here, as the cartridge's windup clears it: a throw still carrying her, and what
         // was left of the one she let a damage boost go with, which would otherwise end her speed up or down as it ran

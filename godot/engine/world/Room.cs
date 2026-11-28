@@ -50,8 +50,49 @@ public partial class Room : Node2D
 
     private readonly List<Enemy> _enemies = [];
 
-    /// <summary>Who takes a turn in the enemies' pass, in the order they joined: the enemies, and the objects that act with them.</summary>
+    /// <summary>
+    /// Who takes a turn in the enemies' pass, in the order they joined: the enemies, and the objects that act with
+    /// them. One that joins in another's stead takes its turn where that one did (<see cref="GiveTurnOf"/>).
+    /// </summary>
     private readonly List<IRoomEntity> _enemyPass = [];
+
+    /// <summary>Where each of those in the enemies' pass stands in it, and where each still to join in another's stead will.</summary>
+    private readonly Dictionary<IRoomEntity, long> _turnRanks = new(ReferenceEqualityComparer.Instance);
+    private long _nextTurnRank;
+
+    /// <summary>
+    /// Has <paramref name="successor"/>, when it joins the room, take its turns where <paramref name="of"/> takes
+    /// them now, and not after everything that joined meanwhile: as what comes back in the place of an enemy
+    /// destroyed does, the cartridge keeping the enemy's own slot for it.
+    /// </summary>
+    public void GiveTurnOf(IRoomEntity of, IRoomEntity successor)
+    {
+        ArgumentNullException.ThrowIfNull(of);
+        ArgumentNullException.ThrowIfNull(successor);
+        if (_turnRanks.TryGetValue(of, out long rank))
+            _turnRanks[successor] = rank;
+    }
+
+    /// <summary>Puts something into the enemies' pass: where the one it succeeds stood, or last.</summary>
+    private void JoinEnemyPass(IRoomEntity entity)
+    {
+        if (!_turnRanks.TryGetValue(entity, out long rank))
+        {
+            _turnRanks[entity] = _nextTurnRank++;
+            _enemyPass.Add(entity);
+            return;
+        }
+
+        int before = _enemyPass.FindIndex(other => _turnRanks[other] > rank);
+        _enemyPass.Insert(before < 0 ? _enemyPass.Count : before, entity);
+    }
+
+    /// <summary>Takes something out of the enemies' pass.</summary>
+    private void LeaveEnemyPass(IRoomEntity entity)
+    {
+        if (_enemyPass.Remove(entity))
+            _turnRanks.Remove(entity);
+    }
     private readonly List<Projectile> _projectiles = [];
     private readonly List<Pickup> _pickups = [];
     private readonly List<Effect> _effects = [];
@@ -1270,7 +1311,7 @@ public partial class Room : Node2D
         {
             case Enemy enemy:
                 _enemies.Add(enemy);
-                _enemyPass.Add(enemy);
+                JoinEnemyPass(enemy);
                 break;
             case Projectile projectile:
                 _projectiles.Add(projectile);
@@ -1287,7 +1328,7 @@ public partial class Room : Node2D
             case RoomObject roomObject:
                 _objects.Add(roomObject);
                 if (roomObject.ActsWithEnemies)
-                    _enemyPass.Add(roomObject);
+                    JoinEnemyPass(roomObject);
                 break;
         }
 
@@ -1333,7 +1374,7 @@ public partial class Room : Node2D
             {
                 case Enemy enemy:
                     _enemies.Remove(enemy);
-                    _enemyPass.Remove(enemy);
+                    LeaveEnemyPass(enemy);
                     break;
                 case Projectile projectile:
                     _projectiles.Remove(projectile);
@@ -1349,7 +1390,7 @@ public partial class Room : Node2D
                     break;
                 case RoomObject roomObject:
                     _objects.Remove(roomObject);
-                    _enemyPass.Remove(roomObject);
+                    LeaveEnemyPass(roomObject);
                     break;
             }
 

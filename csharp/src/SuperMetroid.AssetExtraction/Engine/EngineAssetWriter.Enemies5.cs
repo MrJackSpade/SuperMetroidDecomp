@@ -229,6 +229,7 @@ public sealed partial class EngineAssetWriter
         EngineEnemy robot = Enemy("enemies/work_robot.json", "WorkRobot", EnemyDefinitionId.WorkRobot)
             .BodyColliders("Body", "Solid", "Hurtbox")
             .Value("gravity", EngineNames.Number(WorkRobotMotionDefinitions.Gravity))
+            .Value("first_step_wait", WorkRobotMotionDefinitions.FirstStepDelay)
             .Value("laser_cooldown", WorkRobotLaserDefinitions.CooldownBase)
             .Value("turn_delay", WorkRobotLaserDefinitions.TurnDelay)
             .Value("recoil_delay", WorkRobotLaserDefinitions.RecoilDelay)

@@ -1027,12 +1027,19 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>
     /// Tries the player's shot against one enemy, where the shot stands. The enemy asks, through the room, in its
     /// own turn. An enemy that takes its turn with the room's objects is reached there as it is reached while the
-    /// shot moves: by what of the shot meets terrain, for one that meets the room's things as it moves. Returns
+    /// shot moves: by what of the shot meets terrain, for one that meets the room's things as it moves. One that
+    /// stands as part of the room (<see cref="World.Room.IsStandingThing"/>) is not reached here at all. Returns
     /// whether the enemy answered the shot at all, by ignoring it too.
     /// </summary>
     internal bool MeetEnemy(Enemy enemy)
     {
         if (HasEnded || !HarmsNow || Side != HitSide.Player)
+            return false;
+
+        // An enemy that stands as part of the room is blocks to a shot: the shot's hit lands on it as the shot
+        // moves, by the squares it reached, and its squares stop the shot or let it by as blocks do. It is not
+        // tried again here, by the shot's body.
+        if (StandsAsPartOfRoom(enemy))
             return false;
         PixelRect area = enemy.ActsWithObjects && _settings.MeetsTerrainBy != ProjectileSettings.TerrainBy.FrontEdge ? TerrainArea : Area;
         MeetTargets(Room, area, target => ReferenceEquals(target, enemy), out bool answered, spends: true);

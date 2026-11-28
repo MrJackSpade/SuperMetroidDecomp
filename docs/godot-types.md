@@ -1785,7 +1785,9 @@ two blocks it lies in. One that meets
 terrain where each move ends by the edge it leads with meets such things the same way and at the same moment, as
 the blocks they are on the cartridge (one tried by its middle gathers speed enough to step over a whole square in a
 move, and still meets them as it moves): the square of the room one lies in stops the edge as a way out does, the shot's hit lands on whatever of them lies in the squares reached (once on each), and what the
-thing answers does not end the shot; as it moves it neither hits nor is stopped by them. A shot whose settings say
+thing answers does not end the shot; as it moves it neither hits nor is stopped by them. An enemy may stand so
+too, as this game's wall cannons of Draygon's do: then no shot is tried against it in its own turn
+(`Projectile.MeetEnemy`), only as the blocks it is. A shot whose settings say
 it meets nothing of the room (`ProjectileSettings.MeetsRoomThings`, "meets_room_things") reaches none of these, the
 thing that stands as part of the room or the enemy that takes its turn with the room's objects: it is a shot the
 cartridge never tries against its blocks, as this game's echoes of a shinespark are, which open no door. A solid that
@@ -1877,8 +1879,8 @@ and the room asks it of each of its exits. The rest of the way:
   shots rest, their part of a pixel dropped: this game's Kago bug, an enemy that is one of those shots there, moves so.
 - A solid that stands as part of the room, as a wall does (`Collider.StandsAsTerrain`), is met as terrain is and
   not as a thing in the way: by the leading edge alone, the body resting against it at the end of its pixel. This
-  game's door caps, gates, gate switches, item shells and stations stand so, having been blocks of the cartridge's
-  rooms; what was an enemy there, frozen or solid, does not.
+  game's door caps, gates, gate switches, item shells, stations and Draygon's wall cannons stand so, having been
+  blocks of the cartridge's rooms; what was an enemy there, frozen or solid, does not.
 - Sloped ground that holds things up by their middle stops no move across. A move across may be tried as going
   further than it goes (`triedAs`), as one the ground lets only a share of through is. Once it has moved, or tried
   to, the body is put where such a slope's surface is under its middle, however far (`MoveResult.PutOnSlope`): up

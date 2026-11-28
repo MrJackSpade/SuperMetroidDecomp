@@ -21,6 +21,10 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class DraygonCannon : Enemy, ILatchable
 {
+    // It is two blocks of the room on the cartridge, and its solid stands as part of the room: a shot's hit lands
+    // on it by the squares the shot's edge reached, and a shot is stopped by it only as blocks stop one, when
+    // every square its edge reached does, so a beam grazing its column from the open side flies on.
+
     /// <summary>Which of the chamber's cannons it is, as Draygon's data names the cannon of each of its turns.</summary>
     [Export]
     public string Which { get; set; } = "";

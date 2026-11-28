@@ -12,6 +12,17 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class CrawlingState : PlayerState
 {
+    /// <summary>The low form.</summary>
+    /// <param name="inAir">
+    /// Whether it is entered in the air whatever lies under the player and whatever speed they have: for a game
+    /// that has carried the low form through the air and leaves it there, at rest, as this game's bomb throw does
+    /// a ball it threw in the air. Entered so within a pixel of the ground it still falls, and lands by its fall.
+    /// </param>
+    public CrawlingState(bool inAir = false) => _entersInAir = inAir;
+
+    /// <summary>Whether it is entered in the air whatever lies under the player.</summary>
+    private readonly bool _entersInAir;
+
     /// <summary>Whether the low form is off the ground: fallen off a floor, jumped, or bouncing.</summary>
     private bool _airborne;
 
@@ -96,7 +107,7 @@ public sealed class CrawlingState : PlayerState
         // One with any speed up or down takes the low form in the air, whatever lies under it: something solid it
         // has sunk into as it curled does not make ground of itself. One adrift takes the form as on the ground: its
         // first move finds no floor and it falls from rest.
-        _airborne = owner.IsRising || !owner.Velocity.Y.IsZero || (!owner.IsAdrift && !owner.IsOnGround);
+        _airborne = _entersInAir || owner.IsRising || !owner.Velocity.Y.IsZero || (!owner.IsAdrift && !owner.IsOnGround);
         _asOnGround = false;
     }
 

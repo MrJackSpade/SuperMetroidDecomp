@@ -59,10 +59,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
 
     /// <summary>
     /// Whether she counts as moving through the air while thrown (<see cref="Samus.MovesAsAirborne"/>): upright she
-    /// does, being in a jump's pose; the ball does only if it did when it was thrown, so that a ball thrown from the
-    /// ground counts as on it all the way up.
+    /// does, being in a jump's pose; the ball does if it did when it was thrown, so that a ball thrown from the
+    /// ground counts as on it all the way up, unless an update of its rise begins with it exactly at rest: the
+    /// cartridge moves a speed that is not upward as a fall, a fall of nothing there, which finds no ground under
+    /// the ground's pose the ball kept and puts it in the air's.
     /// </summary>
-    public bool MovesAsAirborne { get; }
+    public bool MovesAsAirborne { get; private set; }
 
     /// <inheritdoc/>
     public string Look => Upright ? "jumping" : "morph_ball";
@@ -154,8 +156,11 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         return ball;
     }
 
-    /// <summary>What she is once the throw is over: the ball, or the jump she was thrown in, falling.</summary>
-    private PlayerState Thrown() => Upright ? new JumpingState(keepsSpeed: true) : new CrawlingState();
+    /// <summary>
+    /// What she is once the throw is over: the jump she was thrown in, falling, or the ball, in the air where the
+    /// throw carried it as one in the air, whatever lies under it.
+    /// </summary>
+    private PlayerState Thrown() => Upright ? new JumpingState(keepsSpeed: true) : new CrawlingState(inAir: MovesAsAirborne);
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
@@ -200,6 +205,11 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             _inputBack = true;
         if (!owner.IsRising)
             return Thrown();
+
+        // A rise exactly at rest as its move begins is moved as a fall of nothing: the ball is in the air from here,
+        // and the throw's end leaves it as any ball in the air, with no update of the ground's to come.
+        if (owner.Velocity.Y.IsZero)
+            MovesAsAirborne = true;
 
         // A ceiling ends the throw and not the rise: she is her own again still rising at the speed it had, and
         // meets the ceiling once more on her next update, which is what sets her falling from rest.

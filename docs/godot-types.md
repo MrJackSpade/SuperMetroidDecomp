@@ -1062,7 +1062,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   as it was, as this game's ball does when the spring ball is switched on or off in a pause. A game that threw the
   player off the ground in the low form and kept them in its ground's pose can have them enter it again as they
   left it (`CrawlingState.ComeBackOffGround`): on the ground whatever speed they have, with the one move a throw
-  off the ground leaves, as this game's ball does where a ceiling ends a bomb's throw. The crawling state says
+  off the ground leaves, as this game's ball does where a ceiling ends a bomb's throw. One a game carried through
+  the air can be entered in the air whatever lies under the player (`new CrawlingState(inAir: true)`), and falls
+  from rest though the ground is within a pixel. The crawling state says
   whether what its input last asked of it changes how it goes (`CrawlingState.AskedAChange`: a turn, a jump of
   its own, or a roll begun from rest as on the ground), for a game that carries the low form along and gives it
   up as its input changes it: this game's bomb jump asks the ball it threw, once the ball's input is read again,

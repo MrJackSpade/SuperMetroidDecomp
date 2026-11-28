@@ -229,7 +229,6 @@ public sealed partial class EngineAssetWriter
         EngineEnemy robot = Enemy("enemies/work_robot.json", "WorkRobot", EnemyDefinitionId.WorkRobot)
             .BodyColliders("Body", "Solid", "Hurtbox")
             .Value("gravity", EngineNames.Number(WorkRobotMotionDefinitions.Gravity))
-            .Value("first_step_wait", WorkRobotMotionDefinitions.FirstStepDelay)
             .Value("laser_cooldown", WorkRobotLaserDefinitions.CooldownBase)
             .Value("turn_delay", WorkRobotLaserDefinitions.TurnDelay)
             .Value("recoil_delay", WorkRobotLaserDefinitions.RecoilDelay)
@@ -242,8 +241,18 @@ public sealed partial class EngineAssetWriter
             .Shot("laser_diagonal", RoomEnemyProjectileKind.WorkRobotLaserDiagonal, RobotLaser);
         foreach ((WorkRobotSegment segment, SuperMetroid.Core.Animation.Animation<WorkRobotSegment> animation) in WorkRobotAnimations.StartingAt)
         {
-            if (!unpoweredPoses.Contains(segment))
+            if (unpoweredPoses.Contains(segment))
+                continue;
+            if (segment != WorkRobotSegment.StandingFacingLeft)
+            {
                 robot.Timeline(RobotLook(segment), WorkRobotAnimations.Segments, animation, RobotCue);
+                continue;
+            }
+
+            // A powered robot is set up with its list to be read on its fourth turn: through the three before it
+            // shows nothing and its list waits. The timeline it is set up on, and never comes back to, waits those
+            // turns first, showing nothing.
+            robot.TimelineAfter(RobotLook(segment), WorkRobotAnimations.Segments, animation, RobotCue, WorkRobotMotionDefinitions.FirstStepDelay - 1);
         }
 
         // The glow a powered robot shows, as its setup starts it: resting a step on its last place, then its steps from

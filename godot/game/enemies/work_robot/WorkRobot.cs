@@ -38,13 +38,6 @@ public partial class WorkRobot : Enemy
     [Export, DataValue("gravity")]
     public double Gravity { get; set; } = 0.5;
 
-    /// <summary>
-    /// The turn of a powered one's on which its timeline first moves on: it stands as it was set up through the
-    /// turns before, as the cartridge sets its list to be read only on its fourth.
-    /// </summary>
-    [Export, DataValue("first_step_wait")]
-    public int FirstStepWait { get; set; } = 1;
-
     /// <summary>The fewest updates between lasers; by chance up to 31 more.</summary>
     [Export, DataValue("laser_cooldown")]
     public int LaserCooldown { get; set; } = 16;
@@ -86,9 +79,6 @@ public partial class WorkRobot : Enemy
     /// <summary>The glow a powered robot shows on itself; none for one without power.</summary>
     private ColourSteps? _glow;
 
-    /// <summary>The turns still to pass before its timeline first moves on.</summary>
-    private Countdown _beforeFirstStep = Countdown.Over;
-
     /// <inheritdoc/>
     public override void ReadValues(DataNode data)
     {
@@ -102,7 +92,6 @@ public partial class WorkRobot : Enemy
     {
         Facing = Facing.Left;
         Play(Powered ? "standing_left" : Pose);
-        _beforeFirstStep = Countdown.Of(FirstStepWait - 1);
         _glow = null;
         if (!Powered || Visual is not { } visual)
             return;
@@ -122,11 +111,9 @@ public partial class WorkRobot : Enemy
             return;
         _glow?.Step();
 
-        // In the air its timeline waits, and it falls faster; landed, it keeps the speed it landed with. Its
-        // timeline waits, too, through the turns before its first step.
+        // In the air its timeline waits, and it falls faster; landed, it keeps the speed it landed with.
         bool landed = Room.Mover.MoveDown(MovingBody(), _fallSpeed, Moves).Blocked;
-        HoldsTimeline = !landed || _beforeFirstStep.IsRunning;
-        _beforeFirstStep = _beforeFirstStep.Stepped();
+        HoldsTimeline = !landed;
         if (!landed)
             _fallSpeed += Pixels.FromNumber(Gravity);
     }

@@ -1099,6 +1099,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                 continue;
             }
 
+            bool stays = MeetsTargetAs == ProjectileSettings.Target.StaysThroughAll;
             switch (result)
             {
                 case HitResult.Ignored:
@@ -1112,6 +1113,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     OnTurned(player, across, down);
                     return false;
                 case HitResult.Absorbed:
+                    if (stays)
+                        break;
                     if (spends)
                     {
                         Spend(target, Spent.Ends);
@@ -1121,6 +1124,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     EndOn(room, target);
                     return false;
                 case HitResult.Dud:
+                    // One that stays through all plays on, and its target shows the dud again each time it is met.
+                    if (stays)
+                        break;
+
                     // One that outlasts a dud plays on: its target has shown the dud and is not met by it again.
                     if (_settings.OutlastsDud)
                     {
@@ -1140,7 +1147,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     return false;
                 case HitResult.Hurt:
                 case HitResult.Destroyed:
-                    if (MeetsTargetAs == ProjectileSettings.Target.Ends || target.Stops(Hit))
+                    if (!stays && (MeetsTargetAs == ProjectileSettings.Target.Ends || target.Stops(Hit)))
                     {
                         if (spends)
                         {

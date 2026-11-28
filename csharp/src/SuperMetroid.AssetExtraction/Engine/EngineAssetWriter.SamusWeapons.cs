@@ -829,7 +829,9 @@ public sealed partial class EngineAssetWriter
                 ["meeting_terrain"] = "passes_through",
                 // The old game never tries an echo against the room's blocks: it opens no door and wakes no gate.
                 ["meets_room_things"] = false,
-                ["meeting_target"] = echoes.HasPlasma ? "passes_through_and_rehits" : "ends",
+                // The old game marks a shot an enemy has answered as spent, and an echo's own routine never looks
+                // at the mark: nothing an enemy makes of an echo's hit ends it, and it is met again on every update.
+                ["meeting_target"] = "stays_through_all",
                 ["view_margin"] = -1,
                 // An echo is a shot of hers, and lies where her shots do.
                 ["standing"] = "just_behind",

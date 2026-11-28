@@ -88,6 +88,13 @@ public sealed record ProjectileSettings
 
         /// <summary>It passes through and can hurt the same one again once that one can be hit again.</summary>
         PassesThroughAndRehits,
+
+        /// <summary>
+        /// It passes through and meets the same one again on every update, and nothing a target answers its hit with
+        /// ends it: not a dud, which the target shows each time, nor a hit taken in, nor a target that stops what
+        /// passes through others. Only a target that turns it back does anything to it.
+        /// </summary>
+        StaysThroughAll,
     }
 
     /// <summary>What happens to a projectile met by the other side's shot.</summary>

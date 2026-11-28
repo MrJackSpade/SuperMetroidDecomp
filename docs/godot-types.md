@@ -1003,7 +1003,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   (`JumpGathered`) and may name another state, which takes effect as a state's own end does; the stance the jump is
   then taking up (`StanceAsked`) is the one it gathered in, or the one that was held for where what is held ended it. A jump that carries on
   from something else starts in the stance it is given (`JumpingState(AirStance)`), or failing that the one the
-  input asks for as it begins. A change of stance within a jump takes effect only when the body can take the form
+  input asks for as it begins, and sets the player's steering afresh unless it is made to keep the steering the
+  player has (`keepsSteering`): for a jump that only takes over the moving of a player already shown jumping,
+  whose speed across was being carried. A change of stance within a jump takes effect only when the body can take the form
   of the new one, and the jump says so for that update (`TookUpStance`), which the game's player can read as it is
   told (`Entering`). An update with nothing at all held, or with the jump alone held by a jumper whose arm is held
   out, makes a jumper who has speed unsteered

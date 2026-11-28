@@ -143,7 +143,8 @@ public partial class SamusGrapple : Node2D
     private long _steppedOn = -1;
 
     /// <summary>
-    /// Whether the line, given up, stands her where she is as it ends: an enemy died with the line's end on it.
+    /// Whether the line stands her where she is as it ends, on her next update: an enemy died with the line's end on
+    /// it, or something asked the line to drop her (<see cref="Drop"/>), which it does whether it is out or not.
     /// </summary>
     private bool _standsHerAsItEnds;
 
@@ -224,11 +225,27 @@ public partial class SamusGrapple : Node2D
     /// </summary>
     public void ShowLineAs(int angleStep, int length) => (_lineAngle, _lineLength) = (Turns.Wrap(angleStep), length);
 
-    /// <summary>Fires the line the way <paramref name="samus"/> aims, if it is not already out. It begins to reach out on the next update.</summary>
+    /// <summary>
+    /// Fires the line the way <paramref name="samus"/> aims, if it is not already out and has no drop of her still
+    /// to make (<see cref="Drop"/>). It begins to reach out on the next update.
+    /// </summary>
     public void Fire(Samus samus)
     {
-        if (!IsOut)
+        if (!IsOut && !_standsHerAsItEnds)
             Begin(samus);
+    }
+
+    /// <summary>
+    /// Has the line drop <paramref name="samus"/>, as the cartridge's enemies ask of it whether a line is out or
+    /// none (they set its step to <c>$9B:C8C5</c>): a line that is out stays as it is for this update, and on her
+    /// next the line ends, heard as any line's end is, and she is stood where she is
+    /// (<see cref="StandWhereSheIs"/>).
+    /// </summary>
+    public void Drop(Samus samus)
+    {
+        _samus = samus;
+        _standsHerAsItEnds = true;
+        EndOnNextUpdate();
     }
 
     /// <summary>Begins a line the way <paramref name="samus"/> aims, from nothing: it reaches out from the next update.</summary>
@@ -337,6 +354,13 @@ public partial class SamusGrapple : Node2D
         switch (_phase)
         {
             case Phase.Inactive:
+                // Asked to drop her with no line out, it drops her all the same, and is heard as a line's end is.
+                if (_standsHerAsItEnds)
+                {
+                    samus.Room.Session.Sounds.Request(Sounds.GrappleRelease, channel: "weapons", priority: SoundPriority.Essential);
+                    StandWhereSheIs(samus);
+                }
+
                 return;
             case Phase.CancelPending:
                 Release();
@@ -505,7 +529,8 @@ public partial class SamusGrapple : Node2D
 
     /// <summary>
     /// Stands her where she is, in the air too, as the cartridge's line does on the update after an enemy has died
-    /// with the line's end on it (<c>EnemyDeathAnimation</c>, <c>$9B:C8C5</c>): her speeds across and down are
+    /// with the line's end on it (<c>EnemyDeathAnimation</c>, <c>$9B:C8C5</c>) or has asked it to drop her
+    /// (<see cref="Drop"/>): her speeds across and down are
     /// cleared before she moves on this update, she moves as she was, and then she stands, or crouches if her body
     /// is low, aiming as she aimed; an aim straight down is let go.
     /// </summary>

@@ -925,12 +925,15 @@ public partial class Draygon : Enemy
 
     /// <summary>
     /// Starts its death: it lets Samus go and drifts down to where it will lie. A touch or hit on it with its health
-    /// gone starts it over, however long it has been dying, until its cry makes it intangible.
+    /// gone starts it over, however long it has been dying, until its cry makes it intangible. It has her grapple
+    /// line drop her too, whether a line is out or none, as the cartridge's does: on her next update she is stood
+    /// where she then is, so one its letting go left falling stands in the air once more and falls again from rest.
     /// </summary>
     private void BeginDeath()
     {
         StandSamusUp();
-        (Room.Player as Samus)?.Grapple?.Release();
+        if (Room.Player is Samus { Grapple: { } line } dropped)
+            line.Drop(dropped);
         Play(Facing == Facing.Right ? "dying_right" : "dying_left", restart: true);
         PlayPart("Eye", Facing == Facing.Right ? "eye_dying_right" : "eye_dying_left", restart: true);
         _eyeFollows = null;

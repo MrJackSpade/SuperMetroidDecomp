@@ -103,6 +103,12 @@ public partial class Dachora : Creature
     private Pixels _lift;
 
     /// <summary>The visuals of its trail of echoes, one for each place in the trail.</summary>
+    /// <summary>
+    /// How it meets sloped ground: by the middle of its body alone, where the ground holds things so, as the
+    /// cartridge's enemies follow a slope by their middle and let the rest of them lie in it.
+    /// </summary>
+    private const SlopeTreatment OverGround = SlopeTreatment.ClimbUnderMiddle;
+
     private ActorVisual[] _echoes = [];
 
     /// <summary>Where each echo of the trail was left.</summary>
@@ -171,7 +177,7 @@ public partial class Dachora : Creature
         switch (_doing)
         {
             case Doing.Waiting:
-                MoveDownBy(Pixels.FromWhole(1), SlopeTreatment.Climb);
+                MoveDownBy(Pixels.FromWhole(1), OverGround);
                 PixelOffset to = samus.Position - Position;
                 if (Math.Abs(to.Y.Whole) >= StartsWithin.Y || Math.Abs(to.X.Whole) >= StartsWithin.X)
                     break;
@@ -300,7 +306,7 @@ public partial class Dachora : Creature
             ShowColours(_speedGlow[Math.Min((update - 1) / SpeedGlowFrameUpdates, _speedGlow.Length - 1)]);
         }
 
-        MoveDownBy(Pixels.FromWhole(1), SlopeTreatment.Climb);
+        MoveDownBy(Pixels.FromWhole(1), OverGround);
         if (_speed < TopSpeed)
         {
             _speed += Acceleration;
@@ -311,7 +317,7 @@ public partial class Dachora : Creature
         }
 
         bool right = Facing == Facing.Right;
-        bool hitWall = MoveAcrossBy(right ? _speed : -_speed, SlopeTreatment.Climb);
+        bool hitWall = MoveAcrossBy(right ? _speed : -_speed, OverGround);
         if (right)
         {
             if (hitWall)

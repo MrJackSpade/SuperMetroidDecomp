@@ -334,7 +334,7 @@ public sealed class CrawlingState : PlayerState
 
         (_airborne, _jumping, _bounces, _rolling) = (false, false, 0, false);
         owner.FallFromRest();
-        owner.ComeToRest();
+        owner.ComeToRestLanded();
     }
 
     /// <summary>

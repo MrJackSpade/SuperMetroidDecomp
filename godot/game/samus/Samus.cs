@@ -1209,11 +1209,19 @@ public partial class Samus : Player
         _ => alreadyRunning && (_runPose == RunPose.Firing || Input.IsHeld(GameAction.Attack)) ? RunPose.Firing : RunPose.Plain,
     };
 
+    /// <summary>
+    /// The side her pose is on as the cartridge has it, which is what its enemies read when they ask which way she
+    /// faces. It is the way she looks in every pose but a moonwalk's, whose side is the way she walks: walking
+    /// backwards to the left she looks right, and to an enemy that hides from her gaze she faces left.
+    /// </summary>
+    public Facing PoseFacing => State is MoonwalkingState ? Facing.Opposite() : Facing;
+
     /// <inheritdoc/>
     protected override void Leaving(PlayerState from, PlayerState to)
     {
         // Knocked back out of a moonwalk she is turned to face the way she walked: the cartridge's moonwalk pose
-        // faces that way, and its knockback takes the pose's side. The knockback itself goes the way the hit sent it.
+        // faces that way (PoseFacing), and its knockback takes the pose's side. The knockback itself goes the way the
+        // hit sent it.
         if (from is MoonwalkingState && to is KnockedBackState)
             Facing = Facing.Opposite();
     }

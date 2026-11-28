@@ -1395,6 +1395,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         if (IsDying || ShrugsOff(hit))
             return HitResult.Ignored;
 
+        // What the enemies have launched does not meet a body that is an attack at all: a hit a shot delivers
+        // (one with a place of its own) lands on nothing, and the body's attack reaches neither the shot nor whoever
+        // launched it.
+        if (hit.At is not null && _bodyPowers.Any(power => power.IsActive))
+            return HitResult.Ignored;
+
         // A body that is an attack strikes whatever touches it, whether or not hits land on the player just now: this
         // is where an enemy is struck by it.
         if (hit.Carries(HitKind.Contact) && hit.Source is IHittable toucher && BodyPowerStops(toucher))
@@ -2389,9 +2395,11 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
-    /// Delivers each active body power's hit to whatever the body touches that is no enemy. An enemy is struck in its
-    /// own turn, as its touch is tried against the player (<see cref="BodyPowerStops"/>), and nowhere else: one the
-    /// player's move has just brought them against is struck on the next update, when its turn comes.
+    /// Delivers each active body power's hit to whatever the body touches that is no enemy and nothing an enemy has
+    /// launched. An enemy is struck in its own turn, as its touch is tried against the player
+    /// (<see cref="BodyPowerStops"/>), and nowhere else: one the player's move has just brought them against is struck
+    /// on the next update, when its turn comes. The enemies' shots are not struck at all, as none of them lands on a
+    /// body that is an attack.
     /// </summary>
     private void DeliverBodyPowers()
     {
@@ -2402,7 +2410,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             PixelRect body = BodyRect;
             var reach = new PixelRect(body.Left - 1, body.Top - 1, body.Width + 2, body.Height + 2);
             Hit hit = power.Hit with { Source = this };
-            foreach ((IHittable target, HitResult result) in Room.DeliverHit(hit, reach, from: this, landsOn: target => target is not Enemy))
+            foreach ((IHittable target, HitResult result) in Room.DeliverHit(hit, reach, from: this, landsOn: target => target is not Enemy and not Projectile))
                 OnBodyPowerLanded(power, target, result);
 
             Room.Terrain.TakeHit(hit, reach, atOnce: true);

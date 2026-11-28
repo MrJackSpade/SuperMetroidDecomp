@@ -1190,7 +1190,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
 to whatever it touches: enemies, barriers and blocks alike. An enemy is struck in its own turn, as its touch is
 tried against the player, and nowhere else; barriers and blocks as the player's update ends. The engine knows that a power is active, what hit it
 gives, and that the player then takes no contact damage from an enemy, whatever the enemy makes of the hit, nor from
-anything else that hit harms: an enemy's touch on a body that is an attack is the player's attack and not the enemy's. The game says what makes each power
+anything else that hit harms: an enemy's touch on a body that is an attack is the player's attack and not the enemy's.
+What the enemies have launched is no part of this: while a power is active their shots do not land on the player,
+and the body's attack strikes neither the shots nor those who launched them. The game says what makes each power
 active, whether what a power harms makes no cry (`BodyPower.Quiet`) and shows the hurt for less (`FlashFewer`), and what follows each blow
 (`Player.OnBodyPowerLanded`, told what became of it: here the contact's sound and the end of her invincibility after one that harms, and a charged spin's charge spent by any touch on an enemy). Nothing else treats the
 player's body as an attack. An active power's hit is also delivered to the blocks in

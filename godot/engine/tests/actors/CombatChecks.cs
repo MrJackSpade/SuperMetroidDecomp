@@ -117,6 +117,10 @@ public sealed class CombatChecks
         using var world = new StandInWorld(OpenRoom).StartAt(100, 80);
         world.Assets.With("enemy.json", ToughEnemy);
         world.Place(new StandInEnemy { Name = "Enemy", DataFile = "enemy.json" }, 104, 72);
+
+        // The first turn an enemy ever takes makes no touch: it has shown nothing yet to touch with.
+        world.Step(1);
+        Expect.Equal(99, world.Player.Inventory.Amount(Inventory.Energy));
         world.Step(1);
         Expect.Equal(89, world.Player.Inventory.Amount(Inventory.Energy));
         Expect.True(world.Player.State is KnockedBackState);

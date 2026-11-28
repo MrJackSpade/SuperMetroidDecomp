@@ -27,7 +27,9 @@ public partial class Samus
     /// hers were when she was shorter than it, unless she is shorter than an upright body, when she stays as she is.
     /// The tries leave their mark as her moves do: what part of a pixel she is at up and down is what the last try
     /// stopped by a block, or lying against something solid, left. A form no taller than her body is placed as any
-    /// player's is.
+    /// player's is. Feeling upward, sloped ground that holds things by their middle is no part of the room: the
+    /// cartridge's feeling for a change of pose takes every sloped block for a floor's whichever way it feels, so a
+    /// sloped ceiling over her head does not stop it, and she grows into it where she is.
     /// </summary>
     /// <summary>The middle of the block step a change of <paramref name="distance"/> whole pixels ends in: where its first go is tried to.</summary>
     private static int MiddleOfBlockStep(int distance) =>
@@ -64,6 +66,7 @@ public partial class Samus
 
         PixelPosition before = Position;
         MoveOptions blocks = BodyMoves with { StoppedBySolids = false };
+        MoveOptions blocksAbove = blocks with { Slopes = SlopeTreatment.IgnoreMiddleHeld };
         MoveOptions solids = BodyMoves with { StoppedByTerrain = false };
         var grown = new PixelRect(Body.Rect.Left, -HalfHeightOf(form), Body.Rect.Width, HalfHeightOf(form) * 2);
 
@@ -132,19 +135,20 @@ public partial class Samus
             return new FormFit(taken, place, stoodThere);
         }
 
-        // The blocks, felt for as her moves up and down feel for them, with the body she has. A growth of half a
-        // block or more is felt in two goes.
+        // The blocks, felt for as her moves up and down feel for them, with the body she has, but that upward no
+        // sloped ground held by the middle is felt. A growth of half a block or more is felt in two goes.
         MoveResult FeelBlocks(int distance)
         {
+            MoveOptions felt = distance < 0 ? blocksAbove : blocks;
             if (Math.Abs(distance) >= TwoGoGrowth)
             {
                 int middle = MiddleOfBlockStep(distance);
-                MoveResult first = Feel(middle, blocks, shapedAs: null, marksAlways: false);
+                MoveResult first = Feel(middle, felt, shapedAs: null, marksAlways: false);
                 if (first.Blocked)
                     return first;
             }
 
-            return Feel(distance, blocks, shapedAs: null, marksAlways: false);
+            return Feel(distance, felt, shapedAs: null, marksAlways: false);
         }
 
         // One try of a move up or down that is not made. It leaves her the part of a pixel the move would have left:

@@ -1,16 +1,18 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://game/bosses/phantoon/Phantoon.cs" id="1"]
 [ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
 [ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="3"]
+[ext_resource type="Script" path="res://engine/actors/components/VisualGroup.cs" id="4"]
 
 [node name="Phantoon" type="Node2D"]
 script = ExtResource("1")
 DataFile = "bosses/phantoon.json"
 
 [node name="Parts" type="CanvasGroup" parent="."]
-fit_margin = 64.0
-clear_margin = 64.0
+script = ExtResource("4")
+fit_margin = 256.0
+clear_margin = 256.0
 
 [node name="Visual" type="Node2D" parent="Parts"]
 script = ExtResource("3")

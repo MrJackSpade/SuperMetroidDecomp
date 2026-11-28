@@ -119,42 +119,6 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         Redraw();
     }
 
-    /// <summary>How far the row of the picture lying on a line of the screen is moved across, when its rows are moved; null when they are not.</summary>
-    private Func<int, int>? _rowShift;
-
-    /// <summary>
-    /// Shows the picture with each of its rows moved across by whole pixels: <paramref name="acrossAtLine"/> gives,
-    /// for a line of the screen, how far the row of the picture lying on it is moved, to the right when positive.
-    /// A row moved off the screen is gone from it: nothing comes round. For a picture drawn once, which cannot read
-    /// past its own edge:
-    /// what is drawn over and over is waved where it is drawn instead (<see cref="Ui.Recolouring.Wave"/>). Null shows
-    /// the picture as it lies.
-    /// </summary>
-    public void ShiftRows(Func<int, int>? acrossAtLine)
-    {
-        _rowShift = acrossAtLine;
-        Redraw();
-    }
-
-    /// <summary>How many pixels wide and tall the blocks of the screen are that the picture is shown in; one for none.</summary>
-    private int _blockWidth = 1;
-
-    /// <summary>
-    /// Shows the picture in blocks of the screen, <paramref name="width"/> pixels each way and counted from the
-    /// screen's top-left corner. Down the screen every line of a block shows the row of the picture that lies on the
-    /// block's top line, each line moved as that line is where the rows are moved (<see cref="ShiftRows"/>); across,
-    /// every pixel of a line takes the colour of the pixel at the left edge of its block. A width of one shows it
-    /// as it is.
-    /// </summary>
-    public void ShowInBlocks(int width)
-    {
-        ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
-        _blockWidth = width;
-        if (width == 1)
-            _recolouring?.Blocks(1, 0);
-        Redraw();
-    }
-
     /// <summary>Tints the picture; white leaves it as it is.</summary>
     public void Tint(Color colour) => Modulate = colour;
 
@@ -182,34 +146,17 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
             return;
         var size = texture.GetSize();
         Vector2I offset = PictureOffset + _stepOffset;
-        // Its blocks across are the shader's to show, counted from the screen's left edge; its blocks down are shown
-        // here, a row at a time.
-        if (_blockWidth > 1)
-            (_recolouring ??= new Ui.Recolouring(this)).Blocks(_blockWidth, Mathf.FloorToInt(GlobalPosition.X));
-        if (_rows is not null || _rowShift is not null || _blockWidth > 1)
+        if (_rows is { } rows)
         {
-            // The line of the screen its first row lies on: a room is put on the screen by its own place, so where
-            // the visual is on the canvas is where it is on the screen.
-            int firstLine = Mathf.FloorToInt(GlobalPosition.Y) + offset.Y;
-            int count = _rows is { } listed ? Math.Min(listed.Count, (int)size.Y) : (int)size.Y;
+            int count = Math.Min(rows.Count, (int)size.Y);
             for (int row = 0; row < count; row++)
             {
-                // In blocks, every line of a block shows the row of the picture lying on the block's top line, and
-                // each line is moved as that line itself is: a row is drawn out along the lines of its block, as the
-                // cartridge's mosaic repeats a row while its lines still scroll one by one. A block whose top line
-                // is above the picture shows nothing of it.
-                int lineShown = firstLine + row - Mathf.PosMod(firstLine + row, _blockWidth);
-                int rowShown = lineShown - firstLine;
-                if (rowShown < 0)
-                    continue;
-                int? shown = _rows is { } rows ? rows[rowShown] : rowShown;
-                if (shown is not { } source)
+                if (rows[row] is not { } source)
                     continue;
                 var from = new Rect2(0, source, size.X, 1);
-                int shift = _rowShift?.Invoke(firstLine + row) ?? 0;
                 Rect2 at = _mirrored
-                    ? new Rect2(-offset.X + shift, offset.Y + row, -size.X, 1)
-                    : new Rect2(offset.X + shift, offset.Y + row, size.X, 1);
+                    ? new Rect2(-offset.X, offset.Y + row, -size.X, 1)
+                    : new Rect2(offset.X, offset.Y + row, size.X, 1);
                 on.DrawTextureRectRegion(texture, at, from);
             }
 

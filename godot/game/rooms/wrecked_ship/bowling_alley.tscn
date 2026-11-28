@@ -113,6 +113,10 @@ SamusStep = 0.78125
 position = Vector2(1224, 394)
 DataFile = "enemies/chozo_statue_wrecked_ship.json"
 WakesWhen = SubResource("r1")
+OpenedAsItTakesHer = Array[NodePath]([NodePath("../Screen1x1"), NodePath("../Screen2x1")])
+OpenedToTopAsItTakesHer = Array[NodePath]([NodePath("../Screen1x2"), NodePath("../Screen2x2")])
+ShutAsItFreesHer = Array[NodePath]([NodePath("../Screen0x1"), NodePath("../Screen1x1"), NodePath("../Screen2x1"), NodePath("../Screen3x1"), NodePath("../Screen4x1"), NodePath("../Screen2x2")])
+OpenedToTopAsItFreesHer = Array[NodePath]([NodePath("../Screen1x2")])
 
 [node name="Sbug" parent="." instance=ExtResource("7")]
 position = Vector2(1227, 393)

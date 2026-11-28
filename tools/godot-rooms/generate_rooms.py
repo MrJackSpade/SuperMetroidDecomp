@@ -721,6 +721,24 @@ class Generator:
                             'ToldAtSetup': enemies.quoted(camera.WORDS['OpenAlignedToTop'])},
                             at=(int(x) * SCREEN, int(y) * SCREEN), enemy=False, only_when=ctx.fact('botwoon_defeated')))
                     links[id(placed)]['ToldWhenWallFalls'] = zones
+            for placed in things:
+                if placed.chozo == 'WreckedShip':
+                    # The old statue opens screens of its room to the view as its hand takes her, and shuts and opens
+                    # others as it frees her (ChozoStatueBehavior.WakeWreckedShipStatue, FinishWreckedShipChozoSequence).
+                    statue = legacy.read('Enemies', 'Chozo', 'ChozoStatueRoomDefinitions.cs')
+
+                    def statue_screens(*listed: str) -> list[enemies.Placed]:
+                        found = []
+                        for name in listed:
+                            screens = re.search(name + r' = (?:\[(.*?)\]|(new\(\d+, \d+\)));', statue)
+                            if screens is None:
+                                raise ValueError(f'The old Chozo statue has no screens named {name}.')
+                            found.extend(by_name[f'Screen{x}x{y}'] for x, y in re.findall(r'new\((\d+), (\d+)\)', screens.group(1) or screens.group(2)))
+                        return found
+                    links[id(placed)]['OpenedAsItTakesHer'] = statue_screens('WakingOpenScreens')
+                    links[id(placed)]['OpenedToTopAsItTakesHer'] = statue_screens('WakingTopAlignedScreens')
+                    links[id(placed)]['ShutAsItFreesHer'] = statue_screens('ReleaseClosedScreens', 'ReleaseClosedLastScreen')
+                    links[id(placed)]['OpenedToTopAsItFreesHer'] = statue_screens('ReleaseTopAlignedScreen')
             for placed in list(things):
                 if placed.name == 'BabyMetroid':
                     # The old one shuts two of its room's screens to the view as it wakes, and opens them once it has fed.

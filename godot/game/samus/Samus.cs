@@ -334,6 +334,9 @@ public partial class Samus : Player
     private int _boostStage = -1;
     private int _strideAt, _strideLeft, _stridesLeft;
     private bool _ranFromStart;
+
+    /// <summary>Whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it.</summary>
+    private bool _lowFromStart;
     private bool _spunAtStart;
     private bool _boostSounding;
     private bool _autoCancel;
@@ -1564,6 +1567,7 @@ public partial class Samus : Player
         (_wayHandedNow, _wayHanded) = (_wayHanded, null);
         StartCrystalFlashIfOffered();
         _ranFromStart = State is RunningState;
+        _lowFromStart = Form is Crouching or Crawling;
         _spunAtStart = State is SpinJumpingState or WallJumpingState;
         _aimAtUpdateStart = Aim;
         ChooseItem();
@@ -2461,13 +2465,15 @@ public partial class Samus : Player
         {
             StepStride();
             StepFootsteps();
-
-            // Crouching out of a run at full boost stores a shine. The boost is asked about once the run's last
-            // stride has been counted, as the cartridge asks as it takes up the crouch, after the run's own update:
-            // the stride that ends as she crouches can be the one that brings the boost to its full stage.
-            if (IsBoosting && State is ChangingPostureState { Then: CrouchingState } or CrouchingState)
-                StoreShine();
         }
+
+        // Crouching down at full boost stores a shine, out of whatever she crouches from: a run, or standing, a
+        // moonwalk or a stop at a wall with a boost that was kept, as the one Draygon seizes her with is. The boost
+        // is asked about once a run's last stride has been counted, as the cartridge asks as it takes up the crouch,
+        // after the run's own update: the stride that ends as she crouches can be the one that brings the boost to
+        // its full stage. Coming to a crouch any other way, as out of the low form or a turn, stores none.
+        if (!_lowFromStart && IsBoosting && State is ChangingPostureState { Then: CrouchingState } or CrouchingState)
+            StoreShine();
 
         WarnOfLowEnergy();
         Grapple?.Step(this);

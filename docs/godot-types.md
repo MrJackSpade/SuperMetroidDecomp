@@ -1998,8 +1998,8 @@ One `Enemy` scene each unless noted. Names on one line are one scene with differ
 - Crawlers (surface crawl): Zoomer, Orange Zoomer, Armored Zoomer, Zeela, Sova; Sciser; Zero; Yard; Owtch.
 - Flyers: Waver; Skree; Metaree; Rio; Geruta; Holtz (the flames of these two's tails are a room object of their
   own, `SwooperFlames`, placed right after their swooper: they take their turn among the enemies only within the
-  window, by where the flames themselves last stood, draw a random number each turn, and are frozen with their
-  swooper for the time it has left, `Enemy.StatusLeft`); Squeept (its flame is such a room object too,
+  window, by where the flames themselves last stood, and draw a random number each turn, under a frozen swooper
+  too, where they are only unseen); Squeept (its flame is such a room object too,
   `SqueeptFlame`, never frozen itself); Mellow, Mella, Maridia Fly; Multiviola; Viola;
   Ripper, Jet Ripper, Grapple Ripper (the last can be latched onto); Fireflea; Choot; Kago; Atomic; Spark; Coven.
 - Hoppers and the rest: Sidehopper, Large Sidehopper, Tourian Sidehopper; Dessgeega, Large Dessgeega; Boyon; Puyo;

@@ -28,6 +28,12 @@ namespace Game;
 /// does not stop it. A line given up while reaching out ends on the update after, when its end is heard. While it is
 /// out her beams' colours are those of the beams its data names, and her own again as it ends.
 /// <para>
+/// Before each of those steps the line looks at her, as the cartridge's looks at her pose (<c>$9B:B861</c>). In a
+/// state it cannot reach out of it ends at once. Aiming or facing another way than it was fired, it is fired
+/// afresh that way if it was fired within the last few updates (<see cref="RefireUpdates"/>), its end heard and
+/// then its firing, and ends at once if it was fired longer ago.
+/// </para>
+/// <para>
 /// It is shown by the cartridge's own pictures, in her colours, in front of every tile of the room: a chain of the line's pictures from where it leaves
 /// her toward its end, one for every so many pixels of its counted length and at least one, each showing the
 /// picture before its neighbour's in a pattern that steps on as one; and its end's picture at its end, stepping
@@ -56,6 +62,13 @@ public partial class SamusGrapple : Node2D
     /// <summary>The length at which a line that has met nothing is given up.</summary>
     [Export]
     public int Reach { get; set; } = 128;
+
+    /// <summary>
+    /// How many updates from its firing a line still reaching out is fired afresh when she aims another way: the
+    /// update it is fired on is the first of them.
+    /// </summary>
+    [Export]
+    public int RefireUpdates { get; set; } = 10;
 
     /// <summary>How far past an enemy's own size, each way, the line's end still reaches it, in pixels: the size of the line's end itself.</summary>
     private const int EnemyReach = 8;
@@ -104,6 +117,12 @@ public partial class SamusGrapple : Node2D
     private PixelPosition _tip;
     private int _across;
     private int _down;
+
+    /// <summary>The way she faced as the line was fired: a line fired straight up or down is another line facing the other way.</summary>
+    private Facing _firedFacing;
+
+    /// <summary>How many more of the line's steps find it still fired lately enough to be fired afresh.</summary>
+    private int _refireLeft;
 
     /// <summary>Where the line leaves her, from her place, as it was fired.</summary>
     private PixelOffset _fromHer;
@@ -208,10 +227,17 @@ public partial class SamusGrapple : Node2D
     /// <summary>Fires the line the way <paramref name="samus"/> aims, if it is not already out. It begins to reach out on the next update.</summary>
     public void Fire(Samus samus)
     {
-        if (IsOut)
-            return;
+        if (!IsOut)
+            Begin(samus);
+    }
+
+    /// <summary>Begins a line the way <paramref name="samus"/> aims, from nothing: it reaches out from the next update.</summary>
+    private void Begin(Samus samus)
+    {
         _samus = samus;
         (_across, _down) = samus.AimDirection;
+        _firedFacing = samus.Facing;
+        _refireLeft = RefireUpdates;
         _fromHer = samus.GrapplePoint - samus.Position;
         _tip = samus.GrapplePoint;
         _reached = PixelOffset.Zero;
@@ -322,6 +348,29 @@ public partial class SamusGrapple : Node2D
                 if (_heldBlock is { Broken: true })
                     Release();
                 return;
+        }
+
+        // Before its own step the line looks at her. A state it cannot reach out of ends it now; so does another
+        // aim than it was fired with, unless it was fired lately enough to be fired afresh that way.
+        if (_refireLeft > 0)
+            _refireLeft--;
+        if (CannotReachOutOf(samus.State))
+        {
+            Release();
+            return;
+        }
+
+        if (samus.AimDirection != (_across, _down) || samus.Facing != _firedFacing)
+        {
+            if (_refireLeft == 0)
+            {
+                Release();
+                return;
+            }
+
+            samus.Room.Session.Sounds.Request(Sounds.GrappleRelease, channel: "weapons");
+            Begin(samus);
+            return;
         }
 
         if (!samus.Input.IsHeld(GameAction.Attack) || samus.Selected != Equipment.GrappleBeam)
@@ -446,6 +495,13 @@ public partial class SamusGrapple : Node2D
             GiveUp();
         _standsHerAsItEnds = killed;
     }
+
+    /// <summary>
+    /// Whether <paramref name="state"/> is one a line cannot reach out of: the cartridge's kinds of movement that
+    /// give the line up (<c>$9B:B861</c>'s table), as far as her states name them.
+    /// </summary>
+    private static bool CannotReachOutOf(PlayerState state) => state is SpinJumpingState or WallJumpingState or CrawlingState
+        or TurningState or AirTurningState or ChangingPostureState or KnockedBackState or DamageBoostState or ShinesparkState;
 
     /// <summary>
     /// Stands her where she is, in the air too, as the cartridge's line does on the update after an enemy has died

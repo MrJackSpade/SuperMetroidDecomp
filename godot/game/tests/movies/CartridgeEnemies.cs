@@ -39,5 +39,9 @@ public static class CartridgeEnemies
         // Crocomire, and its tongue, which Crocomire plays itself as a visual of its own.
         [0xDDBF] = new(nameof(Game.Enemies.Crocomire)),
         [0xDDFF] = new(null, "Crocomire's own tongue"),
+
+        // The green Ki-Hunter, and its wings, which the Ki-Hunter plays itself as a visual of its own.
+        [0xEABF] = new(nameof(Game.Enemies.KiHunter)),
+        [0xEAFF] = new(null, "the Ki-Hunter's own wings"),
     };
 }

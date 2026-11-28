@@ -822,6 +822,8 @@ public sealed partial class EngineAssetWriter
                 ["width"] = echoWidth,
                 ["height"] = echoHeight,
                 ["meeting_terrain"] = "passes_through",
+                // The old game never tries an echo against the room's blocks: it opens no door and wakes no gate.
+                ["meets_room_things"] = false,
                 ["meeting_target"] = echoes.HasPlasma ? "passes_through_and_rehits" : "ends",
                 ["view_margin"] = -1,
                 // An echo is a shot of hers, and lies where her shots do.

@@ -177,6 +177,14 @@ public sealed record ProjectileSettings
     public bool DeliversHit { get; init; } = true;
 
     /// <summary>
+    /// Whether its hit lands on what belongs to the room as its blocks do ("meets_room_things"): the things that
+    /// stand as part of the room, a door's cap or a gate among them, and an enemy that takes its turn with the room's
+    /// objects. One that does not touches nothing of the room, as a shot the cartridge never tries against its
+    /// blocks: it opens no door, whatever its hit would do to one.
+    /// </summary>
+    public bool MeetsRoomThings { get; init; } = true;
+
+    /// <summary>
     /// Whether its hit lands on everything it overlaps in every update, as a blast does, instead of once on meeting a
     /// target.
     /// </summary>
@@ -287,6 +295,7 @@ public sealed record ProjectileSettings
             TerrainShake = data.Has("terrain_shake") ? RoomShake.Read(data.Get("terrain_shake")) : null,
             TargetShake = data.Has("target_shake") ? RoomShake.Read(data.Get("target_shake")) : null,
             DeliversHit = !data.Has("delivers_hit") || data.Flag("delivers_hit"),
+            MeetsRoomThings = !data.Has("meets_room_things") || data.Flag("meets_room_things"),
             HitsEachUpdate = data.Has("hits_each_update") && data.Flag("hits_each_update"),
             OutlastsDud = data.Has("outlasts_dud") && data.Flag("outlasts_dud"),
             LastsUpdates = data.Has("lasts_updates") ? data.Int("lasts_updates") : 0,

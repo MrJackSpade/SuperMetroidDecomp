@@ -870,7 +870,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// </summary>
     private void HitStandingThings(Room room, PixelRect squares)
     {
-        if (!MeetsStandingThingsAtEnd || !HarmsNow || Side == HitSide.Enemies)
+        if (!MeetsStandingThingsAtEnd || !_settings.MeetsRoomThings || !HarmsNow || Side == HitSide.Enemies)
             return;
         _alreadyHurt.Add(this);
         foreach ((IHittable target, HitResult result) in room.DeliverHit(
@@ -932,9 +932,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         // What belongs to the room is blocks on the cartridge, a thing that stands as part of it and an enemy that
         // takes its turn with its objects alike: one that meets such things as it moves reaches them by what of it
         // meets terrain, and one that meets them where its move ends reaches the enemy by its body as it moves.
-        bool byTerrainArea = !MeetsStandingThingsAtEnd;
+        // One that touches nothing of the room reaches none of them at all.
+        bool byTerrainArea = !MeetsStandingThingsAtEnd && _settings.MeetsRoomThings;
         if (!MeetTargets(room, area, target => target is not Projectile and not Enemy { ActsWithObjects: false } && !StandsAsPartOfRoom(target)
-            && !(byTerrainArea && target is Enemy), out _))
+            && !((byTerrainArea || !_settings.MeetsRoomThings) && target is Enemy), out _))
         {
             return false;
         }

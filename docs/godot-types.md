@@ -1766,7 +1766,10 @@ two blocks it lies in. One that meets
 terrain where each move ends by the edge it leads with meets such things the same way and at the same moment, as
 the blocks they are on the cartridge (one tried by its middle gathers speed enough to step over a whole square in a
 move, and still meets them as it moves): the square of the room one lies in stops the edge as a way out does, the shot's hit lands on whatever of them lies in the squares reached (once on each), and what the
-thing answers does not end the shot; as it moves it neither hits nor is stopped by them. A solid that
+thing answers does not end the shot; as it moves it neither hits nor is stopped by them. A shot whose settings say
+it meets nothing of the room (`ProjectileSettings.MeetsRoomThings`, "meets_room_things") reaches none of these, the
+thing that stands as part of the room or the enemy that takes its turn with the room's objects: it is a shot the
+cartridge never tries against its blocks, as this game's echoes of a shinespark are, which open no door. A solid that
 does not stand as part of the room, an enemy's or a thing's that was an enemy on the cartridge, is solid to the
 player alone and no wall to a shot: it stops one only by what it answers when the shot's hit lands on its hurtbox.
 

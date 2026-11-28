@@ -1131,7 +1131,7 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   before they moved.
 - A state names the form it is entered in (`PlayerState.EntersIn`), and the player fits it first (`FitForm`):
   where it does not fit the state is not entered. A wall jump is one of them, and is not begun at all where its
-  body has no room (the game asks what the fitting would answer, `Player.FormAnsweredFor`): the player goes on as
+  body has no room (the game asks what the fitting would answer, `Player.FormAnsweredFor`, a question that meets nothing: a block that hits whoever meets it, as a spike does, hits a body fitted against it only as a state's form is really taken, and of a state entered as an update ends the knockback then waits for the player's next move): the player goes on as
   they were, with no sound of a launch; and where this game's fitting answers with the crouch, blocked above and
   below, she is put in the crouch, with no launch.
   A taller form that has no room leaves a crouching player in the plain crouch, their aim level for the update:

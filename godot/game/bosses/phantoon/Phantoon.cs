@@ -155,12 +155,16 @@ public partial class Phantoon : Enemy
             _waveShown = (_waveAngle, _waveQuarters);
         }
 
-        // A wave of no width is his body as it lies.
-        if (_waving && _waveShown.Quarters > 0)
-            Visual?.ShiftRows(WaveShiftAt, WaveLayerWidth);
-        else
-            Visual?.ShiftRows(null);
+        // A wave of no width is his body as it lies. As he dies his mouth and tentacles are drawn out with his body,
+        // by the same wave: the lines of the screen move, whatever of him lies on them.
+        bool shifts = _waving && _waveShown.Quarters > 0;
+        Visual?.ShiftRows(shifts ? WaveShiftAt : null, shifts ? WaveLayerWidth : 0);
+        foreach (string part in DrawnOutWithBody)
+            PartVisual(part)?.ShiftRows(shifts && _dissolve > 0 ? WaveShiftAt : null, shifts && _dissolve > 0 ? WaveLayerWidth : 0);
     }
+
+    /// <summary>The parts of him that are drawn out with his body as he dies.</summary>
+    private static readonly string[] DrawnOutWithBody = ["Mouth", "Tentacles"];
 
     /// <summary>
     /// How far the wave moves the row of his body on a line of the screen: the cartridge's sine at the wave's angle
@@ -790,24 +794,21 @@ public partial class Phantoon : Enemy
 
                 // Its body wavers as it goes: a longer wave that starts flat and grows a pixel an update.
                 (_waveQuarters, _waveAsked) = (0, DyingWaveLines);
-                Visual?.ShowInBlocks(_dissolve);
-                foreach (string part in new[] { "Eye", "Mouth", "Tentacles" })
-                    PartVisual(part)?.SetShown(false);
+                // His eye goes; his mouth and tentacles stay, and are drawn out with his body until he is gone.
+                PartVisual("Eye")?.SetShown(false);
                 Sound(DyingCry);
                 break;
 
             case Phase.Dissolving:
                 _waveQuarters = Math.Min(_waveQuarters + DyingWaveGrowth, DyingWaveQuarters);
 
-                // The blocks grow a size on each update the clock gives them, and on the one that finds them at their
-                // largest its body begins to fade.
+                // The cartridge counts his breaking up a size on each update the clock gives it, and shows none of it:
+                // on the update that finds the count at its largest his body begins to fade.
                 if (clock % DissolveEvery != 0)
                     break;
                 if (_dissolve < DissolveSizes)
                 {
-                    // Its body is shown in blocks of the size it has reached.
                     _dissolve++;
-                    Visual?.ShowInBlocks(_dissolve);
                     break;
                 }
 
@@ -825,7 +826,6 @@ public partial class Phantoon : Enemy
                 // An update of its own, on which what is left of it is cleared away and the wait for the power begins.
                 (_waving, _waveAsked) = (false, null);
                 Visual?.ShiftRows(null);
-                Visual?.ShowInBlocks(1);
                 _phase = Phase.Dead;
                 _wait = PowerWaitUpdates;
                 _powerStep = 0;

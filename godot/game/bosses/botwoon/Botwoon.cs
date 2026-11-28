@@ -31,7 +31,7 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Botwoon : Enemy
 {
-    /// <summary>The things told as its wall begins to fall, so that the view may go on past it.</summary>
+    /// <summary>The things told as the first row of its wall crumbles, so that the view may go on past it.</summary>
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenWallFalls { get; set; } = [];
 
@@ -186,6 +186,11 @@ public partial class Botwoon : Enemy
     private int _spitAngle;
     private int _headFallPlace;
     private int _wallAge;
+
+    // How long its wall's crumble holds before the first row goes, and what is left of that as the wall falls.
+    private int _wallCrumbleHold;
+    private int _wallHeldFor;
+    private bool _wallOpen;
     private int _largeIn = 1;
     private int _smallIn = 1;
     private int? _dudSoundAt;
@@ -228,7 +233,9 @@ public partial class Botwoon : Enemy
 
         _healthShades.Clear();
         _healthShades.AddRange(data.List("health_shades").Select(band => (band.Int("below"), band.Text("shade"))));
-        _wallCrumble = Engine.World.PatchSequence.Read(data.Get("wall_crumble"));
+        DataNode crumble = data.Get("wall_crumble");
+        _wallCrumble = Engine.World.PatchSequence.Read(crumble);
+        _wallCrumbleHold = crumble.Has("delay") ? crumble.Int("delay") : 0;
     }
 
     /// <inheritdoc/>
@@ -718,14 +725,14 @@ public partial class Botwoon : Enemy
         Sound(ExplosionSound);
     }
 
-    /// <summary>Starts the wall coming down: it crumbles, and what it held scatters out.</summary>
+    /// <summary>Starts the wall coming down: its crumble is set off, and what it held scatters out.</summary>
     private void BeginWallFall()
     {
         _phase = Phase.WallFalling;
         if (_wallCrumble is { } crumble)
             Room.Play(crumble.FromStart());
-        foreach (NodePath path in ToldWhenWallFalls)
-            (GetNode(path) as Engine.World.ITriggerTarget ?? throw new InvalidOperationException($"Botwoon is to tell \"{path}\" that its wall falls, but that is nothing that can be told.")).Triggered(WallFallsMessage);
+        (_wallHeldFor, _wallOpen) = (_wallCrumbleHold, false);
+        HoldWall();
         for (int drop = 0; drop < WallDrops; drop++)
         {
             RandomDraw draw = Random.Draw();
@@ -733,9 +740,24 @@ public partial class Botwoon : Enemy
         }
     }
 
+    /// <summary>
+    /// Counts one update of the hold before the wall's first row crumbles, the update its fall begins on among them
+    /// as the crumble itself counts it, and as the hold runs out tells what is told then: the wall stands in the
+    /// view's way for as long as it stands whole.
+    /// </summary>
+    private void HoldWall()
+    {
+        if (_wallOpen || (_wallHeldFor > 0 && --_wallHeldFor > 0))
+            return;
+        _wallOpen = true;
+        foreach (NodePath path in ToldWhenWallFalls)
+            (GetNode(path) as Engine.World.ITriggerTarget ?? throw new InvalidOperationException($"Botwoon is to tell \"{path}\" that its wall falls, but that is nothing that can be told.")).Triggered(WallFallsMessage);
+    }
+
     /// <summary>Moves the wall's fall on by one update: explosions work down it, and at the end the fight is over.</summary>
     private void WallFall()
     {
+        HoldWall();
         if (_wallAge >= WallUpdates)
         {
             if (VictoryMusic.Length > 0)

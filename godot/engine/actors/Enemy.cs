@@ -445,8 +445,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         (_heldOff, _timelineHeldOff) = (_heldOff.Stepped(), _timelineHeldOff.Stepped());
         bool behaves = !heldByHurt && !heldByStatus && !IsFrozen;
         if (heldOff)
-        {
-        }
+            WhileHeldOff();
         else if (heldByHurt)
             WhileHurt();
         else if (behaves)
@@ -1050,6 +1049,14 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
     /// <summary>The turns it is still held off its behaviour for, and those of them its timeline stands through.</summary>
     private Countdown _heldOff = Countdown.Over, _timelineHeldOff = Countdown.Over;
+
+    /// <summary>
+    /// Called on a turn the enemy is held off from outside (<see cref="HoldOff"/>), in place of its behaviour: for
+    /// what of it is a thing of its own and goes on meanwhile. The engine's enemy does nothing.
+    /// </summary>
+    protected virtual void WhileHeldOff()
+    {
+    }
 
     /// <summary>Moves the enemy's timeline on by one update and hands it the cues reached.</summary>
     private void StepAnimation()

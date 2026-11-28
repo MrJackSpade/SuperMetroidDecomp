@@ -510,6 +510,9 @@ public partial class SporeSpawn : Enemy
         ShowParts();
     }
 
+    /// <summary>Held off from outside, as by the grapple's line, its emitters and stalk go on as through a hurt.</summary>
+    protected override void WhileHeldOff() => WhileHurt();
+
     /// <summary>
     /// Leaves an effect at a random place about itself: a fresh number gives how far across and down, within the given
     /// bit widths, less the centring. One that holds a place is not made when the room has none free.

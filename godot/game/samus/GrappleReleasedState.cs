@@ -78,7 +78,9 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
         MoveResult moved = owner.MoveDownUnderGravity();
         if (!rising || moved.Blocked)
             over = true;
-        return over ? new JumpingState(keepsSpeed: true) : null;
+        // The jump that takes over only takes her moving: her speed across goes on carried, unsteered, as the
+        // cartridge leaves it when it hands her movement back to the pose she is already in.
+        return over ? new JumpingState(keepsSpeed: true, keepsSteering: true) : null;
     }
 
     /// <summary>

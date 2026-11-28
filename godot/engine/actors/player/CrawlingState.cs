@@ -95,8 +95,12 @@ public sealed class CrawlingState : PlayerState
     /// <summary>Whether a throw has carried it since it last moved by itself.</summary>
     private bool _thrown;
 
-    /// <summary>Thrown, it has bounced no times: it comes down from the throw as from any fall.</summary>
-    public override void OnThrown(Player owner) => (_bounces, _thrown) = (0, true);
+    /// <summary>
+    /// Thrown, it goes on as it is for as long as the throw carries it, a bounce it was in among the rest: left in
+    /// the middle of the throw it is still left in the middle of its bounce. Its bounces are forgotten as the throw
+    /// ends, and it comes down from the throw as from any fall.
+    /// </summary>
+    public override void OnThrown(Player owner) => _thrown = true;
 
     /// <summary>
     /// Left while it is bouncing, as a change of posture leaves it, the bounce is over: the player is left with no
@@ -191,6 +195,8 @@ public sealed class CrawlingState : PlayerState
     {
         bool afterThrow = _thrown;
         _thrown = false;
+        if (afterThrow)
+            _bounces = 0;
         bool settled;
         if (!_airborne && afterThrow)
         {

@@ -1733,7 +1733,7 @@ public partial class Samus : Player
                 if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } fromFlight)
                 {
                     fromFlight.Fire(this);
-                    return new JumpingState(keepsSpeed: true);
+                    return new JumpingState(keepsSpeed: true, keepsSteering: true);
                 }
 
                 return null;

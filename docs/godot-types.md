@@ -765,7 +765,8 @@ Every kind here is the engine's except `Gunship`.
   arrived at takes no one until they have been in control and clear of it once, so that a player something brings
   in through it is not taken straight back.
 - A `Barrier` is a solid object with health that only certain damage wears down. It stands wherever something must
-  be got through. It knows nothing about exits. One opened and remembered as plain comes back as a plain one: its
+  be got through. It knows nothing about exits. One opened and remembered as plain comes back as a plain one,
+  which no condition holds shut any more: its
   data may give it other timelines and other kinds of hit that open it for then, as a red door's cap comes back
   blue.
 
@@ -1003,7 +1004,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   (`JumpGathered`) and may name another state, which takes effect as a state's own end does; the stance the jump is
   then taking up (`StanceAsked`) is the one it gathered in, or the one that was held for where what is held ended it. A jump that carries on
   from something else starts in the stance it is given (`JumpingState(AirStance)`), or failing that the one the
-  input asks for as it begins. A change of stance within a jump takes effect only when the body can take the form
+  input asks for as it begins, and sets the player's steering afresh unless it is made to keep the steering the
+  player has (`keepsSteering`): for a jump that only takes over the moving of a player already shown jumping,
+  whose speed across was being carried. A change of stance within a jump takes effect only when the body can take the form
   of the new one, and the jump says so for that update (`TookUpStance`), which the game's player can read as it is
   told (`Entering`). An update with nothing at all held, or with the jump alone held by a jumper whose arm is held
   out, makes a jumper who has speed unsteered
@@ -1109,8 +1112,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
     ends the throw.
   - *The low form* is thrown as it is, in its own state (`Player.Admit`), always upward, by its own move values:
     it goes on being asked its input, so it turns, rolls on, jumps where it can and may leave the low form, and
-    the throw goes on carrying whatever it becomes. A state told it is thrown lets go of what a throw ends
-    (`PlayerState.OnThrown`: the low form's count of bounces), and one that lasts a time of its own goes on
+    the throw goes on carrying whatever it becomes. A state told it is thrown notes it (`PlayerState.OnThrown`):
+    the low form forgets its bounces as the throw ends and not before, so one left in the middle of a throw is
+    still left in the middle of its bounce; and one that lasts a time of its own goes on
     counting it (`PlayerState.WhileThrown`: a change of posture, and a jump's gathering, at whose end the game's
     player is told as at any other).
   - A game's player is told as a throw begins (`Player.OnThrown`). Being put into a state from outside

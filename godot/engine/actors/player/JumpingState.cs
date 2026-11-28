@@ -38,8 +38,16 @@ public sealed class JumpingState : PlayerState
     {
     }
 
-    /// <summary>A jump that carries on with the upward speed the player already has, in the stance the input asks for as it begins.</summary>
-    public JumpingState(bool keepsSpeed) => _keepsSpeed = keepsSpeed;
+    /// <summary>Whether the jump begins with the steering the player has, and does not set it afresh.</summary>
+    private readonly bool _keepsSteering;
+
+    /// <summary>
+    /// A jump that carries on with the upward speed the player already has, in the stance the input asks for as it
+    /// begins. One that <paramref name="keepsSteering"/> also goes on steered or unsteered as the player was, where
+    /// any other sets the steering afresh as it takes up its stance: for a jump that only takes over the moving of a
+    /// player already shown jumping, whose speed across was being carried.
+    /// </summary>
+    public JumpingState(bool keepsSpeed, bool keepsSteering = false) => (_keepsSpeed, _keepsSteering) = (keepsSpeed, keepsSteering);
 
     /// <summary>A jump that carries on with the upward speed the player already has, in <paramref name="stance"/>.</summary>
     public JumpingState(AirStance stance)
@@ -97,7 +105,8 @@ public sealed class JumpingState : PlayerState
             else
                 _stance = AirStance.Of(owner, forwardCounts: true);
             _stanceAsked = Stance;
-            owner.SteerAfresh();
+            if (!_keepsSteering)
+                owner.SteerAfresh();
             return;
         }
 

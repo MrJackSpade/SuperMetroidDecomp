@@ -166,6 +166,14 @@ public partial class Phantoon : Enemy
     /// <summary>The parts of him that are drawn out with his body as he dies.</summary>
     private static readonly string[] DrawnOutWithBody = ["Mouth", "Tentacles"];
 
+    /// <summary>Shows his body, and the parts drawn out with it, in blocks of the size his death has reached.</summary>
+    private void ShowDissolve(int size)
+    {
+        Visual?.ShowInBlocks(size);
+        foreach (string part in DrawnOutWithBody)
+            PartVisual(part)?.ShowInBlocks(size);
+    }
+
     /// <summary>
     /// How far the wave moves the row of his body on a line of the screen: the cartridge's sine at the wave's angle
     /// turned on by the line's share of a whole wave, times the wave's width, what is less than a pixel dropped. The
@@ -794,6 +802,8 @@ public partial class Phantoon : Enemy
 
                 // Its body wavers as it goes: a longer wave that starts flat and grows a pixel an update.
                 (_waveQuarters, _waveAsked) = (0, DyingWaveLines);
+                ShowDissolve(_dissolve);
+
                 // His eye goes; his mouth and tentacles stay, and are drawn out with his body until he is gone.
                 PartVisual("Eye")?.SetShown(false);
                 Sound(DyingCry);
@@ -802,13 +812,15 @@ public partial class Phantoon : Enemy
             case Phase.Dissolving:
                 _waveQuarters = Math.Min(_waveQuarters + DyingWaveGrowth, DyingWaveQuarters);
 
-                // The cartridge counts his breaking up a size on each update the clock gives it, and shows none of it:
-                // on the update that finds the count at its largest his body begins to fade.
+                // The blocks grow a size on each update the clock gives them, and on the one that finds them at their
+                // largest its body begins to fade.
                 if (clock % DissolveEvery != 0)
                     break;
                 if (_dissolve < DissolveSizes)
                 {
+                    // Its body is shown in blocks of the size it has reached.
                     _dissolve++;
+                    ShowDissolve(_dissolve);
                     break;
                 }
 
@@ -826,6 +838,7 @@ public partial class Phantoon : Enemy
                 // An update of its own, on which what is left of it is cleared away and the wait for the power begins.
                 (_waving, _waveAsked) = (false, null);
                 Visual?.ShiftRows(null);
+                ShowDissolve(1);
                 _phase = Phase.Dead;
                 _wait = PowerWaitUpdates;
                 _powerStep = 0;

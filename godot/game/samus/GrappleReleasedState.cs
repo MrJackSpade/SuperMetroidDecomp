@@ -11,7 +11,8 @@ namespace Game;
 /// gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on
 /// any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. On the update
 /// it begins she is still shown as she swung, and the view still follows her as it followed the swing's last
-/// update: slowly, if the swing was turning fast.
+/// update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits
+/// through the swing.
 /// </summary>
 public sealed class GrappleReleasedState : PlayerState, ISamusLook
 {
@@ -40,6 +41,13 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
+
+    /// <summary>
+    /// A knockback waits through the flight's first two updates. The cartridge looks for one before it changes her
+    /// pose, and through those two that look still finds the swing's pose, which takes none: the jump's pose is
+    /// hers only once the second has been looked at.
+    /// </summary>
+    public override bool HoldsOffInterruptions => _updates <= 2;
 
     /// <summary>
     /// The jump's body, taken with no feeling for room and hers at once, as the cartridge sets its release pose, a

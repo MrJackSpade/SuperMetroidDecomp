@@ -1679,7 +1679,10 @@ not lifted from a shared routine.
   counted from its top left corner, whatever their sizes: a shot just over a square's edge passes the other by.
   What the enemy's shot makes of the hit is its own; the player's shot is only marked spent, and goes on its own
   next step with nothing left behind, and one that passes through what it meets is not even marked. A projectile
-  of its own class that meets no shot of the other side says so (`Projectile.MeetsShots`: this game's bombs).
+  of its own class that meets no shot of the other side says so (`Projectile.MeetsShots`: this game's bombs). One
+  that an enemy's answer has spent on that update meets none of their shots, unless its class says it still does
+  (`Projectile.MeetsShotsWhenSpent`: this game's super missile, whose second point is a shot of its own on the
+  cartridge that the enemy's answer leaves whole).
   A projectile with a part of its own to play there, after both, is an `IClosingStep` (as one with a part in the
   update's opening is an `IOpeningStep`): this game's power bomb grows its blast as the update opens, strikes the
   terrain along the blast's border in its own step among the player's shots, and lands its hit on what the blast

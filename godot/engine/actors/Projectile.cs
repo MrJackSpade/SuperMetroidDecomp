@@ -418,8 +418,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>
     /// Whether an enemy's answer has spent it, and how it then goes. A shot of the player's is tried against each
     /// enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still
-    /// delivering its hit to the enemies whose turns come after and met by no shot of theirs, until its own next
-    /// update takes it away. So one shot harms every enemy it lies on in one pass.
+    /// delivering its hit to the enemies whose turns come after and met by no shot of theirs (but for a class that
+    /// says otherwise, <see cref="MeetsShotsWhenSpent"/>), until its own next update takes it away. So one shot
+    /// harms every enemy it lies on in one pass.
     /// </summary>
     private Spent _spent;
 
@@ -982,10 +983,14 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <exception cref="InvalidOperationException">The game's definition gives the squares no size.</exception>
     private void MeetShot(Projectile enemyShot)
     {
-        // One an enemy's answer has spent meets no shot of theirs. One spent on a shot of theirs in this same pass
-        // is only marked, and shoots down every other of their shots that stands in its square all the same.
-        if (HasEnded || enemyShot.HasEnded || !HarmsNow || !MeetsShots || Side != HitSide.Player || (_spent != Spent.No && !_spentOnTheirShots))
+        // One an enemy's answer has spent meets no shot of theirs, unless its class says it still does. One spent on
+        // a shot of theirs in this same pass is only marked, and shoots down every other of their shots that stands
+        // in its square all the same.
+        if (HasEnded || enemyShot.HasEnded || !HarmsNow || !MeetsShots || Side != HitSide.Player
+            || (_spent != Spent.No && !_spentOnTheirShots && !MeetsShotsWhenSpent))
+        {
             return;
+        }
         int square = Room.Session.Definition.ShotMeetingSquare;
         if (square <= 0)
             throw new InvalidOperationException("The game's definition gives no size for the squares in which shots meet.");
@@ -1020,6 +1025,12 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// never meets them, as a bomb does not, says so here.
     /// </summary>
     protected virtual bool MeetsShots => true;
+
+    /// <summary>
+    /// Whether, spent by an enemy's answer, it is still tried against the enemies' shots in the room's pass of that
+    /// update. None is, unless its class says so: one with a second body that the enemy's answer left whole.
+    /// </summary>
+    protected virtual bool MeetsShotsWhenSpent => false;
 
     /// <summary>The square along one axis that holds a whole pixel, counted from the room's corner.</summary>
     private static int SquareOf(int pixel, int square) => (int)Math.Floor(pixel / (double)square);

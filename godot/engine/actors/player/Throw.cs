@@ -73,8 +73,10 @@ public sealed class Throw
         owner.MoveAcrossAt(_toward.Toward(owner.Velocity.X.Abs() + owner.DashSpeed));
 
         // A low throw presses the player down as one on the ground is pressed after moving across: by as far as they
-        // set out to move across, whatever a wall then left of their speed, and a pixel more.
-        bool stopped = _low ? owner.PressToGround() : owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true).Blocked;
+        // set out to move across, whatever a wall then left of their speed, and a pixel more. It goes by whether
+        // that move was stopped: one something carries upward is moved up and nothing more, and is stopped only by
+        // what is above them.
+        bool stopped = _low ? owner.Press().Stopped : owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true).Blocked;
         if (stopped)
         {
             // Stopped up or down, the player is left with no way up or down at all, not falling: adrift, for as long

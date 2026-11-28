@@ -2099,7 +2099,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// and is on the ground if that was stopped or the block holds them up. A player standing in something that holds
     /// them up without being solid otherwise stays as they are.
     /// </summary>
-    public bool PressToGround()
+    public bool PressToGround() => Press().OnGround;
+
+    /// <summary>
+    /// The press itself (<see cref="PressToGround"/>), saying both whether the player is on the ground after it and
+    /// whether the move it made was stopped. The two differ for a player something takes upward: they stand as they
+    /// stood, on the ground, and the move up is stopped only by what is above them. What goes by whether the
+    /// player's move met anything, as a throw kept low does, asks the second.
+    /// </summary>
+    internal (bool OnGround, bool Stopped) Press()
     {
         if (!_blockMove.Y.IsZero)
         {
@@ -2108,21 +2116,20 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             // Taken upward, they go up by as much and stand as they stood: nothing is felt for beneath them, so one
             // who rides something rising does not walk off it.
             if (given.IsNegative)
-            {
-                MoveDownBy(given);
-                return true;
-            }
+                return (true, MoveDownBy(given).Blocked);
 
-            return MoveDownBy(StandingSink(given)).Blocked | StandsInBlockThatHoldsUp();
+            bool held = MoveDownBy(StandingSink(given)).Blocked | StandsInBlockThatHoldsUp();
+            return (held, held);
         }
         if (StandsInBlockThatHoldsUp())
-            return true;
+            return (true, true);
 
         // One whom sloped ground has just taken hold of is pressed down one pixel only. The press meets the ground as
         // any move of the body does: a body power that clears its way breaks what it can of the ground it is pressed
         // onto, and a player pressed onto nothing else has walked off it.
         Pixels distance = _putOnSlope ? Pixels.FromWhole(1) : _reachAcross + Pixels.FromWhole(1);
-        return MoveDownBy(distance, clearsWay: true).Blocked;
+        bool stopped = MoveDownBy(distance, clearsWay: true).Blocked;
+        return (stopped, stopped);
     }
 
     /// <summary>

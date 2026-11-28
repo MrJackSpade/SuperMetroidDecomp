@@ -848,8 +848,13 @@ internal sealed partial class EngineLayouts
                 };
                 if (damage == 0)
                     return null;
-                return new ReactingBlock($"spike_{body}_{EngineSheets.FileName(spike.ToString())}",
-                    new JsonObject { ["solid"] = solid, ["contact"] = "hurts", ["contact_hit"] = damage });
+                var hurts = new JsonObject { ["solid"] = solid, ["contact"] = "hurts", ["contact_hit"] = damage };
+
+                // The air's hurt, found by what she is inside, spares her while her body is an attack: the cartridge
+                // asks her contact damage first. A solid spike's, met by a move, asks nothing of it.
+                if (!solid)
+                    hurts["spares_body_powers"] = true;
+                return new ReactingBlock($"spike_{body}_{EngineSheets.FileName(spike.ToString())}", hurts);
             }
 
             case RoomCollisionType.GrappleBlock:

@@ -2593,9 +2593,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
         int blockHit = 0;
         // The blocks they were in as the update began, and the solid ones that stopped a move of theirs on it.
+        bool attacking = _bodyPowers.Any(power => power.IsActive);
         foreach (Block block in _stoodIn.Concat(BlocksMet()).Distinct())
         {
-            if (block.Type.Contact != BlockContact.Hurts || IsCancelled("blocks"))
+            if (block.Type.Contact != BlockContact.Hurts || IsCancelled("blocks") || (attacking && block.Type.SparesBodyPowers))
                 continue;
             hundredths += block.Type.ContactDamageHundredths;
             blockHit = Math.Max(blockHit, block.Type.ContactHit);

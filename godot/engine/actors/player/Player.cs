@@ -2359,26 +2359,33 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>
     /// Whether an active body power saves the player from the touch of <paramref name="toucher"/>: the power's hit is
-    /// delivered to it there and then, and the touch does nothing when that hit hurt or destroyed it.
+    /// delivered to it there and then. An enemy's touch is then the player's attack on the enemy and never the
+    /// enemy's on the player, whatever the enemy makes of the hit: one the power cannot harm does not harm them
+    /// either. Anything else that touches them does nothing only when the hit hurt or destroyed it.
     /// </summary>
     private bool BodyPowerStops(IHittable toucher)
     {
-        if (toucher is not Node node || !toucher.IsHitBy(HitSide.Player))
+        if (!_bodyPowers.Any(power => power.IsActive))
             return false;
-        Collider? hurtbox = EntityNode.CollidersOf(node).FirstOrDefault(collider => collider.Enabled && collider.Role == ColliderRole.Hurtbox);
-        if (hurtbox is null)
-            return false;
-        foreach (BodyPower power in _bodyPowers)
+        bool harmed = false;
+        if (toucher is Node node && toucher.IsHitBy(HitSide.Player)
+            && EntityNode.CollidersOf(node).FirstOrDefault(collider => collider.Enabled && collider.Role == ColliderRole.Hurtbox) is { } hurtbox)
         {
-            if (!power.IsActive)
-                continue;
-            HitResult result = toucher.TakeHit(power.Hit with { Source = this }, hurtbox);
-            OnBodyPowerLanded(power, toucher, result);
-            if (result is HitResult.Hurt or HitResult.Destroyed)
-                return true;
+            foreach (BodyPower power in _bodyPowers)
+            {
+                if (!power.IsActive)
+                    continue;
+                HitResult result = toucher.TakeHit(power.Hit with { Source = this }, hurtbox);
+                OnBodyPowerLanded(power, toucher, result);
+                if (result is HitResult.Hurt or HitResult.Destroyed)
+                {
+                    harmed = true;
+                    break;
+                }
+            }
         }
 
-        return false;
+        return harmed || toucher is Enemy;
     }
 
     /// <summary>

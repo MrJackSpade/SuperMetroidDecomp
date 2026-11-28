@@ -120,10 +120,10 @@ public partial class Phantoon : Enemy
     /// Its body's wave, as the cartridge moves the lines of the layer its body is drawn on: a sine down the screen
     /// whose angle turns so many 256ths of a turn an update, one whole wave every so many lines as it appears and
     /// every so many as it dies, as wide at its widest as it appears (in quarters of a pixel) and growing by so many
-    /// quarters an update to so many as it dies; a line moved off one side of the layer comes round at the other.
+    /// quarters an update to so many as it dies; a line moved off the screen is gone from it.
     /// </summary>
     private const int WaveTurn = 8, AppearingWaveLines = 64, DyingWaveLines = 128, AppearingWaveQuarters = 12 * 4,
-        DyingWaveGrowth = 4, DyingWaveQuarters = 240 * 4, WaveLayerWidth = 256;
+        DyingWaveGrowth = 4, DyingWaveQuarters = 240 * 4;
 
     /// <summary>The wave asked for, which the next update only sets up: the lines one whole wave takes. Null when none waits.</summary>
     private int? _waveAsked;
@@ -155,11 +155,25 @@ public partial class Phantoon : Enemy
             _waveShown = (_waveAngle, _waveQuarters);
         }
 
-        // A wave of no width is his body as it lies.
-        if (_waving && _waveShown.Quarters > 0)
-            Visual?.ShiftRows(WaveShiftAt, WaveLayerWidth);
-        else
-            Visual?.ShiftRows(null);
+        // A wave of no width is his body as it lies. As he dies his mouth and tentacles are drawn out with his body,
+        // by the same wave: the lines of the screen move, whatever of him lies on them.
+        bool shifts = _waving && _waveShown.Quarters > 0;
+        // A row the wave carries off the screen is gone from it, as the cartridge's body layer does not come round:
+        // at its widest the wave leaves only the rows near its crossings in sight, as straight bands.
+        Visual?.ShiftRows(shifts ? WaveShiftAt : null);
+        foreach (string part in DrawnOutWithBody)
+            PartVisual(part)?.ShiftRows(shifts && _dissolve > 0 ? WaveShiftAt : null);
+    }
+
+    /// <summary>The parts of him that are drawn out with his body as he dies.</summary>
+    private static readonly string[] DrawnOutWithBody = ["Mouth", "Tentacles"];
+
+    /// <summary>Shows his body, and the parts drawn out with it, in blocks of the size his death has reached.</summary>
+    private void ShowDissolve(int size)
+    {
+        Visual?.ShowInBlocks(size);
+        foreach (string part in DrawnOutWithBody)
+            PartVisual(part)?.ShowInBlocks(size);
     }
 
     /// <summary>
@@ -790,9 +804,10 @@ public partial class Phantoon : Enemy
 
                 // Its body wavers as it goes: a longer wave that starts flat and grows a pixel an update.
                 (_waveQuarters, _waveAsked) = (0, DyingWaveLines);
-                Visual?.ShowInBlocks(_dissolve);
-                foreach (string part in new[] { "Eye", "Mouth", "Tentacles" })
-                    PartVisual(part)?.SetShown(false);
+                ShowDissolve(_dissolve);
+
+                // His eye goes; his mouth and tentacles stay, and are drawn out with his body until he is gone.
+                PartVisual("Eye")?.SetShown(false);
                 Sound(DyingCry);
                 break;
 
@@ -807,7 +822,7 @@ public partial class Phantoon : Enemy
                 {
                     // Its body is shown in blocks of the size it has reached.
                     _dissolve++;
-                    Visual?.ShowInBlocks(_dissolve);
+                    ShowDissolve(_dissolve);
                     break;
                 }
 
@@ -825,7 +840,7 @@ public partial class Phantoon : Enemy
                 // An update of its own, on which what is left of it is cleared away and the wait for the power begins.
                 (_waving, _waveAsked) = (false, null);
                 Visual?.ShiftRows(null);
-                Visual?.ShowInBlocks(1);
+                ShowDissolve(1);
                 _phase = Phase.Dead;
                 _wait = PowerWaitUpdates;
                 _powerStep = 0;

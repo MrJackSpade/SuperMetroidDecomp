@@ -120,10 +120,15 @@ public sealed class GrabbedState : PlayerState, ISamusLook
         return null;
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Let go, by her own struggle or by what held her, she is at rest up and down, neither rising nor falling,
+    /// whatever she was doing as she was seized: the cartridge's release leaves her speed up and down with no way to
+    /// it at all. One seized out of a shinespark's windup, which had set her rising, does not come out still rising.
+    /// </summary>
     public override void Exit(Player owner)
     {
         if (owner is Samus { Grapple: { IsOut: true } grapple })
             grapple.Release();
+        owner.Drift();
     }
 }

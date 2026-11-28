@@ -373,21 +373,23 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     }
 
     /// <summary>
-    /// Asks for the sound of the spin she is in. The plain spin's is not asked for while a scene is showing her, as
-    /// the cartridge's cinematics leave it out.
+    /// Asks for the sound of the spin she is in. Wholly under a liquid that hinders her a spin begins, turns and
+    /// jumps again in silence: the cartridge's choice of spin leaves there before it asks for any sound. The plain
+    /// spin's is not asked for while a scene is showing her, as the cartridge's cinematics leave it out.
     /// </summary>
     private static void AskForSpinSound(Player owner)
     {
+        if (owner.IsWhollyInLiquid)
+            return;
         string sound = SpinSound(owner);
         if (sound == Sounds.SpinJump && ((Samus)owner).IsShownByScene)
             return;
         owner.Room.Session.Sounds.Request(sound, channel: "samus");
     }
 
-    /// <summary>The sound of the spin she is in.</summary>
+    /// <summary>The sound of the spin she is in, out of a liquid.</summary>
     private static string SpinSound(Player owner) =>
-        owner.IsWhollyInLiquid ? Sounds.UnderwaterSpinJump
-        : owner.Inventory.IsOn(Equipment.ScrewAttack) ? Sounds.ScrewAttack
+        owner.Inventory.IsOn(Equipment.ScrewAttack) ? Sounds.ScrewAttack
         : owner.Inventory.IsOn(Equipment.SpaceJump) ? Sounds.SpaceJump
         : Sounds.SpinJump;
 

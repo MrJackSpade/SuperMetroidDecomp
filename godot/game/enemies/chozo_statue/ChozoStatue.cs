@@ -42,6 +42,22 @@ public partial class ChozoStatue : Enemy
     [Export]
     public string RecordsFact { get; set; } = "";
 
+    /// <summary>The screens of its room it opens to the view as its hand takes her, so that the view may follow where it carries her.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> OpenedAsItTakesHer { get; set; } = [];
+
+    /// <summary>The screens it opens then with the view aligned to their top.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> OpenedToTopAsItTakesHer { get; set; } = [];
+
+    /// <summary>The screens it shuts to the view as it gives her back her freedom.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> ShutAsItFreesHer { get; set; } = [];
+
+    /// <summary>The screens it opens then with the view aligned to their top.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> OpenedToTopAsItFreesHer { get; set; } = [];
+
     /// <summary>The terrain patch that clears its hand as it wakes; empty for none.</summary>
     [Export, DataValue("hand_patch")]
     public string HandPatch { get; set; } = "";
@@ -158,6 +174,8 @@ public partial class ChozoStatue : Enemy
 
             case "unlock":
                 LetGo(samus);
+                Tell(ShutAsItFreesHer, "close");
+                Tell(OpenedToTopAsItFreesHer, "open_to_top");
                 break;
 
             case "settle_liquid":
@@ -233,6 +251,15 @@ public partial class ChozoStatue : Enemy
 
         if (WayPatch.Length > 0)
             Room.Terrain.ApplyPatch(WayPatch);
+        Tell(OpenedAsItTakesHer, "open_fully");
+        Tell(OpenedToTopAsItTakesHer, "open_to_top");
+    }
+
+    /// <summary>Tells each of the screens at <paramref name="screens"/> how to let the view in.</summary>
+    private void Tell(Godot.Collections.Array<NodePath> screens, string what)
+    {
+        foreach (NodePath path in screens)
+            (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"The Chozo statue \"{Name}\" is to tell \"{path}\" to {what}, but that is nothing that can be told.")).Triggered(what);
     }
 
     /// <summary>

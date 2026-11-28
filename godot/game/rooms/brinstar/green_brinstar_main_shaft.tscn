@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="2"]
@@ -43,6 +43,11 @@ Kind = 5
 Parts = Array[ExtResource("5")]([])
 
 [sub_resource type="Resource" id="r5"]
+script = ExtResource("5")
+Kind = 9
+About = "ToItsLeftSide"
+
+[sub_resource type="Resource" id="r6"]
 script = ExtResource("5")
 Kind = 4
 Parts = Array[ExtResource("5")]([])
@@ -299,6 +304,7 @@ ClosesBehindEntry = "ToItsRightSide"
 position = Vector2(16, 1888)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToItsLeftSide"
+PresentWhen = SubResource("r5")
 
 [node name="BlueCap2" parent="." instance=ExtResource("12")]
 position = Vector2(16, 2656)
@@ -634,7 +640,7 @@ ScrollShare = Vector2(1, 0.75)
 
 [node name="Plants" type="Node" parent="."]
 script = ExtResource("17")
-StartsWhen = SubResource("r5")
+StartsWhen = SubResource("r6")
 DataFile = "objects/samus_eater.json"
 
 [node name="AtGreenBrinstarMainShaftElevator" type="Marker2D" parent="."]

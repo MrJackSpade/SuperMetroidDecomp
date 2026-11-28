@@ -57,6 +57,12 @@ public abstract class PlayerState : State<Player>
     public virtual bool InControl => true;
 
     /// <summary>
+    /// Whether the pause may be asked for while the player is in this state. It may be in a state they are not in
+    /// control in, as while a hit throws them back; a state in which play is in other hands says it may not.
+    /// </summary>
+    public virtual bool LetsPause => true;
+
+    /// <summary>
     /// How the view follows the player slowly in this state, when it does: by so many pixels an update toward keeping
     /// them within a part of the view, with the speeds of its ordinary following left as they were. Null for a state
     /// the view follows in the ordinary way, as nearly all are.

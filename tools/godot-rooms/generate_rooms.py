@@ -618,6 +618,11 @@ class Generator:
                     if thing.scene.endswith('door_cap/door_cap.tscn') and thing.at == objects.corner(door.object_block):
                         if thing.properties.setdefault('ClosesBehindEntry', quoted(entered)) != quoted(entered):
                             raise ValueError(f'{key}: the cap at {door.object_block} closes behind two ways in, and a cap names one.')
+                        # The cartridge makes a closing door only as Samus comes in by its way in. Where the old door
+                        # data puts it on another screen than the one she arrives on, it is no door of the room at
+                        # all: the cap is there only in a room entered that way.
+                        if (door.object_block[0] * BLOCK // SCREEN, door.object_block[1] * BLOCK // SCREEN) != door.to_screen:
+                            thing.only_when = ctx.entered_at(entered)
             things.extend(placed_objects.placed)
             for boss in [thing for thing in things if thing.boss == 'phantoon']:
                 # The door of Phantoon's room is drawn shut over its cap while the fight lasts, so the cap is put out
@@ -721,6 +726,24 @@ class Generator:
                             'ToldAtSetup': enemies.quoted(camera.WORDS['OpenAlignedToTop'])},
                             at=(int(x) * SCREEN, int(y) * SCREEN), enemy=False, only_when=ctx.fact('botwoon_defeated')))
                     links[id(placed)]['ToldWhenWallFalls'] = zones
+            for placed in things:
+                if placed.chozo == 'WreckedShip':
+                    # The old statue opens screens of its room to the view as its hand takes her, and shuts and opens
+                    # others as it frees her (ChozoStatueBehavior.WakeWreckedShipStatue, FinishWreckedShipChozoSequence).
+                    statue = legacy.read('Enemies', 'Chozo', 'ChozoStatueRoomDefinitions.cs')
+
+                    def statue_screens(*listed: str) -> list[enemies.Placed]:
+                        found = []
+                        for name in listed:
+                            screens = re.search(name + r' = (?:\[(.*?)\]|(new\(\d+, \d+\)));', statue)
+                            if screens is None:
+                                raise ValueError(f'The old Chozo statue has no screens named {name}.')
+                            found.extend(by_name[f'Screen{x}x{y}'] for x, y in re.findall(r'new\((\d+), (\d+)\)', screens.group(1) or screens.group(2)))
+                        return found
+                    links[id(placed)]['OpenedAsItTakesHer'] = statue_screens('WakingOpenScreens')
+                    links[id(placed)]['OpenedToTopAsItTakesHer'] = statue_screens('WakingTopAlignedScreens')
+                    links[id(placed)]['ShutAsItFreesHer'] = statue_screens('ReleaseClosedScreens', 'ReleaseClosedLastScreen')
+                    links[id(placed)]['OpenedToTopAsItFreesHer'] = statue_screens('ReleaseTopAlignedScreen')
             for placed in list(things):
                 if placed.name == 'BabyMetroid':
                     # The old one shuts two of its room's screens to the view as it wakes, and opens them once it has fed.

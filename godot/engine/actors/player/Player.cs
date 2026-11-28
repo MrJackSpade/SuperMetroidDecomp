@@ -1242,6 +1242,17 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Knocks the player back, away from <paramref name="from"/>, for <paramref name="updates"/> updates, once they have next moved.</summary>
     public void KnockBack(Facing from, int updates) => Interrupt(new KnockedBackState(from.Opposite(), updates));
 
+    /// <summary>
+    /// Cuts a knockback short: one still waiting to begin is called off, and a throw carrying the player is left no
+    /// more than <paramref name="updates"/> of their movements still to come.
+    /// </summary>
+    public void EndKnockbackWithin(int updates)
+    {
+        if (_interruption is KnockedBackState)
+            _interruption = null;
+        Thrown?.EndWithin(updates);
+    }
+
     /// <summary>The state a runner is in once a wall has stopped them, which the game names.</summary>
     protected internal abstract PlayerState StoppedByWall();
 

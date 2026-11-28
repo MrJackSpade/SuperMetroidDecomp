@@ -137,11 +137,11 @@ public partial class PlayingMode : GameMode, IRoomPlay
     }
 
     /// <summary>
-    /// Whether this update's input asks for the pause and play may give it: the player is in control, has entered no
-    /// exit on this update, which is gone through instead, and the game lets the pause be asked for here.
+    /// Whether this update's input asks for the pause and play may give it: the player's state lets it be asked for
+    /// (<see cref="PlayerState.LetsPause"/>), they have entered no exit on this update, which is gone through instead, and the game lets the pause be asked for here.
     /// </summary>
     private bool PauseIsAsked() =>
-        _terms.MayPause && _input.WasPressed(GameAction.Pause) && Session.Player.State.InControl && Room.ExitEntered is null &&
+        _terms.MayPause && _input.WasPressed(GameAction.Pause) && Session.Player.State.LetsPause && Room.ExitEntered is null &&
         Session.Definition.PauseMayBeAsked(Session, Room);
 
     /// <summary>Plays one update of play on the terms given, and returns the mode in control next.</summary>

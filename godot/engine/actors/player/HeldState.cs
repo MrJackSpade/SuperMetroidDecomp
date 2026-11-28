@@ -23,8 +23,17 @@ public sealed class HeldState(PlayerState was, bool keepsSpeed = false) : Player
     /// <inheritdoc/>
     public override bool InControl => false;
 
+    /// <summary>Held, the player cannot ask for the pause.</summary>
+    public override bool LetsPause => false;
+
     /// <inheritdoc/>
     public override bool InAnothersHands => true;
+
+    /// <summary>
+    /// Carried over an exit, the player does not leave by it: whoever holds them stays in the room and would never
+    /// let them go.
+    /// </summary>
+    public override bool MeetsExits => false;
 
     /// <summary>Held as they are, nothing of the player's plays, and the liquid they are carried into does them no harm.</summary>
     public override bool HarmedByLiquid => !keepsSpeed;

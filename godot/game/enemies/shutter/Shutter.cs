@@ -98,13 +98,10 @@ public partial class Shutter : Enemy
         return result;
     }
 
-    /// <inheritdoc/>
-    protected override void Touch(Collider part)
-    {
-        base.Touch(part);
-        if (_doing is not (Doing.MovingUp or Doing.MovingDown) && Room.Player.BodyPowers.Count > 0)
-            React();
-    }
+    /// <summary>
+    /// Its touch does Samus no harm, as the cartridge's does none: to touch it is to strike it, and may set it off.
+    /// </summary>
+    protected override void Touch(Collider part) => React();
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -170,6 +167,10 @@ public partial class Shutter : Enemy
             default:
                 throw new InvalidOperationException($"A shutter has no step {_doing}.");
         }
+
+        // One not moving is struck by her body while that is an attack and rests against it, as the screw attack's does.
+        if (_doing is not (Doing.MovingUp or Doing.MovingDown) && PlayerRestsAgainstIt() && Room.Player.BodyPowers.Any(power => power.IsActive))
+            React();
     }
 
     private void SetOff()

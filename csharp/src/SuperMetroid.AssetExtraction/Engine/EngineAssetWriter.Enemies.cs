@@ -256,6 +256,12 @@ public sealed partial class EngineAssetWriter
             .Write();
     }
 
+    /// <summary>
+    /// The sound a shutter in view asks for as it sets off or turns: the room library's gate, sound 0Eh of library
+    /// 3, as the cartridge queues it (<c>$A2:EF5A</c>), and not the enemies' library's sound of that number.
+    /// </summary>
+    private static readonly SoundEffectId ShutterMovingSound = RoomSound.GateMoving;
+
     /// <summary>The shutters: three that slide, each one picture, and the one that grows a section at a time.</summary>
     private void WriteShutters()
     {
@@ -267,13 +273,13 @@ public sealed partial class EngineAssetWriter
                  })
         {
             Enemy($"enemies/{file}.json", "Shutter", id).BodyColliders("Body", "Hurtbox", "Solid")
-                .Value("activation_sound", EngineNames.Sound(EnemySoundEffectDefinitions.ShutterActivationSound))
+                .Value("activation_sound", EngineNames.Sound(ShutterMovingSound))
                 .Looks(ShutterAnimations.Segments, ShutterAnimations.StartingWith, ("idle", look))
                 .Write();
         }
 
         Enemy("enemies/shutter_growing.json", "GrowingShutter", EnemyDefinitionId.ShutterGrowing).BodyColliders("Body", "Hurtbox", "Solid")
-            .Value("activation_sound", EngineNames.Sound(EnemySoundEffectDefinitions.ShutterActivationSound))
+            .Value("activation_sound", EngineNames.Sound(ShutterMovingSound))
             .Looks(ShutterAnimations.Segments, ShutterAnimations.StartingWith,
                 ("quarter", ShutterSegment.QuarterGrown), ("half", ShutterSegment.HalfGrown),
                 ("three_quarters", ShutterSegment.ThreeQuartersGrown), ("full", ShutterSegment.FullyGrown))

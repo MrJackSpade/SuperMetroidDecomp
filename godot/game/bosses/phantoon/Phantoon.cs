@@ -120,10 +120,10 @@ public partial class Phantoon : Enemy
     /// Its body's wave, as the cartridge moves the lines of the layer its body is drawn on: a sine down the screen
     /// whose angle turns so many 256ths of a turn an update, one whole wave every so many lines as it appears and
     /// every so many as it dies, as wide at its widest as it appears (in quarters of a pixel) and growing by so many
-    /// quarters an update to so many as it dies; a line moved off one side of the layer comes round at the other.
+    /// quarters an update to so many as it dies; a line moved off the screen is gone from it.
     /// </summary>
     private const int WaveTurn = 8, AppearingWaveLines = 64, DyingWaveLines = 128, AppearingWaveQuarters = 12 * 4,
-        DyingWaveGrowth = 4, DyingWaveQuarters = 240 * 4, WaveLayerWidth = 256;
+        DyingWaveGrowth = 4, DyingWaveQuarters = 240 * 4;
 
     /// <summary>The wave asked for, which the next update only sets up: the lines one whole wave takes. Null when none waits.</summary>
     private int? _waveAsked;
@@ -158,9 +158,11 @@ public partial class Phantoon : Enemy
         // A wave of no width is his body as it lies. As he dies his mouth and tentacles are drawn out with his body,
         // by the same wave: the lines of the screen move, whatever of him lies on them.
         bool shifts = _waving && _waveShown.Quarters > 0;
-        Visual?.ShiftRows(shifts ? WaveShiftAt : null, shifts ? WaveLayerWidth : 0);
+        // A row the wave carries off the screen is gone from it, as the cartridge's body layer does not come round:
+        // at its widest the wave leaves only the rows near its crossings in sight, as straight bands.
+        Visual?.ShiftRows(shifts ? WaveShiftAt : null);
         foreach (string part in DrawnOutWithBody)
-            PartVisual(part)?.ShiftRows(shifts && _dissolve > 0 ? WaveShiftAt : null, shifts && _dissolve > 0 ? WaveLayerWidth : 0);
+            PartVisual(part)?.ShiftRows(shifts && _dissolve > 0 ? WaveShiftAt : null);
     }
 
     /// <summary>The parts of him that are drawn out with his body as he dies.</summary>

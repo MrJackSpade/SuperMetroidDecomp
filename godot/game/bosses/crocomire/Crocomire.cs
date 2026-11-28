@@ -574,8 +574,11 @@ public partial class Crocomire : Enemy, ILatchable
             bool beam = hit.Carries(new HitKind(HitKinds.Beam));
             if (beam && !hit.Carries(new HitKind(HitKinds.Charged)))
             {
-                // A beam that is not charged only holds it a moment and bursts.
-                _hold = MouthShotHold;
+                // A beam that is not charged only holds it a moment and bursts: what it shows is given the hold's
+                // length in place of whatever time it had left, this turn the first of it, and its timeline goes on
+                // from what follows, as the cartridge sets the time left of its picture where a harder hit adds to it.
+                EndTimelineStep();
+                _hold = MouthShotHold - 1;
                 BurstShot(hit, at);
                 return;
             }
@@ -707,10 +710,11 @@ public partial class Crocomire : Enemy, ILatchable
     {
         ShapeSolid();
         AimJustSpat();
-        // A shot in the mouth holds its timeline where it is for a moment.
+        // A shot in the mouth holds its timeline where it is for a moment: through so many of its turns, this one,
+        // the turn the shot landed on, the first of them.
+        HoldsTimeline = _hold > 0;
         if (_hold > 0)
             _hold--;
-        HoldsTimeline = _hold > 0;
 
         if (_dying == Dying.Fighting)
         {

@@ -702,9 +702,13 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         bool passes = _settings.MeetingTerrain is ProjectileSettings.Terrain.PassesThrough or ProjectileSettings.Terrain.PassesThroughAndHits;
         bool hitsTerrain = HarmsNow &&
             _settings.MeetingTerrain is ProjectileSettings.Terrain.EndsAndHits or ProjectileSettings.Terrain.PassesThroughAndHits;
-        bool stopped = !passes && StopsWithin(room, at);
+        // What stands as part of the room, a door's cap or a gate or its switch, is blocks to it: the square of the
+        // room the point lies in stops it where such a thing lies over that square, and the thing takes its hit.
+        PixelRect square = SquaresOf(room, at);
+        bool stopped = !passes && (StopsWithin(room, at) || room.HasStandingSolidOver(square, _launcher));
         if (hitsTerrain && (passes || stopped))
             room.Terrain.TakeHit(Hit, at);
+        HitStandingThings(room, square);
         return stopped;
     }
 
@@ -847,11 +851,13 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
     /// <summary>
     /// Whether it meets the things that stand as part of the room, a door's cap or a gate, as it meets terrain: where
-    /// each move ends, by the squares its edge reached, and not at the first pixel its body touches them. Only one
-    /// that leads with its edge does. One tried by its middle gathers speed until a single move can step over such a
-    /// thing's whole square, so it still meets them as it moves, as does one that leads with its side.
+    /// each move ends, by the squares its edge reached or the square its middle lies in, and not at the first pixel
+    /// its body touches them. One that leads with its edge does, and one tried by its middle: launched from within
+    /// such a thing it flies on if its first move ends clear of it, as from within a block. One that leads with its
+    /// side meets them as it moves.
     /// </summary>
-    private bool MeetsStandingThingsAtEnd => _settings.MeetsTerrainBy == ProjectileSettings.TerrainBy.FrontEdge;
+    private bool MeetsStandingThingsAtEnd =>
+        _settings.MeetsTerrainBy is ProjectileSettings.TerrainBy.FrontEdge or ProjectileSettings.TerrainBy.Middle;
 
     /// <summary>Whether <paramref name="target"/> is a thing that stands as part of the room: one with a solid that stands as terrain.</summary>
     private static bool StandsAsPartOfRoom(IHittable target) => World.Room.IsStandingThing(target);
@@ -932,18 +938,22 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         if (!HarmsNow || Side == HitSide.Enemies)
             return !meetsSolid || StopAgainst(room, previous, next, hitsTerrain);
         // What belongs to the room is blocks on the cartridge, a thing that stands as part of it and an enemy that
-        // takes its turn with its objects alike: one that meets such things as it moves reaches them by what of it
-        // meets terrain, and one that meets them where its move ends reaches the enemy by its body as it moves.
+        // takes its turn with its objects alike. Such an enemy is reached as the shot moves: by its body, by a shot
+        // that leads with its edge, and by what of it meets terrain, by any other. A thing that stands as part of
+        // the room is reached here only by a shot that does not meet such things where its moves end.
         // One that touches nothing of the room reaches none of them at all.
-        bool byTerrainArea = !MeetsStandingThingsAtEnd && _settings.MeetsRoomThings;
+        bool byTerrainArea = _settings.MeetsTerrainBy != ProjectileSettings.TerrainBy.FrontEdge && _settings.MeetsRoomThings;
         if (!MeetTargets(room, area, target => target is not Projectile and not Enemy { ActsWithObjects: false } && !StandsAsPartOfRoom(target)
             && !((byTerrainArea || !_settings.MeetsRoomThings) && target is Enemy), out _))
         {
             return false;
         }
 
-        if (byTerrainArea && !MeetTargets(room, meetsStanding, target => StandsAsPartOfRoom(target) || target is Enemy { ActsWithObjects: true }, out _))
+        if (byTerrainArea && !MeetTargets(
+            room, meetsStanding, target => (!MeetsStandingThingsAtEnd && StandsAsPartOfRoom(target)) || target is Enemy { ActsWithObjects: true }, out _))
+        {
             return false;
+        }
 
         return !meetsSolid || StopAgainst(room, previous, next, hitsTerrain);
     }
@@ -1024,7 +1034,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     {
         if (HasEnded || !HarmsNow || Side != HitSide.Player)
             return false;
-        PixelRect area = enemy.ActsWithObjects && !MeetsStandingThingsAtEnd ? TerrainArea : Area;
+        PixelRect area = enemy.ActsWithObjects && _settings.MeetsTerrainBy != ProjectileSettings.TerrainBy.FrontEdge ? TerrainArea : Area;
         MeetTargets(Room, area, target => ReferenceEquals(target, enemy), out bool answered, spends: true);
         return answered;
     }

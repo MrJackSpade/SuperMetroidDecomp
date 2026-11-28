@@ -313,6 +313,10 @@ public partial class SporeSpawn : Enemy
     /// <inheritdoc/>
     protected override bool DiesAtOnce(Hit hit)
     {
+        // The hit that kills it is a hit on its core like any other first: it is set swinging, the faster and the
+        // other way as any such hit sets it, and with its hurt ended it swings one step on this turn before its
+        // death moves it, as the cartridge answers the hit before it looks whether its health is gone.
+        ReactWhileFlashing();
         _dying = true;
         _sporesHeldBack = false;
         // Its death begins at once, not when the flash of the hit that killed it is over, and ends any time the hit left

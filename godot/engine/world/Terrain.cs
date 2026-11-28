@@ -255,7 +255,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                     // A shape cut in steps stops the move at the start of the step it would have ended in, and a move
                     // down onto it leaves the body held as sloped ground holds it.
                     int back = slope.Step > 1 ? BackToStep(slope.Step, y - top, down) : BackOutOf(slope, first, end, y - top, y - top + 1, 0, down);
-                    return new EdgeStop(true, back, false) { Tile = tile, PutsOnSlope = down > 0 && slope.Step > 1 };
+                    return new EdgeStop(true, back, false)
+                    {
+                        Tile = tile, PutsOnSlope = down > 0 && slope.Step > 1, BackToTile = down > 0 ? y - top + 1 : top + size - y,
+                    };
                 }
             }
 
@@ -283,7 +286,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             if (slope.IsSolidIn(x - tileLeft, x - tileLeft + 1, first, end))
             {
                 int back = slope.Step > 1 ? BackToStep(slope.Step, x - tileLeft, across) : BackOutOf(slope, x - tileLeft, x - tileLeft + 1, first, end, across, 0);
-                return new EdgeStop(true, back, false) { Tile = new PixelRect(tileLeft, top, size, size) };
+                return new EdgeStop(true, back, false)
+                {
+                    Tile = new PixelRect(tileLeft, top, size, size), BackToTile = across > 0 ? x - tileLeft + 1 : tileLeft + size - x,
+                };
             }
         }
 

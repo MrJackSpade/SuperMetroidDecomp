@@ -44,7 +44,10 @@ public sealed record MoveOptions
     /// move began, at the end of its pixel that lies against the slope as against any other terrain; so the
     /// cartridge's enemies rest. A move that does not say so is the player's: stopped going down the body goes the
     /// whole pixels of its move, less what the slope takes back, and keeps its part of a pixel, and stopped going
-    /// up it stays where it began.
+    /// up it stays where it began. A move that says so also rests, stopped any way by a tile only part of which is
+    /// solid, as ground cut in steps is, against that tile's edge and not its solid part's, or where it began when
+    /// the tile's edge lies further back: the cartridge's enemies are put against the block they met, whatever its
+    /// shape, and never moved back.
     /// </summary>
     public bool RestsAgainstSlopes { get; init; }
 

@@ -15,13 +15,16 @@ public static partial class RoomFxBlockAnimationAtlasFile
     public const int BitsPerPixel = 2;
     /// <summary>Four palette-index values representable by the two-bit artwork; visible palette colors remain separately owned.</summary>
     public const int ColorCount = 4;
-    /// <summary>Required current PNG width in pixels, with every character placed horizontally in stable transfer-segment order.</summary>
-    public const int Width = RoomFxBlockAnimationAtlasFormat.TileCount * 8;
-    /// <summary>Required PNG height in pixels: one 8-pixel character row.</summary>
-    public const int Height = 8;
+    /// <summary>The characters in each row of the PNG: the strip is too long for one row of an indexed PNG, so it is laid in rows, left to right and top to bottom.</summary>
+    public const int TilesPerRow = 128;
+    /// <summary>Required current PNG width in pixels: one full row of characters.</summary>
+    public const int Width = TilesPerRow * 8;
+    /// <summary>Required PNG height in pixels: as many 8-pixel rows as hold every character, the last row's unused places left blank.</summary>
+    public const int Height = (RoomFxBlockAnimationAtlasFormat.TileCount + TilesPerRow - 1) / TilesPerRow * 8;
 
     /// <summary>
-    /// Stable PNG strip order: existing simple frames, treadmills, the statue strip, spores, then spikes.
+    /// Stable PNG strip order: existing simple frames, treadmills, the statue strip, spores, the horizontal spikes, then
+    /// the vertical spikes, Crateria's lake, Brinstar's mouth and the Wrecked Ship's screen.
     /// </summary>
     public static IEnumerable<RoomFxAtlasSegment> Segments => EnumerateSegments();
 
@@ -40,6 +43,10 @@ public static partial class RoomFxBlockAnimationAtlasFile
             [new RoomFxAtlasSegment.TourianStatueStrip()],
             Frames(RoomFxBlockAnimationLoops.Require(BlockAnimation.Spores)),
             Frames(RoomFxBlockAnimationLoops.Require(BlockAnimation.HorizontalSpikes)),
+            Frames(RoomFxBlockAnimationLoops.Require(BlockAnimation.VerticalSpikes)),
+            Frames(RoomFxBlockAnimationLoops.Require(BlockAnimation.CrateriaLake)),
+            Frames(RoomFxBlockAnimationLoops.Require(BlockAnimation.BrinstarMouth)),
+            Frames(RoomFxBlockAnimationLoops.Require(BlockAnimation.WreckedShipScreen)),
         ];
         foreach (RoomFxAtlasSegment segment in strip.SelectMany(part => part))
         {

@@ -27,6 +27,10 @@ public static partial class BlockAnimationLoopDefinitions
         [BlockAnimation.MaridiaSandFalling] = IdleLoop(BlockAnimation.MaridiaSandFalling, frames: 4, updates: 10),
         [BlockAnimation.WreckedShipTreadmillRightwards] = IdleLoop(BlockAnimation.WreckedShipTreadmillRightwards, frames: 4, updates: 1),
         [BlockAnimation.WreckedShipTreadmillLeftwards] = IdleLoop(BlockAnimation.WreckedShipTreadmillLeftwards, frames: 4, updates: 1),
+        [BlockAnimation.VerticalSpikes] = IdleLoop(BlockAnimation.VerticalSpikes, frames: 4, updates: 8),
+        [BlockAnimation.CrateriaLake] = IdleLoop(BlockAnimation.CrateriaLake, frames: 4, updates: 10),
+        [BlockAnimation.BrinstarMouth] = IdleLoop(BlockAnimation.BrinstarMouth, frames: 4, updates: 16),
+        [BlockAnimation.WreckedShipScreen] = IdleLoop(BlockAnimation.WreckedShipScreen, frames: 4, updates: 10),
         [BlockAnimation.Lava] = IdleLoop(BlockAnimation.Lava, frames: 5, updates: 13),
         [BlockAnimation.Acid] = IdleLoop(BlockAnimation.Acid, frames: 5, updates: 10),
         [BlockAnimation.Rain] = IdleLoop(BlockAnimation.Rain, frames: 5, updates: 10),
@@ -39,7 +43,7 @@ public static partial class BlockAnimationLoopDefinitions
     /// shows its first frame on its first pass.
     /// </summary>
     internal static readonly FrozenSet<BlockAnimation> AwaitingAreaBoss =
-        [BlockAnimation.WreckedShipTreadmillRightwards, BlockAnimation.WreckedShipTreadmillLeftwards];
+        [BlockAnimation.WreckedShipTreadmillRightwards, BlockAnimation.WreckedShipTreadmillLeftwards, BlockAnimation.WreckedShipScreen];
 
     /// <summary>
     /// The animation a room effect of each type shows on the effect overlay; an effect of any other type shows none

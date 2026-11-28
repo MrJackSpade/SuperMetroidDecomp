@@ -24,6 +24,18 @@ public enum BlockAnimation
     /// <summary>The Wrecked Ship's leftward treadmill, which only a Wrecked Ship room's effect animates.</summary>
     WreckedShipTreadmillLeftwards,
 
+    /// <summary>The spikes that point up or down: three pictures shown 0, 1, 2, 1, eight updates each (cartridge object $87:8251).</summary>
+    VerticalSpikes,
+
+    /// <summary>Crateria's lake, the water's surface in its ocean rooms: three pictures shown 0, 1, 2, 1, ten updates each ($87:825D).</summary>
+    CrateriaLake,
+
+    /// <summary>Brinstar's mouth, the plant that opens and shuts in three of its rooms: three pictures shown 0, 1, 2, 1, sixteen updates each ($87:8281).</summary>
+    BrinstarMouth,
+
+    /// <summary>The Wrecked Ship's screen, lit once the area's boss is dead: three pictures shown 0, 1, 2, 1, ten updates each ($87:826F).</summary>
+    WreckedShipScreen,
+
     /// <summary>
     /// The lava animation, spawned by the lava room effect.
     /// Its loop animates the liquid's pictures.

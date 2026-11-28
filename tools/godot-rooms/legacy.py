@@ -444,6 +444,8 @@ def _room_effect(expression: str) -> dict | None:
         'start': None if a[0] == 'null' else int(a[0]), 'target': None if a[1] == 'null' else int(a[1]),
         'speed': a[2], 'delay': int(a[3]), 'type': last_name(a[4]), 'tide': tide.group(1) if tide else 'None',
         'colours': re.findall(r'ColourEffectId\.(\w+)', a[8]), 'tint': last_name(a[10]),
+        # The animations of blocks the effect sets going.
+        'animations': re.findall(r'BlockAnimation\.(\w+)', a[9]),
         'drifts': 'SurfaceDrift: true' in a[7],
         # Whether what lies behind the room wavers with its liquid: water's background wave, or the heat's sway.
         'waves_backdrops': 'BackgroundWave: true' in a[7] or 'HeatHazeDirection.Vertical' in a[7],

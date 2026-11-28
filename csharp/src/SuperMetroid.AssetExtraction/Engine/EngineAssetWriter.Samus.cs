@@ -37,7 +37,7 @@ public sealed partial class EngineAssetWriter
         ("standing", M.Standing), ("running", M.Running), ("turning", M.TurningOnGround), ("crouching", M.Crouching), ("jumping", M.NormalJumping),
         ("falling", M.Falling), ("wall_jumping", M.WallJumping), ("crawling", M.MorphBallGround), ("crawling_in_air", M.MorphBallFalling),
         ("knocked_back", M.Knockback), ("spin_jumping", M.SpinJumping), ("moonwalking", M.Moonwalking), ("damage_boost", M.DamageBoost),
-        ("crawling_jumping", M.SpringBallInAir),
+        ("crawling_jumping", M.SpringBallInAir), ("changing_posture", M.PostureTransition),
     ];
 
     /// <summary>The ways she aims, as her data names them, with the old direction of each facing right and facing left.</summary>

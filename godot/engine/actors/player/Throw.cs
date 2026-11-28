@@ -8,7 +8,8 @@ namespace Engine.Actors;
 /// moves them in place of the state they are in (<see cref="PlayerState.Step"/>), and that state goes on otherwise:
 /// it is asked its input, and may give way to another, which the throw goes on carrying. An upright player is put in
 /// <see cref="KnockedBackState"/> for it, out of their control; the low form is thrown as it is, in its own state.
-/// The throw takes up whatever speed across the player had and gains by its own move values, a dash still carrying
+/// The throw takes up whatever speed across the player had and gains by its own move values, or by those the state
+/// it carries names for a throw (<see cref="PlayerState.MovesWhenThrown"/>), a dash still carrying
 /// them on top. It rises by the medium's knockback speed under gravity, unless it is kept low: pressed down to the
 /// ground instead. A floor or a ceiling stops the speed across and the rise but not the throw, and leaves the
 /// player adrift (<see cref="Player.IsAdrift"/>) for what is left of it: drawn down with no fastest fall. When its time is up
@@ -65,7 +66,7 @@ public sealed class Throw
     internal PlayerState? Carry(Player owner, PlayerState state)
     {
         // The speed across changes by the usual rule, and whatever it is carries the player the way they are thrown.
-        owner.Steer(owner.Moves(_moves));
+        owner.Steer(owner.Moves(state.MovesWhenThrown ?? _moves));
         owner.Velocity = owner.Velocity.WithX(_toward.Toward(owner.Velocity.X.Abs()));
         owner.MoveAcross();
 

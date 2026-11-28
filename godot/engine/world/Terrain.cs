@@ -667,11 +667,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     }
 
     /// <summary>
-    /// Moves every block's timers on by one update: blocks being stood on give way, and broken ones regrow once their
-    /// space is clear.
+    /// Moves every block's timers on by one update: blocks being stood on give way, and broken ones regrow when their
+    /// time is up, whatever stands in their space.
     /// </summary>
-    /// <param name="isOccupied">Says whether something occupies a rectangle of the room, which stops a block regrowing there.</param>
-    public void Step(Func<PixelRect, bool> isOccupied)
+    public void Step()
     {
         _updates++;
         bool changed = _hasMovingTiles;
@@ -689,7 +688,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         foreach (Block block in _blocks)
         {
             bool stood = !block.Broken;
-            changed |= block.Step(spaceIsClear: !isOccupied(block.Rect));
+            changed |= block.Step();
             if (stood && block.Broken)
                 NoteBroken(block, by: null);
             if (block.HasShownItsBreaking && block.Type.Records.Length > 0)

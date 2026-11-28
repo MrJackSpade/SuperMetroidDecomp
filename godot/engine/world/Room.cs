@@ -500,7 +500,7 @@ public partial class Room : Node2D
             foreach (PatchSequence change in _terrainChanges.ToList())
                 change.Step(this);
             _terrainChanges.RemoveAll(change => change.IsOver);
-            Terrain.Step(rect => Collision.Overlapping(rect, ColliderRole.Body).Count > 0);
+            Terrain.Step();
             foreach (Backdrop backdrop in _backdrops)
                 backdrop.Step();
             TakeWhatBroke();
@@ -743,7 +743,7 @@ public partial class Room : Node2D
     {
         if (terrain)
         {
-            Terrain.Step(rect => Collision.Overlapping(rect, ColliderRole.Body).Count > 0);
+            Terrain.Step();
             foreach (Backdrop backdrop in _backdrops)
                 backdrop.Step();
             TakeWhatBroke();

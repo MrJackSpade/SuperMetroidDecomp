@@ -618,6 +618,11 @@ class Generator:
                     if thing.scene.endswith('door_cap/door_cap.tscn') and thing.at == objects.corner(door.object_block):
                         if thing.properties.setdefault('ClosesBehindEntry', quoted(entered)) != quoted(entered):
                             raise ValueError(f'{key}: the cap at {door.object_block} closes behind two ways in, and a cap names one.')
+                        # The cartridge makes a closing door only as Samus comes in by its way in. Where the old door
+                        # data puts it on another screen than the one she arrives on, it is no door of the room at
+                        # all: the cap is there only in a room entered that way.
+                        if (door.object_block[0] * BLOCK // SCREEN, door.object_block[1] * BLOCK // SCREEN) != door.to_screen:
+                            thing.only_when = ctx.entered_at(entered)
             things.extend(placed_objects.placed)
             for boss in [thing for thing in things if thing.boss == 'phantoon']:
                 # The door of Phantoon's room is drawn shut over its cap while the fight lasts, so the cap is put out

@@ -23,6 +23,9 @@ public sealed class CollectingSuitState : PlayerState, IUntouchable, ISamusLook
     /// <inheritdoc/>
     public override bool InControl => false;
 
+    /// <summary>The taking of a suit is not paused.</summary>
+    public override bool LetsPause => false;
+
     /// <inheritdoc/>
     public override bool InAnothersHands => true;
 

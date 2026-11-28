@@ -26,6 +26,9 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
     /// <inheritdoc/>
     public override bool InControl => false;
 
+    /// <summary>A refill is not paused.</summary>
+    public override bool LetsPause => false;
+
     /// <inheritdoc/>
     public override bool InAnothersHands => true;
 

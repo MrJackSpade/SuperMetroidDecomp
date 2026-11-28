@@ -23,6 +23,9 @@ public sealed class HeldState(PlayerState was, bool keepsSpeed = false) : Player
     /// <inheritdoc/>
     public override bool InControl => false;
 
+    /// <summary>Held, the player cannot ask for the pause.</summary>
+    public override bool LetsPause => false;
+
     /// <inheritdoc/>
     public override bool InAnothersHands => true;
 

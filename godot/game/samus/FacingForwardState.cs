@@ -23,6 +23,9 @@ public sealed class FacingForwardState(bool turned = false) : PlayerState, ISamu
     /// <inheritdoc/>
     public override bool InControl => false;
 
+    /// <summary>In something else's hands, she cannot ask for the pause.</summary>
+    public override bool LetsPause => false;
+
     /// <inheritdoc/>
     public override bool InAnothersHands => true;
 

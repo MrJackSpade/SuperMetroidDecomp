@@ -34,6 +34,9 @@ public sealed class DyingState : PlayerState
     /// <inheritdoc/>
     public override bool InControl => false;
 
+    /// <summary>A death is not paused.</summary>
+    public override bool LetsPause => false;
+
     /// <inheritdoc/>
     public override bool InAnothersHands => true;
 

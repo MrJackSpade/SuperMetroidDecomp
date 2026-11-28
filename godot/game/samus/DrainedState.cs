@@ -88,6 +88,12 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override bool InControl => false;
 
+    /// <summary>
+    /// Pinned in the beam she cannot ask for the pause; let go of it she can, drained as she is: the cartridge
+    /// refuses the pause only while her input is locked, as the beam locks it.
+    /// </summary>
+    public override bool LetsPause => Posed != Pose.Pinned;
+
     /// <summary>Pinned in a beam she is in its hands; on her knees or trying to rise she is in her own.</summary>
     public override bool InAnothersHands => Posed == Pose.Pinned;
 

@@ -33,6 +33,9 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     /// <inheritdoc/>
     public override bool InControl => false;
 
+    /// <summary>The scope holds time still, and the pause with it.</summary>
+    public override bool LetsPause => false;
+
     /// <summary>Time stands still for everything but her: the enemies, every shot and pickup, and the room itself wait.</summary>
     public override Stopped Stops => Stopped.Enemies | Stopped.Projectiles | Stopped.Room;
 

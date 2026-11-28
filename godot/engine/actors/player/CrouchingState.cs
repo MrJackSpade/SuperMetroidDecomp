@@ -69,8 +69,13 @@ public sealed class CrouchingState : PlayerState
         owner.MoveAcross();
         bool grounded = owner.PressToGround();
         owner.ClearSpeedAcross();
-        bool falls = !grounded && owner.CanTakeForm(owner.FormOr(Player.Falling), aroundMiddle: true);
-        return falls ? new FallingState(offFloor: true) : null;
+        if (grounded)
+            return null;
+
+        // With the ground gone the fall is what the movement met, and it outranks what the input asked whether or
+        // not there is room to fall in: where the falling body does not fit, the player stays crouched as they
+        // are, and what was asked of them on this update is not taken.
+        return owner.CanTakeForm(owner.FormOr(Player.Falling), aroundMiddle: true) ? new FallingState(offFloor: true) : this;
     }
 
     /// <summary>With nothing asked, the momentum a crouch was still holding ends.</summary>

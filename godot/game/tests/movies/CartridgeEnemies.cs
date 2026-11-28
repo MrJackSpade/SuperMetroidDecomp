@@ -40,8 +40,13 @@ public static class CartridgeEnemies
         [0xDDBF] = new(nameof(Game.Enemies.Crocomire)),
         [0xDDFF] = new(null, "Crocomire's own tongue"),
 
-        // The green Ki-Hunter, and its wings, which the Ki-Hunter plays itself as a visual of its own.
+        // The Ki-Hunter, green, yellow and red, each with its wings, which the Ki-Hunter plays itself as a visual of
+        // its own. The three colours are one type of the game's.
         [0xEABF] = new(nameof(Game.Enemies.KiHunter)),
         [0xEAFF] = new(null, "the Ki-Hunter's own wings"),
+        [0xEB3F] = new(nameof(Game.Enemies.KiHunter)),
+        [0xEB7F] = new(null, "the Ki-Hunter's own wings"),
+        [0xEBBF] = new(nameof(Game.Enemies.KiHunter)),
+        [0xEBFF] = new(null, "the Ki-Hunter's own wings"),
     };
 }

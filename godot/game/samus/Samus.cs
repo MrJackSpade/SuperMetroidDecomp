@@ -1726,6 +1726,18 @@ public partial class Samus : Player
                     inAir.Fire(this);
                 return null;
 
+            case GrappleReleasedState:
+                // A line fired out of the flight a swing let her go into ends the flight there: she is in an
+                // ordinary jump from this update and moves as one, as the cartridge hands her movement back to her
+                // pose as the line is fired.
+                if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } fromFlight)
+                {
+                    fromFlight.Fire(this);
+                    return new JumpingState(keepsSpeed: true);
+                }
+
+                return null;
+
             case KnockedBackState:
                 // Holding the jump and the direction behind her in a knockback carries her off that way in a damage
                 // boost. The ball is never in this state: it is thrown as it is, and has no boost.

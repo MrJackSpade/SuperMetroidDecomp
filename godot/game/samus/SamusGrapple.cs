@@ -472,8 +472,11 @@ public partial class SamusGrapple : Node2D
             return;
         }
 
+        // The line's end is reckoned now, from where she is; she is its own only once she has moved as she was on
+        // this update, as the cartridge takes up the swing's pose where its poses change, after her movement: the
+        // enemies of this update meet her where she was, and her own move leaves her its part of a pixel.
         bool swings = !samus.Velocity.Y.IsZero || _down < 0;
-        samus.ChangeState(swings ? new GrapplingState() : new GrappleLockedState(samus.State is CrouchingState));
+        samus.Interrupt(swings ? new GrapplingState(samus.Position) : new GrappleLockedState(samus.State is CrouchingState, samus.Position));
     }
 
     /// <summary>

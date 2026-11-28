@@ -98,11 +98,13 @@ public sealed class KnockedBackState : PlayerState
     /// <summary>
     /// The throw moves the player for as long as it lasts, so this is the update after it: they are pressed down
     /// once more as one on the ground is, by as far as the throw last set out to carry them across, whatever a wall
-    /// then left of their speed, and a pixel more; and stand if that met ground, or fall.
+    /// then left of their speed, and a pixel more; and stand if that met ground, or fall. The press is already a
+    /// fall's, from rest, and like any fall it has landed where it leaves their feet in something that holds them up
+    /// without being solid, as the surface of quicksand does.
     /// </summary>
     public override PlayerState? Move(Player owner)
     {
-        if (!owner.PressToGround())
+        if (!owner.PressToGround() && !owner.IsHeldUpWhereTheyStand)
             return new FallingState(offFloor: true);
         owner.Land(Pixels.Zero);
         return new StandingState();

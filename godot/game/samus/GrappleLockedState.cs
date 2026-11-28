@@ -19,8 +19,11 @@ public sealed class GrappleLockedState : PlayerState, ISamusLook
     private readonly PixelPosition? _at;
     private readonly Aim? _aim;
 
-    /// <summary>Held by the line as it takes hold, crouched or standing.</summary>
-    public GrappleLockedState(bool crouched) => _crouched = crouched;
+    /// <summary>Where she was as the line took hold: the line's angle is reckoned from there.</summary>
+    private readonly PixelPosition _hungFrom;
+
+    /// <summary>Held by the line as it takes hold with her at <paramref name="hungFrom"/>, crouched or standing.</summary>
+    public GrappleLockedState(bool crouched, PixelPosition hungFrom) => (_crouched, _hungFrom) = (crouched, hungFrom);
 
     /// <summary>Held by the line at a place and with an aim of the holder's own: a swing stopped by her hand at one of its exact angles.</summary>
     public GrappleLockedState(bool crouched, PixelPosition at, Aim aim) => (_crouched, _at, _aim) = (crouched, at, aim);
@@ -60,10 +63,13 @@ public sealed class GrappleLockedState : PlayerState, ISamusLook
         // The line's end is reckoned as a swing's is, from the angle of where she was and the line's length as it
         // took hold, a long line shortened; she is put there, less where the line leaves a standing body.
         int length = grapple.Length >= rules.LongLine ? grapple.Length - rules.LongLineShortening : grapple.Length;
-        PixelOffset hanging = owner.Position - grapple.Anchor;
+        PixelOffset hanging = _hungFrom - grapple.Anchor;
         int angle = CartridgeAngles.AngleClockwiseFromUp(hanging.X.Whole, hanging.Y.Whole);
         PixelPosition end = GrapplingState.EndOfLine(rules, grapple.Anchor, angle, length);
-        owner.Position = end - samus.StandingGrappleOrigin;
+
+        // She is put there by the whole pixel, and keeps what part of a pixel she had.
+        PixelPosition place = end - samus.StandingGrappleOrigin;
+        owner.Position = new PixelPosition(owner.Position.X.WithWhole(place.X.Whole), owner.Position.Y.WithWhole(place.Y.Whole));
         grapple.ShowLineAs(angle, length);
 
         // Taking hold puts her where the line holds her, and the view follows that by no more than its cap.

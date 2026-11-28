@@ -287,8 +287,16 @@ public abstract class PlayerState : State<Player>
         if (owner.StaysInStateThisUpdate)
             return this;
 
-        if ((owner.TakeInterruption(this, asked) ?? met) is { } forced)
-            return forced;
+        // An interruption outranks what the movement met: a landing met is then not taken, and its rest across
+        // with it.
+        if (owner.TakeInterruption(this, asked) is { } interrupting)
+        {
+            owner.LeaveLandingUntaken();
+            return interrupting;
+        }
+
+        if (met is not null)
+            return met;
         if (ReferenceEquals(asked, this))
             CarriedOn(owner);
         return owner.EnteringFrom(this, (asked is null ? Unasked(owner) : asked) ?? this, unasked: asked is null);

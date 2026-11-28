@@ -348,16 +348,38 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>
     /// Lands the player on their feet at <paramref name="speed"/>: they are at rest up and down and across, steered,
-    /// and a jump already held may count as pressed afresh on the next update. A dash is left as it is.
+    /// and a jump already held may count as pressed afresh on the next update. A dash is left as it is. The rest
+    /// across is the landing's own: where something interrupts the player on the same update, and they are put in
+    /// its state and not the landing's, it is not taken (<see cref="LeaveLandingUntaken"/>).
     /// </summary>
     public void Land(Pixels speed)
     {
         LandingSpeed = speed;
         _landingHeld = IsRising || IsAdrift ? -speed : speed;
         _cameDown = true;
+        _restedByLanding = (Velocity.X, Steering);
         FallFromRest();
         ComeToRest();
         ArmJumpBuffer();
+    }
+
+    /// <summary>
+    /// The speed across and the steering a landing brought to rest on this update; none when the player's move
+    /// landed them nowhere.
+    /// </summary>
+    private (Pixels Across, Steering Steering)? _restedByLanding;
+
+    /// <summary>
+    /// Leaves this update's landing untaken, an interruption having taken the player in its place: their speed
+    /// across and their steering are as their move left them, for the interruption's state to make of what it will.
+    /// </summary>
+    internal void LeaveLandingUntaken()
+    {
+        if (_restedByLanding is not { } before)
+            return;
+        Velocity = Velocity.WithX(before.Across);
+        Steering = before.Steering;
+        _restedByLanding = null;
     }
 
     /// <summary>Turns a rise that gravity has slowed past rest into a fall from rest. Returns whether it did.</summary>
@@ -843,6 +865,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         _reached.Clear();
         _met.Clear();
         ThrowRanOut = false;
+        _restedByLanding = null;
         _invincible = _invincible.Stepped();
         (_asked, _askedOf) = (null, null);
 

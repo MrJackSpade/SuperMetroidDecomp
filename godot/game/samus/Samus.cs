@@ -1309,8 +1309,13 @@ public partial class Samus : Player
             (_strideAt, _strideLeft) = (0, RunStrideUpdates[0] + PictureHold(asChangeBegins: true));
 
         // A run that goes on with nothing asked of it stays in the pose it has: fire held with no way held brings no
-        // arm out, so that fire held with a way afterwards still does, and steps her on for it.
-        RunPose pose = alreadyRunning && unasked ? _runPose : NextRunPose(alreadyRunning);
+        // arm out, so that fire held with a way afterwards still does, and steps her on for it. A run taken up out of
+        // a moonwalk begins in the plain running pose, aiming level, whatever aim is held: the moonwalk's poses give
+        // way to that one alone, and the aim held is taken up, with its step, on the update after.
+        bool fromMoonwalk = from is MoonwalkingState;
+        if (fromMoonwalk)
+            Aim = Aim.Forward;
+        RunPose pose = fromMoonwalk ? RunPose.Plain : alreadyRunning && unasked ? _runPose : NextRunPose(alreadyRunning);
         bool stepsOn = !alreadyRunning || unasked || pose != _runPose;
         _runPose = pose;
         if (!stepsOn)

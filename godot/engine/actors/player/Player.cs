@@ -1926,9 +1926,17 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// them and ends their momentum.
     /// </summary>
     /// <param name="byDashAlone">Whether only a dash's speed carries the player this update, their own speed left as it is.</param>
-    public MoveResult MoveAcross(bool byDashAlone = false)
+    public MoveResult MoveAcross(bool byDashAlone = false) => MoveAcrossAt(byDashAlone ? Travel.Toward(DashSpeed) : SpeedAcross);
+
+    /// <summary>
+    /// Moves the player across by <paramref name="speed"/>, leftward when it is negative, as their own speed and
+    /// dash move them (<see cref="MoveAcross"/>): slowed as they are slowed, and stopped at a wall, which ends
+    /// their momentum. What carries the player by their speed and dash another way than those would go moves them
+    /// so: a throw carries both the way they are thrown.
+    /// </summary>
+    internal MoveResult MoveAcrossAt(Pixels speed)
     {
-        MoveResult result = MoveAcrossBy(Slowed(InLiquid(byDashAlone ? Travel.Toward(DashSpeed) : SpeedAcross)));
+        MoveResult result = MoveAcrossBy(Slowed(InLiquid(speed)));
         if (result.Blocked)
             StopAcross();
         return result;

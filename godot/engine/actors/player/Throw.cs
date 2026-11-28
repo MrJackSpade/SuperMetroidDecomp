@@ -10,7 +10,8 @@ namespace Engine.Actors;
 /// <see cref="KnockedBackState"/> for it, out of their control; the low form is thrown as it is, in its own state.
 /// The throw takes up whatever speed across the player had and gains by its own move values, or by those the state
 /// it carries names for a throw (<see cref="PlayerState.MovesWhenThrown"/>), a dash still carrying
-/// them on top. It rises by the medium's knockback speed under gravity, unless it is kept low: pressed down to the
+/// them on top, the way they are thrown: with their own speed at rest too, where a dash would otherwise carry them
+/// the way they face. It rises by the medium's knockback speed under gravity, unless it is kept low: pressed down to the
 /// ground instead. A floor or a ceiling stops the speed across and the rise but not the throw, and leaves the
 /// player adrift (<see cref="Player.IsAdrift"/>) for what is left of it: drawn down with no fastest fall. When its time is up
 /// the player falls from rest, and whatever their input asked on that update is dropped.
@@ -65,10 +66,11 @@ public sealed class Throw
     /// </summary>
     internal PlayerState? Carry(Player owner, PlayerState state)
     {
-        // The speed across changes by the usual rule, and whatever it is carries the player the way they are thrown.
+        // The speed across changes by the usual rule, and whatever it is carries the player the way they are thrown,
+        // their dash with it: a speed at rest leaves the dash alone to carry them, that way still.
         owner.Steer(owner.Moves(state.MovesWhenThrown ?? _moves));
         owner.Velocity = owner.Velocity.WithX(_toward.Toward(owner.Velocity.X.Abs()));
-        owner.MoveAcross();
+        owner.MoveAcrossAt(_toward.Toward(owner.Velocity.X.Abs() + owner.DashSpeed));
 
         // A low throw presses the player down as one on the ground is pressed after moving across: by as far as they
         // set out to move across, whatever a wall then left of their speed, and a pixel more.

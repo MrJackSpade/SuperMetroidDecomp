@@ -1103,7 +1103,8 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   The throw is a thing of its own (`Throw`, `Player.Thrown`), not a state: while it lasts it moves the player in
   place of the state they are in (`PlayerState.Step`), and that state goes on otherwise. It does not start from
   rest: whatever speed across they had goes on changing by the usual ground rule with the throw's own move values
-  and carries them the way they are thrown, a dash still on top. It rises by the medium's knockback speed under
+  and carries them the way they are thrown, a dash still on top and that way too, even with their own speed at
+  rest (`Player.MoveAcrossAt`). It rises by the medium's knockback speed under
   gravity with no turn at its top, unless it is kept low: they are pressed down by as far as they move across and
   a pixel more each update instead. A floor or ceiling stops the speed across and the rise, not the throw, and
   leaves the player adrift for what is left of it (`Player.Drift`), drawn down with no fastest fall. When

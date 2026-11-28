@@ -403,6 +403,28 @@ public partial class Phantoon : Enemy
         return bomb ? reaction with { DamageTimes = 0 } : reaction;
     }
 
+    /// <summary>
+    /// His hurt flash is the whole of him shown white, parts and all, for two updates of every four, and not his
+    /// body brightened: the cartridge writes one set of colours for all of him.
+    /// </summary>
+    protected override bool ShowsHurtFlash => false;
+
+    /// <summary>A hurt holds his behaviour off; how he is shown goes on.</summary>
+    protected override void WhileHurt() => ShowWhole();
+
+    /// <summary>
+    /// Shows the whole of him as he now is. While his hurt flash shows he is white. His parts take the colours of
+    /// the health he has left as his body does, on the update it changes. And he is seen through, his colours added
+    /// to the room's, but for the two windows in which he is solid: his swoop, and his turn in a flame rain.
+    /// </summary>
+    private void ShowWhole()
+    {
+        Whole.ShowInOneColour(base.ShowsHurtFlash ? Colors.White : null);
+        Whole.ShowAdded(_phase is not (Phase.Swooping or Phase.FadeInDuringRain or Phase.TrackDuringRain));
+        foreach ((string part, TimelinePlayer player) in _parts)
+            PartVisual(part)?.Show(player.Shown with { Picture = Coloured(player.Shown.Picture) });
+    }
+
     /// <inheritdoc/>
     protected override void OnHurt(Hit hit, Collider part)
     {
@@ -455,6 +477,7 @@ public partial class Phantoon : Enemy
     {
         long clock = Room.Session.Clock.Updates;
         StepWave();
+        ShowWhole();
         if (_turningSolid)
         {
             // Its eye opens to harm one update after it began to track Samus: until then only its middle is there.

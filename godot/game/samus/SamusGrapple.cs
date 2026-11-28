@@ -440,9 +440,11 @@ public partial class SamusGrapple : Node2D
         // The hit lands on the enemy reached, on whatever of it is there to be hit, and on whatever else lies at the
         // line's end that is no enemy.
         // What stands as part of the room, an item's shell or a door's cap, is no part of this: it is met as the end
-        // moves into it, below, as the blocks it is on the cartridge.
+        // moves into it, below, as the blocks it is on the cartridge. Nor is anything the enemies have launched: the
+        // cartridge's line is tried against the enemies and the blocks and nothing else.
         var met = new List<(IHittable Target, HitResult Result)>(room.DeliverHit(
-            hit, around, from: samus, landsOn: target => target is not Enemy && !Engine.World.Room.IsStandingThing(target)));
+            hit, around, from: samus,
+            landsOn: target => target is not (Enemy or Projectile) && !Engine.World.Room.IsStandingThing(target)));
         if (reached?.OwnRect is { } size)
             met.AddRange(room.DeliverHit(hit, size, from: samus, landsOn: target => ReferenceEquals(target, reached)));
 

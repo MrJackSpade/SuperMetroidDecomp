@@ -948,7 +948,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   and active body powers are delivered. So an enemy acts on where the player stood before this update's movement,
   a touch it lands interrupts the player on this same update, and a state an enemy puts the player into moves them
   on this update, having been asked nothing. A game says which body powers are at work as the second part begins
-  (`BeforeMoving`), so they hold for whatever touches the player until then.
+  (`BeforeMoving`) and as that update's movement goes, so they hold for whatever touches the player until then;
+  one that belongs to the dash it says as a state steps the dash (`OnDashStepped`), so that movement which steps
+  none, a change of posture or a knockback, leaves the body no attack.
 - **Speed across.** A state that steers keeps the player's own speed across as a size, carried the way they
   travel, with one of three conditions (`Steering`): *steered* (it gains by the state's move values, and the top
   speed replaces a speed that reads as past it); *unsteered* (nothing drives it: on the ground it slows to rest and
@@ -1189,7 +1191,8 @@ active, whether what a power harms makes no cry (`BodyPower.Quiet`) and shows th
 (`Player.OnBodyPowerLanded`, told what became of it: here the contact's sound and the end of her invincibility after one that harms, and a charged spin's charge spent by any touch on an enemy). Nothing else treats the
 player's body as an attack. An active power's hit is also delivered to the blocks in
 the way of each move before the player makes it, so the body breaks what it can as it meets it and is not stopped by
-what it breaks.
+what it breaks. A game may have a power clear its way by itself (`BodyPower.ClearsWay`) on an update when the body is
+no attack on what touches it.
 
 **Ongoing damage.** Damage that arrives a little every update (heat, a damaging liquid, spikes held against) is
 not a stream of hits. Each source adds its amount to the player's ongoing damage for the update, naming itself;
@@ -1320,7 +1323,9 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   `Hit`; missiles, super missiles, bombs, power bombs; the special attacks.
 - **Her body powers:** screw attack while spin jumping, speed boost at full run, the shinespark, and a charged
   spin. Each update's movement says anew which are at work, and they stay so for whatever touches her until her
-  next update; the speed boost's is at work from the update after she reaches full boost.
+  next update; the speed boost's is at work on what touches her from the update after she reaches full boost, on
+  each update whose movement steps her dash (`OnDashStepped`), and on the blocks in her way for as long as she is
+  boosting, whatever her movement, as the cartridge's enemies and blocks each read their own of the two.
 - **Her own children:** `SamusGrapple`, `SamusXray`, `SamusVisual`, `SamusFlare`, `SamusSuitLight`.
 - **The light that puts a suit on her** (`SamusSuitLight`, her data's "suit_light") is a part her scene must have. It
   is stepped once on each update of collecting a suit (`CollectingSuitState`) and shown as her update ends; on an

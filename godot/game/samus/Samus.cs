@@ -1532,11 +1532,23 @@ public partial class Samus : Player
             _shotInheritance.Clear();
 
         // Each update's movement says anew which of her body's powers are at work; they stay so for what touches her
-        // afterwards, the enemies of the next update among it. The speed booster's is at work from the update after
-        // she reaches full boost.
+        // afterwards, the enemies of the next update among it. The speed booster's breaks the blocks in her way for
+        // as long as she is boosting, whatever her movement: the cartridge's blocks go by the boost's count.
         foreach (BodyPower power in BodyPowers)
-            power.IsActive = false;
-        if (Power(HitKinds.SpeedBoost) is { } boost && IsBoosting && State is not ShinesparkState)
+            (power.IsActive, power.ClearsWay) = (false, false);
+        if (IsBoosting && State is not ShinesparkState && Power(HitKinds.SpeedBoost) is { } boost)
+            boost.ClearsWay = true;
+    }
+
+    /// <summary>
+    /// The speed booster's power makes her body an attack on what touches it on an update whose movement steps her
+    /// dash, from the update after she reaches full boost: running, in the air, turning, as a ball on the ground.
+    /// Movement that steps no dash, a change of posture, standing, a crouch, a knockback, leaves her body no attack
+    /// though the boost's count stands at full: the cartridge's enemies go by what her last movement left.
+    /// </summary>
+    protected override void OnDashStepped()
+    {
+        if (IsBoosting && Power(HitKinds.SpeedBoost) is { } boost)
             boost.IsActive = true;
     }
 

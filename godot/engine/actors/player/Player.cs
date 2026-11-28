@@ -1768,6 +1768,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public void StepDash(bool building)
     {
+        OnDashStepped();
         if (!building || DashAction.Length == 0)
         {
             if (!HasMomentum)
@@ -1805,6 +1806,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             return;
         HasMomentum = false;
         OnMomentumLost();
+    }
+
+    /// <summary>
+    /// Called as a state steps the player's dash (<see cref="StepDash"/>), before the step, building or not: on
+    /// every update whose movement is one that a dash carries on through. A game whose player's dash at full pace
+    /// does something more for as long as they move so says it here.
+    /// </summary>
+    protected virtual void OnDashStepped()
+    {
     }
 
     /// <summary>Called as a dash becomes momentum.</summary>
@@ -2190,12 +2200,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
-    /// Delivers each active body power's hit to the blocks in the way of a move, before the player makes it: a body
-    /// that is a weapon breaks what it can as it meets it, and is not stopped by what it breaks.
+    /// Delivers the hit of each body power that clears its way (<see cref="BodyPower.ClearsWay"/>) to the blocks in
+    /// the way of a move, before the player makes it: a body that is a weapon breaks what it can as it meets it, and
+    /// is not stopped by what it breaks.
     /// </summary>
     private void ClearWay(Pixels across, Pixels down)
     {
-        if (!_bodyPowers.Any(power => power.IsActive))
+        if (!_bodyPowers.Any(power => power.ClearsWay))
             return;
         int stepsAcross = (Position.X + across).Whole - Position.X.Whole, stepsDown = (Position.Y + down).Whole - Position.Y.Whole;
         if (stepsAcross == 0 && stepsDown == 0)
@@ -2208,7 +2219,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             stepsDown != 0 ? Math.Abs(stepsDown) : body.Height);
         foreach (BodyPower power in _bodyPowers)
         {
-            if (power.IsActive)
+            if (power.ClearsWay)
                 Room.Terrain.TakeHit(power.Hit with { Source = this }, way, atOnce: true);
         }
     }

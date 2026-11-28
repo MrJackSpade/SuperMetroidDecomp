@@ -340,8 +340,12 @@ public partial class Metroid : Enemy
         return restarted;
     }
 
-    /// <summary>The pull toward its aim across a distance: a 1024th of the distance, counted in 256ths of a pixel.</summary>
-    internal static Pixels Pull(int distance) => Pixels.FromWhole(distance / 4).Share(1, 256);
+    /// <summary>
+    /// The pull toward its aim across a distance: a 1024th of the distance, counted in 256ths of a pixel and rounded
+    /// down, as the cartridge's arithmetic rounds it: a distance of 53 pulls by 13 of them, and one of 53 the other
+    /// way by 14.
+    /// </summary>
+    internal static Pixels Pull(int distance) => Pixels.FromWhole(distance >> 2).Share(1, 256);
 
     /// <summary>A speed held within the fastest either way.</summary>
     internal static Pixels Limited(Pixels speed, Pixels fastest) => speed >= fastest ? fastest : speed < -fastest ? -fastest : speed;

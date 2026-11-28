@@ -1032,7 +1032,10 @@ public partial class Phantoon : Enemy
         {
             _burstAt++;
             _burstWait = _burstAt < _burst.Length ? _burst[_burstAt] : 180;
-            PlayPart("Mouth", "mouth_spawn_flame");
+
+            // Its mouth opens afresh for each flame of the burst: the cartridge starts the mouth's list over each
+            // time, and it is the list's end that lets the flame fall.
+            PlayPart("Mouth", "mouth_spawn_flame", anew: true);
             return;
         }
 
@@ -1197,11 +1200,11 @@ public partial class Phantoon : Enemy
         }
     }
 
-    /// <summary>Starts one of its parts on a timeline, unless it is already playing it.</summary>
-    private void PlayPart(string part, string timeline)
+    /// <summary>Starts one of its parts on a timeline, unless it is already playing it and is not to start it <paramref name="anew"/>.</summary>
+    private void PlayPart(string part, string timeline, bool anew = false)
     {
         FrameTimeline wanted = Timelines.Get(timeline);
-        if (!_parts.TryGetValue(part, out TimelinePlayer? player) || player.Timeline != wanted)
+        if (anew || !_parts.TryGetValue(part, out TimelinePlayer? player) || player.Timeline != wanted)
             _parts[part] = new TimelinePlayer(wanted);
     }
 

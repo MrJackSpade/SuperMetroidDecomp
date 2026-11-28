@@ -135,6 +135,24 @@ public partial class PhantoonFlame : Projectile, IHasValues
     /// <inheritdoc/>
     protected override bool DeliversHitNow => _doing != Doing.Falling && base.DeliversHitNow;
 
+    /// <summary>
+    /// Falling, bouncing and raining it moves itself against the room, as the cartridge's flame is moved and tried
+    /// against the blocks in one: stopped, it rests on what stopped it.
+    /// </summary>
+    protected override bool MovesItself => _doing is Doing.Falling or Doing.Bouncing or Doing.Raining;
+
+    /// <summary>
+    /// Shot down, it does nothing more of its own: it dies down where it was shot, whatever it was doing, as the
+    /// cartridge takes a flame's routine away with the shot that puts it out.
+    /// </summary>
+    public override HitResult TakeHit(Hit hit, Collider part)
+    {
+        HitResult result = base.TakeHit(hit, part);
+        if (result == HitResult.Destroyed)
+            _doing = Doing.Nothing;
+        return result;
+    }
+
     /// <inheritdoc/>
     protected override void OnLaunched(Room room) => DataValues.Fill(this, room.Content);
 
@@ -184,7 +202,7 @@ public partial class PhantoonFlame : Projectile, IHasValues
 
             case Doing.Falling:
                 Velocity = Velocity.WithY(Velocity.Y + gravity);
-                if (!MeetsGround(room))
+                if (!MoveAgainstTerrain(room, Velocity.Y, across: false))
                     break;
                 _doing = Doing.Landed;
                 _wait = LandingPause;
@@ -205,15 +223,16 @@ public partial class PhantoonFlame : Projectile, IHasValues
 
             case Doing.Bouncing:
                 Velocity = Velocity.WithY(Velocity.Y + gravity);
-                if (MeetsGround(room))
+                if (MoveAgainstTerrain(room, Velocity.Y, across: false))
                 {
-                    // Each bounce is lower than the last, and after the third it burns out where it lies.
+                    // Whatever stops it up or down is a bounce, and it goes no way across on that update. Each
+                    // bounce is lower than the last, and after the third it burns out where it lies.
                     if (++_bounces < 3)
-                        Velocity = Velocity.WithY(Pixels.FromWhole(_bounces == 1 ? -(LeapSpeed - 1) : -(LeapSpeed - 2)));
+                        Velocity = Velocity.WithY(Pixels.FromWhole(-(LeapSpeed - _bounces)));
                     else
                         Rest();
                 }
-                else if (room.Terrain.IsSolidIn(Area.MovedBy(Velocity.X.IsNegative ? -1 : 1, 0), SlopeTreatment.Wall))
+                else if (MoveAgainstTerrain(room, Velocity.X, across: true))
                 {
                     Rest();
                 }
@@ -229,7 +248,7 @@ public partial class PhantoonFlame : Projectile, IHasValues
 
             case Doing.Raining:
                 Velocity = Velocity.WithY(Velocity.Y + gravity);
-                if (!MeetsGround(room))
+                if (!MoveAgainstTerrain(room, Velocity.Y, across: false))
                     break;
                 _doing = Doing.Still;
                 Velocity = PixelVelocity.Zero;
@@ -239,10 +258,6 @@ public partial class PhantoonFlame : Projectile, IHasValues
                 break;
         }
     }
-
-    /// <summary>Whether its fall this update would carry it into the ground.</summary>
-    private bool MeetsGround(Room room) =>
-        !Velocity.Y.IsNegative && room.Terrain.IsSolidIn(Area.MovedBy(0, Velocity.Y.Whole + 1), SlopeTreatment.Wall);
 
     /// <summary>Leaves it burning out where it lies.</summary>
     private void Rest()

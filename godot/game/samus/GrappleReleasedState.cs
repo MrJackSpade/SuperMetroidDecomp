@@ -12,7 +12,7 @@ namespace Game;
 /// any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. On the update
 /// it begins she is still shown as she swung, and the view still follows her as it followed the swing's last
 /// update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits
-/// through the swing.
+/// through the swing, and through those two her body is still the swing's.
 /// </summary>
 public sealed class GrappleReleasedState : PlayerState, ISamusLook
 {
@@ -50,10 +50,12 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
     public override bool HoldsOffInterruptions => _updates <= 2;
 
     /// <summary>
-    /// The jump's body, taken with no feeling for room and hers at once, as the cartridge sets its release pose, a
-    /// jump's, outright once the update's first move of the flight is made in the swing's body.
+    /// The flight begins in the swing's body, the one she has. The jump's is hers once the flight's second update
+    /// has moved her, taken with no feeling for room, as the cartridge sets its release pose, a jump's, outright
+    /// where it changes her pose on the update after the swing let go: what meets her until then meets the swing's
+    /// body. A flight that is over sooner takes the jump's body as it ends.
     /// </summary>
-    public override FormAsked? EntersIn(Player owner) => new FormAsked(owner.FormOr(Player.Jumping), Unfitted: true, AtOnce: true);
+    public override FormAsked? EntersIn(Player owner) => null;
 
     /// <summary>
     /// She aims as her input says from the second update after the flight began: by then the cartridge has put
@@ -86,6 +88,9 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
         MoveResult moved = owner.MoveDownUnderGravity();
         if (!rising || moved.Blocked)
             over = true;
+        if (over || _updates >= 2)
+            owner.TakeFormOutright(owner.FormOr(Player.Jumping), atOnce: true);
+
         // The jump that takes over only takes her moving: her speed across goes on carried, unsteered, as the
         // cartridge leaves it when it hands her movement back to the pose she is already in.
         return over ? new JumpingState(keepsSpeed: true, keepsSteering: true) : null;

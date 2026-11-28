@@ -1362,11 +1362,15 @@ public partial class Samus : Player
     private bool SpendsShine(AirStance stance) =>
         ReadsAsHoldingShine && (stance.Aim is Aim.Up or Aim.DiagonalUp || stance == new AirStance(Aim.Forward));
 
-    /// <summary>The first pose of a jump from the ground spends a stored shine as it is taken up, and the windup starts lifted.</summary>
+    /// <summary>
+    /// The jump a gathering gives way to spends a stored shine as it is taken up, and the windup starts lifted. It is
+    /// the stance she is then taking up that says so, as the cartridge's change of pose does: a gathering that the
+    /// way ahead cut short gives way to a jump steered ahead, which spends none.
+    /// </summary>
     protected override PlayerState? JumpGathered(JumpingState jump)
     {
         _gatheringJump = null;
-        return SpendsShine(jump.Stance) ? new ShinesparkState(lifted: true) : null;
+        return SpendsShine(jump.StanceAsked) ? new ShinesparkState(lifted: true) : null;
     }
 
     /// <summary>Selects one of the things she can select; given nothing, the beam alone.</summary>

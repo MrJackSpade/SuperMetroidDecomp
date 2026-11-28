@@ -999,7 +999,8 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   holds it while it gathers, the input asked nothing but on the updates of a gathering before its last
   (`GatheringListens`; only where it lasts more than one, as in a liquid), when the jump held with the way behind
   turns the player and the jump with an aim or the way ahead, or the attack, ends it; a jump aimed straight down keeps that aim with the jump alone held; as the gathering ends the game's player is told
-  (`JumpGathered`) and may name another state, which takes effect as a state's own end does. A jump that carries on
+  (`JumpGathered`) and may name another state, which takes effect as a state's own end does; the stance the jump is
+  then taking up (`StanceAsked`) is the one it gathered in, or the one that was held for where what is held ended it. A jump that carries on
   from something else starts in the stance it is given (`JumpingState(AirStance)`), or failing that the one the
   input asks for as it begins. A change of stance within a jump takes effect only when the body can take the form
   of the new one, and the jump says so for that update (`TookUpStance`), which the game's player can read as it is

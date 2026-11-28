@@ -590,9 +590,9 @@ public sealed partial class EngineAssetWriter
                 ["motion"] = "still",
                 ["standing"] = "topmost",
                 ["meeting_terrain"] = "passes_through",
-                ["meeting_target"] = "passes_through",
-                // What it does no harm shows the dud where the bomb lies, and the blast plays on.
-                ["outlasts_dud"] = true,
+                // The old game marks a blast an enemy has answered, harmed or not, and takes the marked blast away
+                // on its next update: it reaches every enemy it covers on that one update, and grows no further.
+                ["meeting_target"] = "ends",
                 ["view_margin"] = -1,
                 ["timeline"] = burstTimeline,
             },

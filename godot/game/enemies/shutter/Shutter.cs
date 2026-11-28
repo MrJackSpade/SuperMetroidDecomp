@@ -82,6 +82,9 @@ public partial class Shutter : Enemy
         StoppedAfterDown,
     }
 
+    /// <summary>How many updates a timer's count goes round in.</summary>
+    private const int TimerTurn = 0x10000;
+
     private Doing _doing;
     private int _timer;
     private int _rest;
@@ -139,7 +142,10 @@ public partial class Shutter : Enemy
         switch (_doing)
         {
             case Doing.WaitForTimer:
-                if (--_timer > 0)
+                // The count is taken down before it is looked at and goes round below nought, as the cartridge's
+                // does (`$A2:EF15`): a wait of nought is the longest there is, not none.
+                _timer = (_timer - 1 + TimerTurn) % TimerTurn;
+                if (_timer != 0)
                     break;
                 _timer = TriggerAmount;
                 SetOff();

@@ -19,6 +19,9 @@ namespace Engine.Actors;
 /// </remarks>
 public sealed class JumpingState : PlayerState
 {
+    /// <summary>A throw that goes on carrying the player in this state carries them by the move values the state itself steers by.</summary>
+    public override string? MovesWhenThrown => JumpingMoves;
+
     /// <summary>Whether the jump keeps the upward speed the player already has, as one carried on from a wall jump does.</summary>
     private readonly bool _keepsSpeed;
 

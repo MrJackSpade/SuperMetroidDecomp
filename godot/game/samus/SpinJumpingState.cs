@@ -24,6 +24,9 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// <summary>The name of the move values a spin jump is steered by.</summary>
     public const string Moves = "spin_jumping";
 
+    /// <summary>A knockback that goes on carrying her in a spin carries her by the spin's own move values.</summary>
+    public override string? MovesWhenThrown => Moves;
+
     /// <summary>The name, in each medium's speeds, of the least falling speed at which the space jump works.</summary>
     public const string SpaceJumpLeastFall = "space_jump_least_fall";
 

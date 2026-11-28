@@ -36,6 +36,19 @@ public sealed class BodyPower
         init => Hit = Hit with { Quiet = value };
     }
 
-    /// <summary>Whether the power is active.</summary>
+    /// <summary>Whether the power is active: the body delivers its hit to whatever touches it.</summary>
     public bool IsActive { get; set; }
+
+    /// <summary>
+    /// Whether the body delivers the power's hit to the blocks in the way of its moves. An active power does; a game
+    /// sets this by itself for a power that still breaks its way on an update when the body is no attack on what
+    /// touches it.
+    /// </summary>
+    public bool ClearsWay
+    {
+        get => _clearsWay || IsActive;
+        set => _clearsWay = value;
+    }
+
+    private bool _clearsWay;
 }

@@ -40,7 +40,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// the ball was moving as one in the air when it was thrown, which it goes on counting as: the cartridge throws
     /// the ball in the pose it had.
     /// </summary>
-    /// <param name="ball">The low form the ball was in as it was thrown, which it goes back into where a ceiling ends the throw of a ball thrown from the ground.</param>
+    /// <param name="ball">The low form the ball was in as it was thrown, which it goes back into where the top of its rise or a ceiling ends the throw of a ball thrown from the ground.</param>
     public BombJumpingState(int across, bool upright = false, bool ballWasAirborne = false, CrawlingState? ball = null) =>
         (_across, Upright, MovesAsAirborne, Ball) = (Math.Sign(across), upright, upright || ballWasAirborne, ball);
 
@@ -144,7 +144,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         {
             if (_across != 0)
                 owner.Steering = Steering.Unsteered;
-            return Thrown();
+            return RiseEnded();
         }
 
         // Her input is asked again from the next update once her rise, before this update's move, is slower than a
@@ -157,12 +157,17 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         // A ceiling ends the throw and not the rise: she is her own again still rising at the speed it had, and
         // meets the ceiling once more on her next update, which is what sets her falling from rest.
         MoveResult up = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
-        if (!up.Blocked)
-            return null;
+        return up.Blocked ? RiseEnded() : null;
+    }
 
-        // The ball thrown from the ground has kept the ground's pose it was thrown in, rolling if it rolled. Where a
-        // ceiling ends its throw its next update is the ground's: it rolls on by the ground's values, is not pressed
-        // down, and only then falls from rest in the air. So it goes back into the low form it was in, off the ground.
+    /// <summary>
+    /// What she is once the top of the rise or a ceiling has ended the throw. The ball thrown from the ground has
+    /// kept the ground's pose it was thrown in, rolling if it rolled, so its next update is the ground's: it rolls
+    /// on by the ground's values, is not pressed down, and only then falls from rest in the air. So it goes back
+    /// into the low form it was in, off the ground. Anything else is what any throw's end leaves.
+    /// </summary>
+    private PlayerState RiseEnded()
+    {
         if (!MovesAsAirborne && Ball is { } ball)
         {
             ball.ComeBackOffGround();

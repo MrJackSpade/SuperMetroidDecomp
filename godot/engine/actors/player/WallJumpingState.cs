@@ -11,6 +11,9 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class WallJumpingState : PlayerState
 {
+    /// <summary>A throw that goes on carrying the player in this state carries them by the move values the state itself steers by.</summary>
+    public override string? MovesWhenThrown => WallJumpingMoves;
+
     /// <inheritdoc/>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(owner.FormOr(Player.Jumping), AroundMiddle: true);
 

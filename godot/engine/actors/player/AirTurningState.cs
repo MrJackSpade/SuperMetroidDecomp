@@ -11,6 +11,9 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class AirTurningState : PlayerState
 {
+    /// <summary>A throw that goes on carrying the player in this state carries them by the move values the state itself steers by.</summary>
+    public override string? MovesWhenThrown => TurningMoves;
+
     /// <summary>What is left of the turn, counted by its pictures.</summary>
     private PictureCount _left;
 

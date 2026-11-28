@@ -948,7 +948,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   and active body powers are delivered. So an enemy acts on where the player stood before this update's movement,
   a touch it lands interrupts the player on this same update, and a state an enemy puts the player into moves them
   on this update, having been asked nothing. A game says which body powers are at work as the second part begins
-  (`BeforeMoving`), so they hold for whatever touches the player until then.
+  (`BeforeMoving`) and as that update's movement goes, so they hold for whatever touches the player until then;
+  one that belongs to the dash it says as a state steps the dash (`OnDashStepped`), so that movement which steps
+  none, a change of posture or a knockback, leaves the body no attack.
 - **Speed across.** A state that steers keeps the player's own speed across as a size, carried the way they
   travel, with one of three conditions (`Steering`): *steered* (it gains by the state's move values, and the top
   speed replaces a speed that reads as past it); *unsteered* (nothing drives it: on the ground it slows to rest and
@@ -1046,7 +1048,8 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   air, steered with no direction held it loses everything across; where it cannot jump it otherwise keeps falling
   unsteered once an update has asked nothing of it. Coming down at `crawl_bounce_fall_speed` or faster it bounces
   at `crawl_bounce_speed`, and on its next landing once more at `crawl_second_bounce_speed`, and is on the ground
-  at the landing after; slower, it is on the ground at once, at rest across. Where it can jump, the jump is a rise
+  at the landing after; slower, it is on the ground at once, at rest across (a rest that, like any landing's, is
+  not taken where a knockback takes the landing's place on the same update). Where it can jump, the jump is a rise
   cut short like any jump and steered by its own move values (`crawling_jumping`) for the whole jump, and landing
   with the jump held jumps again at once. Up leaves the low form, and so does the jump for a player who cannot jump
   in it. A game may take a low form that is in the air to be on the ground (`CrawlingState.TakeAsOnGround`): until
@@ -1113,9 +1116,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   - *The low form* is thrown as it is, in its own state (`Player.Admit`), always upward, by its own move values:
     it goes on being asked its input, so it turns, rolls on, jumps where it can and may leave the low form, and
     the throw goes on carrying whatever it becomes, by the move values that state names for a throw where it names
-    any (`PlayerState.MovesWhenThrown`: a change of posture, by `changing_posture`, and standing, crouching and
-    running each by their own, so that one who stands still gains nothing across) and otherwise by those the
-    throw began with. A state told it is thrown notes it (`PlayerState.OnThrown`):
+    any (`PlayerState.MovesWhenThrown`: a change of posture, by `changing_posture`, and every state that steers
+    by one set of move values, by that set, so that one who stands still gains nothing across) and otherwise by
+    those the throw began with, as the knocked-back state and the low form are. A state told it is thrown notes it (`PlayerState.OnThrown`):
     the low form forgets its bounces as the throw ends and not before, so one left in the middle of a throw is
     still left in the middle of its bounce; and one that lasts a time of its own goes on
     counting it (`PlayerState.WhileThrown`: a change of posture, and a jump's gathering, at whose end the game's
@@ -1131,7 +1134,7 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   before they moved.
 - A state names the form it is entered in (`PlayerState.EntersIn`), and the player fits it first (`FitForm`):
   where it does not fit the state is not entered. A wall jump is one of them, and is not begun at all where its
-  body has no room (the game asks what the fitting would answer, `Player.FormAnsweredFor`): the player goes on as
+  body has no room (the game asks what the fitting would answer, `Player.FormAnsweredFor`, a question that meets nothing: a block that hits whoever meets it, as a spike does, hits a body fitted against it only as a state's form is really taken, and of a state entered as an update ends the knockback then waits for the player's next move): the player goes on as
   they were, with no sound of a launch; and where this game's fitting answers with the crouch, blocked above and
   below, she is put in the crouch, with no launch.
   A taller form that has no room leaves a crouching player in the plain crouch, their aim level for the update:
@@ -1189,7 +1192,8 @@ active, whether what a power harms makes no cry (`BodyPower.Quiet`) and shows th
 (`Player.OnBodyPowerLanded`, told what became of it: here the contact's sound and the end of her invincibility after one that harms, and a charged spin's charge spent by any touch on an enemy). Nothing else treats the
 player's body as an attack. An active power's hit is also delivered to the blocks in
 the way of each move before the player makes it, so the body breaks what it can as it meets it and is not stopped by
-what it breaks.
+what it breaks. A game may have a power clear its way by itself (`BodyPower.ClearsWay`) on an update when the body is
+no attack on what touches it.
 
 **Ongoing damage.** Damage that arrives a little every update (heat, a damaging liquid, spikes held against) is
 not a stream of hits. Each source adds its amount to the player's ongoing damage for the update, naming itself;
@@ -1320,7 +1324,9 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   `Hit`; missiles, super missiles, bombs, power bombs; the special attacks.
 - **Her body powers:** screw attack while spin jumping, speed boost at full run, the shinespark, and a charged
   spin. Each update's movement says anew which are at work, and they stay so for whatever touches her until her
-  next update; the speed boost's is at work from the update after she reaches full boost.
+  next update; the speed boost's is at work on what touches her from the update after she reaches full boost, on
+  each update whose movement steps her dash (`OnDashStepped`), and on the blocks in her way for as long as she is
+  boosting, whatever her movement, as the cartridge's enemies and blocks each read their own of the two.
 - **Her own children:** `SamusGrapple`, `SamusXray`, `SamusVisual`, `SamusFlare`, `SamusSuitLight`.
 - **The light that puts a suit on her** (`SamusSuitLight`, her data's "suit_light") is a part her scene must have. It
   is stepped once on each update of collecting a suit (`CollectingSuitState`) and shown as her update ends; on an

@@ -357,10 +357,21 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         LandingSpeed = speed;
         _landingHeld = IsRising || IsAdrift ? -speed : speed;
         _cameDown = true;
-        _restedByLanding = (Velocity.X, Steering);
         FallFromRest();
-        ComeToRest();
+        ComeToRestLanded();
         ArmJumpBuffer();
+    }
+
+    /// <summary>
+    /// Brings the player's own speed across to rest as a landing does, and notes what it was: the rest is the
+    /// landing's own, and is not taken where something interrupts the player on the same update
+    /// (<see cref="LeaveLandingUntaken"/>). A state that lands the player in a way of its own, as the low form
+    /// does, comes to rest by this.
+    /// </summary>
+    public void ComeToRestLanded()
+    {
+        _restedByLanding = (Velocity.X, Steering);
+        ComeToRest();
     }
 
     /// <summary>
@@ -1549,9 +1560,19 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>
     /// The form the fitting answers with when <paramref name="form"/> is asked for where the body is, changing
     /// nothing: the form itself where it fits, another where the game's fitting puts the player in one in its place,
-    /// and null where they would stay as they are.
+    /// and null where they would stay as they are. A question meets nothing: what its tries reached and were stopped
+    /// by is no part of what the body met on this update.
     /// </summary>
-    public string? FormAnsweredFor(string form, bool aroundMiddle = false) => form == Form ? form : FitForm(form, aroundMiddle).Form;
+    public string? FormAnsweredFor(string form, bool aroundMiddle = false)
+    {
+        if (form == Form)
+            return form;
+        (int reached, int met) = (_reached.Count, _met.Count);
+        string? answered = FitForm(form, aroundMiddle).Form;
+        _reached.RemoveRange(reached, _reached.Count - reached);
+        _met.RemoveRange(met, _met.Count - met);
+        return answered;
+    }
 
     /// <summary>
     /// Fits <paramref name="form"/> to the body where it is, changing nothing: the form taken, where that leaves the
@@ -1615,7 +1636,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             return asked;
         }
 
+        int metBefore = _met.Count;
         string? taken = TakeFit(FitForm(wants.Form, wants.AroundMiddle));
+        TakeHitOfBlocksFittedAgainst(metBefore);
         if (taken == wants.Form)
         {
             // A form asked for at once has its body from this moment, as one set at once within a state has.
@@ -1756,6 +1779,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public void StepDash(bool building)
     {
+        OnDashStepped();
         if (!building || DashAction.Length == 0)
         {
             if (!HasMomentum)
@@ -1793,6 +1817,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             return;
         HasMomentum = false;
         OnMomentumLost();
+    }
+
+    /// <summary>
+    /// Called as a state steps the player's dash (<see cref="StepDash"/>), before the step, building or not: on
+    /// every update whose movement is one that a dash carries on through. A game whose player's dash at full pace
+    /// does something more for as long as they move so says it here.
+    /// </summary>
+    protected virtual void OnDashStepped()
+    {
     }
 
     /// <summary>Called as a dash becomes momentum.</summary>
@@ -2178,12 +2211,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
-    /// Delivers each active body power's hit to the blocks in the way of a move, before the player makes it: a body
-    /// that is a weapon breaks what it can as it meets it, and is not stopped by what it breaks.
+    /// Delivers the hit of each body power that clears its way (<see cref="BodyPower.ClearsWay"/>) to the blocks in
+    /// the way of a move, before the player makes it: a body that is a weapon breaks what it can as it meets it, and
+    /// is not stopped by what it breaks.
     /// </summary>
     private void ClearWay(Pixels across, Pixels down)
     {
-        if (!_bodyPowers.Any(power => power.IsActive))
+        if (!_bodyPowers.Any(power => power.ClearsWay))
             return;
         int stepsAcross = (Position.X + across).Whole - Position.X.Whole, stepsDown = (Position.Y + down).Whole - Position.Y.Whole;
         if (stepsAcross == 0 && stepsDown == 0)
@@ -2196,7 +2230,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             stepsDown != 0 ? Math.Abs(stepsDown) : body.Height);
         foreach (BodyPower power in _bodyPowers)
         {
-            if (power.IsActive)
+            if (power.ClearsWay)
                 Room.Terrain.TakeHit(power.Hit with { Source = this }, way, atOnce: true);
         }
     }
@@ -2516,6 +2550,31 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         int points = OngoingPointsTaken(hundredths);
         if (points > 0)
             Inventory.Lose(Inventory.Energy, points);
+    }
+
+    /// <summary>
+    /// Lands the hit of the blocks a form's fitting was stopped by, those met since there were
+    /// <paramref name="metBefore"/>: a block that hits whoever meets it, as a spike does, hits a body fitted against
+    /// it as it hits one whose move it stopped. It lands as the fitting is done and not with the update's moves: of
+    /// a state entered as an update ends, the knockback it asks for waits for the player's next move, as the
+    /// cartridge fits a pose only once it has looked for a knockback. What such a block does a little every update
+    /// is taken with the next ongoing damage.
+    /// </summary>
+    private void TakeHitOfBlocksFittedAgainst(int metBefore)
+    {
+        List<PixelRect> tiles = _met.GetRange(metBefore, _met.Count - metBefore);
+        _met.RemoveRange(metBefore, tiles.Count);
+        int blockHit = 0;
+        foreach (Block block in tiles.SelectMany(Room.Terrain.BlocksIn).Distinct())
+        {
+            if (block.Type.Contact != BlockContact.Hurts || IsCancelled("blocks"))
+                continue;
+            _addedOngoing += block.Type.ContactDamageHundredths;
+            blockHit = Math.Max(blockHit, block.Type.ContactHit);
+        }
+
+        if (blockHit > 0)
+            TakeHit(new Hit(blockHit, HitSide.Neutral, HitKind.Hazard), Hurtbox);
     }
 
     /// <summary>

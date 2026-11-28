@@ -1104,8 +1104,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
     whatever form the fitting answers with, and the knockback goes on waiting for as long as it would have lasted,
     beginning the shorter for its wait on the first update the form fits. Each update they are made
     steered again and their momentum ends; the throw is low if they were holding the way they face as it began;
-    and after it they are set down for one update (pressed down once more) and stand if that met ground or fall
-    from rest. Leaving that state ends the throw.
+    and after it they are set down for one update (pressed down once more) and stand if that met ground, or left
+    their feet in something that holds them up as a fall's landing does, or fall from rest. Leaving that state
+    ends the throw.
   - *The low form* is thrown as it is, in its own state (`Player.Admit`), always upward, by its own move values:
     it goes on being asked its input, so it turns, rolls on, jumps where it can and may leave the low form, and
     the throw goes on carrying whatever it becomes. A state told it is thrown lets go of what a throw ends

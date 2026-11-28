@@ -453,6 +453,7 @@ public partial class SamusGrapple : Node2D
         // of her it is on. The line is given up.
         if (met.Select(struck => struck.Target).OfType<IShocksGrapple>().FirstOrDefault() is { } shocking)
         {
+            StopShort(shocking as Enemy);
             samus.Sap(new Hit(shocking.GrappleShock, HitSide.Enemies, HitKind.Contact));
             samus.BeInvincibleFor(ShockInvincibleUpdates);
             samus.KnockBack(samus.Facing, ShockKnockbackUpdates);
@@ -462,6 +463,7 @@ public partial class SamusGrapple : Node2D
 
         if (met.Any(struck => struck.Target is Enemy && struck.Result is HitResult.Absorbed or HitResult.Dud or HitResult.TurnedBack))
         {
+            StopShort(reached);
             GiveUp();
             return;
         }
@@ -471,6 +473,7 @@ public partial class SamusGrapple : Node2D
         if (reached is not null && !met.Any(struck => ReferenceEquals(struck.Target, reached))
             && EntityNode.CollidersOf(reached).Any(solid => solid.Enabled && solid.Role == ColliderRole.Solid))
         {
+            StopShort(reached);
             GiveUp();
             return;
         }
@@ -521,6 +524,14 @@ public partial class SamusGrapple : Node2D
             GiveUp();
         _standsHerAsItEnds = killed;
     }
+
+    /// <summary>
+    /// Stops short an enemy that gives the line up, or shocks her through it: it does nothing of its own on its turn
+    /// of this update or of the next, and on the first its timeline stands. The cartridge has the enemy its line's
+    /// end reaches play its answer to the line in place of its own turn, and these answers leave it to its frozen
+    /// routine, which only lets it go on the turn after (<c>$A0:9E9A</c>, <c>$A0:9FDF</c>).
+    /// </summary>
+    private static void StopShort(Enemy? enemy) => enemy?.HoldOff(turns: 2, timelineTurns: 1);
 
     /// <summary>
     /// Whether <paramref name="state"/> is one a line cannot reach out of: the cartridge's kinds of movement that

@@ -44,6 +44,9 @@ public static class CartridgeEnemies
         // its own. The three colours are one type of the game's.
         [0xEABF] = new(nameof(Game.Enemies.KiHunter)),
         [0xEAFF] = new(null, "the Ki-Hunter's own wings"),
+
+        // Spore Spawn. Its stalk and its spores are things it launches, not enemies of the cartridge's list.
+        [0xDF3F] = new(nameof(Game.Enemies.SporeSpawn)),
         [0xEB3F] = new(nameof(Game.Enemies.KiHunter)),
         [0xEB7F] = new(null, "the Ki-Hunter's own wings"),
         [0xEBBF] = new(nameof(Game.Enemies.KiHunter)),

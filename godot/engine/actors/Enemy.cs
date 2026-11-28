@@ -440,8 +440,14 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
                 _statusLeft = _statusLeft.Stepped();
         }
 
+        // Held off from outside, it does nothing of its own on this turn, hurt or frozen or neither.
+        bool heldOff = _heldOff.IsRunning, timelineHeldOff = _timelineHeldOff.IsRunning;
+        (_heldOff, _timelineHeldOff) = (_heldOff.Stepped(), _timelineHeldOff.Stepped());
         bool behaves = !heldByHurt && !heldByStatus && !IsFrozen;
-        if (heldByHurt)
+        if (heldOff)
+        {
+        }
+        else if (heldByHurt)
             WhileHurt();
         else if (behaves)
             Behave();
@@ -449,9 +455,10 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
             WhileFrozen();
 
         // Its own count moves on once the turn has been acted, whatever held it, and before its timeline does. The
-        // timeline moves on through a hurt, whose hold is on the behaviour alone; only being frozen stops it.
+        // timeline moves on through a hurt, whose hold is on the behaviour alone; only being frozen stops it, or a
+        // hold from outside that says so.
         Updates++;
-        if (!IsFrozen && !IsDead)
+        if (!IsFrozen && !IsDead && !timelineHeldOff)
             StepAnimation();
 
         if (IsDead)
@@ -1028,6 +1035,22 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// </summary>
     public void ShakeFor(int shows) => _shake = Countdown.Of(shows);
 
+    /// <summary>
+    /// Holds the enemy off what it does of its own, from outside, for its next <paramref name="turns"/> turns: it
+    /// takes them, its hits are settled and its count moves on, but it does not behave; and for the first
+    /// <paramref name="timelineTurns"/> of them its timeline stands as well. A game whose player can stop an enemy
+    /// short without hurting it, as this game's grapple line does the enemy its end reaches, asks it here.
+    /// </summary>
+    public void HoldOff(int turns, int timelineTurns = 0)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(turns);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(timelineTurns, turns);
+        (_heldOff, _timelineHeldOff) = (Countdown.Of(turns), Countdown.Of(timelineTurns));
+    }
+
+    /// <summary>The turns it is still held off its behaviour for, and those of them its timeline stands through.</summary>
+    private Countdown _heldOff = Countdown.Over, _timelineHeldOff = Countdown.Over;
+
     /// <summary>Moves the enemy's timeline on by one update and hands it the cues reached.</summary>
     private void StepAnimation()
     {
@@ -1250,8 +1273,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
     /// <summary>
     /// The collider that is the enemy's own size: the one it moves through the room by, whatever shape its pose gives
-    /// what can be hit of it; failing one, as for an enemy that never meets terrain, its first hurtbox; failing any,
-    /// its first hitbox. Null where it has none of the three.
+    /// what can be hit of it; failing one, as for an enemy that never meets terrain, the solid it stands in the way
+    /// by; failing that, its first hurtbox; failing any, its first hitbox. Null where it has none of the four.
     /// </summary>
     private Collider? OwnSize
     {
@@ -1259,6 +1282,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         {
             var parts = EntityNode.CollidersOf(this).ToList();
             return parts.FirstOrDefault(collider => collider.Role == ColliderRole.Body)
+                ?? parts.FirstOrDefault(collider => collider.Role == ColliderRole.Solid)
                 ?? parts.FirstOrDefault(collider => collider.Role == ColliderRole.Hurtbox)
                 ?? parts.FirstOrDefault(collider => collider.Role == ColliderRole.Hitbox);
         }

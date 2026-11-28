@@ -2172,7 +2172,7 @@ public partial class Samus : Player
         item.Length == 0 || (Amounts.All.Contains(item) ? Inventory.Amount(item) > 0 : Inventory.IsOn(item));
 
     /// <inheritdoc/>
-    protected override bool AcceptsHit(Hit hit) => State is not IUntouchable { NoHitLands: true };
+    protected override bool AcceptsHit(Hit hit) => State is not IUntouchable;
 
     /// <summary>A hit's damage, lessened by her suit: the Gravity suit's share when it is on, else the Varia suit's.</summary>
     protected override int DamageFrom(Hit hit) => hit.Damage / SuitDivisor;

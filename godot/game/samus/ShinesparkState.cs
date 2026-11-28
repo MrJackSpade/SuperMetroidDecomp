@@ -15,7 +15,7 @@ namespace Game;
 /// (<see cref="Compatibility.CrashOrbitTravel"/>). The circling echoes are no shots of hers; let go, each takes one of
 /// her shots' places, the second while one is free and the first only while two are, and one with no place is gone.
 /// </summary>
-public sealed class ShinesparkState : PlayerState, IUntouchable, ISamusLook
+public sealed class ShinesparkState : PlayerState, ISamusLook
 {
     private enum Stage
     {
@@ -59,8 +59,7 @@ public sealed class ShinesparkState : PlayerState, IUntouchable, ISamusLook
     /// Whether its windup is left standing: begun on the very update a knockback ran out, the throw that carried her
     /// (<see cref="Player.ThrowRanOut"/>) or what she carried of one out of a damage boost, it is never
     /// counted down, and she stands wound up until a direction launches her. The cartridge's knockback, ending,
-    /// gives her movement back to her pose, and takes it from the windup that had just been set up. Her body is no
-    /// attack while her pose moves her, so hits land on her until she has flown an update of the spark.
+    /// gives her movement back to her pose, and takes it from the windup that had just been set up.
     /// </summary>
     private bool _leftStanding;
 
@@ -70,9 +69,6 @@ public sealed class ShinesparkState : PlayerState, IUntouchable, ISamusLook
     /// it. The view follows such a flight as it follows a fall.
     /// </summary>
     private bool _fliesFalling;
-
-    /// <inheritdoc/>
-    public bool NoHitLands => !_leftStanding;
 
     private Stage _stage;
     private Crash _crash;
@@ -289,7 +285,11 @@ public sealed class ShinesparkState : PlayerState, IUntouchable, ISamusLook
         samus.Room.Session.Sounds.Request(Sounds.Shinespark, channel: "samus", priority: SoundPriority.High);
     }
 
-    /// <summary>Flies one update: she moves, hurts what she touches, pays energy, and crashes if stopped or spent.</summary>
+    /// <summary>
+    /// Flies one update: she moves, hurts what she touches, pays energy, and crashes if stopped or spent. Her body is
+    /// an attack from an update she has flown until her next move, and only then: wound up and crashed she is hit as
+    /// in any other state, as the cartridge makes her body an attack in the spark's flight alone.
+    /// </summary>
     private void Fly(Samus samus)
     {
         if (samus.Power(HitKinds.Shinespark) is { } power)

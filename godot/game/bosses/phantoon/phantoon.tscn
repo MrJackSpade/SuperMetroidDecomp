@@ -8,16 +8,20 @@
 script = ExtResource("1")
 DataFile = "bosses/phantoon.json"
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Parts" type="CanvasGroup" parent="."]
+fit_margin = 64.0
+clear_margin = 64.0
+
+[node name="Visual" type="Node2D" parent="Parts"]
 script = ExtResource("3")
 
-[node name="Tentacles" type="Node2D" parent="."]
+[node name="Tentacles" type="Node2D" parent="Parts"]
 script = ExtResource("3")
 
-[node name="Mouth" type="Node2D" parent="."]
+[node name="Mouth" type="Node2D" parent="Parts"]
 script = ExtResource("3")
 
-[node name="Eye" type="Node2D" parent="."]
+[node name="Eye" type="Node2D" parent="Parts"]
 script = ExtResource("3")
 
 [node name="Body" type="Node2D" parent="."]

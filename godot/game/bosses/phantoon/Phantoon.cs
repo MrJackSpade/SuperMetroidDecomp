@@ -792,7 +792,7 @@ public partial class Phantoon : Enemy
                 (_waveQuarters, _waveAsked) = (0, DyingWaveLines);
                 Visual?.ShowInBlocks(_dissolve);
                 foreach (string part in new[] { "Eye", "Mouth", "Tentacles" })
-                    GetNodeOrNull<ActorVisual>(part)?.SetShown(false);
+                    PartVisual(part)?.SetShown(false);
                 Sound(DyingCry);
                 break;
 
@@ -1140,15 +1140,20 @@ public partial class Phantoon : Enemy
         SetVisible(alpha);
     }
 
-    /// <inheritdoc/>
-    protected override Color RestingTint => new(1, 1, 1, _alpha);
+    /// <summary>The group its visuals are drawn in as one picture.</summary>
+    private const string PartsGroup = "Parts";
 
-    /// <summary>Shows it as solid as <paramref name="alpha"/>, parts and all.</summary>
+    /// <summary>The visual of the part named <paramref name="part"/>, if its scene has one.</summary>
+    private ActorVisual? PartVisual(string part) => GetNodeOrNull<ActorVisual>($"{PartsGroup}/{part}");
+
+    /// <summary>
+    /// Shows it as solid as <paramref name="alpha"/>, parts and all: the opacity is of the whole picture its parts
+    /// make together, so its eye covers its body where it lies over it, as on the cartridge.
+    /// </summary>
     private void SetVisible(float alpha)
     {
         _alpha = Math.Clamp(alpha, 0f, 1f);
-        foreach (string part in _parts.Keys)
-            GetNodeOrNull<ActorVisual>(part)?.Tint(new Color(1, 1, 1, _alpha));
+        GetNode<CanvasGroup>(PartsGroup).SelfModulate = new Color(1, 1, 1, _alpha);
     }
 
     /// <summary>Says which of it shots can land on, and whether its touch hurts.</summary>
@@ -1207,7 +1212,7 @@ public partial class Phantoon : Enemy
             }
 
             TimelineStep step = player.Shown;
-            GetNodeOrNull<ActorVisual>(part)?.Show(step with { Picture = Coloured(step.Picture) });
+            PartVisual(part)?.Show(step with { Picture = Coloured(step.Picture) });
         }
     }
 }

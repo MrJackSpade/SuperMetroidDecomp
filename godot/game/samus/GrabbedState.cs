@@ -81,11 +81,12 @@ public sealed class GrabbedState : PlayerState, ISamusLook
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing, Unfitted: true, AtOnce: true);
 
     /// <inheritdoc/>
-    public override void Enter(Player owner)
-    {
-        owner.Velocity = PixelVelocity.Zero;
-        owner.LoseMomentum();
-    }
+    /// <summary>
+    /// Her own speed is at rest for as long as she is held. A dash's speed, and her run's momentum, are left as they
+    /// are: the cartridge's hold touches neither, so one seized with a dash still on her, as out of a shinespark's
+    /// windup, has it to carry her on her first move once she is free.
+    /// </summary>
+    public override void Enter(Player owner) => owner.Velocity = PixelVelocity.Zero;
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)

@@ -1800,6 +1800,17 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Whether the dash action is held.</summary>
     public bool DashIsHeld => DashAction.Length > 0 && _input.IsHeld(new GameAction(DashAction));
 
+    /// <summary>
+    /// Leaves the player a dash's speed outright, their momentum as it was: for something of a game's that carries
+    /// them at a speed of its own and, broken off, leaves that speed to carry them on as a dash's does.
+    /// </summary>
+    public void BeGivenDash(Pixels speed)
+    {
+        if (speed.IsNegative)
+            throw new ArgumentOutOfRangeException(nameof(speed), speed, "A dash's speed is a size, and the way the player goes gives it its way.");
+        DashSpeed = speed;
+    }
+
     /// <summary>Ends the player's momentum and their dash with it.</summary>
     public void LoseMomentum()
     {

@@ -964,7 +964,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   has momentum; `FoldDash` adds it into the player's own speed and leaves none. Meeting a wall brings all of it to
   rest. States that throw the player about (a knockback, a push, a script) set `Velocity` outright.
 - **Standing** keeps no speed: each update a dash's speed alone still carries the player, and then everything across
-  is at rest. **Running** builds the dash while its action is held. A runner whose input asks for nothing still moves
+  is at rest. A game may leave the player a dash's speed outright (`Player.BeGivenDash`), as this game does when
+  Samus is taken out of a shinespark that has not crashed: she stands, or is let go, with the spark's speed across
+  still to carry her one move. **Running** builds the dash while its action is held. A runner whose input asks for nothing still moves
   that update at full speed; then, if they had speed, they stay running, aiming as they aimed, the dash is folded into their speed, their
   momentum ends, and they slow, unsteered, each update, even if steered again, until past rest; they then gain one
   step and stand. A runner who lets the direction go but still aims stands at once. A runner stopped by a wall

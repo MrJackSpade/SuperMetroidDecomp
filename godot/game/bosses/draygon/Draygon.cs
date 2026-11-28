@@ -840,17 +840,15 @@ public partial class Draygon : Enemy
     /// <summary>Where its mouth is.</summary>
     private PixelPosition Mouth => Position + PixelOffset.FromWhole(Facing == Facing.Right ? 32 : -32, -16);
 
-    /// <summary>Keeps Samus in its claws. Once she has struggled free it lets her be and flies off.</summary>
+    /// <summary>
+    /// Keeps Samus in its claws. Once she has struggled free it lets her be and flies off, but only after it has put
+    /// her in its claws once more: it sees that she is free as it carries her, so the first carry after she breaks
+    /// free still drags her.
+    /// </summary>
     private void CarrySamus(Player samus)
     {
         if (!_holds)
             return;
-        if (samus.State is not GrabbedState)
-        {
-            _holds = false;
-            _phase = Phase.FlyUp;
-            return;
-        }
 
         // She is put there by whole pixels, and keeps the part of a pixel she lay at.
         samus.Position = new PixelPosition(
@@ -858,6 +856,10 @@ public partial class Draygon : Enemy
 
         // The view follows where he carries her by twelve pixels and one more at most.
         Samus.CapViewOfHeld(samus);
+        if (samus.State is GrabbedState)
+            return;
+        _holds = false;
+        _phase = Phase.FlyUp;
     }
 
     /// <summary>Holds Samus through one update of a lash of its tail, and goes back to its spiral when the lash is over.</summary>

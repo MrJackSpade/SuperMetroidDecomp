@@ -381,6 +381,12 @@ public sealed class ShinesparkState : PlayerState, IUntouchable, ISamusLook
         _firstEcho?.Dismiss(owner.Room);
         _secondEcho?.Dismiss(owner.Room);
         (_firstEcho, _secondEcho) = (null, null);
+
+        // Taken out of a spark that has not crashed, as Draygon's claws take her out of a windup, she keeps the speed
+        // across the spark had come to: the cartridge keeps a spark's speed where a dash's is kept, from the windup's
+        // first update, and only the crash ends it. It carries her on the first move of her own after it.
+        if (_stage != Stage.Crashed)
+            owner.BeGivenDash(_stage == Stage.Flying ? _acrossSpeed : Pixels.FromNumber(((Samus)owner).ShinesparkSpeed));
     }
 
     /// <summary>

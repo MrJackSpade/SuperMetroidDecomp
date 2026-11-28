@@ -878,15 +878,18 @@ public partial class Crocomire : Enemy, ILatchable
         LeaveHoldingPlace(DustEffect, PixelPosition.FromWhole(Position.X.Whole + across + Random.Last.Part(0, 3), Position.Y.Whole + below));
     }
 
-    /// <summary>Keeps Samus from ever getting past it: at its near edge she is hurt and thrown back.</summary>
+    /// <summary>
+    /// Keeps Samus from ever getting past it: at its near edge she is hurt and thrown back, whether or not a hit a
+    /// moment ago has made her safe, as the cartridge hurts her here without asking.
+    /// </summary>
     private void BlockSamus()
     {
-        Player samus = Room.Player;
+        var samus = (Samus)Room.Player;
         int halfWidth = (Body?.Size.X ?? 0) / 2;
         int edge = Position.X.Whole - halfWidth - samus.BodyRect.Width / 2;
         if (edge >= samus.Position.X.Whole)
             return;
-        samus.TakeHit(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this }, samus.Hurtbox);
+        samus.TakeHitRegardless(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this });
         samus.Position = new PixelPosition(samus.Position.X.WithWhole(edge), samus.Position.Y);
         ShiftPlayer(PixelOffset.FromWhole(-4, -1));
     }

@@ -781,6 +781,18 @@ class Generator:
                     placed.properties['EscapeMusic'] = quoted('escape')
             chosen_on = conditional[version][0] if version < len(conditional) else ''
             played = sequences.Sequences(room, state, chosen_on, ctx, by_name, (room_scene(self.rooms['LandingSite']), 'AtZebesArrival'), things)
+            # A backdrop some of whose blocks an animation of the room's effect changes steps through its pictures:
+            # the assets hold a file of them beside the backdrop, named for the animation, where it has such blocks.
+            effect = self.room_fx[state.fx]['default']
+            for backdrop in [thing for thing in played.placed if thing.name == 'Backdrop' and 'Picture' in thing.properties]:
+                picture = backdrop.properties['Picture'].strip('"')
+                moving = [f'{picture[:-len(".png")]}_{snake(animation)}.json' for animation in (effect['animations'] if effect else [])]
+                moving = [file for file in moving
+                          if os.path.exists(os.path.join(GODOT, 'assets', file.replace('{graphics}', snake(state.graphics_set))))]
+                if len(moving) > 1:
+                    raise ValueError(f'{key}: its backdrop is moved by {len(moving)} animations, and a backdrop steps through one set of pictures.')
+                if moving:
+                    backdrop.properties['MovingFile'] = quoted(moving[0])
             things.extend(played.placed)
             for teller, name, told_things in played.links:
                 links.setdefault(id(teller), {})[name] = told_things

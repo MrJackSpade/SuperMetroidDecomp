@@ -759,7 +759,11 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         Enemy? replacement = _replacement;
         _replacement = null;
         if (replacement is not null)
+        {
+            // What comes back in its place takes its turns where it took them.
+            Room.GiveTurnOf(this, replacement);
             OnReplacedBy(replacement);
+        }
         if (death.Length > 0)
         {
             var remains = Remains.Of(FrameTimeline.Read(Room.Content.ReadData(death)), Position, _drops);

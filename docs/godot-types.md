@@ -1544,6 +1544,9 @@ The base is the engine's. One scene per enemy in `game/enemies/<name>/`, per bos
 - **An enemy replaced when killed** (`RespawnsWhenKilled`) is replaced by a copy of it as it was placed. As it dies
   it is told of that copy (`Enemy.OnReplacedBy`), so that a kind something of which its setup does not set afresh
   hands that on: this game's Beetom the way it last faced, and its Bull what is left of its guard against a knock.
+  The copy takes its turns among the enemies where the one it replaces took them (`Room.GiveTurnOf`), not after
+  everything that joined the room meanwhile: the cartridge brings such an enemy back in its own slot, so five
+  Gamets killed and come back still take their turns leader first.
 - **A hit carried onto another enemy.** An enemy may be given what a hit left of another, or of a part another keeps
   to itself (`Enemy.TakeAftermath`, a `HitAftermath`: the shake, the time of not being hit, the hurt flash and the
   status, each with its updates), or be taken out of the room at another's word with no death (`BeTakenOut`). This

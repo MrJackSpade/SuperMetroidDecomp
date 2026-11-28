@@ -757,6 +757,16 @@ public partial class Samus : Player
         if (State is DamageBoostState || (Aim == Aim.Down && State is JumpingState or FallingState))
             Aim = Aim.Forward;
 
+        // Come down out of a spin or a wall jump, the spin's sound is stopped by the landing itself, whatever the
+        // landing: the screw attack's by its own stop where she spun as one. The cartridge asks this as she lands
+        // (`$91:F046`), besides the stop it asks once she has been shown out of the spin; a scene's showing of her
+        // asks neither.
+        if (State is SpinJumpingState or WallJumpingState && !IsShownByScene)
+        {
+            bool screw = State is SpinJumpingState { IsOfWallJump: false, ShownSound: Sounds.ScrewAttack };
+            Room.Session.Sounds.Request(screw ? Sounds.ScrewAttackStop : Sounds.SpinJumpStop, channel: "samus");
+        }
+
         bool hard = LandedAtLeast(HardLandingSpeed);
         if (!hard && LandingSpeed.Fraction == 0)
             return;

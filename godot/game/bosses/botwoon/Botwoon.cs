@@ -762,7 +762,11 @@ public partial class Botwoon : Enemy
         {
             if (VictoryMusic.Length > 0)
                 Room.Session.Sounds.RequestMusic(VictoryMusic);
-            Die();
+
+            // The fight is won, and it is taken out as it is, with no death of its own and nothing dropped: its body
+            // has blown up piece by piece, and what it had to drop scattered out of its wall.
+            Room.MarkGone(Name);
+            Vanish();
             return;
         }
 

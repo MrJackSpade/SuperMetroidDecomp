@@ -60,6 +60,13 @@ public sealed class DamageBoostState : PlayerState, ISamusLook
     /// </summary>
     public void RenewKnockbackTime(int updates) => _knockbackLeft = Countdown.Of(updates);
 
+    /// <summary>Leaves the knockback she left for the boost no more than <paramref name="updates"/> updates still to come.</summary>
+    public void EndKnockbackWithin(int updates)
+    {
+        if (_knockbackLeft.Remaining > updates)
+            _knockbackLeft = Countdown.Of(updates);
+    }
+
     /// <summary>The boost lasts while the jump and the way it carries her are the first of its chords held.</summary>
     public override PlayerState? Asked(Player owner) => FirstChord(owner) == _toward ? this : null;
 

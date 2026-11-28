@@ -2176,7 +2176,9 @@ public partial class Samus : Player
     /// <summary>
     /// Her body's blow on an enemy asks for the contact's sound, only when no sound of the enemies' waits, on every
     /// blow that harms. A charged spin's touch on an enemy spends its charge whether or not it harmed. The safety a
-    /// hurt left her is ended by the enemies' own turns while her body is an attack, not here.
+    /// hurt left her is ended by the enemies' own turns while her body is an attack, not here. A blow that harms
+    /// ends the time of a knockback of her own, as the cartridge's does: one that waits never begins, and one under
+    /// way, hers still or handed back to her pose, moves her on this update and is finished on her next.
     /// </summary>
     protected override void OnBodyPowerLanded(BodyPower power, IHittable target, HitResult result)
     {
@@ -2190,6 +2192,16 @@ public partial class Samus : Player
         if (result is not (HitResult.Hurt or HitResult.Destroyed))
             return;
         Room.Session.Sounds.Request(Sounds.EnemyContactKill, channel: "enemies", priority: SoundPriority.WhenIdle);
+
+        // An enemy is struck in its own turn, before she moves on this update: the knockback has this update's
+        // movement and the next one's, on which it ends. What she carries of one has this update's count still to
+        // come unless it was counted already.
+        const int ThisUpdateAndTheNext = 2;
+        EndKnockbackWithin(ThisUpdateAndTheNext);
+        if (State is DamageBoostState boost)
+            boost.EndKnockbackWithin(ThisUpdateAndTheNext);
+        else if (_knockbackCarried.Remaining > (_knockbackCountedThisUpdate ? 1 : ThisUpdateAndTheNext))
+            _knockbackCarried = Countdown.Of(_knockbackCountedThisUpdate ? 1 : ThisUpdateAndTheNext);
     }
 
     /// <inheritdoc/>

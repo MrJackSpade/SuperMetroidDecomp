@@ -49,6 +49,14 @@ public sealed class Throw
         (_toward, _left) = (toward, Countdown.Of(updates));
     }
 
+    /// <summary>Leaves the throw no more than <paramref name="updates"/> updates still to come.</summary>
+    internal void EndWithin(int updates)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(updates);
+        if (_left.Remaining > updates)
+            _left = Countdown.Of(updates);
+    }
+
     /// <summary>
     /// Moves the player through one update of the throw, in place of <paramref name="state"/>'s own movement. Returns
     /// null while the throw goes on; on its last update the state itself, which the player stays in, their input for

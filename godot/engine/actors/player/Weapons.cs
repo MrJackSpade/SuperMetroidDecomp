@@ -357,6 +357,10 @@ public sealed class Weapons
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(weapon);
 
+        // A state that launches nothing refuses it before anything else is asked or spent.
+        if (!player.State.LaunchesShots)
+            return false;
+
         // The wait holds it back, unless it is one the wait holds only while something of its pools is out.
         if (_cooldown.IsRunning && (weapon.UnwaitedWithNoneOut.Count == 0 || weapon.UnwaitedWithNoneOut.Any(pool => PlacesHeld(pool) > 0)))
             return false;

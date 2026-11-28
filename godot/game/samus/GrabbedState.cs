@@ -65,8 +65,12 @@ public sealed class GrabbedState : PlayerState, ISamusLook
         _ => Aim.Forward,
     };
 
-    /// <summary>She cannot fire while she struggles, as the cartridge's moving pose in the grab does not shoot.</summary>
-    public override bool CanAttack => Hold != "moving";
+    /// <summary>
+    /// No shot leaves while she struggles, as the cartridge's moving pose in the grab has no way to shoot. Her weapons
+    /// run all the same: an attack held then counts its charge, so letting it go fires the plain shot the press could
+    /// not, from the hold she has by then.
+    /// </summary>
+    public override bool LaunchesShots => Hold != "moving";
 
     /// <inheritdoc/>
     public override bool InControl => false;

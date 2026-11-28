@@ -56,6 +56,13 @@ public abstract class PlayerState : State<Player>
     /// <summary>Whether the player can use weapons in this state.</summary>
     public virtual bool CanAttack => true;
 
+    /// <summary>
+    /// Whether a shot the player's weapons would launch in this state leaves at all. Where it does not, the weapons
+    /// run all the same: a held attack counts its charge, the wait between shots counts down, and only the shot is
+    /// refused, at no cost. Every state launches unless it says otherwise.
+    /// </summary>
+    public virtual bool LaunchesShots => true;
+
     /// <summary>Whether the player is in control of themselves in this state.</summary>
     public virtual bool InControl => true;
 

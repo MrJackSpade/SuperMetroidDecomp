@@ -122,6 +122,14 @@ public partial class SamusGrapple : Node2D
 
     /// <summary>The update the line's own step was last played on: it is played once an update.</summary>
     private long _steppedOn = -1;
+
+    /// <summary>
+    /// Whether the line, given up, stands her where she is as it ends: an enemy died with the line's end on it.
+    /// </summary>
+    private bool _standsHerAsItEnds;
+
+    /// <summary>The least her body reaches above and below its middle for the line's end to stand her; lower, it crouches her.</summary>
+    private const int StandsFromHalfHeight = 17;
     private ILatchable? _held;
     private Block? _heldBlock;
     private GrappleSwingRules? _swing;
@@ -208,6 +216,7 @@ public partial class SamusGrapple : Node2D
         _tip = samus.GrapplePoint;
         _reached = PixelOffset.Zero;
         _length = 0;
+        _standsHerAsItEnds = false;
         _phase = Phase.Firing;
         _spentOn = samus.Room.Session.UpdateNumber;
 
@@ -305,6 +314,8 @@ public partial class SamusGrapple : Node2D
                 return;
             case Phase.CancelPending:
                 Release();
+                if (_standsHerAsItEnds)
+                    StandWhereSheIs(samus);
                 return;
             case Phase.Latched:
                 // A block that has broken away holds nothing.
@@ -428,9 +439,30 @@ public partial class SamusGrapple : Node2D
                 stopped = true;
         }
 
-        // Only the block at the last substep's end gives the line up.
-        if (stopped)
+        // Only the block at the last substep's end gives the line up. An enemy that died of the line's touch gives
+        // it up whatever its end then moved into, and has it stand her where she is as it ends.
+        bool killed = reached is not null && met.Any(struck => ReferenceEquals(struck.Target, reached) && struck.Result == HitResult.Destroyed);
+        if (stopped || killed)
             GiveUp();
+        _standsHerAsItEnds = killed;
+    }
+
+    /// <summary>
+    /// Stands her where she is, in the air too, as the cartridge's line does on the update after an enemy has died
+    /// with the line's end on it (<c>EnemyDeathAnimation</c>, <c>$9B:C8C5</c>): her speeds across and down are
+    /// cleared before she moves on this update, she moves as she was, and then she stands, or crouches if her body
+    /// is low, aiming as she aimed; an aim straight down is let go.
+    /// </summary>
+    private void StandWhereSheIs(Samus samus)
+    {
+        _standsHerAsItEnds = false;
+        samus.Velocity = PixelVelocity.Zero;
+        samus.FallFromRest();
+        if (samus.Aim == Aim.Down)
+            samus.Aim = Aim.Forward;
+        bool low = samus.HalfHeight < StandsFromHalfHeight;
+        if (low ? samus.State is not CrouchingState : samus.State is not StandingState)
+            samus.Interrupt(low ? new CrouchingState() : new StandingState());
     }
 
     /// <summary>

@@ -2064,7 +2064,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>
     /// Presses a player on the ground down onto it once they have moved across: down by as far as they set out to move
     /// across this update and one pixel more, stopping at ground. Returns whether ground stopped them; when it did not
-    /// they have walked off it, and are already that far down. A block that pulls takes the place of the press: the
+    /// they have walked off it, and are already that far down. A body power that clears its way clears the press's
+    /// too, so ground it breaks does not stop them. A block that pulls takes the place of the press: the
     /// player goes down by what it gave them this update as one standing still does (<see cref="StandingSink"/>),
     /// and is on the ground if that was stopped or the block holds them up. A player standing in something that holds
     /// them up without being solid otherwise stays as they are.
@@ -2088,9 +2089,11 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         if (StandsInBlockThatHoldsUp())
             return true;
 
-        // One whom sloped ground has just taken hold of is pressed down one pixel only.
+        // One whom sloped ground has just taken hold of is pressed down one pixel only. The press meets the ground as
+        // any move of the body does: a body power that clears its way breaks what it can of the ground it is pressed
+        // onto, and a player pressed onto nothing else has walked off it.
         Pixels distance = _putOnSlope ? Pixels.FromWhole(1) : _reachAcross + Pixels.FromWhole(1);
-        return MoveDownBy(distance).Blocked;
+        return MoveDownBy(distance, clearsWay: true).Blocked;
     }
 
     /// <summary>

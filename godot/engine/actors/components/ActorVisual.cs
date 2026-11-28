@@ -122,21 +122,17 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <summary>How far the row of the picture lying on a line of the screen is moved across, when its rows are moved; null when they are not.</summary>
     private Func<int, int>? _rowShift;
 
-    /// <summary>The width a moved row comes round within; nought for a row that only moves.</summary>
-    private int _rowsRound;
-
     /// <summary>
     /// Shows the picture with each of its rows moved across by whole pixels: <paramref name="acrossAtLine"/> gives,
     /// for a line of the screen, how far the row of the picture lying on it is moved, to the right when positive.
-    /// With <paramref name="round"/> a row moved past the edge of a width of that many pixels comes round again from
-    /// the other edge, as a layer that repeats does. For a picture drawn once, which cannot read past its own edge:
+    /// A row moved off the screen is gone from it: nothing comes round. For a picture drawn once, which cannot read
+    /// past its own edge:
     /// what is drawn over and over is waved where it is drawn instead (<see cref="Ui.Recolouring.Wave"/>). Null shows
     /// the picture as it lies.
     /// </summary>
-    public void ShiftRows(Func<int, int>? acrossAtLine, int round = 0)
+    public void ShiftRows(Func<int, int>? acrossAtLine)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(round);
-        (_rowShift, _rowsRound) = (acrossAtLine, round);
+        _rowShift = acrossAtLine;
         Redraw();
     }
 
@@ -145,8 +141,10 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
 
     /// <summary>
     /// Shows the picture in blocks of the screen, <paramref name="width"/> pixels each way and counted from the
-    /// screen's top-left corner: every pixel of a block takes the colour of the block's top-left pixel, as the
-    /// picture then lies, its rows moved if they are (<see cref="ShiftRows"/>). A width of one shows it as it is.
+    /// screen's top-left corner. Down the screen every line of a block shows the row of the picture that lies on the
+    /// block's top line, each line moved as that line is where the rows are moved (<see cref="ShiftRows"/>); across,
+    /// every pixel of a line takes the colour of the pixel at the left edge of its block. A width of one shows it
+    /// as it is.
     /// </summary>
     public void ShowInBlocks(int width)
     {
@@ -196,8 +194,10 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
             int count = _rows is { } listed ? Math.Min(listed.Count, (int)size.Y) : (int)size.Y;
             for (int row = 0; row < count; row++)
             {
-                // In blocks, every line of a block shows what the block's top line shows: the row lying there, moved
-                // as that line is. A block whose top line is above the picture shows nothing of it.
+                // In blocks, every line of a block shows the row of the picture lying on the block's top line, and
+                // each line is moved as that line itself is: a row is drawn out along the lines of its block, as the
+                // cartridge's mosaic repeats a row while its lines still scroll one by one. A block whose top line
+                // is above the picture shows nothing of it.
                 int lineShown = firstLine + row - Mathf.PosMod(firstLine + row, _blockWidth);
                 int rowShown = lineShown - firstLine;
                 if (rowShown < 0)
@@ -206,21 +206,11 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
                 if (shown is not { } source)
                     continue;
                 var from = new Rect2(0, source, size.X, 1);
-                int shift = _rowShift?.Invoke(lineShown) ?? 0;
-                if (_rowsRound > 0)
-                    shift = Mathf.PosMod(shift + _rowsRound / 2, _rowsRound) - _rowsRound / 2;
+                int shift = _rowShift?.Invoke(firstLine + row) ?? 0;
                 Rect2 at = _mirrored
                     ? new Rect2(-offset.X + shift, offset.Y + row, -size.X, 1)
                     : new Rect2(offset.X + shift, offset.Y + row, size.X, 1);
                 on.DrawTextureRectRegion(texture, at, from);
-
-                // A row that comes round is drawn a width to either side as well, so whatever of it has left one
-                // edge shows at the other.
-                if (_rowsRound > 0)
-                {
-                    on.DrawTextureRectRegion(texture, new Rect2(at.Position - new Vector2(_rowsRound, 0), at.Size), from);
-                    on.DrawTextureRectRegion(texture, new Rect2(at.Position + new Vector2(_rowsRound, 0), at.Size), from);
-                }
             }
 
             return;

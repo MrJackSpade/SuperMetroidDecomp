@@ -141,14 +141,17 @@ public sealed partial class EngineAssetWriter
                 {
                     shot["speed"] = SpacePirateMotionDefinitions.NinjaClawLaunchSpeed.WholePixels;
                     shot["scene"] = "res://game/enemies/space_pirate/pirate_claw.tscn";
+                    // The claw's throw starts its flight, from its next turn.
+                    static string? ClawCue(SpacePirateProjectileCue cue) => cue.Kind == SpacePirateProjectileCueKind.ThrowClaw ? "throw" : null;
                     ninja.SpawnedTimeline("claw_left", SpacePirateProjectileAnimations.Segments,
-                        SpacePirateProjectileAnimations.StartingAt[SpacePirateProjectileSegment.ClawLeft], static (SpacePirateProjectileCue _) => null);
+                        SpacePirateProjectileAnimations.StartingAt[SpacePirateProjectileSegment.ClawLeft], ClawCue);
                     ninja.SpawnedTimeline("claw_right", SpacePirateProjectileAnimations.Segments,
-                        SpacePirateProjectileAnimations.StartingAt[SpacePirateProjectileSegment.ClawRight], static (SpacePirateProjectileCue _) => null);
+                        SpacePirateProjectileAnimations.StartingAt[SpacePirateProjectileSegment.ClawRight], ClawCue);
                     projectile["timeline"] = $"{ninja.Folder}/claw_{{side}}.json";
                     projectile["picture_offset"] = EngineEnemy.NoOffset();
                     projectile["meeting_terrain"] = "passes_through";
-                    EngineEnemy.GoneOutOfView(projectile);
+                    // The view is asked by the claw's own flight, which a claw on the turn it is thrown has not begun.
+                    projectile["view_margin"] = -1;
                     // The dust of its landing, as its rooms draw it.
                     ninja.Value("landing_dust_effect", ninja.SpawnedEffect("landing_dust", RoomEffectActorKind.RisingDustPuff));
                 })

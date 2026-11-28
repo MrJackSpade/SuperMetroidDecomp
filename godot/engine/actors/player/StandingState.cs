@@ -9,6 +9,9 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class StandingState : PlayerState
 {
+    /// <summary>A throw that goes on carrying the player once they stand carries them by the move values they stand by.</summary>
+    public override string? MovesWhenThrown => StandingMoves;
+
     /// <summary>What is left of the player's settling from a landing, counted by its pictures.</summary>
     private PictureCount _settling;
 

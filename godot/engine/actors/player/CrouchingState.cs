@@ -11,6 +11,9 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class CrouchingState : PlayerState
 {
+    /// <summary>A throw that goes on carrying the player once they crouch carries them by the move values they crouch by.</summary>
+    public override string? MovesWhenThrown => CrouchingMoves;
+
     /// <inheritdoc/>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Crouching);
 

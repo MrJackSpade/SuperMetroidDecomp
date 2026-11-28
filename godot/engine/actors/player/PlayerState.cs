@@ -206,6 +206,14 @@ public abstract class PlayerState : State<Player>
     public virtual bool GivesWayBeforeMoving(Player owner, PlayerState asked) => false;
 
     /// <summary>
+    /// Whether, on the update the input asks for this state, the player is taken as they stand: the state they are
+    /// in does not move them on that update, and this one is entered as the update ends as any state asked for is.
+    /// It is not so unless the state says otherwise: a state asked for is entered once the player has moved as the
+    /// state they are in.
+    /// </summary>
+    public virtual bool TakesPlayerUnmoved => false;
+
+    /// <summary>
     /// Whether the state, asked for from outside (<see cref="Player.Interrupt"/>) and not entered because the form
     /// it is entered in did not fit, goes on waiting to interrupt: it is tried again each time the player has next
     /// moved, asked each time whether it still interrupts (<see cref="StillInterrupts"/>), until it is entered, says
@@ -284,7 +292,10 @@ public abstract class PlayerState : State<Player>
 
         // A throw carries the player in place of the state's own movement for as long as it lasts.
         // A state that moves the player before the enemies act has moved them already, or was entered too late to.
+        // A state asked for that takes the player as they stand has them unmoved on this update.
+        bool unmoved = asked is { TakesPlayerUnmoved: true } && !ReferenceEquals(asked, this);
         PlayerState? met = owner.Thrown is { } thrown ? thrown.Carry(owner, this)
+            : unmoved ? null
             : MovesBeforeEnemies ? owner.TakeEarlyMove(this)
             : Move(owner);
         owner.SettleAfterMoving();

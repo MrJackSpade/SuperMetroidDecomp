@@ -1159,7 +1159,10 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   the update, so that the enemies meet her where the swing has put her.
   A state may give way to what the input asks before the update's movement (`PlayerState.GivesWayBeforeMoving`):
   the player is then in the state asked for from the first part of the update, before the enemies act, and moves
-  as it. This game's flight off a grapple line let go gives way so to a jump her input asks for.
+  as it. This game's flight off a grapple line let go gives way so to a jump her input asks for. A state asked for
+  may instead take the player as they stand (`PlayerState.TakesPlayerUnmoved`): the state they are in does not move
+  them on that update, and the state asked for is entered as the update ends. This game's X-ray scope does, as it
+  stops everything else from the update it is asked for on.
   A state asked for from outside whose form does not fit may go on waiting to interrupt
   (`PlayerState.WaitsWhenItDoesNotFit`), tried again each update until it is entered or says it interrupts no longer:
   this game's upright bomb jump does, as the cartridge keeps a bomb's request until her pose handling takes it or

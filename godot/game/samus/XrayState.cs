@@ -46,6 +46,12 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     public override Stopped StopsAsItIsAsked => Stops;
 
     /// <summary>
+    /// She is not moved on the update the scope is taken up on either: with time frozen in her input, the cartridge
+    /// makes none of that update's movement, and a run the scope is taken up out of does not take its step.
+    /// </summary>
+    public override bool TakesPlayerUnmoved => true;
+
+    /// <summary>
     /// The update after the last of its closing lets go as it begins, so she is in her own hands and time runs for
     /// the whole of it: the cartridge's scope ends at the start of her input on that update.
     /// </summary>

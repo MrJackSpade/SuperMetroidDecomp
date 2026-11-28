@@ -1059,7 +1059,11 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   as it was, as this game's ball does when the spring ball is switched on or off in a pause. A game that threw the
   player off the ground in the low form and kept them in its ground's pose can have them enter it again as they
   left it (`CrawlingState.ComeBackOffGround`): on the ground whatever speed they have, with the one move a throw
-  off the ground leaves, as this game's ball does where a ceiling ends a bomb's throw.
+  off the ground leaves, as this game's ball does where a ceiling ends a bomb's throw. The crawling state says
+  whether what its input last asked of it changes how it goes (`CrawlingState.AskedAChange`: a turn, a jump of
+  its own, or a roll begun from rest as on the ground), for a game that carries the low form along and gives it
+  up as its input changes it: this game's bomb jump asks the ball it threw, once the ball's input is read again,
+  and ends as the ball is asked for another pose, with no move on that update.
 - **On the ground.** The player's body meets terrain in one way everywhere (`Player.BodyMoves`): sloped ground
   that holds things up by their middle holds only its middle column, and is no wall to it. A move across climbs
   such ground by up to `climb_per_pixel` for each pixel. A player with no
@@ -1151,7 +1155,7 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   the update, so that the enemies meet her where the swing has put her.
   A state may give way to what the input asks before the update's movement (`PlayerState.GivesWayBeforeMoving`):
   the player is then in the state asked for from the first part of the update, before the enemies act, and moves
-  as it. This game's upright bomb jump ends so, as the cartridge ends the throw in its input phase.
+  as it. This game's flight off a grapple line let go gives way so to a jump her input asks for.
   A state asked for from outside whose form does not fit may go on waiting to interrupt
   (`PlayerState.WaitsWhenItDoesNotFit`), tried again each update until it is entered or says it interrupts no longer:
   this game's upright bomb jump does, as the cartridge keeps a bomb's request until her pose handling takes it or

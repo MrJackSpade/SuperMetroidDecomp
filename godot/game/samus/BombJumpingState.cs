@@ -13,7 +13,8 @@ namespace Game;
 /// takes up whatever speed across she had and gains by the throw's own move values; a wall stops that speed and not
 /// the rise. The throw is over at the top of the rise, the update after gravity has slowed it past rest, or at a
 /// ceiling, and she is her own again: the ball, or in the jump she was thrown in. Ended by a ceiling she is still
-/// rising, at the speed the throw had.
+/// rising, at the speed the throw had. Near the top her input is asked again, and input that asks her for another
+/// pose ends the throw too: nothing moves her on that update, and from the next she is what it asked for.
 /// </summary>
 public sealed class BombJumpingState : PlayerState, ISamusLook
 {
@@ -34,6 +35,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// update's move, was slower than a pixel an update.
     /// </summary>
     private bool _inputBack;
+
+    /// <summary>Whether this update's input has ended the throw: its move moves her nowhere.</summary>
+    private bool _endedByInput;
+
+    /// <summary>Whether the input that ended the throw asked something of the ball within the low form, which the ball then does.</summary>
+    private bool _ballCarriesOn;
 
     /// <summary>
     /// A bomb jump throwing her the given way across: the ball, or upright. <paramref name="ballWasAirborne"/> says
@@ -92,29 +99,60 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     }
 
     /// <summary>
-    /// Thrown upright, once her input is asked again she keeps the throw's pose only with the way behind her, up,
-    /// down and both angle buttons let go, and either the way she faces held or neither the jump nor the attack: as
-    /// the cartridge's jump pose with the arm level keeps itself. Anything else ends the throw, and she is in the
-    /// jump she was thrown in. The ball's throw asks nothing here.
+    /// Once her input is asked again, input that asks her for another pose than the one she is thrown in ends the
+    /// throw, as the cartridge drops a bomb's throw when her input names a pose that is not hers: the throw's move
+    /// on that update then finds no throw and moves her nowhere (<see cref="Move"/>), and she is what was asked for.
+    /// Until her input is asked again nothing ends it so.
     /// </summary>
     public override PlayerState? Asked(Player owner)
     {
-        if (!Upright || !_inputBack)
+        (_endedByInput, _ballCarriesOn) = (false, false);
+        if (!_inputBack)
             return this;
+        PlayerState? asked = Upright ? AskedUpright(owner) : AskedOfBall(owner);
+        _endedByInput = asked is not null;
+        return asked ?? this;
+    }
+
+    /// <summary>
+    /// Thrown upright, she keeps the throw's pose only with the way behind her, up, down and both angle buttons let
+    /// go, and either the way she faces held or neither the jump nor the attack: as the cartridge's jump pose with
+    /// the arm level keeps itself. Anything else asks for the jump she was thrown in; null where the pose is kept.
+    /// </summary>
+    private PlayerState? AskedUpright(Player owner)
+    {
         GameInput input = owner.Input;
         bool facesRight = owner.Facing == Facing.Right;
         bool ahead = input.IsHeld(facesRight ? GameAction.Right : GameAction.Left);
         bool behind = input.IsHeld(facesRight ? GameAction.Left : GameAction.Right);
         bool aims = input.IsHeld(GameAction.Up) || input.IsHeld(GameAction.Down) || input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AngleDown);
         bool keeps = !behind && !aims && (ahead || (!input.IsHeld(GameAction.Jump) && !input.IsHeld(GameAction.Attack)));
-        return keeps ? this : Thrown();
+        return keeps ? null : Thrown();
     }
 
     /// <summary>
-    /// The throw ends as her input is read, before the update's movement: on that update she moves as the jump she is
-    /// then in, as the cartridge ends the throw in its input phase. Until her input is asked again nothing ends it so.
+    /// The ball is asked as the low form it was thrown in is, in the pose it was thrown in: leaving the low form,
+    /// a turn, a jump of its own, or a roll begun from rest in the ground's pose is another pose, and going on the
+    /// way it goes is not. What is asked within the low form the ball does as the throw ends (<see cref="Move"/>).
+    /// A ball thrown in the air is then a ball in the air; one thrown in the ground's pose goes back into the low
+    /// form it was in, off the ground as where the top of the rise ends its throw, unless it jumps. Null where
+    /// nothing asks for another pose.
     /// </summary>
-    public override bool GivesWayBeforeMoving(Player owner, PlayerState asked) => Upright && _inputBack;
+    private PlayerState? AskedOfBall(Player owner)
+    {
+        if (Ball is not { } ball || ball.Asked(owner) is not { } asked)
+            return null;
+        if (!ReferenceEquals(asked, ball))
+            return asked;
+        if (!ball.AskedAChange)
+            return null;
+        _ballCarriesOn = true;
+        if (MovesAsAirborne)
+            return Thrown();
+        if (!(owner.MayJumpWhileCrawling && owner.JumpPressed))
+            ball.ComeBackOffGround();
+        return ball;
+    }
 
     /// <summary>What she is once the throw is over: the ball, or the jump she was thrown in, falling.</summary>
     private PlayerState Thrown() => Upright ? new JumpingState(keepsSpeed: true) : new CrawlingState();
@@ -122,6 +160,15 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
+        if (_endedByInput)
+        {
+            // Her input ended the throw as it was read: nothing moves her on this update, across or up, and her
+            // rise is not slowed. What it asked of the ball within the low form, the ball now does.
+            if (_ballCarriesOn)
+                Ball?.CarriedOn(owner);
+            return null;
+        }
+
         if (_starting)
         {
             // The start sets the rise and moves the ball nowhere.

@@ -56,6 +56,14 @@ public sealed class CrawlingState : PlayerState
     /// <summary>What this update's input asked for within the state.</summary>
     private bool _jumpAsked, _turnAsked, _rollAsked;
 
+    /// <summary>
+    /// Whether what the input last asked of the low form within the state (<see cref="Asked"/>) changes how it goes:
+    /// a turn, a jump of its own, or a roll begun from rest as on the ground. Asked only to go on the way it goes,
+    /// it changes nothing. A game that carries the low form along and gives it up as its input changes it asks this,
+    /// as this game's bomb jump does.
+    /// </summary>
+    public bool AskedAChange => _turnAsked || _jumpAsked || (_rollAsked && StandsAsOnGround && !_rolling);
+
     /// <summary>Whether it had any speed of its own across as this update's input was asked.</summary>
     private bool _hadSpeed;
 

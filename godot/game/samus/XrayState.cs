@@ -57,6 +57,12 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     /// </summary>
     public override PlayerState? AsUpdateBegins(Player owner) => _closing == 0 ? AtRest(owner) : null;
 
+    /// <summary>
+    /// The room's opening of that update still waits: the cartridge moves the room's liquid before her input, with
+    /// time still frozen, so lava or acid neither moves nor stirs the random number until the update after.
+    /// </summary>
+    public override bool HoldsOpeningAsItGivesWay => true;
+
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {

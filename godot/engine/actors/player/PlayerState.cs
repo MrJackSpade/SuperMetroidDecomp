@@ -154,6 +154,14 @@ public abstract class PlayerState : State<Player>
     public virtual World.Stopped StopsAsItIsAsked => World.Stopped.Nothing;
 
     /// <summary>
+    /// Whether the room's opening still waits on the update this state gives way as it begins
+    /// (<see cref="AsUpdateBegins"/>): the liquid's move and what else opens the room's update. False unless the
+    /// state says so, and the update is then played whole. For a state whose hold on the room is let go where the
+    /// player's input is read, which the room's opening comes before.
+    /// </summary>
+    public virtual bool HoldsOpeningAsItGivesWay => false;
+
+    /// <summary>
     /// What the state does as an update of play begins, before anything of the update is decided: whether a pause
     /// that was asked for comes, what the update holds still. It returns the state the player is in for the update:
     /// null to stay in this one, or another, in which the whole update is then played. For a state that holds the

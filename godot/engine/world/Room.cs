@@ -406,7 +406,8 @@ public partial class Room : Node2D
     /// <param name="input">The update's input.</param>
     /// <param name="stopped">The groups of things that do not run.</param>
     /// <param name="play">Whoever plays the room and settles what of the update is play's; null for a room stepped by itself.</param>
-    public void Step(GameInput input, Stopped stopped = Stopped.Nothing, IRoomPlay? play = null)
+    /// <param name="opensStill">Whether the room's part of the opening waits though the room is not stopped: its liquid does not move.</param>
+    public void Step(GameInput input, Stopped stopped = Stopped.Nothing, IRoomPlay? play = null, bool opensStill = false)
     {
         if (_suspended is not null)
             throw new InvalidOperationException($"The room \"{Name}\" was given a new update while one was still suspended for a message.");
@@ -417,7 +418,7 @@ public partial class Room : Node2D
         _playerAtUpdateStart = Player.Position;
         // A projectile's part in the opening is played whatever is held still: what it does there is no shot's flight,
         // and goes on through held time as a blast already loosed goes on growing.
-        OpenUpdate(movesLiquid: !stopped.HasFlag(Stopped.Room), opensProjectiles: true);
+        OpenUpdate(movesLiquid: !opensStill && !stopped.HasFlag(Stopped.Room), opensProjectiles: true);
 
         SettleWhoTakesTurns();
 

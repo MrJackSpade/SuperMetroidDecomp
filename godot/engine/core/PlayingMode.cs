@@ -151,13 +151,14 @@ public partial class PlayingMode : GameMode, IRoomPlay
         (_terms, _input) = (terms, input);
 
         // The player's state plays its part in the update's beginning first: what it gives way to is the state the
-        // whole update is played in, the pause and what the update holds still decided by it.
-        Room.Player.GiveWayAsUpdateBegins();
+        // whole update is played in, the pause and what the update holds still decided by it. Only the room's
+        // opening may still wait, where the state that gave way says it does.
+        bool opensStill = Room.Player.GiveWayAsUpdateBegins();
 
         // A pause asked for outside an update of play, or one an update could not give, comes before play goes on.
         if (terms.MayPause && Session.TakePauseRequest() is { } askedBy)
             return Session.Definition.CreatePauseMode(this, askedBy);
-        Room.Step(input, WhatIsStopped(), this);
+        Room.Step(input, WhatIsStopped(), this, opensStill);
 
         // A message asked for by the time the room's objects have played is shown at once: the rest of the update,
         // the room's and play's own, is played on the update the message hands back.

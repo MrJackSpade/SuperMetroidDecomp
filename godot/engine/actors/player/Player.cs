@@ -1169,12 +1169,16 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// Lets the state the player is in play its part as an update of play begins
     /// (<see cref="PlayerState.AsUpdateBegins"/>), and puts the player in the state it gives way to, if it does.
     /// Play calls this before it decides anything of the update, and so before the update's first part
-    /// (<see cref="BeginUpdate"/>).
+    /// (<see cref="BeginUpdate"/>). Returns whether the room's opening of this update still waits: a state gave
+    /// way that holds it as it does (<see cref="PlayerState.HoldsOpeningAsItGivesWay"/>).
     /// </summary>
-    internal void GiveWayAsUpdateBegins()
+    internal bool GiveWayAsUpdateBegins()
     {
-        if (State.AsUpdateBegins(this) is { } next && !ReferenceEquals(next, State))
-            ChangeState(next);
+        PlayerState from = State;
+        if (from.AsUpdateBegins(this) is not { } next || ReferenceEquals(next, from))
+            return false;
+        ChangeState(next);
+        return from.HoldsOpeningAsItGivesWay;
     }
 
     /// <summary>

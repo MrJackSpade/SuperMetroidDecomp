@@ -1267,6 +1267,25 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         States.Cover(new HeldState(State, keepsSpeed: true));
     }
 
+    /// <summary>
+    /// Puts the player in <paramref name="over"/> on top of what they are doing, which is kept as it is beneath it,
+    /// neither left nor played, as a hold that keeps them as they are does (<see cref="HoldAsTheyAre"/>): for a state
+    /// of a game's that stops the player where they are and has them go on from there. <see cref="Release"/> takes it
+    /// away again. A player whose state already keeps another beneath it is simply put in the state given.
+    /// </summary>
+    public void CoverWith(PlayerState over)
+    {
+        ArgumentNullException.ThrowIfNull(over);
+        if (States.Covers)
+        {
+            ChangeState(over);
+            return;
+        }
+
+        _interruption = null;
+        States.Cover(over);
+    }
+
     /// <summary>Holds the player at a station until released.</summary>
     /// <param name="facingOut">Whether the player turns to face out of the screen while held.</param>
     public void UseStation(bool facingOut = false) => ChangeState(new UsingStationState { FacingOut = facingOut });

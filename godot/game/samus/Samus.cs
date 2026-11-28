@@ -2159,8 +2159,9 @@ public partial class Samus : Player
     {
         if (!Inventory.IsOn(Equipment.ReserveTank) || Inventory.Amount(Amounts.ReserveEnergy) == 0)
             return false;
+        // The refill stops her as she is: what she was doing is kept beneath it, and she goes on in it afterwards.
         if (State is not RefillingFromReservesState)
-            ChangeState(new RefillingFromReservesState());
+            CoverWith(new RefillingFromReservesState());
         return true;
     }
 

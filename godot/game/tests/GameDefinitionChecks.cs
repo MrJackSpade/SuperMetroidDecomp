@@ -32,7 +32,7 @@ public sealed class GameDefinitionChecks
     public void TheGameAddsItsActionsAndBindsEachOne()
     {
         var definition = new SuperMetroid();
-        Expect.True(definition.Actions.SequenceEqual(["run", "item_select", "item_cancel", "angle_up", "angle_down", "l", "r"]));
+        Expect.True(definition.Actions.SequenceEqual(["run", "item_select", "item_cancel", "angle_up", "angle_down"]));
         Expect.False(definition.Actions.Intersect(GameAction.Standard.Select(action => action.Name)).Any());
 
         using var assets = new TempAssets();

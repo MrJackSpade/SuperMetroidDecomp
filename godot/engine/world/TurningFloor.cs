@@ -22,6 +22,25 @@ public partial class TurningFloor : Backdrop
     /// <inheritdoc/>
     protected override Vector2I PictureAt => PictureCorner;
 
+    /// <summary>
+    /// What its picture covers, in its parent's pixels, as it is now laid and turned: the box about the turned
+    /// picture. Nothing before it has a picture.
+    /// </summary>
+    internal Rect2? Covers
+    {
+        get
+        {
+            if (Texture is not { } texture)
+                return null;
+            Vector2 size = texture.GetSize();
+            Vector2[] corners = [PictureAt, PictureAt + new Vector2(size.X, 0), PictureAt + size, PictureAt + new Vector2(0, size.Y)];
+            var covers = new Rect2(Transform * corners[0], Vector2.Zero);
+            foreach (Vector2 corner in corners)
+                covers = covers.Expand(Transform * corner);
+            return covers;
+        }
+    }
+
     /// <summary>The size of the floor's picture, which is how far apart its repeats lie.</summary>
     private Vector2 _extent;
 
@@ -36,7 +55,7 @@ public partial class TurningFloor : Backdrop
     }
 
     /// <summary>The floor keeps the place its turn gave it, whatever the view does and whatever shakes the room.</summary>
-    internal override void Follow(Vector2I viewTopLeft, Vector2I thrown)
+    internal override void Follow(Vector2I viewTopLeft, Vector2I thrown, Rect2 area)
     {
     }
 

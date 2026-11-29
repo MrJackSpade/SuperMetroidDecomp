@@ -65,14 +65,14 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// <summary>The size of the room the layer fills, in pixels.</summary>
     private Vector2I _roomSize;
 
-    /// <summary>Whether a room has placed it, so that it is drawn only within the room.</summary>
-    private bool _inRoom;
+    /// <summary>The room's area, in the room's pixels, once a room has placed it: it is drawn only within it.</summary>
+    private Rect2? _roomArea;
 
     /// <summary>
-    /// What a repeating picture fills, in the layer's own pixels: the room, wherever the layer lies in it once a room
-    /// has placed it, for a kind of backdrop that draws its picture its own way.
+    /// What a repeating picture fills, in the layer's own pixels: the room's area, wherever the layer lies in it once a
+    /// room has placed it, for a kind of backdrop that draws its picture its own way.
     /// </summary>
-    protected Rect2 Fills => _inRoom ? new Rect2(-Position, _roomSize) : new Rect2(Vector2.Zero, _roomSize);
+    protected Rect2 Fills => _roomArea is { } area ? new Rect2(area.Position - Position, area.Size) : new Rect2(Vector2.Zero, _roomSize);
 
     /// <summary>
     /// Draws the part <paramref name="from"/> of a picture at <paramref name="to"/>, the same size, on
@@ -81,7 +81,7 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// </summary>
     protected void DrawWithinRoom(CanvasItem on, Texture2D texture, Rect2 to, Rect2 from)
     {
-        Rect2 shown = _inRoom ? to.Intersection(Fills) : to;
+        Rect2 shown = _roomArea is not null ? to.Intersection(Fills) : to;
         if (shown.Size.X <= 0 || shown.Size.Y <= 0)
             return;
         on.DrawTextureRectRegion(texture, shown, new Rect2(from.Position + (shown.Position - to.Position), shown.Size));
@@ -106,16 +106,16 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
 
     /// <summary>
     /// Places the layer, in its room, for a standard screen whose top-left corner is at <paramref name="viewTopLeft"/>
-    /// in the room. From then on it is drawn only within the room, which moves against the layer as the layer moves.
+    /// in the room, and draws it only within <paramref name="area"/>, the room's area in the room's pixels.
     /// </summary>
-    internal virtual void Follow(Vector2I viewTopLeft, Vector2I thrown)
+    internal virtual void Follow(Vector2I viewTopLeft, Vector2I thrown, Rect2 area)
     {
         var position = new Vector2(
             LiesAt.X + viewTopLeft.X * (1 - ScrollShare.X) + thrown.X,
             LiesAt.Y + viewTopLeft.Y * (1 - ScrollShare.Y) + thrown.Y);
-        if (_inRoom && position == Position)
+        if (_roomArea == area && position == Position)
             return;
-        (Position, _inRoom) = (position, true);
+        (Position, _roomArea) = (position, area);
         QueueRedraw();
         _front?.QueueRedraw();
     }

@@ -1449,6 +1449,26 @@ public partial class Room : Node2D
         }
     }
 
+    /// <summary>
+    /// The area the room is drawn over, in its own pixels: its terrain, and whatever its turning floors cover as they
+    /// are now turned, where a floor reaches past the terrain (the Ceres shaft's is a plane far wider than its
+    /// terrain). What lies behind the room, its liquid and what is laid over it are drawn only within it.
+    /// </summary>
+    private Rect2 DrawnArea
+    {
+        get
+        {
+            var area = new Rect2(0, 0, Terrain.WidthInPixels, Terrain.HeightInPixels);
+            foreach (TurningFloor floor in _backdrops.OfType<TurningFloor>())
+            {
+                if (floor.Visible && floor.Covers is { } covers)
+                    area = area.Merge(covers);
+            }
+
+            return area;
+        }
+    }
+
     /// <summary>Whether the update last played held the room still, so that it is shown with nothing thrown by a shake.</summary>
     private bool _shownStill;
 
@@ -1459,12 +1479,13 @@ public partial class Room : Node2D
         ShownView shown = Session.Shown;
         shown.Follow(camera);
 
-        // What lies behind the room, and its liquid, are drawn only within the room: of the display, only the part the
-        // room covers. What is laid over the whole room covers the whole display, as it covers the whole screen.
+        // What lies behind the room, its liquid and what is laid over it are drawn only within the room's area: of the
+        // display, only the part the room covers.
+        Rect2 area = DrawnArea;
         PixelRect display = shown.RectOf(camera);
-        int left = Math.Max(display.Left, 0), top = Math.Max(display.Top, 0);
+        int left = Math.Max(display.Left, Mathf.FloorToInt(area.Position.X)), top = Math.Max(display.Top, Mathf.FloorToInt(area.Position.Y));
         var onDisplay = new PixelRect(left, top,
-            Math.Max(0, Math.Min(display.Right, Terrain.WidthInPixels) - left), Math.Max(0, Math.Min(display.Bottom, Terrain.HeightInPixels) - top));
+            Math.Max(0, Math.Min(display.Right, Mathf.CeilToInt(area.End.X)) - left), Math.Max(0, Math.Min(display.Bottom, Mathf.CeilToInt(area.End.Y)) - top));
 
         // The room is put on screen where the display has it, the camera's view among it. A shake throws about what
         // it reaches of the room: its tiles, its backdrops, what its enemies have launched and left. The player and the
@@ -1479,9 +1500,9 @@ public partial class Room : Node2D
         // middle the two are the same.
         var screenAt = new PixelRect(corner.X, corner.Y, camera.Width, camera.Height);
         foreach (Backdrop backdrop in _backdrops)
-            backdrop.Follow(corner, quake is { ThrowsBackdrops: true } ? thrown : Vector2I.Zero);
+            backdrop.Follow(corner, quake is { ThrowsBackdrops: true } ? thrown : Vector2I.Zero, area);
         foreach (OverlayEffect overlay in _roomEffects.OfType<OverlayEffect>())
-            overlay.Follow(screenAt, display);
+            overlay.Follow(screenAt, onDisplay);
         Liquid?.Follow(onDisplay);
         EntityNode.Show(Player, ShownTurn is { } turn ? turn.Turned(Player.Position) : Player.Position);
         foreach (Enemy enemy in _enemies)

@@ -354,10 +354,11 @@ it is remembered.
   standard screen's size. What the display shows of the room is the `ShownView`'s, which follows the camera and
   never moves it. It shows the room about the camera's view, kept to the room and to the screens open to the
   view, aligned to their edges where it cannot be centred. Nothing of a room is drawn past its edges: tiles and
-  what stands in a room never lie there, and what lies behind it (`Backdrop`) and its liquid are each cut at the
-  room's edges where they are drawn. What is laid over the whole room (`OverlayEffect`, as the Ceres escape's red
-  haze) covers the whole display, as it covers the whole screen. Where nothing is drawn the display is black, the
-  project's clear colour. Nothing is laid over the display to hide part of it:
+  what stands in a room never lie there, and what lies behind it (`Backdrop`), its liquid and what is laid over it
+  (`OverlayEffect`, as the Ceres escape's red haze) are each cut at the edges of the room's area where they are
+  drawn. The room's area is its terrain and whatever its turning floors cover as they are turned: the Ceres shaft is
+  a plane far wider than its terrain, and its haze covers all of it. Where nothing is drawn the display is black,
+  the project's clear colour. Nothing is laid over the display to hide part of it:
   where something would be seen that the cartridge never showed, the fix is made where that thing is (the gunship
   of the descent to Zebes is hidden until it flies). Where the room is shown placed against the screen, it is
   placed from the `ShownView`'s corner

@@ -142,8 +142,17 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// </summary>
     private PlayerState? AskedOfBall(Player owner)
     {
-        if (Ball is not { } ball || ball.Asked(owner) is not { } asked)
+        if (Ball is not { } ball)
             return null;
+
+        // Asked nothing, the ball does what the low form does when asked nothing, and the throw goes on: the
+        // cartridge's ball takes its pose's own pose for no input, as one at rest on the ground comes to rest across.
+        if (ball.Asked(owner) is not { } asked)
+        {
+            ball.Unasked(owner);
+            return null;
+        }
+
         if (!ReferenceEquals(asked, ball))
             return asked;
         if (!ball.AskedAChange)

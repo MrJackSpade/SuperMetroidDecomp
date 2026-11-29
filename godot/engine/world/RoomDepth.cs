@@ -88,6 +88,9 @@ public static class RoomDepth
     /// <summary>What is laid over the whole room.</summary>
     public const int Overlay = 100;
 
+    /// <summary>What hides the part of the display the camera would never show: over everything of the room.</summary>
+    public const int Hidden = 200;
+
     /// <summary>The depth of a standing against the player.</summary>
     public static int Of(Standing standing) => standing switch
     {

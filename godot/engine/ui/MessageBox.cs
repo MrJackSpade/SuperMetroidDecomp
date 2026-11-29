@@ -7,7 +7,7 @@ namespace Engine.Ui;
 /// its middle. It shows; the mode that presents it decides what is shown and when it is dismissed, and it grants
 /// nothing and saves nothing itself.
 /// </summary>
-public partial class MessageBox : CanvasLayer
+public partial class MessageBox : ScreenLayer
 {
     private Sprite2D? _picture;
 
@@ -33,7 +33,6 @@ public partial class MessageBox : CanvasLayer
             return;
         _picture.Texture = picture;
         _picture.RegionRect = new Rect2(0, first - top, picture.GetWidth(), end - first);
-        Vector2 screen = GetViewport()?.GetVisibleRect().Size ?? new Vector2(picture.GetWidth(), 0);
-        _picture.Position = new Vector2(Mathf.Floor((screen.X - picture.GetWidth()) / 2), first);
+        _picture.Position = new Vector2((Engine.Core.GameSession.StandardScreen.X - picture.GetWidth()) / 2, first);
     }
 }

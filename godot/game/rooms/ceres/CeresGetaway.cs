@@ -152,7 +152,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
                 if (--_wait > 0)
                     break;
                 // The warning's layer comes up, with nothing on it yet.
-                _warning = new CanvasLayer { Name = "Warning", Layer = 5 };
+                _warning = new ScreenLayer { Name = "Warning", Layer = 5 };
                 AddChild(_warning);
                 (_stage, _wait) = (Stage.BeforeHeading, 8);
                 goto case Stage.BeforeHeading;

@@ -174,10 +174,9 @@ public partial class Ending : Cinematic
     {
         _data = Session.Content.ReadData(DataFile);
         _timelines = TimelineSet.ReadFrom(_data);
-        _picture = new CanvasLayer { Name = "Picture", Layer = 1 };
+        _picture = new ScreenLayer { Name = "Picture", Layer = 1 };
         AddChild(_picture);
-        _backdrop = new ColorRect { Name = "Backdrop", Color = Colors.Black };
-        _backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _backdrop = new ScreenCover { Name = "Backdrop", Color = Colors.Black };
         _picture.AddChild(_backdrop);
         _floor = new TurningFloor { Name = "Floor", Visible = false };
         _picture.AddChild(_floor);

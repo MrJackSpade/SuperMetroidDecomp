@@ -125,6 +125,11 @@ public partial class Hud : GameHud, IHasValues
             minimap.Window = MinimapCells;
             minimap.Position = _minimapAt;
         }
+
+        // The strip is black all the way across a display wider than it, as nothing of the room shows beside it.
+        var band = new ScreenCover { Name = "StripBand", Color = Colors.Black, RowsOnly = true, Size = new Vector2(0, StripHeight) };
+        AddChild(band);
+        MoveChild(band, 0);
     }
 
     /// <inheritdoc/>

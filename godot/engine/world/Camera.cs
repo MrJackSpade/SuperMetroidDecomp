@@ -459,7 +459,8 @@ public sealed class Camera
     /// <summary>The screen whose state decides the view's way down: the one its top edge is in, half a screen in from its left.</summary>
     private (int Column, int Row) ScreenCheckedDown() => (ScreenOf(Left + HalfScreen), ScreenOf(Top));
 
-    private static int ScreenOf(int pixel) => Math.DivRem(pixel, Screen, out int within) - (within < 0 ? 1 : 0);
+    /// <summary>The screen, across or down, that a pixel of the room lies in.</summary>
+    internal static int ScreenOf(int pixel) => Math.DivRem(pixel, Screen, out int within) - (within < 0 ? 1 : 0);
 
     private static int ScreenStart(int pixel) => ScreenOf(pixel) * Screen;
 

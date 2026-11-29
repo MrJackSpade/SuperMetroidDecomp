@@ -1,4 +1,5 @@
 using Engine.Content;
+using Engine.Shared;
 using Godot;
 
 namespace Engine.World;
@@ -65,8 +66,25 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// <summary>The size of the room the layer fills, in pixels.</summary>
     private Vector2I _roomSize;
 
-    /// <summary>The size of the room the layer fills, for a kind of backdrop that draws its picture its own way.</summary>
-    protected Vector2I RoomSize => _roomSize;
+    /// <summary>What of the display it is to fill besides the room, in its own pixels: none until it is first placed.</summary>
+    private Rect2I _onDisplay;
+
+    /// <summary>
+    /// What a repeating picture fills, in the layer's own pixels: the room, and whatever of the display lies beyond it
+    /// above or to the left, from a whole picture's width and height before it so the pictures lie where they do in
+    /// the room, for a kind of backdrop that draws its picture its own way.
+    /// </summary>
+    protected Rect2I Fills(Vector2I picture)
+    {
+        Rect2I room = new(Vector2I.Zero, _roomSize);
+        if (_onDisplay.Size == Vector2I.Zero)
+            return room;
+        Rect2I both = room.Merge(_onDisplay);
+        var from = new Vector2I(Before(both.Position.X, picture.X), Before(both.Position.Y, picture.Y));
+        return new Rect2I(from, both.End - from);
+
+        static int Before(int at, int step) => Math.Min(0, Mathf.FloorToInt((float)at / step) * step);
+    }
 
     /// <summary>Loads the layer's picture.</summary>
     internal virtual void Setup(ContentLibrary content, Vector2I roomSize)
@@ -85,12 +103,24 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         _front?.QueueRedraw();
     }
 
-    /// <summary>Places the layer for a view whose top-left corner is at <paramref name="viewTopLeft"/> in the room.</summary>
-    internal virtual void Follow(Vector2I viewTopLeft, Vector2I thrown)
+    /// <summary>
+    /// Places the layer for a camera whose view's top-left corner is at <paramref name="viewTopLeft"/> in the room, and
+    /// fills as much as <paramref name="onDisplay"/> shows of the room.
+    /// </summary>
+    internal virtual void Follow(Vector2I viewTopLeft, Vector2I thrown, PixelRect onDisplay)
     {
         Position = new Vector2(
             LiesAt.X + viewTopLeft.X * (1 - ScrollShare.X) + thrown.X,
             LiesAt.Y + viewTopLeft.Y * (1 - ScrollShare.Y) + thrown.Y);
+        var shown = new Rect2I(onDisplay.Left - Mathf.FloorToInt(Position.X), onDisplay.Top - Mathf.FloorToInt(Position.Y), onDisplay.Width, onDisplay.Height);
+        if (shown == _onDisplay)
+            return;
+        _onDisplay = shown;
+        if (Repeats)
+        {
+            QueueRedraw();
+            _front?.QueueRedraw();
+        }
     }
 
     /// <inheritdoc/>
@@ -116,6 +146,6 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
             return;
         }
 
-        on.DrawTextureRect(texture, new Rect2(Vector2.Zero, _roomSize), tile: true);
+        on.DrawTextureRect(texture, Fills(new Vector2I(texture.GetWidth(), texture.GetHeight())), tile: true);
     }
 }

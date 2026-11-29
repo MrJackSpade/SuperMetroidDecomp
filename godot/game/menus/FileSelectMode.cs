@@ -111,10 +111,9 @@ public partial class FileSelectMode : GameMode
             throw new InvalidOperationException($"The choice of saved game is drawn for {SavedGames} saved games, and the game keeps {Session.Saves.Slots}.");
         _data = Session.Content.ReadData(DataFile);
         _timelines = TimelineSet.ReadFrom(_data);
-        var layer = new CanvasLayer { Name = "Screen" };
+        var layer = new ScreenLayer { Name = "Screen" };
         AddChild(layer);
-        var backdrop = new ColorRect { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
         layer.AddChild(backdrop);
         layer.AddChild(Picture("Background", _data.Text("background"), PixelPosition.Origin));
         _page = Picture("Page", _data.Get("pages").Text("main_empty"), PixelPosition.Origin);

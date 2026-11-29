@@ -53,10 +53,9 @@ public partial class GameOverMode : GameMode
     {
         _data = Session.Content.ReadData(DataFile);
         TimelineSet timelines = TimelineSet.ReadFrom(_data);
-        var layer = new CanvasLayer { Name = "Screen" };
+        var layer = new ScreenLayer { Name = "Screen" };
         AddChild(layer);
-        var backdrop = new ColorRect { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
         layer.AddChild(backdrop);
         layer.AddChild(new Sprite2D
         {

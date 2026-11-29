@@ -105,11 +105,42 @@ public partial class GameLoop : Node
             var saves = new SaveFile(ProjectSettings.GlobalizePath("user://saves"), definition.SaveSlots);
             Start(definition, devices, ContentLibrary.ForProject(), saves, options);
             AddChild(new Engine.Audio.AudioDirector(Session));
+            GetWindow().SizeChanged += FitScreen;
+            FitScreen();
         }
         catch (Exception exception)
         {
             Fail(exception);
         }
+    }
+
+    /// <summary>
+    /// Fits the game's picture to the window: the standard screen whole, scaled up by whole multiples, with as much
+    /// more shown the long way as the window has room for. Every screen is laid out on the standard screen, which
+    /// stands in the middle of the display; the room in play shows more of itself about the camera's view.
+    /// </summary>
+    private void FitScreen()
+    {
+        Window window = GetWindow();
+        Vector2I size = ScreenFor(window.Size, GameSession.StandardScreen);
+        window.ContentScaleSize = size;
+        Session.Shown.Resize(size);
+        GetViewport().CanvasTransform = new Transform2D(0, Session.Shown.Margin);
+    }
+
+    /// <summary>
+    /// The size of the picture, in the game's pixels, for a window <paramref name="window"/> pixels in size: the
+    /// standard screen's short side kept as it is, so the window's short side shows all of it, scaled by the largest
+    /// whole multiple that fits, and the long side as long as the window has room for at that scale. Never smaller
+    /// than the standard screen either way.
+    /// </summary>
+    public static Vector2I ScreenFor(Vector2I window, Vector2I standard)
+    {
+        bool heightIsShort = (long)window.X * standard.Y >= (long)window.Y * standard.X;
+        int scale = Math.Max(1, heightIsShort ? window.Y / standard.Y : window.X / standard.X);
+        return heightIsShort
+            ? new Vector2I(Math.Max(standard.X, window.X / scale), standard.Y)
+            : new Vector2I(standard.X, Math.Max(standard.Y, window.Y / scale));
     }
 
 #if !TOOLS

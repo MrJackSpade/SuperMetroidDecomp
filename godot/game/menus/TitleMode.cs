@@ -122,10 +122,9 @@ public partial class TitleMode : GameMode
     protected override void Enter()
     {
         _data = Session.Content.ReadData(DataFile);
-        var layer = new CanvasLayer { Name = "Screen" };
+        var layer = new ScreenLayer { Name = "Screen" };
         AddChild(layer);
-        var backdrop = new ColorRect { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
         layer.AddChild(backdrop);
         _floor = new TurningFloor { Name = "Floor", Repeats = false, Picture = _data.Text("floor") };
         layer.AddChild(_floor);

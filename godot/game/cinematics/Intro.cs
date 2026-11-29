@@ -123,17 +123,16 @@ public partial class Intro : Cinematic
         // The colour behind the scenes lies on a layer of its own beneath them. A room shown in a scene draws its
         // tiles and what lies behind it at depths below everything else of its layer, and a colour laid in the same
         // layer would hide them.
-        var behind = new CanvasLayer { Name = "Backdrop", Layer = 0 };
+        var behind = new ScreenLayer { Name = "Backdrop", Layer = 0 };
         AddChild(behind);
-        var black = new ColorRect { Name = "Black", Color = new Color(_data.Text("backdrop")) };
-        black.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var black = new ScreenCover { Name = "Black", Color = new Color(_data.Text("backdrop")) };
         behind.AddChild(black);
-        var scenes = new CanvasLayer { Name = "Scenes", Layer = 1 };
+        var scenes = new ScreenLayer { Name = "Scenes", Layer = 1 };
         AddChild(scenes);
         _sceneRoot = new GradedView { Name = "Scene", Modulate = new Color(1, 1, 1, 0) };
         scenes.AddChild(_sceneRoot);
 
-        var pages = new CanvasLayer { Name = "Pages", Layer = 2 };
+        var pages = new ScreenLayer { Name = "Pages", Layer = 2 };
         AddChild(pages);
         _card = new Sprite2D { Name = "Card", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("first_card")) };
         pages.AddChild(_card);

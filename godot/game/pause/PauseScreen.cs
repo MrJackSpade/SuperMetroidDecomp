@@ -411,10 +411,9 @@ public partial class PauseScreen : GameMode
     private void Prepare()
     {
         DataNode data = Data();
-        _layer = new CanvasLayer { Name = "Screen", Layer = 10 };
+        _layer = new ScreenLayer { Name = "Screen", Layer = 10 };
         AddChild(_layer);
-        var backdrop = new ColorRect { Name = "Backdrop", Color = new Color(data.Text("backdrop")) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(data.Text("backdrop")) };
         _layer.AddChild(backdrop);
         _frame = new Node2D { Name = "Frame" };
         _layer.AddChild(_frame);

@@ -85,10 +85,9 @@ public partial class DebugMenuMode : GameMode
         _grantedAtEntry = TesterAssists.Of(Session).Settings.GrantsAllEquipment;
 
         // Over the pause screen and its fade, and covering both.
-        var layer = new CanvasLayer { Name = "Screen", Layer = 30 };
+        var layer = new ScreenLayer { Name = "Screen", Layer = 30 };
         AddChild(layer);
-        var backdrop = new ColorRect { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
         layer.AddChild(backdrop);
         layer.AddChild(new Sprite2D
         {

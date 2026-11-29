@@ -344,6 +344,26 @@ it is remembered.
   the right picture.
 - **Pixels.** Textures are sampled unfiltered, with atlas padding where needed. Nothing is scaled down.
 
+### The display
+
+- The display is the standard screen and whatever more the window shows beside it (Project settings). Every
+  screen is laid out on the standard screen: screens are drawn on `ScreenLayer`s, which follow the host's
+  placing of the standard screen in the display's middle, and a backdrop that is to fill the display is a
+  `ScreenCover`. A fade of the whole screen is a plain layer that covers the window.
+- The camera is play's: what wakes, what leaves the view and how the view scrolls are decided by it, at the
+  standard screen's size. What the display shows of the room is the `ShownView`'s, which follows the camera and
+  never moves it. It shows the room about the camera's view, kept to the room and to the screens open to the
+  view, aligned to their edges where it cannot be centred, and hides what the camera would never show
+  (`HiddenScreens`). Where the room is shown placed against the screen, it is placed from the `ShownView`'s corner
+  (`CornerOf`), never from the camera's.
+- What lies beyond the camera's view is shown as it is: an enemy there that the camera has not woken stands still,
+  as on the cartridge it would, unseen.
+
+**Why, and extending it.** Play has to be the same in every window, so the window can never decide what play
+sees; the display is a second view laid over the first, and only ever shows more. For anything new that is drawn
+against the screen, ask which view it belongs to: if play reads it, it is the camera's; if it is only seen, it is
+placed from the `ShownView` and fills the display, not the standard screen.
+
 ### Animation
 
 - An animation whose timing matters to play is a `FrameTimeline`, stepped by its owner through a `TimelinePlayer`
@@ -375,7 +395,13 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 
 ## Project settings
 
-- The game draws at 256 by 224 and is scaled up to the window by whole multiples only. Nothing is scaled down.
+- The game is laid out on a standard screen of 256 by 224, the project's viewport size, and is scaled up to the
+  window by whole multiples only. Nothing is scaled down. The window may be any shape: the standard screen's
+  short side is kept as it is, so the window's short side always shows all of it (the whole height, on a
+  landscape window), and the long side shows as much more as the window has room for at that scale
+  (`GameLoop.ScreenFor`); what is left over of the short side is black. The standard screen stands in the
+  display's middle. The camera sees the standard screen's size whatever the display's, so play is the same in
+  every window; the room in play shows more of itself about the camera's view (Presentation, "The display").
 - Textures are unfiltered.
 - Godot's physics rate is sixty per second; that tick is the game's update.
 - Godot's generated `.godot/` folder and `assets/` are git-ignored. Everything else in `godot/` is committed.

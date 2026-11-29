@@ -223,6 +223,7 @@ public partial class Room : Node2D
             : [.. Enumerable.Repeat(ScreenScroll.Open, columns * rows)];
         Session.ScrollCells.Load(columns, rows, screens, Version?.ScrollLayout ?? "", Session.Content);
         Session.Camera.EnterRoom(Session.ScrollCells, columns, rows);
+        Session.Shown.EnterRoom(Session.ScrollCells, columns, rows);
         _playerInView = PlayerInView;
         // What stands in the room is drawn with the graphics the room's layout is drawn with.
         _content = Session.Content.DrawnWith(_terrain.Graphics);
@@ -1447,26 +1448,41 @@ public partial class Room : Node2D
         }
     }
 
-    /// <summary>Puts every node where its exact place says, with the room where the view has it.</summary>
     /// <summary>Whether the update last played held the room still, so that it is shown with nothing thrown by a shake.</summary>
     private bool _shownStill;
 
+    /// <summary>What hides the part of the display the camera would never show.</summary>
+    private HiddenScreens? _hidden;
+
+    /// <summary>Puts every node where its exact place says, with the room where the display has it.</summary>
     private void ShowAll()
     {
-        var viewTopLeft = new Vector2I(Session.Camera.Left, Session.Camera.Top);
+        Camera camera = Session.Camera;
+        var viewTopLeft = new Vector2I(camera.Left, camera.Top);
+        ShownView shown = Session.Shown;
+        shown.Follow(camera);
+        PixelRect onDisplay = shown.RectOf(camera);
 
-        // The room is put on screen where the view has it. A shake throws about what it reaches of the room: its
-        // tiles, its backdrops, what its enemies have launched and left. The player and the enemies themselves are
-        // never thrown, and on an update the room is held still nothing is.
+        // The room is put on screen where the display has it, the camera's view among it. A shake throws about what
+        // it reaches of the room: its tiles, its backdrops, what its enemies have launched and left. The player and the
+        // enemies themselves are never thrown, and on an update the room is held still nothing is.
         Earthquake? quake = _shownStill ? null : _roomEffects.OfType<Earthquake>().FirstOrDefault(quake => quake.IsActive);
         Vector2I thrown = quake?.Thrown ?? Vector2I.Zero;
-        Position = new Vector2(-viewTopLeft.X, -viewTopLeft.Y);
+        Vector2I corner = shown.CornerOf(camera);
+        Position = new Vector2(-corner.X, -corner.Y);
         Terrain.Thrown = quake is { ThrowsTiles: true } ? thrown : Vector2I.Zero;
         foreach (Backdrop backdrop in _backdrops)
-            backdrop.Follow(viewTopLeft, quake is { ThrowsBackdrops: true } ? thrown : Vector2I.Zero);
+            backdrop.Follow(viewTopLeft, quake is { ThrowsBackdrops: true } ? thrown : Vector2I.Zero, onDisplay);
         foreach (OverlayEffect overlay in _roomEffects.OfType<OverlayEffect>())
-            overlay.Follow(Session.Camera.View);
-        Liquid?.Follow(Session.Camera.View);
+            overlay.Follow(camera.View, onDisplay);
+        Liquid?.Follow(onDisplay);
+        if (_hidden is null)
+        {
+            _hidden = new HiddenScreens { Name = "HiddenScreens", ZAsRelative = false, ZIndex = RoomDepth.Hidden };
+            AddChild(_hidden, forceReadableName: false, InternalMode.Back);
+        }
+
+        _hidden.Follow(shown, camera);
         EntityNode.Show(Player, ShownTurn is { } turn ? turn.Turned(Player.Position) : Player.Position);
         foreach (Enemy enemy in _enemies)
             enemy.ShowPosition();

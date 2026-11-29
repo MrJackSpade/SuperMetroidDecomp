@@ -41,12 +41,13 @@ public sealed class GameSession
         ScrollCells = definition.CreateScrollCells(this);
         Clock = new GameClock(definition.ClockPeriod, definition.ShortClockPeriod);
         Sounds = new SoundRequests(definition.CreateSoundFlow(content));
-        int viewHeight = ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32();
-        Camera = new Camera(ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32(), viewHeight)
+        Vector2I standard = StandardScreen;
+        Camera = new Camera(standard.X, standard.Y)
         {
-            LowerRest = Camera.Screen - viewHeight - definition.ViewRestsShortBy,
+            LowerRest = Camera.Screen - standard.Y - definition.ViewRestsShortBy,
             ClosedScreenDrift = definition.ClosedScreenDrift,
         };
+        Shown = new ShownView(standard);
         Darkness = new ScreenDarkness(host, definition.ScreenDarknessLevels);
         Mode = definition.CreateFirstMode();
         Show(Mode);
@@ -190,6 +191,20 @@ public sealed class GameSession
 
     /// <summary>The view onto the room being played.</summary>
     public Camera Camera { get; }
+
+    /// <summary>
+    /// The part of the room on the display, about the camera's view: presentation alone, which nothing in play reads.
+    /// The host tells it the display's size.
+    /// </summary>
+    public ShownView Shown { get; }
+
+    /// <summary>
+    /// The size of the standard screen, which every screen of the game is laid out on and which the camera sees of a
+    /// room: the project's viewport size. A display may be wider or taller (<see cref="ShownView"/>).
+    /// </summary>
+    public static Vector2I StandardScreen => new(
+        ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32(),
+        ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32());
 
     /// <summary>
     /// How dark the screen is beneath whatever shows play. It is the session's, so it outlasts whichever mode set it;

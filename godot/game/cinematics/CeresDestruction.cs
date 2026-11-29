@@ -132,10 +132,9 @@ public partial class CeresDestruction : Cinematic
     {
         _data = Session.Content.ReadData(DataFile);
         _timelines = TimelineSet.ReadFrom(_data);
-        var layer = new CanvasLayer { Name = "Picture", Layer = 1 };
+        var layer = new ScreenLayer { Name = "Picture", Layer = 1 };
         AddChild(layer);
-        var backdrop = new ColorRect { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
         layer.AddChild(backdrop);
         _zebes = new MosaicPicture { Name = "Zebes", Centered = false, Visible = false, Texture = Session.Content.LoadTexture(_data.Text("zebes")) };
         layer.AddChild(_zebes);

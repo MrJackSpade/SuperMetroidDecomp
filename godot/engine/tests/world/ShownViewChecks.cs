@@ -1,0 +1,144 @@
+using Engine.Core;
+using Engine.Shared;
+using Engine.Content;
+using Engine.Tests.Content;
+using Engine.Tests.Core;
+using Engine.World;
+using Godot;
+
+namespace Engine.Tests.World;
+
+/// <summary>
+/// Checks of what a display wider than the standard screen shows of a room: the camera's view on it whole, centred
+/// where the room allows, and aligned to the room's edges and its closed screens where it does not.
+/// </summary>
+public sealed class ShownViewChecks
+{
+    private static readonly Vector2I Standard = new(256, 224);
+    private static readonly Vector2I Wide = new(400, 224);
+
+    [Check]
+    public void InTheMiddleOfARoomTheViewIsInTheMiddleOfTheDisplay()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 4, 1, left: 512);
+
+        shown.Follow(camera);
+
+        Expect.Equal(Vector2I.Zero, shown.Shift);
+        Expect.Equal(new PixelRect(440, 0, 400, 224), shown.RectOf(camera));
+    }
+
+    [Check]
+    public void AtTheRoomsEdgesTheDisplayIsAlignedToThem()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 4, 1, left: 0);
+        shown.Follow(camera);
+        Expect.Equal(new PixelRect(0, 0, 400, 224), shown.RectOf(camera));
+        Expect.Equal(new Vector2I(72, 0), shown.CornerOf(camera));
+
+        (camera, shown, _) = Room(assets.Library, 4, 1, left: 768);
+        shown.Follow(camera);
+        Expect.Equal(new PixelRect(624, 0, 400, 224), shown.RectOf(camera));
+    }
+
+    [Check]
+    public void AClosedScreenIsAnEdgeTheDisplayIsAlignedToAndIsHidden()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 3, 1, left: 256, ScreenScroll.Open, ScreenScroll.Open, ScreenScroll.Closed);
+
+        shown.Follow(camera);
+
+        Expect.Equal(new PixelRect(112, 0, 400, 224), shown.RectOf(camera));
+        Expect.True(shown.IsHiddenScreen(2, 0));
+        Expect.False(shown.IsHiddenScreen(1, 0));
+    }
+
+    [Check]
+    public void ARoomNarrowerThanTheDisplayIsInItsMiddleWithWhatLiesBesideItHidden()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 1, 1, left: 0);
+
+        shown.Follow(camera);
+
+        Expect.Equal(new PixelRect(-72, 0, 400, 224), shown.RectOf(camera));
+        Expect.True(shown.IsHiddenScreen(-1, 0));
+        Expect.True(shown.IsHiddenScreen(1, 0));
+    }
+
+    [Check]
+    public void AScreenClosedWhileTheCameraStandsStillIsGlidedAwayFrom()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, RoomScrollCells cells) = Room(assets.Library, 3, 1, left: 256);
+        shown.Follow(camera);
+        Expect.Equal(Vector2I.Zero, shown.Shift);
+
+        cells.Write(2, 0, ScreenScroll.Closed);
+        shown.Follow(camera);
+        Expect.Equal(new Vector2I(-shown.GlideStep, 0), shown.Shift);
+
+        for (int update = 0; update < 72; update++)
+            shown.Follow(camera);
+        Expect.Equal(new Vector2I(-72, 0), shown.Shift);
+    }
+
+    [Check]
+    public void ARoomEnteredIsShownAtOnceWhereItShouldBe()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, RoomScrollCells cells) = Room(assets.Library, 3, 1, left: 256);
+        shown.Follow(camera);
+
+        cells.Load(3, 1, [ScreenScroll.Open, ScreenScroll.Open, ScreenScroll.Closed], "", assets.Library);
+        shown.EnterRoom(cells, 3, 1);
+        shown.Follow(camera);
+
+        Expect.Equal(new Vector2I(-72, 0), shown.Shift);
+    }
+
+    [Check]
+    public void AHeldDisplayStaysWhereItIsHeldWithTheViewOnIt()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 4, 1, left: 512);
+
+        shown.Hold(new Vector2I(50, 0));
+        shown.Follow(camera);
+        Expect.Equal(new Vector2I(50, 0), shown.Shift);
+
+        shown.Hold(new Vector2I(500, 0));
+        Expect.Equal(new Vector2I(72, 0), shown.Shift);
+
+        shown.Release();
+        shown.Follow(camera);
+        Expect.Equal(new Vector2I(72 - shown.GlideStep, 0), shown.Shift);
+    }
+
+    [Check]
+    public void TheWindowShowsTheStandardScreensShortSideWholeAndTheLongSideAsFarAsItReaches()
+    {
+        Expect.Equal(new Vector2I(480, 224), GameLoop.ScreenFor(new Vector2I(1920, 1080), Standard));
+        Expect.Equal(new Vector2I(640, 224), GameLoop.ScreenFor(new Vector2I(2560, 1080), Standard));
+        Expect.Equal(new Vector2I(256, 224), GameLoop.ScreenFor(new Vector2I(768, 672), Standard));
+        Expect.Equal(new Vector2I(256, 600), GameLoop.ScreenFor(new Vector2I(1080, 2400), Standard));
+        Expect.Equal(new Vector2I(256, 224), GameLoop.ScreenFor(new Vector2I(100, 100), Standard));
+    }
+
+    /// <summary>A camera at <paramref name="left"/> in a room of open screens but those given, and a wide display's view of it.</summary>
+    private static (Camera, ShownView, RoomScrollCells) Room(ContentLibrary content, int columns, int rows, int left, params ScreenScroll[] screens)
+    {
+        var cells = new RoomScrollCells();
+        cells.Load(columns, rows, screens.Length > 0 ? screens : [.. Enumerable.Repeat(ScreenScroll.Open, columns * rows)], "", content);
+        var camera = new Camera(Standard.X, Standard.Y);
+        camera.EnterRoom(cells, columns, rows);
+        camera.Place(left, 0);
+        var shown = new ShownView(Standard);
+        shown.Resize(Wide);
+        shown.EnterRoom(cells, columns, rows);
+        return (camera, shown, cells);
+    }
+}

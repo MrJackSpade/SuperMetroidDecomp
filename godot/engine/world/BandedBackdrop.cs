@@ -50,9 +50,9 @@ public partial class BandedBackdrop : Backdrop
     }
 
     /// <inheritdoc/>
-    internal override void Follow(Vector2I viewTopLeft, Vector2I thrown)
+    internal override void Follow(Vector2I viewTopLeft, Vector2I thrown, PixelRect onDisplay)
     {
-        base.Follow(viewTopLeft, thrown);
+        base.Follow(viewTopLeft, thrown, onDisplay);
         for (int index = 0; index < _bands.Length; index++)
             _bands[index].Drifted += _bands[index].Drift;
         QueueRedraw();
@@ -84,7 +84,8 @@ public partial class BandedBackdrop : Backdrop
         var rows = new Rect2(0, from, size.X, to - from);
 
         // A drift moves the band the way a scrolled picture moves: on by so many pixels, toward the left.
-        for (int x = -(((drifted % size.X) + size.X) % size.X); x < RoomSize.X; x += size.X)
+        Rect2I fills = Fills(size);
+        for (int x = fills.Position.X - (((drifted % size.X) + size.X) % size.X); x < fills.End.X; x += size.X)
             DrawTextureRectRegion(texture, new Rect2(x, from, size.X, to - from), rows);
     }
 }

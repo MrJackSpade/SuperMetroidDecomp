@@ -407,11 +407,11 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 ## Project settings
 
 - The game is laid out on a standard screen of 256 by 224, the project's viewport size, and is scaled up to the
-  window by whole multiples only. Nothing is scaled down. The window may be any shape: the standard screen's
-  short side is kept as it is, so the window's short side always shows all of it (the whole height, on a
-  landscape window), and the long side shows as much more as the window has room for at that scale
-  (`GameLoop.ScreenFor`); what is left over of the short side is black. The standard screen stands in the
-  display's middle. The camera sees the standard screen's size whatever the display's, so play is the same in
+  window by whole multiples only. Nothing is scaled down. The window may be any shape: it is scaled by the
+  largest whole multiple at which the standard screen fits whole, so the window's short side always shows all of
+  it, and each side shows as much more as the window has room for at that scale (`GameLoop.ScreenFor`): the long
+  side a good deal more, the short side the few rows or columns a whole multiple leaves over. The standard screen
+  stands in the display's middle; this game's HUD keeps to the display's top. The camera sees the standard screen's size whatever the display's, so play is the same in
   every window; the room in play shows more of itself about the camera's view (Presentation, "The display").
 - Textures are unfiltered.
 - Godot's physics rate is sixty per second; that tick is the game's update.

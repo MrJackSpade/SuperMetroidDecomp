@@ -216,12 +216,12 @@ public sealed class ShownViewChecks
     }
 
     [Check]
-    public void TheWindowShowsTheStandardScreensShortSideWholeAndTheLongSideAsFarAsItReaches()
+    public void TheWindowShowsTheStandardScreenWholeAndEachSideAsFarAsItReachesAtTheScale()
     {
-        Expect.Equal(new Vector2I(480, 224), GameLoop.ScreenFor(new Vector2I(1920, 1080), Standard));
-        Expect.Equal(new Vector2I(640, 224), GameLoop.ScreenFor(new Vector2I(2560, 1080), Standard));
+        Expect.Equal(new Vector2I(480, 270), GameLoop.ScreenFor(new Vector2I(1920, 1080), Standard));
+        Expect.Equal(new Vector2I(640, 270), GameLoop.ScreenFor(new Vector2I(2560, 1080), Standard));
         Expect.Equal(new Vector2I(256, 224), GameLoop.ScreenFor(new Vector2I(768, 672), Standard));
-        Expect.Equal(new Vector2I(256, 600), GameLoop.ScreenFor(new Vector2I(1080, 2400), Standard));
+        Expect.Equal(new Vector2I(270, 600), GameLoop.ScreenFor(new Vector2I(1080, 2400), Standard));
         Expect.Equal(new Vector2I(256, 224), GameLoop.ScreenFor(new Vector2I(100, 100), Standard));
     }
 

@@ -138,6 +138,9 @@ public partial class Hud : GameHud, IHasValues
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(room);
         ContentLibrary content = _content ?? throw new InvalidOperationException("The HUD has not been presented.");
+
+        // The strip keeps to the display's top, above the rows a taller display shows more of the room in.
+        Offset = new Vector2(0, -session.Shown.Margin.Y);
         Player samus = room.Player;
         Inventory inventory = samus.Inventory;
         var pictures = new List<(Texture2D, Vector2I, Color)>();

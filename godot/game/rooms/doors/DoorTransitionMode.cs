@@ -146,10 +146,10 @@ public partial class DoorTransitionMode : GameMode
         // What stays lit is drawn over the cover, in the part of the display below the HUD's strip.
         var lit = new ScreenLayer { Name = "Lit", Layer = _fade.Layer + 1 };
         AddChild(lit);
-        int top = (_playing.Hud as Hud)?.StripHeight ?? 0;
+        int strip = (_playing.Hud as Hud)?.StripHeight ?? 0;
         _litArea = new Control
         {
-            Name = "Play", Position = new Vector2(-shown.Margin.X, top), Size = new Vector2(shown.Size.X, shown.Size.Y - shown.Margin.Y - top),
+            Name = "Play", Position = new Vector2(-shown.Margin.X, strip - shown.Margin.Y), Size = new Vector2(shown.Size.X, shown.Size.Y - strip),
             ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         lit.AddChild(_litArea);
@@ -175,13 +175,10 @@ public partial class DoorTransitionMode : GameMode
     private int _scrolled;
 
     /// <summary>
-    /// Where across the screen of the room left begins against its view: the display's left edge, or for a door
-    /// leading left the view's own, as the room left is not shown past the door.
+    /// Where the screen of the room left begins against its view, across and down: the display's edge, or for a door
+    /// leading that way the view's own, as the room left is not shown past the door.
     /// </summary>
-    private int _leftScreenFrom;
-
-    /// <summary>How many rows of the kept screen lie above the play area, under the status bar.</summary>
-    private int _leftScreenTop;
+    private Vector2I _leftScreenFrom;
 
     /// <summary>
     /// How far from where the scroll is set up the screen of the room left lies, by the way through the door: the
@@ -235,15 +232,14 @@ public partial class DoorTransitionMode : GameMode
         // The window is the whole display, the rows under the status bar with it: they were never seen in the room
         // left, and slide into sight under the play area's top edge as a door leads up. On the side the door leads
         // to it ends with the view, so the next room is seen beside it as the scroll brings it in.
-        _leftScreenTop = (int)area.Position.Y;
         ShownView shown = Session.Shown;
-        int displayFrom = -shown.Margin.X + _fromShift.X, displayTo = displayFrom + shown.Size.X;
-        _leftScreenFrom = _way == Door.Way.Left ? 0 : displayFrom;
-        int leftScreenTo = _way == Door.Way.Right ? shown.Standard.X : displayTo;
-        var whole = new Vector2(leftScreenTo - _leftScreenFrom, area.Size.Y + _leftScreenTop);
+        Vector2I displayFrom = _fromShift - shown.Margin, displayTo = displayFrom + shown.Size;
+        _leftScreenFrom = new Vector2I(_way == Door.Way.Left ? 0 : displayFrom.X, _way == Door.Way.Up ? 0 : displayFrom.Y);
+        var leftScreenTo = new Vector2I(_way == Door.Way.Right ? shown.Standard.X : displayTo.X, _way == Door.Way.Down ? shown.Standard.Y : displayTo.Y);
+        Vector2 whole = leftScreenTo - _leftScreenFrom;
         _leftScreen = new Control
         {
-            Name = "LeftScreen", Size = whole, Position = new Vector2(0, -_leftScreenTop), ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore, ZIndex = 1,
+            Name = "LeftScreen", Size = whole, ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore, ZIndex = 1,
         };
         var black = new ColorRect { Name = "Black", Color = Colors.Black, Size = whole, MouseFilter = Control.MouseFilterEnum.Ignore };
         _leftScreen.AddChild(black);
@@ -251,7 +247,7 @@ public partial class DoorTransitionMode : GameMode
 
         // Its tiles lie in the window where they lay on the screen: where the terrain lies in its room, against the
         // view the room was left with and the top of the screen.
-        terrain.Position = terrain.Position - view - new Vector2(_leftScreenFrom, 0);
+        terrain.Position = terrain.Position - view - _leftScreenFrom;
         terrain.Material = lit;
         area.AddChild(_leftScreen);
     }
@@ -277,9 +273,7 @@ public partial class DoorTransitionMode : GameMode
         if (_leftScreen is not null)
         {
             Vector2I shift = Session.Shown.Shift;
-            _leftScreen.Position = new Vector2(
-                _leftScreenFrom + _scrollBeganAt.X - _view.X - shift.X - area.Position.X,
-                _scrollBeganAt.Y - _view.Y - shift.Y - _leftScreenTop);
+            _leftScreen.Position = _leftScreenFrom + _scrollBeganAt - _view - shift - area.Position;
             _leftScreen.Visible = _stage < Stage.FadingIn;
         }
     }

@@ -141,7 +141,7 @@ public sealed class ShownView
     }
 
     /// <summary>
-    /// Places the display for this update, from where the camera stands, showing across no more than
+    /// Places the display for this update, from where the camera stands, showing no more across or down than
     /// <paramref name="reach"/> allows, where there is one: what the camera could show from where the player can get.
     /// </summary>
     public void Follow(Camera camera, ViewReach? reach)
@@ -150,11 +150,18 @@ public sealed class ShownView
         PixelRect view = camera.View;
         var at = new Vector2I(view.Left, view.Top);
         (Stretch across, Stretch down) = Stretches(view);
-        if (reach?.Across(view) is { } reached)
+        if (reach?.Across(view) is { } reachedAcross)
         {
             across = new Stretch(
-                Math.Min(Math.Max(across.Start, reached.Start), view.Left),
-                Math.Max(Math.Min(across.End, reached.End), view.Left + view.Width));
+                Math.Min(Math.Max(across.Start, reachedAcross.Start), view.Left),
+                Math.Max(Math.Min(across.End, reachedAcross.End), view.Left + view.Width));
+        }
+
+        if (reach?.Down(view) is { } reachedDown)
+        {
+            down = new Stretch(
+                Math.Min(Math.Max(down.Start, reachedDown.Start), view.Top),
+                Math.Max(Math.Min(down.End, reachedDown.End), view.Top + view.Height));
         }
         if (_held is { } held)
         {

@@ -4,8 +4,9 @@ using Godot;
 namespace Engine.World;
 
 /// <summary>
-/// How far across the camera could ever show of a room from where the player can now get: what a display wider than
-/// the standard screen may show without showing what lies behind a wall the player cannot yet pass. Presentation alone.
+/// How far across and down the camera could ever show of a room from where the player can now get: what a display
+/// larger than the standard screen may show without showing what lies behind a wall the player cannot yet pass.
+/// Presentation alone.
 /// The room has one and brings it up to date each time it shows itself.
 /// </summary>
 /// <remarks>
@@ -77,30 +78,48 @@ public sealed class ViewReach
     /// How far across the camera could show, at the height of a camera's view at <paramref name="view"/>, from where
     /// the player can get: from one pixel to just short of another. Null where the reach has been found wrong.
     /// </summary>
-    public (int Start, int End)? Across(PixelRect view)
+    public (int Start, int End)? Across(PixelRect view) => Along(view, across: true);
+
+    /// <summary>The same, down, at where across the camera's view is.</summary>
+    public (int Start, int End)? Down(PixelRect view) => Along(view, across: false);
+
+    /// <summary>
+    /// How far one way the camera could show from the tiles the player can get to whose camera's view would meet
+    /// <paramref name="view"/> the other way: from each, the camera keeps the player at its place in the view.
+    /// </summary>
+    private (int Start, int End)? Along(PixelRect view, bool across)
     {
         if (_wrong)
             return null;
-        int most = Math.Max(_places.Right, _places.Left), least = Math.Min(_places.Right, _places.Left);
-        int aboveMost = Math.Max(_above.Rising, _above.Otherwise), aboveLeast = Math.Min(_above.Rising, _above.Otherwise);
+        (int Most, int Least) acrossPlaces = (Math.Max(_places.Right, _places.Left), Math.Min(_places.Right, _places.Left));
+        (int Most, int Least) downPlaces = (Math.Max(_above.Rising, _above.Otherwise), Math.Min(_above.Rising, _above.Otherwise));
         int start = int.MaxValue, end = int.MinValue;
         for (int row = 0; row < _rows; row++)
         {
-            // A camera showing the player in this row has its top from this far above them to this far.
-            int top = row * _size, bottom = top + _size;
-            if (top - aboveMost >= view.Top + view.Height || bottom - aboveLeast + view.Height <= view.Top)
-                continue;
             for (int column = 0; column < _columns; column++)
             {
                 if (!_reached[row * _columns + column])
                     continue;
-                start = Math.Min(start, column * _size - most);
-                end = Math.Max(end, (column + 1) * _size - least + view.Width);
+
+                // A camera showing the player here has its corner this far before them to this far, each way.
+                (int left, int right) = Shows(column, acrossPlaces, view.Width);
+                (int top, int bottom) = Shows(row, downPlaces, view.Height);
+                bool meets = across
+                    ? top < view.Top + view.Height && bottom > view.Top
+                    : left < view.Left + view.Width && right > view.Left;
+                if (!meets)
+                    continue;
+                (int from, int to) = across ? (left, right) : (top, bottom);
+                (start, end) = (Math.Min(start, from), Math.Max(end, to));
             }
         }
 
         return start <= end ? (start, end) : null;
     }
+
+    /// <summary>What a camera showing the player in the tile at <paramref name="tile"/> one way could show that way.</summary>
+    private (int From, int To) Shows(int tile, (int Most, int Least) places, int length) =>
+        (tile * _size - places.Most, (tile + 1) * _size - places.Least + length);
 
     /// <summary>
     /// Checks the camera's view at <paramref name="view"/> against the reach: one that shows more of the room than the
@@ -110,13 +129,16 @@ public sealed class ViewReach
     {
         // Only what the camera shows of the room itself can be past the reach: past the room's edges is no part of it.
         int left = Math.Max(view.Left, 0), right = Math.Min(view.Right, _terrain.WidthInPixels);
-        if (Across(view) is not { } across || (left >= across.Start && right <= across.End))
+        int top = Math.Max(view.Top, 0), bottom = Math.Min(view.Bottom, _terrain.HeightInPixels);
+        if (Across(view) is not { } across || Down(view) is not { } down
+            || (left >= across.Start && right <= across.End && top >= down.Start && bottom <= down.End))
             return;
         _wrong = true;
         GD.PrintErr(
-            $"[widescreen reach] In the room \"{_room}\" the camera shows across {view.Left} to {view.Right} (top {view.Top}), " +
-            $"past the reach {across.Start} to {across.End}, with the player at ({_player.X.Whole}, {_player.Y.Whole}). " +
-            "The display no longer keeps to the reach in this room until it is left.");
+            $"[widescreen reach] In the room \"{_room}\" the camera shows {view.Left} to {view.Right} across and {view.Top} to " +
+            $"{view.Bottom} down, past the reach {across.Start} to {across.End} across and {down.Start} to {down.End} down, " +
+            $"with the player at ({_player.X.Whole}, {_player.Y.Whole}). The display no longer keeps to the reach in this " +
+            "room until it is left.");
     }
 
     private void Reach(int column, int row)

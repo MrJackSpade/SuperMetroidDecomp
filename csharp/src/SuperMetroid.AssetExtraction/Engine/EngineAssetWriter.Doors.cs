@@ -17,8 +17,14 @@ public sealed partial class EngineAssetWriter
     /// <summary>The folder every cap's pictures are written under.</summary>
     private const string DoorCapFolder = "objects/door_cap";
 
-    /// <summary>The kinds of hit that open a blue cap: every weapon, and the grapple beam's touch.</summary>
-    private static readonly string[] OpensBlueCaps = ["beam", "missile", "super_missile", "bomb", "power_bomb", "grapple"];
+    /// <summary>
+    /// The kinds of hit that open a blue cap: every weapon but the power bomb, and the grapple beam's touch. The old
+    /// game's blue door refuses a power bomb's blast (<c>$84:C7BB</c> deletes the opening it would begin).
+    /// </summary>
+    private static readonly string[] OpensBlueCaps = ["beam", "missile", "super_missile", "bomb", "grapple"];
+
+    /// <summary>The kinds of hit that wear a grey cap down once its condition holds: every weapon, and the grapple beam's touch.</summary>
+    private static readonly string[] WearsGreyCaps = ["beam", "missile", "super_missile", "bomb", "power_bomb", "grapple"];
 
     /// <summary>Writes every door cap: blue, yellow, green, red, grey and the one behind an eye, each way it can face.</summary>
     private void WriteDoorCaps()
@@ -56,7 +62,7 @@ public sealed partial class EngineAssetWriter
             }
 
             // A grey cap is held shut until its condition holds; then it flashes until a shot opens it.
-            EngineObjectFile grey = Cap($"objects/door_cap_grey_{side}.json", way, 1, OpensBlueCaps.ToDictionary(kind => kind, _ => 1))
+            EngineObjectFile grey = Cap($"objects/door_cap_grey_{side}.json", way, 1, WearsGreyCaps.ToDictionary(kind => kind, _ => 1))
                 .Value("sealed_sound", EngineNames.Sound(EnemySound.DudShot))
                 .Timeline("sealed", CapHeld("grey", way, FirstShown(GreyDoorDefinitions.Locked)))
                 .Timeline("sealing", CapTimeline("grey", way, DoorCapSequenceDefinitions.CapClosing, untilCleared: false))

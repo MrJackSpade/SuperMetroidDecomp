@@ -972,7 +972,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   still to carry her one move. **Running** builds the dash while its action is held. A runner whose input asks for nothing still moves
   that update at full speed; then, if they had speed, they stay running, aiming as they aimed, the dash is folded into their speed, their
   momentum ends, and they slow, unsteered, each update, even if steered again, until past rest; they then gain one
-  step and stand. A runner who lets the direction go but still aims stands at once. A runner stopped by a wall
+  step and stand. Whether the update's movement left the player with momentum is kept apart from what their input
+  then does to it (`Player.MovedWithMomentum`, beside `MovedAs`), for what a game times by the movement: this game's
+  run times and counts its stride by it, as the cartridge animates Samus before it answers her input. A runner who lets the direction go but still aims stands at once. A runner stopped by a wall
   stands. **Turning** on the ground faces the new way from its first update and reverses by the turn's own move
   values for as long as the turn lasts, ending the player's momentum on each of its updates; it ends standing, or in
   whatever state it was given to lead to (`TurningState(then)`), and its end gives way to a jump asked for on its

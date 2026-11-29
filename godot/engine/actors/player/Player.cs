@@ -990,6 +990,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public PlayerState? MovedAs { get; private set; }
 
+    /// <summary>
+    /// Whether the latest update's movement left the player with momentum, whatever what their input then asked of
+    /// their state has done to it since: what a game times by that movement reads it, as this game's run does its
+    /// stride.
+    /// </summary>
+    public bool MovedWithMomentum { get; private set; }
+
     /// <summary>The state that moved the player in the first part of this update, and what its move answered; null when none did.</summary>
     private (PlayerState State, PlayerState? Met)? _movedEarly;
 
@@ -1027,6 +1034,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     internal void SettleAfterMoving()
     {
+        MovedWithMomentum = HasMomentum;
         if (State is DyingState)
             return;
         bool onGround = IsOnGround;

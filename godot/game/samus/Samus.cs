@@ -2636,7 +2636,7 @@ public partial class Samus : Player
 
         // The stride is complete, and begins again.
         _strideAt = 0;
-        bool dashing = HasMomentum && DashIsHeld;
+        bool dashing = MovedWithMomentum && DashIsHeld;
         if (!dashing)
         {
             _strideLeft = RunStrideUpdates[0] + StrideSlowing;
@@ -2689,10 +2689,14 @@ public partial class Samus : Player
         _strideLeft = BoostStrideUpdates[pace * RunStrideUpdates.Length] + StrideSlowing;
     }
 
-    /// <summary>How many updates a picture of her stride lasts now: by her dash and the boost's stage while she has momentum, and otherwise its own length, each slowed as she is.</summary>
+    /// <summary>
+    /// How many updates a picture of her stride lasts now: by her dash and the boost's stage while her movement left
+    /// her momentum, and otherwise its own length, each slowed as she is. As the cartridge animates her before it
+    /// answers her input, a run whose input asks nothing, which ends her momentum, is timed as she moved.
+    /// </summary>
     private int StridePictureUpdates(int picture)
     {
-        if (!HasMomentum)
+        if (!MovedWithMomentum)
             return RunStrideUpdates[picture] + StrideSlowing;
         return StrideSlowing + (Inventory.IsOn(Equipment.SpeedBooster)
             ? BoostStrideUpdates[BoostStage * RunStrideUpdates.Length + picture]

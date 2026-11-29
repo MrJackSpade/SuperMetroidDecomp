@@ -236,6 +236,10 @@ class Scene:
 # of Norfair thaws it sooner (the old code's NorfairFreezeUpdates).
 FROZEN_UPDATES = {'Norfair': 300}
 
+# Rooms where a display taller than the camera's view shows nothing below what the view itself can reach: each hides
+# something in a screen's rows the view rests short of. Elsewhere the display shows those rows.
+HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper'}
+
 
 def quoted(text: str) -> str:
     return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
@@ -950,6 +954,8 @@ class Generator:
         }
         if room.area in FROZEN_UPDATES:
             room_settings['StatusUpdates'] = 'Dictionary[String, int]({"frozen": %d})' % FROZEN_UPDATES[room.area]
+        if room.name in HIDES_BELOW_VIEW_REST:
+            room_settings['HidesBelowViewRest'] = 'true'
         scene.node(room.name, None, room_settings, script='res://engine/world/Room.cs')
         scene.node('Terrain', '.', {'LayoutFile': quoted(layout_of(room, base))}, script='res://engine/world/Terrain.cs')
 

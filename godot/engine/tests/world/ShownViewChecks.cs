@@ -92,7 +92,7 @@ public sealed class ShownViewChecks
         shown.Follow(camera, null);
 
         cells.Load(3, 1, [ScreenScroll.Open, ScreenScroll.Open, ScreenScroll.Closed], "", assets.Library);
-        shown.EnterRoom(cells, 3, 1, viewOnly: false);
+        shown.EnterRoom(cells, 3, 1, viewOnly: false, hidesBelowViewRest: false);
         shown.Follow(camera, null);
 
         Expect.Equal(new Vector2I(-72, 0), shown.Shift);
@@ -216,11 +216,40 @@ public sealed class ShownViewChecks
     }
 
     [Check]
-    public void AScreenAligningTheViewToItsTopShowsNothingBelowTheViewAboveAClosedOne()
+    public void ARoomHidingBelowTheViewsRestShowsNothingBelowWhatTheViewCanReach()
     {
-        // One screen across, the top one aligning the view to its top and the one below it closed; a display taller
-        // than the view.
-        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, TempAssets assets) = AlignedToTopAboveClosed(hidesBelowViewRest: true);
+        using (assets)
+        {
+            shown.Follow(camera, null);
+
+            // The cartridge's view never goes below its top in that screen: the rows the taller display has over go
+            // above the room, where there is nothing, not below the view.
+            Expect.Equal(new PixelRect(0, -46, 256, 270), shown.RectOf(camera));
+        }
+    }
+
+    [Check]
+    public void AnyOtherRoomShowsTheScreensWholeHeightBelowTheView()
+    {
+        (Camera camera, ShownView shown, TempAssets assets) = AlignedToTopAboveClosed(hidesBelowViewRest: false);
+        using (assets)
+        {
+            shown.Follow(camera, null);
+
+            // The screen is shown to its bottom, past the view's; what the taller display has over beyond that goes
+            // above the room.
+            Expect.Equal(new PixelRect(0, -14, 256, 270), shown.RectOf(camera));
+        }
+    }
+
+    /// <summary>
+    /// One screen across, the top one aligning the view to its top and the one below it closed, the camera at the top,
+    /// and a display taller than the view.
+    /// </summary>
+    private static (Camera, ShownView, TempAssets) AlignedToTopAboveClosed(bool hidesBelowViewRest)
+    {
+        var assets = new TempAssets();
         var cells = new RoomScrollCells();
         cells.Load(1, 2, [ScreenScroll.OpenAlignedToTop, ScreenScroll.Closed], "", assets.Library);
         var camera = new Camera(Standard.X, Standard.Y);
@@ -228,13 +257,8 @@ public sealed class ShownViewChecks
         camera.Place(0, 0);
         var shown = new ShownView(Standard);
         shown.Resize(new Vector2I(256, 270));
-        shown.EnterRoom(cells, 1, 2, viewOnly: false);
-
-        shown.Follow(camera, null);
-
-        // The cartridge's view never goes below its top in that screen: the rows the taller display has over go above
-        // the room, where there is nothing, not below the view.
-        Expect.Equal(new PixelRect(0, -46, 256, 270), shown.RectOf(camera));
+        shown.EnterRoom(cells, 1, 2, viewOnly: false, hidesBelowViewRest);
+        return (camera, shown, assets);
     }
 
     [Check]
@@ -261,7 +285,7 @@ public sealed class ShownViewChecks
         camera.Place(left, 0);
         var shown = new ShownView(Standard);
         shown.Resize(Wide);
-        shown.EnterRoom(cells, columns, rows, viewOnly);
+        shown.EnterRoom(cells, columns, rows, viewOnly, hidesBelowViewRest: false);
         return (camera, shown, cells);
     }
 }

@@ -265,7 +265,7 @@ public partial class Room : Node2D
         Session.ScrollCells.Load(columns, rows, screens, Version?.ScrollLayout ?? "", Session.Content);
         Session.Camera.EnterRoom(Session.ScrollCells, columns, rows);
         // A room that holds the view at one place is a framed shot: its view is shown in the display's middle.
-        Session.Shown.EnterRoom(Session.ScrollCells, columns, rows, viewOnly: ViewHeld);
+        Session.Shown.EnterRoom(Session.ScrollCells, columns, rows, viewOnly: ViewHeld, hidesBelowViewRest: HidesBelowViewRest);
         _reach = new ViewReach(_terrain, Name);
         _playerInView = PlayerInView;
         // What stands in the room is drawn with the graphics the room's layout is drawn with.
@@ -1481,6 +1481,13 @@ public partial class Room : Node2D
     /// </summary>
     [Export]
     public Vector2I PlayerInView { get; set; } = new(128, 128);
+
+    /// <summary>
+    /// Whether a display taller than the camera's view shows nothing lower than the view itself can reach: for a room
+    /// that hides something in the rows of a screen the view rests short of. Elsewhere the display shows them.
+    /// </summary>
+    [Export]
+    public bool HidesBelowViewRest { get; set; }
 
     /// <summary>How many pixels above the player the view's top makes for while they move up.</summary>
     [Export]

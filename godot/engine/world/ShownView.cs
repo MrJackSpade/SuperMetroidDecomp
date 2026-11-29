@@ -28,6 +28,9 @@ public sealed class ShownView
     /// <summary>Whether the room is a framed shot, its view always in the display's middle.</summary>
     private bool _viewOnly;
 
+    /// <summary>Whether the room shows nothing lower than the camera's own view can reach.</summary>
+    private bool _hidesBelowViewRest;
+
     /// <summary>Whether it has been placed since it was last told of a room or of a new size, and may glide.</summary>
     private bool _placed;
 
@@ -112,14 +115,15 @@ public sealed class ShownView
     /// <summary>
     /// Takes up a room as the camera does: its screens, and what says how each lets the view in. A room that is
     /// <paramref name="viewOnly"/> is a framed shot: the camera's view is always shown in the display's middle, wherever
-    /// the room's edges are; whoever frames it covers what lies beside it.
+    /// the room's edges are; whoever frames it covers what lies beside it. A room that
+    /// <paramref name="hidesBelowViewRest"/> shows nothing lower than the camera's own view can reach.
     /// </summary>
-    public void EnterRoom(IScrollCells cells, int columns, int rows, bool viewOnly)
+    public void EnterRoom(IScrollCells cells, int columns, int rows, bool viewOnly, bool hidesBelowViewRest)
     {
         ArgumentNullException.ThrowIfNull(cells);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
-        (_cells, _columns, _rows, _viewOnly) = (cells, columns, rows, viewOnly);
+        (_cells, _columns, _rows, _viewOnly, _hidesBelowViewRest) = (cells, columns, rows, viewOnly, hidesBelowViewRest);
         _placed = false;
     }
 
@@ -216,10 +220,10 @@ public sealed class ShownView
     }
 
     /// <summary>
-    /// The stretch it might show across and down about a camera's view at <paramref name="view"/>. Down, it ends where
-    /// the camera's own view can reach in the last open screen: no lower than <paramref name="lowerRest"/> below that
-    /// screen's top, or not below its top at all for one that aligns the view to its top; what lies below that the
-    /// cartridge never shows.
+    /// The stretch it might show across and down about a camera's view at <paramref name="view"/>. Down, it ends with
+    /// the last open screen; in a room that hides what lies below the camera's rest, where the camera's own view can
+    /// reach in that screen: no lower than <paramref name="lowerRest"/> below its top, or not below its top at all for
+    /// one that aligns the view to its top.
     /// </summary>
     private (Stretch Across, Stretch Down) Stretches(PixelRect view, int lowerRest)
     {
@@ -229,7 +233,8 @@ public sealed class ShownView
         Stretch across = Run(view.Left, view.Left + view.Width, left, right, _columns, column => AnyOpen(column, top, bottom, across: true),
             last => (last + 1) * Camera.Screen);
         Stretch down = Run(view.Top, view.Top + view.Height, top, bottom, _rows, row => AnyOpen(row, left, right, across: false),
-            last => last * Camera.Screen + (Cells.Read(checkedColumn, last) == ScreenScroll.OpenAlignedToTop ? 0 : lowerRest) + view.Height);
+            last => !_hidesBelowViewRest ? (last + 1) * Camera.Screen
+                : last * Camera.Screen + (Cells.Read(checkedColumn, last) == ScreenScroll.OpenAlignedToTop ? 0 : lowerRest) + view.Height);
         return (across, down);
     }
 

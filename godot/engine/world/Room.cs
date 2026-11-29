@@ -1459,8 +1459,8 @@ public partial class Room : Node2D
         ShownView shown = Session.Shown;
         shown.Follow(camera);
 
-        // What lies behind the room, and what lies over all of it, is drawn only within the room: of the display, only
-        // the part the room covers.
+        // What lies behind the room, and its liquid, are drawn only within the room: of the display, only the part the
+        // room covers. What is laid over the whole room covers the whole display, as it covers the whole screen.
         PixelRect display = shown.RectOf(camera);
         int left = Math.Max(display.Left, 0), top = Math.Max(display.Top, 0);
         var onDisplay = new PixelRect(left, top,
@@ -1481,7 +1481,7 @@ public partial class Room : Node2D
         foreach (Backdrop backdrop in _backdrops)
             backdrop.Follow(corner, quake is { ThrowsBackdrops: true } ? thrown : Vector2I.Zero);
         foreach (OverlayEffect overlay in _roomEffects.OfType<OverlayEffect>())
-            overlay.Follow(screenAt, onDisplay);
+            overlay.Follow(screenAt, display);
         Liquid?.Follow(onDisplay);
         EntityNode.Show(Player, ShownTurn is { } turn ? turn.Turned(Player.Position) : Player.Position);
         foreach (Enemy enemy in _enemies)

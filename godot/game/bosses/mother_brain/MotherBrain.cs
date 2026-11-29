@@ -405,6 +405,7 @@ public partial class MotherBrain : Enemy, IClosingStep
         if (IsDead)
             return;
         PushSamusAway(samus);
+        StepFallingTubes();
         PlaceHead(samus);
     }
 

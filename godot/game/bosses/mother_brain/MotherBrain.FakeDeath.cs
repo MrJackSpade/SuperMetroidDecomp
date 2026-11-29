@@ -104,19 +104,29 @@ public partial class MotherBrain
     private readonly List<TubeDrop> _tubeDrops = [];
     private readonly List<FallingTube> _fallingTubes = [];
 
-    /// <summary>
-    /// The falling pipe that holds the cartridge's first free enemy place, if one does. The pipes that fall as
-    /// enemies each take the first free place as they are made, and with her Zebetites gone that is always the same
-    /// one: a pipe made while another holds it takes some other.
-    /// </summary>
-    private FallingTube? _inFirstPlace;
+    /// <summary>One of the cartridge's enemy places after her own that her falling pipes take.</summary>
+    private sealed class PipePlace
+    {
+        /// <summary>The pipe that holds it, if one does.</summary>
+        public FallingTube? Holder { get; set; }
+
+        /// <summary>The part of a pixel, down, that what last held it left there.</summary>
+        public int PartLeft { get; set; }
+    }
 
     /// <summary>
-    /// The part of a pixel, down, that what last held that place left there. A place is given only whole pixels by
-    /// what takes it, and a pipe that bursts is removed and not killed, so each pipe that takes the place starts with
-    /// what the last left, and the giant Metroid that takes it last of all arrives with it.
+    /// The enemy places her falling pipes take, in the cartridge's order: each pipe that falls as an enemy takes the
+    /// first one free as it is made, and with her Zebetites gone those are the same few places each time. A place is
+    /// given only whole pixels by what takes it, and a pipe that bursts is removed and not killed, so each pipe that
+    /// takes a place starts with the part of a pixel the last one left there.
     /// </summary>
-    internal int PartOfAPixelLeftInFirstPlace { get; private set; }
+    private readonly List<PipePlace> _pipePlaces = [];
+
+    /// <summary>
+    /// The part of a pixel, down, left in the first of those places, which the giant Metroid takes last of all and
+    /// arrives with: none where no pipe has held it since her fall began.
+    /// </summary>
+    internal int PartOfAPixelLeftInFirstPlace => _pipePlaces.Count == 0 ? 0 : _pipePlaces[0].PartLeft;
     private readonly List<PixelPosition> _fakeDeathExplosions = [];
     private readonly List<PixelPosition> _ascentDust = [];
     private readonly List<PixelPosition> _sealedWallDust = [];
@@ -256,7 +266,7 @@ public partial class MotherBrain
                 (_flashing, _roomFlashed) = (true, 0);
                 Room.Liquid?.HeadFor(_liquidDrain.Height, _liquidDrain.Speed, _liquidDrain.Delay);
                 (_nextTube, _tubeFallen, _tubeWait) = (0, false, 1);
-                (_inFirstPlace, PartOfAPixelLeftInFirstPlace) = (null, 0);
+                _pipePlaces.Clear();
                 (_greyStep, _greyWait) = (0, 1);
                 Room.Terrain.ApplyPatch(_ceilingPatch);
                 _descent = Descent.FadeToGrey;
@@ -282,8 +292,6 @@ public partial class MotherBrain
             default:
                 throw new InvalidOperationException($"Mother Brain's fall has no step {_descent}.");
         }
-
-        StepFallingTubes();
     }
 
     /// <summary>A blast goes off every few updates, at places that come round in turn; as often as not it is only smoke.</summary>
@@ -329,12 +337,12 @@ public partial class MotherBrain
             var tube = new FallingTube(sprite, drop) { Delay = drop.Delay, Solid = SolidFor(drop) };
             KeepSolidOn(tube);
 
-            // The pipe takes the cartridge's first free enemy place where that is free.
-            if (_inFirstPlace is null)
-            {
-                _inFirstPlace = tube;
-                tube.Sprite.Position = new PixelPosition(tube.Sprite.Position.X, tube.Sprite.Position.Y.WithFraction(PartOfAPixelLeftInFirstPlace));
-            }
+            // The pipe takes the first of her pipes' places that is free, and starts with what was left there.
+            PipePlace place = _pipePlaces.FirstOrDefault(free => free.Holder is null) ?? new PipePlace();
+            if (!_pipePlaces.Contains(place))
+                _pipePlaces.Add(place);
+            place.Holder = tube;
+            tube.Sprite.Position = new PixelPosition(tube.Sprite.Position.X, tube.Sprite.Position.Y.WithFraction(place.PartLeft));
 
             _fallingTubes.Add(tube);
             return;
@@ -346,7 +354,10 @@ public partial class MotherBrain
         _nextTube++;
     }
 
-    /// <summary>Lets the falling pipes fall. The main one carries her brain down; where it lands, her body is waiting.</summary>
+    /// <summary>
+    /// Lets the falling pipes fall, once her own step and her push are over: on the cartridge each is an enemy of its
+    /// own, taking its turn after hers. The main one carries her brain down; where it lands, her body is waiting.
+    /// </summary>
     private void StepFallingTubes()
     {
         Pixels gravity = Pixels.FromNumber(0.0234375);
@@ -402,8 +413,8 @@ public partial class MotherBrain
             // It bursts.
             Leave(ExplosionEffect, tube.Sprite.Position);
             Sound(ExplosionSound);
-            if (ReferenceEquals(tube, _inFirstPlace))
-                (_inFirstPlace, PartOfAPixelLeftInFirstPlace) = (null, tube.Sprite.Position.Y.Fraction);
+            PipePlace held = _pipePlaces.Single(place => ReferenceEquals(place.Holder, tube));
+            (held.Holder, held.PartLeft) = (null, tube.Sprite.Position.Y.Fraction);
         }
     }
 
@@ -448,7 +459,6 @@ public partial class MotherBrain
 
     private void StepAscent()
     {
-        StepFallingTubes();
         switch (_ascent)
         {
             case Ascent.DrawMural:

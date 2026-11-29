@@ -83,6 +83,9 @@ public partial class Intro : Cinematic
 
     private ScreenFade? _fade;
     private GradedView? _sceneRoot;
+
+    /// <summary>The frame of a flashback: black beside the cartridge's shot while one is up, and nowhere else.</summary>
+    private ScreenFrame? _flashbackFrame;
     private Node2D? _narration;
     private Sprite2D? _card;
     private PixelText? _words;
@@ -120,8 +123,9 @@ public partial class Intro : Cinematic
         _data = Session.Content.ReadData(DataFile);
         _timelines = TimelineSet.ReadFrom(_data);
 
-        // The opening is laid out for the standard screen alone, its flashbacks framed as the cartridge frames them.
-        AddChild(new ScreenFrame { Name = "Frame" });
+        // A flashback is framed as the cartridge frames it, while it is up; the rest of the opening fills the display.
+        _flashbackFrame = new ScreenFrame { Name = "FlashbackFrame", Visible = false };
+        AddChild(_flashbackFrame);
 
         // The colour behind the scenes lies on a layer of its own beneath them. A room shown in a scene draws its
         // tiles and what lies behind it at depths below everything else of its layer, and a colour laid in the same

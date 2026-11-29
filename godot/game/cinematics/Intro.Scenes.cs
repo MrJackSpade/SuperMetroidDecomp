@@ -161,6 +161,7 @@ public partial class Intro
     /// <summary>Puts the scene away, once the page that follows it has come.</summary>
     private void EndScene()
     {
+        (_flashbackFrame ?? throw NotEntered()).Visible = false;
         if (_room is { } room)
         {
             // Samus, hidden as the crossfade back neared its end, is shown again wherever she goes next.
@@ -182,6 +183,7 @@ public partial class Intro
     /// </summary>
     private void BeginFlashback(string file, bool keepsFraction)
     {
+        (_flashbackFrame ?? throw NotEntered()).Visible = true;
         DataNode data = Session.Content.ReadData(file);
         DemoRecording recording = DemoRecording.Read(data);
         Room room = Session.Definition.CreateRoom(recording.Room, Session.Content);

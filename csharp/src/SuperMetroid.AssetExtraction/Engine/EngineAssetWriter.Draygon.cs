@@ -156,7 +156,10 @@ public sealed partial class EngineAssetWriter
                 placed[name] = rect;
             }
 
+            // The belly is met by her touch too, before the shell, as the old game tries a frame's boxes in order and
+            // the first she touches decides: it harms her not at all.
             Place("Belly", boxes[0], touch: false);
+            Place("BellyTouch", boxes[0], touch: true);
             for (int shell = 1; shell < boxes.Length; shell++)
             {
                 Place($"Shell{shell}", boxes[shell], touch: false);

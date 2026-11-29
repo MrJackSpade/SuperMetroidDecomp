@@ -26,6 +26,10 @@ script = ExtResource("3")
 script = ExtResource("2")
 Role = 1
 
+[node name="BellyTouch" type="Node2D" parent="."]
+script = ExtResource("2")
+Role = 2
+
 [node name="Shell1" type="Node2D" parent="."]
 script = ExtResource("2")
 Role = 1

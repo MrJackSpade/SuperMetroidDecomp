@@ -31,8 +31,9 @@ namespace Game.Enemies;
 /// "eye_dying_right", "eye_dead_left" and "eye_dead_right". The cue "track_eye:" with "left" or "right", of its body's
 /// timelines or its eye's, sets its eye following Samus, looking out to that side. The names of the pictures of its body
 /// and eye may hold "{health}", which stands for "_health_" and which of its "health_bands" its health is in, from
-/// nothing up: the least health of each, highest first. Its hurtbox "Belly" is where it can be hurt; the rest of its
-/// colliders are its shell, which stops shots and hurts to touch. "facing_colliders" gives every collider its place
+/// nothing up: the least health of each, highest first. Its hurtbox "Belly" is where it can be hurt, and its hitbox
+/// "BellyTouch", tried before the shell's, is the belly met by Samus's touch, which harms her not at all; the rest of
+/// its colliders are its shell, which stops shots and hurts to touch. "facing_colliders" gives every collider its place
 /// when it faces "left" and when it faces "right". Its shot is "goop". Its data lists "intro_dance", the steps each
 /// of its brood takes one after another, "intro_dancer_delays", how many updates into the dance each sets off, and
 /// "burial_brood", where each of those that bury it starts ("x", "y"), the way it drifts ("heading", in turns of 256
@@ -190,6 +191,9 @@ public partial class Draygon : Enemy
     private int _goopAngle;
     private bool _holds;
     private bool _passesThroughSamus;
+
+    /// <summary>The name of its hitbox that is its belly met by Samus's touch.</summary>
+    private const string BellyTouch = "BellyTouch";
     private Pixels _spiralRadius;
     private int _spiralAngle;
     private int _spiralTurn;
@@ -326,7 +330,8 @@ public partial class Draygon : Enemy
     /// </summary>
     protected override void Touch(Collider part)
     {
-        if (_intangible || _passesThroughSamus)
+        // Her touch on its belly is met before its shell and does nothing, as the cartridge's eye box answers a touch.
+        if (_intangible || _passesThroughSamus || part.Name == BellyTouch)
             return;
         bool reaches = !Room.Player.IsInvincible;
         base.Touch(part);

@@ -51,7 +51,11 @@ public partial class RidleyFireball : Projectile, IHasValues
     private PixelVelocity _speed;
     private bool _stopped;
     private bool _leapt;
-    private int _flameDamage;
+    /// <summary>
+    /// The damage its flames deal, where a fireball of Ridley's gives them its own; none for other fire, whose flames
+    /// deal their own shot's, as Mother Brain's bomb's do.
+    /// </summary>
+    private int? _flameDamage;
 
     /// <summary>How many more flames follow from it, one after another.</summary>
     public int Afterburns { get; set; }

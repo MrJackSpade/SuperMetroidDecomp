@@ -2210,8 +2210,8 @@ public partial class Samus : Player
         }
     }
 
-    /// <summary>What her suit divides damage by.</summary>
-    private int SuitDivisor =>
+    /// <summary>What her suit divides damage by: a hit's, her ongoing damage's and a Metroid's drain.</summary>
+    public int SuitDivisor =>
         Inventory.IsOn(Equipment.GravitySuit) ? GravityDamageOver : Inventory.IsOn(Equipment.VariaSuit) ? VariaDamageOver : 1;
 
     /// <summary>With energy gone, reserve tanks that are switched on refill her before she can die.</summary>

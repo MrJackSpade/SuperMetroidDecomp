@@ -190,6 +190,23 @@ public partial class Metroid : Enemy
         Sound(RecoilSound);
     }
 
+    /// <summary>
+    /// The part of an energy it holds over from what it last drained: each of the cartridge's Metroids keeps its own,
+    /// apart from Samus's and from the others'.
+    /// </summary>
+    private readonly Compatibility.EnergyFraction _drained = new();
+
+    /// <summary>
+    /// Drains one update's share of an energy from her, lessened by her suit, at once: a part more than it holds over
+    /// takes a whole energy, with no hurt, flash or knockback.
+    /// </summary>
+    private void Drain(Samus samus)
+    {
+        int taken = _drained.Take(DrainHundredths, samus.SuitDivisor, samus.Inventory.Amount(Inventory.Energy));
+        if (taken > 0)
+            samus.Inventory.Lose(Inventory.Energy, taken);
+    }
+
     /// <inheritdoc/>
     protected override void Touch(Collider part)
     {
@@ -213,7 +230,7 @@ public partial class Metroid : Enemy
             if (Room.Session.EnemyPasses % FeedingSoundEvery == FeedingSoundEvery - 1
                 && samus.Inventory.Amount(Inventory.Energy) >= FeedingSoundLeastEnergy)
                 Sound(FeedingSound);
-            samus.AddOngoingDamage("metroid", DrainHundredths);
+            Drain((Samus)samus);
         }
 
         if (_moving is Moving.Attached or Moving.Escaping)

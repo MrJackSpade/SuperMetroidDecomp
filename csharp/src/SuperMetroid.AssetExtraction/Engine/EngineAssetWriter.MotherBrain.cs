@@ -415,6 +415,9 @@ public sealed partial class EngineAssetWriter
             listed["effect"] = Piece(piece);
             (listed["x"], listed["y"]) = (at.X, at.Y);
             listed["floor"] = body.Floor;
+
+            // A pipe that falls as one of her enemies is solid to Samus as it falls, by its radius.
+            (listed["half_width"], listed["half_height"]) = (body.Radius.X, body.Radius.Y);
             if (body.FallWaitUpdates is { } wait)
                 listed["delay"] = wait;
         }

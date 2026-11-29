@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
 using Engine.World;
@@ -9,7 +10,7 @@ namespace Game.Enemies;
 /// <summary>Mother Brain's seeming death in her tank, the fall of its pipes, and the rising of her body.</summary>
 /// <remarks>
 /// Her data lists "tube_drops", the pipes that fall in turn: each the "effect" that shows it, where it starts ("x",
-/// "y"), how far down it falls ("floor"), the terrain "patch" that clears where it stood, how many updates pass
+/// "y"), how far down it falls ("floor"), for one solid to Samus as it falls its "half_width" and "half_height", the terrain "patch" that clears where it stood, how many updates pass
 /// before the next ("wait"), and whether it is the "main" one, which carries her brain down with it and waits a
 /// "delay" before it falls, or one from the "top", which hangs above the tank and falls without a trail. It also
 /// lists "fake_death_explosions", "ascent_dust" and "sealed_wall_dust", the places of the blasts of her fall, the
@@ -68,7 +69,7 @@ public partial class MotherBrain
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenLocked { get; set; } = [];
 
-    private sealed record TubeDrop(string Effect, int X, int Y, int Floor, string Patch, int Wait, bool Main, int Delay, bool Top);
+    private sealed record TubeDrop(string Effect, int X, int Y, int Floor, string Patch, int Wait, bool Main, int Delay, bool Top, Vector2I? HalfSize);
 
     /// <summary>How far below a pipe from the top its dust shows as it starts to fall, in pixels.</summary>
     private const int TopTubeDustBelow = 8;
@@ -76,6 +77,15 @@ public partial class MotherBrain
     private sealed class FallingTube(Effect sprite, TubeDrop drop)
     {
         public Effect Sprite { get; } = sprite;
+
+        /// <summary>What Samus stands on as it falls, for a pipe solid to her: one of her own colliders, kept on the pipe.</summary>
+        public Collider? Solid { get; init; }
+
+        /// <summary>
+        /// Whether it waits for the next update to take its first step: a pipe that falls as one of the cartridge's
+        /// enemies does, as an enemy made on an update runs from the next.
+        /// </summary>
+        public bool WaitsForNextUpdate { get; set; }
 
         public TubeDrop Drop { get; } = drop;
 
@@ -155,7 +165,8 @@ public partial class MotherBrain
         _tubeDrops.Clear();
         _tubeDrops.AddRange(data.List("tube_drops").Select(drop => new TubeDrop(
             drop.Text("effect"), drop.Int("x"), drop.Int("y"), drop.Int("floor"), drop.Text("patch"), drop.Int("wait"), drop.Has("main") && drop.Flag("main"),
-            drop.Has("delay") ? drop.Int("delay") : 0, drop.Has("top") && drop.Flag("top"))));
+            drop.Has("delay") ? drop.Int("delay") : 0, drop.Has("top") && drop.Flag("top"),
+            drop.Has("half_width") ? new Vector2I(drop.Int("half_width"), drop.Int("half_height")) : null)));
         foreach ((List<PixelPosition> places, string name) in new[]
                  {
                      (_fakeDeathExplosions, "fake_death_explosions"), (_ascentDust, "ascent_dust"), (_sealedWallDust, "sealed_wall_dust"),
@@ -304,7 +315,8 @@ public partial class MotherBrain
             PixelPosition from = PixelPosition.FromWhole(drop.X, drop.Y);
             if ((drop.Top ? LeaveHoldingPlace(drop.Effect, from) : LeaveEffect(drop.Effect, from)) is not { } sprite)
                 return;
-            var tube = new FallingTube(sprite, drop) { Delay = drop.Delay };
+            var tube = new FallingTube(sprite, drop) { Delay = drop.Delay, Solid = SolidFor(drop), WaitsForNextUpdate = !drop.Top };
+            KeepSolidOn(tube);
 
             // The pipes about the top of her tank are shots on the cartridge and hold no enemy's place.
             if (!drop.Top && _inFirstPlace is null)
@@ -331,11 +343,18 @@ public partial class MotherBrain
         Pixels gravity = Pixels.FromNumber(0.0234375);
         foreach (FallingTube tube in _fallingTubes.ToList())
         {
+            if (tube.WaitsForNextUpdate)
+            {
+                tube.WaitsForNextUpdate = false;
+                continue;
+            }
+
             if (tube.Delay > 0 && --tube.Delay > 0)
                 continue;
             tube.Speed += gravity;
             tube.Sprite.Position += new PixelOffset(Pixels.Zero, tube.Speed);
             int y = tube.Sprite.Position.Y.Whole;
+            KeepSolidOn(tube);
             bool landed;
             if (tube.Drop.Main)
             {
@@ -365,6 +384,11 @@ public partial class MotherBrain
             // It is gone before what it ends in is left, which may so take the place a pipe from the top held.
             Room.Remove(tube.Sprite);
             _fallingTubes.Remove(tube);
+            if (tube.Solid is { } solid)
+            {
+                Room.Collision.Unregister(solid);
+                solid.QueueFree();
+            }
 
             // A pipe from the top ends in smoke, quietly; the others burst.
             Leave(tube.Drop.Top ? SmokeEffect : ExplosionEffect, tube.Sprite.Position);
@@ -373,6 +397,29 @@ public partial class MotherBrain
             if (ReferenceEquals(tube, _inFirstPlace))
                 (_inFirstPlace, PartOfAPixelLeftInFirstPlace) = (null, tube.Sprite.Position.Y.Fraction);
         }
+    }
+
+    /// <summary>
+    /// The solid a pipe that falls as one of the cartridge's enemies stands as, solid to Samus by its radius about
+    /// where it starts; none for a pipe from the top, which is one of the cartridge's shots.
+    /// </summary>
+    private Collider? SolidFor(TubeDrop drop)
+    {
+        if (drop.HalfSize is not { } half)
+            return null;
+        var solid = new Collider { Name = $"TubeSolid{_nextTube}", Role = ColliderRole.Solid, Size = new Vector2I(half.X * 2, half.Y * 2) };
+        AddChild(solid);
+        Room.Collision.Register(solid);
+        return solid;
+    }
+
+    /// <summary>Keeps a falling pipe's solid about the pipe, wherever she herself is.</summary>
+    private void KeepSolidOn(FallingTube tube)
+    {
+        if (tube.Solid is not { } solid || tube.Drop.HalfSize is not { } half)
+            return;
+        PixelPosition at = tube.Sprite.Position;
+        solid.Rect = new PixelRect(at.X.Whole - half.X - Position.X.Whole, at.Y.Whole - half.Y - Position.Y.Whole, half.X * 2, half.Y * 2);
     }
 
     /// <summary>Her brain comes to rest on the floor, and the room is still.</summary>

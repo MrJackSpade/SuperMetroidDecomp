@@ -366,8 +366,9 @@ it is remembered.
   placed from the `ShownView`'s corner
   (`CornerOf`), never from the camera's. What scrolls more slowly than the room (backdrops, overlays) scrolls by
   that corner too, so that where the display stands still nothing of the room moves.
-- What lies beyond the camera's view is shown as it is: an enemy there that the camera has not woken stands still,
-  as on the cartridge it would, unseen.
+- What lies beyond the camera's view is shown as it is: an enemy there that the camera has not woken takes no turn,
+  as on the cartridge, but plays the timeline it shows for the look alone (`Enemy.AnimateOutOfTurn`), so it is not
+  seen pinned in one picture; its own timeline stands, and nothing of play changes.
 
 **Why, and extending it.** Play has to be the same in every window, so the window can never decide what play
 sees; the display is a second view laid over the first, and only ever shows more. For anything new that is drawn

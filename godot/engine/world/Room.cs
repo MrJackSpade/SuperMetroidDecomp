@@ -464,6 +464,7 @@ public partial class Room : Node2D
         if (!stopped.HasFlag(Stopped.Enemies))
         {
             StepEnemyPass();
+            AnimateEnemiesOutOfTurn();
 
             // What has been left to be seen takes its turn as the enemies' pass ends, and stands still when they do.
             // An effect left later in the update first takes a turn on the next.
@@ -795,6 +796,24 @@ public partial class Room : Node2D
     /// The enemies' pass: each enemy that is active takes its turn, and among them, in the order all joined the
     /// room, each object that acts with the enemies.
     /// </summary>
+    /// <summary>
+    /// Has each enemy that took no turn but is in sight on the display play its timeline for the look alone, so a
+    /// display wider than the camera's view shows it moving as it would, not pinned in one picture: nothing of play
+    /// changes (<see cref="Enemy.AnimateOutOfTurn"/>).
+    /// </summary>
+    private void AnimateEnemiesOutOfTurn()
+    {
+        PixelRect shown = Session.Shown.RectOf(Session.Camera);
+        int margin = Camera.Screen / 4;
+        foreach (Enemy enemy in _enemies)
+        {
+            int x = enemy.Position.X.Whole, y = enemy.Position.Y.Whole;
+            if (!_takingTurns.Contains(enemy) && !_leaving.Contains(enemy)
+                && x >= shown.Left - margin && x < shown.Right + margin && y >= shown.Top - margin && y < shown.Bottom + margin)
+                enemy.AnimateOutOfTurn();
+        }
+    }
+
     private void StepEnemyPass()
     {
         foreach (IRoomEntity entity in _enemyPass.ToList())

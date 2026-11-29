@@ -398,6 +398,27 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     private bool _hadTurn;
 
     /// <summary>
+    /// A copy of the timeline it shows, played for the look alone while it takes no turn but is in sight; dropped as it
+    /// next takes a turn.
+    /// </summary>
+    private TimelinePlayer? _shownOutOfTurn;
+
+    /// <summary>
+    /// Plays one update of the timeline it shows, for the look alone, on an update it takes no turn but is in sight, as
+    /// on a display wider than the camera's view, where it would otherwise stand pinned in one picture. Its own timeline
+    /// stays where it stood and the copy's cues never come, so nothing of play changes; it shows its own timeline again
+    /// as it next takes a turn. One frozen, asleep, dead or holding its timeline is shown as it is.
+    /// </summary>
+    internal void AnimateOutOfTurn()
+    {
+        if (_animation is not { } playing || HoldsTimeline || IsFrozen || IsAsleep || IsDead || playing.IsOver)
+            return;
+        _shownOutOfTurn ??= TimelinePlayer.Resuming(playing.Timeline, playing.StepIndex, playing.Timeline.Steps[playing.StepIndex].Cues.Count);
+        _shownOutOfTurn.Step();
+        ShowStep(_shownOutOfTurn.Shown);
+    }
+
+    /// <summary>
     /// Plays one update, its turn: its timers move on; its hits are settled, the player's shots tried against it and
     /// then its touch against the player, where it stood before moving; it behaves, unless a status or a hurt stops
     /// it; and its timeline moves on, unless it is frozen.
@@ -405,6 +426,15 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     internal void Step()
     {
         WasJustHurt = false;
+
+        // What was shown for the look alone gives way to its own timeline, where that stood.
+        if (_shownOutOfTurn is not null)
+        {
+            _shownOutOfTurn = null;
+            if (_animation is { } own)
+                ShowStep(own.Shown);
+        }
+
         if (IsAsleep)
             return;
         bool unhittableAtStart = _unhittable.IsRunning;

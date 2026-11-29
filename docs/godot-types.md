@@ -1060,7 +1060,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
 - **The low form** rolls on the ground while a direction is held, by the ground rule, turning by reversal; let go,
   it loses everything across after that update's move and sits still. Rolled off a floor it falls from rest. In the
   air, steered with no direction held it loses everything across; where it cannot jump it otherwise keeps falling
-  unsteered once an update has asked nothing of it. Coming down at `crawl_bounce_fall_speed` or faster it bounces
+  unsteered once an update has asked nothing of it. A state that carries it in the ground's pose has it come to rest
+  across for an update that asked nothing once that state has moved it (`CrawlingState.ComeToRestAcross`), as this
+  game's bomb jump does a ball thrown from the ground. Coming down at `crawl_bounce_fall_speed` or faster it bounces
   at `crawl_bounce_speed`, and on its next landing once more at `crawl_second_bounce_speed`, and is on the ground
   at the landing after; slower, it is on the ground at once, at rest across (a rest that, like any landing's, is
   not taken where a knockback takes the landing's place on the same update). Where it can jump, the jump is a rise

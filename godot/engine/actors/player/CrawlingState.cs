@@ -181,6 +181,16 @@ public sealed class CrawlingState : PlayerState
     }
 
     /// <summary>
+    /// Loses everything across and sits still, no longer rolling: what the low form does on the ground asked nothing,
+    /// and what a state that carries it in the ground's pose has it do for the same once that state has moved it.
+    /// </summary>
+    public void ComeToRestAcross(Player owner)
+    {
+        owner.StopAcross();
+        _rolling = false;
+    }
+
+    /// <summary>
     /// With no direction held the low form loses everything across: on the ground, and in the air where it can jump.
     /// One that cannot jump keeps falling unsteered while it has speed, its dash added into that speed.
     /// </summary>
@@ -188,8 +198,7 @@ public sealed class CrawlingState : PlayerState
     {
         if (!_airborne || owner.MayJumpWhileCrawling)
         {
-            owner.StopAcross();
-            _rolling = false;
+            ComeToRestAcross(owner);
             return null;
         }
 

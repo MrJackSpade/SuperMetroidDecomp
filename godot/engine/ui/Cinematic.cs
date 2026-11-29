@@ -18,6 +18,9 @@ public abstract partial class Cinematic : GameMode
     /// <summary>Whether confirming skips to the end.</summary>
     protected virtual bool CanBeSkipped => true;
 
+    /// <summary>A cinematic is laid out for the standard screen alone, and is framed to it on a wider display.</summary>
+    protected Cinematic() => AddChild(new ScreenFrame { Name = "Frame" });
+
     /// <inheritdoc/>
     public sealed override GameMode Step(GameInput input)
     {

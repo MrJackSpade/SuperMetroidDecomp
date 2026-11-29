@@ -68,6 +68,9 @@ public partial class SamusEaters : RoomSequence
     private readonly List<Plant> _plants = [];
     private DataNode? _data;
 
+    /// <summary>The plants play before the view follows her, as the cartridge's play before it scrolls: the view follows her where she is held.</summary>
+    public override bool PlaysBeforeView => true;
+
     /// <inheritdoc/>
     protected override bool Play(Room room, int elapsed)
     {

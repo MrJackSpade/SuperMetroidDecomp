@@ -1052,7 +1052,10 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   while their momentum lasts until an update whose input asks nothing of the crouch. A press of the direction
   behind turns them round crouched (`TurningState`, crouched, which ends in a crouch and listens only for whether
   anything is held), aiming as they aimed before it; the direction ahead held stands them at once, with no change
-  between. A fall entered by
+  between. A crouched turn made aiming anywhere but level moves up and down as a turn in the air does
+  (`AirTurningState.MoveDown`): gravity builds on the speed down, and the ground stops the move but keeps the speed,
+  so this game's Samus falls by it as she next leaves the ground, as the cartridge's aimed crouched turn (its jumping
+  turn's movement) leaves her. A fall entered by
   walking off a floor starts from rest unless the player is rising.
 - **The low form** rolls on the ground while a direction is held, by the ground rule, turning by reversal; let go,
   it loses everything across after that update's move and sits still. Rolled off a floor it falls from rest. In the
@@ -1142,7 +1145,10 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
     the low form forgets its bounces as the throw ends and not before, so one left in the middle of a throw is
     still left in the middle of its bounce; and one that lasts a time of its own goes on
     counting it (`PlayerState.WhileThrown`: a change of posture, and a jump's gathering, at whose end the game's
-    player is told as at any other).
+    player is told as at any other). The state is told as the throw runs out and leaves the player falling from rest
+    in it (`PlayerState.OnThrowOver`): a change of posture that falls in the air goes on in the air from then, as this
+    game's Samus, knocked back in the ball and unmorphing, is moved by gravity through the rest of her unmorph as the
+    cartridge's knockback's end leaves her.
   - A game's player is told as a throw begins (`Player.OnThrown`). Being put into a state from outside
     (`ChangeState`) ends a throw.
 

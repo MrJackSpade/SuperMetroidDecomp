@@ -416,7 +416,6 @@ public partial class Room : Node2D
         _play = play;
         EnergySettled = EmptyEnergy.NotGone;
         _playerAtUpdateStart = Player.Position;
-        _effectsLeftThisUpdate.Clear();
         // A projectile's part in the opening is played whatever is held still: what it does there is no shot's flight,
         // and goes on through held time as a blast already loosed goes on growing.
         OpenUpdate(movesLiquid: !opensStill && !stopped.HasFlag(Stopped.Room), opensProjectiles: true);
@@ -743,7 +742,6 @@ public partial class Room : Node2D
     /// </summary>
     public void StepForTransition(bool terrain = false, bool enemies = false, bool enemyProjectiles = false, bool objects = false)
     {
-        _effectsLeftThisUpdate.Clear();
         if (terrain)
         {
             Terrain.Step();
@@ -843,7 +841,7 @@ public partial class Room : Node2D
                 case Remains remains when !shotsOnly:
                     remains.Step();
                     break;
-                case Effect effect when !_effectsLeftThisUpdate.Contains(effect):
+                case Effect effect:
                     effect.Step();
                     break;
             }
@@ -852,15 +850,11 @@ public partial class Room : Node2D
         JoinArrived();
     }
 
-    /// <summary>
-    /// The effects left on this update. Each has had the first update of its first picture as it was left
-    /// (Effect.EnterRoom), and takes no turn among what the enemies launch and leave on this update as well, whenever
-    /// in the update it was left: the cartridge counts a projectile once on the update it is made.
-    /// </summary>
-    private readonly HashSet<IRoomEntity> _effectsLeftThisUpdate = [];
-
     /// <summary>What has taken over a place during the turns being taken, and so waits for the next update's.</summary>
     private readonly HashSet<IRoomEntity> _takenOver = [];
+
+    /// <summary>Whether <paramref name="entity"/> has just taken over the place of something that left it, since the turns were last taken (<see cref="SpawnInPlaceOf"/>).</summary>
+    public bool TakesOverPlace(IRoomEntity entity) => _takenOver.Contains(entity);
 
     /// <summary>
     /// Whether something holds one of the room's places for what the enemies launch and leave: a pickup, the remains
@@ -979,9 +973,6 @@ public partial class Room : Node2D
             node.QueueFree();
             return false;
         }
-
-        if (entity is Effect)
-            _effectsLeftThisUpdate.Add(entity);
 
         AddChild(node);
         Join(entity);

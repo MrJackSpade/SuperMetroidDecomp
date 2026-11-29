@@ -240,11 +240,14 @@ public partial class MamaTurtle : Enemy
                 return;
 
             case Doing.RisingToHover:
-                // Stopped, she is put against what stopped her, and one standing on her is left where they are.
+                // She rises alone, as the cartridge moves her past whoever is there, and Samus on her is given the rise
+                // to move by; stopped, she is put against what stopped her, and Samus is given nothing.
                 bool risen = !Room.Mover.TryDown(Shell(), Pixels.FromWhole(-1), MovesDown, out PixelPosition rise).Blocked;
-                MoveTo(rise, carriesRider: risen);
+                Position = rise;
                 if (!risen)
                     return;
+                if (IsRiddenByPlayer(Riding.FeetAbove))
+                    ShiftPlayer(PixelOffset.FromWhole(0, -1));
                 if (_wait.IsOver)
                     return;
                 _wait = _wait.Stepped();
@@ -296,7 +299,9 @@ public partial class MamaTurtle : Enemy
                 }
                 else if (IsRiddenByPlayer(Riding.FeetAbove))
                 {
-                    MoveCarrying(PixelOffset.FromWhole(0, -RiddenClimbSpeed));
+                    // She climbs through everything and alone, and Samus on her is given the climb to move by.
+                    Position += PixelOffset.FromWhole(0, -RiddenClimbSpeed);
+                    ShiftPlayer(PixelOffset.FromWhole(0, -RiddenClimbSpeed));
                 }
                 else
                 {
@@ -344,18 +349,6 @@ public partial class MamaTurtle : Enemy
 
     /// <summary>Her shell, which she meets the room's blocks with: she has no other body.</summary>
     private Collider Shell() => Solid ?? throw new InvalidOperationException($"The Mama Turtle \"{Name}\" has no shell collider.");
-
-    /// <summary>
-    /// Puts her at <paramref name="rest"/>, where a move tried for her shell would leave her, pushing ahead whoever she
-    /// moves into; one standing on her goes with her only when <paramref name="carriesRider"/>.
-    /// </summary>
-    private void MoveTo(PixelPosition rest, bool carriesRider)
-    {
-        if (!carriesRider && IsRiddenByPlayer(Riding.FeetAbove))
-            Position = rest;
-        else
-            MoveCarrying(rest - Position);
-    }
 
     /// <summary>A speed turned round as the cartridge turns it: its whole pixels complemented and its fine part negated.</summary>
     private static Pixels Reversed(Pixels speed) =>

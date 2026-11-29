@@ -226,14 +226,15 @@ public partial class MovieRunner : Node
 
     /// <summary>
     /// Tells the game's sound program what the recording shows of the update about to be played: the states of the
-    /// cartridge's sound handler as it began and as it ended, where the update and the one before it have records.
+    /// cartridge's sound handler as it began and as it ended, where the update and the one before it have records and
+    /// the trace's layout keeps them.
     /// </summary>
     private void ExpectSounds(MovieTrace trace, GameDefinition definition, MovieUpdate update)
     {
         CapturedSoundProgram program = ((MovieGame)definition).Program ?? throw new InvalidOperationException("The game has not been begun.");
         int[]? before = _soundStates;
         _soundStates = null;
-        if (update.ExpectedRecord is { } record)
+        if (update.ExpectedRecord is { } record && trace.Keeps(Cartridge.SoundStates, Cartridge.SoundLibraries + 1))
         {
             trace.ReadTo(record);
             _soundStates = [.. Enumerable.Range(0, Cartridge.SoundLibraries).Select(library => trace.Word(Cartridge.SoundStates + library) & 0xFF)];

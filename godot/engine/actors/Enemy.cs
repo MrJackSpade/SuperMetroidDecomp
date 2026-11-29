@@ -415,7 +415,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
             return;
 
         // A timeline that does not loop is followed in play by whatever its cue starts, which the copy never hears: once
-        // it has played out, the copy goes on with the enemy's rest instead, so it is not seen held in one picture.
+        // it has played out, the copy plays the enemy's rest from its start instead, and again each time that plays out,
+        // so it is never seen held in one picture.
         if (_shownOutOfTurn is null)
             _shownOutOfTurn = playing.IsOver ? Rest() : TimelinePlayer.Resuming(playing.Timeline, playing.StepIndex, playing.Timeline.Steps[playing.StepIndex].Cues.Count);
         else if (_shownOutOfTurn.IsOver)
@@ -426,12 +427,11 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         ShowStep(_shownOutOfTurn.Shown);
     }
 
-    /// <summary>The timeline it showed first, as it entered the room: its rest, where that loops.</summary>
+    /// <summary>The timeline it showed first, as it entered the room: its rest.</summary>
     private string _rest = "";
 
-    /// <summary>A copy of its rest from the start, for the look alone; none where its rest does not loop.</summary>
-    private TimelinePlayer? Rest() =>
-        _rest.Length > 0 && Timelines.Get(_rest) is { LoopsTo: not null } rest ? new TimelinePlayer(rest) : null;
+    /// <summary>A copy of its rest from the start, for the look alone.</summary>
+    private TimelinePlayer? Rest() => _rest.Length > 0 ? new TimelinePlayer(Timelines.Get(_rest)) : null;
 
     /// <summary>
     /// Plays one update, its turn: its timers move on; its hits are settled, the player's shots tried against it and

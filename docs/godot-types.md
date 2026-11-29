@@ -1865,6 +1865,10 @@ cartridge never tries against its blocks, as this game's echoes of a shinespark 
 does not stand as part of the room, an enemy's or a thing's that was an enemy on the cartridge, is solid to the
 player alone and no wall to a shot: it stops one only by what it answers when the shot's hit lands on its hurtbox.
 
+**Where an enemy's shot starts.** An enemy's shot starts on the whole pixels of the place it is fired from
+(`Enemy.Fire`), as the cartridge starts nearly everything its enemies launch. One fired with `keepsPartPixel` starts
+exactly there, part of a pixel and all: a Cacatac's spike starts with the part of a pixel its shuffle left it.
+
 **A shot's harm is its own, unless its launcher settles it.** A `ShotType` launches its projectile with the damage
 its data gives (`Launch`). Fire that does the harm of what it came of is launched with that harm in its place
 (`LaunchDoing`): a flame of Ridley's does what the fireball it came of does, which differs between its two fights.

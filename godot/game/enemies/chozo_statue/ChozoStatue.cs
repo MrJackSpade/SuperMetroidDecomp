@@ -192,6 +192,8 @@ public partial class ChozoStatue : Enemy
 
             case "release":
                 LetGo(samus);
+                Tell(ShutAsItFreesHer, "close");
+                Tell(OpenedToTopAsItFreesHer, "open_to_top");
                 if (WayPatch.Length > 0)
                     Room.Terrain.RevertPatch(WayPatch);
                 break;

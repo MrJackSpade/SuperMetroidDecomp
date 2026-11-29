@@ -142,8 +142,8 @@ public partial class Metroid : Enemy
     private static bool IsPowerBomb(Hit hit) => hit.Carries(new HitKind(HitKinds.PowerBomb));
 
     /// <summary>
-    /// What a hit that landed on it does unfrozen, beside any harm: a bomb shakes it loose from Samus, and anything
-    /// else knocks it back and may freeze it.
+    /// What a hit that landed on it does unfrozen, beside any harm: a bomb shakes it loose from Samus, a power bomb's
+    /// blast does no more to it loose, and anything else knocks it back and may freeze it.
     /// </summary>
     private void Struck(Hit hit)
     {
@@ -160,6 +160,11 @@ public partial class Metroid : Enemy
             Play("chasing", restart: true);
             return;
         }
+
+        // Loose, the blast only harms it, as the cartridge's blast gives it the common damage alone: it is not thrown
+        // back, and its pulse runs on to its cry.
+        if (IsPowerBomb(hit))
+            return;
 
         // It is thrown back from what holds the first of her shots' places, whatever struck it, a bomb as much as a
         // shot, and from the room's corner when nothing holds that place; harder the further off that is.

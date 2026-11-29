@@ -14,13 +14,14 @@ namespace Game.Enemies;
 /// <remarks>
 /// It plays "life", whose cue "hide" keeps it unseen and harmless while it forms and "fire" brings it out to take aim.
 /// </remarks>
-public partial class Rinka : Enemy
+public partial class Rinka : Enemy, IReachedByBlast
 {
     private const int QuarterTurn = 64, HalfTurn = 128;
 
     /// <summary>Whether it goes out with only a puff when killed, leaving nothing, as those in Mother Brain's room do.</summary>
     [Export]
     public bool Quiet { get; set; }
+
 
     /// <summary>How many updates it hangs before it flies.</summary>
     [Export, DataValue("aim_updates")]
@@ -52,6 +53,9 @@ public partial class Rinka : Enemy
     /// <inheritdoc/>
     public override bool IsHitBy(HitSide side) => !_hidden && base.IsHitBy(side);
 
+    /// <summary>Hidden as it forms it takes no shot and no touch, and a power bomb's blast reaches it all the same.</summary>
+    public bool IsReachedByBlast => !IsDead;
+
     /// <summary>Puts it out at once, with a puff.</summary>
     public void GoOut()
     {
@@ -66,6 +70,13 @@ public partial class Rinka : Enemy
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
+    {
+        _home = Position;
+        BeginForming();
+    }
+
+    /// <summary>Starts its life over where it stands: hidden, forming.</summary>
+    private void BeginForming()
     {
         _doing = Doing.Forming;
         Hide(true);
@@ -137,7 +148,27 @@ public partial class Rinka : Enemy
         }
 
         if (!IsInFlightWindow())
+            LeaveFlight();
+    }
+
+    /// <summary>Where it forms: where it was placed in the room.</summary>
+    private PixelPosition _home;
+
+    /// <summary>
+    /// Out of the window it flies in, one of Mother Brain's, which its source makes again, is gone; an ordinary one
+    /// goes back to where it forms and forms again, as the cartridge recycles it in its place.
+    /// </summary>
+    private void LeaveFlight()
+    {
+        if (Quiet)
+        {
             Vanish();
+            return;
+        }
+
+        Position = _home;
+        Velocity = PixelVelocity.Zero;
+        BeginForming();
     }
 
     /// <inheritdoc/>

@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://engine/world/Terrain.cs" id="4"]
 [ext_resource type="Script" path="res://game/rooms/doors/Door.cs" id="5"]
 [ext_resource type="PackedScene" path="res://game/enemies/metroid/metroid.tscn" id="6"]
-[ext_resource type="PackedScene" path="res://game/enemies/rinka/rinka_source.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://game/enemies/rinka/rinka.tscn" id="7"]
 [ext_resource type="Script" path="res://game/rooms/RoomWatch.cs" id="8"]
 [ext_resource type="PackedScene" path="res://game/objects/door_cap/door_cap.tscn" id="9"]
 [ext_resource type="Script" path="res://engine/world/Liquid.cs" id="10"]
@@ -123,21 +123,21 @@ position = Vector2(1197, 140)
 IceDamageToFreeze = 5
 PresentWhen = SubResource("r7")
 
-[node name="RinkaSource" parent="." instance=ExtResource("7")]
+[node name="Rinka" parent="." instance=ExtResource("7")]
 position = Vector2(40, 72)
-TurnsWithEnemies = true
+RespawnsWhenKilled = true
 
-[node name="RinkaSource2" parent="." instance=ExtResource("7")]
+[node name="Rinka2" parent="." instance=ExtResource("7")]
 position = Vector2(536, 216)
-TurnsWithEnemies = true
+RespawnsWhenKilled = true
 
-[node name="RinkaSource3" parent="." instance=ExtResource("7")]
+[node name="Rinka3" parent="." instance=ExtResource("7")]
 position = Vector2(1176, 72)
-TurnsWithEnemies = true
+RespawnsWhenKilled = true
 
-[node name="RinkaSource4" parent="." instance=ExtResource("7")]
+[node name="Rinka4" parent="." instance=ExtResource("7")]
 position = Vector2(1128, 216)
-TurnsWithEnemies = true
+RespawnsWhenKilled = true
 
 [node name="Cleared" type="Node" parent="."]
 script = ExtResource("8")

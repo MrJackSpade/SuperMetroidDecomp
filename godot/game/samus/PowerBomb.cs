@@ -243,7 +243,7 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
         // the view it is. A kill changes the reach across for the rest of this update's sweep.
         foreach (Enemy enemy in room.Enemies.Reverse().ToList())
         {
-            if (enemy.IsDead || lately.Contains(enemy) || !enemy.IsHitBy(hit.Side))
+            if (enemy.IsDead || lately.Contains(enemy) || !(enemy.IsHitBy(hit.Side) || enemy is Enemies.IReachedByBlast { IsReachedByBlast: true }))
                 continue;
             if (Math.Abs(Position.X.Whole - enemy.Position.X.Whole) >= across || Math.Abs(Position.Y.Whole - enemy.Position.Y.Whole) >= down)
                 continue;

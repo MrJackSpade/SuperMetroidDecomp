@@ -806,9 +806,11 @@ RINKA_PLACES = {
 
 @rule('Rinka')
 def rinka(p, index, listed):
-    # A Rinka comes from a source, which makes another when it is gone.
+    # An ordinary Rinka keeps its place in the room: killed, it comes back there once what it left has gone, as the
+    # old code marks every one of them (RinkaBehavior.InitializeRinka), and it forms again there itself after a
+    # flight. Mother Brain's come from a source, which makes another when one is gone.
     if p.settings_type == 'RinkaSpawnSettings.AtOwnPlacement':
-        return Placed(E + 'rinka/rinka_source.tscn', 'RinkaSource', {}, enemy=False)
+        return Placed(E + 'rinka/rinka.tscn', 'Rinka', {'RespawnsWhenKilled': 'true'})
     own = list(RINKA_PLACES).index(legacy.last_name(p.settings['0']))
     spots = ', '.join(f'Vector2i({x}, {y})' for x, y in RINKA_PLACES.values())
     return Placed(E + 'rinka/rinka_spawner.tscn', 'RinkaSource', {

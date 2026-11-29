@@ -2301,7 +2301,11 @@ public partial class Samus : Player
         bool takesKnockback = (State.InControl || State.HoldsOffInterruptions) && Thrown is null;
         if (!hit.Carries(HitKind.Hazard))
         {
-            if (takesKnockback)
+            // A hit while a knockback's throw carries her renews that throw, its way and its time, as the cartridge's
+            // touch renews the hold of the knockback under way whatever moves her; it starts none afresh.
+            if (Thrown is not null)
+                KnockBack(from, KnockbackUpdates);
+            else if (takesKnockback)
                 KnockBack(from);
             return;
         }

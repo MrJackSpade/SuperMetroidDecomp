@@ -20,8 +20,23 @@ public static class Actions
     /// <summary>Aim diagonally down.</summary>
     public static GameAction AngleDown { get; } = new("angle_down");
 
+    /// <summary>
+    /// The cartridge's L button itself, whatever action of play is on it: the action of the control's own name, so it
+    /// is on that control. The pause screen turns from its equipment to its map by it, as the cartridge reads its L.
+    /// </summary>
+    public static GameAction LButton { get; } = new(Controls.L);
+
+    /// <summary>The cartridge's R button itself, as <see cref="LButton"/> is its L: the pause screen turns from its map to its equipment by it.</summary>
+    public static GameAction RButton { get; } = new(Controls.R);
+
     /// <summary>Every one of them.</summary>
-    public static IReadOnlyList<GameAction> All { get; } = [Run, ItemSelect, ItemCancel, AngleUp, AngleDown];
+    public static IReadOnlyList<GameAction> All { get; } = [Run, ItemSelect, ItemCancel, AngleUp, AngleDown, LButton, RButton];
+
+    /// <summary>
+    /// The seven actions of play, which the player puts on the controller's buttons, in the order the options page
+    /// lists them: the shot, the jump, and this game's own of play. The buttons themselves are not among them.
+    /// </summary>
+    public static IReadOnlyList<GameAction> Play { get; } = [GameAction.Attack, GameAction.Jump, Run, ItemSelect, ItemCancel, AngleUp, AngleDown];
 
     /// <summary>
     /// The control each action of play is on in a new game: the cartridge's own layout of its controller's seven

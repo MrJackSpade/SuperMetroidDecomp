@@ -514,7 +514,8 @@ public partial class PauseScreen : GameMode
             return false;
         if (_showsMap)
         {
-            if (_repeating.Contains(Actions.AngleUp))
+            // The pages are turned by the cartridge's own L and R, whatever actions of play the player has put there.
+            if (_repeating.Contains(Actions.RButton))
                 BeginPageTurn(Lit.OnEquipmentPage);
             bool leaving = Leaves();
             if (Map().StepScroll(input))
@@ -524,7 +525,7 @@ public partial class PauseScreen : GameMode
         }
 
         StepEquipment(input);
-        if (_repeating.Contains(Actions.AngleDown) && _map is not null)
+        if (_repeating.Contains(Actions.LButton) && _map is not null)
             BeginPageTurn(Lit.OnMapPage);
         return Leaves();
     }

@@ -85,11 +85,10 @@ public partial class OptionsMode : GameMode
     public string[] Languages { get; set; } = ["english", "japanese"];
 
     /// <summary>
-    /// The actions of play, in the order of the page's rows: the shot, the jump, and the game's own. No two of them
-    /// are on one control: putting one on a control another is on swaps the two, as the cartridge's page does with its
-    /// seven.
+    /// The actions of play, in the order of the page's rows (<see cref="Data.Actions.Play"/>). No two of them are on one
+    /// control: putting one on a control another is on swaps the two, as the cartridge's page does with its seven.
     /// </summary>
-    private IReadOnlyList<string> PlayActions => [GameAction.Attack.Name, GameAction.Jump.Name, .. Session.Definition.Actions];
+    private static IReadOnlyList<string> PlayActions => [.. Data.Actions.Play.Select(action => action.Name)];
 
     /// <summary>The cartridge's controls, which the actions of play share out between them.</summary>
     private static IReadOnlyList<string> PlayControls => Data.Controls.All;

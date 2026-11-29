@@ -426,10 +426,22 @@ public partial class Phantoon : Enemy
     }
 
     /// <inheritdoc/>
-    protected override void OnHurt(Hit hit, Collider part)
+    protected override void OnHurt(Hit hit, Collider part) => AnswerShot(hit, base.ReactionTo(hit, part).DamageFrom(hit.Damage));
+
+    /// <summary>
+    /// A shot that harms him not at all, as a shinespark's echo does, is answered as one that hurts is while he is
+    /// hurt already, with no damage: the cartridge's answer to a shot runs whenever he is hurt as the shot meets him.
+    /// </summary>
+    protected override void OnAbsorbed(Hit hit, Collider part)
+    {
+        if (IsHurt && hit.At is not null)
+            AnswerShot(hit, 0);
+    }
+
+    /// <summary>His answer to a shot that meets him hurt, with the damage it did.</summary>
+    private void AnswerShot(Hit hit, int damage)
     {
         Sound(ShotCry);
-        int damage = base.ReactionTo(hit, part).DamageFrom(hit.Damage);
         bool window = _phase is Phase.EyeTracks or Phase.TrackDuringRain;
         bool swooping = _phase == Phase.Swooping;
         if (!window && !swooping)

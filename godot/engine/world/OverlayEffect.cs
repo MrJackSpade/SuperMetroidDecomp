@@ -86,7 +86,7 @@ public partial class OverlayEffect : RoomEffect
 
     /// <summary>
     /// Lays the overlay over <paramref name="onDisplay"/>, the part of the room now on the display, its pictures lying
-    /// as the camera's <paramref name="view"/> places them. The room does this whenever it shows itself, so the
+    /// as the standard screen's place in the room, <paramref name="view"/>, places them. The room does this whenever it shows itself, so the
     /// overlay is there from the moment the room is, whether or not it has yet been stepped.
     /// </summary>
     internal void Follow(PixelRect view, PixelRect onDisplay)

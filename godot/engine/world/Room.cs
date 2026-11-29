@@ -1459,7 +1459,6 @@ public partial class Room : Node2D
     private void ShowAll()
     {
         Camera camera = Session.Camera;
-        var viewTopLeft = new Vector2I(camera.Left, camera.Top);
         ShownView shown = Session.Shown;
         shown.Follow(camera);
         PixelRect onDisplay = shown.RectOf(camera);
@@ -1472,10 +1471,14 @@ public partial class Room : Node2D
         Vector2I corner = shown.CornerOf(camera);
         Position = new Vector2(-corner.X, -corner.Y);
         Terrain.Thrown = quake is { ThrowsTiles: true } ? thrown : Vector2I.Zero;
+        // What scrolls more slowly than the room scrolls as the display does, not as the camera does: where the
+        // display stands still against the room, so does all of it. Where the camera's view is in the display's
+        // middle the two are the same.
+        var screenAt = new PixelRect(corner.X, corner.Y, camera.Width, camera.Height);
         foreach (Backdrop backdrop in _backdrops)
-            backdrop.Follow(viewTopLeft, quake is { ThrowsBackdrops: true } ? thrown : Vector2I.Zero, onDisplay);
+            backdrop.Follow(corner, quake is { ThrowsBackdrops: true } ? thrown : Vector2I.Zero, onDisplay);
         foreach (OverlayEffect overlay in _roomEffects.OfType<OverlayEffect>())
-            overlay.Follow(camera.View, onDisplay);
+            overlay.Follow(screenAt, onDisplay);
         Liquid?.Follow(onDisplay);
         if (_hidden is null)
         {

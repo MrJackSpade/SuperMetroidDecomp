@@ -104,8 +104,8 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     }
 
     /// <summary>
-    /// Places the layer for a camera whose view's top-left corner is at <paramref name="viewTopLeft"/> in the room, and
-    /// fills as much as <paramref name="onDisplay"/> shows of the room.
+    /// Places the layer for a standard screen whose top-left corner is at <paramref name="viewTopLeft"/> in the room,
+    /// and fills as much as <paramref name="onDisplay"/> shows of the room.
     /// </summary>
     internal virtual void Follow(Vector2I viewTopLeft, Vector2I thrown, PixelRect onDisplay)
     {

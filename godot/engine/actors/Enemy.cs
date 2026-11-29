@@ -784,7 +784,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         DropFrozenSolid();
         if (Solid is not null)
             Solid.Enabled = false;
-        Room.CountKilled();
+        if (CountsAmongKilled)
+            Room.CountKilled();
         if (!RespawnsWhenKilled)
             Room.MarkGone(Name);
         Sound(_deathSound);
@@ -1247,6 +1248,12 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         if (IsFrozen)
             EndStatus();
     }
+
+    /// <summary>
+    /// Whether its death counts it among the room's killed (<see cref="World.Room.EnemiesKilled"/>), which what opens
+    /// on so many kills reads. Every enemy's does, but a kind whose death the game leaves out of that count.
+    /// </summary>
+    protected virtual bool CountsAmongKilled => true;
 
     /// <summary>
     /// Counts the enemy among the room's killed (<see cref="World.Room.EnemiesKilled"/>) as its death does, for one

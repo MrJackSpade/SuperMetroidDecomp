@@ -1580,6 +1580,10 @@ The base is the engine's. One scene per enemy in `game/enemies/<name>/`, per bos
   it, the turn that ends the freeze among them), as this game's Ki-Hunter's loose wings flutter on, its Squeept's
   flame takes its random number and its Metroid counts its escape; and it may end its own freeze at once
   (`Enemy.EndFreeze`), as a Rinka frozen outside its flight's window does.
+- **Kills the room counts.** An enemy's death counts it among the room's killed (`Room.EnemiesKilled`), which a
+  condition on so many kills reads, unless its kind leaves its death out of that count (`Enemy.CountsAmongKilled`),
+  as this game's Rinka does: the cartridge's Rinka dies by a death of its own that leaves the count alone, so
+  killing Rinkas opens no grey door.
 - **An enemy replaced when killed** (`RespawnsWhenKilled`) is replaced by a copy of it as it was placed. As it dies
   it is told of that copy (`Enemy.OnReplacedBy`), so that a kind something of which its setup does not set afresh
   hands that on: this game's Beetom the way it last faced, and its Bull what is left of its guard against a knock.

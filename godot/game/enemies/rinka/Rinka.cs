@@ -62,6 +62,13 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <summary>Forming it takes no shot and no touch, and a power bomb's blast reaches it all the same, but not once its life has hidden it.</summary>
     public bool IsReachedByBlast => !IsDead && !_inHiding;
 
+    /// <inheritdoc/>
+    /// <remarks>
+    /// As on the cartridge, whose Rinka dies by a death of its own that leaves the room's count of kills alone: killing
+    /// Rinkas opens no door that opens on kills.
+    /// </remarks>
+    protected override bool CountsAmongKilled => false;
+
     /// <summary>Puts it out at once, with a puff.</summary>
     public void GoOut()
     {

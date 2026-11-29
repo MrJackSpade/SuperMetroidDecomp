@@ -24,6 +24,9 @@ public sealed class ShownView
     private int _rows = 1;
     private Vector2I? _held;
 
+    /// <summary>Whether the room shows the camera's view alone, centred, as a shot framed by its maker.</summary>
+    private bool _viewOnly;
+
     /// <summary>Whether it has been placed since it was last told of a room or of a new size, and may glide.</summary>
     private bool _placed;
 
@@ -84,13 +87,17 @@ public sealed class ShownView
         _placed = false;
     }
 
-    /// <summary>Takes up a room as the camera does: its screens, and what says how each lets the view in.</summary>
-    public void EnterRoom(IScrollCells cells, int columns, int rows)
+    /// <summary>
+    /// Takes up a room as the camera does: its screens, and what says how each lets the view in. A room that is
+    /// <paramref name="viewOnly"/> is a framed shot: the camera's view is shown in the display's middle, and nothing of
+    /// the room beside it.
+    /// </summary>
+    public void EnterRoom(IScrollCells cells, int columns, int rows, bool viewOnly)
     {
         ArgumentNullException.ThrowIfNull(cells);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
-        (_cells, _columns, _rows) = (cells, columns, rows);
+        (_cells, _columns, _rows, _viewOnly) = (cells, columns, rows, viewOnly);
         _placed = false;
     }
 
@@ -119,6 +126,8 @@ public sealed class ShownView
     /// <summary>The shift that shows the most of the room about a camera's view at <paramref name="view"/>.</summary>
     public Vector2I ShiftFor(PixelRect view)
     {
+        if (_viewOnly)
+            return Vector2I.Zero;
         (int columnFrom, int columnTo) = Run(Camera.ScreenOf(view.Left), Camera.ScreenOf(view.Left + view.Width - 1), _columns,
             column => AnyOpen(column, Camera.ScreenOf(view.Top), Camera.ScreenOf(view.Top + view.Height - 1), across: true));
         (int rowFrom, int rowTo) = Run(Camera.ScreenOf(view.Top), Camera.ScreenOf(view.Top + view.Height - 1), _rows,
@@ -130,10 +139,10 @@ public sealed class ShownView
 
     /// <summary>
     /// Whether the room's screen at <paramref name="column"/> and <paramref name="row"/> is hidden where it lies
-    /// outside the camera's view: it lies outside the room, or is closed to the view.
+    /// outside the camera's view: it lies outside the room, or is closed to the view, or the room shows the view alone.
     /// </summary>
     public bool IsHiddenScreen(int column, int row) =>
-        column < 0 || row < 0 || column >= _columns || row >= _rows || Cells.Read(column, row) == ScreenScroll.Closed;
+        _viewOnly || column < 0 || row < 0 || column >= _columns || row >= _rows || Cells.Read(column, row) == ScreenScroll.Closed;
 
     private IScrollCells Cells => _cells ?? throw new InvalidOperationException("The shown view has been given no room's screens.");
 

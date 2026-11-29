@@ -223,7 +223,8 @@ public partial class Room : Node2D
             : [.. Enumerable.Repeat(ScreenScroll.Open, columns * rows)];
         Session.ScrollCells.Load(columns, rows, screens, Version?.ScrollLayout ?? "", Session.Content);
         Session.Camera.EnterRoom(Session.ScrollCells, columns, rows);
-        Session.Shown.EnterRoom(Session.ScrollCells, columns, rows);
+        // A room that holds the view at one place is a framed shot, and is shown as the camera frames it.
+        Session.Shown.EnterRoom(Session.ScrollCells, columns, rows, viewOnly: ViewHeld);
         _playerInView = PlayerInView;
         // What stands in the room is drawn with the graphics the room's layout is drawn with.
         _content = Session.Content.DrawnWith(_terrain.Graphics);

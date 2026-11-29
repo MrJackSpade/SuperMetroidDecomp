@@ -94,7 +94,7 @@ public sealed class ShownViewChecks
         shown.Follow(camera);
 
         cells.Load(3, 1, [ScreenScroll.Open, ScreenScroll.Open, ScreenScroll.Closed], "", assets.Library);
-        shown.EnterRoom(cells, 3, 1);
+        shown.EnterRoom(cells, 3, 1, viewOnly: false);
         shown.Follow(camera);
 
         Expect.Equal(new Vector2I(-72, 0), shown.Shift);
@@ -119,6 +119,19 @@ public sealed class ShownViewChecks
     }
 
     [Check]
+    public void AFramedShotIsCentredWithNothingOfTheRoomBesideIt()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 2, 1, left: 0, viewOnly: true);
+
+        shown.Follow(camera);
+
+        Expect.Equal(new PixelRect(-72, 0, 400, 224), shown.RectOf(camera));
+        Expect.True(shown.IsHiddenScreen(0, 0));
+        Expect.True(shown.IsHiddenScreen(1, 0));
+    }
+
+    [Check]
     public void TheWindowShowsTheStandardScreensShortSideWholeAndTheLongSideAsFarAsItReaches()
     {
         Expect.Equal(new Vector2I(480, 224), GameLoop.ScreenFor(new Vector2I(1920, 1080), Standard));
@@ -129,7 +142,11 @@ public sealed class ShownViewChecks
     }
 
     /// <summary>A camera at <paramref name="left"/> in a room of open screens but those given, and a wide display's view of it.</summary>
-    private static (Camera, ShownView, RoomScrollCells) Room(ContentLibrary content, int columns, int rows, int left, params ScreenScroll[] screens)
+    private static (Camera, ShownView, RoomScrollCells) Room(ContentLibrary content, int columns, int rows, int left, params ScreenScroll[] screens) =>
+        Room(content, columns, rows, left, viewOnly: false, screens);
+
+    /// <summary>The same, for a room that may show the camera's view alone.</summary>
+    private static (Camera, ShownView, RoomScrollCells) Room(ContentLibrary content, int columns, int rows, int left, bool viewOnly, params ScreenScroll[] screens)
     {
         var cells = new RoomScrollCells();
         cells.Load(columns, rows, screens.Length > 0 ? screens : [.. Enumerable.Repeat(ScreenScroll.Open, columns * rows)], "", content);
@@ -138,7 +155,7 @@ public sealed class ShownViewChecks
         camera.Place(left, 0);
         var shown = new ShownView(Standard);
         shown.Resize(Wide);
-        shown.EnterRoom(cells, columns, rows);
+        shown.EnterRoom(cells, columns, rows, viewOnly);
         return (camera, shown, cells);
     }
 }

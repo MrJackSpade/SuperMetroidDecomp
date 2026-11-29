@@ -28,7 +28,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 internal sealed partial class EngineLayouts
 {
     /// <summary>The width and height of a block, in pixels.</summary>
-    private const int Block = 16;
+    internal const int Block = 16;
 
     /// <summary>The first letter given to a tile; letters go on from here, one for each different tile of a layout.</summary>
     private const char FirstLetter = 'À';
@@ -96,6 +96,42 @@ internal sealed partial class EngineLayouts
             foreach (RoomStateSettings state in choice.Branches.Select(branch => branch.State).Append(choice.Default))
                 yield return (room, state);
         }
+    }
+
+    /// <summary>
+    /// The pictures of a state of a room's blocks laid together as the room shows them, its backdrop and what stands
+    /// in it left out, see-through where a block shows nothing; and, block by block, whether a block is solid and shows
+    /// nothing.
+    /// </summary>
+    internal (RgbaPixel[] Pixels, int Width, int Height, bool[] SolidShowingNothing) RoomPixels(RoomStateSettings state)
+    {
+        InstalledRoomLevel level = _levels.Get(state.Level);
+        string tileset = state.GraphicsSet.ToString();
+        int width = level.Size.X * Block, height = level.Size.Y * Block;
+        var pixels = new RgbaPixel[width * height];
+        var bare = new bool[level.Size.X * level.Size.Y];
+        for (int y = 0; y < level.Size.Y; y++)
+        {
+            for (int x = 0; x < level.Size.X; x++)
+            {
+                int cell = y * level.Size.X + x;
+                RoomTerrainBlock terrain = level.Foreground[cell];
+                RoomBlockAppearance shown = terrain.Appearance;
+                RgbaPixel[]? tile = shown.Shows == RoomBlockShown.Block
+                    ? EngineRoomObjects.BlockPixels(_sheets, tileset, shown.Block, shown.Mirroring.HasFlag(BlockMirroring.Horizontal), shown.Mirroring.HasFlag(BlockMirroring.Vertical))
+                    : null;
+                if (tile is null)
+                {
+                    bare[cell] = terrain.Collision.IsSolidKind();
+                    continue;
+                }
+
+                for (int row = 0; row < Block; row++)
+                    tile.AsSpan(row * Block, Block).CopyTo(pixels.AsSpan((y * Block + row) * width + x * Block, Block));
+            }
+        }
+
+        return (pixels, width, height, bare);
     }
 
     /// <summary>Builds the layout of every state of every room.</summary>

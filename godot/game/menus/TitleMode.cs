@@ -18,7 +18,9 @@ namespace Game.Menus;
 /// </summary>
 /// <remarks>
 /// Its data names its "music" at rest, asked for when the opening is cut short; its "backdrop" colour; its "floor",
-/// the picture behind the title, with how much of it there is to each pixel of the screen at rest ("floor_per_pixel"), the point of it that stays put
+/// the picture behind the title, with the point of the floor its top-left corner lies at ("floor_corner": the room the
+/// title shows goes on around it, for a display wider than the standard screen), how much of it there is to each pixel
+/// of the screen at rest ("floor_per_pixel"), the point of it that stays put
 /// ("floor_centre") and how far it is moved at rest ("floor_scroll"); the "baby" on the floor (where, and its
 /// "timeline"); how many updates it is left alone before it
 /// shows a demo ("demo_after_updates"); its "demo_sets", each a list of the files of its demos, and the
@@ -126,7 +128,7 @@ public partial class TitleMode : GameMode
         AddChild(layer);
         var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
         layer.AddChild(backdrop);
-        _floor = new TurningFloor { Name = "Floor", Repeats = false, Picture = _data.Text("floor") };
+        _floor = new TurningFloor { Name = "Floor", Repeats = false, Picture = _data.Text("floor"), PictureCorner = (Vector2I)Place(_data.Get("floor_corner")) };
         layer.AddChild(_floor);
         _floor.Setup(Session.Content, new Vector2I(256, 224));
         DataNode baby = _data.Get("baby");

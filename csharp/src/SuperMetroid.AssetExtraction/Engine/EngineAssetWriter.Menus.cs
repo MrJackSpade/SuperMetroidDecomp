@@ -19,6 +19,8 @@ using SuperMetroid.Core.Input;
 using SuperMetroid.Core.Progression;
 using SuperMetroid.Core.Rooms;
 using SuperMetroid.Core.Rooms.Doors;
+using SuperMetroid.Core.Rooms.LevelData;
+using SuperMetroid.Core.World.RoomStates;
 using SuperMetroid.Core.Rooms.Scrolling;
 using SuperMetroid.Core.Runtime.Attract;
 using SuperMetroid.Core.Samus;
@@ -180,6 +182,111 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>Writes the title screen as it rests, and the demos it shows when left alone.</summary>
+    /// <summary>
+    /// The room the title's picture shows: its middle, in the set of graphics whose colours the title's are nearest.
+    /// The picture's top-left corner lies at <see cref="TitleInRoom"/> in the room, found by laying the two over each
+    /// other.
+    /// </summary>
+    private static RoomDefinition TitleRoom => RoomDefinitions.DeadScientist;
+
+    private const RoomGraphicsSet TitleRoomGraphics = RoomGraphicsSet.BlueCeres;
+
+    private static readonly (int X, int Y) TitleInRoom = (128, 0);
+
+    /// <summary>
+    /// Writes the title's picture, spliced into the room it shows so that a display wider than the standard screen
+    /// sees the room go on past it: the cartridge's picture whole, and around it the room's blocks, each colour of the
+    /// room shown as the title's colour that lies over it most often where the two meet, so the two read as one. A
+    /// colour of the room the title never lies over keeps its own; a solid block that shows nothing takes the colour
+    /// most of the blocks beside it show, so a wall runs on unbroken where the title has no backdrop behind it.
+    /// </summary>
+    /// <param name="path">Where the picture is written.</param>
+    /// <param name="corner">Where on the title's floor the picture's top-left corner lies: the cartridge's picture's corner is the floor's.</param>
+    /// <exception cref="InvalidDataException">The title's picture is not the room at <see cref="TitleInRoom"/>.</exception>
+    private string TitleFloor(string path, out (int X, int Y) corner)
+    {
+        (RgbaPixel[] frame, int frameWidth, int frameHeight) = _sheets.SpritePixels(SpriteSheetId.TitleFloor, TitleFloors.FloorFrameName);
+        (int titleWidth, int titleHeight) = (0, 0);
+        for (int y = 0; y < frameHeight; y++)
+        {
+            for (int x = 0; x < frameWidth; x++)
+            {
+                if (frame[y * frameWidth + x].A != 0)
+                    (titleWidth, titleHeight) = (Math.Max(titleWidth, x + 1), Math.Max(titleHeight, y + 1));
+            }
+        }
+
+        RoomStateSettings state = EngineLayouts.States().First(placed => placed.Room == TitleRoom && placed.State.GraphicsSet == TitleRoomGraphics).State;
+        (RgbaPixel[] room, int width, int height, bool[] bare) = Layouts.RoomPixels(state);
+        (int left, int top) = TitleInRoom;
+        if (left + titleWidth > width || top + titleHeight > height)
+            throw new InvalidDataException($"The title's {titleWidth} by {titleHeight} picture does not lie within the {width} by {height} room at {TitleInRoom}.");
+
+        // Each colour of the room, by the title's colours that lie over it.
+        var over = new Dictionary<RgbaPixel, Dictionary<RgbaPixel, int>>();
+        int same = 0, shown = 0;
+        for (int y = 0; y < titleHeight; y++)
+        {
+            for (int x = 0; x < titleWidth; x++)
+            {
+                RgbaPixel under = room[(top + y) * width + left + x], title = frame[y * frameWidth + x];
+                if (under.A == 0)
+                    continue;
+                shown++;
+                same += under == title ? 1 : 0;
+                Dictionary<RgbaPixel, int> counts = over.TryGetValue(under, out var known) ? known : over[under] = [];
+                counts[title] = counts.GetValueOrDefault(title) + 1;
+            }
+        }
+
+        // The cartridge's title is drawn in its own shades: most of it, though not all, is the room's colours.
+        if (same * 2 < shown)
+            throw new InvalidDataException($"The title's picture is not the room {TitleRoom} at {TitleInRoom}: only {same} of {shown} pixels agree.");
+        Dictionary<RgbaPixel, RgbaPixel> recolour = over.ToDictionary(colour => colour.Key, colour => colour.Value.MaxBy(count => count.Value).Key);
+        var spliced = new RgbaPixel[width * height];
+        for (int index = 0; index < room.Length; index++)
+            spliced[index] = room[index].A == 0 ? room[index] : recolour.GetValueOrDefault(room[index], room[index]);
+
+        int across = width / EngineLayouts.Block, down = height / EngineLayouts.Block;
+        for (int cell = 0; cell < bare.Length; cell++)
+        {
+            if (bare[cell])
+                FillWithNeighbours(cell % across, cell / across);
+        }
+
+        for (int y = 0; y < titleHeight; y++)
+            frame.AsSpan(y * frameWidth, titleWidth).CopyTo(spliced.AsSpan((top + y) * width + left, titleWidth));
+        _tree.WritePicture(path, width, height, spliced);
+        corner = (-left, -top);
+        return path;
+
+        void FillWithNeighbours(int column, int row)
+        {
+            var counts = new Dictionary<RgbaPixel, int>();
+            foreach ((int x, int y) in new[] { (column - 1, row), (column + 1, row), (column, row - 1), (column, row + 1) })
+            {
+                if (x < 0 || y < 0 || x >= across || y >= down || bare[y * across + x])
+                    continue;
+                for (int py = 0; py < EngineLayouts.Block; py++)
+                {
+                    for (int px = 0; px < EngineLayouts.Block; px++)
+                    {
+                        RgbaPixel pixel = spliced[(y * EngineLayouts.Block + py) * width + x * EngineLayouts.Block + px];
+                        if (pixel.A != 0)
+                            counts[pixel] = counts.GetValueOrDefault(pixel) + 1;
+                    }
+                }
+            }
+
+            // One with no block beside it that shows anything is left as the room shows it.
+            if (counts.Count == 0)
+                return;
+            RgbaPixel fill = counts.MaxBy(count => count.Value).Key;
+            for (int py = 0; py < EngineLayouts.Block; py++)
+                spliced.AsSpan((row * EngineLayouts.Block + py) * width + column * EngineLayouts.Block, EngineLayouts.Block).Fill(fill);
+        }
+    }
+
     private void WriteTitle()
     {
         const string folder = "menus/title";
@@ -215,7 +322,8 @@ public sealed partial class EngineAssetWriter
         {
             ["music"] = MusicName(TitleSequenceDefinitions.Music.ImmediateTitleTrack),
             ["backdrop"] = Colour(screens.TitleBackdrop),
-            ["floor"] = _sheets.WriteSprite(_tree, SpriteSheetId.TitleFloor, TitleFloors.FloorFrameName, folder + "/floor.png"),
+            ["floor"] = TitleFloor(folder + "/floor.png", out (int X, int Y) corner),
+            ["floor_corner"] = At(corner.X, corner.Y),
             ["floor_per_pixel"] = 1,
             ["floor_centre"] = At(TitleSequenceDefinitions.Scenes.FloorCentre.X, TitleSequenceDefinitions.Scenes.FloorCentre.Y),
             ["floor_scroll"] = At(resting.Position.X, resting.Position.Y),

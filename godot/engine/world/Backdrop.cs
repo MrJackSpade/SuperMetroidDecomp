@@ -137,12 +137,15 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
             Lay(front, _textureInFront);
     }
 
+    /// <summary>Where, in the layer's own pixels, a picture laid once has its top-left corner.</summary>
+    protected virtual Vector2I PictureAt => Vector2I.Zero;
+
     /// <summary>Lays a picture where the layer lies: once, or over and over as far as the layer fills.</summary>
     private void Lay(CanvasItem on, Texture2D texture)
     {
         if (!Repeats)
         {
-            on.DrawTexture(texture, Vector2.Zero);
+            on.DrawTexture(texture, PictureAt);
             return;
         }
 

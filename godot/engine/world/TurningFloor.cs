@@ -12,6 +12,16 @@ namespace Engine.World;
 [Tool]
 public partial class TurningFloor : Backdrop
 {
+    /// <summary>
+    /// The point of the floor its picture's top-left corner lies at: the floor's own corner, or for a picture that
+    /// reaches past it above or to the left, a point before it, so that the floor's points stay where they are.
+    /// </summary>
+    [Export]
+    public Vector2I PictureCorner { get; set; }
+
+    /// <inheritdoc/>
+    protected override Vector2I PictureAt => PictureCorner;
+
     /// <summary>The size of the floor's picture, which is how far apart its repeats lie.</summary>
     private Vector2 _extent;
 

@@ -145,11 +145,10 @@ public sealed class DrainedState : PlayerState, ISamusLook
     {
         ArgumentNullException.ThrowIfNull(samus);
         Inventory inventory = samus.Inventory;
+        // They are switched on, not collected: the cartridge's gift equips them and leaves what she has collected as it
+        // was.
         foreach (string beam in new[] { Equipment.ChargeBeam, Equipment.WaveBeam, Equipment.PlasmaBeam, Equipment.HyperBeam })
-        {
-            inventory.Grant(beam);
-            inventory.Switch(beam, true);
-        }
+            inventory.Lend(beam);
 
         foreach (string beam in new[] { Equipment.IceBeam, Equipment.Spazer })
         {

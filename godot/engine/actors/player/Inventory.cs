@@ -48,11 +48,22 @@ public sealed class Inventory
     /// <summary>Whether the player owns a piece of equipment.</summary>
     public bool Owns(string equipment) => _owned.Contains(equipment);
 
-    /// <summary>Whether a piece of equipment is owned and switched on.</summary>
+    /// <summary>Whether a piece of equipment is switched on: owned and switched on, or lent (<see cref="Lend"/>).</summary>
     public bool IsOn(string equipment) => _switchedOn.Contains(equipment);
 
-    /// <summary>Whether any of the named pieces of equipment is owned and switched on.</summary>
+    /// <summary>Whether any of the named pieces of equipment is switched on.</summary>
     public bool IsAnyOn(IEnumerable<string> equipment) => equipment.Any(_switchedOn.Contains);
+
+    /// <summary>
+    /// Switches a piece of equipment on whether or not the player owns it: one they do not own is lent, theirs to use
+    /// and not to keep. It is on and still not owned, so nothing counts it among what they have collected, and a save
+    /// keeps nothing of it.
+    /// </summary>
+    public void Lend(string equipment)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(equipment);
+        _switchedOn.Add(equipment);
+    }
 
     /// <summary>Switches a piece of owned equipment on or off.</summary>
     /// <exception cref="InvalidOperationException">The player does not own it.</exception>

@@ -43,8 +43,11 @@ public sealed class ShownView
     /// <summary>How far it still stands from where it should, each way, as it glides there.</summary>
     private Vector2I _glide;
 
-    /// <summary>The part of the room it may show one way, from one pixel to just short of another.</summary>
-    private readonly record struct Stretch(int Start, int End)
+    /// <summary>
+    /// The part of the room it may show one way, from one pixel to just short of another, and whether it reaches the
+    /// room's own edge at its start and at its end: past an edge there is nothing of the room to show or to hide.
+    /// </summary>
+    private readonly record struct Stretch(int Start, int End, bool AtRoomStart, bool AtRoomEnd)
     {
         public int Length => End - Start;
     }
@@ -149,20 +152,11 @@ public sealed class ShownView
         ArgumentNullException.ThrowIfNull(camera);
         PixelRect view = camera.View;
         var at = new Vector2I(view.Left, view.Top);
-        (Stretch across, Stretch down) = Stretches(view);
+        (Stretch across, Stretch down) = Stretches(view, camera.LowerRest);
         if (reach?.Across(view) is { } reachedAcross)
-        {
-            across = new Stretch(
-                Math.Min(Math.Max(across.Start, reachedAcross.Start), view.Left),
-                Math.Max(Math.Min(across.End, reachedAcross.End), view.Left + view.Width));
-        }
-
+            across = Within(across, reachedAcross, view.Left, view.Left + view.Width);
         if (reach?.Down(view) is { } reachedDown)
-        {
-            down = new Stretch(
-                Math.Min(Math.Max(down.Start, reachedDown.Start), view.Top),
-                Math.Max(Math.Min(down.End, reachedDown.End), view.Top + view.Height));
-        }
+            down = Within(down, reachedDown, view.Top, view.Top + view.Height);
         if (_held is { } held)
         {
             Shift = held;
@@ -190,11 +184,21 @@ public sealed class ShownView
         (_lastCorner, _lastStretches, _letGo, _placed) = (at + Shift, (across, down), false, true);
     }
 
-    /// <summary>The shift that shows the most of the room about a camera's view at <paramref name="view"/>, as a room's first look would.</summary>
-    public Vector2I ShiftFor(PixelRect view)
+    /// <summary>
+    /// The shift that shows the most of the room about a camera's view at <paramref name="view"/>, as a room's first
+    /// look would, for a camera whose view may rest <paramref name="lowerRest"/> below a screen's top.
+    /// </summary>
+    public Vector2I ShiftFor(PixelRect view, int lowerRest)
     {
-        (Stretch across, Stretch down) = Stretches(view);
+        (Stretch across, Stretch down) = Stretches(view, lowerRest);
         return Clamp(Settled(view, across, down, from: null));
+    }
+
+    /// <summary>A stretch kept within what the reach allows, the view always within it; cut by the reach, it no longer reaches the room's edge there.</summary>
+    private static Stretch Within(Stretch stretch, (int Start, int End) reached, int viewStart, int viewEnd)
+    {
+        int start = Math.Min(Math.Max(stretch.Start, reached.Start), viewStart), end = Math.Max(Math.Min(stretch.End, reached.End), viewEnd);
+        return new Stretch(start, end, stretch.AtRoomStart && start == stretch.Start, stretch.AtRoomEnd && end == stretch.End);
     }
 
     /// <summary>
@@ -211,14 +215,22 @@ public sealed class ShownView
             Along(view.Top, view.Height, Size.Y, Margin.Y, down, from?.Y));
     }
 
-    /// <summary>The stretch it might show across and down about a camera's view at <paramref name="view"/>.</summary>
-    private (Stretch Across, Stretch Down) Stretches(PixelRect view)
+    /// <summary>
+    /// The stretch it might show across and down about a camera's view at <paramref name="view"/>. Down, it ends where
+    /// the camera's own view can reach in the last open screen: no lower than <paramref name="lowerRest"/> below that
+    /// screen's top, or not below its top at all for one that aligns the view to its top; what lies below that the
+    /// cartridge never shows.
+    /// </summary>
+    private (Stretch Across, Stretch Down) Stretches(PixelRect view, int lowerRest)
     {
         int top = Camera.ScreenOf(view.Top), bottom = Camera.ScreenOf(view.Top + view.Height - 1);
         int left = Camera.ScreenOf(view.Left), right = Camera.ScreenOf(view.Left + view.Width - 1);
-        return (
-            Run(view.Left, view.Left + view.Width, left, right, _columns, column => AnyOpen(column, top, bottom, across: true)),
-            Run(view.Top, view.Top + view.Height, top, bottom, _rows, row => AnyOpen(row, left, right, across: false)));
+        int checkedColumn = Math.Clamp(Camera.ScreenOf(view.Left + Camera.Screen / 2), 0, _columns - 1);
+        Stretch across = Run(view.Left, view.Left + view.Width, left, right, _columns, column => AnyOpen(column, top, bottom, across: true),
+            last => (last + 1) * Camera.Screen);
+        Stretch down = Run(view.Top, view.Top + view.Height, top, bottom, _rows, row => AnyOpen(row, left, right, across: false),
+            last => last * Camera.Screen + (Cells.Read(checkedColumn, last) == ScreenScroll.OpenAlignedToTop ? 0 : lowerRest) + view.Height);
+        return (across, down);
     }
 
     /// <summary>Whether the room's screen at <paramref name="column"/> and <paramref name="row"/> lies in the room and is open to the view.</summary>
@@ -242,10 +254,10 @@ public sealed class ShownView
 
     /// <summary>
     /// The stretch, one way, that the display may show: the screens the view is in that are open, and each open one
-    /// beside them, with the view itself always within it. A screen the view is in that is closed (the camera drifting
-    /// clear of one) adds nothing beyond the view.
+    /// beside them, with the view itself always within it, ending where <paramref name="endOf"/> says of the last of
+    /// them. A screen the view is in that is closed (the camera drifting clear of one) adds nothing beyond the view.
     /// </summary>
-    private static Stretch Run(int viewStart, int viewEnd, int first, int last, int count, Func<int, bool> open)
+    private static Stretch Run(int viewStart, int viewEnd, int first, int last, int count, Func<int, bool> open, Func<int, int> endOf)
     {
         int from = -1, to = -1;
         for (int screen = Math.Max(first, 0); screen <= Math.Min(last, count - 1); screen++)
@@ -257,24 +269,30 @@ public sealed class ShownView
         }
 
         if (from < 0)
-            return new Stretch(viewStart, viewEnd);
+            return new Stretch(viewStart, viewEnd, false, false);
         while (from > 0 && open(from - 1))
             from--;
         while (to < count - 1 && open(to + 1))
             to++;
-        return new Stretch(Math.Min(from * Camera.Screen, viewStart), Math.Max((to + 1) * Camera.Screen, viewEnd));
+        return new Stretch(Math.Min(from * Camera.Screen, viewStart), Math.Max(endOf(to), viewEnd), from == 0, to == count - 1);
     }
 
     /// <summary>
     /// The shift one way. The display stands with the view in its middle, moved to keep within the stretch it may show.
-    /// A stretch narrower than the display it does not centre on: it stands where it stood (<paramref name="from"/>, the
-    /// standard screen's corner then), or with none, about the stretch's middle. Never so far that the view is off it.
+    /// What a stretch narrower than the display leaves over goes past the room's own edge where the stretch reaches
+    /// one and not the other, where there is nothing of the room to show; otherwise the display stands where it stood
+    /// (<paramref name="from"/>, the standard screen's corner then), or with none, about the stretch's middle. Never so
+    /// far that the view is off it.
     /// </summary>
     private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, int? from)
     {
         int start = viewStart - margin;
         if (stretch.Length >= shownLength)
             start = Math.Clamp(start, stretch.Start, stretch.End - shownLength);
+        else if (stretch.AtRoomStart && !stretch.AtRoomEnd)
+            start = stretch.End - shownLength;
+        else if (stretch.AtRoomEnd && !stretch.AtRoomStart)
+            start = stretch.Start;
         else
             start = from is { } stood ? stood - margin : stretch.Start - (shownLength - stretch.Length) / 2;
         start = Math.Clamp(start, viewStart + viewLength - shownLength, viewStart);

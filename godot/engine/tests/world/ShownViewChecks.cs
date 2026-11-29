@@ -216,6 +216,28 @@ public sealed class ShownViewChecks
     }
 
     [Check]
+    public void AScreenAligningTheViewToItsTopShowsNothingBelowTheViewAboveAClosedOne()
+    {
+        // One screen across, the top one aligning the view to its top and the one below it closed; a display taller
+        // than the view.
+        using var assets = new TempAssets();
+        var cells = new RoomScrollCells();
+        cells.Load(1, 2, [ScreenScroll.OpenAlignedToTop, ScreenScroll.Closed], "", assets.Library);
+        var camera = new Camera(Standard.X, Standard.Y);
+        camera.EnterRoom(cells, 1, 2);
+        camera.Place(0, 0);
+        var shown = new ShownView(Standard);
+        shown.Resize(new Vector2I(256, 270));
+        shown.EnterRoom(cells, 1, 2, viewOnly: false);
+
+        shown.Follow(camera, null);
+
+        // The cartridge's view never goes below its top in that screen: the rows the taller display has over go above
+        // the room, where there is nothing, not below the view.
+        Expect.Equal(new PixelRect(0, -46, 256, 270), shown.RectOf(camera));
+    }
+
+    [Check]
     public void TheWindowShowsTheStandardScreenWholeAndEachSideAsFarAsItReachesAtTheScale()
     {
         Expect.Equal(new Vector2I(480, 270), GameLoop.ScreenFor(new Vector2I(1920, 1080), Standard));

@@ -639,7 +639,7 @@ public partial class DoorTransitionMode : GameMode
         ShowLitTilesOf(_playing.Room);
         samus.Position = rebased;
         _view = setup;
-        _toShift = Session.Shown.ShiftFor(new PixelRect(RestingView.X, RestingView.Y, Session.Camera.Width, Session.Camera.Height));
+        _toShift = Session.Shown.ShiftFor(new PixelRect(RestingView.X, RestingView.Y, Session.Camera.Width, Session.Camera.Height), Session.Camera.LowerRest);
         _scrolled = 0;
         _scrollLeft = MovingUpdates;
         _enemiesSetUp = false;

@@ -15,9 +15,10 @@ namespace Game.Enemies;
 /// throws shards; with the last burst it is gone for good, and Mother Brain is open to the room.
 /// </summary>
 /// <remarks>
-/// It stands at the one block of the tank that shots strike, and is that block while it lasts. The rest of the tank
-/// is the room's own blocks, which it changes as it breaks: its data lists its "stages" in order, each with the
-/// terrain "patch" that shows it, the count of "hits" at which it gives way to the next, and, for a stage that bursts,
+/// It stands at the block of the tank that shots strike, and is that block and those that carry on from it while it
+/// lasts: solid, and struck there. The rest of the tank is the room's own blocks, which it changes as it breaks: its
+/// data lists its "stages" in order, each with the terrain "patch" that shows it, the "cells" of the glass it then is,
+/// in blocks from its own place, the count of "hits" at which it gives way to the next, and, for a stage that bursts,
 /// the shards thrown as it bursts ("first") and a few updates after ("second"), each a list of the places shards fly
 /// from, across from its own place. Its shots are "shard_0" and on, one for each arc of the turn a shard may be thrown
 /// into, counted clockwise from straight up.
@@ -52,7 +53,10 @@ public partial class MotherBrainGlass : Enemy
     [Export, DataValue("shard_arcs")]
     public int ShardArcs { get; set; } = 16;
 
-    private sealed record GlassStage(string Patch, int Hits, IReadOnlyList<int> First, IReadOnlyList<int> Second);
+    private sealed record GlassStage(string Patch, IReadOnlyList<Vector2I> Cells, int Hits, IReadOnlyList<int> First, IReadOnlyList<int> Second);
+
+    /// <summary>The colliders it stands and is struck by, a solid and a hurtbox for each cell it may be: those of its scene for the first.</summary>
+    private readonly List<(Collider Solid, Collider Hurtbox)> _cells = [];
 
     private readonly List<GlassStage> _stages = [];
     private int _stage;
@@ -73,7 +77,8 @@ public partial class MotherBrainGlass : Enemy
         {
             static IReadOnlyList<int> Shards(DataNode stage, string name) =>
                 stage.Has(name) ? [.. stage.List(name).Select(shard => shard.AsInt())] : [];
-            _stages.Add(new GlassStage(stage.Text("patch"), stage.Int("hits"), Shards(stage, "first"), Shards(stage, "second")));
+            IReadOnlyList<Vector2I> cells = [.. stage.List("cells").Select(cell => new Vector2I(cell.Int("x"), cell.Int("y")))];
+            _stages.Add(new GlassStage(stage.Text("patch"), cells, stage.Int("hits"), Shards(stage, "first"), Shards(stage, "second")));
         }
 
         if (_stages.Count == 0)
@@ -95,8 +100,57 @@ public partial class MotherBrainGlass : Enemy
     {
         AlwaysActive = true;
         (_stage, _hits, _hold, _bursting, _shattering) = (0, 0, 0, false, false);
-        Room.Terrain.ApplyPatch(_stages[0].Patch);
+        Show(_stages[0]);
     }
+
+    /// <summary>Shows <paramref name="stage"/>: the room's blocks as its patch has them, and the glass over its cells.</summary>
+    private void Show(GlassStage stage)
+    {
+        Room.Terrain.ApplyPatch(stage.Patch);
+        StandOver(stage.Cells);
+    }
+
+    /// <summary>
+    /// Has the glass solid and struck over <paramref name="cells"/>, in blocks from its place, and nowhere else. Its
+    /// solids stand as the room's own blocks do, as the cartridge's glass is blocks of the room.
+    /// </summary>
+    private void StandOver(IReadOnlyList<Vector2I> cells)
+    {
+        if (_cells.Count == 0)
+        {
+            Collider own = EntityNode.ColliderOf(this, ColliderRole.Solid) ?? throw new InvalidOperationException("Mother Brain's glass has no solid collider.");
+            own.StandsAsTerrain = true;
+            _cells.Add((own, EntityNode.ColliderOf(this, ColliderRole.Hurtbox) ?? throw new InvalidOperationException("Mother Brain's glass has no hurtbox.")));
+        }
+
+        while (_cells.Count < cells.Count)
+        {
+            var solid = new Collider { Name = $"Solid{_cells.Count}", Role = ColliderRole.Solid, StandsAsTerrain = true };
+            var hurtbox = new Collider { Name = $"Hurtbox{_cells.Count}", Role = ColliderRole.Hurtbox };
+            AddChild(solid);
+            AddChild(hurtbox);
+            Room.Collision.Register(solid);
+            Room.Collision.Register(hurtbox);
+            _cells.Add((solid, hurtbox));
+        }
+
+        int block = Room.Terrain.TileSize;
+        for (int index = 0; index < _cells.Count; index++)
+        {
+            (Collider solid, Collider hurtbox) = _cells[index];
+            bool used = index < cells.Count;
+            (solid.Enabled, hurtbox.Enabled) = (used, used);
+            if (used)
+                solid.Rect = hurtbox.Rect = new PixelRect(cells[index].X * block, cells[index].Y * block, block, block);
+        }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The cartridge's glass is one of the room's objects: it takes its step after the enemies and what they launched,
+    /// so the shards a burst throws first move on the next update.
+    /// </remarks>
+    public override bool ActsWithObjects => true;
 
     /// <inheritdoc/>
     protected override void Touch(Collider part)
@@ -133,14 +187,24 @@ public partial class MotherBrainGlass : Enemy
             return;
         if (stage.First.Count == 0 && stage.Second.Count == 0)
         {
-            Room.Terrain.ApplyPatch(_stages[++_stage].Patch);
+            Show(_stages[++_stage]);
             return;
         }
 
-        // The pane bursts: what is left of it shows at once, between the two throws of its shards.
+        // The pane bursts: what is left of it shows at once, between the two throws of its shards. With the last, the
+        // block it is goes with it, as the cartridge draws its shattered rim over that block: nothing stands or is
+        // struck there from then on.
         Throw(stage.First);
         (_bursting, _hold) = (true, BurstUpdates);
-        Room.Terrain.ApplyPatch(_stage + 1 < _stages.Count ? _stages[_stage + 1].Patch : ShatteredPatch);
+        if (_stage + 1 < _stages.Count)
+        {
+            Show(_stages[_stage + 1]);
+        }
+        else
+        {
+            Room.Terrain.ApplyPatch(ShatteredPatch);
+            StandOver([]);
+        }
     }
 
     /// <summary>Throws shards from the places given, each a chance way: mostly up or down, a little across.</summary>

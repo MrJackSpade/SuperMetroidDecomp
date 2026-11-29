@@ -109,9 +109,10 @@ public sealed partial class EngineAssetWriter
     {
         EngineEnemy glass = PartOf("bosses/mother_brain_glass.json", "MotherBrainGlass", EnemyDefinitionId.MotherBrainBody);
 
-        // What it draws into the room. The block it stands at is the glass itself, which the Godot glass is while
-        // it lasts, so the room has nothing there; a block that carries on from the one beside or above it is as
-        // solid as the glass it carries on from.
+        // What it draws into the room. The block it stands at and the blocks that carry on from it, beside or below,
+        // are the glass itself, which the Godot glass is while it lasts, so the room has nothing there: a shot that
+        // strikes one of them strikes the glass, as the cartridge passes a strike on an extension to the block it
+        // carries on from.
         const string directory = GameInstallationLayout.RoomObjectMotherBrainGlassVisualDirectoryName;
         foreach ((RoomDefinition room, RoomStateSettings state) in states)
         {
@@ -125,7 +126,7 @@ public sealed partial class EngineAssetWriter
                         Collision = cell.Collision switch
                         {
                             RoomCollisionType.ShootableBlock when cell is { Across: 0, Down: 0 } => RoomCollisionType.Air,
-                            RoomCollisionType.VerticalExtension or RoomCollisionType.HorizontalExtension => RoomCollisionType.SolidBlock,
+                            RoomCollisionType.VerticalExtension or RoomCollisionType.HorizontalExtension => RoomCollisionType.Air,
                             RoomCollisionType.SolidBlock or RoomCollisionType.Air => cell.Collision,
                             var other => throw new InvalidDataException($"The glass of Mother Brain's tank draws a block that is {other}, which this does not know."),
                         },
@@ -134,11 +135,22 @@ public sealed partial class EngineAssetWriter
             }
         }
 
-        // Its stages, each with the count of hits it gives way at and the shards it throws as it does.
+        // Its stages, each with the count of hits it gives way at, the cells of the glass it then is, in blocks from
+        // the one it stands at, and the shards it throws as it gives way. Each picture draws only the cells it covers,
+        // so a cell of the glass that a later picture leaves alone is still the glass.
+        var drawn = new Dictionary<Offset16<RoomBlocks>, RoomCollisionType>();
+        JsonArray GlassCells(MotherBrainGlassDraw draw)
+        {
+            foreach (RoomBlockShapeCell cell in MotherBrainGlassObjectDrawDefinitions.Shapes[draw].Cells)
+                drawn[cell.Cell] = cell.Collision;
+            return [.. drawn.Where(cell => cell.Value is RoomCollisionType.ShootableBlock or RoomCollisionType.VerticalExtension or RoomCollisionType.HorizontalExtension)
+                .Select(cell => (JsonNode)new JsonObject { ["x"] = cell.Key.X, ["y"] = cell.Key.Y })];
+        }
+
         var stages = new JsonArray();
         for (MotherBrainGlassStage? stage = MotherBrainGlassStageDefinitions.First; stage is not null;)
         {
-            var listed = new JsonObject { ["patch"] = GlassPatch(stage.Image), ["hits"] = stage.BreaksAtHits };
+            var listed = new JsonObject { ["patch"] = GlassPatch(stage.Image), ["hits"] = stage.BreaksAtHits, ["cells"] = GlassCells(stage.Image) };
             if (stage is MotherBrainGlassStage.Bursts bursts)
             {
                 static JsonArray Places(IReadOnlyList<MotherBrainGlassShard> shards) =>

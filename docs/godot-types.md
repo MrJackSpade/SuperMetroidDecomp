@@ -1071,11 +1071,14 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   cut short like any jump and steered by its own move values (`crawling_jumping`) for the whole jump, and landing
   with the jump held jumps again at once. Up leaves the low form, and so does the jump for a player who cannot jump
   in it. A game may take a low form that is in the air to be on the ground (`CrawlingState.TakeAsOnGround`): until
-  it lands or jumps it rolls across by the ground's rule, may jump as from the ground, and goes on rising or falling
-  as it was, as this game's ball does when the spring ball is switched on or off in a pause. A game that threw the
+  it lands or jumps it rolls across by the ground's rule, may jump as from the ground, and goes on under gravity as
+  it was, as this game's ball does when the spring ball is switched on or off in a pause; its first move that is
+  not up and meets nothing leaves it falling from rest, in the air as any low form. A game that threw the
   player off the ground in the low form and kept them in its ground's pose can have them enter it again as they
   left it (`CrawlingState.ComeBackOffGround`): on the ground whatever speed they have, with the one move a throw
-  off the ground leaves, as this game's ball does where a ceiling ends a bomb's throw. One a game carried through
+  off the ground leaves, as this game's ball does where a ceiling ends a bomb's throw. One let go while still rising
+  enters it taken as on the ground (`CrawlingState.ComeBackRising`), as this game's ball does where its input ends
+  a bomb's throw. One a game carried through
   the air can be entered in the air whatever lies under the player (`new CrawlingState(inAir: true)`), and falls
   from rest though the ground is within a pixel. The crawling state says
   whether what its input last asked of it changes how it goes (`CrawlingState.AskedAChange`: a turn, a jump of

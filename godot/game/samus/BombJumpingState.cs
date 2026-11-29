@@ -179,8 +179,10 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         _ballCarriesOn = true;
         if (MovesAsAirborne)
             return Thrown();
+        // Let go while it still rises, the ball of the ground's pose goes on rising under gravity, as the
+        // cartridge's moves one with a speed up.
         if (!(owner.MayJumpWhileCrawling && owner.JumpPressed))
-            ball.ComeBackOffGround();
+            ball.ComeBackRising();
         return ball;
     }
 

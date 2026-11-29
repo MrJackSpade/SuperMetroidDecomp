@@ -44,7 +44,7 @@ public partial class StandInPlayer : Player
     protected internal override bool StaysInStateThisUpdate => false;
 
     /// <inheritdoc/>
-    protected internal override void DropIntoLowForm(int drop) =>
+    protected internal override void DropIntoSmallerForm(int drop) =>
         MoveBodyDown(Pixels.FromWhole(drop), BodyMoves with { StoppedBySolids = false });
 
     /// <inheritdoc/>

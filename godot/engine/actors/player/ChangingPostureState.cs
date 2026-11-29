@@ -82,27 +82,25 @@ public sealed class ChangingPostureState : PlayerState
         // A change of posture comes once the update's movement is made and is no move of the player's: once the form
         // is theirs the view takes them to have stood where it leaves them, whether or not the change moved their
         // middle, and follows nothing of this update's way down.
-        if (_form != Player.Crawling)
+        if (_form != Player.Crawling && owner.HalfHeightOf(_form) >= owner.HalfHeight)
         {
-            // A smaller upright body is taken by its feet wherever they are, with nothing asked of the ground: it
-            // fits inside the one they had, and the cartridge drops the middle of a body that crouches by the
-            // difference outright, on a slope that holds them a pixel clear of it as on a floor.
-            if (owner.HalfHeightOf(_form) < owner.HalfHeight)
-                owner.TakeFormOutright(_form, feetKept: true, atOnce: true);
-            else if (!owner.TrySetForm(_form))
+            if (!owner.TrySetForm(_form))
                 return;
             owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
             return;
         }
 
-        // The low form is taken as from a crouch, wherever the player is: the body shrinks about its middle, and the
-        // middle then drops by as much as a crouch stands taller than the low form, or as far as there is room. The
-        // drop is the low body's own: tried with the body they had it would be stopped by the floor they stand on.
-        // Only the room itself stops it: something solid under them that is no part of the room does not. How the
-        // room is felt for is the game's player's (Player.DropIntoLowForm).
-        int drop = owner.HalfHeightOf(Player.Crouching) - owner.HalfHeightOf(Player.Crawling);
-        owner.TrySetForm(Player.Crawling, aroundMiddle: true, atOnce: true);
-        owner.DropIntoLowForm(drop);
+        // A smaller body is taken as the cartridge takes a crouch or the ball: it shrinks about its middle, and the
+        // middle then drops by as much as the body it shrinks from stands taller (the low form's from a crouch,
+        // wherever the player is), or as far as there is room, so feet left in sloped ground by the update's press
+        // come up to its surface. The drop is the smaller body's own: tried with the body they had it would be
+        // stopped by the floor they stand on. Only the room itself stops it: something solid under them that is no
+        // part of the room does not. How the room is felt for is the game's player's (Player.DropIntoSmallerForm).
+        int drop = _form == Player.Crawling
+            ? owner.HalfHeightOf(Player.Crouching) - owner.HalfHeightOf(Player.Crawling)
+            : owner.HalfHeight - owner.HalfHeightOf(_form);
+        owner.TrySetForm(_form, aroundMiddle: true, atOnce: true);
+        owner.DropIntoSmallerForm(drop);
 
         // The view takes them to have stood where the drop leaves them.
         owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);

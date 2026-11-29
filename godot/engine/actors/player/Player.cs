@@ -565,11 +565,11 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     protected internal abstract bool StaysInStateThisUpdate { get; }
 
     /// <summary>
-    /// Moves the player's middle down by <paramref name="drop"/> whole pixels as they take the low form, or as far as
-    /// the room leaves room for: the low body's own drop, which only the room itself stops. A game says how the room
-    /// is felt for.
+    /// Moves the player's middle down by <paramref name="drop"/> whole pixels as they shrink into a smaller form, or as
+    /// far as the room leaves room for: the smaller body's own drop, which only the room itself stops. A game says how
+    /// the room is felt for.
     /// </summary>
-    protected internal abstract void DropIntoLowForm(int drop);
+    protected internal abstract void DropIntoSmallerForm(int drop);
 
     /// <summary>Tries a move of the player's body across without making it; what it reached counts as a made move's does.</summary>
     public MoveResult TryBodyAcross(Pixels distance, MoveOptions options, out PixelPosition rest) =>

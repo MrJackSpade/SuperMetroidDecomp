@@ -36,12 +36,13 @@ public partial class Samus
         distance - (((distance % BlockSize) + BlockSize) % BlockSize) + (BlockSize / 2);
 
     /// <summary>
-    /// Her drop into the ball is felt for as the cartridge feels for any change of her body of half a block or more,
-    /// in two goes: first to the middle of the block step it ends in, where it stops if the room is in the way there,
-    /// and only then the whole way. So a ball taken up with her body part of the way into a floor one block thick
-    /// stays in it, where a single try the whole way would find the room clear beneath and drop her through.
+    /// Her drop into a smaller body, a crouch's or the ball's, is felt for as the cartridge feels for any change of her
+    /// body: one of half a block or more in two goes, first to the middle of the block step it ends in, where it stops
+    /// if the room is in the way there, and only then the whole way. So a ball taken up with her body part of the way
+    /// into a floor one block thick stays in it, where a single try the whole way would find the room clear beneath
+    /// and drop her through; and a crouch taken up with her feet in sloped ground drops only to its surface.
     /// </summary>
-    protected internal override void DropIntoLowForm(int drop)
+    protected internal override void DropIntoSmallerForm(int drop)
     {
         MoveOptions blocks = BodyMoves with { StoppedBySolids = false };
         if (drop >= TwoGoGrowth)

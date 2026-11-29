@@ -63,6 +63,9 @@ public sealed class ShownView
     /// </summary>
     public Vector2I Shift { get; private set; }
 
+    /// <summary>How many screens across and down the room it was last told of is.</summary>
+    public Vector2I RoomScreens => new(_columns, _rows);
+
     /// <summary>The room's point that lies at the standard screen's top-left corner.</summary>
     public Vector2I CornerOf(Camera camera)
     {

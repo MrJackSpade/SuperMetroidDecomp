@@ -1486,7 +1486,7 @@ public partial class Room : Node2D
             AddChild(_hidden, forceReadableName: false, InternalMode.Back);
         }
 
-        _hidden.Follow(shown, camera);
+        _hidden.Follow(shown, camera, ShownTurn);
         EntityNode.Show(Player, ShownTurn is { } turn ? turn.Turned(Player.Position) : Player.Position);
         foreach (Enemy enemy in _enemies)
             enemy.ShowPosition();

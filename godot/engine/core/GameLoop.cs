@@ -158,7 +158,9 @@ public partial class GameLoop : Node
     /// </summary>
     private void Fail(Exception exception)
     {
-        Console.Error.WriteLine(exception.ToString());
+        // Through Godot's own printing, so that it reaches the log file as well as standard error: an exported game has
+        // no console, and the log is all that is left of it.
+        GD.PrintErr(exception.ToString());
         SetPhysicsProcess(false);
         GetTree().Quit(1);
     }

@@ -18,9 +18,11 @@ public partial class Rinka : Enemy, IReachedByBlast
 {
     private const int QuarterTurn = 64, HalfTurn = 128;
 
-    /// <summary>Whether it goes out with only a puff when killed, leaving nothing, as those in Mother Brain's room do.</summary>
-    [Export]
-    public bool Quiet { get; set; }
+    /// <summary>The source that made it, as those in Mother Brain's room are made; none for one placed in its room.</summary>
+    public RinkaSpawner? Source { get; set; }
+
+    /// <summary>Whether it goes out with only a puff when killed, leaving nothing, as those in Mother Brain's room do: one a source made.</summary>
+    private bool Quiet => Source is not null;
 
 
     /// <summary>How many updates it hangs before it flies.</summary>
@@ -85,6 +87,11 @@ public partial class Rinka : Enemy, IReachedByBlast
     protected override void OnEnterRoom()
     {
         _home = Position;
+
+        // One of Mother Brain's takes its turns however far from the view it is from the first, as the cartridge sets
+        // them up, so that one formed outside its window goes at once; an ordinary one only once it flies.
+        if (Quiet)
+            AlwaysActive = true;
         BeginForming();
     }
 
@@ -175,19 +182,14 @@ public partial class Rinka : Enemy, IReachedByBlast
     private PixelPosition _home;
 
     /// <summary>
-    /// Out of the window it flies in, one of Mother Brain's, which its source makes again, is gone; an ordinary one
-    /// goes back to where it forms and forms again, as the cartridge recycles it in its place: at the whole pixels of
-    /// its place, keeping the fractions it flew to.
+    /// Out of the window it flies or forms in, it forms again, as the cartridge recycles it: an ordinary one where it
+    /// was placed, one of Mother Brain's where its source places it anew by the view then. It goes there by the whole
+    /// pixels, keeping the fractions it flew to.
     /// </summary>
     private void LeaveFlight()
     {
-        if (Quiet)
-        {
-            Vanish();
-            return;
-        }
-
-        Position = new PixelPosition(Position.X.WithWhole(_home.X.Whole), Position.Y.WithWhole(_home.Y.Whole));
+        Vector2I spot = Source is { } source ? source.PlaceAnew() : new Vector2I(_home.X.Whole, _home.Y.Whole);
+        Position = new PixelPosition(Position.X.WithWhole(spot.X), Position.Y.WithWhole(spot.Y));
         Velocity = PixelVelocity.Zero;
         BeginForming();
     }

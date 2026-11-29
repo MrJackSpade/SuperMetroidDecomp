@@ -1336,14 +1336,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         if (_settings.EndingBurst.Length > 0)
         {
             Projectile burst = ShotType.Read(room.Content.ReadData(_settings.EndingBurst), room.Content).Launch(at, PixelVelocity.Zero, Side, _launcher, Hit.Source);
-            if (room.Spawn(burst))
-            {
-                LeftOnEnding?.Invoke(burst);
-
-                // The burst is the projectile gone on to its end: the update that ends the one is the first the
-                // other plays, in the same turn.
-                burst.Step();
-            }
+            GoOnInto(room, burst, LeftOnEnding);
         }
 
         if (_settings.EndingSound.Length > 0)
@@ -1368,6 +1361,23 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// the projectile as out until what it left is gone too, or shows what it left in colours of their own.
     /// </summary>
     public event Action<Node>? LeftOnEnding;
+
+    /// <summary>
+    /// Puts <paramref name="next"/> in the room as what this projectile goes on into, as its burst is: the update that
+    /// ends the one is the first the other plays, in the same turn, as the cartridge goes on with whatever now holds
+    /// the place it is playing. <paramref name="first"/> is told of it once it is in the room and before it plays.
+    /// Returns whether it was put in the room: with no place free it is not.
+    /// </summary>
+    protected bool GoOnInto(Room room, Projectile next, Action<Node>? first = null)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(next);
+        if (!room.Spawn(next))
+            return false;
+        first?.Invoke(next);
+        next.Step();
+        return true;
+    }
 
     /// <summary>Called as the projectile ends, after it has left what its settings say it leaves.</summary>
     protected virtual void OnEnded(Room room)

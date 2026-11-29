@@ -135,13 +135,14 @@ public partial class MotherBrainBomb : Projectile, IHasValues
     private void Burst(Room room)
     {
         // It is gone before its fire and its explosion are left, which may so take the place it held; the explosion
-        // is one of the enemies' shots on the cartridge, and is not made with no place free.
+        // is one of the enemies' shots on the cartridge, and is not made with no place free. Its fire is what it goes
+        // on into, playing its first update in this same turn, as the cartridge's place goes on with the fire.
         Leave(room);
         if (Flare.Length > 0)
         {
             var fire = (RidleyFireball)ShotType.Read(room.Content.ReadData(Flare), room.Content).Launch(Position, PixelVelocity.Zero, Side, Launcher, Hit.Source);
             (fire.Afterburns, fire.RunsAcross) = (Flames, true);
-            room.Spawn(fire);
+            GoOnInto(room, fire);
         }
 
         if (ExplosionEffect.Length > 0)

@@ -675,13 +675,11 @@ public partial class MotherBrain : Enemy, IClosingStep
             HitResult landed = samus.TakeHit(new Hit(damage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this }, samus.Hurtbox);
 
             // A push she is unhittable against still knocks her back afresh and makes her unhittable again, as the
-            // cartridge's push asks for its knockback outright on every touch. Her step sets the knockback's time
-            // after Samus's own count of it for this update, where a hit's touch sets it before, so it runs an update
-            // longer than a hit's knockback of the same time.
+            // cartridge's push asks for its knockback outright on every touch.
             if (landed == HitResult.Ignored)
             {
                 samus.BeInvincibleFor(PushUnhittableUpdates);
-                samus.KnockBack(Facing.Left, PushKnockbackUpdates + 1);
+                samus.KnockBack(Facing.Left, PushKnockbackUpdates);
             }
 
             return true;

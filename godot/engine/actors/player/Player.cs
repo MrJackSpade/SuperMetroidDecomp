@@ -1308,12 +1308,14 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>
     /// Knocks the player back, away from <paramref name="from"/>, for <paramref name="updates"/> updates, once they have
     /// next moved. A throw already carrying them is renewed with this one's way and time at once, whatever they are
-    /// doing, as a knockback asked for outright renews the one under way on the cartridge.
+    /// doing, as a knockback asked for outright renews the one under way on the cartridge. Its time is counted as a
+    /// fresh one's is, from after their next movement: that movement is a carry of the renewed throw, so the throw is
+    /// given an update more for it.
     /// </summary>
     public void KnockBack(Facing from, int updates)
     {
         if (Thrown is { } under)
-            under.Renew(from.Opposite(), updates);
+            under.Renew(from.Opposite(), updates + 1);
         else
             Interrupt(new KnockedBackState(from.Opposite(), updates));
     }

@@ -114,7 +114,12 @@ public partial class OverlayEffect : RoomEffect
         for (float y = startY; y < _onDisplay.Bottom; y += size.Y)
         {
             for (float x = startX; x < _onDisplay.Right; x += size.X)
-                DrawTexture(texture, new Vector2(x, y) - Position);
+            {
+                // Each picture is cut at the edges of what it is laid over, which never reaches past the room.
+                Rect2 tile = new Rect2(x, y, size.X, size.Y).Intersection(new Rect2(_onDisplay.Left, _onDisplay.Top, _onDisplay.Width, _onDisplay.Height));
+                if (tile.Size.X > 0 && tile.Size.Y > 0)
+                    DrawTextureRectRegion(texture, new Rect2(tile.Position - Position, tile.Size), new Rect2(tile.Position - new Vector2(x, y), tile.Size));
+            }
         }
 
         static float Wrap(float value, float period) => ((value % period) + period) % period;

@@ -1458,7 +1458,13 @@ public partial class Room : Node2D
         Camera camera = Session.Camera;
         ShownView shown = Session.Shown;
         shown.Follow(camera);
-        PixelRect onDisplay = shown.RectOf(camera);
+
+        // What lies behind the room, and what lies over all of it, is drawn only within the room: of the display, only
+        // the part the room covers.
+        PixelRect display = shown.RectOf(camera);
+        int left = Math.Max(display.Left, 0), top = Math.Max(display.Top, 0);
+        var onDisplay = new PixelRect(left, top,
+            Math.Max(0, Math.Min(display.Right, Terrain.WidthInPixels) - left), Math.Max(0, Math.Min(display.Bottom, Terrain.HeightInPixels) - top));
 
         // The room is put on screen where the display has it, the camera's view among it. A shake throws about what
         // it reaches of the room: its tiles, its backdrops, what its enemies have launched and left. The player and the
@@ -1473,7 +1479,7 @@ public partial class Room : Node2D
         // middle the two are the same.
         var screenAt = new PixelRect(corner.X, corner.Y, camera.Width, camera.Height);
         foreach (Backdrop backdrop in _backdrops)
-            backdrop.Follow(corner, quake is { ThrowsBackdrops: true } ? thrown : Vector2I.Zero, onDisplay);
+            backdrop.Follow(corner, quake is { ThrowsBackdrops: true } ? thrown : Vector2I.Zero);
         foreach (OverlayEffect overlay in _roomEffects.OfType<OverlayEffect>())
             overlay.Follow(screenAt, onDisplay);
         Liquid?.Follow(onDisplay);

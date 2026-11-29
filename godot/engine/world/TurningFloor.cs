@@ -36,7 +36,7 @@ public partial class TurningFloor : Backdrop
     }
 
     /// <summary>The floor keeps the place its turn gave it, whatever the view does and whatever shakes the room.</summary>
-    internal override void Follow(Vector2I viewTopLeft, Vector2I thrown, Engine.Shared.PixelRect onDisplay)
+    internal override void Follow(Vector2I viewTopLeft, Vector2I thrown)
     {
     }
 

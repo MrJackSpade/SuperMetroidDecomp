@@ -330,14 +330,22 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
         // the room itself is moved against the screen.
         int stripWidth = strip.GetWidth(), stripHeight = strip.GetHeight();
         for (int x = FirstTile(_view.Left, stripWidth); x < right; x += stripWidth)
-            DrawTexture(strip, new Vector2(x, top) - Position);
+            DrawWithinView(strip, new Vector2(x, top));
         int bodyWidth = body.GetWidth(), bodyHeight = body.GetHeight();
         int under = top + stripHeight;
         int firstRow = under >= _view.Top ? under : under + (_view.Top - under) / bodyHeight * bodyHeight;
         for (int y = firstRow; y < bottom; y += bodyHeight)
         {
             for (int x = FirstTile(_view.Left, bodyWidth); x < right; x += bodyWidth)
-                DrawTexture(body, new Vector2(x, y) - Position);
+                DrawWithinView(body, new Vector2(x, y));
+        }
+
+        // Each picture is cut at the edges of what it is drawn across, which never reaches past the room.
+        void DrawWithinView(Texture2D picture, Vector2 at)
+        {
+            Rect2 tile = new Rect2(at, picture.GetSize()).Intersection(new Rect2(_view.Left, _view.Top, _view.Width, _view.Height));
+            if (tile.Size.X > 0 && tile.Size.Y > 0)
+                DrawTextureRectRegion(picture, new Rect2(tile.Position - Position, tile.Size), new Rect2(tile.Position - at, tile.Size));
         }
 
         int FirstTile(int left, int width)

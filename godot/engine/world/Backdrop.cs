@@ -1,5 +1,4 @@
 using Engine.Content;
-using Engine.Shared;
 using Godot;
 
 namespace Engine.World;
@@ -66,24 +65,26 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// <summary>The size of the room the layer fills, in pixels.</summary>
     private Vector2I _roomSize;
 
-    /// <summary>What of the display it is to fill besides the room, in its own pixels: none until it is first placed.</summary>
-    private Rect2I _onDisplay;
+    /// <summary>Whether a room has placed it, so that it is drawn only within the room.</summary>
+    private bool _inRoom;
 
     /// <summary>
-    /// What a repeating picture fills, in the layer's own pixels: the room, and whatever of the display lies beyond it
-    /// above or to the left, from a whole picture's width and height before it so the pictures lie where they do in
-    /// the room, for a kind of backdrop that draws its picture its own way.
+    /// What a repeating picture fills, in the layer's own pixels: the room, wherever the layer lies in it once a room
+    /// has placed it, for a kind of backdrop that draws its picture its own way.
     /// </summary>
-    protected Rect2I Fills(Vector2I picture)
-    {
-        Rect2I room = new(Vector2I.Zero, _roomSize);
-        if (_onDisplay.Size == Vector2I.Zero)
-            return room;
-        Rect2I both = room.Merge(_onDisplay);
-        var from = new Vector2I(Before(both.Position.X, picture.X), Before(both.Position.Y, picture.Y));
-        return new Rect2I(from, both.End - from);
+    protected Rect2 Fills => _inRoom ? new Rect2(-Position, _roomSize) : new Rect2(Vector2.Zero, _roomSize);
 
-        static int Before(int at, int step) => Math.Min(0, Mathf.FloorToInt((float)at / step) * step);
+    /// <summary>
+    /// Draws the part <paramref name="from"/> of a picture at <paramref name="to"/>, the same size, on
+    /// <paramref name="on"/>: only what lies within the room, once a room has placed the layer, so what lies behind a
+    /// room never shows past its edges.
+    /// </summary>
+    protected void DrawWithinRoom(CanvasItem on, Texture2D texture, Rect2 to, Rect2 from)
+    {
+        Rect2 shown = _inRoom ? to.Intersection(Fills) : to;
+        if (shown.Size.X <= 0 || shown.Size.Y <= 0)
+            return;
+        on.DrawTextureRectRegion(texture, shown, new Rect2(from.Position + (shown.Position - to.Position), shown.Size));
     }
 
     /// <summary>Loads the layer's picture.</summary>
@@ -104,23 +105,19 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     }
 
     /// <summary>
-    /// Places the layer for a standard screen whose top-left corner is at <paramref name="viewTopLeft"/> in the room,
-    /// and fills as much as <paramref name="onDisplay"/> shows of the room.
+    /// Places the layer, in its room, for a standard screen whose top-left corner is at <paramref name="viewTopLeft"/>
+    /// in the room. From then on it is drawn only within the room, which moves against the layer as the layer moves.
     /// </summary>
-    internal virtual void Follow(Vector2I viewTopLeft, Vector2I thrown, PixelRect onDisplay)
+    internal virtual void Follow(Vector2I viewTopLeft, Vector2I thrown)
     {
-        Position = new Vector2(
+        var position = new Vector2(
             LiesAt.X + viewTopLeft.X * (1 - ScrollShare.X) + thrown.X,
             LiesAt.Y + viewTopLeft.Y * (1 - ScrollShare.Y) + thrown.Y);
-        var shown = new Rect2I(onDisplay.Left - Mathf.FloorToInt(Position.X), onDisplay.Top - Mathf.FloorToInt(Position.Y), onDisplay.Width, onDisplay.Height);
-        if (shown == _onDisplay)
+        if (_inRoom && position == Position)
             return;
-        _onDisplay = shown;
-        if (Repeats)
-        {
-            QueueRedraw();
-            _front?.QueueRedraw();
-        }
+        (Position, _inRoom) = (position, true);
+        QueueRedraw();
+        _front?.QueueRedraw();
     }
 
     /// <inheritdoc/>
@@ -143,12 +140,20 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// <summary>Lays a picture where the layer lies: once, or over and over as far as the layer fills.</summary>
     private void Lay(CanvasItem on, Texture2D texture)
     {
+        Vector2 size = texture.GetSize();
+        var whole = new Rect2(Vector2.Zero, size);
         if (!Repeats)
         {
-            on.DrawTexture(texture, PictureAt);
+            DrawWithinRoom(on, texture, new Rect2(PictureAt, size), whole);
             return;
         }
 
-        on.DrawTextureRect(texture, Fills(new Vector2I(texture.GetWidth(), texture.GetHeight())), tile: true);
+        // The pictures lie a whole picture apart from the layer's own corner, as far as it fills each way.
+        Rect2 fills = Fills;
+        for (float y = Mathf.Floor(fills.Position.Y / size.Y) * size.Y; y < fills.End.Y; y += size.Y)
+        {
+            for (float x = Mathf.Floor(fills.Position.X / size.X) * size.X; x < fills.End.X; x += size.X)
+                DrawWithinRoom(on, texture, new Rect2(new Vector2(x, y), size), whole);
+        }
     }
 }

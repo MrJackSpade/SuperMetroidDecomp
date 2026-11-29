@@ -58,13 +58,22 @@ public sealed class MovieController : IInputSource
     /// </summary>
     public GameInput InputOf(int held, int pressed)
     {
-        Held = held;
+        (Held, _pressed) = (held, pressed);
         HashSet<GameAction> down = ActionsOf(held), before = ActionsOf(held & ~pressed);
-        return new GameInput(down, down.Where(action => !before.Contains(action)));
+        return new GameInput(down, down.Where(action => !before.Contains(action)), ButtonsOf(pressed));
     }
 
     /// <inheritdoc/>
     public IReadOnlySet<GameAction> TakeActionsDown() => ActionsOf(Held);
+
+    /// <summary>The buttons the update last given newly pressed (<see cref="InputOf"/>).</summary>
+    private int _pressed;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> TakeButtonsPressed() => [.. ButtonsOf(_pressed)];
+
+    /// <summary>The controller's buttons among <paramref name="buttons"/>, as bindings write them.</summary>
+    private static IEnumerable<string> ButtonsOf(int buttons) => Buttons.Where(entry => (buttons & entry.Bit) != 0).Select(entry => entry.Button);
 
     private HashSet<GameAction> ActionsOf(int buttons)
     {

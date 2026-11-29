@@ -1591,7 +1591,10 @@ The base is the engine's. One scene per enemy in `game/enemies/<name>/`, per bos
   everything that joined the room meanwhile: the cartridge brings such an enemy back in its own slot, so five
   Gamets killed and come back still take their turns leader first. The copy's wait after its drop is spent is the
   spent drop's own, one of what the enemies launch and leave, and is counted only on updates those play
-  (`Room.SpawnLater`): held still under an x-ray scope, it waits.
+  (`Room.SpawnLater`): held still under an x-ray scope, it waits. The count runs down as each update ends, and
+  the copy joins the room on the update it is due as what the enemies launch and leave take their turns, after
+  them, as the cartridge's spent drop rebuilds the enemy among its projectiles: a power bomb's blast still
+  sweeping finds it on that update.
 - **A hit carried onto another enemy.** An enemy may be given what a hit left of another, or of a part another keeps
   to itself (`Enemy.TakeAftermath`, a `HitAftermath`: the shake, the time of not being hit, the hurt flash and the
   status, each with its updates), or be taken out of the room at another's word with no death (`BeTakenOut`). This

@@ -683,7 +683,7 @@ public partial class Room : Node2D
         }
 
         RemoveLeaving();
-        AddArriving(counts: !stopped.HasFlag(Stopped.Launched));
+        CountArriving(counts: !stopped.HasFlag(Stopped.Launched));
         MarkExplored();
         ShowAll();
 
@@ -771,7 +771,7 @@ public partial class Room : Node2D
         if (objects)
             StepObjects();
         RemoveLeaving();
-        AddArriving(counts: enemyProjectiles);
+        CountArriving(counts: enemyProjectiles);
         ShowAll();
     }
 
@@ -847,6 +847,7 @@ public partial class Room : Node2D
             }
         });
         _takenOver.Clear();
+        JoinArrived();
     }
 
     /// <summary>What has taken over a place during the turns being taken, and so waits for the next update's.</summary>
@@ -903,6 +904,8 @@ public partial class Room : Node2D
     /// <summary>
     /// Adds something to the room later: once everything in <paramref name="after"/> has left the room, and then
     /// <paramref name="updates"/> updates on, counting only those on which what the enemies launch plays. The room owns it until then, and frees it if the room is left first.
+    /// It joins as what the enemies launch and leave take their turns on the update it is due, after them: what plays
+    /// later in that update, as a power bomb's blast does, finds it there.
     /// </summary>
     public void SpawnLater(Node2D node, IEnumerable<Node> after, int updates)
     {
@@ -914,27 +917,43 @@ public partial class Room : Node2D
     }
 
     /// <summary>
-    /// Counts down what is waiting to be added to the room, and adds what is due. The wait after what it waited on has
-    /// gone is held by a spent drop, one of what the enemies launch and leave: it is counted, and what it holds for
-    /// added, only when <paramref name="counts"/> says those play on this update.
+    /// Counts down what is waiting to be added to the room, as the update ends. The wait after what it waited on has
+    /// gone is held by a spent drop, one of what the enemies launch and leave: it is counted only when
+    /// <paramref name="counts"/> says those play on this update.
     /// </summary>
-    private void AddArriving(bool counts)
+    private void CountArriving(bool counts)
+    {
+        if (!counts)
+            return;
+        for (int index = _arriving.Count - 1; index >= 0; index--)
+        {
+            (Node2D node, List<Node> after, int updates) = _arriving[index];
+            if (LeftToWaitFor(after) == 0 && updates > 0)
+                _arriving[index] = (node, after, updates - 1);
+        }
+    }
+
+    /// <summary>
+    /// Adds what is due of what waits to be added: as the spent drop that holds its wait does on the cartridge, at
+    /// the end of its count, among what the enemies launch and leave, so it is in the room for the rest of the update.
+    /// </summary>
+    private void JoinArrived()
     {
         for (int index = _arriving.Count - 1; index >= 0; index--)
         {
             (Node2D node, List<Node> after, int updates) = _arriving[index];
-            after.RemoveAll(waited => !IsInstanceValid(waited) || waited.GetParent() != this);
-            if (after.Count > 0 || !counts)
+            if (LeftToWaitFor(after) > 0 || updates > 0)
                 continue;
-            if (updates > 0)
-            {
-                _arriving[index] = (node, after, updates - 1);
-                continue;
-            }
-
             _arriving.RemoveAt(index);
             Spawn(node);
         }
+    }
+
+    /// <summary>How many of what something waits for are still in the room, forgetting those that have left.</summary>
+    private int LeftToWaitFor(List<Node> after)
+    {
+        after.RemoveAll(waited => !IsInstanceValid(waited) || waited.GetParent() != this);
+        return after.Count;
     }
 
     /// <summary>

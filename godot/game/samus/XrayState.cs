@@ -9,7 +9,8 @@ namespace Game;
 /// <summary>
 /// Looking through the X-ray scope: taken up with the scope selected, while the run action is held she stands, or
 /// crouches, still; up and down swing the scope's cone, and what the cone passes over is shown for what it is. Everything else
-/// in the room waits.
+/// in the room waits. The way behind her held turns her round in it, as she turns standing or crouched, and the cone
+/// keeps its swing the other way.
 /// </summary>
 public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
 {
@@ -26,6 +27,15 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
 
     /// <summary>Once the run action has been found let go, how many more updates she is held; none while the scope is not closing.</summary>
     private int? _closing;
+
+    /// <summary>What is left of a turn she makes in the scope, counted by its pictures; over while she is not turning.</summary>
+    private PictureCount _turn;
+
+    /// <summary>
+    /// Whether she is turning round in the scope. The cartridge turns her in its turning poses, which are no kind of
+    /// standing or crouching, so an update that ends in the turn does not count as one she rested on.
+    /// </summary>
+    public bool IsTurning => _turn.IsRunning;
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -84,6 +94,8 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
         if (!owner.IsOnGround)
             return AtRest(owner);
 
+        Turn(samus);
+
         // While it opens the run action is not looked at, so a scope taken up is held at least that long.
         if (_opening.IsRunning)
         {
@@ -110,8 +122,38 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
         // Up wins when up and down are both held.
         int swing = owner.Input.IsHeld(GameAction.Up) ? -1 : owner.Input.IsHeld(GameAction.Down) ? 1 : 0;
         samus.Xray?.Look(samus, swing);
-        Look = LookAt(samus, samus.Xray?.Swing ?? 0);
+        if (!_turn.IsRunning)
+            Look = LookAt(samus, samus.Xray?.Swing ?? 0);
         return null;
+    }
+
+    /// <summary>
+    /// Plays the turn she may make in the scope, for as long as time is held still in it, as the cartridge plays it in
+    /// her input: the way behind her held turns her at once, and the turn's pictures count on as the update ends, so
+    /// that on the update its last picture is on its last count she is back in the scope's own look.
+    /// </summary>
+    private void Turn(Samus samus)
+    {
+        if (_turn.IsRunning)
+        {
+            if (_turn.IsOnLastUpdate)
+            {
+                _turn = PictureCount.Over;
+                Look = LookAt(samus, samus.Xray?.Swing ?? 0);
+            }
+            else
+            {
+                _turn = _turn.Stepped(samus);
+            }
+
+            return;
+        }
+
+        if (!samus.Input.IsHeld(samus.Facing == Facing.Right ? GameAction.Left : GameAction.Right))
+            return;
+        samus.Facing = samus.Facing.Opposite();
+        _turn = PictureCount.Begin(samus, samus.TurnPictures).Stepped(samus);
+        Look = _stance == "xray_crouching" ? "crouching" : "turning";
     }
 
     /// <summary>The state she is left in as the scope lets go: crouched if she crouched, else at rest.</summary>

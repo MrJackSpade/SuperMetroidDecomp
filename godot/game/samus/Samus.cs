@@ -2454,7 +2454,7 @@ public partial class Samus : Player
     protected override void AfterState()
     {
         (_atRestForScopeBefore, _atRestForScope) =
-            (_atRestForScope, State is StandingState or RunningState or CrouchingState or WallStoppedState or XrayState);
+            (_atRestForScope, State is StandingState or RunningState or CrouchingState or WallStoppedState or XrayState { IsTurning: false });
 
         // Having moved upright and settled, on the ground, she stands on whatever is under her feet.
         if (MovedAs is StandingState { MovedSettling: false } && IsOnGround)

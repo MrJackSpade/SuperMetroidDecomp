@@ -35,9 +35,10 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
 
     /// <summary>
     /// The update that sets the rise moves her not at all, not even by what the room's blocks gave her, as the
-    /// cartridge's bomb jump setup moves her no pixels: a pull of sand she stands in waits for the rise.
+    /// cartridge's bomb jump setup moves her no pixels: a pull of sand she stands in waits for the rise. Nor does the
+    /// one on which her input ends the throw, which moves her nowhere.
     /// </summary>
-    public override bool MovedFromOutside => !_setRise;
+    public override bool MovedFromOutside => !_setRise && !_endedByInput;
 
     /// <summary>
     /// Whether her input is asked again: from the update after the one on which her rise, as it stood before that

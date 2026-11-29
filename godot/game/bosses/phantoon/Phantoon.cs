@@ -708,7 +708,8 @@ public partial class Phantoon : Enemy
                     break;
                 (int place, int x, int y) = _rainPatterns[Random.Draw().Part(0, 3)];
                 _pathPlace = place;
-                Position = PixelPosition.FromWhole(x, y);
+                // Only his whole pixels are set, as where he next appears is: the part of a pixel he had stays his.
+                Position = new PixelPosition(Position.X.WithWhole(x), Position.Y.WithWhole(y));
                 _pathBackward = false;
                 _phase = Phase.BecomeSolidAfterRain;
                 Rain(x);
@@ -741,7 +742,8 @@ public partial class Phantoon : Enemy
                 if (!Ends())
                     break;
                 _phase = Phase.FadeInForRage;
-                Position = PixelPosition.FromWhole(Screen / 2, 32);
+                // Only his whole pixels are set: the part of a pixel he had stays his.
+                Position = new PixelPosition(Position.X.WithWhole(Screen / 2), Position.Y.WithWhole(32));
                 ResumeFade();
                 break;
 

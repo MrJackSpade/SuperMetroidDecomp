@@ -1579,7 +1579,9 @@ The base is the engine's. One scene per enemy in `game/enemies/<name>/`, per bos
   hands that on: this game's Beetom the way it last faced, and its Bull what is left of its guard against a knock.
   The copy takes its turns among the enemies where the one it replaces took them (`Room.GiveTurnOf`), not after
   everything that joined the room meanwhile: the cartridge brings such an enemy back in its own slot, so five
-  Gamets killed and come back still take their turns leader first.
+  Gamets killed and come back still take their turns leader first. The copy's wait after its drop is spent is the
+  spent drop's own, one of what the enemies launch and leave, and is counted only on updates those play
+  (`Room.SpawnLater`): held still under an x-ray scope, it waits.
 - **A hit carried onto another enemy.** An enemy may be given what a hit left of another, or of a part another keeps
   to itself (`Enemy.TakeAftermath`, a `HitAftermath`: the shake, the time of not being hit, the hurt flash and the
   status, each with its updates), or be taken out of the room at another's word with no death (`BeTakenOut`). This

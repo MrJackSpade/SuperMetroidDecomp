@@ -66,6 +66,7 @@ public sealed partial class EngineAssetWriter
         ("the liquids and overlays", writer => writer.WriteLiquidsAndOverlays()),
         ("Ceres's floors", writer => writer.WriteCeresFloors()),
         ("Ceres's debris", writer => writer.WriteCeresDebris()),
+        ("the escape shaft's wall's blast", writer => writer.WriteEscapeShaftWallBlast()),
         ("Ridley's wings at Ceres", writer => writer.WriteCeresGetawayWings()),
         ("the arrival at Ceres", writer => writer.WriteCeresArrival()),
         ("the Samus eaters", writer => writer.WriteSamusEaters()),

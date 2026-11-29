@@ -6,13 +6,13 @@ using Godot;
 namespace Game.Rooms;
 
 /// <summary>
-/// The wall of the old Tourian shaft that gives way in the escape. Told to "open", it leaves a small blast about the
-/// wall's middle, thrown a little way by chance, asks for the blast's sound, and opens the wall's blocks. A trigger
-/// tells it as Samus passes the point the cartridge watches for.
+/// The wall of the old Tourian shaft that gives way in the escape. Told to "open", it leaves a small blast at the wall's
+/// middle, which its own timeline throws a little way by chance and sounds, and opens the wall's blocks. A trigger tells
+/// it as Samus passes the point the cartridge watches for.
 /// </summary>
 /// <remarks>
-/// The blast holds one of the room's places for what its enemies launch and leave, as the cartridge's does. With none
-/// free it is not made: nothing is then drawn of chance and nothing is heard, and the wall opens all the same.
+/// The blast is one of the enemies' shots and holds one of the room's places, as the cartridge's does. With none free it
+/// is not made: nothing is then drawn of chance and nothing is heard, and the wall opens all the same.
 /// </remarks>
 public partial class EscapeShaftWall : Node, ITriggerTarget, IPlaced
 {
@@ -24,21 +24,13 @@ public partial class EscapeShaftWall : Node, ITriggerTarget, IPlaced
     [Export]
     public string Patch { get; set; } = "";
 
-    /// <summary>The middle of the wall, where the blast is left before chance throws it.</summary>
+    /// <summary>The middle of the wall, where the blast is left before its timeline throws it.</summary>
     [Export]
     public Vector2I BlastAt { get; set; }
 
-    /// <summary>How far the blast may be thrown: the width and the height of the spread, each a power of two, about the wall's middle.</summary>
-    [Export]
-    public Vector2I BlastSpread { get; set; } = new(8, 16);
-
-    /// <summary>The data file of the blast's timeline.</summary>
+    /// <summary>The data file of its blast: one of the enemies' shots, whose own timeline throws it by chance and sounds it as it first plays.</summary>
     [Export(PropertyHint.File)]
-    public string BlastEffect { get; set; } = "";
-
-    /// <summary>The blast's sound, by name.</summary>
-    [Export]
-    public string BlastSound { get; set; } = "";
+    public string BlastShot { get; set; } = "";
 
     /// <inheritdoc/>
     public void Triggered(string what)
@@ -47,14 +39,11 @@ public partial class EscapeShaftWall : Node, ITriggerTarget, IPlaced
             throw new ArgumentException($"The escape shaft's wall can be told to \"open\", not \"{what}\".", nameof(what));
         Room room = GetParent() as Room ?? throw new InvalidOperationException($"The escape shaft's wall \"{Name}\" is not in a room.");
 
-        // The blast first, as the cartridge makes it before it opens the wall; chance throws it once it has its place.
-        Effect blast = Effect.Of(FrameTimeline.Read(room.Content.ReadData(BlastEffect)), PixelPosition.FromWhole(BlastAt.X, BlastAt.Y), holdsPlace: true);
-        if (room.Spawn(blast))
-        {
-            blast.Position += room.Session.Random.Scatter(BlastSpread.X, BlastSpread.Y, 0, 0);
-            room.Session.Sounds.Request(BlastSound, channel: "enemies");
-        }
-
+        // The blast first, as the cartridge makes it before it opens the wall: one of the enemies' shots, made once what
+        // the enemies launch have had their turns, since the wall is one of the room's objects, whose turn comes after
+        // theirs. It takes its first turn on the next update, and takes a free place or is not made.
+        ShotType shot = ShotType.Read(room.Content.ReadData(BlastShot), room.Content);
+        room.SpawnLater(shot.Launch(PixelPosition.FromWhole(BlastAt.X, BlastAt.Y), PixelVelocity.Zero, HitSide.Enemies, null, this), [], 0);
         room.Terrain.ApplyPatch(Patch);
     }
 }

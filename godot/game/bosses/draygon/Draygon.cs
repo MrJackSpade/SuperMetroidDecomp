@@ -423,8 +423,13 @@ public partial class Draygon : Enemy
                         _dancers.Add((LeaveEffect(DancerEffect, PixelPosition.FromWhole(16, SwimLineY)), delay, 0));
                 }
 
-                if (--_wait > 0)
+                // The delay is counted out over its updates, and the dance begins on the one after.
+                if (_wait > 0)
+                {
+                    _wait--;
                     break;
+                }
+
                 _phase = Phase.IntroDance;
                 _danced = 0;
                 break;

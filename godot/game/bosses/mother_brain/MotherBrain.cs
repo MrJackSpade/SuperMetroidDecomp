@@ -406,7 +406,23 @@ public partial class MotherBrain : Enemy, IClosingStep
             return;
         PushSamusAway(samus);
         StepFallingTubes();
-        PlaceHead(samus);
+        _headToPlace = true;
+    }
+
+    /// <summary>Whether her head is to be placed once her body's timeline has moved her on this turn.</summary>
+    private bool _headToPlace;
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Her head is placed once her body's timeline has moved her, on a turn she behaved: the cartridge's head is an
+    /// enemy of its own after her body, placed from where her body then stands.
+    /// </remarks>
+    protected override void AfterTimeline()
+    {
+        if (!_headToPlace)
+            return;
+        _headToPlace = false;
+        PlaceHead(Room.Player);
     }
 
     /// <summary>In her tank. Once the glass is gone and her health with it, and Samus has come close, she seems to die.</summary>

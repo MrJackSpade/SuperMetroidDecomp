@@ -469,6 +469,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
         if (IsDead)
             return;
+        AfterTimeline();
 
         // The flash runs down once the turn has been played, and the hurt ends while some of it is left. A hurt with
         // no flash at all ends with the turn it began on.
@@ -1067,6 +1068,15 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     }
 
     /// <summary>Moves the enemy's timeline on by one update and hands it the cues reached.</summary>
+    /// <summary>
+    /// Called in each of its turns once its timeline has moved on, or would have: what of the enemy goes by where its
+    /// timeline has left it takes its place here, as a part that the cartridge keeps as an enemy of its own, taking its
+    /// turn after this one's.
+    /// </summary>
+    protected virtual void AfterTimeline()
+    {
+    }
+
     private void StepAnimation()
     {
         if (_animation is null || HoldsTimeline)

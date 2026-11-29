@@ -1622,7 +1622,9 @@ The base is the engine's. One scene per enemy in `game/enemies/<name>/`, per bos
   knock Samus back). An enemy a part of which meets shots at a moment of its own
   turn has them tried against it again then (`Enemy.TryPlayerShotsNow`) and says in its own answer which parts answer
   when, as the armour of this game's Ridley's tail does once his tail has moved. Then it behaves, unless a status or its hurt stops it, and
-  its timeline moves on, unless it is frozen: a hurt holds the behaviour and not the timeline. A hurt holds it
+  its timeline moves on, unless it is frozen: a hurt holds the behaviour and not the timeline. What of it goes by
+  where its timeline has left it then takes its place (`Enemy.AfterTimeline`), as this game's Mother Brain's head, an
+  enemy of its own after her body on the cartridge, is placed from where her body's timeline has moved it. A hurt holds it
   from the turn the hit lands on; its flash runs down a step at the end of each
   turn, once the turn has been shown, and the hurt lets go when no more of the flash is left than the game's
   definition says (`EnemyHurtEndsAtFlashLeft`: none, so the whole flash, unless it says; this game's is eight).

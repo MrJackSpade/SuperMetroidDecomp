@@ -227,9 +227,10 @@ public partial class Station : RoomObject
             if (DoneMessage.Length > 0)
                 Room.Session.RequestMessage(DoneMessage, holdUpdates: MessageHoldUpdates);
             // A station that pauses the game keeps hold of the player through the pause, and lets them go as it ends.
+            // One a pause has let go of meanwhile is not taken from what they now do.
             if (PausesAfter)
                 Room.Session.RequestPause(Engine.Core.PauseAsker.Room, whenOver: player.Release);
-            else
+            else if (player.State is UsingStationState)
                 player.Release();
             return;
         }

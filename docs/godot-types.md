@@ -1101,7 +1101,9 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   under a liquid that does not hinder her, holds a picture that follows another no longer at all
   (`Samus.PictureHold`), and her stride's pictures are held by the same rule.
 - A player aiming straight down in a jump or a fall takes the form `aiming_down` where the game gives one, a
-  smaller body, and the form of the jump or the fall again when they aim elsewhere and it fits.
+  smaller body, and the form of the jump or the fall again when they aim elsewhere and it fits. Aiming so, the down
+  direction pressed afresh takes the low form in the air where they may take it (`Player.TakeLowForm`), before
+  anything else the input asks, as the cartridge's aimed-down jump and fall morph.
 - **A jump held a little early.** Where the game sets `jump_buffer_updates`, a jump that has been held for fewer
   updates than that as the player lands on their feet, or as a turn on the ground ends, counts as pressed afresh on
   the next update (`Player.JumpPressed`, which every state asks instead of the input). A jump pressed on the very

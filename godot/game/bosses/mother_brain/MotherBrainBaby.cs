@@ -479,11 +479,11 @@ public partial class MotherBrainBaby : Enemy
                 }
 
                 mother.BeginThirdPhase();
-                // Samus stops glowing, gets to her feet, and has the hyper beam.
+                // Samus stops glowing, is released and gets to her feet, and has the hyper beam.
                 if (samus.State is DrainedState drained)
                 {
                     drained.Glows = false;
-                    drained.Put(DrainedState.Pose.GettingUp);
+                    drained.Put(DrainedState.Pose.Released);
                 }
 
                 DrainedState.GiveHyperBeam(samus);

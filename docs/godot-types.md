@@ -1564,7 +1564,9 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   once more by what the first lifted her, as the cartridge lines her feet up with her pose before the shove; she is
   then set down as a knockback that has run out sets her down.
 - **Drained** is what Mother Brain's beam and the giant Metroid leave her in. Whatever drains her puts her in a
-  pose: pinned in the beam, on her knees, standing, or frozen while she takes in the hyper beam. Let go from the
+  pose: pinned in the beam, on her knees, standing, frozen while she takes in the hyper beam, or released by what
+  drained her (`DrainedState.Pose.Released`), which shows the release's place for its timer and then gets her up as
+  a press of Up does. Let go from the
   beam (`DrainedState.Release`), she moves that update as a knockback that has ended (`KnockedBackState.MoveOnceOver`), as
   the cartridge pins her in its knockback's pose, and Mother Brain puts her back on her knees on the next. One let
   fall on her knees (`DrainedState.LetFall`) is held still through her collapse (`DrainedState.LetFallUpdates`) and

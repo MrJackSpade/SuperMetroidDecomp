@@ -13,8 +13,8 @@ namespace Game;
 /// She cannot move or fire until she is.
 /// </summary>
 /// <remarks>
-/// Her looks are "drained_pinned", "drained", "drained_struggling", "drained_getting_up", "drained_standing" and
-/// "drained_frozen". Rising and struggling last as long as their timelines.
+/// Her looks are "drained_pinned", "drained", "drained_struggling", "drained_getting_up", "drained_released",
+/// "drained_standing" and "drained_frozen". Rising, being released and struggling last as long as their timelines.
 /// </remarks>
 public sealed class DrainedState : PlayerState, ISamusLook
 {
@@ -55,6 +55,9 @@ public sealed class DrainedState : PlayerState, ISamusLook
 
         /// <summary>Held still as she takes in the hyper beam.</summary>
         Frozen,
+
+        /// <summary>Released by what drained her: she shows the release, then gets to her feet and is her own again.</summary>
+        Released,
     }
 
     private TimelinePlayer? _passing;
@@ -91,6 +94,7 @@ public sealed class DrainedState : PlayerState, ISamusLook
         Pose.Kneeling => "drained",
         Pose.Struggling => "drained_struggling",
         Pose.GettingUp => "drained_getting_up",
+        Pose.Released => "drained_released",
         Pose.Standing => "drained_standing",
         Pose.Frozen => "drained_frozen",
         _ => throw new InvalidOperationException($"A drained Samus has no pose {Posed}."),
@@ -184,13 +188,13 @@ public sealed class DrainedState : PlayerState, ISamusLook
         }
 
         // A pose that passes lasts as long as its timeline.
-        if (Posed is Pose.Struggling or Pose.GettingUp)
+        if (Posed is Pose.Struggling or Pose.GettingUp or Pose.Released)
         {
             _passing ??= new TimelinePlayer(((Samus)owner).Timelines.Get(PassingTimeline(owner)));
             _passing.Step();
             if (_passing.IsOver)
             {
-                if (Posed == Pose.GettingUp)
+                if (Posed is Pose.GettingUp or Pose.Released)
                     return owner.StateAtRest();
                 Put(Pose.Kneeling);
             }

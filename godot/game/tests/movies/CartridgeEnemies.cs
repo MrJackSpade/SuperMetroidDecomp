@@ -76,5 +76,8 @@ public static class CartridgeEnemies
         // Maridia's turtles: the mama, and her babies.
         [0xCF3F] = new(nameof(Game.Enemies.MamaTurtle)),
         [0xCF7F] = new(nameof(Game.Enemies.BabyTurtle)),
+
+        // Botwoon. The segments of his body are things he launches, not enemies of the cartridge's list.
+        [0xF293] = new(nameof(Game.Enemies.Botwoon)),
     };
 }

@@ -14,8 +14,8 @@ namespace Game;
 /// that it has not hit lately, and on the blocks along the border of its reach; so what stays inside a blast long
 /// enough is hit twice. An enemy is reached by its middle, as the cartridge's sweep of the enemies reaches it; a
 /// door or gate only as the border of the reach passes over it, as the cartridge's react to the blocks the blast
-/// bombs; anything else by the rectangle of the reach, but that what the enemies have launched is passed by unless
-/// it is something a blast reaches (<see cref="IBlasted"/>).
+/// bombs; anything else by the rectangle of the reach, but that what the enemies have launched is passed by: the few
+/// of those the cartridge's blast catches ask it themselves (<see cref="Catches"/>).
 /// </summary>
 /// <remarks>
 /// Its data gives how far the blast reaches across on each of its updates, one after another, from the update after
@@ -111,6 +111,20 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     /// is under way.
     /// </summary>
     public bool IsExploding => _blasting && !_awaiting && !_over;
+
+    /// <summary>
+    /// Whether the blast as it stands catches what lies at <paramref name="at"/>: nearer than its reach across, and
+    /// than its reach down, as the cartridge's test that the few enemy shots which ask make (<c>$86:8D5C</c>, Draygon's
+    /// goop among them). No blast under way catches nothing.
+    /// </summary>
+    public bool Catches(PixelPosition at)
+    {
+        if (!IsExploding || _blastUpdate == 0 || _reach <= 0)
+            return false;
+        int parts = Math.Max(1, WidthParts);
+        int down = (_reach * HeightParts + (parts - 1) / 2) / parts;
+        return Math.Abs(Position.X.Whole - at.X.Whole) < _reach && Math.Abs(Position.Y.Whole - at.Y.Whole) < down;
+    }
 
     /// <inheritdoc/>
     public void ReadValues(DataNode data)
@@ -260,10 +274,10 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
         }
 
         // What is neither an enemy nor a door or gate is reached by the rectangle of the reach. What the enemies
-        // have launched is passed by, but for the few things that a blast reaches (IBlasted).
+        // have launched is passed by: the few of it that a blast catches ask it themselves (Catches).
         foreach ((IHittable target, HitResult result) in room.DeliverHit(
             hit, blast, from: Launcher, skipping: lately,
-            landsOn: target => target is not (Enemy or Engine.World.Objects.Barrier) && (target is not Projectile { Side: HitSide.Enemies } || target is IBlasted)))
+            landsOn: target => target is not (Enemy or Engine.World.Objects.Barrier or Projectile { Side: HitSide.Enemies })))
         {
             if (result != HitResult.Ignored)
                 _reachedAt[target] = _blastUpdate;

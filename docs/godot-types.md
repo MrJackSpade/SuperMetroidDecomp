@@ -1019,11 +1019,12 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   whose speed across was being carried. A change of stance within a jump takes effect only when the body can take the form
   of the new one, and the jump says so for that update (`TookUpStance`), which the game's player can read as it is
   told (`Entering`). An update with nothing at all held, or with the jump alone held by a jumper whose arm is held
-  out, makes a jumper who has speed unsteered
-  (the dash is folded into their speed and their momentum ends) and takes a faller's dash and momentum. A jumper with
-  no speed, whose jump aims up or diagonally either way, lets that aim go for the stance of steering the way the
-  player faces, so that the same aim asked again is a stance taken up anew; one that carries on unsteered keeps the
-  stance it has. Steering
+  out, makes a jumper who still has speed unsteered
+  (the dash is folded into their speed and their momentum ends) and takes a faller's dash and momentum. A jumper who
+  had no speed as the update began, before it moved them, whose jump aims up or diagonally either way, lets that aim
+  go for the stance of steering the way the player faces, so that the same aim asked again is a stance taken up anew;
+  one who had speed then keeps the stance it has, even where the update's move brought that speed to rest, as the
+  cartridge asks for the speed as it looks up the pose the input chooses. Steering
   against the way they face turns them in the air (`AirTurningState`): they face the new way at once and reverse by
   the turn's move values for as long as a turn lasts, ending their momentum each update; the turn cannot land, is
   not cut short, keeps its upward speed against a ceiling, and gives way to the jump or the fall it came from, a

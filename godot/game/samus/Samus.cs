@@ -2257,6 +2257,23 @@ public partial class Samus : Player
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// A knockback she left for a damage boost, or carries out of one, is the one she is still in until its time runs
+    /// out, as the cartridge has one installed: a knockback asked for meanwhile, by a hit or outright, only gives it
+    /// its time anew, counted from her next update.
+    /// </remarks>
+    protected override bool RenewsKnockbackCarried(int updates)
+    {
+        if (!KnockbackIsHandedBack)
+            return false;
+        if (State is DamageBoostState boost)
+            boost.RenewKnockbackTime(updates);
+        else
+            (_knockbackCarried, _knockbackCountedThisUpdate) = (Countdown.Of(updates), true);
+        return true;
+    }
+
+    /// <inheritdoc/>
     protected override void OnHurt(Hit hit, Facing from)
     {
         // A hurt keeps her charge, as the cartridge's does: a knockback neither counts it on nor lets it go. Her hurt
@@ -2272,11 +2289,7 @@ public partial class Samus : Player
             bool spiked = hit.Carries(HitKind.Hazard);
             if (spiked)
                 BeInvincibleFor(HazardInvincibleUpdates);
-            int updates = spiked ? HazardKnockbackUpdates : KnockbackUpdates;
-            if (State is DamageBoostState boost)
-                boost.RenewKnockbackTime(updates);
-            else
-                (_knockbackCarried, _knockbackCountedThisUpdate) = (Countdown.Of(updates), true);
+            RenewsKnockbackCarried(spiked ? HazardKnockbackUpdates : KnockbackUpdates);
             return;
         }
 

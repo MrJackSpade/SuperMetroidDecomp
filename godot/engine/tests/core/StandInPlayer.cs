@@ -54,6 +54,10 @@ public partial class StandInPlayer : Player
     protected override int DamageFrom(Hit hit) => hit.Damage;
 
     /// <inheritdoc/>
+    /// <remarks>A knockback's movement here is always its throw's: it carries none without one.</remarks>
+    protected override bool RenewsKnockbackCarried(int updates) => false;
+
+    /// <inheritdoc/>
     public override bool MovedAgainstWall => MovedAs is RunningState;
 
     /// <inheritdoc/>

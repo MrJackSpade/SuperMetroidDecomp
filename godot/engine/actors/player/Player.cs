@@ -1310,15 +1310,23 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// next moved. A throw already carrying them is renewed with this one's way and time at once, whatever they are
     /// doing, as a knockback asked for outright renews the one under way on the cartridge. Its time is counted as a
     /// fresh one's is, from after their next movement: that movement is a carry of the renewed throw, so the throw is
-    /// given an update more for it.
+    /// given an update more for it. A knockback the player still carries with no throw is renewed as the game says
+    /// (<see cref="RenewsKnockbackCarried"/>), and none is begun.
     /// </summary>
     public void KnockBack(Facing from, int updates)
     {
         if (Thrown is { } under)
             under.Renew(from.Opposite(), updates + 1);
-        else
+        else if (!RenewsKnockbackCarried(updates))
             Interrupt(new KnockedBackState(from.Opposite(), updates));
     }
+
+    /// <summary>
+    /// Renews, for <paramref name="updates"/> updates, a knockback the player is still in though no throw carries them,
+    /// one whose movement went back to their pose before its time ran out, and says whether there was one. A
+    /// knockback asked for meanwhile begins none of its own.
+    /// </summary>
+    protected abstract bool RenewsKnockbackCarried(int updates);
 
     /// <summary>
     /// Cuts a knockback short: one still waiting to begin is called off, and a throw carrying the player is left no

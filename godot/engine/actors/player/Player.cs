@@ -532,11 +532,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// moves it, so that what the move reached is known (<see cref="Reaches"/>).
     /// </summary>
     /// <param name="clearsWay">Whether an active body power first clears the way, as every move of the player's own across does.</param>
-    public MoveResult MoveBodyAcross(Pixels distance, MoveOptions options, Pixels? triedAs = null, Facing? stillToward = null, bool clearsWay = false)
+    public MoveResult MoveBodyAcross(
+        Pixels distance, MoveOptions options, Pixels? triedAs = null, Facing? stillToward = null, bool clearsWay = false, Facing? feltToward = null)
     {
         if (clearsWay)
             ClearWay(distance, Pixels.Zero);
-        return Noted(Room.Mover.MoveAcross(Body, distance, options, triedAs, stillToward));
+        return Noted(Room.Mover.MoveAcross(Body, distance, options, triedAs, stillToward, feltToward));
     }
 
     /// <summary>Moves the player's body down through the room's mover, upward when the distance is negative (<see cref="MoveBodyAcross"/>).</summary>
@@ -1964,8 +1965,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         distance = distance.WithWhole(Math.Clamp(distance.Whole, -MostWholeAcross, MostWholeAcross));
 
         // The slopes take their share of how far the player goes, not of how far ahead the move is tried. A move of
-        // nothing is tried the way their speed would carry them.
-        MoveResult result = MoveBodyAcross(distance, BodyMoves, triedAs: reach + carried, stillToward: Travel, clearsWay: true);
+        // nothing is tried the way their speed would carry them; and solids are felt for that way however far what
+        // carries them sends them the other way.
+        Facing ownWay = reach.IsZero ? Travel : reach.IsNegative ? Facing.Left : Facing.Right;
+        MoveResult result = MoveBodyAcross(distance, BodyMoves, triedAs: reach + carried, stillToward: Travel, clearsWay: true, feltToward: ownWay);
         if (result.PutOnSlope)
             _putOnSlope = true;
         OnBodyMoved(across: true, distance, result.Moved);

@@ -32,10 +32,17 @@ public sealed class Mover
     /// solids that could lie in it. The cartridge feels for a solid enemy ahead of Samus on every move of hers
     /// across, a move of nothing among them. A move of no distance that names no way asks after no solid.
     /// </param>
-    public MoveResult MoveAcross(Collider body, Pixels distance, MoveOptions options, Pixels? triedAs = null, Facing? stillToward = null)
+    /// <param name="feltToward">
+    /// For a move tried only where it ends: the way the solids are felt for, by the size of the move, where that is
+    /// not the move's own way. The cartridge feels for a solid enemy on the side Samus's own speed is reckoned toward,
+    /// whichever way what carries her besides sends her. The move's own way, when null.
+    /// </param>
+    public MoveResult MoveAcross(
+        Collider body, Pixels distance, MoveOptions options, Pixels? triedAs = null, Facing? stillToward = null, Facing? feltToward = null)
     {
         if (options.Tries == WayTried.WhereItEnds)
-            return MoveWhereItEnds(body, distance, triedAs ?? distance, options, across: true, stillToward is { } way ? way == Facing.Left : null);
+            return MoveWhereItEnds(body, distance, triedAs ?? distance, options, across: true, stillToward is { } way ? way == Facing.Left : null,
+                feltToward is { } felt ? felt == Facing.Left : null);
         ICollisionOwner owner = body.CollisionOwner;
         bool startedOnGround = options.FollowGroundDown > 0 && IsOnGround(body, options);
         Pixels start = owner.Position.X;
@@ -141,7 +148,12 @@ public sealed class Mover
     /// The way a move tried as no distance is tried: back, left or up, when true, and on when false. None for a move
     /// across that asks after no solid, and for a move up or down tried downward.
     /// </param>
-    private MoveResult MoveWhereItEnds(Collider body, Pixels distance, Pixels tried, MoveOptions options, bool across, bool? stillBack = null)
+    /// <param name="feltBack">
+    /// The way the solids are felt for, by the size of the move, where that is not the move's own: back when true.
+    /// The move's own way, when null.
+    /// </param>
+    private MoveResult MoveWhereItEnds(
+        Collider body, Pixels distance, Pixels tried, MoveOptions options, bool across, bool? stillBack = null, bool? feltBack = null)
     {
         ICollisionOwner owner = body.CollisionOwner;
         Pixels start = across ? owner.Position.X : owner.Position.Y;
@@ -154,8 +166,10 @@ public sealed class Mover
         // Solids come first, and one in the way settles the move by itself. A move up or down asks after them even
         // when it goes nowhere; a move across that goes nowhere asks after them the way it says it is tried, and not
         // at all when it says none.
+        bool backFelt = feltBack ?? step < 0;
+        Pixels felt = backFelt ? -tried.Abs() : tried.Abs();
         (Collider Solid, int Gap)? inTheWay = options.StoppedBySolids && (!across || !tried.IsZero || stillBack is not null)
-            ? SolidInTheWay(body, tried, across, back: step < 0)
+            ? SolidInTheWay(body, felt, across, back: backFelt)
             : null;
         if (inTheWay is { } met)
         {

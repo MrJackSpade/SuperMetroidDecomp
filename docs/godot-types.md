@@ -1891,6 +1891,9 @@ and the room asks it of each of its exits. The rest of the way:
   (`stillToward`), and not at all when it says none: the player's own moves say the way their speed would carry
   them, as the cartridge feels for a solid enemy ahead of Samus on every move of hers across, so one standing
   against something solid, part of a pixel into their own, is stopped by it and loses their part of a pixel down.
+  A mover may also say the solids are felt for another way than the move's own, by its size (`feltToward`): the
+  player's own moves feel for them the way their own speed goes, as the cartridge does, so a block carrying them
+  back is stopped by something solid just ahead of them.
 - Otherwise only the terrain the body's leading edge would end in stops the move (`ITerrainShape.StopsEdge`): what
   lies on the way, short of the end, is passed, and a move that ends beside something, part of a pixel short of it,
   is not stopped. The tiles the edge would lie in are tried in turn from its top or left end, or for a move up or

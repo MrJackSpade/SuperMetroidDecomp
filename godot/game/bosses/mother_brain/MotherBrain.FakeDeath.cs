@@ -9,10 +9,11 @@ namespace Game.Enemies;
 
 /// <summary>Mother Brain's seeming death in her tank, the fall of its pipes, and the rising of her body.</summary>
 /// <remarks>
-/// Her data lists "tube_drops", the pipes that fall in turn: each the "effect" that shows it, where it starts ("x",
-/// "y"), how far down it falls ("floor"), for one solid to Samus as it falls its "half_width" and "half_height", the terrain "patch" that clears where it stood, how many updates pass
-/// before the next ("wait"), and whether it is the "main" one, which carries her brain down with it and waits a
-/// "delay" before it falls, or one from the "top", which hangs above the tank and falls without a trail. It also
+/// Her data lists "tube_drops", the pipes that fall in turn: each the "effect" that shows it falling, or for one from
+/// the "top", which hangs above the tank, the "shot" she launches it as; where it starts ("x", "y"); for one that falls
+/// as an enemy how far down it falls ("floor") and its "half_width" and "half_height", by which it is solid to Samus
+/// as it falls; the terrain "patch" that clears where it stood; how many updates pass before the next ("wait"); and
+/// whether it is the "main" one, which carries her brain down with it and waits a "delay" before it falls. It also
 /// lists "fake_death_explosions", "ascent_dust" and "sealed_wall_dust", the places of the blasts of her fall, the
 /// dust of her rising and the dust of the wall shut behind Samus, and "sealed_wall_patches", "ceiling_patch" and
 /// "mural_patches", which it names. What is listed in <see cref="ToldWhenLocked"/> is told "close" as Samus is held
@@ -69,7 +70,7 @@ public partial class MotherBrain
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenLocked { get; set; } = [];
 
-    private sealed record TubeDrop(string Effect, int X, int Y, int Floor, string Patch, int Wait, bool Main, int Delay, bool Top, Vector2I? HalfSize);
+    private sealed record TubeDrop(string? Effect, string? Shot, int X, int Y, int Floor, string Patch, int Wait, bool Main, int Delay, Vector2I? HalfSize);
 
     /// <summary>How far below a pipe from the top its dust shows as it starts to fall, in pixels.</summary>
     private const int TopTubeDustBelow = 8;
@@ -82,10 +83,10 @@ public partial class MotherBrain
         public Collider? Solid { get; init; }
 
         /// <summary>
-        /// Whether it waits for the next update to take its first step: a pipe that falls as one of the cartridge's
-        /// enemies does, as an enemy made on an update runs from the next.
+        /// Whether it waits for the next update to take its first step, as it does once made: it falls as one of the
+        /// cartridge's enemies, and an enemy made on an update runs from the next.
         /// </summary>
-        public bool WaitsForNextUpdate { get; set; }
+        public bool WaitsForNextUpdate { get; set; } = true;
 
         public TubeDrop Drop { get; } = drop;
 
@@ -164,8 +165,9 @@ public partial class MotherBrain
     {
         _tubeDrops.Clear();
         _tubeDrops.AddRange(data.List("tube_drops").Select(drop => new TubeDrop(
-            drop.Text("effect"), drop.Int("x"), drop.Int("y"), drop.Int("floor"), drop.Text("patch"), drop.Int("wait"), drop.Has("main") && drop.Flag("main"),
-            drop.Has("delay") ? drop.Int("delay") : 0, drop.Has("top") && drop.Flag("top"),
+            drop.Has("effect") ? drop.Text("effect") : null, drop.Has("shot") ? drop.Text("shot") : null, drop.Int("x"), drop.Int("y"),
+            drop.Has("floor") ? drop.Int("floor") : 0, drop.Text("patch"), drop.Int("wait"), drop.Has("main") && drop.Flag("main"),
+            drop.Has("delay") ? drop.Int("delay") : 0,
             drop.Has("half_width") ? new Vector2I(drop.Int("half_width"), drop.Int("half_height")) : null)));
         foreach ((List<PixelPosition> places, string name) in new[]
                  {
@@ -310,24 +312,31 @@ public partial class MotherBrain
                 return;
             _tubeFallen = true;
 
-            // The pipes about the top of her tank are shots on the cartridge: each holds one of the room's places, and
-            // one the room has no place for does not fall, nor raise its dust.
+            // A pipe about the top of her tank is one of her shots, as on the cartridge: it falls itself, and one the
+            // room has no place for is not launched, nor raises its dust.
             PixelPosition from = PixelPosition.FromWhole(drop.X, drop.Y);
-            if ((drop.Top ? LeaveHoldingPlace(drop.Effect, from) : LeaveEffect(drop.Effect, from)) is not { } sprite)
+            if (drop.Shot is { } shot)
+            {
+                if (!Room.HasFreePlace)
+                    return;
+                Fire(shot, from, PixelVelocity.Zero);
+                Leave(DustEffect, PixelPosition.FromWhole(drop.X, drop.Y + TopTubeDustBelow));
                 return;
-            var tube = new FallingTube(sprite, drop) { Delay = drop.Delay, Solid = SolidFor(drop), WaitsForNextUpdate = !drop.Top };
+            }
+
+            if (LeaveEffect(drop.Effect ?? throw new InvalidOperationException("A pipe of Mother Brain's tank that is not launched has no effect to show it."), from) is not { } sprite)
+                return;
+            var tube = new FallingTube(sprite, drop) { Delay = drop.Delay, Solid = SolidFor(drop) };
             KeepSolidOn(tube);
 
-            // The pipes about the top of her tank are shots on the cartridge and hold no enemy's place.
-            if (!drop.Top && _inFirstPlace is null)
+            // The pipe takes the cartridge's first free enemy place where that is free.
+            if (_inFirstPlace is null)
             {
                 _inFirstPlace = tube;
                 tube.Sprite.Position = new PixelPosition(tube.Sprite.Position.X, tube.Sprite.Position.Y.WithFraction(PartOfAPixelLeftInFirstPlace));
             }
 
             _fallingTubes.Add(tube);
-            if (drop.Top)
-                Leave(DustEffect, PixelPosition.FromWhole(drop.X, drop.Y + TopTubeDustBelow));
             return;
         }
 
@@ -370,7 +379,7 @@ public partial class MotherBrain
             if (!landed)
             {
                 // Only the pipes that stood about the tank trail dust as they fall.
-                if (tube.Drop.Top || (tube.SmokeWait > 0 && --tube.SmokeWait > 0))
+                if (tube.SmokeWait > 0 && --tube.SmokeWait > 0)
                     continue;
                 tube.SmokeWait = 9;
                 tube.SmokePuff = (tube.SmokePuff + 1) % TubeSmokeAcross.Length;
@@ -381,7 +390,7 @@ public partial class MotherBrain
             if (tube.Drop.Main)
                 LandBrain();
 
-            // It is gone before what it ends in is left, which may so take the place a pipe from the top held.
+            // It is gone before what it ends in is left.
             Room.Remove(tube.Sprite);
             _fallingTubes.Remove(tube);
             if (tube.Solid is { } solid)
@@ -390,10 +399,9 @@ public partial class MotherBrain
                 solid.QueueFree();
             }
 
-            // A pipe from the top ends in smoke, quietly; the others burst.
-            Leave(tube.Drop.Top ? SmokeEffect : ExplosionEffect, tube.Sprite.Position);
-            if (!tube.Drop.Top)
-                Sound(ExplosionSound);
+            // It bursts.
+            Leave(ExplosionEffect, tube.Sprite.Position);
+            Sound(ExplosionSound);
             if (ReferenceEquals(tube, _inFirstPlace))
                 (_inFirstPlace, PartOfAPixelLeftInFirstPlace) = (null, tube.Sprite.Position.Y.Fraction);
         }

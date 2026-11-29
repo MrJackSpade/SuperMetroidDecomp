@@ -388,12 +388,26 @@ public sealed partial class EngineAssetWriter
             switch (drop)
             {
                 case MotherBrainTopTubeDrop top:
-                    listed["effect"] = mother.SpawnedTimeline($"tube_{EngineSheets.FileName(top.Segment.ToString())}", MotherBrainTopTubeAnimations.Segments,
+                {
+                    // A pipe from the top is one of her shots: it falls itself through everything to its floor, ends
+                    // there in smoke that holds a place, and its touch knocks Samus back for the damage its kind gives.
+                    string name = $"tube_{EngineSheets.FileName(top.Segment.ToString())}";
+                    string timeline = mother.SpawnedTimeline(name, MotherBrainTopTubeAnimations.Segments,
                         MotherBrainTopTubeAnimations.StartingAt[top.Segment], static (NoAnimationCue _) => null);
+                    mother.Shot(name, top.Kind, (_, shot, projectile) =>
+                    {
+                        shot["scene"] = "res://game/bosses/mother_brain/mother_brain_ceiling_pipe.tscn";
+                        projectile["timeline"] = timeline;
+                        projectile["picture_offset"] = EngineEnemy.NoOffset();
+                        projectile["meeting_terrain"] = "passes_through";
+                        projectile["ending_effect"] = DustFile(DustExplosionAnimation.Smoke);
+                        projectile["ending_effect_holds_place"] = true;
+                    });
+                    listed["shot"] = name;
                     (listed["x"], listed["y"]) = (top.Start.X, top.Start.Y);
-                    listed["floor"] = MotherBrainTubeCollapseDefinitions.CeilingTubeFloorY;
-                    listed["top"] = true;
                     break;
+                }
+
                 case MotherBrainBottomTubeDrop bottom:
                     Fallen(listed, bottom.Piece);
                     break;
@@ -407,6 +421,10 @@ public sealed partial class EngineAssetWriter
 
             drops.Add(listed);
         }
+
+        mother.ProjectileData("bosses/mother_brain_ceiling_pipe.json", "MotherBrainCeilingPipe",
+            ("gravity", EngineNames.Number(MotherBrainTubeCollapseDefinitions.TubeGravity)),
+            ("floor", MotherBrainTubeCollapseDefinitions.CeilingTubeFloorY));
 
         void Fallen(JsonObject listed, MotherBrainTubePiece piece)
         {

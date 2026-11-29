@@ -418,7 +418,7 @@ public partial class BabyMetroid : Enemy
             if (samus.State is ShinesparkState { IsCrashing: true } crash)
                 crash.LetFallDrained(DrainedState.LetFallUpdates(samus.Facing));
             else
-                samus.ChangeState(new DrainedState(DrainedState.Pose.Kneeling, canStand: false));
+                samus.ChangeState(DrainedState.LetFall(samus.Facing, canStand: false));
             Room.Session.Sounds.RequestMusic(AfterwardMusic);
             return;
         }

@@ -21,9 +21,19 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <summary>
     /// How many updates the cartridge's drained collapse, begun on its third picture as she is let fall, takes to bring
     /// her fall, facing left and facing right: what something else carrying her meanwhile has to end in for her to be
-    /// taken back from it.
+    /// taken back from it, and how long one let fall on her knees is held still (<see cref="LetFall"/>).
     /// </summary>
     public static int LetFallUpdates(Facing facing) => facing == Facing.Left ? 16 : 18;
+
+    /// <summary>
+    /// Samus let fall on her knees, facing <paramref name="facing"/>: her collapse holds her still for its updates
+    /// (<see cref="LetFallUpdates"/>), and from then she falls by herself, whatever else is moving her, as the
+    /// cartridge's collapse hands her her fall with its cue.
+    /// </summary>
+    public static DrainedState LetFall(Facing facing, bool canStand) => new(Pose.Kneeling, canStand) { _collapseLeft = LetFallUpdates(facing) };
+
+    /// <summary>The updates of her collapse still to come as she is let fall (<see cref="LetFall"/>), through which she is held still.</summary>
+    private int _collapseLeft;
 
     /// <summary>How she is.</summary>
     public enum Pose
@@ -64,9 +74,6 @@ public sealed class DrainedState : PlayerState, ISamusLook
 
     /// <summary>Whether she has the strength to get up when Up is pressed.</summary>
     public bool CanStand { get; set; }
-
-    /// <summary>Whether something else is moving her; she does not then fall by herself.</summary>
-    public bool IsCarried { get; set; }
 
     /// <summary>Whether she glows with every colour in turn.</summary>
     public bool Glows { get; set; }
@@ -115,6 +122,21 @@ public sealed class DrainedState : PlayerState, ISamusLook
     }
 
     /// <summary>
+    /// Lets her go from the beam that pinned her: her move on this update is her own, that of the knockback whose pose
+    /// the cartridge pins her in, ended (<see cref="KnockedBackState.MoveOnceOver"/>), and she leaves this state for it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">She is not pinned.</exception>
+    public void Release()
+    {
+        if (Posed != Pose.Pinned)
+            throw new InvalidOperationException($"A drained Samus {Posed} is let go from no beam.");
+        _released = true;
+    }
+
+    /// <summary>Whether the beam that pinned her has let her go (<see cref="Release"/>).</summary>
+    private bool _released;
+
+    /// <summary>
     /// Gives her the hyper beam: her beam becomes it, with the charge, wave and plasma beams on and the others off. Her
     /// charge is kept as it stands, as the cartridge keeps it, until her flare, which the hyper beam counts back from
     /// where it stands, has counted its fast ring of sparks back onto its first picture (<see cref="SamusFlare"/>).
@@ -154,6 +176,8 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
+        if (_released)
+            return KnockedBackState.MoveOnceOver(owner);
         if (Glows && --_glowWait <= 0)
         {
             _glowWait = Math.Max(1, GlowHold);
@@ -178,8 +202,10 @@ public sealed class DrainedState : PlayerState, ISamusLook
         }
 
         owner.Velocity = owner.Velocity.WithX(Pixels.Zero);
-        if (IsCarried || Posed is Pose.Pinned or Pose.Frozen)
+        if (_collapseLeft > 0 || Posed is Pose.Pinned or Pose.Frozen)
         {
+            if (_collapseLeft > 0)
+                _collapseLeft--;
             owner.Velocity = PixelVelocity.Zero;
             return null;
         }

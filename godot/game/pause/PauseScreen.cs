@@ -236,7 +236,7 @@ public partial class PauseScreen : GameMode
 
                 // The Godot game's own: item select opens the tester's menu, laid over the screen as it stands.
                 if (_turn == PageTurn.None && input.WasPressed(Actions.ItemSelect))
-                    return new Assists.DebugMenuMode(this);
+                    return new Assists.DebugMenuMode(this, _playing.Room.SceneFilePath);
                 if (StepInUse(input))
                 {
                     BeginFade(dark: 0);

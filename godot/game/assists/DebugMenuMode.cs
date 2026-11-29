@@ -22,6 +22,9 @@ public partial class DebugMenuMode : GameMode
     private sealed record Row(string Name, Func<AssistSettings, string> Shows, Action<AssistSettings, int> Changes);
 
     private const int HeadingX = 56, HeadingY = 16;
+
+    /// <summary>Where the line naming the room stands: below the heading, centred on the standard screen.</summary>
+    private const int RoomY = 26, ScreenWidth = 256;
     private const int NameX = 56, ValueX = 184, FirstRowY = 40, RowStep = 16;
 
     /// <summary>Where the cursor lies beside a row: as far left of the row's value, and as far below its top, as the options' page of buttons has it.</summary>
@@ -49,17 +52,23 @@ public partial class DebugMenuMode : GameMode
     ];
 
     private readonly GameMode _over;
+    private readonly string _room;
     private readonly List<ChoiceList> _values = [];
     private DataNode? _data;
     private CinematicSprite? _cursor;
     private int _row;
     private bool _grantedAtEntry;
 
-    /// <summary>The tester's menu, laid over <paramref name="over"/>, which it hands back to.</summary>
-    public DebugMenuMode(GameMode over)
+    /// <summary>
+    /// The tester's menu, laid over <paramref name="over"/>, which it hands back to, naming under its heading the room
+    /// being played, by the scene it is made from (<paramref name="roomScene"/>), so that a tester can report where.
+    /// </summary>
+    public DebugMenuMode(GameMode over, string roomScene)
     {
         ArgumentNullException.ThrowIfNull(over);
+        ArgumentException.ThrowIfNullOrWhiteSpace(roomScene);
         _over = over;
+        _room = System.IO.Path.GetFileNameWithoutExtension(roomScene).Replace('_', ' ');
     }
 
     /// <inheritdoc/>
@@ -95,6 +104,8 @@ public partial class DebugMenuMode : GameMode
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
         });
         layer.AddChild(Line("Heading", "DEBUG", HeadingX, HeadingY));
+        int roomWidth = _room.Length * (Session.Font ?? throw new InvalidOperationException("The game has no font to show the tester's menu in.")).Cell.X;
+        layer.AddChild(Line("Room", _room, Math.Max(0, (ScreenWidth - roomWidth) / 2), RoomY));
         for (int row = 0; row <= Rows.Length; row++)
         {
             int y = FirstRowY + row * RowStep;

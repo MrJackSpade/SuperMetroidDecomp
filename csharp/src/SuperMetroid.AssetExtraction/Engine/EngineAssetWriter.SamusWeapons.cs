@@ -500,6 +500,8 @@ public sealed partial class EngineAssetWriter
             ["max_live"] = SamusProjectileSystem.PlaceCount,
             ["pool"] = ShotPool,
             ["places"] = super ? SamusProjectileSystem.PlaceCount - SuperMissileDefinitions.AdmissionLimit + 1 : 1,
+            // The link leaves nothing as the missile ends: its explosion holds the missile's own place alone.
+            ["places_left_held"] = 1,
             ["costs"] = super ? "super_missiles" : "missiles",
             ["cost"] = 1,
             ["sound"] = EngineNames.Sound(super ? SamusProjectileSoundRoutingDefinitions.SuperMissileRequest : SamusProjectileSoundRoutingDefinitions.MissileRequest),

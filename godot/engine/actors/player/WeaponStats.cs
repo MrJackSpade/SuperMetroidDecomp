@@ -115,6 +115,14 @@ public sealed class WeaponStats
     /// </summary>
     public int PlacesTaken { get; private init; }
 
+    /// <summary>
+    /// For a firing that takes places together (<see cref="PlacesTaken"/>): how many of them what its projectiles
+    /// leave as they end goes on holding, the lowest of them; the rest come free as the projectiles end. All of them
+    /// where it says nothing. A super missile's unseen link leaves nothing, so its explosion holds the missile's own
+    /// place alone.
+    /// </summary>
+    public int PlacesLeftHeld { get; private init; }
+
     /// <summary>The inventory amount a shot costs, by name; empty when it costs nothing.</summary>
     public string Costs { get; private init; } = "";
 
@@ -182,6 +190,7 @@ public sealed class WeaponStats
             Pool = data.Has("pool") ? data.Text("pool") : data.Text("name"),
             MostOut = data.Has("most_out") ? data.Int("most_out") : 0,
             PlacesTaken = data.Has("places") ? data.Int("places") : 0,
+            PlacesLeftHeld = data.Has("places_left_held") ? data.Int("places_left_held") : data.Has("places") ? data.Int("places") : 0,
             Costs = data.Has("costs") ? data.Text("costs") : "",
             Cost = data.Has("cost") ? data.Int("cost") : 0,
             Requires = data.Has("requires") ? data.Text("requires") : "",

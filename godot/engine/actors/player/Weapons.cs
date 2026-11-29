@@ -20,17 +20,24 @@ public sealed class Weapons
     private readonly List<Held> _held = [];
 
     /// <summary>Places of a pool held by a firing or a projectile: until all its projectiles have ended and what they left is gone.</summary>
-    private sealed class Held(string pool, int places, IReadOnlyList<int> numbers)
+    private sealed class Held(string pool, int places, IReadOnlyList<int> numbers, int? placesLeftHeld = null)
     {
         public string Pool { get; } = pool;
 
         /// <summary>The name of the weapon whose firing holds them; empty for a projectile no weapon fired.</summary>
         public string Weapon { get; init; } = "";
 
-        public int Places { get; } = places;
+        /// <summary>Whether a projectile it holds for is still out.</summary>
+        private bool ShotsOut => Shots.Any(shot => GodotObject.IsInstanceValid(shot) && !shot.HasEnded);
 
-        /// <summary>The places it holds, by their numbers in the pool, counted from nought.</summary>
-        public IReadOnlyList<int> Numbers { get; } = numbers;
+        /// <summary>How many places it holds: all it took while a projectile is out, and what is left holds after.</summary>
+        public int Places => ShotsOut ? places : Math.Min(places, placesLeftHeld ?? places);
+
+        /// <summary>
+        /// The places it holds, by their numbers in the pool, counted from nought: all it took while a projectile is
+        /// out, and after the lowest of them that what is left holds.
+        /// </summary>
+        public IReadOnlyList<int> Numbers => ShotsOut ? numbers : [.. numbers.Take(Places)];
 
         public List<Projectile> Shots { get; } = [];
 
@@ -185,7 +192,7 @@ public sealed class Weapons
     {
         if (weapon.PlacesTaken > 0)
         {
-            var together = new Held(weapon.Pool, weapon.PlacesTaken, FreePlaces(weapon.Pool, weapon.PlacesTaken)) { Weapon = weapon.Name };
+            var together = new Held(weapon.Pool, weapon.PlacesTaken, FreePlaces(weapon.Pool, weapon.PlacesTaken), weapon.PlacesLeftHeld) { Weapon = weapon.Name };
             foreach (Projectile projectile in projectiles)
             {
                 together.Shots.Add(projectile);

@@ -139,7 +139,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         bool behind = input.IsHeld(facesRight ? GameAction.Left : GameAction.Right);
         bool aims = input.IsHeld(GameAction.Up) || input.IsHeld(GameAction.Down) || input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AngleDown);
         bool keeps = !behind && !aims && (ahead || (!input.IsHeld(GameAction.Jump) && !input.IsHeld(GameAction.Attack)));
-        return keeps ? null : Thrown();
+        if (keeps)
+            return null;
+
+        // She is the jump the input asks for, aiming as it asks, as the cartridge's jump pose is the one it names.
+        owner.AimFromInput();
+        return Thrown();
     }
 
     /// <summary>

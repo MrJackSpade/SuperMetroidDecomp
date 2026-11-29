@@ -1126,6 +1126,9 @@ public partial class Samus : Player
         }
     }
 
+    /// <summary>Whether she is in a jump's or a fall's pose: jumping, falling, or thrown upright by a bomb, which keeps her jump's pose.</summary>
+    private bool InAJumpsPose => State is JumpingState or FallingState or BombJumpingState { Upright: true };
+
     /// <summary>
     /// Sets her aim: the angle actions aim diagonally, and both together straight up on the ground; crouched, the way she
     /// faces held (with no new press of up) aims level, for it stands her up; up aims up, or diagonally up
@@ -1143,7 +1146,7 @@ public partial class Samus : Player
         bool grounded = IsOnGround;
 
         // In the air an aim straight down stays until something else is asked: a direction, another aim, or the attack.
-        bool staysDown = !grounded && Aim == Aim.Down && State is JumpingState or FallingState
+        bool staysDown = !grounded && Aim == Aim.Down && InAJumpsPose
             && !up && !angleUp && !angleDown && !steering && !Input.IsHeld(GameAction.Attack);
         if (staysDown)
             return;
@@ -1154,7 +1157,7 @@ public partial class Samus : Player
             Aim = CanCrouch && CrouchWhileRunning && Input.WasPressed(GameAction.Down) ? Aim.Forward
                 : angleUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : up ? Aim.DiagonalUp : down ? Aim.DiagonalDown : Aim.Forward;
         }
-        else if (State is JumpingState or FallingState)
+        else if (InAJumpsPose)
             // In a jump or a fall up and down are tested before the angle actions, the angle-up action first of those.
             Aim = up ? (steering ? Aim.DiagonalUp : Aim.Up) : down ? (steering ? Aim.DiagonalDown : Aim.Down)
                 : angleUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : Aim.Forward;

@@ -1347,7 +1347,8 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   end (`SamusGrapple.FireAimingNowhere`). Every turn out of a moonwalk aims as the moonwalk did before that update's
   input, as the cartridge's turn takes its pose from the moonwalk's.
 - **Her aim in the air.** An aim straight down stays, with nothing held or only the jump, until a direction,
-  another aim or the attack is asked; her body is compact for as long (`aiming_down`). Coming down so she lands
+  another aim or the attack is asked; her body is compact for as long (`aiming_down`). Thrown upright by a bomb she
+  aims as in a jump, keeping her jump's pose, and input that ends the throw leaves her in the jump aiming as it asks. Coming down so she lands
   aiming level from the landing's own update (`Samus.OnLanded`), as the cartridge's plain landing does.
 - **Her aim on the ground.** Running with a direction held she aims level or diagonally, never straight up; down
   aims diagonally down only with a direction held. Standing with both angle actions held she aims straight up and a

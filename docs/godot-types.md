@@ -2098,6 +2098,9 @@ One `Enemy` scene each unless noted. Names on one line are one scene with differ
   touch (its jet hurts and shoves her, any other part only shoves her); its body and solid stay one square.
 - Kzan: one enemy; its top and bottom are parts.
 - Rinka: an enemy; its source is a `RinkaSpawner`, a `Spawner` that shares its places with the others in the room.
+  One a source made is not put out when killed: it hides with its puff and gives up its source's place, its hurt
+  holds it still as any enemy's does (a death that plays out, `DiesAtOnce`), and after a short wait it forms again
+  at that place (`RinkaSpawner.HoldPlaceAgain`), as the cartridge's waits out its respawn delay.
 - Zebetite (one node that stands again as each barrier in turn); Draygon's wall cannons; the eye of an eye door
   (`EyeDoorEye`, with the growth around its door as two visuals and its spit a `Projectile` of its own): an enemy
   each. An eye door's cap is a `Barrier` held shut by "the eye placed here is gone", and the eye is placed only

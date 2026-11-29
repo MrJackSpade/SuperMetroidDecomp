@@ -826,6 +826,7 @@ public partial class Room : Node2D
         // What took a place over since the last turns were taken has waited its update.
         _takenOver.Clear();
         var turned = new HashSet<IRoomEntity>();
+        _takingLaunchedTurns = true;
         _places.TakeTurns(thing =>
         {
             if (_leaving.Contains(thing) || _takenOver.Contains(thing) || !turned.Add(thing))
@@ -846,9 +847,13 @@ public partial class Room : Node2D
                     break;
             }
         });
+        _takingLaunchedTurns = false;
         _takenOver.Clear();
         JoinArrived();
     }
+
+    /// <summary>Whether what the enemies launch and leave are taking their turns.</summary>
+    private bool _takingLaunchedTurns;
 
     /// <summary>What has taken over a place during the turns being taken, and so waits for the next update's.</summary>
     private readonly HashSet<IRoomEntity> _takenOver = [];
@@ -970,6 +975,11 @@ public partial class Room : Node2D
             node.QueueFree();
             return false;
         }
+
+        // An effect left while those take their turns has had the first update of its first picture as it is left
+        // (Effect.EnterRoom): it takes no turn of theirs on this update as well, wherever its place comes in their order.
+        if (_takingLaunchedTurns && entity is Effect)
+            _takenOver.Add(entity);
 
         AddChild(node);
         Join(entity);

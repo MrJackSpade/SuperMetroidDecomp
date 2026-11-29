@@ -1807,7 +1807,7 @@ enemy (`Effect.HoldingPlaceFor`), whose place and speed it then leaves; anything
 leaves by `ILeavesInPlace`, or leaves where it is with the speed it found. What takes a place is told what it finds
 (`Room.FoundInPlace`), and a thing that sets no speed of its own as it is made starts from it, as this game's Kago
 bug does. The session carries the leftovers from the room left to the room entered (`GameSession.PlaceLeftovers`),
-and a game begun again has none. The pickup remains leave takes the place they held (`Room.SpawnInPlaceOf`)
+and a game begun again has none. An effect left while those take their turns plays the first update of its first picture as it is left (`Effect.EnterRoom`) and takes no turn of theirs on that update as well, wherever its place comes in their order: this game's glass shard's sparkle shows from the update it is made, as the cartridge's does. The pickup remains leave takes the place they held (`Room.SpawnInPlaceOf`)
 and waits an update for its first turn; the game may say that remains in some place leave no drop though they
 roll for it (`GameDefinition.RemainsLeaveDrop`). A spent drop goes on holding its place: when a pickup is taken or
 runs out, when remains leave nothing, and when a drop made outright rolls nothing, something that shows nothing

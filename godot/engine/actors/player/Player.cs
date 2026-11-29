@@ -2255,15 +2255,17 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// Moves the player down by the speed they have, upward when it is negative, and lets gravity act on that speed
     /// for the next update. Stopped by a floor or a ceiling, their speed up and down is at rest. What holds the body
     /// up without being solid stops no move, but a move down that leaves the feet in it is stopped there all the same,
-    /// the move kept, as the cartridge's falling Samus lands on quicksand's surface.
+    /// the move kept, as the cartridge's falling Samus lands on quicksand's surface; one on the way up passes through
+    /// it, whatever a pull takes her down by.
     /// </summary>
     /// <param name="keepsSpeedWhenStopped">Whether a floor or ceiling that stops the move leaves the speed as gravity left it.</param>
     public MoveResult MoveDownUnderGravity(bool keepsSpeedWhenStopped = false)
     {
         Pixels distance = InLiquid(Velocity.Y) + TakeBlockPull();
+        bool rising = IsRising;
         Fall();
         MoveResult result = MoveDownBy(distance, clearsWay: true);
-        if (!result.Blocked && !distance.IsNegative && StandsInBlockThatHoldsUp())
+        if (!result.Blocked && !rising && !distance.IsNegative && StandsInBlockThatHoldsUp())
             result = result with { Blocked = true };
         if (result.Blocked && !keepsSpeedWhenStopped)
             FallFromRest();

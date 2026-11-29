@@ -467,9 +467,10 @@ public sealed class GrapplingState : PlayerState, ISamusLook
         owner.Aim = Aim.Forward;
         owner.Velocity = new PixelVelocity(FromFractions(owner.Facing == Facing.Left ? -across : across), FromFractions(down));
 
-        // Her flight moves her on this same update; one that is over at once leaves her in the jump it ends in.
+        // Her flight moves her on this same update, and goes on to the next whatever that move made of it.
         var flight = new GrappleReleasedState(look, ViewFollowsSlowly(owner));
-        return flight.Move(owner) ?? flight;
+        flight.Move(owner);
+        return flight;
     }
 
     /// <summary>Whether a liquid slows her swing: she is in one without the suit that lets her move freely in it.</summary>

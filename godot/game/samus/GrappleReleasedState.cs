@@ -9,7 +9,8 @@ namespace Game;
 /// begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her
 /// speed across only slows, by the release's own move values, whatever is held; her speed up wears away under
 /// gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on
-/// any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. On the update
+/// any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on
+/// the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update
 /// it begins she is still shown as she swung, and the view still follows her as it followed the swing's last
 /// update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits
 /// through the swing, and through those two her body is still the swing's.
@@ -22,6 +23,9 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
     private readonly string _swingLook;
     private readonly SlowFollowing? _swingView;
     private int _updates;
+
+    /// <summary>Whether the flight was over on the update it began.</summary>
+    private bool _overAtOnce;
 
     /// <summary>
     /// A flight out of a swing that was shown as <paramref name="swingLook"/> and whose view followed her as
@@ -74,6 +78,14 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
     {
         _updates++;
 
+        // A flight over on its first update hands her to her pose's own movement while that pose is still the swing's,
+        // as the cartridge's jump pose is only hers by the end of this update: and the swing's moves her not at all.
+        if (_overAtOnce)
+        {
+            owner.TakeFormOutright(owner.FormOr(Player.Jumping), atOnce: true);
+            return new JumpingState(keepsSpeed: true, keepsSteering: true);
+        }
+
         // A rise gravity has slowed past rest becomes a fall from rest, and the flight is over, though this update
         // of it is still played.
         bool over = owner.TurnAtTop();
@@ -88,6 +100,12 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
         MoveResult moved = owner.MoveDownUnderGravity();
         if (!rising || moved.Blocked)
             over = true;
+        if (over && _updates == 1)
+        {
+            _overAtOnce = true;
+            return null;
+        }
+
         if (over || _updates >= 2)
             owner.TakeFormOutright(owner.FormOr(Player.Jumping), atOnce: true);
 

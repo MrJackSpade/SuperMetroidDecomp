@@ -890,7 +890,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         _stoodIn = BlocksStoodIn();
         _blockMove = default;
         if (!State.Stops.HasFlag(World.Stopped.Room))
+        {
             NoteBlocksStoodIn();
+            TakeHitOfBlocksStoodIn();
+        }
         TakeJumpBuffer();
         BeforeState();
 
@@ -2573,6 +2576,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// whatever their equipment cancels. Parts of a point carry over to later updates. The room's liquid harms them
     /// by where their feet are: while the lowest row of their body is under its surface. A block that hurts whoever
     /// is in it hurts by where they stood as the update began; a solid one, by having stopped a move of theirs on it.
+    /// The hit of one they stood in has already landed (<see cref="TakeHitOfBlocksStoodIn"/>); one that stopped a move
+    /// lands its hit here.
     /// </summary>
     private void TakeOngoingDamage()
     {
@@ -2598,13 +2603,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
         int blockHit = 0;
         // The blocks they were in as the update began, and the solid ones that stopped a move of theirs on it.
-        bool attacking = _bodyPowers.Any(power => power.IsActive);
         foreach (Block block in _stoodIn.Concat(BlocksMet()).Distinct())
         {
-            if (block.Type.Contact != BlockContact.Hurts || IsCancelled("blocks") || (attacking && block.Type.SparesBodyPowers))
+            if (!Harms(block))
                 continue;
             hundredths += block.Type.ContactDamageHundredths;
-            blockHit = Math.Max(blockHit, block.Type.ContactHit);
+            if (!_stoodIn.Contains(block))
+                blockHit = Math.Max(blockHit, block.Type.ContactHit);
         }
 
         // A block that hits, as a spike does, lands the hardest hit of those touched.
@@ -2615,6 +2620,27 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         if (points > 0)
             Inventory.Lose(Inventory.Energy, points);
     }
+
+    /// <summary>
+    /// Lands the hit of the blocks the player stands in as the update begins, the hardest of them, before they attack,
+    /// the enemies act or they move: the cartridge's look at the blocks Samus is in comes in her input, and a spike's
+    /// air there makes her unhittable at once, so what touches her later in the update finds her so. Its knockback is
+    /// taken as any hurt's is, once they have moved.
+    /// </summary>
+    private void TakeHitOfBlocksStoodIn()
+    {
+        int blockHit = _stoodIn.Where(Harms).Select(block => block.Type.ContactHit).DefaultIfEmpty(0).Max();
+        if (blockHit > 0)
+            TakeHit(new Hit(blockHit, HitSide.Neutral, HitKind.Hazard), Hurtbox);
+    }
+
+    /// <summary>
+    /// Whether a block hurts the player who touches it: it is one that hurts, the player's equipment does not cancel
+    /// what blocks do, and it does not spare a body that is an attack while theirs is one.
+    /// </summary>
+    private bool Harms(Block block) =>
+        block.Type.Contact == BlockContact.Hurts && !IsCancelled("blocks")
+        && !(block.Type.SparesBodyPowers && _bodyPowers.Any(power => power.IsActive));
 
     /// <summary>
     /// Lands the hit of the blocks a form's fitting was stopped by, those met since there were

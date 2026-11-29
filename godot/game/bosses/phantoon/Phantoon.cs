@@ -234,6 +234,7 @@ public partial class Phantoon : Enemy
         DyingFadeOut,
         AlmostDead,
         Dead,
+        Deleted,
     }
 
     private readonly List<(int X, int Y)> _path = [];
@@ -864,6 +865,8 @@ public partial class Phantoon : Enemy
 
             case Phase.AlmostDead:
                 // An update of its own, on which what is left of it is cleared away and the wait for the power begins.
+                // He is put out of the way, his whole pixels only, as the cartridge puts him.
+                Position = new PixelPosition(Position.X.WithWhole(384), Position.Y.WithWhole(128));
                 (_waving, _waveAsked) = (false, null);
                 Whole.ShiftRows(null);
                 Whole.ShowInBlocks(1);
@@ -900,6 +903,11 @@ public partial class Phantoon : Enemy
                 if (VictoryMusic.Length > 0)
                     Room.Session.Sounds.RequestMusic(VictoryMusic);
                 SetFightDoor(false);
+                _phase = Phase.Deleted;
+                break;
+
+            case Phase.Deleted:
+                // Done with, he is gone on his next turn, as the cartridge clears a slot marked deleted when its turn comes.
                 Die();
                 return;
         }

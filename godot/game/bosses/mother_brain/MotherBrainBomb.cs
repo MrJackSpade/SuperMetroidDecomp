@@ -84,7 +84,7 @@ public partial class MotherBrainBomb : Projectile, IHasValues
         Room room = Room;
         End(room);
         if (DustEffect.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(DustEffect)), Position, holdsPlace: true));
+            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(DustEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Settings.Drops is { } drops)
             Pickup.Dropped(room, drops, Position);
         return HitResult.Destroyed;
@@ -146,7 +146,7 @@ public partial class MotherBrainBomb : Projectile, IHasValues
         }
 
         if (ExplosionEffect.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(ExplosionEffect)), Position, holdsPlace: true));
+            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(ExplosionEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (ExplosionSound.Length > 0)
             room.Session.Sounds.Request(ExplosionSound, priority: SoundPriority.Low);
     }

@@ -51,5 +51,20 @@ public static class CartridgeEnemies
         [0xEB7F] = new(null, "the Ki-Hunter's own wings"),
         [0xEBBF] = new(nameof(Game.Enemies.KiHunter)),
         [0xEBFF] = new(null, "the Ki-Hunter's own wings"),
+
+        // The crawlers: the Sciser, the Zero, the Viola, the Zoomers orange, plain and armoured, the Zeela and the
+        // Sova, all one type of the game's.
+        [0xD77F] = new(nameof(Game.Enemies.Crawler)),
+        [0xD7BF] = new(nameof(Game.Enemies.Crawler)),
+        [0xDABF] = new(nameof(Game.Enemies.Crawler)),
+        [0xDC3F] = new(nameof(Game.Enemies.Crawler)),
+        [0xDC7F] = new(nameof(Game.Enemies.Crawler)),
+        [0xDCBF] = new(nameof(Game.Enemies.Crawler)),
+        [0xDCFF] = new(nameof(Game.Enemies.Crawler)),
+        [0xDD3F] = new(nameof(Game.Enemies.Crawler)),
+
+        // The bugs that live in pipes: the Zeb and the Zebbo, one type of the game's.
+        [0xF193] = new(nameof(Game.Enemies.PipeBug)),
+        [0xF1D3] = new(nameof(Game.Enemies.PipeBug)),
     };
 }

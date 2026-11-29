@@ -683,7 +683,7 @@ public partial class Room : Node2D
         }
 
         RemoveLeaving();
-        AddArriving();
+        AddArriving(counts: !stopped.HasFlag(Stopped.Launched));
         MarkExplored();
         ShowAll();
 
@@ -769,7 +769,7 @@ public partial class Room : Node2D
         if (objects)
             StepObjects();
         RemoveLeaving();
-        AddArriving();
+        AddArriving(counts: enemyProjectiles);
         ShowAll();
     }
 
@@ -900,7 +900,7 @@ public partial class Room : Node2D
 
     /// <summary>
     /// Adds something to the room later: once everything in <paramref name="after"/> has left the room, and then
-    /// <paramref name="updates"/> updates on. The room owns it until then, and frees it if the room is left first.
+    /// <paramref name="updates"/> updates on, counting only those on which what the enemies launch plays. The room owns it until then, and frees it if the room is left first.
     /// </summary>
     public void SpawnLater(Node2D node, IEnumerable<Node> after, int updates)
     {
@@ -911,14 +911,18 @@ public partial class Room : Node2D
         _arriving.Add((node, [.. after], updates));
     }
 
-    /// <summary>Counts down what is waiting to be added to the room, and adds what is due.</summary>
-    private void AddArriving()
+    /// <summary>
+    /// Counts down what is waiting to be added to the room, and adds what is due. The wait after what it waited on has
+    /// gone is held by a spent drop, one of what the enemies launch and leave: it is counted, and what it holds for
+    /// added, only when <paramref name="counts"/> says those play on this update.
+    /// </summary>
+    private void AddArriving(bool counts)
     {
         for (int index = _arriving.Count - 1; index >= 0; index--)
         {
             (Node2D node, List<Node> after, int updates) = _arriving[index];
             after.RemoveAll(waited => !IsInstanceValid(waited) || waited.GetParent() != this);
-            if (after.Count > 0)
+            if (after.Count > 0 || !counts)
                 continue;
             if (updates > 0)
             {

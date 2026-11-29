@@ -43,6 +43,14 @@ public partial class MotherBrain : Enemy, IClosingStep
     public override bool Stops(Hit hit) => hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
 
     /// <summary>The music of her fight, by name.</summary>
+    /// <summary>How many updates a push of hers leaves Samus unhittable, as the cartridge's push does whether or not she already was.</summary>
+    [Export]
+    public int PushUnhittableUpdates { get; set; } = 96;
+
+    /// <summary>How many updates a push of hers knocks Samus back for.</summary>
+    [Export]
+    public int PushKnockbackUpdates { get; set; } = 5;
+
     [Export]
     public string FightMusic { get; set; } = "";
 
@@ -664,7 +672,16 @@ public partial class MotherBrain : Enemy, IClosingStep
                 samus.Velocity = samus.Velocity.WithY(-samus.Velocity.Y);
             // Past the front of her body the push hurts as well.
             int damage = Position.X.Whole + 24 < samus.Position.X.Whole ? ContactDamage : 0;
-            samus.TakeHit(new Hit(damage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this }, samus.Hurtbox);
+            HitResult landed = samus.TakeHit(new Hit(damage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this }, samus.Hurtbox);
+
+            // A push she is unhittable against still knocks her back afresh and makes her unhittable again, as the
+            // cartridge's push asks for its knockback outright on every touch.
+            if (landed == HitResult.Ignored)
+            {
+                samus.BeInvincibleFor(PushUnhittableUpdates);
+                samus.KnockBack(Facing.Left, PushKnockbackUpdates);
+            }
+
             return true;
         }
 

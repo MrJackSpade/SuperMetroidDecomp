@@ -1305,8 +1305,18 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Knocks the player back, away from <paramref name="from"/>, once they have next moved.</summary>
     public void KnockBack(Facing from) => Interrupt(new KnockedBackState(from.Opposite()));
 
-    /// <summary>Knocks the player back, away from <paramref name="from"/>, for <paramref name="updates"/> updates, once they have next moved.</summary>
-    public void KnockBack(Facing from, int updates) => Interrupt(new KnockedBackState(from.Opposite(), updates));
+    /// <summary>
+    /// Knocks the player back, away from <paramref name="from"/>, for <paramref name="updates"/> updates, once they have
+    /// next moved. A throw already carrying them is renewed with this one's way and time at once, whatever they are
+    /// doing, as a knockback asked for outright renews the one under way on the cartridge.
+    /// </summary>
+    public void KnockBack(Facing from, int updates)
+    {
+        if (Thrown is { } under)
+            under.Renew(from.Opposite(), updates);
+        else
+            Interrupt(new KnockedBackState(from.Opposite(), updates));
+    }
 
     /// <summary>
     /// Cuts a knockback short: one still waiting to begin is called off, and a throw carrying the player is left no

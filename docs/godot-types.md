@@ -1124,7 +1124,7 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   its time is up they fall from rest, and whatever the input asked that update is dropped; for the rest of that
   update the player says so (`Player.ThrowRanOut`). A knockback that arrives
   while a throw is under way does not begin again (`Player.Admit`, `Throw.Renew`): the throw takes the new one's way
-  and its time from the start and goes on as it was, with no new rise, the player in the state they are in.
+  and its time from the start and goes on as it was, with no new rise, the player in the state they are in. One asked for outright (`Player.KnockBack(from, updates)`) renews the throw at once, whatever the player is doing, where one that comes with a hit waits as any interruption does: this game's Mother Brain's push renews it so on every touch, as the cartridge's does.
   - *An upright player* is put in `KnockedBackState` for it, out of their control. The state is entered in the
     upright form, fitted as any taller form is: where that does not fit they are not knocked back, are put in
     whatever form the fitting answers with, and the knockback goes on waiting for as long as it would have lasted,

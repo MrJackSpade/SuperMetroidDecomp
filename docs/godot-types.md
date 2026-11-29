@@ -1872,6 +1872,11 @@ player alone and no wall to a shot: it stops one only by what it answers when th
 (`Enemy.Fire`), as the cartridge starts nearly everything its enemies launch. One fired with `keepsPartPixel` starts
 exactly there, part of a pixel and all: a Cacatac's spike starts with the part of a pixel its shuffle left it.
 
+**What a shot sounds as.** A projectile's settings give the sound asked for as it ends, however it ends
+(`ending_sound`, as a bomb's blast has), and the one asked for only where terrain or a thing of the room meets it
+(`terrain_sound`), as they give the room's shake for terrain and for a target: the cartridge sounds a beam's or a
+missile's impact against its blocks, and not as its hit lands on an enemy.
+
 **A shot's harm is its own, unless its launcher settles it.** A `ShotType` launches its projectile with the damage
 its data gives (`Launch`). Fire that does the harm of what it came of is launched with that harm in its place
 (`LaunchDoing`): a flame of Ridley's does what the fireball it came of does, which differs between its two fights.

@@ -314,7 +314,8 @@ public sealed partial class EngineAssetWriter
             projectile["ending_effect"] = burst;
             // The cartridge draws the explosions of her shots and her bombs before all else, over everything.
             projectile["ending_effect_standing"] = "topmost";
-            projectile["ending_sound"] = EngineNames.Sound(EnemySound.BeamImpact);
+            // The cartridge sounds a beam's impact as it meets terrain alone, not as its hit lands on an enemy.
+            projectile["terrain_sound"] = EngineNames.Sound(EnemySound.BeamImpact);
         }
 
         return projectile;
@@ -472,7 +473,8 @@ public sealed partial class EngineAssetWriter
         _tree.WriteData(burst, ShotTimeline(pictures, super ? Segment.SuperMissileExplosion : Segment.MissileExplosion, sized: false));
         projectile["ending_effect"] = burst;
         projectile["ending_effect_standing"] = "topmost";
-        projectile["ending_sound"] = EngineNames.Sound(EnemySound.WeaponExplosion);
+        // The cartridge sounds a missile's impact as it meets terrain alone, not as its hit lands on an enemy.
+        projectile["terrain_sound"] = EngineNames.Sound(EnemySound.WeaponExplosion);
         if (super)
         {
             projectile["terrain_shake"] = Shake(SuperMissileDefinitions.WallImpactEarthquake, SuperMissileDefinitions.EarthquakeDuration);

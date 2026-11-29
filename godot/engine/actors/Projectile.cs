@@ -684,7 +684,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     {
         if (!StrikeTerrainAt(room, Position))
             return false;
-        _settings.TerrainShake?.Start(room);
+        FeelTerrain(room);
         OnMetTerrain(room);
         End(room);
         return true;
@@ -742,7 +742,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             return false;
 
         RestAgainst(stop, across, way, from);
-        _settings.TerrainShake?.Start(room);
+        FeelTerrain(room);
         OnMetTerrain(room);
         End(room);
         return true;
@@ -837,7 +837,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             return false;
 
         // It ends where its move left it: what it leaves is put at its front, if its settings say so.
-        _settings.TerrainShake?.Start(room);
+        FeelTerrain(room);
         OnMetTerrain(room);
         End(room);
         return true;
@@ -1103,12 +1103,19 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             answered = true;
             OnMetTarget(room, target, result);
             // A thing of the room its hit lands on, a door's cap or a gate, is part of the room as its blocks are, and
-            // shakes it as terrain does; anything else, an enemy, as a target does.
-            if (result != HitResult.Ignored && !_shookForTarget
-                && (target is RoomObject ? _settings.TerrainShake : _settings.TargetShake) is { } shake)
+            // is felt as terrain is, shaken and sounded; anything else, an enemy, shakes it as a target does.
+            if (result != HitResult.Ignored && !_shookForTarget)
             {
-                _shookForTarget = true;
-                shake.Start(room);
+                if (target is RoomObject)
+                {
+                    _shookForTarget = true;
+                    FeelTerrain(room);
+                }
+                else if (_settings.TargetShake is { } shake)
+                {
+                    _shookForTarget = true;
+                    shake.Start(room);
+                }
             }
 
             if (_settings.HitsEachUpdate)
@@ -1204,7 +1211,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         }
 
         Position = previous;
-        _settings.TerrainShake?.Start(room);
+        FeelTerrain(room);
         OnMetTerrain(room);
         End(room);
         return false;
@@ -1353,8 +1360,19 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     protected void BurstAgainstTerrainAt(Room room, PixelPosition at)
     {
         ArgumentNullException.ThrowIfNull(room);
-        _settings.TerrainShake?.Start(room);
+        FeelTerrain(room);
         LeaveEnding(room, at);
+    }
+
+    /// <summary>
+    /// What meeting terrain does besides the hit, as its settings say: the room shakes as terrain shakes it, and the
+    /// sound of meeting terrain is asked for.
+    /// </summary>
+    private void FeelTerrain(Room room)
+    {
+        _settings.TerrainShake?.Start(room);
+        if (_settings.TerrainSound.Length > 0)
+            room.Session.Sounds.Request(_settings.TerrainSound);
     }
 
     /// <summary>

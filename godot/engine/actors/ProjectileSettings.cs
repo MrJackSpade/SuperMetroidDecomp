@@ -180,6 +180,13 @@ public sealed record ProjectileSettings
     public RoomShake? TerrainShake { get; init; }
     /// <summary>The shake of the room it starts the first time its hit lands on anything else, an enemy; null for none.</summary>
     public RoomShake? TargetShake { get; init; }
+
+    /// <summary>
+    /// The sound asked for, by name, as terrain or something solid ends it, or the first time its hit lands on a thing
+    /// of the room, as <see cref="TerrainShake"/> is started; empty for none. Its hit landing on anything else, an
+    /// enemy, asks for none: the cartridge sounds a beam's or a missile's impact against its blocks alone.
+    /// </summary>
+    public string TerrainSound { get; init; } = "";
     /// <summary>Whether it delivers its hit to what it meets. One that does not only carries its ending, as a bomb does.</summary>
     public bool DeliversHit { get; init; } = true;
 
@@ -297,6 +304,7 @@ public sealed record ProjectileSettings
             DiagonalAcceleration = data.Has("diagonal_acceleration") ? data.Distance("diagonal_acceleration") : null,
             TerrainShake = data.Has("terrain_shake") ? RoomShake.Read(data.Get("terrain_shake")) : null,
             TargetShake = data.Has("target_shake") ? RoomShake.Read(data.Get("target_shake")) : null,
+            TerrainSound = data.Has("terrain_sound") ? data.Text("terrain_sound") : "",
             DeliversHit = !data.Has("delivers_hit") || data.Flag("delivers_hit"),
             MeetsRoomThings = !data.Has("meets_room_things") || data.Flag("meets_room_things"),
             HitsEachUpdate = data.Has("hits_each_update") && data.Flag("hits_each_update"),

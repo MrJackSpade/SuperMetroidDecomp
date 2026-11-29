@@ -444,8 +444,9 @@ public partial class MotherBrain
     /// <summary>Her brain comes to rest on the floor, and the room is still.</summary>
     private void LandBrain()
     {
-        // The room's flash stops, and it keeps its steady grey.
+        // The room's flash stops, and it keeps its steady grey; the acid lies still from the next update on.
         _flashing = false;
+        Room.Liquid?.Still();
         Room.Recolour(RoomFlash, _roomGrey);
         _tint = GreyTint(GreySteps);
         Room.Shake(3, 32, ShakeWay.Down, ShakeReach.Everything);

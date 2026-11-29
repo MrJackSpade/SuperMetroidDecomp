@@ -208,6 +208,15 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
     public void EndWait() => _waiting = 1;
 
     /// <summary>
+    /// Stills the surface for good, from the next update on: it neither rises nor falls nor turns its tide, and no
+    /// update of it is a move of its own (<see cref="Move"/>), so what goes by its moves goes by none.
+    /// </summary>
+    public void Still() => _stilled = true;
+
+    /// <summary>Whether the surface has been stilled for good (<see cref="Still"/>).</summary>
+    private bool _stilled;
+
+    /// <summary>
     /// Whether its last update was one of a rise or fall under way: an update of its wait, or one on which it moved,
     /// the one it arrived on among them. The update that only begins a wait is not one.
     /// </summary>
@@ -252,6 +261,12 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
         if (!_begun)
         {
             _begun = true;
+            return false;
+        }
+
+        if (_stilled)
+        {
+            IsAstir = false;
             return false;
         }
 

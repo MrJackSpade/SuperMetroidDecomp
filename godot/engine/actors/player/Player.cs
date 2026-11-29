@@ -1365,7 +1365,18 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>Holds the player at a station until released.</summary>
     /// <param name="facingOut">Whether the player turns to face out of the screen while held.</param>
-    public void UseStation(bool facingOut = false) => ChangeState(new UsingStationState { FacingOut = facingOut });
+    /// <param name="overWhatTheyDo">
+    /// Whether the hold is laid over what they were doing, which is kept beneath it and goes on as they are let go
+    /// (<see cref="CoverWith"/>); otherwise letting go puts them in the state at rest.
+    /// </param>
+    public void UseStation(bool facingOut = false, bool overWhatTheyDo = false)
+    {
+        var held = new UsingStationState { FacingOut = facingOut };
+        if (overWhatTheyDo)
+            CoverWith(held);
+        else
+            ChangeState(held);
+    }
 
     /// <summary>
     /// Gives the player back control after being held or at a station: in what they were doing, where the hold kept

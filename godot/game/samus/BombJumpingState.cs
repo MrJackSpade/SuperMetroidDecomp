@@ -96,8 +96,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
-        if (Upright)
-            owner.Aim = Aim.Forward;
+        // Thrown upright, she is put in a jump's pose, whose setup steers her afresh: unsteered while a dash still
+        // carries her, so that the throw slows her speed across where it would otherwise gain.
+        if (!Upright)
+            return;
+        owner.Aim = Aim.Forward;
+        owner.SteerAfresh();
     }
 
     /// <summary>

@@ -389,8 +389,10 @@ public partial class Samus : Player
     public bool ScopeWithheld { get; set; }
 
     /// <summary>
-    /// Whether she was standing, running, crouching or stopped by a wall as her last update ended, and as the one
-    /// before it ended: the scope starts only from two such updates together.
+    /// Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update
+    /// ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts
+    /// as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope
+    /// closed may be taken up again on the update it lets go.
     /// </summary>
     private bool _atRestForScope, _atRestForScopeBefore;
 
@@ -2452,7 +2454,7 @@ public partial class Samus : Player
     protected override void AfterState()
     {
         (_atRestForScopeBefore, _atRestForScope) =
-            (_atRestForScope, State is StandingState or RunningState or CrouchingState or WallStoppedState);
+            (_atRestForScope, State is StandingState or RunningState or CrouchingState or WallStoppedState or XrayState);
 
         // Having moved upright and settled, on the ground, she stands on whatever is under her feet.
         if (MovedAs is StandingState { MovedSettling: false } && IsOnGround)

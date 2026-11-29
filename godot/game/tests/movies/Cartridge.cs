@@ -44,6 +44,9 @@ public static class Cartridge
     /// <summary>Within an enemy's place: its kind (nought for an empty place), where it is, and its health.</summary>
     public const int EnemyKind = 0x00, EnemyX = 0x02, EnemyXPart = 0x04, EnemyY = 0x06, EnemyYPart = 0x08, EnemyHealth = 0x14;
 
+    /// <summary>Within an enemy's place: its properties, and their flag that marks it for deletion, which empties the place on the next update.</summary>
+    public const int EnemyProperties = 0x0e, EnemyMarkedForDeletion = 0x0200;
+
     /// <summary>Which way Samus faces: 4 for the left, 8 for the right. Kept by the wider layout and the starting memory only.</summary>
     public const int SamusFacing = 0x0a1e;
 

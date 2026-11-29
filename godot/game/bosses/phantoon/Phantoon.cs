@@ -234,7 +234,6 @@ public partial class Phantoon : Enemy
         DyingFadeOut,
         AlmostDead,
         Dead,
-        Deleted,
     }
 
     private readonly List<(int X, int Y)> _path = [];
@@ -289,6 +288,9 @@ public partial class Phantoon : Enemy
     private readonly List<Engine.Ui.ColourChange> _powerOn = [];
     private int _powerStep;
 
+    /// <summary>Where his body is put, by its whole pixels, as what is left of him is cleared away ("cleared_place").</summary>
+    private Vector2I _clearedPlace;
+
     /// <summary>Whether its opening ring of flames has been told to close in on it.</summary>
     public bool StartingFlamesClose => _phase == Phase.StartingFlamesOrbit;
 
@@ -317,6 +319,8 @@ public partial class Phantoon : Enemy
             });
         }
 
+        DataNode cleared = data.Get("cleared_place");
+        _clearedPlace = new Vector2I(cleared.Int("x"), cleared.Int("y"));
         DataNode door = data.Get("fight_door");
         _doorHeldPatch = door.Text("held");
         (_doorCloses, _doorOpens) = (PatchSequence.Read(door.Get("closes")), PatchSequence.Read(door.Get("opens")));
@@ -865,8 +869,8 @@ public partial class Phantoon : Enemy
 
             case Phase.AlmostDead:
                 // An update of its own, on which what is left of it is cleared away and the wait for the power begins.
-                // He is put out of the way, his whole pixels only, as the cartridge puts him.
-                Position = new PixelPosition(Position.X.WithWhole(384), Position.Y.WithWhole(128));
+                // His body is put out of the way as the cartridge puts it, its parts of a pixel kept.
+                Position = new PixelPosition(Position.X.WithWhole(_clearedPlace.X), Position.Y.WithWhole(_clearedPlace.Y));
                 (_waving, _waveAsked) = (false, null);
                 Whole.ShiftRows(null);
                 Whole.ShowInBlocks(1);
@@ -903,11 +907,6 @@ public partial class Phantoon : Enemy
                 if (VictoryMusic.Length > 0)
                     Room.Session.Sounds.RequestMusic(VictoryMusic);
                 SetFightDoor(false);
-                _phase = Phase.Deleted;
-                break;
-
-            case Phase.Deleted:
-                // Done with, he is gone on his next turn, as the cartridge clears a slot marked deleted when its turn comes.
                 Die();
                 return;
         }

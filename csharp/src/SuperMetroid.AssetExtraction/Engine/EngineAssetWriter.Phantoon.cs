@@ -99,6 +99,9 @@ public sealed partial class EngineAssetWriter
             .Value("fade_steps", PhantoonColorDefinitions.BodyFadeSteps)
             .Value("round_damage", PhantoonPatternDefinitions.RoundDamageThreshold)
             .Value("death_drops", PhantoonArenaDefinitions.DeathDropCount)
+            // Where the cartridge puts his body as what is left of him is cleared away, by its whole pixels: read off
+            // the 13% movie's trace, as the old code does not keep it.
+            .Group("cleared_place", new JsonObject { ["x"] = 384, ["y"] = 128 })
             .Value("big_explosion_effect", DustFile(DustExplosionAnimation.BigExplosion))
             .Value("small_explosion_effect", DustFile(DustExplosionAnimation.SmallExplosion))
             .Value("flame_sound", EngineNames.Sound(PhantoonSoundDefinitions.CasualFlame))

@@ -183,6 +183,12 @@ public partial class MotherBrainBaby : Enemy
         // It does Samus no harm.
     }
 
+    /// <summary>
+    /// Puts it at the whole pixels of <paramref name="at"/>, keeping the parts of a pixel it had, as the cartridge places
+    /// it where it holds on: on her head, on Samus, and where it was struck. The parts it kept tell once it flies again.
+    /// </summary>
+    private void PlaceAt(PixelPosition at) => Position = new PixelPosition(Position.X.WithWhole(at.X.Whole), Position.Y.WithWhole(at.Y.Whole));
+
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
@@ -273,20 +279,20 @@ public partial class MotherBrainBaby : Enemy
                 if (!CloseOn(head + OnHerHead, Pixels.FromWhole(2)))
                     return false;
                 Velocity = PixelVelocity.Zero;
-                Position = head + OnHerHead;
+                PlaceAt(head + OnHerHead);
                 Play("draining_mother_brain", restart: true);
                 _phase = Phase.WaitForCorpse;
                 mother.BeDrainedByBaby();
                 return false;
 
             case Phase.WaitForCorpse:
-                Position = head + shake + OnHerHead;
+                PlaceAt(head + shake + OnHerHead);
                 if (mother.IsDrainedLifeless)
                     (_phase, _timer) = (Phase.StopDraining, 65);
                 return false;
 
             case Phase.StopDraining:
-                Position = head + OnHerHead;
+                PlaceAt(head + OnHerHead);
                 if (--_timer > 0)
                     return false;
                 Play("idle_pulse", restart: true);
@@ -327,7 +333,7 @@ public partial class MotherBrainBaby : Enemy
                 return false;
 
             case Phase.HealSamus:
-                Position = samus.Position + shake + OnSamus;
+                PlaceAt(samus.Position + shake + OnSamus);
                 Inventory inventory = samus.Inventory;
                 if (inventory.Amount(Inventory.Energy) >= 81 && Room.Session.EnemyPasses % 8 == 0 && HealSound.Length > 0)
                     Room.Session.Sounds.Request(HealSound, channel: "pickups", priority: SoundPriority.Low);
@@ -342,7 +348,7 @@ public partial class MotherBrainBaby : Enemy
                 if (_ringShake > 0)
                 {
                     PixelOffset jolt = ShakeOffsets[_ringShake / 2 % 4];
-                    Position = samus.Position + jolt + jolt + OnSamus;
+                    PlaceAt(samus.Position + jolt + jolt + OnSamus);
                 }
 
                 if (_health != 0)
@@ -402,10 +408,10 @@ public partial class MotherBrainBaby : Enemy
 
             case Phase.TakeFinalBlow:
                 Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(1 / 256.0));
-                Position = _struckAt + shake;
+                PlaceAt(_struckAt + shake);
                 if (--_timer > 0)
                     return false;
-                Position = _struckAt;
+                PlaceAt(_struckAt);
                 (_phase, _timer) = (Phase.PlaySamusTheme, 57);
                 return true;
 

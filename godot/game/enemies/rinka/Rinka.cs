@@ -53,8 +53,14 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <inheritdoc/>
     public override bool IsHitBy(HitSide side) => !_hidden && base.IsHitBy(side);
 
-    /// <summary>Hidden as it forms it takes no shot and no touch, and a power bomb's blast reaches it all the same.</summary>
-    public bool IsReachedByBlast => !IsDead;
+    /// <summary>
+    /// Whether its life's cue "hide" has hidden it, until it fires: the cartridge's hidden Rinka, which a power bomb's
+    /// blast passes over, where one only forming, taking no shot and no touch, is reached.
+    /// </summary>
+    private bool _inHiding;
+
+    /// <summary>Forming it takes no shot and no touch, and a power bomb's blast reaches it all the same, but not once its life has hidden it.</summary>
+    public bool IsReachedByBlast => !IsDead && !_inHiding;
 
     /// <summary>Puts it out at once, with a puff.</summary>
     public void GoOut()
@@ -80,6 +86,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     {
         _doing = Doing.Forming;
         Hide(true);
+        _inHiding = false;
         Play("life", restart: true);
     }
 
@@ -106,9 +113,11 @@ public partial class Rinka : Enemy, IReachedByBlast
         {
             case "hide":
                 Hide(true);
+                _inHiding = true;
                 break;
             case "fire":
                 Hide(false);
+                _inHiding = false;
                 (_doing, _aim) = (Doing.Aiming, AimUpdates);
                 break;
             default:

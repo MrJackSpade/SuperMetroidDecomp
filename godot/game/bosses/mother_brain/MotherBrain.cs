@@ -264,6 +264,11 @@ public partial class MotherBrain : Enemy, IClosingStep
     /// <inheritdoc/>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
+        // Her brain meets shots only once her body's turn is over, as the cartridge's head, an enemy of its own after it,
+        // and her body only in its own turn.
+        if ((part.Name == "Brain") != _brainMeetsShots)
+            return HitResult.Ignored;
+
         if (part.Name != "Brain")
         {
             // Her body shrugs everything off, with the flash and the sound of a shot that does no harm.
@@ -274,7 +279,7 @@ public partial class MotherBrain : Enemy, IClosingStep
         if (_headSafeUpdates > 0)
             return HitResult.Ignored;
 
-        bool missile =hit.CarriesAny([new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
+        bool missile = hit.CarriesAny([new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
         if (_form == Form.Glass)
         {
             // In the tank only missiles tell, and each one that reaches her counts against the glass too.
@@ -414,16 +419,27 @@ public partial class MotherBrain : Enemy, IClosingStep
 
     /// <inheritdoc/>
     /// <remarks>
-    /// Her head is placed once her body's timeline has moved her, on a turn she behaved: the cartridge's head is an
-    /// enemy of its own after her body, placed from where her body then stands.
+    /// The cartridge's head is an enemy of its own after her body: once her body's turn is over, Samus's shots are tried
+    /// against it where it stood, as she now is, a shot her body has shown its dud to among them, and then it is placed
+    /// from where her body stands. So her brain meets shots here and at no other moment of the update, and her head is
+    /// placed after, on a turn she behaved.
     /// </remarks>
     protected override void AfterTimeline()
     {
+        // Her brain's shape is a part of her body's and went with it as her body moved: it is put back where her head
+        // stands, as the cartridge's head is an enemy of its own that her body's move does not carry.
+        PlaceBrainShape();
+        _brainMeetsShots = true;
+        TryPlayerShotsNow();
+        _brainMeetsShots = false;
         if (!_headToPlace)
             return;
         _headToPlace = false;
         PlaceHead(Room.Player);
     }
+
+    /// <summary>Whether Samus's shots are being tried against her brain, once her body's turn is over (<see cref="AfterTimeline"/>).</summary>
+    private bool _brainMeetsShots;
 
     /// <summary>In her tank. Once the glass is gone and her health with it, and Samus has come close, she seems to die.</summary>
     private void StepGlass(Player samus)
@@ -458,6 +474,12 @@ public partial class MotherBrain : Enemy, IClosingStep
             _head = _neck[4] + PixelOffset.FromWhole(0, -21);
         }
 
+        PlaceBrainShape();
+    }
+
+    /// <summary>Puts her brain's shape where her head is.</summary>
+    private void PlaceBrainShape()
+    {
         if (GetNodeOrNull<Collider>("Brain") is { } brain)
         {
             PixelOffset fromBody = _head - Position;

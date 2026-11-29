@@ -420,7 +420,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still
     /// delivering its hit to the enemies whose turns come after and tried against their shots (but for a class
     /// that says otherwise, <see cref="MeetsShotsWhenSpent"/>), until its own next update takes it away. So one shot
-    /// harms every enemy it lies on in one pass.
+    /// harms every enemy it lies on in one pass. The enemy it was spent on meets it again when a part of it meets
+    /// shots later in its turn (<see cref="Enemy.TryPlayerShotsNow"/>): the cartridge's later test does not ask
+    /// whether the shot is spent, and the enemy's own answer says which parts answer at which moment.
     /// </summary>
     private Spent _spent;
 
@@ -454,10 +456,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         End(room);
     }
 
-    /// <summary>Spends the shot on <paramref name="target"/>, unless something has spent it already; it does not meet that target again.</summary>
-    private void Spend(IHittable target, Spent how)
+    /// <summary>Spends the shot, unless something has spent it already.</summary>
+    private void Spend(Spent how)
     {
-        _alreadyHurt.Add(target);
         if (_spent == Spent.No)
             _spent = how;
     }
@@ -1027,7 +1028,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             if (landed && MeetsTargetAs == ProjectileSettings.Target.Ends)
             {
                 _spentOnTheirShots |= _spent == Spent.No;
-                Spend(enemyShot, Spent.AsDud);
+                Spend(Spent.AsDud);
             }
         }
     }
@@ -1134,7 +1135,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                         break;
                     if (spends)
                     {
-                        Spend(target, Spent.Ends);
+                        Spend(Spent.Ends);
                         return false;
                     }
 
@@ -1147,7 +1148,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
                     if (spends)
                     {
-                        Spend(target, Spent.AsDud);
+                        Spend(Spent.AsDud);
                         return false;
                     }
 
@@ -1161,7 +1162,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     {
                         if (spends)
                         {
-                            Spend(target, Spent.Ends);
+                            Spend(Spent.Ends);
                             return false;
                         }
 

@@ -747,6 +747,8 @@ public partial class Room : Node2D
             Terrain.Step();
             foreach (Backdrop backdrop in _backdrops)
                 backdrop.Step();
+            foreach (RoomSequence sequence in _sequences)
+                sequence.StepBlocks(this);
             TakeWhatBroke();
         }
 

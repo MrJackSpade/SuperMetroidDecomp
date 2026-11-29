@@ -844,7 +844,10 @@ A scripted sequence belonging to one room. It lives beside its room's scene.
 - **Manages:** calling the methods of the room's objects, terrain, effects and camera at the right moments, and
   recording a story event when it finishes. One with something that must happen before anything else in an update
   is an `IOpeningStep` as well: the room calls that part as the update opens, while the sequence is running, and
-  the rest where every sequence is stepped. One that holds part of the room still while it plays says so
+  the rest where every sequence is stepped. One with a part the game plays as the room's animated blocks are played
+  is an `IStepsWithBlocks`: that part is stepped with the terrain wherever the room steps it outside play, as
+  through a door's passage, while the sequence is running, and in play the sequence plays it itself; this game's
+  statue hall's guardians are, as the cartridge animates them among the room's blocks. One that holds part of the room still while it plays says so
   (`Stops`), as a ride that moves a player whose own update must not run; play adds that to what the player's
   state holds still. What must hold from the first moment, before any update is played, is done as it starts (`OnStarted`), as the room is set up for one that starts by itself; it knows its room from then on (`Room`). One that moves the player for the view to follow on the same update plays before the view does (`PlaysBeforeView`); every other plays after. On an update the room is held still a sequence does not move on; one with something that goes on all the same plays that part then (`WhileRoomHeld`), as this game's escape rooms keep their shaking's count and its draw of a random number going under the X-ray scope and a refill. One that moves the player has the room test its exits again (`Room.MeetExits`), since the
   room's own test came earlier in the update.

@@ -87,6 +87,13 @@ public abstract partial class RoomSequence : Node, IPlaced, ITriggerTarget, IRem
             opening.StepOpening(room);
     }
 
+    /// <summary>Plays the sequence's part of a step of the room's animated blocks outside play, if it is running and has one.</summary>
+    internal void StepBlocks(Room room)
+    {
+        if (IsRunning && this is IStepsWithBlocks blocks)
+            blocks.StepWithBlocks(room);
+    }
+
     /// <summary>Plays one update of the sequence if it is running.</summary>
     internal void Step(Room room)
     {

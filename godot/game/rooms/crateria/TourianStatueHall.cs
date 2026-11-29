@@ -33,7 +33,7 @@ namespace Game.Rooms.Crateria;
 /// Once the hall
 /// has settled as the room is entered, the sequence is gone from the room, which is what the hall's door waits for.
 /// </remarks>
-public partial class TourianStatueHall : RoomSequence, IOpeningStep
+public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithBlocks
 {
     /// <summary>The data file of its pictures and effects.</summary>
     [Export(PropertyHint.File)]
@@ -185,9 +185,11 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep
     {
         if (!_begun)
             Begin(room);
-        StepGuardians(room);
+        // The guardians are played after the rest, as the cartridge plays them among the room's blocks once its
+        // enemies' projectiles have had their turns: what a guardian leaves first moves on the update after.
         StepEffects(room);
         StepDust(room);
+        StepGuardians(room);
 
         // The hall has settled once it has stood a while with no guardian part-way through anything. On the cartridge
         // it is the base's decoration that sees this, so without it the hall never settles.
@@ -264,6 +266,17 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep
         {
             _descent = Descent.AwaitingReleases;
         }
+    }
+
+    /// <summary>
+    /// The guardians' eyes go on with the room's animated blocks through a door's passage, as the cartridge plays them
+    /// among those blocks: once as the blocks are first stepped and on each update of the fade in.
+    /// </summary>
+    public void StepWithBlocks(Room room)
+    {
+        if (!_begun)
+            Begin(room);
+        StepGuardians(room);
     }
 
     /// <summary>Plays one update of each guardian's eyes.</summary>

@@ -1,6 +1,8 @@
 using Engine.Core;
 using Engine.Shared;
 using Engine.Content;
+using Engine.Collision;
+using Engine.Tests.Collision;
 using Engine.Tests.Content;
 using Engine.Tests.Core;
 using Engine.World;
@@ -23,7 +25,7 @@ public sealed class ShownViewChecks
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, _) = Room(assets.Library, 4, 1, left: 512);
 
-        shown.Follow(camera);
+        shown.Follow(camera, null);
 
         Expect.Equal(Vector2I.Zero, shown.Shift);
         Expect.Equal(new PixelRect(440, 0, 400, 224), shown.RectOf(camera));
@@ -34,12 +36,12 @@ public sealed class ShownViewChecks
     {
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, _) = Room(assets.Library, 4, 1, left: 0);
-        shown.Follow(camera);
+        shown.Follow(camera, null);
         Expect.Equal(new PixelRect(0, 0, 400, 224), shown.RectOf(camera));
         Expect.Equal(new Vector2I(72, 0), shown.CornerOf(camera));
 
         (camera, shown, _) = Room(assets.Library, 4, 1, left: 768);
-        shown.Follow(camera);
+        shown.Follow(camera, null);
         Expect.Equal(new PixelRect(624, 0, 400, 224), shown.RectOf(camera));
     }
 
@@ -49,7 +51,7 @@ public sealed class ShownViewChecks
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, _) = Room(assets.Library, 3, 1, left: 256, ScreenScroll.Open, ScreenScroll.Open, ScreenScroll.Closed);
 
-        shown.Follow(camera);
+        shown.Follow(camera, null);
 
         Expect.Equal(new PixelRect(112, 0, 400, 224), shown.RectOf(camera));
     }
@@ -60,7 +62,7 @@ public sealed class ShownViewChecks
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, _) = Room(assets.Library, 1, 1, left: 0);
 
-        shown.Follow(camera);
+        shown.Follow(camera, null);
 
         Expect.Equal(new PixelRect(-72, 0, 400, 224), shown.RectOf(camera));
     }
@@ -70,15 +72,15 @@ public sealed class ShownViewChecks
     {
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, RoomScrollCells cells) = Room(assets.Library, 3, 1, left: 256);
-        shown.Follow(camera);
+        shown.Follow(camera, null);
         Expect.Equal(Vector2I.Zero, shown.Shift);
 
         cells.Write(2, 0, ScreenScroll.Closed);
-        shown.Follow(camera);
+        shown.Follow(camera, null);
         Expect.Equal(new Vector2I(-shown.GlideStep, 0), shown.Shift);
 
         for (int update = 0; update < 72; update++)
-            shown.Follow(camera);
+            shown.Follow(camera, null);
         Expect.Equal(new Vector2I(-72, 0), shown.Shift);
     }
 
@@ -87,11 +89,11 @@ public sealed class ShownViewChecks
     {
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, RoomScrollCells cells) = Room(assets.Library, 3, 1, left: 256);
-        shown.Follow(camera);
+        shown.Follow(camera, null);
 
         cells.Load(3, 1, [ScreenScroll.Open, ScreenScroll.Open, ScreenScroll.Closed], "", assets.Library);
         shown.EnterRoom(cells, 3, 1, viewOnly: false);
-        shown.Follow(camera);
+        shown.Follow(camera, null);
 
         Expect.Equal(new Vector2I(-72, 0), shown.Shift);
     }
@@ -103,14 +105,14 @@ public sealed class ShownViewChecks
         (Camera camera, ShownView shown, _) = Room(assets.Library, 4, 1, left: 512);
 
         shown.Hold(new Vector2I(50, 0));
-        shown.Follow(camera);
+        shown.Follow(camera, null);
         Expect.Equal(new Vector2I(50, 0), shown.Shift);
 
         shown.Hold(new Vector2I(500, 0));
         Expect.Equal(new Vector2I(72, 0), shown.Shift);
 
         shown.Release();
-        shown.Follow(camera);
+        shown.Follow(camera, null);
         Expect.Equal(new Vector2I(72 - shown.GlideStep, 0), shown.Shift);
     }
 
@@ -120,7 +122,7 @@ public sealed class ShownViewChecks
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, _) = Room(assets.Library, 2, 1, left: 0, viewOnly: true);
 
-        shown.Follow(camera);
+        shown.Follow(camera, null);
 
         Expect.Equal(new PixelRect(-72, 0, 400, 224), shown.RectOf(camera));
     }
@@ -130,14 +132,14 @@ public sealed class ShownViewChecks
     {
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, _) = Room(assets.Library, 4, 1, left: 500);
-        shown.Follow(camera);
+        shown.Follow(camera, null);
         int left = shown.RectOf(camera).Left;
 
         // Running right faster than a glide's step, to the room's last screen.
         for (int at = 507; at <= 768; at += 7)
         {
             camera.Place(at, 0);
-            shown.Follow(camera);
+            shown.Follow(camera, null);
             PixelRect rect = shown.RectOf(camera);
             Expect.True(rect.Right <= 1024);
             Expect.True(rect.Left >= left);
@@ -154,16 +156,63 @@ public sealed class ShownViewChecks
         (Camera camera, ShownView shown, _) = Room(assets.Library, 3, 2, left: 256,
             ScreenScroll.Closed, ScreenScroll.Open, ScreenScroll.Open,
             ScreenScroll.Closed, ScreenScroll.Open, ScreenScroll.Closed);
-        shown.Follow(camera);
+        shown.Follow(camera, null);
         Expect.Equal(256, shown.RectOf(camera).Left);
 
         // Down into the row where only the camera's own screen is open: the display does not move toward the closed ones.
         for (int top = 16; top <= 256; top += 16)
         {
             camera.Place(256, top);
-            shown.Follow(camera);
+            shown.Follow(camera, null);
             Expect.Equal(256, shown.RectOf(camera).Left);
         }
+    }
+
+    /// <summary>Fourteen rows of open space with a wall of shot blocks at column 30, x 480 to 496.</summary>
+    private static string[] WalledRows => [.. Enumerable.Repeat(new string('.', 30) + "S" + new string('.', 33), 14)];
+
+    [Check]
+    public void TheReachKeepsTheDisplayFromWhatLiesPastAWallNotYetBroken()
+    {
+        using var assets = new TempAssets();
+        using var room = new StandInRoom(WalledRows);
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 4, 1, left: 400);
+        var reach = new ViewReach(room.Terrain, "walled");
+
+        reach.Update(PixelPosition.FromWhole(520, 100), 96, 160, 112, 112);
+        reach.Check(camera.View);
+        shown.Follow(camera, reach);
+
+        // The player gets no further left than the wall's right edge, x 496, and the camera keeps them 160 in from its left.
+        Expect.Equal(336, shown.RectOf(camera).Left);
+    }
+
+    [Check]
+    public void TheReachWidensAsTheWallBreaks()
+    {
+        using var room = new StandInRoom(WalledRows);
+        var reach = new ViewReach(room.Terrain, "walled");
+        var view = new PixelRect(400, 0, 256, 224);
+        reach.Update(PixelPosition.FromWhole(520, 100), 96, 160, 112, 112);
+        Expect.Equal(336, reach.Across(view)!.Value.Start);
+
+        room.Terrain.TakeHit(new Hit(1, HitSide.Player, new HitKind("shot")), new PixelRect(480, 0, 16, 224));
+        room.Terrain.Step(_ => false);
+        reach.Update(PixelPosition.FromWhole(520, 100), 96, 160, 112, 112);
+
+        Expect.Equal(-160, reach.Across(view)!.Value.Start);
+    }
+
+    [Check]
+    public void ACameraShowingPastTheReachEndsTheReachInTheRoom()
+    {
+        using var room = new StandInRoom(WalledRows);
+        var reach = new ViewReach(room.Terrain, "walled");
+        reach.Update(PixelPosition.FromWhole(520, 100), 96, 160, 112, 112);
+
+        reach.Check(new PixelRect(200, 0, 256, 224));
+
+        Expect.True(reach.Across(new PixelRect(200, 0, 256, 224)) is null);
     }
 
     [Check]

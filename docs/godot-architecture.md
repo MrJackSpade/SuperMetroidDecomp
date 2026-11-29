@@ -353,7 +353,9 @@ it is remembered.
 - The camera is play's: what wakes, what leaves the view and how the view scrolls are decided by it, at the
   standard screen's size. What the display shows of the room is the `ShownView`'s, which follows the camera and
   never moves it. It shows the room about the camera's view, kept to the room and to the screens open to the
-  view, aligned to their edges where it cannot be centred. Nothing of a room is drawn past its edges: tiles and
+  view, aligned to their edges where it cannot be centred, and no further across than the camera could ever show
+  from where the player can now get (`ViewReach`), so a wall not yet broken hides what lies behind it as it does on
+  the cartridge. Nothing of a room is drawn past its edges: tiles and
   what stands in a room never lie there, and what lies behind it (`Backdrop`), its liquid and what is laid over it
   (`OverlayEffect`, as the Ceres escape's red haze) are each cut at the edges of the room's area where they are
   drawn. The room's area is its terrain and whatever its turning floors cover as they are turned: the Ceres shaft is

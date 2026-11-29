@@ -225,6 +225,7 @@ public partial class Room : Node2D
         Session.Camera.EnterRoom(Session.ScrollCells, columns, rows);
         // A room that holds the view at one place is a framed shot: its view is shown in the display's middle.
         Session.Shown.EnterRoom(Session.ScrollCells, columns, rows, viewOnly: ViewHeld);
+        _reach = new ViewReach(_terrain, Name);
         _playerInView = PlayerInView;
         // What stands in the room is drawn with the graphics the room's layout is drawn with.
         _content = Session.Content.DrawnWith(_terrain.Graphics);
@@ -1469,6 +1470,9 @@ public partial class Room : Node2D
         }
     }
 
+    /// <summary>How far across the camera could show of the room from where the player can now get.</summary>
+    private ViewReach? _reach;
+
     /// <summary>Whether the update last played held the room still, so that it is shown with nothing thrown by a shake.</summary>
     private bool _shownStill;
 
@@ -1477,7 +1481,14 @@ public partial class Room : Node2D
     {
         Camera camera = Session.Camera;
         ShownView shown = Session.Shown;
-        shown.Follow(camera);
+        ViewReach reach = _reach ?? throw NotSetUp();
+        reach.Update(Player.Position, _playerInView.X, _playerInView.Y, ViewAboveWhileRising, ViewAboveOtherwise);
+
+        // The reach is what a camera following the player could show: a camera moved by a door's passage, or held by
+        // the room, is checked against nothing.
+        if (!shown.IsHeld && !ViewHeld)
+            reach.Check(camera.View);
+        shown.Follow(camera, reach);
 
         // What lies behind the room, its liquid and what is laid over it are drawn only within the room's area: of the
         // display, only the part the room covers.

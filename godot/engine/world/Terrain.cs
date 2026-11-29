@@ -170,6 +170,19 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>Whether a named patch is in place.</summary>
     public bool IsPatchApplied(string name) => _replacedBy.ContainsKey(name);
 
+    /// <summary>
+    /// Whether a body could pass through the tile at <paramref name="column"/> and <paramref name="row"/>: open space, a
+    /// slope, or a block that is not solid now or gives way when stood on. A tile past the terrain's edges is not.
+    /// </summary>
+    public bool IsPassable(int column, int row)
+    {
+        if (row < 0 || column < 0 || row >= _tiles.Length || column >= _tiles[row].Length)
+            return false;
+        if (_blockAt[row][column] is { } block)
+            return !block.IsSolid || block.Type.BreaksWhenStoodOn;
+        return _tiles[row][column].Kind != TileKind.Solid;
+    }
+
     /// <inheritdoc/>
     public bool IsSolidIn(PixelRect rect, SlopeTreatment slopes)
     {

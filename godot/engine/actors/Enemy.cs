@@ -155,6 +155,13 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     public bool IsFlashing => _flash.IsRunning;
 
     /// <summary>
+    /// Whether it is hurt: from a hit that hurt it until its hurt ends, a little before its flash may (the hurt that
+    /// holds its behaviour off where its data says it is stunned so). An enemy whose answer to a hit depends on
+    /// whether it is hurt already asks this.
+    /// </summary>
+    protected bool IsHurt => _hurt;
+
+    /// <summary>
     /// How many updates of its hurt's flash are left, none when it is not flashing: for an enemy that shows its hurt
     /// its own way and times that by the flash. Asked once its turn is over, it is what the turn left.
     /// </summary>

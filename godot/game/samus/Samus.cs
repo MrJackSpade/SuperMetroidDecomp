@@ -802,8 +802,8 @@ public partial class Samus : Player
     /// cartridge gives a pose it begins her slowing for its delay, and takes the delay away on every update she
     /// stands in such a liquid.
     /// </summary>
-    public override int PictureHold(bool asChangeBegins) =>
-        !asChangeBegins && FeetAreInLiquid && Medium.MediumName == PlayerMedium.Air ? 0 : base.PictureHold(asChangeBegins);
+    public override int PictureHold(bool asChangeBegins, string? inForm = null) =>
+        !asChangeBegins && FeetAreInLiquid && Medium.MediumName == PlayerMedium.Air ? 0 : base.PictureHold(asChangeBegins, inForm);
 
     /// <summary>
     /// How many updates a fired beam, and a fired missile or super missile, keep her own bombs from throwing her: the

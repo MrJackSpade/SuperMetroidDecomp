@@ -31,13 +31,14 @@ public readonly record struct PictureCount
     /// Whether the first picture begins a change of the player's, as all but a count taken up within what they were
     /// already doing do.
     /// </param>
-    public static PictureCount Begin(Player owner, IReadOnlyList<int> lengths, bool asChangeBegins = true)
+    /// <param name="inForm">The form a change of posture takes, whose lowest row the first picture is held by; null for any other count.</param>
+    public static PictureCount Begin(Player owner, IReadOnlyList<int> lengths, bool asChangeBegins = true, string? inForm = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(lengths);
         foreach (int length in lengths)
             ArgumentOutOfRangeException.ThrowIfLessThan(length, 1);
-        return lengths.Count == 0 ? default : new(lengths, 0, lengths[0] + owner.PictureHold(asChangeBegins));
+        return lengths.Count == 0 ? default : new(lengths, 0, lengths[0] + owner.PictureHold(asChangeBegins, inForm));
     }
 
     /// <summary>Whether any of it is left.</summary>

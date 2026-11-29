@@ -216,30 +216,44 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public bool JumpsAreBoosted => JumpBoostNeeds.Length > 0 && Inventory.IsOn(JumpBoostNeeds);
 
     /// <summary>The state that crouches the player down: the crouch, by way of the change into it where that takes time.</summary>
-    public PlayerState Crouch() => Changing(Crouching, new CrouchingState(), PictureCount.Begin(this, CrouchPictures), fallsInAir: false, attacks: true);
+    public PlayerState Crouch() => Changing(Crouching, new CrouchingState(), CrouchPictures, fallsInAir: false, attacks: true);
 
     /// <summary>The state that stands the player up from a crouch.</summary>
-    public PlayerState StandUp() => Changing(Standing, new StandingState(), PictureCount.Begin(this, StandPictures), fallsInAir: false, attacks: true);
+    public PlayerState StandUp() => Changing(Standing, new StandingState(), StandPictures, fallsInAir: false, attacks: true);
 
     /// <summary>The state that puts the player into the low form.</summary>
-    public PlayerState TakeLowForm() => Changing(Crawling, new CrawlingState(), PictureCount.Begin(this, CrawlEnterPictures), fallsInAir: true, attacks: false);
+    public PlayerState TakeLowForm() => Changing(Crawling, new CrawlingState(), CrawlEnterPictures, fallsInAir: true, attacks: false);
 
     /// <summary>The state that brings the player out of the low form, into a crouch.</summary>
-    public PlayerState LeaveLowForm() => Changing(Crouching, new CrouchingState(), PictureCount.Begin(this, CrawlLeavePictures), fallsInAir: true, attacks: false);
+    public PlayerState LeaveLowForm() => Changing(Crouching, new CrouchingState(), CrawlLeavePictures, fallsInAir: true, attacks: false);
 
     /// <summary>
     /// How many updates longer each picture of the player's timed changes is held where they are now: as many as the
     /// medium they are in holds them (<see cref="PlayerMedium.PictureHold"/>), and in a medium that holds them no
     /// longer, as out of any liquid, as many as whatever clings to the player halves their speed
     /// (<see cref="SpeedHalvings"/>). A change asks as each of its pictures begins (<see cref="PictureCount"/>), and
-    /// says whether the picture begins the change: a game whose rule differs between the two says so here.
+    /// says whether the picture begins the change: a game whose rule differs between the two says so here. A change
+    /// of posture asks for its first picture by the medium at the lowest row of the form it takes, once that form has
+    /// been fitted (<see cref="MediumBelow"/>), as the game sizes the change by the pose it takes.
     /// </summary>
     /// <param name="asChangeBegins">Whether the picture asked for is the first of a change the player now begins.</param>
-    public virtual int PictureHold(bool asChangeBegins) => Medium.PictureHold > 0 ? Medium.PictureHold : SpeedHalvings;
+    /// <param name="inForm">The form the change begun takes, for the first picture of a change of posture; null otherwise.</param>
+    public virtual int PictureHold(bool asChangeBegins, string? inForm = null)
+    {
+        PlayerMedium medium = inForm is null ? Medium : MediumBelow(inForm);
+        return medium.PictureHold > 0 ? medium.PictureHold : SpeedHalvings;
+    }
 
-    /// <summary>A posture's state, by way of the change into it where that takes time.</summary>
-    private static PlayerState Changing(string form, PlayerState then, PictureCount count, bool fallsInAir, bool attacks) =>
-        count.IsRunning ? new ChangingPostureState(form, then, count, fallsInAir, attacks) : then;
+    /// <summary>
+    /// The medium at the lowest row of a body in <paramref name="form"/> about the player's middle where it now is:
+    /// what a launch in that form is reckoned by, and a change into it once the form has been fitted.
+    /// </summary>
+    public PlayerMedium MediumBelow(string form) =>
+        MediumAt(new PixelPosition(Position.X, Pixels.FromWhole(Position.Y.Whole + HalfHeightOf(form) - 1)));
+
+    /// <summary>A posture's state, by way of the change into it where that takes time: where the game gives it pictures.</summary>
+    private static PlayerState Changing(string form, PlayerState then, IReadOnlyList<int> pictures, bool fallsInAir, bool attacks) =>
+        pictures.Count > 0 ? new ChangingPostureState(form, then, pictures, fallsInAir, attacks) : then;
 
     /// <summary>Whether the equipment a mechanic needs is switched on; a mechanic that needs none always has it.</summary>
     private bool HasWhatItNeeds(string equipment) => equipment.Length == 0 || Inventory.IsOn(equipment);
@@ -1924,7 +1938,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public virtual Pixels LaunchSpeed(bool offWall, string form)
     {
-        PlayerMedium medium = MediumAt(new PixelPosition(Position.X, Pixels.FromWhole(Position.Y.Whole + HalfHeightOf(form) - 1)));
+        PlayerMedium medium = MediumBelow(form);
         double speed = offWall
             ? (JumpsAreBoosted ? medium.BoostedWallJumpSpeed : medium.WallJumpSpeed)
             : (JumpsAreBoosted ? medium.BoostedJumpSpeed : medium.JumpSpeed);

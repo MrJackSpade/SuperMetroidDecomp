@@ -16,19 +16,24 @@ public sealed class ChangingPostureState : PlayerState
     private readonly string _form;
     private readonly bool _fallsInAir;
     private readonly bool _attacks;
+    private readonly IReadOnlyList<int> _pictures;
     private PictureCount _left;
 
     /// <summary>A change of posture.</summary>
     /// <param name="form">The form the body takes as the change begins.</param>
     /// <param name="then">The state the change leads to.</param>
-    /// <param name="count">The count of the change's pictures, begun: the change lasts as long as it runs.</param>
+    /// <param name="pictures">
+    /// How many updates each of the change's pictures is held, at least one picture: the change lasts as long as they
+    /// do, counted from its entering, once its form is fitted, the first held by the medium at that form's lowest row.
+    /// </param>
     /// <param name="fallsInAir">Whether a change made in the air goes on rising and falling; otherwise the player hangs for its length.</param>
     /// <param name="attacks">Whether the player can attack for as long as the change lasts.</param>
-    public ChangingPostureState(string form, PlayerState then, PictureCount count, bool fallsInAir, bool attacks)
+    public ChangingPostureState(string form, PlayerState then, IReadOnlyList<int> pictures, bool fallsInAir, bool attacks)
     {
         ArgumentNullException.ThrowIfNull(then);
-        (_form, Then, _fallsInAir, _attacks) = (form, then, fallsInAir, attacks);
-        _left = count;
+        ArgumentNullException.ThrowIfNull(pictures);
+        ArgumentOutOfRangeException.ThrowIfZero(pictures.Count);
+        (_form, Then, _pictures, _fallsInAir, _attacks) = (form, then, pictures, fallsInAir, attacks);
     }
 
     /// <summary>The state the change leads to.</summary>
@@ -56,8 +61,17 @@ public sealed class ChangingPostureState : PlayerState
     /// </summary>
     private bool _inAir;
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Takes the change's form, and begins the count of its pictures where that form then lies: a taller form fitted
+    /// about the middle in the air and by the feet on the ground, a smaller one by the feet, the low form dropped.
+    /// </summary>
     public override void Enter(Player owner)
+    {
+        TakeForm(owner);
+        _left = PictureCount.Begin(owner, _pictures, inForm: _form);
+    }
+
+    private void TakeForm(Player owner)
     {
         // Whether they are on the ground is asked of the form they are in: a taller one has been fitted already, and
         // they stand where it stands, in a body that is still the smaller one's.

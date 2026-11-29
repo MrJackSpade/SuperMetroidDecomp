@@ -1085,7 +1085,9 @@ another (`Entering`). The engine's checks play a stand-in player that gives the 
   timed change (a turn, a change of posture, a jump's gathering, a landing's settling) is counted picture by picture
   (`PictureCount`): the game gives how many updates each of its pictures is held, and each is held as much longer
   as the player's pictures are held as that picture begins (`Player.PictureHold`): by the medium they are then in
-  (`"picture_hold"`), or out of any that holds them, by what clings to them. A change the player is in as they
+  (`"picture_hold"`), or out of any that holds them, by what clings to them; the first picture of a change of
+  posture by the medium at the lowest row of the form it takes, reckoned from the player's middle where it is as the
+  change begins (`Player.MediumBelow`). A change the player is in as they
   enter or leave a liquid so goes on from its next picture by where they then are. This game's Samus, with her feet
   under a liquid that does not hinder her, holds a picture that follows another no longer at all
   (`Samus.PictureHold`), and her stride's pictures are held by the same rule.

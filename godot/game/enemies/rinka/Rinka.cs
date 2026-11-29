@@ -153,6 +153,10 @@ public partial class Rinka : Enemy, IReachedByBlast
                     FromTwoFiftySixths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + QuarterTurn)),
                     FromTwoFiftySixths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + HalfTurn)));
                 _doing = Doing.Flying;
+
+                // Flying, it takes its turns however far from the view it is, as it goes on doing through its returns
+                // home until it is made afresh.
+                AlwaysActive = true;
                 return;
 
             case Doing.Flying:
@@ -172,7 +176,8 @@ public partial class Rinka : Enemy, IReachedByBlast
 
     /// <summary>
     /// Out of the window it flies in, one of Mother Brain's, which its source makes again, is gone; an ordinary one
-    /// goes back to where it forms and forms again, as the cartridge recycles it in its place.
+    /// goes back to where it forms and forms again, as the cartridge recycles it in its place: at the whole pixels of
+    /// its place, keeping the fractions it flew to.
     /// </summary>
     private void LeaveFlight()
     {
@@ -182,7 +187,7 @@ public partial class Rinka : Enemy, IReachedByBlast
             return;
         }
 
-        Position = _home;
+        Position = new PixelPosition(Position.X.WithWhole(_home.X.Whole), Position.Y.WithWhole(_home.Y.Whole));
         Velocity = PixelVelocity.Zero;
         BeginForming();
     }

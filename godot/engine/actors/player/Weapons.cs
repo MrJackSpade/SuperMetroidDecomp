@@ -96,6 +96,29 @@ public sealed class Weapons
         return null;
     }
 
+    /// <summary>
+    /// <paramref name="shots"/> in the order of their places: the pools in the order the weapons first name them,
+    /// within each the lower place first, and after all those that hold places any that hold none, in the order
+    /// given. What tries the player's shots one after another, and stops at the first that meets, tries them so.
+    /// </summary>
+    public IEnumerable<Projectile> InPlaceOrder(IEnumerable<Projectile> shots)
+    {
+        ArgumentNullException.ThrowIfNull(shots);
+        List<string> pools = [.. _weapons.Select(weapon => weapon.Pool).Distinct(StringComparer.Ordinal)];
+        (int Pool, int Place) KeyOf(Projectile shot)
+        {
+            Held? held = _held.FirstOrDefault(held => held.Shots.Contains(shot));
+            if (held is null || held.Numbers.Count == 0)
+                return (int.MaxValue, int.MaxValue);
+            int pool = pools.IndexOf(held.Pool);
+            return (pool < 0 ? int.MaxValue - 1 : pool, held.Numbers[0]);
+        }
+
+        return shots.Select((shot, index) => (Shot: shot, Index: index, Key: KeyOf(shot)))
+            .OrderBy(entry => entry.Key.Pool).ThenBy(entry => entry.Key.Place).ThenBy(entry => entry.Index)
+            .Select(entry => entry.Shot);
+    }
+
     /// <summary>How many places <paramref name="pool"/> has, as the weapons that share it give it.</summary>
     /// <exception cref="InvalidOperationException">No weapon shares the pool.</exception>
     public int PlacesIn(string pool) =>

@@ -606,7 +606,7 @@ public partial class Room : Node2D
         // player's, whether or not any was tried against the player.
         if ((stopped & (Stopped.Projectiles | Stopped.Enemies)) == 0 && !Player.IsDying)
         {
-            var shots = _projectiles.Where(projectile => projectile.Side == HitSide.Player).ToList();
+            List<Projectile> shots = PlayerShotsInPlaceOrder();
             foreach (Projectile enemyShot in EnemyShotsInTurn())
             {
                 if (!_leaving.Contains(enemyShot))
@@ -1066,12 +1066,17 @@ public partial class Room : Node2D
     /// </summary>
     internal void TryPlayerShotsAgainst(Enemy enemy)
     {
-        foreach (Projectile projectile in _projectiles.ToList())
+        // They are tried in the order of their places, and the first that meets the enemy is the only one this turn.
+        foreach (Projectile projectile in PlayerShotsInPlaceOrder())
         {
-            if (projectile.Side == HitSide.Player && !_leaving.Contains(projectile) && projectile.MeetEnemy(enemy))
+            if (!_leaving.Contains(projectile) && projectile.MeetEnemy(enemy))
                 return;
         }
     }
+
+    /// <summary>The player's shots, in the order of their places (<see cref="Weapons.InPlaceOrder"/>).</summary>
+    private List<Projectile> PlayerShotsInPlaceOrder() =>
+        [.. Player.Weapons.InPlaceOrder(_projectiles.Where(projectile => projectile.Side == HitSide.Player))];
 
     /// <summary>
     /// Plays a change to the terrain that takes some updates. The room steps it once an update until it is over,

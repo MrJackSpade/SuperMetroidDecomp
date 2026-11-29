@@ -51,5 +51,11 @@ public static class CartridgeEnemies
         [0xEB7F] = new(null, "the Ki-Hunter's own wings"),
         [0xEBBF] = new(nameof(Game.Enemies.KiHunter)),
         [0xEBFF] = new(null, "the Ki-Hunter's own wings"),
+
+        // Phantoon, and his eye, tentacles and mouth, which Phantoon plays himself as parts of his own.
+        [0xE4BF] = new(nameof(Game.Enemies.Phantoon)),
+        [0xE4FF] = new(null, "Phantoon's own eye"),
+        [0xE53F] = new(null, "Phantoon's own tentacles"),
+        [0xE57F] = new(null, "Phantoon's own mouth"),
     };
 }

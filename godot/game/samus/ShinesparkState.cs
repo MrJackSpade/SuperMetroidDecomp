@@ -400,10 +400,13 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
     {
         if (_firstEcho is not { } first || _secondEcho is not { } second)
             return;
-        int free = samus.Weapons.PlacesIn(samus.ShinesparkEchoPool) - samus.Weapons.PlacesHeld(samus.ShinesparkEchoPool);
+        // Each let go takes the cartridge's own place, over whatever shot holds it: the first the place before her
+        // last, the second her last.
+        int places = samus.Weapons.PlacesIn(samus.ShinesparkEchoPool);
+        int free = places - samus.Weapons.PlacesHeld(samus.ShinesparkEchoPool);
         if (free >= 2)
         {
-            samus.Weapons.HoldPlace(samus.ShinesparkEchoPool, first);
+            samus.Weapons.TakePlace(samus.ShinesparkEchoPool, places - 2, first, samus.Room);
             first.Fly(firstAngle, samus.OrbitTravel);
             samus.OrbitTravel.LeaveHeight(samus.Position.Y.Whole);
         }
@@ -414,7 +417,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
 
         if (free >= 1)
         {
-            samus.Weapons.HoldPlace(samus.ShinesparkEchoPool, second);
+            samus.Weapons.TakePlace(samus.ShinesparkEchoPool, places - 1, second, samus.Room);
             second.Fly(secondAngle, null);
         }
         else

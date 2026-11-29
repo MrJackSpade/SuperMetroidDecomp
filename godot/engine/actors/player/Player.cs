@@ -927,14 +927,16 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// or pushes them does. While their own move of this update is still to come the offset is given to it
     /// (<see cref="_blockMove"/>): they are not moved now, and what comes between, the enemies that take their turns
     /// later among them, meets them where they were. At any other time, with them not being played or already moved,
-    /// they are moved at once, as far as <paramref name="atOnce"/> lets them go.
+    /// they are moved at once, as far as <paramref name="atOnce"/> lets them go. Given to the move to come, each way it
+    /// gives takes the place of what was given that way before, a block's carry or another's push: the player has
+    /// one such move each way, as the cartridge has one extra displacement that the last to set it decides.
     /// </summary>
     public void MoveFromOutside(PixelOffset offset, MoveOptions atOnce)
     {
         ArgumentNullException.ThrowIfNull(atOnce);
         if (_ownMoveToCome)
         {
-            _blockMove = new PixelOffset(_blockMove.X + offset.X, _blockMove.Y + offset.Y);
+            _blockMove = new PixelOffset(offset.X.IsZero ? _blockMove.X : offset.X, offset.Y.IsZero ? _blockMove.Y : offset.Y);
             return;
         }
 

@@ -416,6 +416,7 @@ public partial class Room : Node2D
         _play = play;
         EnergySettled = EmptyEnergy.NotGone;
         _playerAtUpdateStart = Player.Position;
+        _effectsLeftThisUpdate.Clear();
         // A projectile's part in the opening is played whatever is held still: what it does there is no shot's flight,
         // and goes on through held time as a blast already loosed goes on growing.
         OpenUpdate(movesLiquid: !opensStill && !stopped.HasFlag(Stopped.Room), opensProjectiles: true);
@@ -742,6 +743,7 @@ public partial class Room : Node2D
     /// </summary>
     public void StepForTransition(bool terrain = false, bool enemies = false, bool enemyProjectiles = false, bool objects = false)
     {
+        _effectsLeftThisUpdate.Clear();
         if (terrain)
         {
             Terrain.Step();
@@ -826,7 +828,6 @@ public partial class Room : Node2D
         // What took a place over since the last turns were taken has waited its update.
         _takenOver.Clear();
         var turned = new HashSet<IRoomEntity>();
-        _takingLaunchedTurns = true;
         _places.TakeTurns(thing =>
         {
             if (_leaving.Contains(thing) || _takenOver.Contains(thing) || !turned.Add(thing))
@@ -842,18 +843,21 @@ public partial class Room : Node2D
                 case Remains remains when !shotsOnly:
                     remains.Step();
                     break;
-                case Effect effect:
+                case Effect effect when !_effectsLeftThisUpdate.Contains(effect):
                     effect.Step();
                     break;
             }
         });
-        _takingLaunchedTurns = false;
         _takenOver.Clear();
         JoinArrived();
     }
 
-    /// <summary>Whether what the enemies launch and leave are taking their turns.</summary>
-    private bool _takingLaunchedTurns;
+    /// <summary>
+    /// The effects left on this update. Each has had the first update of its first picture as it was left
+    /// (Effect.EnterRoom), and takes no turn among what the enemies launch and leave on this update as well, whenever
+    /// in the update it was left: the cartridge counts a projectile once on the update it is made.
+    /// </summary>
+    private readonly HashSet<IRoomEntity> _effectsLeftThisUpdate = [];
 
     /// <summary>What has taken over a place during the turns being taken, and so waits for the next update's.</summary>
     private readonly HashSet<IRoomEntity> _takenOver = [];
@@ -976,10 +980,8 @@ public partial class Room : Node2D
             return false;
         }
 
-        // An effect left while those take their turns has had the first update of its first picture as it is left
-        // (Effect.EnterRoom): it takes no turn of theirs on this update as well, wherever its place comes in their order.
-        if (_takingLaunchedTurns && entity is Effect)
-            _takenOver.Add(entity);
+        if (entity is Effect)
+            _effectsLeftThisUpdate.Add(entity);
 
         AddChild(node);
         Join(entity);

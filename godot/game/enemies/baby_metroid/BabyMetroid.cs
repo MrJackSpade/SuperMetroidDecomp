@@ -411,7 +411,14 @@ public partial class BabyMetroid : Enemy
             (samus as Samus)?.SetDrainFlash(false);
             if (samus is Samus givenBack)
                 givenBack.ScopeWithheld = false;
-            samus.ChangeState(new DrainedState(DrainedState.Pose.Kneeling, canStand: false));
+            // Let fall, she kneels with her feet where they were, as the cartridge raises her by the difference of
+            // the two heights as it lets her fall. A shinespark's crash still playing out goes on carrying her until
+            // her fall comes, and if it ends first it stands her up as any crash's end does.
+            samus.TakeFormOutright(Player.Standing, feetKept: true);
+            if (samus.State is ShinesparkState { IsCrashing: true } crash)
+                crash.LetFallDrained(DrainedState.LetFallUpdates(samus.Facing));
+            else
+                samus.ChangeState(new DrainedState(DrainedState.Pose.Kneeling, canStand: false));
             Room.Session.Sounds.RequestMusic(AfterwardMusic);
             return;
         }

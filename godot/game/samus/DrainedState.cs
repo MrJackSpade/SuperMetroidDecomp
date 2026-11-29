@@ -18,6 +18,13 @@ namespace Game;
 /// </remarks>
 public sealed class DrainedState : PlayerState, ISamusLook
 {
+    /// <summary>
+    /// How many updates the cartridge's drained collapse, begun on its third picture as she is let fall, takes to bring
+    /// her fall, facing left and facing right: what something else carrying her meanwhile has to end in for her to be
+    /// taken back from it.
+    /// </summary>
+    public static int LetFallUpdates(Facing facing) => facing == Facing.Left ? 16 : 18;
+
     /// <summary>How she is.</summary>
     public enum Pose
     {

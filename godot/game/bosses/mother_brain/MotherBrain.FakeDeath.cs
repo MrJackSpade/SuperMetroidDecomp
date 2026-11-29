@@ -14,7 +14,8 @@ namespace Game.Enemies;
 /// "delay" before it falls, or one from the "top", which hangs above the tank and falls without a trail. It also
 /// lists "fake_death_explosions", "ascent_dust" and "sealed_wall_dust", the places of the blasts of her fall, the
 /// dust of her rising and the dust of the wall shut behind Samus, and "sealed_wall_patches", "ceiling_patch" and
-/// "mural_patches", which it names. What is listed in <see cref="ToldWhenSealed"/> is told "close" as the wall shuts.
+/// "mural_patches", which it names. What is listed in <see cref="ToldWhenLocked"/> is told "close" as Samus is held
+/// still, after the pause that follows the wall's shutting.
 /// </remarks>
 public partial class MotherBrain
 {
@@ -60,9 +61,12 @@ public partial class MotherBrain
         ColoursReturn,
     }
 
-    /// <summary>What is told "close" as the wall is shut behind Samus: the part of the room the view is then kept out of.</summary>
+    /// <summary>
+    /// What is told "close" as Samus is held still once the wall has been shut behind her and a pause has passed: the
+    /// part of the room the view is then kept out of. The cartridge shuts the view in with that hold, not with the wall.
+    /// </summary>
     [Export]
-    public Godot.Collections.Array<NodePath> ToldWhenSealed { get; set; } = [];
+    public Godot.Collections.Array<NodePath> ToldWhenLocked { get; set; } = [];
 
     private sealed record TubeDrop(string Effect, int X, int Y, int Floor, string Patch, int Wait, bool Main, int Delay, bool Top);
 
@@ -183,12 +187,6 @@ public partial class MotherBrain
             Leave(DustEffect, dust);
         foreach (string patch in _sealedWallPatches)
             Room.Terrain.ApplyPatch(patch);
-        foreach (NodePath path in ToldWhenSealed)
-        {
-            (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"Mother Brain is to tell \"{path}\" that her room is shut, but that is nothing that can be told."))
-                .Triggered("close");
-        }
-
         _stage = Stage.Descent;
         _descent = Descent.InitialPause;
     }
@@ -214,6 +212,12 @@ public partial class MotherBrain
 
                 // The cartridge's lock here stops her as she is, in the air or mid-stride, and letting go has her go on.
                 samus.HoldAsTheyAre();
+                // The view is shut in with the hold.
+                foreach (NodePath path in ToldWhenLocked)
+                {
+                    (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"Mother Brain is to tell \"{path}\" that her room is shut, but that is nothing that can be told."))
+                        .Triggered("close");
+                }
                 (_descent, _timer) = (Descent.PauseBeforeMusic, 33);
                 goto case Descent.PauseBeforeMusic;
 

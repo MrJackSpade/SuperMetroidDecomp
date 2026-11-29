@@ -768,7 +768,7 @@ class Generator:
                         things.append(enemies.Placed('res://game/bosses/mother_brain/mother_brain_turret.tscn', f'Turret{number}', {
                             'StartsPointing': str(ways.index(starts)), 'Sweep': f'Vector2i({ways.index(first)}, {ways.index(last)})',
                             'AlwaysActive': 'true'}, at=(int(x), int(y)), only_when=alive))
-                    # The view is shut into her end of the room once the way back is walled off.
+                    # The view is shut into her end of the room as Samus is held, once the way back is walled off.
                     fight = legacy.read('Bosses', 'MotherBrain', 'MotherBrainFightDefinitions.cs')
                     shut_x, shut_y = (int(part) for part in re.search(r'ArenaClosedScreen = new\((\d+), (\d+)\)', fight).groups())
                     arena = enemies.Placed(camera.ZONE, f'MotherBrainScreen{shut_x}x{shut_y}', {},
@@ -777,7 +777,7 @@ class Generator:
                     warning = sequences.sequence('TypedWarning.cs', 'EscapeWarning', {
                         'Message': quoted('zebes_time_bomb_warning'), 'Subtitle': quoted('zebes_time_bomb_subtitle')})
                     things.extend([arena, warning])
-                    links[id(placed)].update({'ToldWhenSealed': [arena], 'ToldWhenEscapeBegins': [warning]})
+                    links[id(placed)].update({'ToldWhenLocked': [arena], 'ToldWhenEscapeBegins': [warning]})
                     placed.properties['EscapeMusic'] = quoted('escape')
             chosen_on = conditional[version][0] if version < len(conditional) else ''
             played = sequences.Sequences(room, state, chosen_on, ctx, by_name, (room_scene(self.rooms['LandingSite']), 'AtZebesArrival'), things)

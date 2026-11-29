@@ -134,7 +134,7 @@ position = Vector2(129, 111)
 FightMusic = "mother_brain_battle"
 AlwaysActive = true
 EscapeMusic = "escape"
-ToldWhenSealed = Array[NodePath]([NodePath("../MotherBrainScreen1x0")])
+ToldWhenLocked = Array[NodePath]([NodePath("../MotherBrainScreen1x0")])
 ToldWhenEscapeBegins = Array[NodePath]([NodePath("../EscapeWarning")])
 PresentWhen = SubResource("r12")
 

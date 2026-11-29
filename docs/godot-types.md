@@ -1000,7 +1000,10 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   down as it wears a rise away, with no fastest fall and no top to be turned at; a jump is not cut short; a turn in
   the air and a change of posture press them down as they do on the ground, gravity left out; the low form is
   taken as on the ground, and falls from rest on its first move. They are adrift until they land or something
-  gives them a rise, a fall or a speed up or down of its own.
+  gives them a rise, a fall or a speed up or down of its own. A player falling from rest is on the way down
+  (`Player.IsFalling`) until they land, are pressed onto the ground, drift or rise, as the cartridge's vertical
+  direction says: sand pulls them as one who moves, and its surface does not hold them as it holds one standing
+  still.
 - **In the air.** A jump keeps the jump's own move values from its start until the player lands: `JumpingState` is
   the whole jump, and `FallingState` is for walking off a floor and for being let go in the air. A jump from the
   ground may first gather itself for as long as `jump_start_pictures` last, moving nothing of the player's own. Both steer by the air

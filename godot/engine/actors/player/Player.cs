@@ -311,11 +311,18 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public bool IsAdrift { get; private set; }
 
+    /// <summary>
+    /// Whether the player is on the way down, at rest too: from a fall from rest (<see cref="FallFromRest"/>) until
+    /// they land, are pressed onto the ground, drift or rise. The cartridge's vertical direction says so: one falling
+    /// from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
+    /// </summary>
+    public bool IsFalling { get; private set; }
+
     /// <summary>Leaves the player adrift, at rest up and down.</summary>
     public void Drift()
     {
         _velocity = _velocity.WithY(Pixels.Zero);
-        (IsRising, IsAdrift) = (false, true);
+        (IsRising, IsAdrift, IsFalling) = (false, true, false);
     }
 
     /// <summary>Whether gravity has slowed the player's rise past rest, so that it is due to become a fall.</summary>
@@ -325,14 +332,14 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public void Rise(Pixels speed)
     {
         _velocity = _velocity.WithY(-speed);
-        (IsRising, IsAdrift) = (true, false);
+        (IsRising, IsAdrift, IsFalling) = (true, false, false);
     }
 
     /// <summary>Puts the player at rest up and down, about to fall.</summary>
     public void FallFromRest()
     {
         _velocity = _velocity.WithY(Pixels.Zero);
-        (IsRising, IsAdrift) = (false, false);
+        (IsRising, IsAdrift, IsFalling) = (false, false, true);
     }
 
     /// <summary>
@@ -384,6 +391,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public void ComeToRestLanded()
     {
+        IsFalling = false;
         _restedByLanding = (Velocity.X, Steering);
         ComeToRest();
     }
@@ -2188,6 +2196,16 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     internal (bool OnGround, bool Stopped) Press()
     {
+        // Pressed onto the ground, they are on the way down no more.
+        (bool OnGround, bool Stopped) pressed = PressOnce();
+        if (pressed.OnGround)
+            IsFalling = false;
+        return pressed;
+    }
+
+    /// <summary>The press itself, before what it found is taken as the player's (<see cref="Press"/>).</summary>
+    private (bool OnGround, bool Stopped) PressOnce()
+    {
         if (!_blockMove.Y.IsZero)
         {
             Pixels given = TakeBlockPull();
@@ -2609,9 +2627,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
                     continue;
                 bool eased = sand.EasedBy.Count > 0 && Inventory.IsAnyOn(sand.EasedBy);
                 Pixels limit = eased ? sand.Eased.RiseLimit : sand.RiseLimit;
-                // Moving up or down is having a speed either way, or being on the way up though at rest, as the
-                // cartridge's vertical direction says: a ball whose rebound has no speed rises still.
-                bool moving = Velocity.Y != Pixels.Zero || IsRising;
+                // Moving up or down is having a speed either way, or being on the way up or down though at rest, as
+                // the cartridge's vertical direction says: a ball whose rebound has no speed rises still.
+                bool moving = Velocity.Y != Pixels.Zero || IsRising || IsFalling;
                 if (limit > Pixels.Zero && Velocity.Y < -limit)
                     Velocity = Velocity.WithY(-limit);
                 if (sand.StopsFall && Velocity.Y > Pixels.Zero)
@@ -2660,7 +2678,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         PixelRect body = BodyRect;
         // The bottom row of the body they have, as far down as the press would carry it in whole pixels.
         int row = body.Bottom - 1 + ((Position.Y + pressed).Whole - Position.Y.Whole);
-        foreach (Block under in Room.Terrain.BlocksIn(new PixelRect(body.Left, row, body.Width, 1)))
+        // Only one standing still is held to the limit: one falling from rest goes down by the whole press.
+        foreach (Block under in IsFalling ? [] : Room.Terrain.BlocksIn(new PixelRect(body.Left, row, body.Width, 1)))
         {
             Pixels limit = under.Type.StandingLimit;
             if (under.Type.Contact == BlockContact.PullsDown && limit > Pixels.Zero && pressed > limit)

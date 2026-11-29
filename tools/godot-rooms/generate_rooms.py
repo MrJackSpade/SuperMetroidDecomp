@@ -240,6 +240,18 @@ FROZEN_UPDATES = {'Norfair': 300}
 # something in a screen's rows the view rests short of. Elsewhere the display shows those rows.
 HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper'}
 
+# Parts of rooms kept hidden on a display larger than the camera's view until Samus steps onto a place, then shown for
+# good: secrets the cartridge hides only by the edges of its screen. Each is the node's name, what it hides (rectangles
+# in the room's pixels), and the place that reveals it (its top-left corner and size), past the blocks that close it off.
+HIDDEN_AREAS = {
+    'WarehouseEntrance': [('HiddenPathRight', [(256, 0, 256, 256)], (256, 112), (32, 48))],
+    'Climb': [
+        ('HiddenUpperLoop', [(512, 0, 256, 256)], (496, 64), (32, 48)),
+        ('HiddenLowerLoop', [(512, 1792, 256, 256)], (496, 1872), (32, 48)),
+        ('HiddenEscapeExit', [(0, 2048, 256, 256)], (224, 2144), (32, 64)),
+    ],
+}
+
 
 def quoted(text: str) -> str:
     return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
@@ -958,6 +970,13 @@ class Generator:
             room_settings['HidesBelowViewRest'] = 'true'
         scene.node(room.name, None, room_settings, script='res://engine/world/Room.cs')
         scene.node('Terrain', '.', {'LayoutFile': quoted(layout_of(room, base))}, script='res://engine/world/Terrain.cs')
+        for name, hides, (x, y), (width, height) in HIDDEN_AREAS.get(room.name, []):
+            scene.node(name, '.', {
+                'position': f'Vector2({x}, {y})',
+                'RememberedAs': quoted(f'{snake(room.name)}_{snake(name)}'),
+                'Hides': 'Array[Rect2i]([' + ', '.join(f'Rect2i({a}, {b}, {c}, {d})' for a, b, c, d in hides) + '])',
+                'RevealSize': f'Vector2i({width}, {height})',
+            }, script='res://engine/world/objects/hidden_area/HiddenArea.cs')
 
         entries: list[tuple[str, int, int]] = []
         for name, (x, y, width, height) in self.room_doors[key].items():

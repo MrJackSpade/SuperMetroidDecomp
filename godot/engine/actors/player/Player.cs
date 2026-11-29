@@ -2312,10 +2312,23 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         _jumpWasHeld = input.IsHeld(GameAction.Jump);
     }
 
-    /// <summary>Counts, at the end of an update, how many updates running the jump has been held beyond its first.</summary>
-    private void CountJumpHeld()
+    /// <summary>
+    /// Counts what is held on an update the player is shown and does not play, as a passage between rooms shows them on
+    /// its waits and its fades: how long the jump has been held goes on counting, as at the end of an update of play.
+    /// </summary>
+    public void CountHeldWhileShown(GameInput input)
     {
-        bool held = _input.IsHeld(GameAction.Jump);
+        ArgumentNullException.ThrowIfNull(input);
+        CountJumpHeld(input);
+    }
+
+    /// <summary>Counts, at the end of an update, how many updates running the jump has been held beyond its first.</summary>
+    private void CountJumpHeld() => CountJumpHeld(_input);
+
+    /// <summary>Counts how many updates running the jump has been held beyond its first, by <paramref name="input"/>.</summary>
+    private void CountJumpHeld(GameInput input)
+    {
+        bool held = input.IsHeld(GameAction.Jump);
         _jumpHeldFor = held && _jumpWasHeld ? _jumpHeldFor + 1 : 0;
         _jumpWasHeld = held;
     }

@@ -296,6 +296,7 @@ public partial class DoorTransitionMode : GameMode
                     _elevatorWait--;
                     room.OpenUpdate(movesLiquid: true, opensProjectiles: false);
                     room.StepForTransition(enemies: true);
+                    samus.CountHeldWhileShown(input);
                     break;
                 }
 
@@ -306,6 +307,7 @@ public partial class DoorTransitionMode : GameMode
                 // every sound asked for is turned away.
                 room.OpenUpdate(movesLiquid: true, opensProjectiles: false);
                 room.StepForTransition(enemies: true);
+                samus.CountHeldWhileShown(input);
                 StopSounds(samus, input);
                 CartridgeSounds.Of(Session).DoorTurnsSoundsAway = true;
                 _stage = Stage.WaitingForSounds;
@@ -314,6 +316,7 @@ public partial class DoorTransitionMode : GameMode
             case Stage.WaitingForSounds:
                 room.OpenUpdate(movesLiquid: true, opensProjectiles: false);
                 room.StepForTransition(enemies: true);
+                samus.CountHeldWhileShown(input);
                 if (!Session.Sounds.HasQueuedSounds)
                     _stage = Stage.FadingOut;
                 break;
@@ -329,6 +332,7 @@ public partial class DoorTransitionMode : GameMode
                 {
                     fade.Cover(moved, FadeLastStep);
                     room.StepForTransition(enemies: true);
+                    samus.CountHeldWhileShown(input);
                 }
 
                 break;
@@ -474,6 +478,7 @@ public partial class DoorTransitionMode : GameMode
             case Stage.FadingIn:
                 room.OpenUpdate(movesLiquid: true, opensProjectiles: false);
                 room.StepForTransition(terrain: true, enemies: true, enemyProjectiles: true);
+                samus.CountHeldWhileShown(input);
                 if (TakeFadeStep(out int shown))
                 {
                     fade.Cover(0, FadeLastStep);

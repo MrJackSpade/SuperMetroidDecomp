@@ -809,6 +809,31 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <inheritdoc/>
     public override void _Draw() => DrawTiles(this);
 
+    /// <summary>The shadows its solid tiles cast, made as it first enters play on the main canvas; none in the editor.</summary>
+    private TerrainShadows? _shadows;
+
+    /// <inheritdoc/>
+    public override void _EnterTree()
+    {
+        // Only play on the main canvas is lit: not the editor, nor a room a screen lays over everything.
+        if (_shadows is not null || Godot.Engine.IsEditorHint() || GetCanvasLayerNode() is not null)
+            return;
+        _shadows = new TerrainShadows { Name = "Shadows", Of = this };
+        AddChild(_shadows, forceReadableName: false, InternalMode.Back);
+        if (_layout is not null)
+            _shadows.Rebuild();
+    }
+
+    /// <summary>How many rows of tiles the layout has.</summary>
+    internal int Rows => Layout.Rows;
+
+    /// <summary>How many columns of tiles the layout has.</summary>
+    internal int Columns => Layout.Columns;
+
+    /// <summary>Whether the tile at a row and column casts a shadow: one that is solid all through, or a block that is solid now.</summary>
+    internal bool CastsShadow(int row, int column) =>
+        _blockAt[row][column] is { } block ? block.IsSolid : _tiles[row][column].Kind == TileKind.Solid;
+
     /// <summary>
     /// Draws every tile's picture as it is now on <paramref name="on"/>, which may be the terrain itself or something
     /// that shows its tiles again somewhere else (<see cref="LitTiles"/>).
@@ -880,6 +905,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         }
 
         _front.QueueRedraw();
+        _shadows?.Rebuild();
         ShowBackdropColour();
     }
 

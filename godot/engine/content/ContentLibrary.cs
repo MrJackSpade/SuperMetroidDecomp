@@ -121,10 +121,20 @@ public sealed class ContentLibrary
         path = ForSet(path);
         if (_textures.TryGetValue(path, out Texture2D? loaded))
             return loaded;
-        Texture2D texture = ReadPicture(path);
+        Image image = ReadImage(path);
         string regions = Path.ChangeExtension(path, null) + RegionMapEnding;
-        if (!path.EndsWith(RegionMapEnding, StringComparison.Ordinal) && Has(regions))
-            texture = new CanvasTexture { DiffuseTexture = texture, SpecularTexture = ReadPicture(regions) };
+        bool hasRegions = !path.EndsWith(RegionMapEnding, StringComparison.Ordinal) && Has(regions);
+
+        // Every picture carries a map of how its surface faces, worked out from its own shape and shading, so that a
+        // light falling on it picks out its edges and bevels (the experiment of #3999). The specular texture stays the
+        // map of regions, read by whatever changes a picture's colours region by region; it gives no shine.
+        Texture2D texture = new CanvasTexture
+        {
+            DiffuseTexture = ImageTexture.CreateFromImage(image),
+            NormalTexture = ImageTexture.CreateFromImage(SurfaceOf(image)),
+            SpecularTexture = hasRegions ? ImageTexture.CreateFromImage(ReadImage(regions)) : null,
+            SpecularColor = Colors.Black,
+        };
         _textures[path] = texture;
         return texture;
     }
@@ -151,12 +161,52 @@ public sealed class ContentLibrary
         return _fronts[path] = !path.EndsWith(FrontEnding, StringComparison.Ordinal) && Has(front) ? LoadTexture(front) : null;
     }
 
-    /// <summary>The picture file at <paramref name="path"/>, read as a texture.</summary>
-    private ImageTexture ReadPicture(string path)
+    /// <summary>The picture file at <paramref name="path"/>, read as an image.</summary>
+    private Image ReadImage(string path) =>
+        Image.LoadFromFile(RequireFile(path)) ?? throw new ContentException(path, "is not a picture the game can read.");
+
+    /// <summary>How steep a picture's surface is made from the change in its height from pixel to pixel.</summary>
+    private const float SurfaceSteepness = 3f;
+
+    /// <summary>
+    /// The map of how a picture's surface faces, as a normal map in Godot's convention (right, up and toward the
+    /// viewer as red, green and blue). The surface is taken to stand as high as each pixel is opaque, lifted a little
+    /// more where it is bright, so a picture's outline and its lighter parts stand up from what is around them.
+    /// </summary>
+    private static Image SurfaceOf(Image picture)
     {
-        Image image = Image.LoadFromFile(RequireFile(path))
-            ?? throw new ContentException(path, "is not a picture the game can read.");
-        return ImageTexture.CreateFromImage(image);
+        Image image = (Image)picture.Duplicate();
+        if (image.IsCompressed())
+            image.Decompress();
+        image.Convert(Image.Format.Rgba8);
+        int width = image.GetWidth(), height = image.GetHeight();
+        byte[] colours = image.GetData();
+        var heights = new float[width * height];
+        for (int at = 0; at < heights.Length; at++)
+        {
+            int i = at * 4;
+            float bright = (0.299f * colours[i] + 0.587f * colours[i + 1] + 0.114f * colours[i + 2]) / 255f;
+            heights[at] = colours[i + 3] / 255f * (0.55f + 0.45f * bright);
+        }
+
+        float HeightAt(int x, int y) => heights[Math.Clamp(y, 0, height - 1) * width + Math.Clamp(x, 0, width - 1)];
+        var normals = new byte[width * height * 4];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                float across = (HeightAt(x + 1, y) - HeightAt(x - 1, y)) * SurfaceSteepness;
+                float down = (HeightAt(x, y + 1) - HeightAt(x, y - 1)) * SurfaceSteepness;
+                var normal = new Vector3(-across, down, 1).Normalized();
+                int i = (y * width + x) * 4;
+                normals[i] = (byte)Math.Round((normal.X * 0.5f + 0.5f) * 255);
+                normals[i + 1] = (byte)Math.Round((normal.Y * 0.5f + 0.5f) * 255);
+                normals[i + 2] = (byte)Math.Round((normal.Z * 0.5f + 0.5f) * 255);
+                normals[i + 3] = 255;
+            }
+        }
+
+        return Image.CreateFromData(width, height, false, Image.Format.Rgba8, normals);
     }
 
     /// <summary>A path as this library reads it: with its set of graphics put where the path leaves the set to be named.</summary>

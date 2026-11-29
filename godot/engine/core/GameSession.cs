@@ -49,9 +49,11 @@ public sealed class GameSession
         };
         Shown = new ShownView(standard);
         Darkness = new ScreenDarkness(host, definition.ScreenDarknessLevels);
+        Light = new WorldLight(host);
         Mode = definition.CreateFirstMode();
         Show(Mode);
         Darkness.DrawWhile(KeepsPlay(Mode));
+        Light.DrawWhile(KeepsPlay(Mode));
     }
 
     /// <summary>Whether <paramref name="mode"/> is play, or keeps play beneath it.</summary>
@@ -211,6 +213,9 @@ public sealed class GameSession
     /// it is drawn only while play is on screen or kept beneath the mode in control.
     /// </summary>
     public ScreenDarkness Darkness { get; }
+
+    /// <summary>How lit the world is while play is on screen.</summary>
+    public WorldLight Light { get; }
 
     /// <summary>
     /// Opens an update: each session service that opens one plays its part (<see cref="IUpdateOpener"/>). A room opens
@@ -424,6 +429,7 @@ public sealed class GameSession
             }
 
             Darkness.DrawWhile(KeepsPlay(Mode));
+        Light.DrawWhile(KeepsPlay(Mode));
         }
 
         Sounds.CloseUpdate(closing);

@@ -18,6 +18,14 @@ namespace Game;
 /// </summary>
 public partial class Samus : Player
 {
+    /// <inheritdoc/>
+    public override void _Ready()
+    {
+        base._Ready();
+        if (!Godot.Engine.IsEditorHint())
+            AddChild(new VisorLight { Name = "VisorLight", Of = this }, forceReadableName: false, InternalMode.Back);
+    }
+
     /// <summary>The name of the form her body takes in a spin jump.</summary>
     public const string Spinning = "spinning";
 

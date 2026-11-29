@@ -139,6 +139,23 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <summary>Draws the part of its picture that lies in front, for what shows it at that depth.</summary>
     internal void DrawFront(CanvasItem front) => DrawPicture(front, _frontTexture);
 
+    /// <summary>The picture it is showing now; none while it shows nothing.</summary>
+    internal Texture2D? ShownPicture => _texture;
+
+    /// <summary>The middle of the picture it is showing, from its own origin, mirrored as the picture is.</summary>
+    internal Vector2 ShownMiddle
+    {
+        get
+        {
+            Vector2 size = _texture?.GetSize() ?? Vector2.Zero;
+            Vector2I offset = PictureOffset + _stepOffset;
+            return new Vector2(_mirrored ? -offset.X - size.X / 2 : offset.X + size.X / 2, offset.Y + size.Y / 2);
+        }
+    }
+
+    /// <summary>Draws the picture it is showing on <paramref name="on"/> where it lies, for what shows it again (a surface's glow).</summary>
+    internal void DrawShownOn(CanvasItem on) => DrawPicture(on, _texture);
+
     /// <summary>Draws one of its picture's textures where the picture lies, mirrored and row by row as the picture is.</summary>
     private void DrawPicture(CanvasItem on, Texture2D? texture)
     {

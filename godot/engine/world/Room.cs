@@ -236,6 +236,9 @@ public partial class Room : Node2D
         _session = session;
         _player = player;
         _gone.Clear();
+
+        // A room is as dark as the world until something of it darkens it further.
+        session.Light.RoomDark = 0;
         _places = new Places(session.Definition.EnemyPlaces, session.PlaceLeftovers);
         EnemiesKilled = 0;
         Entry = entry;

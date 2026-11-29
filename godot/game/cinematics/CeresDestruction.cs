@@ -499,6 +499,9 @@ public partial class CeresDestruction : Cinematic
         _scrollY = -104 + (_scrollY - Math.Floor(_scrollY));
         (_angle, _size) = (32, 256);
         ShowFloorPicture("approach_floor");
+
+        // The gunship waits past the standard screen's left edge until it flies, which a wider display would show.
+        Floor().Visible = false;
         (_engineFlicker ?? throw NotEntered()).ShowOn(Floor());
         _floorOverSprites = true;
         _sliders.Add((Spawn(null, "planet", Pixels.Zero, loops: false), Pixels.FromNumber(0.25), false));
@@ -592,6 +595,7 @@ public partial class CeresDestruction : Cinematic
                 _scrollX = 62 + (_scrollX - Math.Floor(_scrollX));
                 _scrollY = -112 + (_scrollY - Math.Floor(_scrollY));
                 (_angle, _size) = (32, 16);
+                Floor().Visible = true;
                 _phase = Phase.FlyingTowardZebes;
                 break;
             default:

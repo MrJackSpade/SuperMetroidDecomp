@@ -12,8 +12,7 @@ namespace Engine.World;
 /// <remarks>
 /// It shows the camera's view in the middle of the display, but for where that would show what lies past the room's
 /// edges or past screens closed to the view: there it moves over, as far as the camera's view stays on the display,
-/// so as to show the room rather than nothing. What it still shows of those is hidden (<see cref="IsHiddenScreen"/>), but
-/// for what lies in the camera's own view, which is always shown as the camera has it. When where it would stand
+/// so as to show the room rather than nothing. What it still shows past them is shown as it is. When where it would stand
 /// changes while the camera stands still (a screen is opened, the view goes down into a row where the screens are
 /// closed differently) it glides there; a room just entered is shown at once where it should be.
 /// </remarks>
@@ -24,7 +23,7 @@ public sealed class ShownView
     private int _rows = 1;
     private Vector2I? _held;
 
-    /// <summary>Whether the room shows the camera's view alone, centred, as a shot framed by its maker.</summary>
+    /// <summary>Whether the room is a framed shot, its view always in the display's middle.</summary>
     private bool _viewOnly;
 
     /// <summary>Whether it has been placed since it was last told of a room or of a new size, and may glide.</summary>
@@ -63,9 +62,6 @@ public sealed class ShownView
     /// </summary>
     public Vector2I Shift { get; private set; }
 
-    /// <summary>How many screens across and down the room it was last told of is.</summary>
-    public Vector2I RoomScreens => new(_columns, _rows);
-
     /// <summary>The room's point that lies at the standard screen's top-left corner.</summary>
     public Vector2I CornerOf(Camera camera)
     {
@@ -92,8 +88,8 @@ public sealed class ShownView
 
     /// <summary>
     /// Takes up a room as the camera does: its screens, and what says how each lets the view in. A room that is
-    /// <paramref name="viewOnly"/> is a framed shot: the camera's view is shown in the display's middle, and nothing of
-    /// the room beside it.
+    /// <paramref name="viewOnly"/> is a framed shot: the camera's view is always shown in the display's middle, wherever
+    /// the room's edges are; whoever frames it covers what lies beside it.
     /// </summary>
     public void EnterRoom(IScrollCells cells, int columns, int rows, bool viewOnly)
     {
@@ -140,12 +136,9 @@ public sealed class ShownView
             Along(view.Top, view.Height, Size.Y, Margin.Y, rowFrom * Camera.Screen, (rowTo + 1) * Camera.Screen));
     }
 
-    /// <summary>
-    /// Whether the room's screen at <paramref name="column"/> and <paramref name="row"/> is hidden where it lies
-    /// outside the camera's view: it lies outside the room, or is closed to the view, or the room shows the view alone.
-    /// </summary>
-    public bool IsHiddenScreen(int column, int row) =>
-        _viewOnly || column < 0 || row < 0 || column >= _columns || row >= _rows || Cells.Read(column, row) == ScreenScroll.Closed;
+    /// <summary>Whether the room's screen at <paramref name="column"/> and <paramref name="row"/> lies in the room and is open to the view.</summary>
+    private bool IsOpen(int column, int row) =>
+        column >= 0 && row >= 0 && column < _columns && row < _rows && Cells.Read(column, row) != ScreenScroll.Closed;
 
     private IScrollCells Cells => _cells ?? throw new InvalidOperationException("The shown view has been given no room's screens.");
 
@@ -155,7 +148,7 @@ public sealed class ShownView
         int last = across ? _rows - 1 : _columns - 1;
         for (int other = Math.Max(from, 0); other <= Math.Min(to, last); other++)
         {
-            if (!IsHiddenScreen(across ? line : other, across ? other : line))
+            if (IsOpen(across ? line : other, across ? other : line))
                 return true;
         }
 

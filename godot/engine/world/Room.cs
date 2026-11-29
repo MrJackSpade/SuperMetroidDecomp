@@ -223,7 +223,7 @@ public partial class Room : Node2D
             : [.. Enumerable.Repeat(ScreenScroll.Open, columns * rows)];
         Session.ScrollCells.Load(columns, rows, screens, Version?.ScrollLayout ?? "", Session.Content);
         Session.Camera.EnterRoom(Session.ScrollCells, columns, rows);
-        // A room that holds the view at one place is a framed shot, and is shown as the camera frames it.
+        // A room that holds the view at one place is a framed shot: its view is shown in the display's middle.
         Session.Shown.EnterRoom(Session.ScrollCells, columns, rows, viewOnly: ViewHeld);
         _playerInView = PlayerInView;
         // What stands in the room is drawn with the graphics the room's layout is drawn with.
@@ -1452,9 +1452,6 @@ public partial class Room : Node2D
     /// <summary>Whether the update last played held the room still, so that it is shown with nothing thrown by a shake.</summary>
     private bool _shownStill;
 
-    /// <summary>What hides the part of the display the camera would never show.</summary>
-    private HiddenScreens? _hidden;
-
     /// <summary>Puts every node where its exact place says, with the room where the display has it.</summary>
     private void ShowAll()
     {
@@ -1480,13 +1477,6 @@ public partial class Room : Node2D
         foreach (OverlayEffect overlay in _roomEffects.OfType<OverlayEffect>())
             overlay.Follow(screenAt, onDisplay);
         Liquid?.Follow(onDisplay);
-        if (_hidden is null)
-        {
-            _hidden = new HiddenScreens { Name = "HiddenScreens", ZAsRelative = false, ZIndex = RoomDepth.Hidden };
-            AddChild(_hidden, forceReadableName: false, InternalMode.Back);
-        }
-
-        _hidden.Follow(shown, camera, ShownTurn);
         EntityNode.Show(Player, ShownTurn is { } turn ? turn.Turned(Player.Position) : Player.Position);
         foreach (Enemy enemy in _enemies)
             enemy.ShowPosition();

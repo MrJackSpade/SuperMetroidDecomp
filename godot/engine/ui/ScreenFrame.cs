@@ -6,11 +6,11 @@ namespace Engine.Ui;
 /// <summary>
 /// Black over the whole display but the standard screen, above the layers of a screen laid out for the standard
 /// screen alone: what such a screen places just past the standard screen's edges, to come in later, is not seen there
-/// on a wider display, as on the cartridge it never was. Every cinematic is framed so.
+/// on a wider display, as on the cartridge it never was. This game's opening is framed so.
 /// </summary>
 public partial class ScreenFrame : ScreenLayer
 {
-    /// <summary>The layer it is drawn on: over every layer of a cinematic, under the screen's darkness.</summary>
+    /// <summary>The layer it is drawn on: over every layer of the screen it frames, under the screen's darkness.</summary>
     public const int FrameLayer = 50;
 
     private readonly Bars _bars = new() { Name = "Bars" };

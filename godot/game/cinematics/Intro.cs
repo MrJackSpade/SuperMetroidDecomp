@@ -120,6 +120,9 @@ public partial class Intro : Cinematic
         _data = Session.Content.ReadData(DataFile);
         _timelines = TimelineSet.ReadFrom(_data);
 
+        // The opening is laid out for the standard screen alone, its flashbacks framed as the cartridge frames them.
+        AddChild(new ScreenFrame { Name = "Frame" });
+
         // The colour behind the scenes lies on a layer of its own beneath them. A room shown in a scene draws its
         // tiles and what lies behind it at depths below everything else of its layer, and a colour laid in the same
         // layer would hide them.

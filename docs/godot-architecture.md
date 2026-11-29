@@ -353,8 +353,10 @@ it is remembered.
 - The camera is play's: what wakes, what leaves the view and how the view scrolls are decided by it, at the
   standard screen's size. What the display shows of the room is the `ShownView`'s, which follows the camera and
   never moves it. It shows the room about the camera's view, kept to the room and to the screens open to the
-  view, aligned to their edges where it cannot be centred, and hides what the camera would never show
-  (`HiddenScreens`). Where the room is shown placed against the screen, it is placed from the `ShownView`'s corner
+  view, aligned to their edges where it cannot be centred. Nothing is laid over the display to hide part of it:
+  where something would be seen that the cartridge never showed, the fix is made where that thing is (the gunship
+  of the descent to Zebes is hidden until it flies). Where the room is shown placed against the screen, it is
+  placed from the `ShownView`'s corner
   (`CornerOf`), never from the camera's. What scrolls more slowly than the room (backdrops, overlays) scrolls by
   that corner too, so that where the display stands still nothing of the room moves.
 - What lies beyond the camera's view is shown as it is: an enemy there that the camera has not woken stands still,

@@ -44,7 +44,7 @@ public sealed class ShownViewChecks
     }
 
     [Check]
-    public void AClosedScreenIsAnEdgeTheDisplayIsAlignedToAndIsHidden()
+    public void AClosedScreenIsAnEdgeTheDisplayIsAlignedTo()
     {
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, _) = Room(assets.Library, 3, 1, left: 256, ScreenScroll.Open, ScreenScroll.Open, ScreenScroll.Closed);
@@ -52,12 +52,10 @@ public sealed class ShownViewChecks
         shown.Follow(camera);
 
         Expect.Equal(new PixelRect(112, 0, 400, 224), shown.RectOf(camera));
-        Expect.True(shown.IsHiddenScreen(2, 0));
-        Expect.False(shown.IsHiddenScreen(1, 0));
     }
 
     [Check]
-    public void ARoomNarrowerThanTheDisplayIsInItsMiddleWithWhatLiesBesideItHidden()
+    public void ARoomNarrowerThanTheDisplayIsInItsMiddle()
     {
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, _) = Room(assets.Library, 1, 1, left: 0);
@@ -65,8 +63,6 @@ public sealed class ShownViewChecks
         shown.Follow(camera);
 
         Expect.Equal(new PixelRect(-72, 0, 400, 224), shown.RectOf(camera));
-        Expect.True(shown.IsHiddenScreen(-1, 0));
-        Expect.True(shown.IsHiddenScreen(1, 0));
     }
 
     [Check]
@@ -119,7 +115,7 @@ public sealed class ShownViewChecks
     }
 
     [Check]
-    public void AFramedShotIsCentredWithNothingOfTheRoomBesideIt()
+    public void AFramedShotIsCentredWhereverTheRoomsEdgesAre()
     {
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, _) = Room(assets.Library, 2, 1, left: 0, viewOnly: true);
@@ -127,8 +123,6 @@ public sealed class ShownViewChecks
         shown.Follow(camera);
 
         Expect.Equal(new PixelRect(-72, 0, 400, 224), shown.RectOf(camera));
-        Expect.True(shown.IsHiddenScreen(0, 0));
-        Expect.True(shown.IsHiddenScreen(1, 0));
     }
 
     [Check]

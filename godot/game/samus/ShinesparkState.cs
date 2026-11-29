@@ -210,7 +210,9 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
 
                 // The crash ends with her stood by her feet where she is, in the air too, with no room felt for: one
                 // crashed up against a ceiling ends with her head in it, and in the air she falls from her next update.
+                // She stands in the plain pose of her facing, aiming ahead, whatever way the spark flew.
                 samus.TakeFormOutright(Player.Standing, feetKept: true, atOnce: true);
+                samus.Aim = Aim.Forward;
                 return new StandingState();
             default:
                 throw new InvalidOperationException($"Undefined shinespark stage {_stage}.");

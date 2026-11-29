@@ -42,10 +42,9 @@ LayoutFile = "rooms/brinstar/warehouse_entrance_in_red_brinstar_kraid.json"
 
 [node name="HiddenPathRight" type="Node2D" parent="."]
 script = ExtResource("4")
-position = Vector2(256, 112)
 RememberedAs = "warehouse_entrance_hidden_path_right"
-Hides = Array[Rect2i]([Rect2i(256, 0, 256, 256)])
-RevealSize = Vector2i(32, 48)
+Hides = Array[Rect2i]([Rect2i(256, 0, 256, 512)])
+Reveals = Array[Rect2i]([Rect2i(240, 112, 48, 48), Rect2i(512, 0, 256, 512)])
 
 [node name="ToBusinessCenter" type="Node2D" parent="."]
 script = ExtResource("5")

@@ -240,15 +240,24 @@ FROZEN_UPDATES = {'Norfair': 300}
 # something in a screen's rows the view rests short of. Elsewhere the display shows those rows.
 HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper'}
 
-# Parts of rooms kept hidden on a display larger than the camera's view until Samus steps onto a place, then shown for
-# good: secrets the cartridge hides only by the edges of its screen. Each is the node's name, what it hides (rectangles
-# in the room's pixels), and the place that reveals it (its top-left corner and size), past the blocks that close it off.
+
+def rects(rectangles: list[tuple[int, int, int, int]]) -> str:
+    """Rectangles as a scene writes a typed array of them."""
+    return 'Array[Rect2i]([' + ', '.join(f'Rect2i({x}, {y}, {w}, {h})' for x, y, w, h in rectangles) + '])'
+
+# Parts of rooms kept hidden on a display larger than the camera's view until Samus has been in one of the places that
+# reveal them, then shown for good: secrets the cartridge hides only by the edges of its screen. Each is the node's
+# name, what it hides and the places that reveal it, all rectangles (x, y, width, height) in the room's pixels: the
+# column of the blocks that close it off, reached only once they are broken and before Samus is in what it hides, and
+# every way in that is no secret, such as a door of its own.
 HIDDEN_AREAS = {
-    'WarehouseEntrance': [('HiddenPathRight', [(256, 0, 256, 256)], (256, 112), (32, 48))],
+    'WarehouseEntrance': [
+        ('HiddenPathRight', [(256, 0, 256, 512)], [(240, 112, 48, 48), (512, 0, 256, 512)]),
+    ],
     'Climb': [
-        ('HiddenUpperLoop', [(512, 0, 256, 256)], (496, 64), (32, 48)),
-        ('HiddenLowerLoop', [(512, 1792, 256, 256)], (496, 1872), (32, 48)),
-        ('HiddenEscapeExit', [(0, 2048, 256, 256)], (224, 2144), (32, 64)),
+        ('HiddenUpperLoop', [(512, 0, 256, 256)], [(480, 64, 48, 48), (512, 0, 256, 256)]),
+        ('HiddenLowerLoop', [(512, 1792, 256, 256)], [(480, 1872, 48, 48), (512, 1792, 256, 256)]),
+        ('HiddenEscapeExit', [(0, 2048, 256, 256)], [(256, 2144, 16, 64), (0, 2048, 256, 256)]),
     ],
 }
 
@@ -970,12 +979,11 @@ class Generator:
             room_settings['HidesBelowViewRest'] = 'true'
         scene.node(room.name, None, room_settings, script='res://engine/world/Room.cs')
         scene.node('Terrain', '.', {'LayoutFile': quoted(layout_of(room, base))}, script='res://engine/world/Terrain.cs')
-        for name, hides, (x, y), (width, height) in HIDDEN_AREAS.get(room.name, []):
+        for name, hides, reveals in HIDDEN_AREAS.get(room.name, []):
             scene.node(name, '.', {
-                'position': f'Vector2({x}, {y})',
                 'RememberedAs': quoted(f'{snake(room.name)}_{snake(name)}'),
-                'Hides': 'Array[Rect2i]([' + ', '.join(f'Rect2i({a}, {b}, {c}, {d})' for a, b, c, d in hides) + '])',
-                'RevealSize': f'Vector2i({width}, {height})',
+                'Hides': rects(hides),
+                'Reveals': rects(reveals),
             }, script='res://engine/world/objects/hidden_area/HiddenArea.cs')
 
         entries: list[tuple[str, int, int]] = []

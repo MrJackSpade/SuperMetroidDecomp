@@ -126,6 +126,47 @@ public sealed class ShownViewChecks
     }
 
     [Check]
+    public void ACameraFasterThanAGlideTakesTheDisplayToTheRoomsEdgeAndNoFurther()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 4, 1, left: 500);
+        shown.Follow(camera);
+        int left = shown.RectOf(camera).Left;
+
+        // Running right faster than a glide's step, to the room's last screen.
+        for (int at = 507; at <= 768; at += 7)
+        {
+            camera.Place(at, 0);
+            shown.Follow(camera);
+            PixelRect rect = shown.RectOf(camera);
+            Expect.True(rect.Right <= 1024);
+            Expect.True(rect.Left >= left);
+            left = rect.Left;
+        }
+
+        Expect.Equal(new PixelRect(624, 0, 400, 224), shown.RectOf(camera));
+    }
+
+    [Check]
+    public void AStretchNarrowerThanTheDisplayHoldsItWhereItStood()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 3, 2, left: 256,
+            ScreenScroll.Closed, ScreenScroll.Open, ScreenScroll.Open,
+            ScreenScroll.Closed, ScreenScroll.Open, ScreenScroll.Closed);
+        shown.Follow(camera);
+        Expect.Equal(256, shown.RectOf(camera).Left);
+
+        // Down into the row where only the camera's own screen is open: the display does not move toward the closed ones.
+        for (int top = 16; top <= 256; top += 16)
+        {
+            camera.Place(256, top);
+            shown.Follow(camera);
+            Expect.Equal(256, shown.RectOf(camera).Left);
+        }
+    }
+
+    [Check]
     public void TheWindowShowsTheStandardScreensShortSideWholeAndTheLongSideAsFarAsItReaches()
     {
         Expect.Equal(new Vector2I(480, 224), GameLoop.ScreenFor(new Vector2I(1920, 1080), Standard));

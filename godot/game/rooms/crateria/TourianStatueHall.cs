@@ -164,6 +164,13 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     private Releases _releases;
     private Descent _descent;
     private Pixels _sunk;
+
+    /// <summary>
+    /// How many whole pixels the statue lies down, as the cartridge reckons it: the whole pixels of the sinking's
+    /// negative, so that any part of a pixel sunk counts as a whole one. It reaches the whole descent with the
+    /// sinking a step past one pixel short of it, and that is when the floor gives way.
+    /// </summary>
+    private int SunkBy => -(-_sunk).Whole;
     private int _wait;
     private bool _settled;
     private readonly Rooms.QuakeRumble _rumble = new();
@@ -520,7 +527,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         }
 
         _sunk += DescentStep;
-        if (_sunk.Whole < DescentDistance)
+        if (SunkBy < DescentDistance)
             return;
         room.Play((_floorCrumble ?? throw new InvalidOperationException("The statue hall has not begun.")).FromStart());
         room.Session.Progress.Record(StoryEvents.TourianUnlocked);
@@ -551,10 +558,10 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     private void Place(Room room)
     {
         int view = room.Session.Camera.Top;
-        StatueNode().Position = _statueHome + new Vector2(0, _sunk.Whole + view);
+        StatueNode().Position = _statueHome + new Vector2(0, SunkBy + view);
         (GetNode(Backdrop) as Backdrop
             ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is given \"{Backdrop}\" as its backdrop, which is none."))
-            .LiesAt = new Vector2I(0, _sunk.Whole);
+            .LiesAt = new Vector2I(0, SunkBy);
         Visual("Base").Position = new Vector2(0, -view);
         foreach (Guardian guardian in _guardians)
         {
@@ -622,7 +629,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     private Node2D StatueNode() => GetNode(Statue) as Node2D
         ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is given \"{Statue}\" as its statue, which is nothing that can be moved.");
 
-    private PixelPosition StatuePlace() => PixelPosition.FromWhole(0, _sunk.Whole);
+    private PixelPosition StatuePlace() => PixelPosition.FromWhole(0, SunkBy);
 
     private ActorVisual Visual(string name) => StatueNode().GetNodeOrNull<ActorVisual>(name)
         ?? throw new InvalidOperationException($"The statue of \"{Name}\" has no visual named \"{name}\".");

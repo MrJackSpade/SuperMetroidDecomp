@@ -99,6 +99,13 @@ public sealed class KnockedBackState : PlayerState
     }
 
     /// <summary>
+    /// On the update after the throw the player is only pressed down: what a block or anything else gives them to move
+    /// across by is lost, as the cartridge's knockback pose makes no move across of its own. A throw still carrying
+    /// them takes it, as their move across.
+    /// </summary>
+    public override bool MovedFromOutside => false;
+
+    /// <summary>
     /// The throw moves the player for as long as it lasts, so this is the update after it: they are pressed down
     /// once more as one on the ground is, by as far as the throw last set out to carry them across, whatever a wall
     /// then left of their speed, and a pixel more; and stand if that met ground, or fall. The press is already a

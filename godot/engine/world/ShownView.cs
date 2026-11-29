@@ -215,8 +215,8 @@ public sealed class ShownView
         if (_viewOnly)
             return Vector2I.Zero;
         return new Vector2I(
-            Along(view.Left, view.Width, Size.X, Margin.X, across, from?.X),
-            Along(view.Top, view.Height, Size.Y, Margin.Y, down, from?.Y));
+            Along(view.Left, view.Width, Size.X, Margin.X, across, from?.X, pastRoomEdge: false),
+            Along(view.Top, view.Height, Size.Y, Margin.Y, down, from?.Y, pastRoomEdge: _hidesBelowViewRest));
     }
 
     /// <summary>
@@ -284,19 +284,20 @@ public sealed class ShownView
 
     /// <summary>
     /// The shift one way. The display stands with the view in its middle, moved to keep within the stretch it may show.
-    /// What a stretch narrower than the display leaves over goes past the room's own edge where the stretch reaches
-    /// one and not the other, where there is nothing of the room to show; otherwise the display stands where it stood
-    /// (<paramref name="from"/>, the standard screen's corner then), or with none, about the stretch's middle. Never so
-    /// far that the view is off it.
+    /// In a stretch narrower than the display it stands where it stood (<paramref name="from"/>, the standard screen's
+    /// corner then), or with none, about the stretch's middle; but where <paramref name="pastRoomEdge"/>, as down in a
+    /// room that hides what lies below the camera's rest, what such a stretch leaves over goes past the room's own edge
+    /// where the stretch reaches one and not the other, where there is nothing of the room. Never so far that the view
+    /// is off it.
     /// </summary>
-    private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, int? from)
+    private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, int? from, bool pastRoomEdge)
     {
         int start = viewStart - margin;
         if (stretch.Length >= shownLength)
             start = Math.Clamp(start, stretch.Start, stretch.End - shownLength);
-        else if (stretch.AtRoomStart && !stretch.AtRoomEnd)
+        else if (pastRoomEdge && stretch.AtRoomStart && !stretch.AtRoomEnd)
             start = stretch.End - shownLength;
-        else if (stretch.AtRoomEnd && !stretch.AtRoomStart)
+        else if (pastRoomEdge && stretch.AtRoomEnd && !stretch.AtRoomStart)
             start = stretch.Start;
         else
             start = from is { } stood ? stood - margin : stretch.Start - (shownLength - stretch.Length) / 2;

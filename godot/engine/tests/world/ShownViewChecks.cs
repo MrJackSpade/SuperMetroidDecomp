@@ -237,9 +237,8 @@ public sealed class ShownViewChecks
         {
             shown.Follow(camera, null);
 
-            // The screen is shown to its bottom, past the view's; what the taller display has over beyond that goes
-            // above the room.
-            Expect.Equal(new PixelRect(0, -14, 256, 270), shown.RectOf(camera));
+            // The screen is shown to its bottom, past the view's, and the display stands about its middle.
+            Expect.Equal(new PixelRect(0, -7, 256, 270), shown.RectOf(camera));
         }
     }
 
@@ -259,6 +258,19 @@ public sealed class ShownViewChecks
         shown.Resize(new Vector2I(256, 270));
         shown.EnterRoom(cells, 1, 2, viewOnly: false, hidesBelowViewRest);
         return (camera, shown, assets);
+    }
+
+    [Check]
+    public void AStretchAgainstTheRoomsEdgeNarrowerThanTheDisplayStandsAboutItsMiddle()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 2, 1, left: 0, ScreenScroll.Open, ScreenScroll.Closed);
+
+        shown.Follow(camera, null);
+
+        // The open screen against the room's left edge is narrower than the display: the display stands about its
+        // middle, not against the edge with all it has over past it.
+        Expect.Equal(new PixelRect(-72, 0, 400, 224), shown.RectOf(camera));
     }
 
     [Check]

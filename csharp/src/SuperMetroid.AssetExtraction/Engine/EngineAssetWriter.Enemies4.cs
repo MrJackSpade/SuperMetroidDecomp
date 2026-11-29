@@ -178,7 +178,11 @@ public sealed partial class EngineAssetWriter
             .PosedByFrame(OumCollisionDefinitions.Frames, OumShotBox, OumTouchBox)
             .Write();
 
-        Enemy("enemies/mama_turtle.json", "MamaTurtle", EnemyDefinitionId.MamaTurtle).BodyColliders("Solid", "Hitbox", "Hurtbox")
+        Enemy("enemies/mama_turtle.json", "MamaTurtle", EnemyDefinitionId.MamaTurtle).BodyColliders("Solid", "Hurtbox")
+            // What hurts Samus is the box her spin looks for her in ($A2:9315), not her body: eight pixels wider than her
+            // 20 each way and four shorter than her 16, met where Samus's left edge is short of its right edge by a pixel
+            // more and her right edge reaches its left, her top short of its bottom and her bottom reaching its top.
+            .Collider("Hitbox", -29, -13, 58, 24)
             // How high her shell stands at each pixel out from her middle, to the left and to the right.
             .Group("shell_left", EngineNames.List(MamaTurtleShellContourDefinitions.LeftOfOrigin))
             .Group("shell_right", EngineNames.List(MamaTurtleShellContourDefinitions.RightOfOrigin))

@@ -19,7 +19,7 @@ namespace Engine.World;
 ///   "records": "wall_broken",
 ///   "hidden_until": ["bomb"],
 ///   "revealed_by_sight": true,
-///   "contact": "nothing", "contact_hit": 0, "contact_speed": 0, "carries_only_level": false,
+///   "contact": "nothing", "contact_hit": 0, "contact_speed": 0, "carries_only_level": false, "spares_body_powers": false,
 ///   "pictures": { "intact": "tiles/{graphics}/87.png" },
 ///   "hides_again": true,
 ///   "breaking": { "steps": [ { "picture": "tiles/{graphics}/83.png", "updates": 4 } ] },
@@ -97,6 +97,12 @@ public sealed class BlockType
     /// What was hit is safe for a moment afterwards, as after any hit, so the block does not hit again at once.
     /// </summary>
     public int ContactHit { get; private init; }
+
+    /// <summary>
+    /// For a block that hurts, whether it spares a player whose body is an attack on that update: one of its body
+    /// powers is at work, as this game's spike air spares Samus in a shinespark, a boost or a screw attack.
+    /// </summary>
+    public bool SparesBodyPowers { get; private init; }
 
     /// <summary>For a block that carries or pulls, how far each update; rightward or downward when positive.</summary>
     public Pixels ContactSpeed { get; private init; }
@@ -250,6 +256,7 @@ public sealed class BlockType
             Contact = data.Has("contact") ? data.Get("contact").AsEnum<BlockContact>() : BlockContact.Nothing,
             ContactDamageHundredths = data.Has("contact_damage_hundredths") ? data.Int("contact_damage_hundredths") : 0,
             ContactHit = data.Has("contact_hit") ? data.Int("contact_hit") : 0,
+            SparesBodyPowers = data.Has("spares_body_powers") && data.Flag("spares_body_powers"),
             ContactSpeed = data.Has("contact_speed") ? data.Distance("contact_speed") : Pixels.Zero,
             CarriesOnlyLevel = data.Has("carries_only_level") && data.Flag("carries_only_level"),
             MovingContactSpeed = data.Has("moving_contact_speed") ? data.Distance("moving_contact_speed")

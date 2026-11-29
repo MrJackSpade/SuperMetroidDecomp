@@ -82,11 +82,16 @@ public sealed partial class EngineAssetWriter
             _ => throw new InvalidDataException($"Spore Spawn's animation raises {cue}, which this does not know."),
         };
 
-        // The core takes no beam that is not charged, whatever the table says of it; a charged one does the charged damage.
-        EnemyBeamFamilyVulnerability noBeam = new(EnemyWeaponVulnerability.NoDamage, EnemyWeaponVulnerability.NoDamage, EnemyWeaponVulnerability.NoDamage, EnemyWeaponVulnerability.NoDamage);
+        // The core takes no beam that is not charged, whatever the table says of it; a charged one does the charged
+        // damage, and whether one with ice in it freezes the boss in place of killing it is still as the table says
+        // of the beam it is.
+        static EnemyWeaponVulnerability Unharmed(EnemyWeaponVulnerability beam) => beam with { Multiplier = WeaponDamageFactor.None };
+        static EnemyBeamFamilyVulnerability NoBeam(EnemyBeamFamilyVulnerability beams) =>
+            new(Unharmed(beams.Plain), Unharmed(beams.Wave), Unharmed(beams.Ice), Unharmed(beams.IceWave));
+        EnemyVulnerabilities table = boss.Definition.Vulnerability;
         RoomEnemyDefinition core = boss.Definition with
         {
-            Vulnerability = boss.Definition.Vulnerability with { Power = noBeam, Spazer = noBeam, Plasma = noBeam },
+            Vulnerability = table with { Power = NoBeam(table.Power), Spazer = NoBeam(table.Spazer), Plasma = NoBeam(table.Plasma) },
         };
 
         boss.BodyColliders("Solid")

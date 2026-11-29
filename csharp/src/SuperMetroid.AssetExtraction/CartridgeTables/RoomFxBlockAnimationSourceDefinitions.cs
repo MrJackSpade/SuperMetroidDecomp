@@ -13,6 +13,18 @@ internal static partial class RoomFxBlockAnimationSourceDefinitions
     /// <summary>$87:9D84, the three horizontal-spike pictures played 0/1/2/1 by $87:817E.</summary>
     internal static readonly SnesAddress HorizontalSpikes = new(0x87, 0x9d84);
 
+    /// <summary>$87:9C04, the three vertical-spike pictures played 0/1/2/1 by $87:816A.</summary>
+    internal static readonly SnesAddress VerticalSpikes = new(0x87, 0x9c04);
+
+    /// <summary>$87:8564, the three Crateria lake pictures played 0/1/2/1 by $87:8192.</summary>
+    internal static readonly SnesAddress CrateriaLake = new(0x87, 0x8564);
+
+    /// <summary>$87:9964, the three Brinstar mouth pictures played 0/1/2/1 by $87:820D.</summary>
+    internal static readonly SnesAddress BrinstarMouth = new(0x87, 0x9964);
+
+    /// <summary>$87:8EE4, the three Wrecked Ship screen pictures played 0/1/2/1 by $87:81CB once the area's boss is dead.</summary>
+    internal static readonly SnesAddress WreckedShipScreen = new(0x87, 0x8ee4);
+
     /// <summary>$87:91E4, the four ceiling-sand pictures selected by $87:8221.</summary>
     internal static readonly SnesAddress MaridiaSandCeiling = new(0x87, 0x91e4);
 

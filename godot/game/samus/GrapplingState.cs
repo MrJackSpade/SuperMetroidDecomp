@@ -9,7 +9,9 @@ namespace Game;
 
 /// <summary>
 /// Swinging on the grapple beam, as the cartridge swings her. She hangs from the end of a line of a set length that
-/// turns about what holds it, and is put where the line's end is: nothing moves her body through the room. The
+/// turns about what holds it, and is put where the line's end is: nothing moves her body through the room. She is
+/// put there by the whole pixel: the part of a pixel she had across and down as the swing took her stays hers
+/// throughout, as the cartridge writes her position and leaves her subposition. The
 /// line's angle is counted clockwise from straight up in 65536ths of a turn, 256 to an angle step, and its turning
 /// in 256ths of a step an update.
 /// <list type="bullet">
@@ -50,6 +52,12 @@ public sealed class GrapplingState : PlayerState, ISamusLook
     private static readonly SlowFollowing FastSwingView = new(3, new PixelRect(96, 112, 64, 32));
 
     private GrappleSwingRules? _rules;
+
+    /// <summary>Where she was as the line took hold: the line's angle is reckoned from there.</summary>
+    private readonly PixelPosition _hungFrom;
+
+    /// <summary>A swing on a line that took hold with her at <paramref name="hungFrom"/>.</summary>
+    public GrapplingState(PixelPosition hungFrom) => _hungFrom = hungFrom;
 
     /// <summary>The line's angle, clockwise from straight up, in parts of a step: none through a whole turn less one.</summary>
     private int _angle;
@@ -137,7 +145,7 @@ public sealed class GrapplingState : PlayerState, ISamusLook
         // The angle is that of where she was when the line took hold, a whole step; a long line is shortened; and
         // the line begins to draw itself in. Her speeds are cleared.
         _anchor = grapple.Anchor;
-        PixelOffset hanging = owner.Position - _anchor;
+        PixelOffset hanging = _hungFrom - _anchor;
         _angle = CartridgeAngles.AngleClockwiseFromUp(hanging.X.Whole, hanging.Y.Whole) * Parts;
         _length = grapple.Length;
         if (_length >= rules.LongLine)
@@ -418,7 +426,8 @@ public sealed class GrapplingState : PlayerState, ISamusLook
     {
         PixelPosition end = PointAt(rules, WholeStep, _length);
         IReadOnlyList<PixelOffset> places = owner.Facing == Facing.Left ? rules.BodyLeft : rules.BodyRight;
-        owner.Position = end + places[Way(places.Count)];
+        PixelPosition place = end + places[Way(places.Count)];
+        owner.Position = new PixelPosition(owner.Position.X.WithWhole(place.X.Whole), owner.Position.Y.WithWhole(place.Y.Whole));
         RopeStart = end;
     }
 
@@ -458,9 +467,10 @@ public sealed class GrapplingState : PlayerState, ISamusLook
         owner.Aim = Aim.Forward;
         owner.Velocity = new PixelVelocity(FromFractions(owner.Facing == Facing.Left ? -across : across), FromFractions(down));
 
-        // Her flight moves her on this same update; one that is over at once leaves her in the jump it ends in.
-        var flight = new GrappleReleasedState(look);
-        return flight.Move(owner) ?? flight;
+        // Her flight moves her on this same update, and goes on to the next whatever that move made of it.
+        var flight = new GrappleReleasedState(look, ViewFollowsSlowly(owner));
+        flight.Move(owner);
+        return flight;
     }
 
     /// <summary>Whether a liquid slows her swing: she is in one without the suit that lets her move freely in it.</summary>

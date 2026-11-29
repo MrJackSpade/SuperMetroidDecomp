@@ -112,7 +112,6 @@ public partial class Gunship : RoomObject, ITriggerTarget
         WaitForHatchToClose,
         RefillOrLeave,
         AskToSave,
-        AwaitAnswer,
         WaitForExitHatch,
         RaiseSamus,
         FinishExit,
@@ -146,7 +145,6 @@ public partial class Gunship : RoomObject, ITriggerTarget
     private int _brake;
     private int _rumble;
     private Pixels _escapeSpeed;
-    private bool? _answer;
     private TimelinePlayer? _pad;
     private readonly List<string> _dustEffects = [];
 
@@ -164,7 +162,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
     protected override void OnEnterRoom()
     {
         _restY = Position.Y.Whole;
-        (_phase, _bob, _bobWait, _hoverWait, _answer) = (Phase.Idle, 0, 1, 71, null);
+        (_phase, _bob, _bobWait, _hoverWait) = (Phase.Idle, 0, 1, 71);
         GetNodeOrNull<ActorVisual>("Top")?.Show(TopPicture);
         if (GetNodeOrNull<ActorVisual>("Bottom") is { } bottom)
         {
@@ -297,25 +295,13 @@ public partial class Gunship : RoomObject, ITriggerTarget
                 break;
 
             case Phase.AskToSave:
-                _answer = null;
-                _phase = Phase.AwaitAnswer;
-                // The saving is heard and told of before the answer comes back: play stays stopped through both.
+                // The saving is heard and told of before the answer comes back: play stays stopped through both,
+                // and the answer is back before the ship's next turn.
                 if (SaveQuestion.Length > 0)
-                    Room.Session.RequestQuestion(SaveQuestion, answer => _answer = answer, SavedMessage.Length == 0 ? null
+                    Room.Session.RequestQuestion(SaveQuestion, Answered, SavedMessage.Length == 0 ? null
                         : new MessageAfterYes(SavingSound, SavingUpdates, SavedMessage, SavedMessageHoldUpdates, SavedMessageBeforeOpeningUpdates));
                 else
-                    _answer = false;
-                break;
-
-            case Phase.AwaitAnswer:
-                if (_answer is not { } yes)
-                    break;
-                if (yes)
-                    Room.Session.RequestSave(Room.SceneFilePath, Name);
-
-                // The pad opens to let her out without its sound.
-                OpenHatch(sounding: false);
-                _phase = Phase.WaitForExitHatch;
+                    Answered(yes: false);
                 break;
 
             case Phase.WaitForExitHatch:
@@ -410,6 +396,19 @@ public partial class Gunship : RoomObject, ITriggerTarget
     }
 
     /// <summary>Gives her a little of everything she is short of. Returns whether she is still short of anything.</summary>
+    /// <summary>
+    /// Her answer has come back: a yes saves, and either way the pad opens to let her out, without its sound. It is
+    /// acted on as it comes back, on the turn that asked, and the pad's wait counts from the ship's next turn: the
+    /// cartridge's ship asks, saves and opens its pad in one turn (<c>$A2:AB1F</c>).
+    /// </summary>
+    private void Answered(bool yes)
+    {
+        if (yes)
+            Room.Session.RequestSave(Room.SceneFilePath, Name);
+        OpenHatch(sounding: false);
+        _phase = Phase.WaitForExitHatch;
+    }
+
     private static bool Refill(Player samus)
     {
         Inventory inventory = samus.Inventory;

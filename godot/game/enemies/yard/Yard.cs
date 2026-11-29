@@ -352,13 +352,17 @@ public partial class Yard : Enemy
             : Room.Mover.TryDown(MovingBody(), reach * _crawl.PressesDown, Feels, out _).Blocked;
     }
 
-    /// <summary>Shuts it in its shell while Samus is level with it, or below, and looking its way.</summary>
+    /// <summary>
+    /// Shuts it in its shell while Samus is level with it, or below, and looking its way: by the side her pose is on,
+    /// so that a moonwalk toward it, which looks away from it, is watching it, and one away from it is not.
+    /// </summary>
     private void WatchSamus(Player samus)
     {
         if (_mood is not (Mood.Calm or Mood.Hiding))
             return;
         bool level = Position.Y.Whole - samus.Position.Y.Whole >= -HidingReachAbove;
-        bool watched = Position.X.Whole < samus.Position.X.Whole ? samus.Facing == Facing.Left : samus.Facing == Facing.Right;
+        Facing faces = ((Samus)samus).PoseFacing;
+        bool watched = Position.X.Whole < samus.Position.X.Whole ? faces == Facing.Left : faces == Facing.Right;
         if (level && watched)
         {
             if (_mood == Mood.Hiding)

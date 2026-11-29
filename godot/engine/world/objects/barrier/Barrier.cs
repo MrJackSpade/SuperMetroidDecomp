@@ -55,7 +55,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
         /// <summary>Already open.</summary>
         Open,
 
-        /// <summary>Closed, but as a plain barrier any hit opens.</summary>
+        /// <summary>Closed, but as a plain barrier any hit opens and no condition holds shut.</summary>
         Plain,
     }
 
@@ -176,8 +176,11 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
     /// <summary>Whether the barrier is held shut by its condition right now.</summary>
     public bool IsSealed => !IsOpen && ConditionHoldsShut;
 
-    /// <summary>Whether its condition would hold it shut right now, open or not.</summary>
-    private bool ConditionHoldsShut => HeldShutBy is not null && !HeldShutBy.IsTrue(Room);
+    /// <summary>
+    /// Whether its condition would hold it shut right now, open or not. One set up plain, opened once and
+    /// remembered, is held by no condition any more.
+    /// </summary>
+    private bool ConditionHoldsShut => !_plain && HeldShutBy is not null && !HeldShutBy.IsTrue(Room);
 
     /// <inheritdoc/>
     public override void ReadValues(DataNode data)

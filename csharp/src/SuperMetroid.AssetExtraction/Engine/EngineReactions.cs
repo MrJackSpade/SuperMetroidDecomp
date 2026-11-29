@@ -89,9 +89,12 @@ internal static partial class EngineReactions
         hits.Add((["missile"], shotsHarm ? new Outcome(Halves(table.Ordnance.Missile.Multiplier)) : spared));
         hits.Add((["super_missile"], shotsHarm ? new Outcome(Halves(table.Ordnance.SuperMissile.Multiplier)) : spared));
         hits.Add((["bomb"], shotsHarm ? new Outcome(Halves(table.Ordnance.Bomb.Multiplier)) : sparedBlast));
+        // A power bomb's blast takes no notice of an enemy whose table gives the blast nothing against it: the old
+        // game passes such an enemy by before anything of the enemy's is asked, so it shows no dud, and it is not
+        // kept taking its turns out of view as an enemy the blast has reached is.
         int powerBomb = powerBombHarms ? Halves(table.Ordnance.PowerBomb.Multiplier) : 0;
-        hits.Add((["power_bomb"], powerBombHarms
-            ? new Outcome(powerBomb, Unhittable: powerBomb > 0 ? EnemyCollisionDefinitions.PowerBombInvincibilityUpdates : 0)
+        hits.Add((["power_bomb"], powerBomb > 0
+            ? new Outcome(powerBomb, Unhittable: EnemyCollisionDefinitions.PowerBombInvincibilityUpdates)
             : Passed));
         hits.Add((["speed_boost"], touchHarms ? new Outcome(Halves(table.Contact.SpeedBooster.Multiplier)) : Passed));
         hits.Add((["shinespark"], touchHarms ? new Outcome(Halves(table.Contact.Shinespark.Multiplier)) : Passed));

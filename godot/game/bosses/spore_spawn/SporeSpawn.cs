@@ -313,6 +313,10 @@ public partial class SporeSpawn : Enemy
     /// <inheritdoc/>
     protected override bool DiesAtOnce(Hit hit)
     {
+        // The hit that kills it is a hit on its core like any other first: it is set swinging, the faster and the
+        // other way as any such hit sets it, and with its hurt ended it swings one step on this turn before its
+        // death moves it, as the cartridge answers the hit before it looks whether its health is gone.
+        ReactWhileFlashing();
         _dying = true;
         _sporesHeldBack = false;
         // Its death begins at once, not when the flash of the hit that killed it is over, and ends any time the hit left
@@ -509,6 +513,9 @@ public partial class SporeSpawn : Enemy
             ReleaseSpores();
         ShowParts();
     }
+
+    /// <summary>Held off from outside, as by the grapple's line, its emitters and stalk go on as through a hurt.</summary>
+    protected override void WhileHeldOff() => WhileHurt();
 
     /// <summary>
     /// Leaves an effect at a random place about itself: a fresh number gives how far across and down, within the given

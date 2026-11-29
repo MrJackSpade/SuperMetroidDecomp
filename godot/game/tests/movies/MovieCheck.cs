@@ -195,7 +195,8 @@ public sealed class MovieCheck
         {
             int at = Cartridge.Enemies + place * Cartridge.EnemyStride;
             int kind = _trace.Word(at + Cartridge.EnemyKind);
-            if (kind == 0)
+            // An empty place holds none, and nor does one marked for deletion: it is emptied on the next update.
+            if (kind == 0 || (_trace.Word(at + Cartridge.EnemyProperties) & Cartridge.EnemyMarkedForDeletion) != 0)
                 continue;
             if (!CartridgeEnemies.Kinds.TryGetValue(kind, out CartridgeEnemies.Kind? how))
                 _undecided.Add(kind);

@@ -126,12 +126,6 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// <summary>Whether it is frozen.</summary>
     public bool IsFrozen => Status == Frozen;
 
-    /// <summary>
-    /// How much of its status's time is left, as its last turn left it: for something of the room that shares its
-    /// status and counts the same time down by itself.
-    /// </summary>
-    public Countdown StatusLeft => _statusLeft;
-
     /// <summary>How many more updates the enemy's status lasts; none when it is in no status.</summary>
     public int StatusUpdatesLeft => Status.Length > 0 ? _statusLeft.Remaining : 0;
 
@@ -161,6 +155,13 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     public bool IsFlashing => _flash.IsRunning;
 
     /// <summary>
+    /// Whether it is hurt: from a hit that hurt it until its hurt ends, a little before its flash may (the hurt that
+    /// holds its behaviour off where its data says it is stunned so). An enemy whose answer to a hit depends on
+    /// whether it is hurt already asks this.
+    /// </summary>
+    protected bool IsHurt => _hurt;
+
+    /// <summary>
     /// How many updates of its hurt's flash are left, none when it is not flashing: for an enemy that shows its hurt
     /// its own way and times that by the flash. Asked once its turn is over, it is what the turn left.
     /// </summary>
@@ -174,6 +175,12 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
     /// <summary>Whether its timeline is held where it is rather than moving on each update. An enemy sets this for as long as something keeps it from acting.</summary>
     protected bool HoldsTimeline { get; set; }
+
+    /// <summary>
+    /// Ends the step of its timeline it is on, whatever time the step had left (<see cref="TimelinePlayer.EndStep"/>):
+    /// what it shows stays, and its timeline's next update is the first of what follows.
+    /// </summary>
+    protected void EndTimelineStep() => _animation?.EndStep();
 
     /// <summary>Whether the timeline it is showing, one that does not loop, has played through.</summary>
     public bool AnimationIsOver => _animation is { IsOver: true };
@@ -229,7 +236,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         Solid = EntityNode.ColliderOf(this, ColliderRole.Solid);
         _solidWhenNotFrozen = Solid is { Enabled: true };
         // Its own visual is the one named "Visual", wherever among its visuals that stands; failing that, the first.
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        foreach (ActorVisual visual in Visuals)
         {
             visual.Bind(room.Content);
             if (Visual is null || (visual.Name == "Visual" && Visual.Name != "Visual"))
@@ -238,6 +245,19 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
         OnEnterRoom();
     }
+
+    /// <summary>
+    /// The enemy's visuals: those that are its children, and those of a group of its scene that draws its children as
+    /// one picture (Godot's <see cref="CanvasGroup"/>). An enemy of several visuals that is to be seen through as a
+    /// whole stands them in such a group and sets the group's opacity, so that where one visual lies over another
+    /// the one beneath does not show through.
+    /// </summary>
+    private IEnumerable<ActorVisual> Visuals => GetChildren().SelectMany(child => child switch
+    {
+        ActorVisual visual => [visual],
+        CanvasGroup group => group.GetChildren().OfType<ActorVisual>(),
+        _ => Enumerable.Empty<ActorVisual>(),
+    });
 
     private Standing _standing = Standing.Behind;
 
@@ -335,7 +355,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         if (data.Has("picture_offset"))
         {
             var offset = new Vector2I(data.Get("picture_offset").Int("x"), data.Get("picture_offset").Int("y"));
-            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+            foreach (ActorVisual visual in Visuals)
                 visual.PictureOffset = offset;
         }
     }
@@ -427,8 +447,13 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
                 _statusLeft = _statusLeft.Stepped();
         }
 
+        // Held off from outside, it does nothing of its own on this turn, hurt or frozen or neither.
+        bool heldOff = _heldOff.IsRunning, timelineHeldOff = _timelineHeldOff.IsRunning;
+        (_heldOff, _timelineHeldOff) = (_heldOff.Stepped(), _timelineHeldOff.Stepped());
         bool behaves = !heldByHurt && !heldByStatus && !IsFrozen;
-        if (heldByHurt)
+        if (heldOff)
+            WhileHeldOff();
+        else if (heldByHurt)
             WhileHurt();
         else if (behaves)
             Behave();
@@ -436,9 +461,10 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
             WhileFrozen();
 
         // Its own count moves on once the turn has been acted, whatever held it, and before its timeline does. The
-        // timeline moves on through a hurt, whose hold is on the behaviour alone; only being frozen stops it.
+        // timeline moves on through a hurt, whose hold is on the behaviour alone; only being frozen stops it, or a
+        // hold from outside that says so.
         Updates++;
-        if (!IsFrozen && !IsDead)
+        if (!IsFrozen && !IsDead && !timelineHeldOff)
             StepAnimation();
 
         if (IsDead)
@@ -639,6 +665,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         bool lethal = damage > 0 && health.WouldBeEmptiedBy(damage);
         bool takesStatus = reaction.StatusWhen == StatusWhen.Always ||
             (reaction.StatusWhen == StatusWhen.InsteadOfDying && lethal && Status != reaction.Status);
+        bool wasFrozen = IsFrozen;
         if (takesStatus)
         {
             BeginStatus(reaction.Status, Room.StatusUpdatesFor(reaction.Status, reaction.StatusUpdates));
@@ -646,7 +673,15 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         }
 
         if (reaction.StatusWhen == StatusWhen.InsteadOfDying && takesStatus)
+        {
+            // The hit that would have killed it hurts it in everything but its health: it flashes and is heard as
+            // from any hit, and the hurt holds off its turns, the status's time with them, for as long.
+            _flash = Countdown.Of(Math.Max(0, HurtFlashUpdates - hit.FlashFewer));
+            _hurt = true;
+            if (!wasFrozen && !hit.Quiet)
+                Sound(_hurtSound);
             return HitResult.Hurt;
+        }
         if (damage == 0)
         {
             if (takesStatus)
@@ -749,14 +784,19 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         DropFrozenSolid();
         if (Solid is not null)
             Solid.Enabled = false;
-        Room.CountKilled();
+        if (CountsAmongKilled)
+            Room.CountKilled();
         if (!RespawnsWhenKilled)
             Room.MarkGone(Name);
         Sound(_deathSound);
         Enemy? replacement = _replacement;
         _replacement = null;
         if (replacement is not null)
+        {
+            // What comes back in its place takes its turns where it took them.
+            Room.GiveTurnOf(this, replacement);
             OnReplacedBy(replacement);
+        }
         if (death.Length > 0)
         {
             var remains = Remains.Of(FrameTimeline.Read(Room.Content.ReadData(death)), Position, _drops);
@@ -1002,6 +1042,30 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// </summary>
     public void ShakeFor(int shows) => _shake = Countdown.Of(shows);
 
+    /// <summary>
+    /// Holds the enemy off what it does of its own, from outside, for its next <paramref name="turns"/> turns: it
+    /// takes them, its hits are settled and its count moves on, but it does not behave; and for the first
+    /// <paramref name="timelineTurns"/> of them its timeline stands as well. A game whose player can stop an enemy
+    /// short without hurting it, as this game's grapple line does the enemy its end reaches, asks it here.
+    /// </summary>
+    public void HoldOff(int turns, int timelineTurns = 0)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(turns);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(timelineTurns, turns);
+        (_heldOff, _timelineHeldOff) = (Countdown.Of(turns), Countdown.Of(timelineTurns));
+    }
+
+    /// <summary>The turns it is still held off its behaviour for, and those of them its timeline stands through.</summary>
+    private Countdown _heldOff = Countdown.Over, _timelineHeldOff = Countdown.Over;
+
+    /// <summary>
+    /// Called on a turn the enemy is held off from outside (<see cref="HoldOff"/>), in place of its behaviour: for
+    /// what of it is a thing of its own and goes on meanwhile. The engine's enemy does nothing.
+    /// </summary>
+    protected virtual void WhileHeldOff()
+    {
+    }
+
     /// <summary>Moves the enemy's timeline on by one update and hands it the cues reached.</summary>
     private void StepAnimation()
     {
@@ -1078,7 +1142,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     {
         if (colours is null || (!shows && shownOn.Count == 0))
             return;
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        foreach (ActorVisual visual in Visuals)
         {
             if (visual.Picture.Length == 0 || (!shows && !shownOn.Contains(visual)))
                 continue;
@@ -1186,6 +1250,12 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     }
 
     /// <summary>
+    /// Whether its death counts it among the room's killed (<see cref="World.Room.EnemiesKilled"/>), which what opens
+    /// on so many kills reads. Every enemy's does, but a kind whose death the game leaves out of that count.
+    /// </summary>
+    protected virtual bool CountsAmongKilled => true;
+
+    /// <summary>
     /// Counts the enemy among the room's killed (<see cref="World.Room.EnemiesKilled"/>) as its death does, for one
     /// that is taken away without dying.
     /// </summary>
@@ -1224,8 +1294,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
     /// <summary>
     /// The collider that is the enemy's own size: the one it moves through the room by, whatever shape its pose gives
-    /// what can be hit of it; failing one, as for an enemy that never meets terrain, its first hurtbox; failing any,
-    /// its first hitbox. Null where it has none of the three.
+    /// what can be hit of it; failing one, as for an enemy that never meets terrain, the solid it stands in the way
+    /// by; failing that, its first hurtbox; failing any, its first hitbox. Null where it has none of the four.
     /// </summary>
     private Collider? OwnSize
     {
@@ -1233,6 +1303,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         {
             var parts = EntityNode.CollidersOf(this).ToList();
             return parts.FirstOrDefault(collider => collider.Role == ColliderRole.Body)
+                ?? parts.FirstOrDefault(collider => collider.Role == ColliderRole.Solid)
                 ?? parts.FirstOrDefault(collider => collider.Role == ColliderRole.Hurtbox)
                 ?? parts.FirstOrDefault(collider => collider.Role == ColliderRole.Hitbox);
         }

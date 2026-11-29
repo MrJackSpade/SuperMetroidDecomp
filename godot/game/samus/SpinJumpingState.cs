@@ -24,6 +24,9 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// <summary>The name of the move values a spin jump is steered by.</summary>
     public const string Moves = "spin_jumping";
 
+    /// <summary>A knockback that goes on carrying her in a spin carries her by the spin's own move values.</summary>
+    public override string? MovesWhenThrown => Moves;
+
     /// <summary>The name, in each medium's speeds, of the least falling speed at which the space jump works.</summary>
     public const string SpaceJumpLeastFall = "space_jump_least_fall";
 
@@ -208,7 +211,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
 
     /// <summary>
     /// With nothing asked, the spin goes on as it is. A spin looks for a wall to jump from only once it has done so,
-    /// or turned, or come out of a wall jump: one held steadily from the ground does not.
+    /// or turned, or come out of a wall jump, or met a ceiling as it rose: one held steadily from the ground does not.
     /// </summary>
     public override PlayerState? Unasked(Player owner)
     {
@@ -273,7 +276,12 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
                 return new WallJumpingState();
         }
 
-        return AirStance.FallAndLand(owner, this);
+        // Her rise stopped by a ceiling, the cartridge takes her pose up afresh though it is the pose she is in, and
+        // the pose she had before it is then a spin's: from her next update the spin looks for walls.
+        PlayerState? met = AirStance.FallAndLand(owner, this);
+        if (ReferenceEquals(met, this))
+            _looksForWalls = true;
+        return met;
     }
 
     /// <summary>
@@ -373,21 +381,23 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     }
 
     /// <summary>
-    /// Asks for the sound of the spin she is in. The plain spin's is not asked for while a scene is showing her, as
-    /// the cartridge's cinematics leave it out.
+    /// Asks for the sound of the spin she is in. Wholly under a liquid that hinders her a spin begins, turns and
+    /// jumps again in silence: the cartridge's choice of spin leaves there before it asks for any sound. The plain
+    /// spin's is not asked for while a scene is showing her, as the cartridge's cinematics leave it out.
     /// </summary>
     private static void AskForSpinSound(Player owner)
     {
+        if (owner.IsWhollyInLiquid)
+            return;
         string sound = SpinSound(owner);
         if (sound == Sounds.SpinJump && ((Samus)owner).IsShownByScene)
             return;
         owner.Room.Session.Sounds.Request(sound, channel: "samus");
     }
 
-    /// <summary>The sound of the spin she is in.</summary>
+    /// <summary>The sound of the spin she is in, out of a liquid.</summary>
     private static string SpinSound(Player owner) =>
-        owner.IsWhollyInLiquid ? Sounds.UnderwaterSpinJump
-        : owner.Inventory.IsOn(Equipment.ScrewAttack) ? Sounds.ScrewAttack
+        owner.Inventory.IsOn(Equipment.ScrewAttack) ? Sounds.ScrewAttack
         : owner.Inventory.IsOn(Equipment.SpaceJump) ? Sounds.SpaceJump
         : Sounds.SpinJump;
 

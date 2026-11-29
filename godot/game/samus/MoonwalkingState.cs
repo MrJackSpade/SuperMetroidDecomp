@@ -15,6 +15,9 @@ public sealed class MoonwalkingState : PlayerState, ISamusLook
     /// <summary>The name of the move values she moonwalks by.</summary>
     public const string Moves = "moonwalking";
 
+    /// <summary>A knockback that goes on carrying her as she moonwalks carries her by the moonwalk's own move values.</summary>
+    public override string? MovesWhenThrown => Moves;
+
     /// <inheritdoc/>
     public string Look => "moonwalking";
 

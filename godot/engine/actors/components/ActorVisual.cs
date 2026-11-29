@@ -148,11 +148,12 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         Vector2I offset = PictureOffset + _stepOffset;
         if (_rows is { } rows)
         {
-            for (int row = 0; row < rows.Count && row < (int)size.Y; row++)
+            int count = Math.Min(rows.Count, (int)size.Y);
+            for (int row = 0; row < count; row++)
             {
-                if (rows[row] is not { } shown)
+                if (rows[row] is not { } source)
                     continue;
-                var from = new Rect2(0, shown, size.X, 1);
+                var from = new Rect2(0, source, size.X, 1);
                 Rect2 at = _mirrored
                     ? new Rect2(-offset.X, offset.Y + row, -size.X, 1)
                     : new Rect2(offset.X, offset.Y + row, size.X, 1);

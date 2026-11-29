@@ -12,7 +12,7 @@ namespace Game.Enemies;
 /// across; the floor splashes it.
 /// </summary>
 /// <remarks>
-/// Its timeline's cue "launch" sets it moving. The timeline of its splash has the cues "stop", which holds it still,
+/// Its timeline's cue "launch" sets it moving from its next update. The timeline of its splash has the cues "stop", which holds it still,
 /// and "end", which removes it; its data names the splash's file ("splash"), which lies in the folder its own
 /// timeline is in, since each Ki-Hunter's acid is of that Ki-Hunter's colours. Its settings let it through terrain,
 /// which it meets itself.
@@ -40,8 +40,22 @@ public partial class KiHunterAcid : Projectile, IHasValues
     public string Splash { get; set; } = "";
 
     private PixelVelocity _launch;
+    private LaunchStage _launching;
     private bool _flying;
     private bool _splashed;
+
+    /// <summary>How far its launch has come.</summary>
+    private enum LaunchStage
+    {
+        /// <summary>Not asked for.</summary>
+        None,
+
+        /// <summary>Asked for on this update: the cartridge's list only names what it does from the next.</summary>
+        Asked,
+
+        /// <summary>Due on this update: it jumps forward, and flies from the next.</summary>
+        Due,
+    }
 
     /// <inheritdoc/>
     public void ReadValues(DataNode data)
@@ -66,9 +80,7 @@ public partial class KiHunterAcid : Projectile, IHasValues
         switch (cue)
         {
             case "launch":
-                Position += PixelOffset.FromWhole(_launch.X.IsNegative ? -LaunchShift : LaunchShift, 0);
-                Velocity = _launch;
-                _flying = true;
+                _launching = LaunchStage.Asked;
                 break;
             case "stop":
                 Velocity = PixelVelocity.Zero;
@@ -85,6 +97,21 @@ public partial class KiHunterAcid : Projectile, IHasValues
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
+        // The cartridge's list sets what launches it, which first runs on its next update, before the list moves on:
+        // it jumps forward and does nothing more on that update, and flies from the one after.
+        switch (_launching)
+        {
+            case LaunchStage.Asked:
+                _launching = LaunchStage.Due;
+                return;
+            case LaunchStage.Due:
+                _launching = LaunchStage.None;
+                Position += PixelOffset.FromWhole(_launch.X.IsNegative ? -LaunchShift : LaunchShift, 0);
+                Velocity = _launch;
+                _flying = true;
+                return;
+        }
+
         if (!_flying || _splashed)
             return;
 

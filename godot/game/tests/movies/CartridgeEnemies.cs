@@ -35,5 +35,49 @@ public static class CartridgeEnemies
 
         // The Waver.
         [0xD63F] = new(nameof(Game.Enemies.Waver)),
+
+        // Crocomire, and its tongue, which Crocomire plays itself as a visual of its own.
+        [0xDDBF] = new(nameof(Game.Enemies.Crocomire)),
+        [0xDDFF] = new(null, "Crocomire's own tongue"),
+
+        // The Ki-Hunter, green, yellow and red, each with its wings, which the Ki-Hunter plays itself as a visual of
+        // its own. The three colours are one type of the game's.
+        [0xEABF] = new(nameof(Game.Enemies.KiHunter)),
+        [0xEAFF] = new(null, "the Ki-Hunter's own wings"),
+
+        // Spore Spawn. Its stalk and its spores are things it launches, not enemies of the cartridge's list.
+        [0xDF3F] = new(nameof(Game.Enemies.SporeSpawn)),
+        [0xEB3F] = new(nameof(Game.Enemies.KiHunter)),
+        [0xEB7F] = new(null, "the Ki-Hunter's own wings"),
+        [0xEBBF] = new(nameof(Game.Enemies.KiHunter)),
+        [0xEBFF] = new(null, "the Ki-Hunter's own wings"),
+
+        // Phantoon, and his eye, tentacles and mouth, which Phantoon plays himself as parts of his own.
+        [0xE4BF] = new(nameof(Game.Enemies.Phantoon)),
+        [0xE4FF] = new(null, "Phantoon's own eye"),
+        [0xE53F] = new(null, "Phantoon's own tentacles"),
+        [0xE57F] = new(null, "Phantoon's own mouth"),
+
+        // The crawlers: the Sciser, the Zero, the Viola, the Zoomers orange, plain and armoured, the Zeela and the
+        // Sova, all one type of the game's.
+        [0xD77F] = new(nameof(Game.Enemies.Crawler)),
+        [0xD7BF] = new(nameof(Game.Enemies.Crawler)),
+        [0xDABF] = new(nameof(Game.Enemies.Crawler)),
+        [0xDC3F] = new(nameof(Game.Enemies.Crawler)),
+        [0xDC7F] = new(nameof(Game.Enemies.Crawler)),
+        [0xDCBF] = new(nameof(Game.Enemies.Crawler)),
+        [0xDCFF] = new(nameof(Game.Enemies.Crawler)),
+        [0xDD3F] = new(nameof(Game.Enemies.Crawler)),
+
+        // The bugs that live in pipes: the Zeb and the Zebbo, one type of the game's.
+        [0xF193] = new(nameof(Game.Enemies.PipeBug)),
+        [0xF1D3] = new(nameof(Game.Enemies.PipeBug)),
+
+        // Maridia's turtles: the mama, and her babies.
+        [0xCF3F] = new(nameof(Game.Enemies.MamaTurtle)),
+        [0xCF7F] = new(nameof(Game.Enemies.BabyTurtle)),
+
+        // Botwoon. The segments of his body are things he launches, not enemies of the cartridge's list.
+        [0xF293] = new(nameof(Game.Enemies.Botwoon)),
     };
 }

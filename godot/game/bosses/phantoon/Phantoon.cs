@@ -117,6 +117,65 @@ public partial class Phantoon : Enemy
     private const int WaverUpdates = 120, WaverSettlingUpdates = 12 * 4 + 1;
 
     /// <summary>
+    /// Its body's wave, as the cartridge moves the lines of the layer its body is drawn on: a sine down the screen
+    /// whose angle turns so many 256ths of a turn an update, one whole wave every so many lines as it appears and
+    /// every so many as it dies, as wide at its widest as it appears (in quarters of a pixel) and growing by so many
+    /// quarters an update to so many as it dies; a line moved off the screen is gone from it.
+    /// </summary>
+    private const int WaveTurn = 8, AppearingWaveLines = 64, DyingWaveLines = 128, AppearingWaveQuarters = 12 * 4,
+        DyingWaveGrowth = 4, DyingWaveQuarters = 240 * 4;
+
+    /// <summary>The wave asked for, which the next update only sets up: the lines one whole wave takes. Null when none waits.</summary>
+    private int? _waveAsked;
+
+    /// <summary>Whether a wave has been set up and not ended, the lines one whole wave of it takes, and its angle.</summary>
+    private bool _waving;
+    private int _waveLines = AppearingWaveLines, _waveAngle;
+
+    /// <summary>How wide the wave is to be, in quarters of a pixel: what the next update's wave is made with.</summary>
+    private int _waveQuarters;
+
+    /// <summary>The wave as it was last made: its angle at the screen's first line and its width in quarters of a pixel.</summary>
+    private (int Angle, int Quarters) _waveShown;
+
+    /// <summary>
+    /// One update of the wave, before anything else of his update, as the cartridge runs it with the room's effects:
+    /// a wave asked for is only set up, its angle a step short of nought; one set up turns its angle and is made
+    /// anew with the width his last update left it. His body is then shown by it.
+    /// </summary>
+    private void StepWave()
+    {
+        if (_waveAsked is { } lines)
+        {
+            (_waveAsked, _waving, _waveLines, _waveAngle) = (null, true, lines, -1);
+        }
+        else if (_waving)
+        {
+            _waveAngle += WaveTurn;
+            _waveShown = (_waveAngle, _waveQuarters);
+        }
+
+        // A wave of no width is him as he lies. The wave is of the whole picture his parts make together, as the
+        // cartridge moves the lines of the layer he is drawn on, whatever of him lies on them; a row it carries off
+        // the screen is gone from it.
+        Whole.ShiftRows(_waving && _waveShown.Quarters > 0 ? WaveShiftAt : null);
+    }
+
+    /// <summary>The group his visuals are drawn in as one picture, which is faded, drawn out and broken up as a whole.</summary>
+    private VisualGroup Whole => GetNode<VisualGroup>(PartsGroup);
+
+    /// <summary>
+    /// How far the wave moves the row of his body on a line of the screen: the cartridge's sine at the wave's angle
+    /// turned on by the line's share of a whole wave, times the wave's width, what is less than a pixel dropped. The
+    /// cartridge moves the layer's view, so the row moves the other way.
+    /// </summary>
+    private int WaveShiftAt(int line)
+    {
+        int angle = _waveShown.Angle + (int)Math.Floor(line * (double)Turns.PerTurn / _waveLines);
+        return -(Game.Compatibility.CartridgeAngles.SignedSine(angle) * _waveShown.Quarters / (256 * 4));
+    }
+
+    /// <summary>
     /// Dead, its body breaks up into ever larger blocks before it fades: so many sizes of block, the next on every so
     /// manieth update of the clock.
     /// </summary>
@@ -229,6 +288,9 @@ public partial class Phantoon : Enemy
     private readonly List<Engine.Ui.ColourChange> _powerOn = [];
     private int _powerStep;
 
+    /// <summary>Where his body is put, by its whole pixels, as what is left of him is cleared away ("cleared_place").</summary>
+    private Vector2I _clearedPlace;
+
     /// <summary>Whether its opening ring of flames has been told to close in on it.</summary>
     public bool StartingFlamesClose => _phase == Phase.StartingFlamesOrbit;
 
@@ -257,6 +319,8 @@ public partial class Phantoon : Enemy
             });
         }
 
+        DataNode cleared = data.Get("cleared_place");
+        _clearedPlace = new Vector2I(cleared.Int("x"), cleared.Int("y"));
         DataNode door = data.Get("fight_door");
         _doorHeldPatch = door.Text("held");
         (_doorCloses, _doorOpens) = (PatchSequence.Read(door.Get("closes")), PatchSequence.Read(door.Get("opens")));
@@ -344,11 +408,45 @@ public partial class Phantoon : Enemy
         return bomb ? reaction with { DamageTimes = 0 } : reaction;
     }
 
+    /// <summary>
+    /// His hurt flash is the whole of him shown white, parts and all, for two updates of every four, and not his
+    /// body brightened: the cartridge writes one set of colours for all of him.
+    /// </summary>
+    protected override bool ShowsHurtFlash => false;
+
+    /// <summary>A hurt holds his behaviour off; how he is shown goes on.</summary>
+    protected override void WhileHurt() => ShowWhole();
+
+    /// <summary>
+    /// Shows the whole of him as he now is. While his hurt flash shows he is white. His parts take the colours of
+    /// the health he has left as his body does, on the update it changes. And he is seen through, his colours added
+    /// to the room's, but for the two windows in which he is solid: his swoop, and his turn in a flame rain.
+    /// </summary>
+    private void ShowWhole()
+    {
+        Whole.ShowInOneColour(base.ShowsHurtFlash ? Colors.White : null);
+        Whole.ShowAdded(_phase is not (Phase.Swooping or Phase.FadeInDuringRain or Phase.TrackDuringRain));
+        foreach ((string part, TimelinePlayer player) in _parts)
+            PartVisual(part)?.Show(player.Shown with { Picture = Coloured(player.Shown.Picture) });
+    }
+
     /// <inheritdoc/>
-    protected override void OnHurt(Hit hit, Collider part)
+    protected override void OnHurt(Hit hit, Collider part) => AnswerShot(hit, base.ReactionTo(hit, part).DamageFrom(hit.Damage));
+
+    /// <summary>
+    /// A shot that harms him not at all, as a shinespark's echo does, is answered as one that hurts is while he is
+    /// hurt already, with no damage: the cartridge's answer to a shot runs whenever he is hurt as the shot meets him.
+    /// </summary>
+    protected override void OnAbsorbed(Hit hit, Collider part)
+    {
+        if (IsHurt && hit.At is not null)
+            AnswerShot(hit, 0);
+    }
+
+    /// <summary>His answer to a shot that meets him hurt, with the damage it did.</summary>
+    private void AnswerShot(Hit hit, int damage)
     {
         Sound(ShotCry);
-        int damage = base.ReactionTo(hit, part).DamageFrom(hit.Damage);
         bool window = _phase is Phase.EyeTracks or Phase.TrackDuringRain;
         bool swooping = _phase == Phase.Swooping;
         if (!window && !swooping)
@@ -395,6 +493,8 @@ public partial class Phantoon : Enemy
     protected override void Behave()
     {
         long clock = Room.Session.Clock.Updates;
+        StepWave();
+        ShowWhole();
         if (_turningSolid)
         {
             // Its eye opens to harm one update after it began to track Samus: until then only its middle is there.
@@ -433,6 +533,9 @@ public partial class Phantoon : Enemy
                     break;
                 _phase = Phase.FadeInAtStart;
                 _wait = WaverUpdates + WaverSettlingUpdates;
+
+                // Its body wavers as it comes: a wave at its widest from the first, set up on the next update.
+                (_waveQuarters, _waveAsked) = (AppearingWaveQuarters, AppearingWaveLines);
                 ResumeFade();
                 if (FightMusic.Length > 0)
                     Room.Session.Sounds.RequestMusic(FightMusic);
@@ -440,6 +543,10 @@ public partial class Phantoon : Enemy
 
             case Phase.FadeInAtStart:
                 FadeIn(clock, FadeSteps);
+
+                // The wave keeps its width while it wavers, and then loses a quarter of a pixel an update: the update
+                // that ends the wavering leaves it whole, and the last but one of the settling leaves none.
+                _waveQuarters = Math.Clamp(_wait - 2, 0, AppearingWaveQuarters);
                 if (Ends())
                 {
                     _phase = Phase.PickFirstPattern;
@@ -601,7 +708,8 @@ public partial class Phantoon : Enemy
                     break;
                 (int place, int x, int y) = _rainPatterns[Random.Draw().Part(0, 3)];
                 _pathPlace = place;
-                Position = PixelPosition.FromWhole(x, y);
+                // Only his whole pixels are set, as where he next appears is: the part of a pixel he had stays his.
+                Position = new PixelPosition(Position.X.WithWhole(x), Position.Y.WithWhole(y));
                 _pathBackward = false;
                 _phase = Phase.BecomeSolidAfterRain;
                 Rain(x);
@@ -634,7 +742,8 @@ public partial class Phantoon : Enemy
                 if (!Ends())
                     break;
                 _phase = Phase.FadeInForRage;
-                Position = PixelPosition.FromWhole(Screen / 2, 32);
+                // Only his whole pixels are set: the part of a pixel he had stays his.
+                Position = new PixelPosition(Position.X.WithWhole(Screen / 2), Position.Y.WithWhole(32));
                 ResumeFade();
                 break;
 
@@ -722,19 +831,29 @@ public partial class Phantoon : Enemy
                 // An update of its own, as on the cartridge: its parts go, it cries out, and its body begins to break up.
                 _dissolve = 1;
                 _phase = Phase.Dissolving;
-                foreach (string part in new[] { "Eye", "Mouth", "Tentacles" })
-                    GetNodeOrNull<ActorVisual>(part)?.SetShown(false);
+
+                // Its body wavers as it goes: a longer wave that starts flat and grows a pixel an update.
+                (_waveQuarters, _waveAsked) = (0, DyingWaveLines);
+                Whole.ShowInBlocks(_dissolve);
+
+                // His eye goes; his mouth and tentacles stay, and are drawn out with his body until he is gone, as
+                // the cartridge's body layer shows the whole of him.
+                PartVisual("Eye")?.SetShown(false);
                 Sound(DyingCry);
                 break;
 
             case Phase.Dissolving:
+                _waveQuarters = Math.Min(_waveQuarters + DyingWaveGrowth, DyingWaveQuarters);
+
                 // The blocks grow a size on each update the clock gives them, and on the one that finds them at their
                 // largest its body begins to fade.
                 if (clock % DissolveEvery != 0)
                     break;
                 if (_dissolve < DissolveSizes)
                 {
+                    // Its body is shown in blocks of the size it has reached.
                     _dissolve++;
+                    Whole.ShowInBlocks(_dissolve);
                     break;
                 }
 
@@ -743,12 +862,18 @@ public partial class Phantoon : Enemy
                 break;
 
             case Phase.DyingFadeOut:
+                _waveQuarters = Math.Min(_waveQuarters + DyingWaveGrowth, DyingWaveQuarters);
                 if (FadeOut(clock))
                     _phase = Phase.AlmostDead;
                 break;
 
             case Phase.AlmostDead:
                 // An update of its own, on which what is left of it is cleared away and the wait for the power begins.
+                // His body is put out of the way as the cartridge puts it, its parts of a pixel kept.
+                Position = new PixelPosition(Position.X.WithWhole(_clearedPlace.X), Position.Y.WithWhole(_clearedPlace.Y));
+                (_waving, _waveAsked) = (false, null);
+                Whole.ShiftRows(null);
+                Whole.ShowInBlocks(1);
                 _phase = Phase.Dead;
                 _wait = PowerWaitUpdates;
                 _powerStep = 0;
@@ -928,7 +1053,10 @@ public partial class Phantoon : Enemy
         {
             _burstAt++;
             _burstWait = _burstAt < _burst.Length ? _burst[_burstAt] : 180;
-            PlayPart("Mouth", "mouth_spawn_flame");
+
+            // Its mouth opens afresh for each flame of the burst: the cartridge starts the mouth's list over each
+            // time, and it is the list's end that lets the flame fall.
+            PlayPart("Mouth", "mouth_spawn_flame", anew: true);
             return;
         }
 
@@ -1063,15 +1191,20 @@ public partial class Phantoon : Enemy
         SetVisible(alpha);
     }
 
-    /// <inheritdoc/>
-    protected override Color RestingTint => new(1, 1, 1, _alpha);
+    /// <summary>The group its visuals are drawn in as one picture.</summary>
+    private const string PartsGroup = "Parts";
 
-    /// <summary>Shows it as solid as <paramref name="alpha"/>, parts and all.</summary>
+    /// <summary>The visual of the part named <paramref name="part"/>, if its scene has one.</summary>
+    private ActorVisual? PartVisual(string part) => GetNodeOrNull<ActorVisual>($"{PartsGroup}/{part}");
+
+    /// <summary>
+    /// Shows it as solid as <paramref name="alpha"/>, parts and all: the opacity is of the whole picture its parts
+    /// make together, so its eye covers its body where it lies over it, as on the cartridge.
+    /// </summary>
     private void SetVisible(float alpha)
     {
         _alpha = Math.Clamp(alpha, 0f, 1f);
-        foreach (string part in _parts.Keys)
-            GetNodeOrNull<ActorVisual>(part)?.Tint(new Color(1, 1, 1, _alpha));
+        Whole.SelfModulate = new Color(1, 1, 1, _alpha);
     }
 
     /// <summary>Says which of it shots can land on, and whether its touch hurts.</summary>
@@ -1088,11 +1221,11 @@ public partial class Phantoon : Enemy
         }
     }
 
-    /// <summary>Starts one of its parts on a timeline, unless it is already playing it.</summary>
-    private void PlayPart(string part, string timeline)
+    /// <summary>Starts one of its parts on a timeline, unless it is already playing it and is not to start it <paramref name="anew"/>.</summary>
+    private void PlayPart(string part, string timeline, bool anew = false)
     {
         FrameTimeline wanted = Timelines.Get(timeline);
-        if (!_parts.TryGetValue(part, out TimelinePlayer? player) || player.Timeline != wanted)
+        if (anew || !_parts.TryGetValue(part, out TimelinePlayer? player) || player.Timeline != wanted)
             _parts[part] = new TimelinePlayer(wanted);
     }
 
@@ -1130,7 +1263,7 @@ public partial class Phantoon : Enemy
             }
 
             TimelineStep step = player.Shown;
-            GetNodeOrNull<ActorVisual>(part)?.Show(step with { Picture = Coloured(step.Picture) });
+            PartVisual(part)?.Show(step with { Picture = Coloured(step.Picture) });
         }
     }
 }

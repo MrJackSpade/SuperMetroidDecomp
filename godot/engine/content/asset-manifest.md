@@ -657,9 +657,11 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/{graphics}/norfair_small_pattern_brown_purple_bright.png` | `game/rooms/norfair/frog_speedway.tscn`, `game/rooms/norfair/hi_jump_boots.tscn`, `game/rooms/norfair/ice_beam_acid.tscn` and 2 more |
 | `backdrops/{graphics}/norfair_vertical_pattern_brick.png` | `game/rooms/norfair/fast_pillars_setup.tscn` |
 | `backdrops/{graphics}/scrolling_sky_east_ocean.png` | `game/rooms/crateria/east_ocean.tscn` |
+| `backdrops/{graphics}/scrolling_sky_east_ocean_crateria_lake.json` | `game/rooms/crateria/east_ocean.tscn` |
 | `backdrops/{graphics}/scrolling_sky_landing_site.png` | `game/rooms/crateria/landing_site.tscn` |
 | `backdrops/{graphics}/scrolling_sky_pre_bowling.png` | `game/rooms/crateria/pre_bowling.tscn` |
 | `backdrops/{graphics}/scrolling_sky_west_ocean.png` | `game/rooms/crateria/west_ocean.tscn` |
+| `backdrops/{graphics}/scrolling_sky_west_ocean_crateria_lake.json` | `game/rooms/crateria/west_ocean.tscn` |
 | `backdrops/{graphics}/statues_hallway_grey_tower_brick.png` | `game/rooms/crateria/statues_hallway.tscn` |
 | `backdrops/{graphics}/tourian_mechanical_room.png` | `game/rooms/tourian/metroids2.tscn`, `game/rooms/tourian/metroids4.tscn`, `game/rooms/tourian/tourian_first.tscn` |
 | `backdrops/{graphics}/tourian_mechanical_room_letterbox.png` | `game/rooms/tourian/metroids1.tscn`, `game/rooms/tourian/metroids3.tscn` |
@@ -672,6 +674,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/{graphics}/wrecked_ship_columns_tubes.png` | `game/rooms/wrecked_ship/basement.tscn`, `game/rooms/wrecked_ship/spiky_death.tscn` |
 | `backdrops/{graphics}/wrecked_ship_entrance_hall.png` | `game/rooms/wrecked_ship/wrecked_ship_entrance.tscn` |
 | `backdrops/{graphics}/wrecked_ship_experiment_room.png` | `game/rooms/wrecked_ship/attic.tscn` |
+| `backdrops/{graphics}/wrecked_ship_experiment_room_wrecked_ship_screen.json` | `game/rooms/wrecked_ship/attic.tscn` |
 | `backdrops/{graphics}/wrecked_ship_panels_vents.png` | `game/rooms/wrecked_ship/gravity_suit.tscn`, `game/rooms/wrecked_ship/sponge_bath.tscn`, `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn` and 1 more |
 | `backdrops/{graphics}/wrecked_ship_panels_vents_horizontal.png` | `game/rooms/wrecked_ship/electric_death.tscn`, `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn`, `game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn` |
 | `backdrops/{graphics}/wrecked_ship_panels_vents_vertical.png` | `game/rooms/wrecked_ship/assembly_line.tscn` |
@@ -702,6 +705,8 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `colours/{graphics}/tourian_red_flashing_arkanoid_blocks_and_red_orbs.json` | `game/rooms/tourian/tourian_escape1.tscn`, `game/rooms/tourian/tourian_escape2.tscn`, `game/rooms/tourian/tourian_escape3.tscn` and 1 more |
 | `colours/{graphics}/upper_crateria_red_flashing.json` | `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/landing_site.tscn`, `game/rooms/crateria/parlor.tscn` |
 | `colours/{graphics}/wrecked_ship_green_lights.json` | `game/rooms/wrecked_ship/assembly_line.tscn`, `game/rooms/wrecked_ship/attic.tscn`, `game/rooms/wrecked_ship/basement.tscn` and 10 more |
+| `effects/backdrop_wave_heat.json` | `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/crateria_power_bombs.tscn`, `game/rooms/crateria/gauntlet_energy_tank.tscn` and 50 more |
+| `effects/backdrop_wave_water.json` | `game/rooms/brinstar/below_spazer.tscn`, `game/rooms/brinstar/blue_brinstar_boulders.tscn`, `game/rooms/brinstar/skree_boost.tscn` and 42 more |
 | `effects/big_dust_cloud.json` | `game/rooms/crateria/bomb_torizo.tscn`, `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/flyway.tscn` and 6 more |
 | `effects/ceres_debris_dark.json` | `game/rooms/ceres/falling_tile.tscn` |
 | `effects/ceres_debris_light.json` | `game/rooms/ceres/falling_tile.tscn` |

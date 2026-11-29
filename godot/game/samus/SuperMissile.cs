@@ -75,6 +75,13 @@ public partial class SuperMissile : Projectile
         _pointGone = true;
     }
 
+    /// <summary>
+    /// The second point is a shot of its own on the cartridge, the link, which an enemy's answer to the missile
+    /// leaves whole: on the update an enemy spends the missile, the link still meets the enemies' shots that stand
+    /// in its square, and so the missile does while it has its second point.
+    /// </summary>
+    protected override bool MeetsShotsWhenSpent => !_pointGone;
+
     /// <inheritdoc/>
     /// <remarks>A super missile turned another way has its second point anew, from where it was turned.</remarks>
     protected override void OnTurned(Player player, int across, int down)

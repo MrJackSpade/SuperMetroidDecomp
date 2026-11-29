@@ -22,4 +22,11 @@ public static class EnemyView
         return x >= camera.Left - margin && x <= camera.Left + Extent + margin &&
             y >= camera.Top - margin && y <= camera.Top + Extent + margin;
     }
+
+    /// <summary>Whether the point lies in the view, its right and bottom edges left out of it.</summary>
+    public static bool ContainsBeforeFarEdges(Room room, int x, int y)
+    {
+        Camera camera = room.Session.Camera;
+        return x >= camera.Left && x < camera.Left + Extent && y >= camera.Top && y < camera.Top + Extent;
+    }
 }

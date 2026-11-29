@@ -12,6 +12,17 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class CrawlingState : PlayerState
 {
+    /// <summary>The low form.</summary>
+    /// <param name="inAir">
+    /// Whether it is entered in the air whatever lies under the player and whatever speed they have: for a game
+    /// that has carried the low form through the air and leaves it there, at rest, as this game's bomb throw does
+    /// a ball it threw in the air. Entered so within a pixel of the ground it still falls, and lands by its fall.
+    /// </param>
+    public CrawlingState(bool inAir = false) => _entersInAir = inAir;
+
+    /// <summary>Whether it is entered in the air whatever lies under the player.</summary>
+    private readonly bool _entersInAir;
+
     /// <summary>Whether the low form is off the ground: fallen off a floor, jumped, or bouncing.</summary>
     private bool _airborne;
 
@@ -53,8 +64,19 @@ public sealed class CrawlingState : PlayerState
     /// <summary>Whether it is rolling along the ground, a direction having been held, and not sitting still.</summary>
     private bool _rolling;
 
+    /// <summary>Whether it is rolling along the ground, a direction having been held, and not sitting still.</summary>
+    public bool IsRolling => _rolling;
+
     /// <summary>What this update's input asked for within the state.</summary>
     private bool _jumpAsked, _turnAsked, _rollAsked;
+
+    /// <summary>
+    /// Whether what the input last asked of the low form within the state (<see cref="Asked"/>) changes how it goes:
+    /// a turn, a jump of its own, or a roll begun from rest as on the ground. Asked only to go on the way it goes,
+    /// it changes nothing. A game that carries the low form along and gives it up as its input changes it asks this,
+    /// as this game's bomb jump does.
+    /// </summary>
+    public bool AskedAChange => _turnAsked || _jumpAsked || (_rollAsked && StandsAsOnGround && !_rolling);
 
     /// <summary>Whether it had any speed of its own across as this update's input was asked.</summary>
     private bool _hadSpeed;
@@ -88,15 +110,19 @@ public sealed class CrawlingState : PlayerState
         // One with any speed up or down takes the low form in the air, whatever lies under it: something solid it
         // has sunk into as it curled does not make ground of itself. One adrift takes the form as on the ground: its
         // first move finds no floor and it falls from rest.
-        _airborne = owner.IsRising || !owner.Velocity.Y.IsZero || (!owner.IsAdrift && !owner.IsOnGround);
+        _airborne = _entersInAir || owner.IsRising || !owner.Velocity.Y.IsZero || (!owner.IsAdrift && !owner.IsOnGround);
         _asOnGround = false;
     }
 
     /// <summary>Whether a throw has carried it since it last moved by itself.</summary>
     private bool _thrown;
 
-    /// <summary>Thrown, it has bounced no times: it comes down from the throw as from any fall.</summary>
-    public override void OnThrown(Player owner) => (_bounces, _thrown) = (0, true);
+    /// <summary>
+    /// Thrown, it goes on as it is for as long as the throw carries it, a bounce it was in among the rest: left in
+    /// the middle of the throw it is still left in the middle of its bounce. Its bounces are forgotten as the throw
+    /// ends, and it comes down from the throw as from any fall.
+    /// </summary>
+    public override void OnThrown(Player owner) => _thrown = true;
 
     /// <summary>
     /// Left while it is bouncing, as a change of posture leaves it, the bounce is over: the player is left with no
@@ -191,6 +217,8 @@ public sealed class CrawlingState : PlayerState
     {
         bool afterThrow = _thrown;
         _thrown = false;
+        if (afterThrow)
+            _bounces = 0;
         bool settled;
         if (!_airborne && afterThrow)
         {
@@ -285,7 +313,7 @@ public sealed class CrawlingState : PlayerState
     private bool RiseOrFall(Player owner)
     {
         owner.TurnAtTop();
-        bool falling = !owner.Velocity.Y.IsNegative;
+        bool falling = owner.GoesDownUnderGravity;
         MoveResult down = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
         if (!down.Blocked)
             return false;
@@ -328,7 +356,7 @@ public sealed class CrawlingState : PlayerState
 
         (_airborne, _jumping, _bounces, _rolling) = (false, false, 0, false);
         owner.FallFromRest();
-        owner.ComeToRest();
+        owner.ComeToRestLanded();
     }
 
     /// <summary>

@@ -88,6 +88,13 @@ public sealed record ProjectileSettings
 
         /// <summary>It passes through and can hurt the same one again once that one can be hit again.</summary>
         PassesThroughAndRehits,
+
+        /// <summary>
+        /// It passes through and meets the same one again on every update, and nothing a target answers its hit with
+        /// ends it: not a dud, which the target shows each time, nor a hit taken in, nor a target that stops what
+        /// passes through others. Only a target that turns it back does anything to it.
+        /// </summary>
+        StaysThroughAll,
     }
 
     /// <summary>What happens to a projectile met by the other side's shot.</summary>
@@ -177,22 +184,26 @@ public sealed record ProjectileSettings
     public bool DeliversHit { get; init; } = true;
 
     /// <summary>
+    /// Whether its hit lands on what belongs to the room as its blocks do ("meets_room_things"): the things that
+    /// stand as part of the room, a door's cap or a gate among them, and an enemy that takes its turn with the room's
+    /// objects. One that does not touches nothing of the room, as a shot the cartridge never tries against its
+    /// blocks: it opens no door, whatever its hit would do to one.
+    /// </summary>
+    public bool MeetsRoomThings { get; init; } = true;
+
+    /// <summary>
     /// Whether its hit lands on everything it overlaps in every update, as a blast does, instead of once on meeting a
     /// target.
     /// </summary>
     public bool HitsEachUpdate { get; init; }
 
-    /// <summary>
-    /// Whether it plays on after a hit of its that does a target no harm and leaves the target's dud: the dud is
-    /// shown, that target is not met by it again, and it goes on to whatever else it covers, as a bomb's blast does.
-    /// One that does not is gone with the dud.
-    /// </summary>
-    public bool OutlastsDud { get; init; }
-
     /// <summary>How many updates it lasts; zero for no limit.</summary>
     public int LastsUpdates { get; init; }
 
-    /// <summary>How far outside the view, in pixels, it may travel before it is gone; negative for no limit.</summary>
+    /// <summary>
+    /// How far outside the view, in pixels, it may travel before it is gone; negative for no limit. It is gone once
+    /// its middle point lies beyond the margin, whatever its size.
+    /// </summary>
     public int ViewMargin { get; init; } = 64;
 
     /// <summary>
@@ -287,8 +298,8 @@ public sealed record ProjectileSettings
             TerrainShake = data.Has("terrain_shake") ? RoomShake.Read(data.Get("terrain_shake")) : null,
             TargetShake = data.Has("target_shake") ? RoomShake.Read(data.Get("target_shake")) : null,
             DeliversHit = !data.Has("delivers_hit") || data.Flag("delivers_hit"),
+            MeetsRoomThings = !data.Has("meets_room_things") || data.Flag("meets_room_things"),
             HitsEachUpdate = data.Has("hits_each_update") && data.Flag("hits_each_update"),
-            OutlastsDud = data.Has("outlasts_dud") && data.Flag("outlasts_dud"),
             LastsUpdates = data.Has("lasts_updates") ? data.Int("lasts_updates") : 0,
             ViewMargin = data.Has("view_margin") ? data.Int("view_margin") : plain.ViewMargin,
             LaunchDelayUpdates = data.Has("launch_delay_updates") ? data.Int("launch_delay_updates") : 0,

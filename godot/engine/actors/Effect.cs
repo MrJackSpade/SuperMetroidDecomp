@@ -62,11 +62,22 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     /// <param name="at">Where it is.</param>
     /// <param name="holdsPlace">Whether it holds one of the room's places for what its enemies launch and leave.</param>
     /// <param name="standing">Where it stands against the player; null for where what is launched and left lies.</param>
-    public static Effect Of(FrameTimeline timeline, PixelPosition at, bool holdsPlace = false, Standing? standing = null)
+    /// <param name="staysWithin">The side of the square from the view's corner it must lie in to go on (<see cref="StaysWithin"/>); null for none.</param>
+    public static Effect Of(FrameTimeline timeline, PixelPosition at, bool holdsPlace = false, Standing? standing = null, int? staysWithin = null)
     {
         ArgumentNullException.ThrowIfNull(timeline);
-        return new Effect { _timeline = timeline, Position = at, Name = "Effect", HoldsPlace = holdsPlace, Standing = standing };
+        if (staysWithin is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(staysWithin), staysWithin, "The square an effect must lie in has no side.");
+        return new Effect { _timeline = timeline, Position = at, Name = "Effect", HoldsPlace = holdsPlace, Standing = standing, StaysWithin = staysWithin };
     }
+
+    /// <summary>
+    /// The side, in pixels, of the square from the view's corner that it must lie in to go on. On any update of its
+    /// own that finds its place left of or above the view's corner, or this far or further right of or below it, it
+    /// is gone at once, the first such update among them, and a place it held is free. Null for one that plays where
+    /// it is whatever the view shows.
+    /// </summary>
+    public int? StaysWithin { get; private init; }
 
     /// <summary>
     /// Where it stands against the player among the room's depths; null for where what is launched and left lies
@@ -131,7 +142,7 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
         Room room = _room ?? throw new InvalidOperationException("The effect is not in a room.");
         TimelinePlayer player = _player ?? throw new InvalidOperationException("The effect is not in a room.");
         Position += Velocity.OverOneUpdate;
-        if (player.IsOver)
+        if (player.IsOver || LiesOutsideItsSquare(room))
         {
             room.Remove(this);
             return;
@@ -139,6 +150,16 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
 
         Play(room, player);
         _visual?.Show(player.Shown);
+    }
+
+    /// <summary>Whether it is one that must lie in a square of the view to go on (<see cref="StaysWithin"/>), and lies outside it.</summary>
+    private bool LiesOutsideItsSquare(Room room)
+    {
+        if (StaysWithin is not { } side)
+            return false;
+        Camera camera = room.Session.Camera;
+        int across = Position.X.Whole - camera.Left, down = Position.Y.Whole - camera.Top;
+        return across < 0 || across >= side || down < 0 || down >= side;
     }
 
     /// <summary>Moves its timeline on an update and acts on the cues reached.</summary>

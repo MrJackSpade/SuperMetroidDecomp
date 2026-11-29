@@ -16,19 +16,24 @@ public sealed class ChangingPostureState : PlayerState
     private readonly string _form;
     private readonly bool _fallsInAir;
     private readonly bool _attacks;
+    private readonly IReadOnlyList<int> _pictures;
     private PictureCount _left;
 
     /// <summary>A change of posture.</summary>
     /// <param name="form">The form the body takes as the change begins.</param>
     /// <param name="then">The state the change leads to.</param>
-    /// <param name="count">The count of the change's pictures, begun: the change lasts as long as it runs.</param>
+    /// <param name="pictures">
+    /// How many updates each of the change's pictures is held, at least one picture: the change lasts as long as they
+    /// do, counted from its entering, once its form is fitted, the first held by the medium at that form's lowest row.
+    /// </param>
     /// <param name="fallsInAir">Whether a change made in the air goes on rising and falling; otherwise the player hangs for its length.</param>
     /// <param name="attacks">Whether the player can attack for as long as the change lasts.</param>
-    public ChangingPostureState(string form, PlayerState then, PictureCount count, bool fallsInAir, bool attacks)
+    public ChangingPostureState(string form, PlayerState then, IReadOnlyList<int> pictures, bool fallsInAir, bool attacks)
     {
         ArgumentNullException.ThrowIfNull(then);
-        (_form, Then, _fallsInAir, _attacks) = (form, then, fallsInAir, attacks);
-        _left = count;
+        ArgumentNullException.ThrowIfNull(pictures);
+        ArgumentOutOfRangeException.ThrowIfZero(pictures.Count);
+        (_form, Then, _pictures, _fallsInAir, _attacks) = (form, then, pictures, fallsInAir, attacks);
     }
 
     /// <summary>The state the change leads to.</summary>
@@ -56,8 +61,17 @@ public sealed class ChangingPostureState : PlayerState
     /// </summary>
     private bool _inAir;
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Takes the change's form, and begins the count of its pictures where that form then lies: a taller form fitted
+    /// about the middle in the air and by the feet on the ground, a smaller one by the feet, the low form dropped.
+    /// </summary>
     public override void Enter(Player owner)
+    {
+        TakeForm(owner);
+        _left = PictureCount.Begin(owner, _pictures, inForm: _form);
+    }
+
+    private void TakeForm(Player owner)
     {
         // Whether they are on the ground is asked of the form they are in: a taller one has been fitted already, and
         // they stand where it stands, in a body that is still the smaller one's.
@@ -68,21 +82,25 @@ public sealed class ChangingPostureState : PlayerState
         // A change of posture comes once the update's movement is made and is no move of the player's: once the form
         // is theirs the view takes them to have stood where it leaves them, whether or not the change moved their
         // middle, and follows nothing of this update's way down.
-        if (_form != Player.Crawling)
+        if (_form != Player.Crawling && owner.HalfHeightOf(_form) >= owner.HalfHeight)
         {
-            if (owner.TrySetForm(_form, atOnce: owner.HalfHeightOf(_form) < owner.HalfHeight))
-                owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
+            if (!owner.TrySetForm(_form))
+                return;
+            owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
             return;
         }
 
-        // The low form is taken as from a crouch, wherever the player is: the body shrinks about its middle, and the
-        // middle then drops by as much as a crouch stands taller than the low form, or as far as there is room. The
-        // drop is the low body's own: tried with the body they had it would be stopped by the floor they stand on.
-        // Only the room itself stops it: something solid under them that is no part of the room does not. How the
-        // room is felt for is the game's player's (Player.DropIntoLowForm).
-        int drop = owner.HalfHeightOf(Player.Crouching) - owner.HalfHeightOf(Player.Crawling);
-        owner.TrySetForm(Player.Crawling, aroundMiddle: true, atOnce: true);
-        owner.DropIntoLowForm(drop);
+        // A smaller body is taken as the cartridge takes a crouch or the ball: it shrinks about its middle, and the
+        // middle then drops by as much as the body it shrinks from stands taller (the low form's from a crouch,
+        // wherever the player is), or as far as there is room, so feet left in sloped ground by the update's press
+        // come up to its surface. The drop is the smaller body's own: tried with the body they had it would be
+        // stopped by the floor they stand on. Only the room itself stops it: something solid under them that is no
+        // part of the room does not. How the room is felt for is the game's player's (Player.DropIntoSmallerForm).
+        int drop = _form == Player.Crawling
+            ? owner.HalfHeightOf(Player.Crouching) - owner.HalfHeightOf(Player.Crawling)
+            : owner.HalfHeight - owner.HalfHeightOf(_form);
+        owner.TrySetForm(_form, aroundMiddle: true, atOnce: true);
+        owner.DropIntoSmallerForm(drop);
 
         // The view takes them to have stood where the drop leaves them.
         owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
@@ -95,13 +113,15 @@ public sealed class ChangingPostureState : PlayerState
         if (_inAir)
         {
             // A rise stopped by a ceiling keeps its speed for gravity to wear away; a fall stopped by ground is over,
-            // and the player is on the ground from then on.
+            // and the player is on the ground from then on. They are left with no way up or down at all, not about
+            // to fall, as the cartridge leaves a change that lands: so the state the change leads to takes them as
+            // on the ground whether or not ground is found a pixel under them, which on a slope it may not be.
             owner.TurnAtTop();
-            bool falling = !owner.Velocity.Y.IsNegative;
+            bool falling = owner.GoesDownUnderGravity;
             MoveResult down = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
             if (falling && down.Blocked)
             {
-                owner.FallFromRest();
+                owner.Drift();
                 _inAir = false;
             }
         }
@@ -118,6 +138,9 @@ public sealed class ChangingPostureState : PlayerState
 
     /// <summary>A change of posture begun by a player being thrown goes on while the throw moves them.</summary>
     public override void WhileThrown(Player owner) => _left = _left.Stepped(owner);
+
+    /// <summary>A throw that goes on through a change of posture carries the player by the change's own move values.</summary>
+    public override string? MovesWhenThrown => ChangingPostureMoves;
 
     /// <inheritdoc/>
     public override PlayerState? Ended(Player owner) => _left.IsRunning ? null : Then;

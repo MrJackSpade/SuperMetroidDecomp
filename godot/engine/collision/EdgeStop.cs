@@ -27,6 +27,13 @@ public readonly record struct EdgeStop(bool Stopped, int? Back, bool BySlopeUnde
     /// </summary>
     public bool PutsOnSlope { get; init; }
 
+    /// <summary>
+    /// For a stop by a tile only part of which is solid, as ground cut in steps is: how many pixels back from where
+    /// it would have ended the edge comes to rest against the whole tile, for a move that takes such a tile for a
+    /// whole one in resting (<see cref="MoveOptions.RestsAgainstSlopes"/>); null for any other stop.
+    /// </summary>
+    public int? BackToTile { get; init; }
+
     /// <summary>Nothing stops the move.</summary>
     public static EdgeStop None => default;
 }

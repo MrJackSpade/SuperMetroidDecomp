@@ -281,7 +281,7 @@ internal sealed partial class EngineLayouts
     /// block an item is hidden in, the blank air where an item lies in the open or in an orb, and an elevator's
     /// platform.
     /// </summary>
-    private Dictionary<int, JsonObject> PlacedTiles(RoomStateSettings state, InstalledRoomLevel level, string tileset, string path)
+    private Dictionary<int, JsonObject> PlacedTiles(RoomDefinition room, RoomStateSettings state, InstalledRoomLevel level, string tileset, string path)
     {
         var tiles = new Dictionary<int, JsonObject>();
         foreach (RoomObjectPlacement placement in state.ObjectPopulation.Placements.ToArray())
@@ -389,6 +389,14 @@ internal sealed partial class EngineLayouts
 
                     break;
                 }
+
+                case GreyDoorSetup { Door.Orientation: var way }:
+                    PutDoorway(tiles, room, level, tileset, placement.Block, way, path);
+                    break;
+
+                case ColoredDoorSetup { Door.Orientation: var way }:
+                    PutDoorway(tiles, room, level, tileset, placement.Block, way, path);
+                    break;
 
                 default:
                     break;
@@ -502,7 +510,7 @@ internal sealed partial class EngineLayouts
         _moving = MovedIn(state);
         _heavySpikesHurt = HeavySpikeDamageIn(room, state);
         WriteLevelBackground(state, level, tileset);
-        Dictionary<int, JsonObject> placed = PlacedTiles(state, level, tileset, path);
+        Dictionary<int, JsonObject> placed = PlacedTiles(room, state, level, tileset, path);
         string placedAs = string.Join('|', placed.OrderBy(tile => tile.Key).Select(tile => $"{tile.Key}:{tile.Value.ToJsonString()}"));
         if (_layouts.TryGetValue(path, out Layout? built))
         {
@@ -876,8 +884,13 @@ internal sealed partial class EngineLayouts
                 };
                 if (damage == 0)
                     return null;
-                return new ReactingBlock($"spike_{body}_{EngineSheets.FileName(spike.ToString())}",
-                    new JsonObject { ["solid"] = solid, ["contact"] = "hurts", ["contact_hit"] = damage });
+                var hurts = new JsonObject { ["solid"] = solid, ["contact"] = "hurts", ["contact_hit"] = damage };
+
+                // The air's hurt, found by what she is inside, spares her while her body is an attack: the cartridge
+                // asks her contact damage first. A solid spike's, met by a move, asks nothing of it.
+                if (!solid)
+                    hurts["spares_body_powers"] = true;
+                return new ReactingBlock($"spike_{body}_{EngineSheets.FileName(spike.ToString())}", hurts);
             }
 
             case RoomCollisionType.GrappleBlock:
@@ -951,6 +964,56 @@ internal sealed partial class EngineLayouts
         if (_blockTypes.Add(path))
             _tree.WriteData(path, block.Rules);
         return path;
+    }
+
+    /// <summary>
+    /// Puts the doorway with nothing in it over the four blocks of a door a room object places: open, and drawn as the
+    /// cartridge's door leaves them once its cap has gone. The Godot game's cap is a barrier of the room's scene that
+    /// draws itself over them, shut and opening, so whatever the level has there, a door drawn shut among it, is
+    /// never seen under an open cap. Where the level has a blue door's cap or the open doorway there already nothing
+    /// is put, so that a state of the room without the door shares the layout still.
+    /// </summary>
+    /// <exception cref="InvalidDataException">Its doorway draws nothing.</exception>
+    private void PutDoorway(
+        Dictionary<int, JsonObject> tiles, RoomDefinition room, InstalledRoomLevel level, string tileset, Position16<RoomBlocks> block,
+        ColoredDoorOrientation way, string path)
+    {
+        // A door placed where the level has a blue door's cap stands on blocks every layout already leaves as the doorway.
+        if (block.X < level.Size.X && block.Y < level.Size.Y)
+        {
+            int first = block.Y * level.Size.X + block.X;
+            if (level.Foreground[first].Collision == RoomCollisionType.ShootableBlock && level.Behaviors[first].In(room.Area).Shootable
+                is ShootableReaction.BlueDoorCapLeft or ShootableReaction.BlueDoorCapRight or ShootableReaction.BlueDoorCapUp or ShootableReaction.BlueDoorCapDown)
+            {
+                return;
+            }
+        }
+
+        (int across, int down, string side) = way switch
+        {
+            ColoredDoorOrientation.Left => (0, 1, "left"),
+            ColoredDoorOrientation.Right => (0, 1, "right"),
+            ColoredDoorOrientation.Up => (1, 0, "up"),
+            ColoredDoorOrientation.Down => (1, 0, "down"),
+            _ => throw new InvalidDataException($"A door of the layout {path} faces {way}, which this does not know."),
+        };
+        for (int part = 0; part < DoorCapBlocks; part++)
+        {
+            int x = block.X + across * part, y = block.Y + down * part;
+            // The cartridge places a door beyond the edge of a level here and there: there is no block of it to put.
+            if (x >= level.Size.X || y >= level.Size.Y)
+                continue;
+            (int Block, BlockMirroring Mirroring) doorway =
+                FrameBlock(GameInstallationLayout.RoomObjectGreyDoorVisualDirectoryName, $"clear-{side}", across * part, down * part)
+                ?? throw new InvalidDataException($"The open doorway of a door on the {side} draws nothing {across * part} across and {down * part} down.");
+            int cell = y * level.Size.X + x;
+            string? shown = Picture(tileset, doorway.Block, doorway.Mirroring);
+            RoomTerrainBlock own = level.Foreground[cell];
+            string? ownShown = own.Appearance.Shows == RoomBlockShown.Block ? Picture(tileset, own.Appearance.Block, own.Appearance.Mirroring) : null;
+            if (own.Collision == RoomCollisionType.Air && ownShown == shown)
+                continue;
+            tiles[cell] = EmptyShowing(shown);
+        }
     }
 
     /// <summary>A tile that is open and shows a picture, or nothing where there is none.</summary>

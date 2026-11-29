@@ -197,7 +197,7 @@ public sealed class ShownViewChecks
         Expect.Equal(336, reach.Across(view)!.Value.Start);
 
         room.Terrain.TakeHit(new Hit(1, HitSide.Player, new HitKind("shot")), new PixelRect(480, 0, 16, 224));
-        room.Terrain.Step(_ => false);
+        room.Terrain.Step();
         reach.Update(PixelPosition.FromWhole(520, 100), 96, 160, 112, 112);
 
         Expect.Equal(-160, reach.Across(view)!.Value.Start);

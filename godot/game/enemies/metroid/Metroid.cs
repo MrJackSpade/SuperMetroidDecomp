@@ -142,8 +142,8 @@ public partial class Metroid : Enemy
     private static bool IsPowerBomb(Hit hit) => hit.Carries(new HitKind(HitKinds.PowerBomb));
 
     /// <summary>
-    /// What a hit that landed on it does unfrozen, beside any harm: a bomb shakes it loose from Samus, and anything
-    /// else knocks it back and may freeze it.
+    /// What a hit that landed on it does unfrozen, beside any harm: a bomb shakes it loose from Samus, a power bomb's
+    /// blast does no more to it loose, and anything else knocks it back and may freeze it.
     /// </summary>
     private void Struck(Hit hit)
     {
@@ -160,6 +160,11 @@ public partial class Metroid : Enemy
             Play("chasing", restart: true);
             return;
         }
+
+        // Loose, the blast only harms it, as the cartridge's blast gives it the common damage alone: it is not thrown
+        // back, and its pulse runs on to its cry.
+        if (IsPowerBomb(hit))
+            return;
 
         // It is thrown back from what holds the first of her shots' places, whatever struck it, a bomb as much as a
         // shot, and from the room's corner when nothing holds that place; harder the further off that is.
@@ -185,6 +190,23 @@ public partial class Metroid : Enemy
         Sound(RecoilSound);
     }
 
+    /// <summary>
+    /// The part of an energy it holds over from what it last drained: each of the cartridge's Metroids keeps its own,
+    /// apart from Samus's and from the others'.
+    /// </summary>
+    private readonly Compatibility.EnergyFraction _drained = new();
+
+    /// <summary>
+    /// Drains one update's share of an energy from her, lessened by her suit, at once: a part more than it holds over
+    /// takes a whole energy, with no hurt, flash or knockback.
+    /// </summary>
+    private void Drain(Samus samus)
+    {
+        int taken = _drained.Take(DrainHundredths, samus.SuitDivisor, samus.Inventory.Amount(Inventory.Energy));
+        if (taken > 0)
+            samus.Inventory.Lose(Inventory.Energy, taken);
+    }
+
     /// <inheritdoc/>
     protected override void Touch(Collider part)
     {
@@ -208,7 +230,7 @@ public partial class Metroid : Enemy
             if (Room.Session.EnemyPasses % FeedingSoundEvery == FeedingSoundEvery - 1
                 && samus.Inventory.Amount(Inventory.Energy) >= FeedingSoundLeastEnergy)
                 Sound(FeedingSound);
-            samus.AddOngoingDamage("metroid", DrainHundredths);
+            Drain((Samus)samus);
         }
 
         if (_moving is Moving.Attached or Moving.Escaping)
@@ -340,8 +362,12 @@ public partial class Metroid : Enemy
         return restarted;
     }
 
-    /// <summary>The pull toward its aim across a distance: a 1024th of the distance, counted in 256ths of a pixel.</summary>
-    internal static Pixels Pull(int distance) => Pixels.FromWhole(distance / 4).Share(1, 256);
+    /// <summary>
+    /// The pull toward its aim across a distance: a 1024th of the distance, counted in 256ths of a pixel and rounded
+    /// down, as the cartridge's arithmetic rounds it: a distance of 53 pulls by 13 of them, and one of 53 the other
+    /// way by 14.
+    /// </summary>
+    internal static Pixels Pull(int distance) => Pixels.FromWhole(distance >> 2).Share(1, 256);
 
     /// <summary>A speed held within the fastest either way.</summary>
     internal static Pixels Limited(Pixels speed, Pixels fastest) => speed >= fastest ? fastest : speed < -fastest ? -fastest : speed;

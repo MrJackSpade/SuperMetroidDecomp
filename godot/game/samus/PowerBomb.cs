@@ -14,7 +14,8 @@ namespace Game;
 /// that it has not hit lately, and on the blocks along the border of its reach; so what stays inside a blast long
 /// enough is hit twice. An enemy is reached by its middle, as the cartridge's sweep of the enemies reaches it; a
 /// door or gate only as the border of the reach passes over it, as the cartridge's react to the blocks the blast
-/// bombs; anything else by the rectangle of the reach.
+/// bombs; anything else by the rectangle of the reach, but that what the enemies have launched is passed by unless
+/// it is something a blast reaches (<see cref="IBlasted"/>).
 /// </summary>
 /// <remarks>
 /// Its data gives how far the blast reaches across on each of its updates, one after another, from the update after
@@ -242,7 +243,7 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
         // the view it is. A kill changes the reach across for the rest of this update's sweep.
         foreach (Enemy enemy in room.Enemies.Reverse().ToList())
         {
-            if (enemy.IsDead || lately.Contains(enemy) || !enemy.IsHitBy(hit.Side))
+            if (enemy.IsDead || lately.Contains(enemy) || !(enemy.IsHitBy(hit.Side) || enemy is Enemies.IReachedByBlast { IsReachedByBlast: true }))
                 continue;
             if (Math.Abs(Position.X.Whole - enemy.Position.X.Whole) >= across || Math.Abs(Position.Y.Whole - enemy.Position.Y.Whole) >= down)
                 continue;
@@ -258,9 +259,11 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
                 across = enemy.RespawnsWhenKilled ? ReachAfterRespawningKill : 0;
         }
 
-        // What is neither an enemy nor a door or gate is reached by the rectangle of the reach.
+        // What is neither an enemy nor a door or gate is reached by the rectangle of the reach. What the enemies
+        // have launched is passed by, but for the few things that a blast reaches (IBlasted).
         foreach ((IHittable target, HitResult result) in room.DeliverHit(
-            hit, blast, from: Launcher, skipping: lately, landsOn: target => target is not (Enemy or Engine.World.Objects.Barrier)))
+            hit, blast, from: Launcher, skipping: lately,
+            landsOn: target => target is not (Enemy or Engine.World.Objects.Barrier) && (target is not Projectile { Side: HitSide.Enemies } || target is IBlasted)))
         {
             if (result != HitResult.Ignored)
                 _reachedAt[target] = _blastUpdate;

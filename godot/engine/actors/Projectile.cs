@@ -235,6 +235,14 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             return;
         }
 
+        // One whose timeline is its life goes on the update after the timeline's last: its last picture shows its
+        // time through, and through it the projectile still moves and still harms what meets it.
+        if (_timeline is { IsOver: true } && !_shotDown && _settings.LastsUpdates == 0)
+        {
+            End(room);
+            return;
+        }
+
         Age++;
         // A cue that turns it to another timeline leaves the rest of its step's cues behind, and the first update of
         // the timeline it turns to is this one: the cartridge's list goes on from where it was sent at once.
@@ -253,17 +261,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             }
         }
 
+        // The picture is that of the step this update fell in: it changes on the update the step's cues come.
         if (_timeline is { } shown)
-        {
-            if (shown.IsOver && !_shotDown && _settings.LastsUpdates == 0)
-            {
-                End(room);
-                return;
-            }
-
-            // The picture is that of the step this update fell in: it changes on the update the step's cues come.
             _visual?.Show(shown.Shown);
-        }
 
         // Shot down, it holds still and only meets what is where it lies.
         if (_shotDown)
@@ -315,14 +315,16 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             int margin = _settings.ViewMargin;
             int below = _settings.ViewMarginBelow >= 0 ? _settings.ViewMarginBelow : margin;
             var allowed = new PixelRect(view.Left - margin, view.Top - margin, view.Width + margin * 2, view.Height + margin + below);
-            if (!allowed.Overlaps(Area))
+
+            // It is its middle that must lie within the margin, however wide or tall it is.
+            if (!allowed.Contains(Position.X.Whole, Position.Y.Whole))
                 Leave(room);
         }
         else if (_settings.ViewMarginBelow >= 0)
         {
-            // It may go anywhere but too far below the view.
+            // It may go anywhere but too far below the view, by its middle.
             PixelRect view = room.Session.Camera.View;
-            if (Area.Top >= view.Top + view.Height + _settings.ViewMarginBelow)
+            if (Position.Y.Whole >= view.Top + view.Height + _settings.ViewMarginBelow)
                 Leave(room);
         }
     }
@@ -416,8 +418,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>
     /// Whether an enemy's answer has spent it, and how it then goes. A shot of the player's is tried against each
     /// enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still
-    /// delivering its hit to the enemies whose turns come after and met by no shot of theirs, until its own next
-    /// update takes it away. So one shot harms every enemy it lies on in one pass.
+    /// delivering its hit to the enemies whose turns come after and tried against their shots (but for a class
+    /// that says otherwise, <see cref="MeetsShotsWhenSpent"/>), until its own next update takes it away. So one shot
+    /// harms every enemy it lies on in one pass.
     /// </summary>
     private Spent _spent;
 
@@ -700,9 +703,13 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         bool passes = _settings.MeetingTerrain is ProjectileSettings.Terrain.PassesThrough or ProjectileSettings.Terrain.PassesThroughAndHits;
         bool hitsTerrain = HarmsNow &&
             _settings.MeetingTerrain is ProjectileSettings.Terrain.EndsAndHits or ProjectileSettings.Terrain.PassesThroughAndHits;
-        bool stopped = !passes && StopsWithin(room, at);
+        // What stands as part of the room, a door's cap or a gate or its switch, is blocks to it: the square of the
+        // room the point lies in stops it where such a thing lies over that square, and the thing takes its hit.
+        PixelRect square = SquaresOf(room, at);
+        bool stopped = !passes && (StopsWithin(room, at) || room.HasStandingSolidOver(square, _launcher));
         if (hitsTerrain && (passes || stopped))
             room.Terrain.TakeHit(Hit, at);
+        HitStandingThings(room, square);
         return stopped;
     }
 
@@ -760,8 +767,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// against the terrain as one that meets terrain by its leading side is tried
     /// (<see cref="ProjectileSettings.TerrainBy.LeadingSide"/>): a move of no distance tries the side where it lies.
     /// Stopped, it rests against the tile on whole pixels, no further back than where it began; it does not end, its
-    /// hit lands on nothing and nothing is told. For a projectile whose own class moves it so and says what meeting
-    /// terrain then does. Returns whether terrain stopped it.
+    /// hit lands on nothing and nothing is told. What stands as part of the room stops the side as a tile of its
+    /// terrain does: a way out of the room, a wall to all but the player who leaves by it, and a solid that stands
+    /// as terrain, as a door's cap does. For a projectile whose own class moves it so and says what meeting terrain
+    /// then does. Returns whether it was stopped.
     /// </summary>
     protected bool MoveAgainstTerrain(Room room, Pixels distance, bool across)
     {
@@ -769,9 +778,22 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         PixelPosition from = Position;
         Position = across ? new PixelPosition(Position.X + distance, Position.Y) : new PixelPosition(Position.X, Position.Y + distance);
         int way = distance.IsNegative ? -1 : 1;
-        EdgeStop stop = room.Terrain.StopsEdge(LeadingStrip(across, distance.IsNegative), across ? way : 0, across ? 0 : way, SlopeTreatment.Wall);
+        PixelRect side = LeadingStrip(across, distance.IsNegative);
+        EdgeStop stop = room.Terrain.StopsEdge(side, across ? way : 0, across ? 0 : way, SlopeTreatment.Wall);
         if (!stop.Stopped)
-            return false;
+        {
+            PixelRect? standing = room.Collision.OpenToPlayerAloneOver(side)
+                ?? room.Collision.Overlapping(side, ColliderRole.Solid).FirstOrDefault(solid => solid.StandsAsTerrain)?.RoomRect;
+            if (standing is not { } stopper)
+                return false;
+
+            // How far the side lies into what stopped it is how far back it rests, as from a tile.
+            int into = across
+                ? (way > 0 ? side.Left - stopper.Left + 1 : stopper.Right - side.Left)
+                : (way > 0 ? side.Top - stopper.Top + 1 : stopper.Bottom - side.Top);
+            stop = new EdgeStop(true, into, false);
+        }
+
         RestAgainst(stop, across, way, from);
         return true;
     }
@@ -845,11 +867,13 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
     /// <summary>
     /// Whether it meets the things that stand as part of the room, a door's cap or a gate, as it meets terrain: where
-    /// each move ends, by the squares its edge reached, and not at the first pixel its body touches them. Only one
-    /// that leads with its edge does. One tried by its middle gathers speed until a single move can step over such a
-    /// thing's whole square, so it still meets them as it moves, as does one that leads with its side.
+    /// each move ends, by the squares its edge reached or the square its middle lies in, and not at the first pixel
+    /// its body touches them. One that leads with its edge does, and one tried by its middle: launched from within
+    /// such a thing it flies on if its first move ends clear of it, as from within a block. One that leads with its
+    /// side meets them as it moves.
     /// </summary>
-    private bool MeetsStandingThingsAtEnd => _settings.MeetsTerrainBy == ProjectileSettings.TerrainBy.FrontEdge;
+    private bool MeetsStandingThingsAtEnd =>
+        _settings.MeetsTerrainBy is ProjectileSettings.TerrainBy.FrontEdge or ProjectileSettings.TerrainBy.Middle;
 
     /// <summary>Whether <paramref name="target"/> is a thing that stands as part of the room: one with a solid that stands as terrain.</summary>
     private static bool StandsAsPartOfRoom(IHittable target) => World.Room.IsStandingThing(target);
@@ -870,7 +894,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// </summary>
     private void HitStandingThings(Room room, PixelRect squares)
     {
-        if (!MeetsStandingThingsAtEnd || !HarmsNow || Side == HitSide.Enemies)
+        if (!MeetsStandingThingsAtEnd || !_settings.MeetsRoomThings || !HarmsNow || Side == HitSide.Enemies)
             return;
         _alreadyHurt.Add(this);
         foreach ((IHittable target, HitResult result) in room.DeliverHit(
@@ -930,17 +954,22 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         if (!HarmsNow || Side == HitSide.Enemies)
             return !meetsSolid || StopAgainst(room, previous, next, hitsTerrain);
         // What belongs to the room is blocks on the cartridge, a thing that stands as part of it and an enemy that
-        // takes its turn with its objects alike: one that meets such things as it moves reaches them by what of it
-        // meets terrain, and one that meets them where its move ends reaches the enemy by its body as it moves.
-        bool byTerrainArea = !MeetsStandingThingsAtEnd;
+        // takes its turn with its objects alike. Such an enemy is reached as the shot moves: by its body, by a shot
+        // that leads with its edge, and by what of it meets terrain, by any other. A thing that stands as part of
+        // the room is reached here only by a shot that does not meet such things where its moves end.
+        // One that touches nothing of the room reaches none of them at all.
+        bool byTerrainArea = _settings.MeetsTerrainBy != ProjectileSettings.TerrainBy.FrontEdge && _settings.MeetsRoomThings;
         if (!MeetTargets(room, area, target => target is not Projectile and not Enemy { ActsWithObjects: false } && !StandsAsPartOfRoom(target)
-            && !(byTerrainArea && target is Enemy), out _))
+            && !((byTerrainArea || !_settings.MeetsRoomThings) && target is Enemy), out _))
         {
             return false;
         }
 
-        if (byTerrainArea && !MeetTargets(room, meetsStanding, target => StandsAsPartOfRoom(target) || target is Enemy { ActsWithObjects: true }, out _))
+        if (byTerrainArea && !MeetTargets(
+            room, meetsStanding, target => (!MeetsStandingThingsAtEnd && StandsAsPartOfRoom(target)) || target is Enemy { ActsWithObjects: true }, out _))
+        {
             return false;
+        }
 
         return !meetsSolid || StopAgainst(room, previous, next, hitsTerrain);
     }
@@ -969,10 +998,14 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <exception cref="InvalidOperationException">The game's definition gives the squares no size.</exception>
     private void MeetShot(Projectile enemyShot)
     {
-        // One an enemy's answer has spent meets no shot of theirs. One spent on a shot of theirs in this same pass
-        // is only marked, and shoots down every other of their shots that stands in its square all the same.
-        if (HasEnded || enemyShot.HasEnded || !HarmsNow || !MeetsShots || Side != HitSide.Player || (_spent != Spent.No && !_spentOnTheirShots))
+        // One an enemy's answer has spent still meets their shots on that update, unless its class says it does not.
+        // One spent on a shot of theirs in this same pass is only marked, and shoots down every other of their shots
+        // that stands in its square all the same.
+        if (HasEnded || enemyShot.HasEnded || !HarmsNow || !MeetsShots || Side != HitSide.Player
+            || (_spent != Spent.No && !_spentOnTheirShots && !MeetsShotsWhenSpent))
+        {
             return;
+        }
         int square = Room.Session.Definition.ShotMeetingSquare;
         if (square <= 0)
             throw new InvalidOperationException("The game's definition gives no size for the squares in which shots meet.");
@@ -1008,20 +1041,35 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// </summary>
     protected virtual bool MeetsShots => true;
 
+    /// <summary>
+    /// Whether, spent by an enemy's answer, it is still tried against the enemies' shots in the room's pass of that
+    /// update. It is: the answer only marks it, and it lies where it is until its own next update takes it away,
+    /// shooting down what of theirs stands in its square meanwhile. A class whose shot the answer does take away
+    /// says when it is not.
+    /// </summary>
+    protected virtual bool MeetsShotsWhenSpent => true;
+
     /// <summary>The square along one axis that holds a whole pixel, counted from the room's corner.</summary>
     private static int SquareOf(int pixel, int square) => (int)Math.Floor(pixel / (double)square);
 
     /// <summary>
     /// Tries the player's shot against one enemy, where the shot stands. The enemy asks, through the room, in its
     /// own turn. An enemy that takes its turn with the room's objects is reached there as it is reached while the
-    /// shot moves: by what of the shot meets terrain, for one that meets the room's things as it moves. Returns
+    /// shot moves: by what of the shot meets terrain, for one that meets the room's things as it moves. One that
+    /// stands as part of the room (<see cref="World.Room.IsStandingThing"/>) is not reached here at all. Returns
     /// whether the enemy answered the shot at all, by ignoring it too.
     /// </summary>
     internal bool MeetEnemy(Enemy enemy)
     {
         if (HasEnded || !HarmsNow || Side != HitSide.Player)
             return false;
-        PixelRect area = enemy.ActsWithObjects && !MeetsStandingThingsAtEnd ? TerrainArea : Area;
+
+        // An enemy that stands as part of the room is blocks to a shot: the shot's hit lands on it as the shot
+        // moves, by the squares it reached, and its squares stop the shot or let it by as blocks do. It is not
+        // tried again here, by the shot's body.
+        if (StandsAsPartOfRoom(enemy))
+            return false;
+        PixelRect area = enemy.ActsWithObjects && _settings.MeetsTerrainBy != ProjectileSettings.TerrainBy.FrontEdge ? TerrainArea : Area;
         MeetTargets(Room, area, target => ReferenceEquals(target, enemy), out bool answered, spends: true);
         return answered;
     }
@@ -1068,6 +1116,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                 continue;
             }
 
+            bool stays = MeetsTargetAs == ProjectileSettings.Target.StaysThroughAll;
             switch (result)
             {
                 case HitResult.Ignored:
@@ -1081,6 +1130,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     OnTurned(player, across, down);
                     return false;
                 case HitResult.Absorbed:
+                    if (stays)
+                        break;
                     if (spends)
                     {
                         Spend(target, Spent.Ends);
@@ -1090,12 +1141,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     EndOn(room, target);
                     return false;
                 case HitResult.Dud:
-                    // One that outlasts a dud plays on: its target has shown the dud and is not met by it again.
-                    if (_settings.OutlastsDud)
-                    {
-                        _alreadyHurt.Add(target);
+                    // One that stays through all plays on, and its target shows the dud again each time it is met.
+                    if (stays)
                         break;
-                    }
 
                     if (spends)
                     {
@@ -1109,7 +1157,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     return false;
                 case HitResult.Hurt:
                 case HitResult.Destroyed:
-                    if (MeetsTargetAs == ProjectileSettings.Target.Ends || target.Stops(Hit))
+                    if (!stays && (MeetsTargetAs == ProjectileSettings.Target.Ends || target.Stops(Hit)))
                     {
                         if (spends)
                         {

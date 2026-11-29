@@ -173,6 +173,22 @@ internal sealed partial class EngineEnemy
         return this;
     }
 
+    /// <summary>
+    /// Adds a timeline as the one above is added, with <paramref name="hiddenFirst"/> updates of nothing shown before
+    /// its first beat: for an enemy the old game sets up with its list to be read some turns late.
+    /// </summary>
+    internal EngineEnemy TimelineAfter<TSegment, TEvent>(
+        string name, AnimationSegments<TSegment, EnemyFrameId, TEvent> segments, Animation<TSegment> animation, Func<TEvent, string?> cue,
+        int hiddenFirst)
+        where TSegment : struct
+        where TEvent : notnull
+    {
+        (List<IAnimationBeat<EnemyFrameId, TEvent>> lead, List<IAnimationBeat<EnemyFrameId, TEvent>>? cycle) = EngineTimelines.Played(segments, animation);
+        lead.Insert(0, new AnimationHiddenBeat<EnemyFrameId, TEvent>(hiddenFirst));
+        _timelines[name] = EngineTimelines.Of<EnemyFrameId, TEvent>(lead, cycle, Picture, cue);
+        return this;
+    }
+
     /// <summary>Adds the timeline of an animation whose events the Godot game hears none of.</summary>
     internal EngineEnemy Timeline<TSegment, TEvent>(
         string name, AnimationSegments<TSegment, EnemyFrameId, TEvent> segments, Animation<TSegment> animation)

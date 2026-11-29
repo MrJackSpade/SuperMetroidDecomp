@@ -103,6 +103,22 @@ public sealed class ObjectsChecks
     }
 
     [Check]
+    public void ABarrierRememberedAsPlainIsHeldShutByNoCondition()
+    {
+        using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
+        world.Session.Progress.Record("grey door opened");
+        Barrier door = PlaceBarrier(world, "Door", 96, 40);
+        door.HeldShutBy = Condition.Of(ConditionKind.FactRecorded, "boss beaten");
+        door.RememberedAs = "grey door opened";
+        door.Remembered = Barrier.RememberedAsWhat.Plain;
+        world.Setup();
+        Collider part = EntityNode.ColliderOf(door, ColliderRole.Hurtbox) ?? throw new CheckFailedException("no hurtbox");
+        Expect.False(door.IsOpen);
+        Expect.False(door.IsSealed);
+        Expect.Equal(HitResult.Destroyed, door.TakeHit(new Hit(1, HitSide.Player, Beam), part));
+    }
+
+    [Check]
     public void ABarrierToldToOpenAndCloseDoesSo()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);

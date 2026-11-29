@@ -19,6 +19,9 @@ namespace Engine.Actors;
 /// </remarks>
 public sealed class JumpingState : PlayerState
 {
+    /// <summary>A throw that goes on carrying the player in this state carries them by the move values the state itself steers by.</summary>
+    public override string? MovesWhenThrown => JumpingMoves;
+
     /// <summary>Whether the jump keeps the upward speed the player already has, as one carried on from a wall jump does.</summary>
     private readonly bool _keepsSpeed;
 
@@ -38,8 +41,16 @@ public sealed class JumpingState : PlayerState
     {
     }
 
-    /// <summary>A jump that carries on with the upward speed the player already has, in the stance the input asks for as it begins.</summary>
-    public JumpingState(bool keepsSpeed) => _keepsSpeed = keepsSpeed;
+    /// <summary>Whether the jump begins with the steering the player has, and does not set it afresh.</summary>
+    private readonly bool _keepsSteering;
+
+    /// <summary>
+    /// A jump that carries on with the upward speed the player already has, in the stance the input asks for as it
+    /// begins. One that <paramref name="keepsSteering"/> also goes on steered or unsteered as the player was, where
+    /// any other sets the steering afresh as it takes up its stance: for a jump that only takes over the moving of a
+    /// player already shown jumping, whose speed across was being carried.
+    /// </summary>
+    public JumpingState(bool keepsSpeed, bool keepsSteering = false) => (_keepsSpeed, _keepsSteering) = (keepsSpeed, keepsSteering);
 
     /// <summary>A jump that carries on with the upward speed the player already has, in <paramref name="stance"/>.</summary>
     public JumpingState(AirStance stance)
@@ -54,6 +65,13 @@ public sealed class JumpingState : PlayerState
     /// <summary>The stance the player holds in this jump.</summary>
     /// <exception cref="InvalidOperationException">The jump was given no stance and has not begun.</exception>
     public AirStance Stance => _stance ?? throw new InvalidOperationException("The jump has no stance before it begins.");
+
+    /// <summary>
+    /// The stance this update's input asks of the jump, which it takes up once it has moved if the body has room. As
+    /// a gathering ends by its own count it is the stance the jump gathered in; ended early by what is held, it is
+    /// the stance that was held for.
+    /// </summary>
+    public AirStance StanceAsked => _stanceAsked;
 
     /// <summary>How the arm is held in the stance the jump is in: at rest before it has one.</summary>
     public AirArm Arm => _stance?.Arm ?? AirArm.AtRest;
@@ -90,7 +108,8 @@ public sealed class JumpingState : PlayerState
             else
                 _stance = AirStance.Of(owner, forwardCounts: true);
             _stanceAsked = Stance;
-            owner.SteerAfresh();
+            if (!_keepsSteering)
+                owner.SteerAfresh();
             return;
         }
 
@@ -108,7 +127,9 @@ public sealed class JumpingState : PlayerState
 
         // A jump that is gathering itself holds the stance it began in. Where the gathering is longer than an update,
         // as in a liquid, what is held on its updates before the last can end it: the jump with the way behind turns
-        // the player in the air; the jump with an aim or the way ahead, or the attack, has them rise at once.
+        // the player in the air; the jump with an aim or the way ahead, or the attack, ends the gathering there. The
+        // jump is in its new stance as that update ends and rises from the next: the update itself is still moved
+        // as the gathering moves, which is not at all.
         if (_gathering.IsRunning)
         {
             GameInput input = owner.Input;
@@ -126,7 +147,7 @@ public sealed class JumpingState : PlayerState
 
             _gathering = PictureCount.Over;
             owner.SteerAfresh();
-            _gathered = true;
+            (_gathered, _endedByInput) = (true, true);
         }
 
         // A turn is made aiming as the player aimed before it: what is held with the way behind aims nothing.
@@ -158,11 +179,23 @@ public sealed class JumpingState : PlayerState
     /// <inheritdoc/>
     public override bool HoldsOffInterruptions => _movedGathering;
 
+    /// <summary>Whether what was held ended the gathering on this update, whose movement is still the gathering's.</summary>
+    private bool _endedByInput;
+
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
         owner.StepDash(building: false);
-        _movedGathering = _gathering.IsRunning;
+        bool endedByInput = _endedByInput;
+        _endedByInput = false;
+        _movedGathering = _gathering.IsRunning || endedByInput;
+        if (endedByInput)
+        {
+            // Ended by what is held, the gathering has still this update's movement: a dash carries her, nothing else.
+            owner.MoveAcross(byDashAlone: true);
+            return null;
+        }
+
         if (_gathering.IsRunning)
         {
             // Gathering, the player moves nothing of their own: a dash still carries them, and nothing else.

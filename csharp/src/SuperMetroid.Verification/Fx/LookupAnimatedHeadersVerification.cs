@@ -11,20 +11,20 @@ internal static class LookupAnimatedHeadersVerification
 {
     /// <summary>Original bank-$87 object pointers in the cartridge's enumeration order.</summary>
     private static readonly ushort[] OriginalSimpleAnimationObjects =
-        [0x8257, 0x8287, 0x828d, 0x82ab, 0x82c9, 0x82e7, 0x82fd];
+        [0x8257, 0x8287, 0x828d, 0x82ab, 0x82c9, 0x82e7, 0x82fd, 0x8251, 0x825d, 0x8281];
 
     /// <summary>Checks complete object identity lookup and enumeration order.</summary>
     internal static void VerifySimpleAnimationObjectDomain()
     {
         AssertTrue(OriginalSimpleAnimationObjects.SequenceEqual(
             RoomFxBlockAnimationLoopsConstants.All.Select(x => FxNativeWords.AnimatedTileObjects.Word(x))),
-            "Original seven-object enumeration order");
+            "Original ten-object enumeration order");
         var original = OriginalSimpleAnimationObjects.ToHashSet();
         foreach (BlockAnimation header in Enum.GetValues<BlockAnimation>())
         {
             ushort pointer = FxNativeWords.AnimatedTileObjects.Word(header);
             bool resolved = BlockAnimationLoops.HasLoop(header);
-            AssertEqual(original.Contains(pointer) || pointer is 0x8275 or 0x827b, resolved, "Looping animation full identity domain");
+            AssertEqual(original.Contains(pointer) || pointer is 0x8275 or 0x827b or 0x826f, resolved, "Looping animation full identity domain");
         }
     }
 

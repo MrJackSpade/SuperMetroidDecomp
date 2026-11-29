@@ -9,7 +9,11 @@ namespace Game;
 /// begins on the update the swing lets go, with the speeds the swing gave her, and moves her on that update too. Her
 /// speed across only slows, by the release's own move values, whatever is held; her speed up wears away under
 /// gravity. It is over, and she is in an ordinary jump from the next update, once her rise has passed its top, on
-/// any update she moves down, or at a ceiling. On the update it begins she is still shown as she swung.
+/// any update she moves down, or at a ceiling, and at once when she fires her grapple's line again. A flight over on
+/// the update it begins leaves her where she is on the next, and she is in the jump from the one after. On the update
+/// it begins she is still shown as she swung, and the view still follows her as it followed the swing's last
+/// update: slowly, if the swing was turning fast. A knockback waits through its first two updates, as it waits
+/// through the swing, and through those two her body is still the swing's.
 /// </summary>
 public sealed class GrappleReleasedState : PlayerState, ISamusLook
 {
@@ -17,14 +21,24 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
     public const string Moves = "grapple_release";
 
     private readonly string _swingLook;
+    private readonly SlowFollowing? _swingView;
     private int _updates;
 
-    /// <summary>A flight out of a swing that was shown as <paramref name="swingLook"/>.</summary>
-    public GrappleReleasedState(string swingLook)
+    /// <summary>Whether the flight was over on the update it began.</summary>
+    private bool _overAtOnce;
+
+    /// <summary>
+    /// A flight out of a swing that was shown as <paramref name="swingLook"/> and whose view followed her as
+    /// <paramref name="swingView"/> says on its last update; null for a view that followed her as any does.
+    /// </summary>
+    public GrappleReleasedState(string swingLook, SlowFollowing? swingView)
     {
         ArgumentException.ThrowIfNullOrEmpty(swingLook);
-        _swingLook = swingLook;
+        (_swingLook, _swingView) = (swingLook, swingView);
     }
+
+    /// <summary>The swing's way of following on the update the flight begins, as the cartridge goes on by what the swing last set until its line is put away.</summary>
+    public override SlowFollowing? ViewFollowsSlowly(Player owner) => _updates <= 1 ? _swingView : null;
 
     /// <summary>The swing's look on the update the flight begins, and a jump's from the next.</summary>
     public string Look => _updates <= 1 ? _swingLook : "jumping";
@@ -33,15 +47,44 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
     public override bool CanAttack => false;
 
     /// <summary>
-    /// The jump's body, taken with no feeling for room and hers at once, as the cartridge sets its release pose, a
-    /// jump's, outright once the update's first move of the flight is made in the swing's body.
+    /// A knockback waits through the flight's first two updates. The cartridge looks for one before it changes her
+    /// pose, and through those two that look still finds the swing's pose, which takes none: the jump's pose is
+    /// hers only once the second has been looked at.
     /// </summary>
-    public override FormAsked? EntersIn(Player owner) => new FormAsked(owner.FormOr(Player.Jumping), Unfitted: true, AtOnce: true);
+    public override bool HoldsOffInterruptions => _updates <= 2;
+
+    /// <summary>
+    /// The flight begins in the swing's body, the one she has. The jump's is hers once the flight's second update
+    /// has moved her, taken with no feeling for room, as the cartridge sets its release pose, a jump's, outright
+    /// where it changes her pose on the update after the swing let go: what meets her until then meets the swing's
+    /// body. A flight that is over sooner takes the jump's body as it ends.
+    /// </summary>
+    public override FormAsked? EntersIn(Player owner) => null;
+
+    /// <summary>
+    /// She aims as her input says from the second update after the flight began: by then the cartridge has put
+    /// her in a jump's pose, which takes its aim from her input as any jump's does, so a line fired out of the
+    /// flight goes the way she aims.
+    /// </summary>
+    public override PlayerState? Asked(Player owner)
+    {
+        if (_updates >= 2)
+            owner.AimFromInput();
+        return this;
+    }
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
         _updates++;
+
+        // A flight over on its first update hands her to her pose's own movement while that pose is still the swing's,
+        // as the cartridge's jump pose is only hers by the end of this update: and the swing's moves her not at all.
+        if (_overAtOnce)
+        {
+            owner.TakeFormOutright(owner.FormOr(Player.Jumping), atOnce: true);
+            return new JumpingState(keepsSpeed: true, keepsSteering: true);
+        }
 
         // A rise gravity has slowed past rest becomes a fall from rest, and the flight is over, though this update
         // of it is still played.
@@ -57,6 +100,23 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
         MoveResult moved = owner.MoveDownUnderGravity();
         if (!rising || moved.Blocked)
             over = true;
-        return over ? new JumpingState(keepsSpeed: true) : null;
+        if (over && _updates == 1)
+        {
+            _overAtOnce = true;
+            return null;
+        }
+
+        if (over || _updates >= 2)
+            owner.TakeFormOutright(owner.FormOr(Player.Jumping), atOnce: true);
+
+        // The jump that takes over only takes her moving: her speed across goes on carried, unsteered, as the
+        // cartridge leaves it when it hands her movement back to the pose she is already in.
+        return over ? new JumpingState(keepsSpeed: true, keepsSteering: true) : null;
     }
+
+    /// <summary>
+    /// A jump her input asks for in its place, as a line fired out of the flight does, has her at once: she moves
+    /// as that jump on the update it is asked.
+    /// </summary>
+    public override bool GivesWayBeforeMoving(Player owner, PlayerState asked) => asked is JumpingState;
 }

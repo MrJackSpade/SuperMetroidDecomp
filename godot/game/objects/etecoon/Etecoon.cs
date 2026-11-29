@@ -11,7 +11,8 @@ namespace Game.Objects;
 /// One of the three Etecoons that show Samus the wall jump. It sleeps until she comes level with it, flexes, hops,
 /// and when she is near runs to the shaft and climbs it, kicking off one wall and then the other. At the top it
 /// hops in place to show how it is done; by its route, it may hop on for ever, run off on a long leap across the
-/// gap when Samus comes close, or come back down and climb again.
+/// gap when Samus comes close, or come back down and climb again. Asleep or flexing, it does nothing while a door's
+/// passage lasts.
 /// </summary>
 /// <remarks>
 /// Its timelines are "starting_crouch", "flexing", "hopping_left", "hopping_right", "continue_hopping_left",
@@ -146,6 +147,13 @@ public partial class Etecoon : Creature
     protected override void Behave()
     {
         Player samus = Room.Player;
+
+        // Asleep or flexing it does nothing while a door's passage lasts, as the cartridge's first function does
+        // nothing through one (`$A7:E9AF`): it wakes no sooner than the first update of play in its room, and its
+        // flexing is not counted on through the door Samus leaves by.
+        if (_doing is Doing.Dormant or Doing.Flexing && Room.Session.Mode is DoorTransitionMode { PassageBegun: true })
+            return;
+
         switch (_doing)
         {
             case Doing.Dormant:

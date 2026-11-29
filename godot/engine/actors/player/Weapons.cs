@@ -24,6 +24,9 @@ public sealed class Weapons
     {
         public string Pool { get; } = pool;
 
+        /// <summary>The name of the weapon whose firing holds them; empty for a projectile no weapon fired.</summary>
+        public string Weapon { get; init; } = "";
+
         public int Places { get; } = places;
 
         /// <summary>The places it holds, by their numbers in the pool, counted from nought.</summary>
@@ -93,6 +96,29 @@ public sealed class Weapons
         return null;
     }
 
+    /// <summary>
+    /// <paramref name="shots"/> in the order of their places: the pools in the order the weapons first name them,
+    /// within each the lower place first, and after all those that hold places any that hold none, in the order
+    /// given. What tries the player's shots one after another, and stops at the first that meets, tries them so.
+    /// </summary>
+    public IEnumerable<Projectile> InPlaceOrder(IEnumerable<Projectile> shots)
+    {
+        ArgumentNullException.ThrowIfNull(shots);
+        List<string> pools = [.. _weapons.Select(weapon => weapon.Pool).Distinct(StringComparer.Ordinal)];
+        (int Pool, int Place) KeyOf(Projectile shot)
+        {
+            Held? held = _held.FirstOrDefault(held => held.Shots.Contains(shot));
+            if (held is null || held.Numbers.Count == 0)
+                return (int.MaxValue, int.MaxValue);
+            int pool = pools.IndexOf(held.Pool);
+            return (pool < 0 ? int.MaxValue - 1 : pool, held.Numbers[0]);
+        }
+
+        return shots.Select((shot, index) => (Shot: shot, Index: index, Key: KeyOf(shot)))
+            .OrderBy(entry => entry.Key.Pool).ThenBy(entry => entry.Key.Place).ThenBy(entry => entry.Index)
+            .Select(entry => entry.Shot);
+    }
+
     /// <summary>How many places <paramref name="pool"/> has, as the weapons that share it give it.</summary>
     /// <exception cref="InvalidOperationException">No weapon shares the pool.</exception>
     public int PlacesIn(string pool) =>
@@ -159,7 +185,7 @@ public sealed class Weapons
     {
         if (weapon.PlacesTaken > 0)
         {
-            var together = new Held(weapon.Pool, weapon.PlacesTaken, FreePlaces(weapon.Pool, weapon.PlacesTaken));
+            var together = new Held(weapon.Pool, weapon.PlacesTaken, FreePlaces(weapon.Pool, weapon.PlacesTaken)) { Weapon = weapon.Name };
             foreach (Projectile projectile in projectiles)
             {
                 together.Shots.Add(projectile);
@@ -172,7 +198,7 @@ public sealed class Weapons
 
         foreach (Projectile projectile in projectiles)
         {
-            var alone = new Held(weapon.Pool, 1, FreePlaces(weapon.Pool, 1));
+            var alone = new Held(weapon.Pool, 1, FreePlaces(weapon.Pool, 1)) { Weapon = weapon.Name };
             alone.Shots.Add(projectile);
             KeepWhatIsLeft(alone, projectile);
             _held.Add(alone);
@@ -357,6 +383,10 @@ public sealed class Weapons
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(weapon);
 
+        // A state that launches nothing refuses it before anything else is asked or spent.
+        if (!player.State.LaunchesShots)
+            return false;
+
         // The wait holds it back, unless it is one the wait holds only while something of its pools is out.
         if (_cooldown.IsRunning && (weapon.UnwaitedWithNoneOut.Count == 0 || weapon.UnwaitedWithNoneOut.Any(pool => PlacesHeld(pool) > 0)))
             return false;
@@ -365,6 +395,10 @@ public sealed class Weapons
         IReadOnlyList<WeaponShot> shots = weapon.ShotsFor(player.Inventory, charged);
         int places = weapon.PlacesTaken > 0 ? weapon.PlacesTaken : shots.Count;
         if (weapon.MaxLive > 0 && PlacesHeld(weapon.Pool) + places > weapon.MaxLive)
+            return false;
+
+        // A weapon with a limit of its own is held back by its own firings still out, whatever its pool has free.
+        if (weapon.MostOut > 0 && _held.Count(held => held.Weapon == weapon.Name && held.StillHolds) >= weapon.MostOut)
             return false;
         if (weapon.Cost > 0 && !player.Inventory.Spend(weapon.Costs, weapon.Cost))
             return false;

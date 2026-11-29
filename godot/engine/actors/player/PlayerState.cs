@@ -50,11 +50,27 @@ public abstract class PlayerState : State<Player>
     /// <summary>The name of the move values the player is thrown by when knocked back.</summary>
     public const string KnockedBackMoves = "knocked_back";
 
+    /// <summary>The name of the move values a throw carries the player by through a change of posture.</summary>
+    public const string ChangingPostureMoves = "changing_posture";
+
     /// <summary>Whether the player can use weapons in this state.</summary>
     public virtual bool CanAttack => true;
 
+    /// <summary>
+    /// Whether a shot the player's weapons would launch in this state leaves at all. Where it does not, the weapons
+    /// run all the same: a held attack counts its charge, the wait between shots counts down, and only the shot is
+    /// refused, at no cost. Every state launches unless it says otherwise.
+    /// </summary>
+    public virtual bool LaunchesShots => true;
+
     /// <summary>Whether the player is in control of themselves in this state.</summary>
     public virtual bool InControl => true;
+
+    /// <summary>
+    /// Whether the pause may be asked for while the player is in this state. It may be in a state they are not in
+    /// control in, as while a hit throws them back; a state in which play is in other hands says it may not.
+    /// </summary>
+    public virtual bool LetsPause => true;
 
     /// <summary>
     /// How the view follows the player slowly in this state, when it does: by so many pixels an update toward keeping
@@ -138,6 +154,14 @@ public abstract class PlayerState : State<Player>
     public virtual World.Stopped StopsAsItIsAsked => World.Stopped.Nothing;
 
     /// <summary>
+    /// Whether the room's opening still waits on the update this state gives way as it begins
+    /// (<see cref="AsUpdateBegins"/>): the liquid's move and what else opens the room's update. False unless the
+    /// state says so, and the update is then played whole. For a state whose hold on the room is let go where the
+    /// player's input is read, which the room's opening comes before.
+    /// </summary>
+    public virtual bool HoldsOpeningAsItGivesWay => false;
+
+    /// <summary>
     /// What the state does as an update of play begins, before anything of the update is decided: whether a pause
     /// that was asked for comes, what the update holds still. It returns the state the player is in for the update:
     /// null to stay in this one, or another, in which the whole update is then played. For a state that holds the
@@ -188,6 +212,14 @@ public abstract class PlayerState : State<Player>
     /// otherwise left once it has moved the player.
     /// </summary>
     public virtual bool GivesWayBeforeMoving(Player owner, PlayerState asked) => false;
+
+    /// <summary>
+    /// Whether, on the update the input asks for this state, the player is taken as they stand: the state they are
+    /// in does not move them on that update, and this one is entered as the update ends as any state asked for is.
+    /// It is not so unless the state says otherwise: a state asked for is entered once the player has moved as the
+    /// state they are in.
+    /// </summary>
+    public virtual bool TakesPlayerUnmoved => false;
 
     /// <summary>
     /// Whether the state, asked for from outside (<see cref="Player.Interrupt"/>) and not entered because the form
@@ -247,6 +279,13 @@ public abstract class PlayerState : State<Player>
     }
 
     /// <summary>
+    /// The name of the move values a throw carries the player by while they are in this state; null for those the
+    /// throw began with. A state the player comes to in the middle of a throw, with a pace across of its own, names
+    /// it here.
+    /// </summary>
+    public virtual string? MovesWhenThrown => null;
+
+    /// <summary>
     /// Passes an update of the state while a throw moves the player in its place: a state that lasts a length of
     /// time of its own goes on counting it here.
     /// </summary>
@@ -261,7 +300,10 @@ public abstract class PlayerState : State<Player>
 
         // A throw carries the player in place of the state's own movement for as long as it lasts.
         // A state that moves the player before the enemies act has moved them already, or was entered too late to.
+        // A state asked for that takes the player as they stand has them unmoved on this update.
+        bool unmoved = asked is { TakesPlayerUnmoved: true } && !ReferenceEquals(asked, this);
         PlayerState? met = owner.Thrown is { } thrown ? thrown.Carry(owner, this)
+            : unmoved ? null
             : MovesBeforeEnemies ? owner.TakeEarlyMove(this)
             : Move(owner);
         owner.SettleAfterMoving();
@@ -281,8 +323,16 @@ public abstract class PlayerState : State<Player>
         if (owner.StaysInStateThisUpdate)
             return this;
 
-        if ((owner.TakeInterruption(this, asked) ?? met) is { } forced)
-            return forced;
+        // An interruption outranks what the movement met: a landing met is then not taken, and its rest across
+        // with it.
+        if (owner.TakeInterruption(this, asked) is { } interrupting)
+        {
+            owner.LeaveLandingUntaken();
+            return interrupting;
+        }
+
+        if (met is not null)
+            return met;
         if (ReferenceEquals(asked, this))
             CarriedOn(owner);
         return owner.EnteringFrom(this, (asked is null ? Unasked(owner) : asked) ?? this, unasked: asked is null);

@@ -8,6 +8,7 @@ namespace Game;
 /// <summary>
 /// Being refilled from the reserve tanks after her energy ran out: energy comes back a little each update until she
 /// is full, which empties the tanks of what is left, or the tanks are empty. She neither moves nor can be hit meanwhile, and everything else in the room waits.
+/// What she was doing is kept beneath it, neither left nor played, and she goes on in it once the refill is over.
 /// The energy is given as each update begins: on the update that leaves the tanks empty she is her own again before
 /// anything of it is decided, and that whole update is played, she and the enemies moving, as the cartridge's refill
 /// lets time run again before its last update's play.
@@ -24,6 +25,9 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
 
     /// <inheritdoc/>
     public override bool InControl => false;
+
+    /// <summary>A refill is not paused.</summary>
+    public override bool LetsPause => false;
 
     /// <inheritdoc/>
     public override bool InAnothersHands => true;
@@ -50,8 +54,8 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
         int given = Math.Min(wanted, inventory.Amount(Amounts.ReserveEnergy));
         if (given <= 0)
         {
-            samus.NoteRefillEnded();
-            return owner.StateAtRest();
+            End(samus);
+            return null;
         }
 
         inventory.Spend(Amounts.ReserveEnergy, given);
@@ -64,9 +68,18 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
 
         // The refill is over on the update that leaves the tanks empty: she is her own again, and the room goes on,
         // on this same update.
-        if (inventory.Amount(Amounts.ReserveEnergy) != 0)
-            return null;
+        if (inventory.Amount(Amounts.ReserveEnergy) == 0)
+            End(samus);
+        return null;
+    }
+
+    /// <summary>
+    /// Ends the refill as an update begins: she goes on in what she was doing as it began, as she was then, a landing
+    /// she was settling from among it, as the cartridge's refill leaves her pose and its count where they were.
+    /// </summary>
+    private static void End(Samus samus)
+    {
         samus.NoteRefillEnded();
-        return owner.StateAtRest();
+        samus.Release();
     }
 }

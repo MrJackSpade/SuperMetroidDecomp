@@ -124,21 +124,35 @@ public sealed class TimelinePlayer
         IsAtStepStart = false;
         _updatesLeft--;
         if (_updatesLeft == 0)
-        {
-            if (_followedBy is { } next)
-            {
-                (Timeline, _followedBy) = (next, null);
-                Begin(0);
-            }
-            else if (StepIndex + 1 < Timeline.Steps.Count)
-                Begin(StepIndex + 1);
-            else if (Timeline.LoopsTo is int loop)
-                Begin(loop);
-            else
-                IsOver = true;
-        }
-
+            MoveOn();
         return cues;
+    }
+
+    /// <summary>
+    /// Ends the step it is on, whatever time the step had left: the next update played is the first of what follows
+    /// it, cues and all, and what is shown stays until then. On a step no update has fallen in yet, or with the
+    /// timeline played out, it changes nothing.
+    /// </summary>
+    public void EndStep()
+    {
+        if (!IsOver && !IsAtStepStart)
+            MoveOn();
+    }
+
+    /// <summary>Goes on from the step it is on to what follows it: a timeline set to follow, the next step, the loop's start, or the end.</summary>
+    private void MoveOn()
+    {
+        if (_followedBy is { } next)
+        {
+            (Timeline, _followedBy) = (next, null);
+            Begin(0);
+        }
+        else if (StepIndex + 1 < Timeline.Steps.Count)
+            Begin(StepIndex + 1);
+        else if (Timeline.LoopsTo is int loop)
+            Begin(loop);
+        else
+            IsOver = true;
     }
 
     /// <summary>Begins a step.</summary>

@@ -334,6 +334,9 @@ public partial class Samus : Player
     private int _boostStage = -1;
     private int _strideAt, _strideLeft, _stridesLeft;
     private bool _ranFromStart;
+
+    /// <summary>Whether she was crouched or in the low form as the update began: one who is then neither, and ends it crouching down, has crouched down on it.</summary>
+    private bool _lowFromStart;
     private bool _spunAtStart;
     private bool _boostSounding;
     private bool _autoCancel;
@@ -386,8 +389,10 @@ public partial class Samus : Player
     public bool ScopeWithheld { get; set; }
 
     /// <summary>
-    /// Whether she was standing, running, crouching or stopped by a wall as her last update ended, and as the one
-    /// before it ended: the scope starts only from two such updates together.
+    /// Whether she was standing, running, crouching, stopped by a wall or looking through the scope as her last update
+    /// ended, and as the one before it ended: the scope starts only from two such updates together. The scope counts
+    /// as she stands or crouches in it, as the cartridge's poses for it are kinds of standing and crouching, so a scope
+    /// closed may be taken up again on the update it lets go.
     /// </summary>
     private bool _atRestForScope, _atRestForScopeBefore;
 
@@ -754,6 +759,16 @@ public partial class Samus : Player
         if (State is DamageBoostState || (Aim == Aim.Down && State is JumpingState or FallingState))
             Aim = Aim.Forward;
 
+        // Come down out of a spin or a wall jump, the spin's sound is stopped by the landing itself, whatever the
+        // landing: the screw attack's by its own stop where she spun as one. The cartridge asks this as she lands
+        // (`$91:F046`), besides the stop it asks once she has been shown out of the spin; a scene's showing of her
+        // asks neither.
+        if (State is SpinJumpingState or WallJumpingState && !IsShownByScene)
+        {
+            bool screw = State is SpinJumpingState { IsOfWallJump: false, ShownSound: Sounds.ScrewAttack };
+            Room.Session.Sounds.Request(screw ? Sounds.ScrewAttackStop : Sounds.SpinJumpStop, channel: "samus");
+        }
+
         bool hard = LandedAtLeast(HardLandingSpeed);
         if (!hard && LandingSpeed.Fraction == 0)
             return;
@@ -787,8 +802,8 @@ public partial class Samus : Player
     /// cartridge gives a pose it begins her slowing for its delay, and takes the delay away on every update she
     /// stands in such a liquid.
     /// </summary>
-    public override int PictureHold(bool asChangeBegins) =>
-        !asChangeBegins && FeetAreInLiquid && Medium.MediumName == PlayerMedium.Air ? 0 : base.PictureHold(asChangeBegins);
+    public override int PictureHold(bool asChangeBegins, string? inForm = null) =>
+        !asChangeBegins && FeetAreInLiquid && Medium.MediumName == PlayerMedium.Air ? 0 : base.PictureHold(asChangeBegins, inForm);
 
     /// <summary>
     /// How many updates a fired beam, and a fired missile or super missile, keep her own bombs from throwing her: the
@@ -1209,11 +1224,19 @@ public partial class Samus : Player
         _ => alreadyRunning && (_runPose == RunPose.Firing || Input.IsHeld(GameAction.Attack)) ? RunPose.Firing : RunPose.Plain,
     };
 
+    /// <summary>
+    /// The side her pose is on as the cartridge has it, which is what its enemies read when they ask which way she
+    /// faces. It is the way she looks in every pose but a moonwalk's, whose side is the way she walks: walking
+    /// backwards to the left she looks right, and to an enemy that hides from her gaze she faces left.
+    /// </summary>
+    public Facing PoseFacing => State is MoonwalkingState ? Facing.Opposite() : Facing;
+
     /// <inheritdoc/>
     protected override void Leaving(PlayerState from, PlayerState to)
     {
         // Knocked back out of a moonwalk she is turned to face the way she walked: the cartridge's moonwalk pose
-        // faces that way, and its knockback takes the pose's side. The knockback itself goes the way the hit sent it.
+        // faces that way (PoseFacing), and its knockback takes the pose's side. The knockback itself goes the way the
+        // hit sent it.
         if (from is MoonwalkingState && to is KnockedBackState)
             Facing = Facing.Opposite();
     }
@@ -1301,8 +1324,13 @@ public partial class Samus : Player
             (_strideAt, _strideLeft) = (0, RunStrideUpdates[0] + PictureHold(asChangeBegins: true));
 
         // A run that goes on with nothing asked of it stays in the pose it has: fire held with no way held brings no
-        // arm out, so that fire held with a way afterwards still does, and steps her on for it.
-        RunPose pose = alreadyRunning && unasked ? _runPose : NextRunPose(alreadyRunning);
+        // arm out, so that fire held with a way afterwards still does, and steps her on for it. A run taken up out of
+        // a moonwalk begins in the plain running pose, aiming level, whatever aim is held: the moonwalk's poses give
+        // way to that one alone, and the aim held is taken up, with its step, on the update after.
+        bool fromMoonwalk = from is MoonwalkingState;
+        if (fromMoonwalk)
+            Aim = Aim.Forward;
+        RunPose pose = fromMoonwalk ? RunPose.Plain : alreadyRunning && unasked ? _runPose : NextRunPose(alreadyRunning);
         bool stepsOn = !alreadyRunning || unasked || pose != _runPose;
         _runPose = pose;
         if (!stepsOn)
@@ -1354,11 +1382,15 @@ public partial class Samus : Player
     private bool SpendsShine(AirStance stance) =>
         ReadsAsHoldingShine && (stance.Aim is Aim.Up or Aim.DiagonalUp || stance == new AirStance(Aim.Forward));
 
-    /// <summary>The first pose of a jump from the ground spends a stored shine as it is taken up, and the windup starts lifted.</summary>
+    /// <summary>
+    /// The jump a gathering gives way to spends a stored shine as it is taken up, and the windup starts lifted. It is
+    /// the stance she is then taking up that says so, as the cartridge's change of pose does: a gathering that the
+    /// way ahead cut short gives way to a jump steered ahead, which spends none.
+    /// </summary>
     protected override PlayerState? JumpGathered(JumpingState jump)
     {
         _gatheringJump = null;
-        return SpendsShine(jump.Stance) ? new ShinesparkState(lifted: true) : null;
+        return SpendsShine(jump.StanceAsked) ? new ShinesparkState(lifted: true) : null;
     }
 
     /// <summary>Selects one of the things she can select; given nothing, the beam alone.</summary>
@@ -1515,11 +1547,23 @@ public partial class Samus : Player
             _shotInheritance.Clear();
 
         // Each update's movement says anew which of her body's powers are at work; they stay so for what touches her
-        // afterwards, the enemies of the next update among it. The speed booster's is at work from the update after
-        // she reaches full boost.
+        // afterwards, the enemies of the next update among it. The speed booster's breaks the blocks in her way for
+        // as long as she is boosting, whatever her movement: the cartridge's blocks go by the boost's count.
         foreach (BodyPower power in BodyPowers)
-            power.IsActive = false;
-        if (Power(HitKinds.SpeedBoost) is { } boost && IsBoosting && State is not ShinesparkState)
+            (power.IsActive, power.ClearsWay) = (false, false);
+        if (IsBoosting && State is not ShinesparkState && Power(HitKinds.SpeedBoost) is { } boost)
+            boost.ClearsWay = true;
+    }
+
+    /// <summary>
+    /// The speed booster's power makes her body an attack on what touches it on an update whose movement steps her
+    /// dash, from the update after she reaches full boost: running, in the air, turning, as a ball on the ground.
+    /// Movement that steps no dash, a change of posture, standing, a crouch, a knockback, leaves her body no attack
+    /// though the boost's count stands at full: the cartridge's enemies go by what her last movement left.
+    /// </summary>
+    protected override void OnDashStepped()
+    {
+        if (IsBoosting && Power(HitKinds.SpeedBoost) is { } boost)
             boost.IsActive = true;
     }
 
@@ -1535,6 +1579,7 @@ public partial class Samus : Player
         (_wayHandedNow, _wayHanded) = (_wayHanded, null);
         StartCrystalFlashIfOffered();
         _ranFromStart = State is RunningState;
+        _lowFromStart = Form is Crouching or Crawling;
         _spunAtStart = State is SpinJumpingState or WallJumpingState;
         _aimAtUpdateStart = Aim;
         ChooseItem();
@@ -1707,6 +1752,21 @@ public partial class Samus : Player
                     return TakeLowForm();
                 if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } inAir)
                     inAir.Fire(this);
+                return null;
+
+            case GrappleReleasedState:
+                // A line fired out of the flight a swing let her go into ends the flight there: she is in an
+                // ordinary jump from this update and moves as one, as the cartridge hands her movement back to her
+                // pose as the line is fired.
+                if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } fromFlight)
+                {
+                    fromFlight.Fire(this);
+
+                    // The jump's body is hers outright, as the flight would have given it her: the jump fits nothing.
+                    TakeFormOutright(FormOr(Jumping), atOnce: true);
+                    return new JumpingState(keepsSpeed: true, keepsSteering: true);
+                }
+
                 return null;
 
             case KnockedBackState:
@@ -2124,7 +2184,7 @@ public partial class Samus : Player
         item.Length == 0 || (Amounts.All.Contains(item) ? Inventory.Amount(item) > 0 : Inventory.IsOn(item));
 
     /// <inheritdoc/>
-    protected override bool AcceptsHit(Hit hit) => State is not IUntouchable { NoHitLands: true };
+    protected override bool AcceptsHit(Hit hit) => State is not IUntouchable;
 
     /// <summary>A hit's damage, lessened by her suit: the Gravity suit's share when it is on, else the Varia suit's.</summary>
     protected override int DamageFrom(Hit hit) => hit.Damage / SuitDivisor;
@@ -2150,8 +2210,8 @@ public partial class Samus : Player
         }
     }
 
-    /// <summary>What her suit divides damage by.</summary>
-    private int SuitDivisor =>
+    /// <summary>What her suit divides damage by: a hit's, her ongoing damage's and a Metroid's drain.</summary>
+    public int SuitDivisor =>
         Inventory.IsOn(Equipment.GravitySuit) ? GravityDamageOver : Inventory.IsOn(Equipment.VariaSuit) ? VariaDamageOver : 1;
 
     /// <summary>With energy gone, reserve tanks that are switched on refill her before she can die.</summary>
@@ -2159,15 +2219,18 @@ public partial class Samus : Player
     {
         if (!Inventory.IsOn(Equipment.ReserveTank) || Inventory.Amount(Amounts.ReserveEnergy) == 0)
             return false;
+        // The refill stops her as she is: what she was doing is kept beneath it, and she goes on in it afterwards.
         if (State is not RefillingFromReservesState)
-            ChangeState(new RefillingFromReservesState());
+            CoverWith(new RefillingFromReservesState());
         return true;
     }
 
     /// <summary>
     /// Her body's blow on an enemy asks for the contact's sound, only when no sound of the enemies' waits, on every
     /// blow that harms. A charged spin's touch on an enemy spends its charge whether or not it harmed. The safety a
-    /// hurt left her is ended by the enemies' own turns while her body is an attack, not here.
+    /// hurt left her is ended by the enemies' own turns while her body is an attack, not here. A blow that harms
+    /// ends the time of a knockback of her own, as the cartridge's does: one that waits never begins, and one under
+    /// way, hers still or handed back to her pose, moves her on this update and is finished on her next.
     /// </summary>
     protected override void OnBodyPowerLanded(BodyPower power, IHittable target, HitResult result)
     {
@@ -2181,6 +2244,16 @@ public partial class Samus : Player
         if (result is not (HitResult.Hurt or HitResult.Destroyed))
             return;
         Room.Session.Sounds.Request(Sounds.EnemyContactKill, channel: "enemies", priority: SoundPriority.WhenIdle);
+
+        // An enemy is struck in its own turn, before she moves on this update: the knockback has this update's
+        // movement and the next one's, on which it ends. What she carries of one has this update's count still to
+        // come unless it was counted already.
+        const int ThisUpdateAndTheNext = 2;
+        EndKnockbackWithin(ThisUpdateAndTheNext);
+        if (State is DamageBoostState boost)
+            boost.EndKnockbackWithin(ThisUpdateAndTheNext);
+        else if (_knockbackCarried.Remaining > (_knockbackCountedThisUpdate ? 1 : ThisUpdateAndTheNext))
+            _knockbackCarried = Countdown.Of(_knockbackCountedThisUpdate ? 1 : ThisUpdateAndTheNext);
     }
 
     /// <inheritdoc/>
@@ -2381,7 +2454,7 @@ public partial class Samus : Player
     protected override void AfterState()
     {
         (_atRestForScopeBefore, _atRestForScope) =
-            (_atRestForScope, State is StandingState or RunningState or CrouchingState or WallStoppedState);
+            (_atRestForScope, State is StandingState or RunningState or CrouchingState or WallStoppedState or XrayState { IsTurning: false });
 
         // Having moved upright and settled, on the ground, she stands on whatever is under her feet.
         if (MovedAs is StandingState { MovedSettling: false } && IsOnGround)
@@ -2404,13 +2477,15 @@ public partial class Samus : Player
         {
             StepStride();
             StepFootsteps();
-
-            // Crouching out of a run at full boost stores a shine. The boost is asked about once the run's last
-            // stride has been counted, as the cartridge asks as it takes up the crouch, after the run's own update:
-            // the stride that ends as she crouches can be the one that brings the boost to its full stage.
-            if (IsBoosting && State is ChangingPostureState { Then: CrouchingState } or CrouchingState)
-                StoreShine();
         }
+
+        // Crouching down at full boost stores a shine, out of whatever she crouches from: a run, or standing, a
+        // moonwalk or a stop at a wall with a boost that was kept, as the one Draygon seizes her with is. The boost
+        // is asked about once a run's last stride has been counted, as the cartridge asks as it takes up the crouch,
+        // after the run's own update: the stride that ends as she crouches can be the one that brings the boost to
+        // its full stage. Coming to a crouch any other way, as out of the low form or a turn, stores none.
+        if (!_lowFromStart && IsBoosting && State is ChangingPostureState { Then: CrouchingState } or CrouchingState)
+            StoreShine();
 
         WarnOfLowEnergy();
         Grapple?.Step(this);

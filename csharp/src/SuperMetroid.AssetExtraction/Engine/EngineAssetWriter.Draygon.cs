@@ -156,7 +156,10 @@ public sealed partial class EngineAssetWriter
                 placed[name] = rect;
             }
 
+            // The belly is met by her touch too, before the shell, as the old game tries a frame's boxes in order and
+            // the first she touches decides: it harms her not at all.
             Place("Belly", boxes[0], touch: false);
+            Place("BellyTouch", boxes[0], touch: true);
             for (int shell = 1; shell < boxes.Length; shell++)
             {
                 Place($"Shell{shell}", boxes[shell], touch: false);
@@ -277,9 +280,10 @@ public sealed partial class EngineAssetWriter
         // Its goop. A gob flies, sticks to Samus, and a shot bursts it, which may leave something.
         static string? GoopCue(DraygonProjectileCue cue) => cue switch
         {
-            // The Godot gob sticks by itself, and what a burst one leaves is in its shot.
-            DraygonProjectileCue.StickToSamus or DraygonProjectileCue.SpawnDrops => null,
-            DraygonProjectileCue.Delete => "end",
+            // The Godot gob sticks by itself, and what a burst one leaves is in its shot: it leaves it and is gone
+            // as its burst's last picture has shown its time, which is the update the old game's burst takes it
+            // away on. A step for that would hold it an update longer.
+            DraygonProjectileCue.StickToSamus or DraygonProjectileCue.SpawnDrops or DraygonProjectileCue.Delete => null,
             DraygonProjectileCue.Fire => "fire",
             _ => throw new InvalidDataException($"Something Draygon launches raises {cue}, which this does not know."),
         };

@@ -9,6 +9,9 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class RunningState : PlayerState
 {
+    /// <summary>A throw that goes on carrying the player once they run carries them by the move values they run by.</summary>
+    public override string? MovesWhenThrown => RunningMoves;
+
     /// <summary>Whether the player had any speed of their own as this update's input was asked.</summary>
     private bool _hadSpeed;
 

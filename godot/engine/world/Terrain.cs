@@ -20,8 +20,21 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     public void Recolour(string source, IReadOnlyList<ColourSwap> swaps) => (_recolouring ??= new Ui.Recolouring(this)).Recolour(source, swaps);
 
     /// <inheritdoc/>
-    public bool ShowsPicturesIn(string place) =>
-        _content is { } content && _tiles.Any(row => row.Any(tile => tile.Picture.Length > 0 && Ui.Recolouring.LiesIn(content.Named(tile.Picture), place)));
+    public bool ShowsPicturesIn(string place)
+    {
+        if (_content is not { } content)
+            return false;
+        if (!_showsPicturesIn.TryGetValue(place, out bool shows))
+        {
+            shows = _tiles.Any(row => row.Any(tile => tile.Picture.Length > 0 && Ui.Recolouring.LiesIn(content.Named(tile.Picture), place)));
+            _showsPicturesIn[place] = shows;
+        }
+
+        return shows;
+    }
+
+    /// <summary>Whether the tiles in place show a picture from each place asked about since they last changed.</summary>
+    private readonly Dictionary<string, bool> _showsPicturesIn = new(StringComparer.Ordinal);
 
     /// <summary>The layout's data file, as a path within the assets tree.</summary>
     [Export(PropertyHint.File)]
@@ -117,12 +130,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _content = content.DrawnWith(_layout.Graphics);
         _seenTiles.Clear();
         _updates = 0;
-        _hasMovingTiles = _layout.Tiles.Any(row => row.Any(tile => tile.Frames.Count > 0));
         _tiles = _layout.Tiles.Select(row => row.ToArray()).ToArray();
         _replacedBy.Clear();
         _blocks.Clear();
-        RebuildBlocks();
-        Redraw();
+        ShowTilesInPlace();
     }
 
     /// <summary>Puts a named patch of the layout in place. Applying one already applied changes nothing.</summary>
@@ -144,8 +155,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         }
 
         _replacedBy[name] = replaced;
-        RebuildBlocks();
-        Redraw();
+        ShowTilesInPlace();
     }
 
     /// <summary>Takes a named patch back, restoring the tiles it replaced. Taking back one not applied changes nothing.</summary>
@@ -160,6 +170,17 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 _tiles[patch.Row + row][patch.Column + column] = replaced[row][column];
         }
 
+        ShowTilesInPlace();
+    }
+
+    /// <summary>
+    /// Takes up the tiles in place after they changed, by the layout loading or a patch coming or going: their
+    /// blocks, whether any of them steps through pictures, and where their pictures come from.
+    /// </summary>
+    private void ShowTilesInPlace()
+    {
+        _hasMovingTiles = _tiles.Any(row => row.Any(tile => tile.Frames.Count > 0));
+        _showsPicturesIn.Clear();
         RebuildBlocks();
         Redraw();
     }
@@ -268,7 +289,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                     // A shape cut in steps stops the move at the start of the step it would have ended in, and a move
                     // down onto it leaves the body held as sloped ground holds it.
                     int back = slope.Step > 1 ? BackToStep(slope.Step, y - top, down) : BackOutOf(slope, first, end, y - top, y - top + 1, 0, down);
-                    return new EdgeStop(true, back, false) { Tile = tile, PutsOnSlope = down > 0 && slope.Step > 1 };
+                    return new EdgeStop(true, back, false)
+                    {
+                        Tile = tile, PutsOnSlope = down > 0 && slope.Step > 1, BackToTile = down > 0 ? y - top + 1 : top + size - y,
+                    };
                 }
             }
 
@@ -296,7 +320,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             if (slope.IsSolidIn(x - tileLeft, x - tileLeft + 1, first, end))
             {
                 int back = slope.Step > 1 ? BackToStep(slope.Step, x - tileLeft, across) : BackOutOf(slope, x - tileLeft, x - tileLeft + 1, first, end, across, 0);
-                return new EdgeStop(true, back, false) { Tile = new PixelRect(tileLeft, top, size, size) };
+                return new EdgeStop(true, back, false)
+                {
+                    Tile = new PixelRect(tileLeft, top, size, size), BackToTile = across > 0 ? x - tileLeft + 1 : tileLeft + size - x,
+                };
             }
         }
 
@@ -653,11 +680,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     }
 
     /// <summary>
-    /// Moves every block's timers on by one update: blocks being stood on give way, and broken ones regrow once their
-    /// space is clear.
+    /// Moves every block's timers on by one update: blocks being stood on give way, and broken ones regrow when their
+    /// time is up, whatever stands in their space.
     /// </summary>
-    /// <param name="isOccupied">Says whether something occupies a rectangle of the room, which stops a block regrowing there.</param>
-    public void Step(Func<PixelRect, bool> isOccupied)
+    public void Step()
     {
         _updates++;
         bool changed = _hasMovingTiles;
@@ -675,7 +701,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         foreach (Block block in _blocks)
         {
             bool stood = !block.Broken;
-            changed |= block.Step(spaceIsClear: !isOccupied(block.Rect));
+            changed |= block.Step();
             if (stood && block.Broken)
                 NoteBroken(block, by: null);
             if (block.HasShownItsBreaking && block.Type.Records.Length > 0)

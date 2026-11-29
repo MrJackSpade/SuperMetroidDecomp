@@ -216,30 +216,44 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public bool JumpsAreBoosted => JumpBoostNeeds.Length > 0 && Inventory.IsOn(JumpBoostNeeds);
 
     /// <summary>The state that crouches the player down: the crouch, by way of the change into it where that takes time.</summary>
-    public PlayerState Crouch() => Changing(Crouching, new CrouchingState(), PictureCount.Begin(this, CrouchPictures), fallsInAir: false, attacks: true);
+    public PlayerState Crouch() => Changing(Crouching, new CrouchingState(), CrouchPictures, fallsInAir: false, attacks: true);
 
     /// <summary>The state that stands the player up from a crouch.</summary>
-    public PlayerState StandUp() => Changing(Standing, new StandingState(), PictureCount.Begin(this, StandPictures), fallsInAir: false, attacks: true);
+    public PlayerState StandUp() => Changing(Standing, new StandingState(), StandPictures, fallsInAir: false, attacks: true);
 
     /// <summary>The state that puts the player into the low form.</summary>
-    public PlayerState TakeLowForm() => Changing(Crawling, new CrawlingState(), PictureCount.Begin(this, CrawlEnterPictures), fallsInAir: true, attacks: false);
+    public PlayerState TakeLowForm() => Changing(Crawling, new CrawlingState(), CrawlEnterPictures, fallsInAir: true, attacks: false);
 
     /// <summary>The state that brings the player out of the low form, into a crouch.</summary>
-    public PlayerState LeaveLowForm() => Changing(Crouching, new CrouchingState(), PictureCount.Begin(this, CrawlLeavePictures), fallsInAir: true, attacks: false);
+    public PlayerState LeaveLowForm() => Changing(Crouching, new CrouchingState(), CrawlLeavePictures, fallsInAir: true, attacks: false);
 
     /// <summary>
     /// How many updates longer each picture of the player's timed changes is held where they are now: as many as the
     /// medium they are in holds them (<see cref="PlayerMedium.PictureHold"/>), and in a medium that holds them no
     /// longer, as out of any liquid, as many as whatever clings to the player halves their speed
     /// (<see cref="SpeedHalvings"/>). A change asks as each of its pictures begins (<see cref="PictureCount"/>), and
-    /// says whether the picture begins the change: a game whose rule differs between the two says so here.
+    /// says whether the picture begins the change: a game whose rule differs between the two says so here. A change
+    /// of posture asks for its first picture by the medium at the lowest row of the form it takes, once that form has
+    /// been fitted (<see cref="MediumBelow"/>), as the game sizes the change by the pose it takes.
     /// </summary>
     /// <param name="asChangeBegins">Whether the picture asked for is the first of a change the player now begins.</param>
-    public virtual int PictureHold(bool asChangeBegins) => Medium.PictureHold > 0 ? Medium.PictureHold : SpeedHalvings;
+    /// <param name="inForm">The form the change begun takes, for the first picture of a change of posture; null otherwise.</param>
+    public virtual int PictureHold(bool asChangeBegins, string? inForm = null)
+    {
+        PlayerMedium medium = inForm is null ? Medium : MediumBelow(inForm);
+        return medium.PictureHold > 0 ? medium.PictureHold : SpeedHalvings;
+    }
 
-    /// <summary>A posture's state, by way of the change into it where that takes time.</summary>
-    private static PlayerState Changing(string form, PlayerState then, PictureCount count, bool fallsInAir, bool attacks) =>
-        count.IsRunning ? new ChangingPostureState(form, then, count, fallsInAir, attacks) : then;
+    /// <summary>
+    /// The medium at the lowest row of a body in <paramref name="form"/> about the player's middle where it now is:
+    /// what a launch in that form is reckoned by, and a change into it once the form has been fitted.
+    /// </summary>
+    public PlayerMedium MediumBelow(string form) =>
+        MediumAt(new PixelPosition(Position.X, Pixels.FromWhole(Position.Y.Whole + HalfHeightOf(form) - 1)));
+
+    /// <summary>A posture's state, by way of the change into it where that takes time: where the game gives it pictures.</summary>
+    private static PlayerState Changing(string form, PlayerState then, IReadOnlyList<int> pictures, bool fallsInAir, bool attacks) =>
+        pictures.Count > 0 ? new ChangingPostureState(form, then, pictures, fallsInAir, attacks) : then;
 
     /// <summary>Whether the equipment a mechanic needs is switched on; a mechanic that needs none always has it.</summary>
     private bool HasWhatItNeeds(string equipment) => equipment.Length == 0 || Inventory.IsOn(equipment);
@@ -348,7 +362,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>
     /// Lands the player on their feet at <paramref name="speed"/>: they are at rest up and down and across, steered,
-    /// and a jump already held may count as pressed afresh on the next update. A dash is left as it is.
+    /// and a jump already held may count as pressed afresh on the next update. A dash is left as it is. The rest
+    /// across is the landing's own: where something interrupts the player on the same update, and they are put in
+    /// its state and not the landing's, it is not taken (<see cref="LeaveLandingUntaken"/>).
     /// </summary>
     public void Land(Pixels speed)
     {
@@ -356,8 +372,39 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         _landingHeld = IsRising || IsAdrift ? -speed : speed;
         _cameDown = true;
         FallFromRest();
-        ComeToRest();
+        ComeToRestLanded();
         ArmJumpBuffer();
+    }
+
+    /// <summary>
+    /// Brings the player's own speed across to rest as a landing does, and notes what it was: the rest is the
+    /// landing's own, and is not taken where something interrupts the player on the same update
+    /// (<see cref="LeaveLandingUntaken"/>). A state that lands the player in a way of its own, as the low form
+    /// does, comes to rest by this.
+    /// </summary>
+    public void ComeToRestLanded()
+    {
+        _restedByLanding = (Velocity.X, Steering);
+        ComeToRest();
+    }
+
+    /// <summary>
+    /// The speed across and the steering a landing brought to rest on this update; none when the player's move
+    /// landed them nowhere.
+    /// </summary>
+    private (Pixels Across, Steering Steering)? _restedByLanding;
+
+    /// <summary>
+    /// Leaves this update's landing untaken, an interruption having taken the player in its place: their speed
+    /// across and their steering are as their move left them, for the interruption's state to make of what it will.
+    /// </summary>
+    internal void LeaveLandingUntaken()
+    {
+        if (_restedByLanding is not { } before)
+            return;
+        Velocity = Velocity.WithX(before.Across);
+        Steering = before.Steering;
+        _restedByLanding = null;
     }
 
     /// <summary>Turns a rise that gravity has slowed past rest into a fall from rest. Returns whether it did.</summary>
@@ -499,11 +546,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// moves it, so that what the move reached is known (<see cref="Reaches"/>).
     /// </summary>
     /// <param name="clearsWay">Whether an active body power first clears the way, as every move of the player's own across does.</param>
-    public MoveResult MoveBodyAcross(Pixels distance, MoveOptions options, Pixels? triedAs = null, Facing? stillToward = null, bool clearsWay = false)
+    public MoveResult MoveBodyAcross(
+        Pixels distance, MoveOptions options, Pixels? triedAs = null, Facing? stillToward = null, bool clearsWay = false, Facing? feltToward = null)
     {
         if (clearsWay)
             ClearWay(distance, Pixels.Zero);
-        return Noted(Room.Mover.MoveAcross(Body, distance, options, triedAs, stillToward));
+        return Noted(Room.Mover.MoveAcross(Body, distance, options, triedAs, stillToward, feltToward));
     }
 
     /// <summary>Moves the player's body down through the room's mover, upward when the distance is negative (<see cref="MoveBodyAcross"/>).</summary>
@@ -517,11 +565,11 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     protected internal abstract bool StaysInStateThisUpdate { get; }
 
     /// <summary>
-    /// Moves the player's middle down by <paramref name="drop"/> whole pixels as they take the low form, or as far as
-    /// the room leaves room for: the low body's own drop, which only the room itself stops. A game says how the room
-    /// is felt for.
+    /// Moves the player's middle down by <paramref name="drop"/> whole pixels as they shrink into a smaller form, or as
+    /// far as the room leaves room for: the smaller body's own drop, which only the room itself stops. A game says how
+    /// the room is felt for.
     /// </summary>
-    protected internal abstract void DropIntoLowForm(int drop);
+    protected internal abstract void DropIntoSmallerForm(int drop);
 
     /// <summary>Tries a move of the player's body across without making it; what it reached counts as a made move's does.</summary>
     public MoveResult TryBodyAcross(Pixels distance, MoveOptions options, out PixelPosition rest) =>
@@ -843,6 +891,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         _reached.Clear();
         _met.Clear();
         ThrowRanOut = false;
+        _restedByLanding = null;
         _invincible = _invincible.Stepped();
         (_asked, _askedOf) = (null, null);
 
@@ -855,7 +904,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         _stoodIn = BlocksStoodIn();
         _blockMove = default;
         if (!State.Stops.HasFlag(World.Stopped.Room))
+        {
             NoteBlocksStoodIn();
+            TakeHitOfBlocksStoodIn();
+        }
         TakeJumpBuffer();
         BeforeState();
 
@@ -892,14 +944,16 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// or pushes them does. While their own move of this update is still to come the offset is given to it
     /// (<see cref="_blockMove"/>): they are not moved now, and what comes between, the enemies that take their turns
     /// later among them, meets them where they were. At any other time, with them not being played or already moved,
-    /// they are moved at once, as far as <paramref name="atOnce"/> lets them go.
+    /// they are moved at once, as far as <paramref name="atOnce"/> lets them go. Given to the move to come, each way it
+    /// gives takes the place of what was given that way before, a block's carry or another's push: the player has
+    /// one such move each way, as the cartridge has one extra displacement that the last to set it decides.
     /// </summary>
     public void MoveFromOutside(PixelOffset offset, MoveOptions atOnce)
     {
         ArgumentNullException.ThrowIfNull(atOnce);
         if (_ownMoveToCome)
         {
-            _blockMove = new PixelOffset(_blockMove.X + offset.X, _blockMove.Y + offset.Y);
+            _blockMove = new PixelOffset(offset.X.IsZero ? _blockMove.X : offset.X, offset.Y.IsZero ? _blockMove.Y : offset.Y);
             return;
         }
 
@@ -1135,12 +1189,16 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// Lets the state the player is in play its part as an update of play begins
     /// (<see cref="PlayerState.AsUpdateBegins"/>), and puts the player in the state it gives way to, if it does.
     /// Play calls this before it decides anything of the update, and so before the update's first part
-    /// (<see cref="BeginUpdate"/>).
+    /// (<see cref="BeginUpdate"/>). Returns whether the room's opening of this update still waits: a state gave
+    /// way that holds it as it does (<see cref="PlayerState.HoldsOpeningAsItGivesWay"/>).
     /// </summary>
-    internal void GiveWayAsUpdateBegins()
+    internal bool GiveWayAsUpdateBegins()
     {
-        if (State.AsUpdateBegins(this) is { } next && !ReferenceEquals(next, State))
-            ChangeState(next);
+        PlayerState from = State;
+        if (from.AsUpdateBegins(this) is not { } next || ReferenceEquals(next, from))
+            return false;
+        ChangeState(next);
+        return from.HoldsOpeningAsItGivesWay;
     }
 
     /// <summary>
@@ -1242,6 +1300,17 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Knocks the player back, away from <paramref name="from"/>, for <paramref name="updates"/> updates, once they have next moved.</summary>
     public void KnockBack(Facing from, int updates) => Interrupt(new KnockedBackState(from.Opposite(), updates));
 
+    /// <summary>
+    /// Cuts a knockback short: one still waiting to begin is called off, and a throw carrying the player is left no
+    /// more than <paramref name="updates"/> of their movements still to come.
+    /// </summary>
+    public void EndKnockbackWithin(int updates)
+    {
+        if (_interruption is KnockedBackState)
+            _interruption = null;
+        Thrown?.EndWithin(updates);
+    }
+
     /// <summary>The state a runner is in once a wall has stopped them, which the game names.</summary>
     protected internal abstract PlayerState StoppedByWall();
 
@@ -1265,6 +1334,25 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             return;
         _interruption = null;
         States.Cover(new HeldState(State, keepsSpeed: true));
+    }
+
+    /// <summary>
+    /// Puts the player in <paramref name="over"/> on top of what they are doing, which is kept as it is beneath it,
+    /// neither left nor played, as a hold that keeps them as they are does (<see cref="HoldAsTheyAre"/>): for a state
+    /// of a game's that stops the player where they are and has them go on from there. <see cref="Release"/> takes it
+    /// away again. A player whose state already keeps another beneath it is simply put in the state given.
+    /// </summary>
+    public void CoverWith(PlayerState over)
+    {
+        ArgumentNullException.ThrowIfNull(over);
+        if (States.Covers)
+        {
+            ChangeState(over);
+            return;
+        }
+
+        _interruption = null;
+        States.Cover(over);
     }
 
     /// <summary>Holds the player at a station until released.</summary>
@@ -1329,6 +1417,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public HitResult TakeHit(Hit hit, Collider part)
     {
         if (IsDying || ShrugsOff(hit))
+            return HitResult.Ignored;
+
+        // What the enemies have launched does not meet a body that is an attack at all: a hit a shot delivers
+        // (one with a place of its own) lands on nothing, and the body's attack reaches neither the shot nor whoever
+        // launched it.
+        if (hit.At is not null && _bodyPowers.Any(power => power.IsActive))
             return HitResult.Ignored;
 
         // A body that is an attack strikes whatever touches it, whether or not hits land on the player just now: this
@@ -1452,9 +1546,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             return true;
 
         // A fitting that answers with another form is taken only where a state is being entered (Admit): here, in
-        // the midst of a state, the player stays as they are.
+        // the midst of a state, the player stays as they are. One that answers with the form they are already in leaves
+        // them in it, where the fitting left them, as one that answers with none does.
         FormFit fit = FitForm(form, aroundMiddle);
-        if (fit.Form is not null && fit.Form != form)
+        if (fit.Form is not null && fit.Form != form && fit.Form != Form)
             return false;
         if (TakeFit(fit) != form)
             return false;
@@ -1496,9 +1591,19 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>
     /// The form the fitting answers with when <paramref name="form"/> is asked for where the body is, changing
     /// nothing: the form itself where it fits, another where the game's fitting puts the player in one in its place,
-    /// and null where they would stay as they are.
+    /// and null where they would stay as they are. A question meets nothing: what its tries reached and were stopped
+    /// by is no part of what the body met on this update.
     /// </summary>
-    public string? FormAnsweredFor(string form, bool aroundMiddle = false) => form == Form ? form : FitForm(form, aroundMiddle).Form;
+    public string? FormAnsweredFor(string form, bool aroundMiddle = false)
+    {
+        if (form == Form)
+            return form;
+        (int reached, int met) = (_reached.Count, _met.Count);
+        string? answered = FitForm(form, aroundMiddle).Form;
+        _reached.RemoveRange(reached, _reached.Count - reached);
+        _met.RemoveRange(met, _met.Count - met);
+        return answered;
+    }
 
     /// <summary>
     /// Fits <paramref name="form"/> to the body where it is, changing nothing: the form taken, where that leaves the
@@ -1562,7 +1667,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             return asked;
         }
 
+        int metBefore = _met.Count;
         string? taken = TakeFit(FitForm(wants.Form, wants.AroundMiddle));
+        TakeHitOfBlocksFittedAgainst(metBefore);
         if (taken == wants.Form)
         {
             // A form asked for at once has its body from this moment, as one set at once within a state has.
@@ -1703,6 +1810,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public void StepDash(bool building)
     {
+        OnDashStepped();
         if (!building || DashAction.Length == 0)
         {
             if (!HasMomentum)
@@ -1723,6 +1831,17 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Whether the dash action is held.</summary>
     public bool DashIsHeld => DashAction.Length > 0 && _input.IsHeld(new GameAction(DashAction));
 
+    /// <summary>
+    /// Leaves the player a dash's speed outright, their momentum as it was: for something of a game's that carries
+    /// them at a speed of its own and, broken off, leaves that speed to carry them on as a dash's does.
+    /// </summary>
+    public void BeGivenDash(Pixels speed)
+    {
+        if (speed.IsNegative)
+            throw new ArgumentOutOfRangeException(nameof(speed), speed, "A dash's speed is a size, and the way the player goes gives it its way.");
+        DashSpeed = speed;
+    }
+
     /// <summary>Ends the player's momentum and their dash with it.</summary>
     public void LoseMomentum()
     {
@@ -1740,6 +1859,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             return;
         HasMomentum = false;
         OnMomentumLost();
+    }
+
+    /// <summary>
+    /// Called as a state steps the player's dash (<see cref="StepDash"/>), before the step, building or not: on
+    /// every update whose movement is one that a dash carries on through. A game whose player's dash at full pace
+    /// does something more for as long as they move so says it here.
+    /// </summary>
+    protected virtual void OnDashStepped()
+    {
     }
 
     /// <summary>Called as a dash becomes momentum.</summary>
@@ -1810,7 +1938,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public virtual Pixels LaunchSpeed(bool offWall, string form)
     {
-        PlayerMedium medium = MediumAt(new PixelPosition(Position.X, Pixels.FromWhole(Position.Y.Whole + HalfHeightOf(form) - 1)));
+        PlayerMedium medium = MediumBelow(form);
         double speed = offWall
             ? (JumpsAreBoosted ? medium.BoostedWallJumpSpeed : medium.WallJumpSpeed)
             : (JumpsAreBoosted ? medium.BoostedJumpSpeed : medium.JumpSpeed);
@@ -1823,9 +1951,17 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// them and ends their momentum.
     /// </summary>
     /// <param name="byDashAlone">Whether only a dash's speed carries the player this update, their own speed left as it is.</param>
-    public MoveResult MoveAcross(bool byDashAlone = false)
+    public MoveResult MoveAcross(bool byDashAlone = false) => MoveAcrossAt(byDashAlone ? Travel.Toward(DashSpeed) : SpeedAcross);
+
+    /// <summary>
+    /// Moves the player across by <paramref name="speed"/>, leftward when it is negative, as their own speed and
+    /// dash move them (<see cref="MoveAcross"/>): slowed as they are slowed, and stopped at a wall, which ends
+    /// their momentum. What carries the player by their speed and dash another way than those would go moves them
+    /// so: a throw carries both the way they are thrown.
+    /// </summary>
+    internal MoveResult MoveAcrossAt(Pixels speed)
     {
-        MoveResult result = MoveAcrossBy(Slowed(InLiquid(byDashAlone ? Travel.Toward(DashSpeed) : SpeedAcross)));
+        MoveResult result = MoveAcrossBy(Slowed(InLiquid(speed)));
         if (result.Blocked)
             StopAcross();
         return result;
@@ -1848,8 +1984,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         distance = distance.WithWhole(Math.Clamp(distance.Whole, -MostWholeAcross, MostWholeAcross));
 
         // The slopes take their share of how far the player goes, not of how far ahead the move is tried. A move of
-        // nothing is tried the way their speed would carry them.
-        MoveResult result = MoveBodyAcross(distance, BodyMoves, triedAs: reach + carried, stillToward: Travel, clearsWay: true);
+        // nothing is tried the way their speed would carry them; and solids are felt for that way however far what
+        // carries them sends them the other way.
+        Facing ownWay = reach.IsZero ? Travel : reach.IsNegative ? Facing.Left : Facing.Right;
+        MoveResult result = MoveBodyAcross(distance, BodyMoves, triedAs: reach + carried, stillToward: Travel, clearsWay: true, feltToward: ownWay);
         if (result.PutOnSlope)
             _putOnSlope = true;
         OnBodyMoved(across: true, distance, result.Moved);
@@ -1978,12 +2116,21 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>
     /// Presses a player on the ground down onto it once they have moved across: down by as far as they set out to move
     /// across this update and one pixel more, stopping at ground. Returns whether ground stopped them; when it did not
-    /// they have walked off it, and are already that far down. A block that pulls takes the place of the press: the
+    /// they have walked off it, and are already that far down. A body power that clears its way clears the press's
+    /// too, so ground it breaks does not stop them. A block that pulls takes the place of the press: the
     /// player goes down by what it gave them this update as one standing still does (<see cref="StandingSink"/>),
     /// and is on the ground if that was stopped or the block holds them up. A player standing in something that holds
     /// them up without being solid otherwise stays as they are.
     /// </summary>
-    public bool PressToGround()
+    public bool PressToGround() => Press().OnGround;
+
+    /// <summary>
+    /// The press itself (<see cref="PressToGround"/>), saying both whether the player is on the ground after it and
+    /// whether the move it made was stopped. The two differ for a player something takes upward: they stand as they
+    /// stood, on the ground, and the move up is stopped only by what is above them. What goes by whether the
+    /// player's move met anything, as a throw kept low does, asks the second.
+    /// </summary>
+    internal (bool OnGround, bool Stopped) Press()
     {
         if (!_blockMove.Y.IsZero)
         {
@@ -1992,19 +2139,20 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             // Taken upward, they go up by as much and stand as they stood: nothing is felt for beneath them, so one
             // who rides something rising does not walk off it.
             if (given.IsNegative)
-            {
-                MoveDownBy(given);
-                return true;
-            }
+                return (true, MoveDownBy(given).Blocked);
 
-            return MoveDownBy(StandingSink(given)).Blocked | StandsInBlockThatHoldsUp();
+            bool held = MoveDownBy(StandingSink(given)).Blocked | StandsInBlockThatHoldsUp();
+            return (held, held);
         }
         if (StandsInBlockThatHoldsUp())
-            return true;
+            return (true, true);
 
-        // One whom sloped ground has just taken hold of is pressed down one pixel only.
+        // One whom sloped ground has just taken hold of is pressed down one pixel only. The press meets the ground as
+        // any move of the body does: a body power that clears its way breaks what it can of the ground it is pressed
+        // onto, and a player pressed onto nothing else has walked off it.
         Pixels distance = _putOnSlope ? Pixels.FromWhole(1) : _reachAcross + Pixels.FromWhole(1);
-        return MoveDownBy(distance).Blocked;
+        bool stopped = MoveDownBy(distance, clearsWay: true).Blocked;
+        return (stopped, stopped);
     }
 
     /// <summary>
@@ -2037,6 +2185,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
         return distance;
     }
+
+    /// <summary>
+    /// Whether the player's move under gravity (<see cref="MoveDownUnderGravity"/>) would carry them downward now:
+    /// by the speed they have and what they were given to go down by this update, together, and at rest too. It is
+    /// the way of the move made that says what stops it, and not the player's own speed: ground stops a move
+    /// downward, and so lands a player who rises by their own speed while a block pulls them down faster; a ceiling
+    /// stops a move upward. A state that lands the player or ends their rise asks this before it moves them.
+    /// </summary>
+    public bool GoesDownUnderGravity => !(InLiquid(Velocity.Y) + _blockMove.Y).IsNegative;
 
     /// <summary>
     /// Moves the player down by the speed they have, upward when it is negative, and lets gravity act on that speed
@@ -2125,12 +2282,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
-    /// Delivers each active body power's hit to the blocks in the way of a move, before the player makes it: a body
-    /// that is a weapon breaks what it can as it meets it, and is not stopped by what it breaks.
+    /// Delivers the hit of each body power that clears its way (<see cref="BodyPower.ClearsWay"/>) to the blocks in
+    /// the way of a move, before the player makes it: a body that is a weapon breaks what it can as it meets it, and
+    /// is not stopped by what it breaks.
     /// </summary>
     private void ClearWay(Pixels across, Pixels down)
     {
-        if (!_bodyPowers.Any(power => power.IsActive))
+        if (!_bodyPowers.Any(power => power.ClearsWay))
             return;
         int stepsAcross = (Position.X + across).Whole - Position.X.Whole, stepsDown = (Position.Y + down).Whole - Position.Y.Whole;
         if (stepsAcross == 0 && stepsDown == 0)
@@ -2143,7 +2301,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             stepsDown != 0 ? Math.Abs(stepsDown) : body.Height);
         foreach (BodyPower power in _bodyPowers)
         {
-            if (power.IsActive)
+            if (power.ClearsWay)
                 Room.Terrain.TakeHit(power.Hit with { Source = this }, way, atOnce: true);
         }
     }
@@ -2258,32 +2416,41 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>
     /// Whether an active body power saves the player from the touch of <paramref name="toucher"/>: the power's hit is
-    /// delivered to it there and then, and the touch does nothing when that hit hurt or destroyed it.
+    /// delivered to it there and then. An enemy's touch is then the player's attack on the enemy and never the
+    /// enemy's on the player, whatever the enemy makes of the hit: one the power cannot harm does not harm them
+    /// either. Anything else that touches them does nothing only when the hit hurt or destroyed it.
     /// </summary>
     private bool BodyPowerStops(IHittable toucher)
     {
-        if (toucher is not Node node || !toucher.IsHitBy(HitSide.Player))
+        if (!_bodyPowers.Any(power => power.IsActive))
             return false;
-        Collider? hurtbox = EntityNode.CollidersOf(node).FirstOrDefault(collider => collider.Enabled && collider.Role == ColliderRole.Hurtbox);
-        if (hurtbox is null)
-            return false;
-        foreach (BodyPower power in _bodyPowers)
+        bool harmed = false;
+        if (toucher is Node node && toucher.IsHitBy(HitSide.Player)
+            && EntityNode.CollidersOf(node).FirstOrDefault(collider => collider.Enabled && collider.Role == ColliderRole.Hurtbox) is { } hurtbox)
         {
-            if (!power.IsActive)
-                continue;
-            HitResult result = toucher.TakeHit(power.Hit with { Source = this }, hurtbox);
-            OnBodyPowerLanded(power, toucher, result);
-            if (result is HitResult.Hurt or HitResult.Destroyed)
-                return true;
+            foreach (BodyPower power in _bodyPowers)
+            {
+                if (!power.IsActive)
+                    continue;
+                HitResult result = toucher.TakeHit(power.Hit with { Source = this }, hurtbox);
+                OnBodyPowerLanded(power, toucher, result);
+                if (result is HitResult.Hurt or HitResult.Destroyed)
+                {
+                    harmed = true;
+                    break;
+                }
+            }
         }
 
-        return false;
+        return harmed || toucher is Enemy;
     }
 
     /// <summary>
-    /// Delivers each active body power's hit to whatever the body touches that is no enemy. An enemy is struck in its
-    /// own turn, as its touch is tried against the player (<see cref="BodyPowerStops"/>), and nowhere else: one the
-    /// player's move has just brought them against is struck on the next update, when its turn comes.
+    /// Delivers each active body power's hit to whatever the body touches that is no enemy and nothing an enemy has
+    /// launched. An enemy is struck in its own turn, as its touch is tried against the player
+    /// (<see cref="BodyPowerStops"/>), and nowhere else: one the player's move has just brought them against is struck
+    /// on the next update, when its turn comes. The enemies' shots are not struck at all, as none of them lands on a
+    /// body that is an attack.
     /// </summary>
     private void DeliverBodyPowers()
     {
@@ -2294,7 +2461,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             PixelRect body = BodyRect;
             var reach = new PixelRect(body.Left - 1, body.Top - 1, body.Width + 2, body.Height + 2);
             Hit hit = power.Hit with { Source = this };
-            foreach ((IHittable target, HitResult result) in Room.DeliverHit(hit, reach, from: this, landsOn: target => target is not Enemy))
+            foreach ((IHittable target, HitResult result) in Room.DeliverHit(hit, reach, from: this, landsOn: target => target is not Enemy and not Projectile))
                 OnBodyPowerLanded(power, target, result);
 
             Room.Terrain.TakeHit(hit, reach, atOnce: true);
@@ -2423,6 +2590,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// whatever their equipment cancels. Parts of a point carry over to later updates. The room's liquid harms them
     /// by where their feet are: while the lowest row of their body is under its surface. A block that hurts whoever
     /// is in it hurts by where they stood as the update began; a solid one, by having stopped a move of theirs on it.
+    /// The hit of one they stood in has already landed (<see cref="TakeHitOfBlocksStoodIn"/>); one that stopped a move
+    /// lands its hit here.
     /// </summary>
     private void TakeOngoingDamage()
     {
@@ -2450,10 +2619,11 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         // The blocks they were in as the update began, and the solid ones that stopped a move of theirs on it.
         foreach (Block block in _stoodIn.Concat(BlocksMet()).Distinct())
         {
-            if (block.Type.Contact != BlockContact.Hurts || IsCancelled("blocks"))
+            if (!Harms(block))
                 continue;
             hundredths += block.Type.ContactDamageHundredths;
-            blockHit = Math.Max(blockHit, block.Type.ContactHit);
+            if (!_stoodIn.Contains(block))
+                blockHit = Math.Max(blockHit, block.Type.ContactHit);
         }
 
         // A block that hits, as a spike does, lands the hardest hit of those touched.
@@ -2463,6 +2633,52 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         int points = OngoingPointsTaken(hundredths);
         if (points > 0)
             Inventory.Lose(Inventory.Energy, points);
+    }
+
+    /// <summary>
+    /// Lands the hit of the blocks the player stands in as the update begins, the hardest of them, before they attack,
+    /// the enemies act or they move: the cartridge's look at the blocks Samus is in comes in her input, and a spike's
+    /// air there makes her unhittable at once, so what touches her later in the update finds her so. Its knockback is
+    /// taken as any hurt's is, once they have moved.
+    /// </summary>
+    private void TakeHitOfBlocksStoodIn()
+    {
+        int blockHit = _stoodIn.Where(Harms).Select(block => block.Type.ContactHit).DefaultIfEmpty(0).Max();
+        if (blockHit > 0)
+            TakeHit(new Hit(blockHit, HitSide.Neutral, HitKind.Hazard), Hurtbox);
+    }
+
+    /// <summary>
+    /// Whether a block hurts the player who touches it: it is one that hurts, the player's equipment does not cancel
+    /// what blocks do, and it does not spare a body that is an attack while theirs is one.
+    /// </summary>
+    private bool Harms(Block block) =>
+        block.Type.Contact == BlockContact.Hurts && !IsCancelled("blocks")
+        && !(block.Type.SparesBodyPowers && _bodyPowers.Any(power => power.IsActive));
+
+    /// <summary>
+    /// Lands the hit of the blocks a form's fitting was stopped by, those met since there were
+    /// <paramref name="metBefore"/>: a block that hits whoever meets it, as a spike does, hits a body fitted against
+    /// it as it hits one whose move it stopped. It lands as the fitting is done and not with the update's moves: of
+    /// a state entered as an update ends, the knockback it asks for waits for the player's next move, as the
+    /// cartridge fits a pose only once it has looked for a knockback. What such a block does a little every update
+    /// is taken with the next ongoing damage.
+    /// </summary>
+    private void TakeHitOfBlocksFittedAgainst(int metBefore)
+    {
+        List<PixelRect> tiles = _met.GetRange(metBefore, _met.Count - metBefore);
+        _met.RemoveRange(metBefore, tiles.Count);
+        int blockHit = 0;
+        foreach (Block block in tiles.SelectMany(Room.Terrain.BlocksIn).Distinct())
+        {
+            if (block.Type.Contact != BlockContact.Hurts || IsCancelled("blocks"))
+                continue;
+            _addedOngoing += block.Type.ContactDamageHundredths;
+            blockHit = Math.Max(blockHit, block.Type.ContactHit);
+        }
+
+        if (blockHit > 0)
+            TakeHit(new Hit(blockHit, HitSide.Neutral, HitKind.Hazard), Hurtbox);
     }
 
     /// <summary>

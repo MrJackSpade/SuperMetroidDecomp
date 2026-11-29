@@ -65,8 +65,12 @@ public sealed class GrabbedState : PlayerState, ISamusLook
         _ => Aim.Forward,
     };
 
-    /// <summary>She cannot fire while she struggles, as the cartridge's moving pose in the grab does not shoot.</summary>
-    public override bool CanAttack => Hold != "moving";
+    /// <summary>
+    /// No shot leaves while she struggles, as the cartridge's moving pose in the grab has no way to shoot. Her weapons
+    /// run all the same: an attack held then counts its charge, so letting it go fires the plain shot the press could
+    /// not, from the hold she has by then.
+    /// </summary>
+    public override bool LaunchesShots => Hold != "moving";
 
     /// <inheritdoc/>
     public override bool InControl => false;
@@ -81,11 +85,12 @@ public sealed class GrabbedState : PlayerState, ISamusLook
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing, Unfitted: true, AtOnce: true);
 
     /// <inheritdoc/>
-    public override void Enter(Player owner)
-    {
-        owner.Velocity = PixelVelocity.Zero;
-        owner.LoseMomentum();
-    }
+    /// <summary>
+    /// Her own speed is at rest for as long as she is held. A dash's speed, and her run's momentum, are left as they
+    /// are: the cartridge's hold touches neither, so one seized with a dash still on her, as out of a shinespark's
+    /// windup, has it to carry her on her first move once she is free.
+    /// </summary>
+    public override void Enter(Player owner) => owner.Velocity = PixelVelocity.Zero;
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
@@ -119,10 +124,15 @@ public sealed class GrabbedState : PlayerState, ISamusLook
         return null;
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Let go, by her own struggle or by what held her, she is at rest up and down, neither rising nor falling,
+    /// whatever she was doing as she was seized: the cartridge's release leaves her speed up and down with no way to
+    /// it at all. One seized out of a shinespark's windup, which had set her rising, does not come out still rising.
+    /// </summary>
     public override void Exit(Player owner)
     {
         if (owner is Samus { Grapple: { IsOut: true } grapple })
             grapple.Release();
+        owner.Drift();
     }
 }

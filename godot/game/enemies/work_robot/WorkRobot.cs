@@ -38,6 +38,10 @@ public partial class WorkRobot : Enemy
     [Export, DataValue("gravity")]
     public double Gravity { get; set; } = 0.5;
 
+    /// <summary>How far its touch pushes Samus away from its middle, in pixels.</summary>
+    [Export, DataValue("touch_push")]
+    public int TouchPush { get; set; } = 4;
+
     /// <summary>The fewest updates between lasers; by chance up to 31 more.</summary>
     [Export, DataValue("laser_cooldown")]
     public int LaserCooldown { get; set; } = 16;
@@ -117,6 +121,13 @@ public partial class WorkRobot : Enemy
         if (!landed)
             _fallSpeed += Pixels.FromNumber(Gravity);
     }
+
+    /// <summary>
+    /// Its touch does no harm. It is a solid that moves: on a turn it finds Samus inside its body, as its own step
+    /// may leave her, it pushes her away from its middle, to the right when she stands level with it.
+    /// </summary>
+    protected override void Touch(Collider part) =>
+        ShiftPlayer(PixelOffset.FromWhole(Position.X.Whole < Room.Player.Position.X.Whole ? TouchPush : -TouchPush, 0));
 
     /// <inheritdoc/>
     protected override void OnHurt(Hit hit, Collider part) => Flinch();
@@ -203,7 +214,6 @@ public partial class WorkRobot : Enemy
         Cool();
         int pixels = int.Parse(parts[1], CultureInfo.InvariantCulture);
         Facing = parts[2] == "left" ? Facing.Left : Facing.Right;
-        bool ridden = IsRiddenByPlayer(Riding.FeetAbove);
         if (Room.Mover.MoveAcross(MovingBody(), Pixels.FromWhole(pixels), MovesAcross).Blocked)
         {
             _cooldown += TurnDelay;
@@ -211,7 +221,9 @@ public partial class WorkRobot : Enemy
             return;
         }
 
-        if (ridden)
+        // Its step made, it takes with it whoever it finds on it then, or against its upper half: the cartridge asks
+        // where Samus is once the robot has moved, so one its step has just reached is taken too.
+        if (IsRiddenByPlayer(Riding.FeetAbove))
             ShiftPlayer(PixelOffset.FromWhole(pixels, 0));
         if (parts.Length < 7 || FeelsFloor(parts[4] == "left" ? Facing.Left : Facing.Right))
             return;

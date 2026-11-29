@@ -182,6 +182,78 @@ public sealed partial class EngineAssetWriter
             _tree.WritePicture(BackdropPath(state, state.Background!), width, height, pixels);
             if (_sheets.HasRegions(RoomBlockFamily, sheet))
                 _tree.WriteRegionMap(BackdropPath(state, state.Background!), width, height, _sheets.FrameRegions(RoomBlockFamily, sheet, RoomBackgroundImage.FrameName));
+            WriteMovingBackdrop(state, sheet, pixels, width, height);
+        }
+    }
+
+    /// <summary>
+    /// Writes the pictures a room's backdrop steps through, where the room's effect sets going an animation of
+    /// blocks that changes blocks of the picture behind it, as the cartridge's does the screen of the Wrecked Ship's
+    /// experiment room and the lake of Crateria's ocean: the whole picture once for each picture of the animation,
+    /// and a data file beside the backdrop, named for the animation, that lists them in the order shown with how
+    /// long each is shown.
+    /// </summary>
+    /// <exception cref="InvalidDataException">A block of the picture changes with more than the one animation, or its pictures show for different lengths.</exception>
+    private void WriteMovingBackdrop(RoomStateSettings state, string sheet, RgbaPixel[] still, int width, int height)
+    {
+        List<SuperMetroid.Core.Fx.BlockAnimation> going = [.. (state.Fx?.Effects ?? []).SelectMany(effect => effect.BlockAnimations).Distinct()];
+        if (going.Count == 0)
+            return;
+        string manifest = Path.Combine(_installation.ContentDirectory, RoomBlockFamily, RoomBlockSheetFiles.BackgroundManifestFileName);
+        if (JsonNode.Parse(File.ReadAllText(manifest))?["cells"]?[sheet]?.AsArray() is not { } cells)
+            return;
+        string blockSheet = RoomBlockSheet.NameOf(RoomTilesets.Get(state.GraphicsSet));
+        const int cellSize = RoomGridConversions.BlockPixels;
+        int columns = width / cellSize;
+        string backdrop = BackdropPath(state, state.Background!);
+        foreach (SuperMetroid.Core.Fx.BlockAnimation animation in going)
+        {
+            string input = $"animation {SuperMetroid.Core.Fx.BlockAnimationFrames.Frame(animation, "idle 0").Animation.Name}";
+            var moved = new List<(int X, int Y, string Picture)>();
+            foreach (JsonNode? cell in cells)
+            {
+                string[] inputs = [.. cell!["inputs"]!.AsArray().Select(named => named!.GetValue<string>())];
+                if (!inputs.Contains(input, StringComparer.Ordinal))
+                    continue;
+                if (inputs.Length != 1)
+                    throw new InvalidDataException($"A block of the background {sheet} changes with {string.Join(", ", inputs)}, and a backdrop is moved by one animation.");
+                int at = cell["cell"]!.GetValue<int>();
+                moved.Add((at % columns * cellSize, at / columns * cellSize, cell["picture"]!.GetValue<string>()));
+            }
+
+            if (moved.Count == 0)
+                continue;
+            JsonArray played = EngineTimelines.Of<ArtworkFrame, SuperMetroid.Core.Animation.NoAnimationCue>(
+                [], SuperMetroid.Core.Fx.BlockAnimationLoopDefinitions.IdleLoops[animation]
+                    .Select(SuperMetroid.Core.Animation.IAnimationBeat<ArtworkFrame, SuperMetroid.Core.Animation.NoAnimationCue> (beat) => beat),
+                frame => frame.Name, _ => null)["steps"]!.AsArray();
+            List<(string Shown, int Updates)> steps = [.. played.Select(step => (step!["picture"]!.GetValue<string>(), step["updates"]!.GetValue<int>()))];
+            if (steps.Select(step => step.Updates).Distinct().Count() != 1)
+                throw new InvalidDataException($"The animation {animation} shows its pictures for different lengths of time, which a backdrop cannot.");
+            string stem = $"{backdrop[..^".png".Length]}_{EngineSheets.FileName(animation.ToString())}";
+            var pictures = new JsonArray();
+            foreach ((string shown, int _) in steps)
+            {
+                string path = $"{stem}_{EngineSheets.FileName(shown)}.png";
+                if (!_tree.Holds(path))
+                {
+                    var whole = new Canvas(0, 0, width, height);
+                    whole.Lay(still, width, height, 0, 0);
+                    foreach ((int x, int y, string picture) in moved)
+                    {
+                        (RgbaPixel[] block, int blockWidth, int blockHeight) = _sheets.FrameShown(RoomBlockFamily, blockSheet, $"{picture}|{input}={shown}");
+                        whole.Lay(block, blockWidth, blockHeight, x, y);
+                    }
+
+                    _tree.WritePicture(path, width, height, whole.Pixels);
+                }
+
+                pictures.Add(path);
+            }
+
+            string file = stem + ".json";
+            if (!_tree.Holds(file))
+                _tree.WriteData(file, new JsonObject { ["pictures"] = pictures, ["updates"] = steps[0].Updates });
         }
     }
 }

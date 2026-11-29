@@ -590,9 +590,9 @@ public sealed partial class EngineAssetWriter
                 ["motion"] = "still",
                 ["standing"] = "topmost",
                 ["meeting_terrain"] = "passes_through",
-                ["meeting_target"] = "passes_through",
-                // What it does no harm shows the dud where the bomb lies, and the blast plays on.
-                ["outlasts_dud"] = true,
+                // The old game marks a blast an enemy has answered, harmed or not, and takes the marked blast away
+                // on its next update: it reaches every enemy it covers on that one update, and grows no further.
+                ["meeting_target"] = "ends",
                 ["view_margin"] = -1,
                 ["timeline"] = burstTimeline,
             },
@@ -606,7 +606,7 @@ public sealed partial class EngineAssetWriter
             ["speed"] = 0,
             ["cooldown"] = MorphBallBombDefinitions.NormalBombCooldown,
             // The first bomb is laid whatever the wait: the old game asks about the wait only with a bomb out.
-            ["unwaited_with_none_out"] = new JsonArray("bomb", "power_bomb"),
+            ["unwaited_with_none_out"] = new JsonArray("bomb"),
             ["max_live"] = MorphBallBombDefinitions.PlaceCount,
             ["requires"] = "bombs",
             ["scene"] = "res://game/samus/bomb.tscn",
@@ -637,8 +637,13 @@ public sealed partial class EngineAssetWriter
             ["kinds"] = new JsonArray("power_bomb"),
             ["speed"] = 0,
             ["cooldown"] = MorphBallBombDefinitions.PowerBombCooldown,
-            ["unwaited_with_none_out"] = new JsonArray("bomb", "power_bomb"),
-            ["max_live"] = 1,
+            ["unwaited_with_none_out"] = new JsonArray("bomb"),
+
+            // It is counted among the bombs out and takes one of their places ($90:C0E7 counts both in one count of
+            // five), and only one of it may be out.
+            ["max_live"] = MorphBallBombDefinitions.PlaceCount,
+            ["pool"] = "bomb",
+            ["most_out"] = 1,
             ["costs"] = "power_bombs",
             ["cost"] = 1,
             ["scene"] = "res://game/samus/power_bomb.tscn",
@@ -822,7 +827,11 @@ public sealed partial class EngineAssetWriter
                 ["width"] = echoWidth,
                 ["height"] = echoHeight,
                 ["meeting_terrain"] = "passes_through",
-                ["meeting_target"] = echoes.HasPlasma ? "passes_through_and_rehits" : "ends",
+                // The old game never tries an echo against the room's blocks: it opens no door and wakes no gate.
+                ["meets_room_things"] = false,
+                // The old game marks a shot an enemy has answered as spent, and an echo's own routine never looks
+                // at the mark: nothing an enemy makes of an echo's hit ends it, and it is met again on every update.
+                ["meeting_target"] = "stays_through_all",
                 ["view_margin"] = -1,
                 // An echo is a shot of hers, and lies where her shots do.
                 ["standing"] = "just_behind",

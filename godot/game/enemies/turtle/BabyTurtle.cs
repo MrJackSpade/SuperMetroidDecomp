@@ -107,8 +107,9 @@ public partial class BabyTurtle : Enemy
     /// <inheritdoc/>
     protected override void Touch(Collider part)
     {
-        // A bump from the side turns it round, puts it clear of Samus, and wakes its mother.
-        if (_doing == Doing.CrawlingRidden || IsRiddenByPlayer(Riding.FeetAbove))
+        // A bump turns it round, puts it clear of Samus, and wakes its mother: whatever else it is doing, and though
+        // she stands higher than it, as the cartridge's touch looks only at whether it crawls with her riding it.
+        if (_doing == Doing.CrawlingRidden)
             return;
         Facing = Facing.Opposite();
         _speed = CrawlSpeed;

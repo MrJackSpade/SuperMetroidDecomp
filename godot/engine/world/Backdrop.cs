@@ -18,12 +18,6 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// <inheritdoc/>
     public void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps) => (_recolouring ??= new Ui.Recolouring(this)).Recolour(source, swaps);
 
-    /// <summary>
-    /// Adds a colour to, or takes one from, every colour of its picture, in place of what <paramref name="source"/>
-    /// last asked; <see cref="Shared.ColourShift.None"/> takes it back.
-    /// </summary>
-    public void Shift(string source, Shared.ColourShift shift) => (_recolouring ??= new Ui.Recolouring(this)).Shift(source, shift);
-
     /// <summary>The picture it shows as its room's content names it, with the room's set of graphics put in; empty before it is set up or with no picture.</summary>
     private string _pictureNamed = "";
 
@@ -37,6 +31,19 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     /// <summary>How much of the view's scrolling the layer follows: 1 scrolls with the room, 0 stays still on screen.</summary>
     [Export]
     public Vector2 ScrollShare { get; set; } = Vector2.One;
+
+    /// <summary>
+    /// The data file of the pictures the layer steps through, as a path within the assets tree; empty for a layer
+    /// that shows its one picture. It lists the whole picture as it is shown by turns ("pictures") and how many
+    /// updates each is shown ("updates"), counted as a room's moving tiles are, so the two keep time.
+    /// </summary>
+    [Export(PropertyHint.File)]
+    public string MovingFile { get; set; } = "";
+
+    /// <summary>The pictures the layer steps through, none for one that shows one picture; how long each is shown; and the updates it has been stepped.</summary>
+    private Texture2D[] _moving = [];
+    private int _movingUpdates = 1;
+    private long _updates;
 
     /// <summary>Whether the picture repeats to fill the room.</summary>
     [Export]
@@ -94,6 +101,17 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         _texture = Picture.Length > 0 ? content.LoadTexture(Picture) : null;
         _textureInFront = Picture.Length > 0 ? content.LoadFrontOf(Picture) : null;
         _pictureNamed = Picture.Length > 0 ? content.Named(Picture) : "";
+        (_moving, _updates) = ([], 0);
+        if (MovingFile.Length > 0)
+        {
+            DataNode moving = content.ReadData(MovingFile);
+            _moving = [.. moving.List("pictures").Select(picture => content.LoadTexture(picture.AsText()))];
+            _movingUpdates = moving.Int("updates");
+            if (_moving.Length == 0 || _movingUpdates < 1)
+                throw moving.Problem("lists no pictures, or shows each for no time");
+            _texture = _moving[0];
+        }
+
         if (_textureInFront is not null && _front is null)
         {
             _front = new BackdropFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = RoomDepth.BackdropInFront, UseParentMaterial = true };
@@ -102,6 +120,31 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
 
         QueueRedraw();
         _front?.QueueRedraw();
+    }
+
+    /// <summary>
+    /// Waves the layer's rows as <paramref name="wave"/> says, or not at all for null: what a room's
+    /// <see cref="BackdropWaveEffect"/> asks of what lies behind the room. A kind that places its picture some other
+    /// way than by its share of the view's place is not waved.
+    /// </summary>
+    internal virtual void ShowWave(Ui.RowWave? wave)
+    {
+        if (wave is null && _recolouring is null)
+            return;
+        (_recolouring ??= new Ui.Recolouring(this)).Wave(wave);
+    }
+
+    /// <summary>Moves a layer that steps through pictures on by one update, with the room's tiles.</summary>
+    internal void Step()
+    {
+        if (_moving.Length == 0)
+            return;
+        _updates++;
+        Texture2D shown = _moving[(int)(_updates / _movingUpdates % _moving.Length)];
+        if (ReferenceEquals(shown, _texture))
+            return;
+        _texture = shown;
+        QueueRedraw();
     }
 
     /// <summary>

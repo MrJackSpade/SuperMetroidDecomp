@@ -14,7 +14,7 @@ namespace Game.Enemies;
 /// with. A power bomb's blast clears every one it reaches and frees her of them all. Its settings say what a shot
 /// does to it in flight and what it may leave.
 /// </summary>
-public partial class DraygonGoop : Projectile, IHasValues
+public partial class DraygonGoop : Projectile, IHasValues, IBlasted
 {
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
@@ -84,6 +84,13 @@ public partial class DraygonGoop : Projectile, IHasValues
     /// <inheritdoc/>
     protected override void OnLaunched(Room room) => DataValues.Fill(this, room.Content);
 
+    /// <summary>
+    /// It moves itself, each update before it looks about it: the cartridge's gob flies and is then tried against
+    /// Samus and against the chamber's edge where that move left it. One spat from just outside the chamber, as
+    /// Draygon turns at its edge, is inside it by then.
+    /// </summary>
+    protected override bool MovesItself => true;
+
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
@@ -101,6 +108,8 @@ public partial class DraygonGoop : Projectile, IHasValues
             return;
         }
 
+        // One a shot has burst has no speed left and stays where it is.
+        Position += Velocity.OverOneUpdate;
         if (Math.Abs(samus.Position.X.Whole - Position.X.Whole) < ReachAcross && Math.Abs(samus.Position.Y.Whole - Position.Y.Whole) < ReachDown)
         {
             if (samus.SpeedHalvings >= MostStuck)

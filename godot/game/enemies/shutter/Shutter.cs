@@ -4,6 +4,7 @@ using Engine.Content;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
+using Game.Data;
 using Godot;
 
 namespace Game.Enemies;
@@ -12,7 +13,8 @@ namespace Game.Enemies;
 /// A shutter: a solid slab that slides up or down a set way and stops, and Samus can ride. What sets it off is a
 /// setting: time passing, Samus coming near, nothing at all, or being struck, once or every time. It may rest at
 /// each end and go back. The shootable shutter, the Kamer and the shutter that can be destroyed are all this, with
-/// their own settings and data; the one that can be destroyed has health like any enemy.
+/// their own settings and data; the one that can be destroyed has health like any enemy. A power bomb's blast
+/// strikes any of them and harms none.
 /// </summary>
 /// <remarks>Its timeline is "idle".</remarks>
 public partial class Shutter : Enemy
@@ -80,6 +82,9 @@ public partial class Shutter : Enemy
         StoppedAfterDown,
     }
 
+    /// <summary>How many updates a timer's count goes round in.</summary>
+    private const int TimerTurn = 0x10000;
+
     private Doing _doing;
     private int _timer;
     private int _rest;
@@ -91,6 +96,17 @@ public partial class Shutter : Enemy
     /// <inheritdoc/>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
+        // A power bomb's blast only strikes a shutter, the one that can be destroyed too: the cartridge's shutters
+        // answer the blast with their own reaction (`$A2:F0B6`) in place of the harm other enemies take of it. It
+        // strikes on every update it reaches them, and, as everything it reaches, they act from then on wherever
+        // the view is.
+        if (hit.Carries(new HitKind(HitKinds.PowerBomb)))
+        {
+            AlwaysActive = true;
+            React();
+            return HitResult.Ignored;
+        }
+
         // One with health is hurt like any enemy; either way a strike may set it off.
         HitResult result = base.TakeHit(hit, part);
         if (!IsDead)
@@ -98,13 +114,10 @@ public partial class Shutter : Enemy
         return result;
     }
 
-    /// <inheritdoc/>
-    protected override void Touch(Collider part)
-    {
-        base.Touch(part);
-        if (_doing is not (Doing.MovingUp or Doing.MovingDown) && Room.Player.BodyPowers.Count > 0)
-            React();
-    }
+    /// <summary>
+    /// Its touch does Samus no harm, as the cartridge's does none: to touch it is to strike it, and may set it off.
+    /// </summary>
+    protected override void Touch(Collider part) => React();
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -129,7 +142,10 @@ public partial class Shutter : Enemy
         switch (_doing)
         {
             case Doing.WaitForTimer:
-                if (--_timer > 0)
+                // The count is taken down before it is looked at and goes round below nought, as the cartridge's
+                // does (`$A2:EF15`): a wait of nought is the longest there is, not none.
+                _timer = (_timer - 1 + TimerTurn) % TimerTurn;
+                if (_timer != 0)
                     break;
                 _timer = TriggerAmount;
                 SetOff();
@@ -170,6 +186,10 @@ public partial class Shutter : Enemy
             default:
                 throw new InvalidOperationException($"A shutter has no step {_doing}.");
         }
+
+        // One not moving is struck by her body while that is an attack and rests against it, as the screw attack's does.
+        if (_doing is not (Doing.MovingUp or Doing.MovingDown) && PlayerRestsAgainstIt() && Room.Player.BodyPowers.Any(power => power.IsActive))
+            React();
     }
 
     private void SetOff()

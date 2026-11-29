@@ -20,8 +20,14 @@ public static partial class RoomFxBlockAnimationAtlasFormat
     public const int SpikesFirstTile = SporesFirstTile + SporesTileCount;
     /// <summary>24 characters in the three distinct horizontal-spike pictures; the fourth animation step reuses the second picture rather than adding tiles.</summary>
     public const int SpikeTileCount = 24;
-    /// <summary>Total 8-by-8 characters in the ordered strip: every segment through the horizontal spikes.</summary>
-    public const int TileCount = SpikesFirstTile + SpikeTileCount;
+    /// <summary>
+    /// The characters of the pictures that close the strip: three each of the vertical spikes (128 bytes a picture), of
+    /// Crateria's lake (512), of Brinstar's mouth (224) and of the Wrecked Ship's screen (128), sixteen bytes a character.
+    /// </summary>
+    public const int LaterTileCount = 3 * (128 + 512 + 224 + 128) / 16;
+
+    /// <summary>Total 8-by-8 characters in the ordered strip: every segment through the Wrecked Ship's screen.</summary>
+    public const int TileCount = SpikesFirstTile + SpikeTileCount + LaterTileCount;
     /// <summary>Total compiled planar transfer bytes, sixteen per character, including the shared statue strip rather than duplicating its overlapping frames.</summary>
     public const int TotalByteCount = TileCount * 16;
 }

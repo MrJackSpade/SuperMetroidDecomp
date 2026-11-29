@@ -11,6 +11,9 @@ namespace Engine.Actors;
 /// </summary>
 public sealed class CrouchingState : PlayerState
 {
+    /// <summary>A throw that goes on carrying the player once they crouch carries them by the move values they crouch by.</summary>
+    public override string? MovesWhenThrown => CrouchingMoves;
+
     /// <inheritdoc/>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Crouching);
 
@@ -66,8 +69,18 @@ public sealed class CrouchingState : PlayerState
         owner.MoveAcross();
         bool grounded = owner.PressToGround();
         owner.ClearSpeedAcross();
-        bool falls = !grounded && owner.CanTakeForm(owner.FormOr(Player.Falling), aroundMiddle: true);
-        return falls ? new FallingState(offFloor: true) : null;
+        if (grounded)
+            return null;
+
+        // With the ground gone the fall is what the movement met, and it outranks what the input asked whether or
+        // not there is room to fall in: where the falling body does not fit, the player stays crouched as they
+        // are, and what was asked of them on this update is not taken. The fitting that found no room was made all the
+        // same, and leaves them the part of a pixel its tries left them, as the cartridge's tries of the falling pose do.
+        string falling = owner.FormOr(Player.Falling);
+        if (owner.CanTakeForm(falling, aroundMiddle: true))
+            return new FallingState(offFloor: true);
+        owner.TrySetForm(falling, aroundMiddle: true);
+        return this;
     }
 
     /// <summary>With nothing asked, the momentum a crouch was still holding ends.</summary>

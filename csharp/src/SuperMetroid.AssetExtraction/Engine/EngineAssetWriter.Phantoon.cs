@@ -99,6 +99,9 @@ public sealed partial class EngineAssetWriter
             .Value("fade_steps", PhantoonColorDefinitions.BodyFadeSteps)
             .Value("round_damage", PhantoonPatternDefinitions.RoundDamageThreshold)
             .Value("death_drops", PhantoonArenaDefinitions.DeathDropCount)
+            // Where the cartridge puts his body as what is left of him is cleared away, by its whole pixels: read off
+            // the 13% movie's trace, as the old code does not keep it.
+            .Group("cleared_place", new JsonObject { ["x"] = 384, ["y"] = 128 })
             .Value("big_explosion_effect", DustFile(DustExplosionAnimation.BigExplosion))
             .Value("small_explosion_effect", DustFile(DustExplosionAnimation.SmallExplosion))
             .Value("flame_sound", EngineNames.Sound(PhantoonSoundDefinitions.CasualFlame))
@@ -155,6 +158,19 @@ public sealed partial class EngineAssetWriter
         string Flame(string name, PhantoonFlameSegment segment) =>
             phantoon.SpawnedTimeline(name, PhantoonFlameAnimations.Segments, PhantoonFlameAnimations.StartingWith(segment), FlameCue);
 
+        // A dropped flame that hits the ground shows its splash and rests on it: the old game's list holds that one
+        // picture until the flame's own routine sets it leaping. The Godot timeline rests on it too and never ends,
+        // for a flame whose timeline ended would be gone with it.
+        string Landing()
+        {
+            Animation<PhantoonFlameSegment> hitGround = PhantoonFlameAnimations.StartingWith(PhantoonFlameSegment.CasualHitGround);
+            (List<IAnimationBeat<EnemyProjectileFrameId, PhantoonFlameCue>> shown, List<IAnimationBeat<EnemyProjectileFrameId, PhantoonFlameCue>>? round) =
+                EngineTimelines.Played(PhantoonFlameAnimations.Segments, hitGround);
+            if (hitGround.End != AnimationEnd.Holds || round is not null || shown.Count != 1 || shown[0].ShownFrame is not { } splash)
+                throw new InvalidDataException("A dropped flame of Phantoon's that hits the ground does not hold one picture, as the Godot flame's landing does.");
+            return phantoon.SpawnedPicture("flame_landing", splash);
+        }
+
         string burning = Flame("flame_burning", PhantoonFlameSegment.Burning);
         phantoon.ProjectileData("bosses/phantoon_flame.json", "PhantoonFlame",
             ("gravity", EngineNames.Number(PhantoonFlameMotionDefinitions.FlameGravity)),
@@ -166,7 +182,7 @@ public sealed partial class EngineAssetWriter
             ("leap_speed", (int)-PhantoonArenaDefinitions.CasualRiseSpeed.Pixels),
             ("drift_speed", EngineNames.Number(PhantoonArenaDefinitions.CasualDriftSpeed)),
             ("falling_timeline", Flame("flame_falling", PhantoonFlameSegment.CasualFallingKindling)),
-            ("landing_timeline", Flame("flame_landing", PhantoonFlameSegment.CasualHitGround)),
+            ("landing_timeline", Landing()),
             ("burning_timeline", burning),
             ("resting_timeline", Flame("flame_resting", PhantoonFlameSegment.CasualResting)),
             ("rain_impact_timeline", Flame("flame_rain_impact", PhantoonFlameSegment.RainImpact)),

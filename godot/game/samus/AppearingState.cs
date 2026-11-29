@@ -28,6 +28,9 @@ public sealed class AppearingState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override bool InControl => false;
 
+    /// <summary>She cannot ask for the pause as she appears.</summary>
+    public override bool LetsPause => false;
+
     /// <inheritdoc/>
     public override bool InAnothersHands => true;
 

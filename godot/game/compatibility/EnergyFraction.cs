@@ -6,7 +6,7 @@ namespace Game.Compatibility;
 /// is more than the one she holds borrows a whole energy at once, the rest of that energy becoming the part she
 /// holds. So the first update of such damage takes an energy, where a count that waited for a whole to build up
 /// would take it some updates later. The part is counted in 65536ths of an energy and is kept from one damage to the
-/// next.
+/// next. A Metroid holds one of its own for what it drains from her, as each of the cartridge's does.
 /// </summary>
 /// <remarks>
 /// A suit divides the update's damage counted in 256ths of an energy, the finer part dropped, before it is taken.

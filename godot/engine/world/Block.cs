@@ -144,9 +144,12 @@ public sealed class Block
     /// <summary>Shows the block for what it is for as long as a revealing ability goes on seeing it.</summary>
     internal void SeeBySight() => _seenFor = 2;
 
-    /// <summary>Moves the block's timers on by one update. Returns whether its solidity or its look may have changed.</summary>
-    /// <param name="spaceIsClear">Whether nothing occupies the block's space, so that it may regrow.</param>
-    internal bool Step(bool spaceIsClear)
+    /// <summary>
+    /// Moves the block's timers on by one update. Returns whether its solidity or its look may have changed. One whose
+    /// time to regrow is up comes back whatever stands in its space, as the cartridge's does: what it comes back
+    /// around is held by it as by any solid it is inside.
+    /// </summary>
+    internal bool Step()
     {
         // Seen, it shows for what it is through this update; unseen the next, it looks like plain terrain again.
         bool wasSeen = _seenFor > 0;
@@ -155,10 +158,10 @@ public sealed class Block
 
         // One a hit broke and left standing is out of the way from here.
         _standsYet = false;
-        return StepTimers(spaceIsClear) | wasSeen;
+        return StepTimers() | wasSeen;
     }
 
-    private bool StepTimers(bool spaceIsClear)
+    private bool StepTimers()
     {
         if (_stoodOn)
         {
@@ -182,8 +185,6 @@ public sealed class Block
             return ShowsChange();
         }
 
-        if (!spaceIsClear)
-            return false;
         Broken = false;
         Hidden = Type.HidesAgain && Type.StartsHidden;
         return true;

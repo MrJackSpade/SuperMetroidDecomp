@@ -5,7 +5,7 @@ namespace Engine.Actors;
 
 /// <summary>
 /// Knocked back by a hit: an upright player thrown away from it for a moment, out of their control, still facing as
-/// they were. The throw itself (<see cref="Throw"/>) moves them; this is what they are meanwhile. The throw is kept
+/// they were and aiming level whatever they aimed at. The throw itself (<see cref="Throw"/>) moves them; this is what they are meanwhile. The throw is kept
 /// low when the player was holding the way they face as it began. Each update they are steered again and their
 /// momentum ends. When the throw's time is up they spend one update more being set down, and then stand or fall.
 /// The low form is not put in this state: it is thrown as it is, in its own (<see cref="Player.Admit"/>).
@@ -77,6 +77,9 @@ public sealed class KnockedBackState : PlayerState
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
+        // Knocked back they aim nowhere: whatever they aimed at is let go, and they come out of it aiming level
+        // until their input is asked again.
+        owner.Aim = Aim.Forward;
         bool low = owner.Input.IsHeld(owner.Facing == Facing.Right ? GameAction.Right : GameAction.Left);
         owner.BeThrown(new Throw(_toward, Length(owner), low, KnockedBackMoves));
     }
@@ -96,13 +99,22 @@ public sealed class KnockedBackState : PlayerState
     }
 
     /// <summary>
+    /// On the update after the throw the player is only pressed down: what a block or anything else gives them to move
+    /// across by is lost, as the cartridge's knockback pose makes no move across of its own. A throw still carrying
+    /// them takes it, as their move across.
+    /// </summary>
+    public override bool MovedFromOutside => false;
+
+    /// <summary>
     /// The throw moves the player for as long as it lasts, so this is the update after it: they are pressed down
     /// once more as one on the ground is, by as far as the throw last set out to carry them across, whatever a wall
-    /// then left of their speed, and a pixel more; and stand if that met ground, or fall.
+    /// then left of their speed, and a pixel more; and stand if that met ground, or fall. The press is already a
+    /// fall's, from rest, and like any fall it has landed where it leaves their feet in something that holds them up
+    /// without being solid, as the surface of quicksand does.
     /// </summary>
     public override PlayerState? Move(Player owner)
     {
-        if (!owner.PressToGround())
+        if (!owner.PressToGround() && !owner.IsHeldUpWhereTheyStand)
             return new FallingState(offFloor: true);
         owner.Land(Pixels.Zero);
         return new StandingState();

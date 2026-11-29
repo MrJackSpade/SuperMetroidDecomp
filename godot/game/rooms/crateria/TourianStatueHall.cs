@@ -33,7 +33,7 @@ namespace Game.Rooms.Crateria;
 /// Once the hall
 /// has settled as the room is entered, the sequence is gone from the room, which is what the hall's door waits for.
 /// </remarks>
-public partial class TourianStatueHall : RoomSequence, IOpeningStep
+public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithBlocks
 {
     /// <summary>The data file of its pictures and effects.</summary>
     [Export(PropertyHint.File)]
@@ -164,6 +164,13 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep
     private Releases _releases;
     private Descent _descent;
     private Pixels _sunk;
+
+    /// <summary>
+    /// How many whole pixels the statue lies down, as the cartridge reckons it: the whole pixels of the sinking's
+    /// negative, so that any part of a pixel sunk counts as a whole one. It reaches the whole descent with the
+    /// sinking a step past one pixel short of it, and that is when the floor gives way.
+    /// </summary>
+    private int SunkBy => -(-_sunk).Whole;
     private int _wait;
     private bool _settled;
     private readonly Rooms.QuakeRumble _rumble = new();
@@ -185,9 +192,11 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep
     {
         if (!_begun)
             Begin(room);
-        StepGuardians(room);
+        // The guardians are played after the rest, as the cartridge plays them among the room's blocks once its
+        // enemies' projectiles have had their turns: what a guardian leaves first moves on the update after.
         StepEffects(room);
         StepDust(room);
+        StepGuardians(room);
 
         // The hall has settled once it has stood a while with no guardian part-way through anything. On the cartridge
         // it is the base's decoration that sees this, so without it the hall never settles.
@@ -264,6 +273,17 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep
         {
             _descent = Descent.AwaitingReleases;
         }
+    }
+
+    /// <summary>
+    /// The guardians' eyes go on with the room's animated blocks through a door's passage, as the cartridge plays them
+    /// among those blocks: once as the blocks are first stepped and on each update of the fade in.
+    /// </summary>
+    public void StepWithBlocks(Room room)
+    {
+        if (!_begun)
+            Begin(room);
+        StepGuardians(room);
     }
 
     /// <summary>Plays one update of each guardian's eyes.</summary>
@@ -507,7 +527,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep
         }
 
         _sunk += DescentStep;
-        if (_sunk.Whole < DescentDistance)
+        if (SunkBy < DescentDistance)
             return;
         room.Play((_floorCrumble ?? throw new InvalidOperationException("The statue hall has not begun.")).FromStart());
         room.Session.Progress.Record(StoryEvents.TourianUnlocked);
@@ -538,10 +558,10 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep
     private void Place(Room room)
     {
         int view = room.Session.Camera.Top;
-        StatueNode().Position = _statueHome + new Vector2(0, _sunk.Whole + view);
+        StatueNode().Position = _statueHome + new Vector2(0, SunkBy + view);
         (GetNode(Backdrop) as Backdrop
             ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is given \"{Backdrop}\" as its backdrop, which is none."))
-            .LiesAt = new Vector2I(0, _sunk.Whole);
+            .LiesAt = new Vector2I(0, SunkBy);
         Visual("Base").Position = new Vector2(0, -view);
         foreach (Guardian guardian in _guardians)
         {
@@ -609,7 +629,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep
     private Node2D StatueNode() => GetNode(Statue) as Node2D
         ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is given \"{Statue}\" as its statue, which is nothing that can be moved.");
 
-    private PixelPosition StatuePlace() => PixelPosition.FromWhole(0, _sunk.Whole);
+    private PixelPosition StatuePlace() => PixelPosition.FromWhole(0, SunkBy);
 
     private ActorVisual Visual(string name) => StatueNode().GetNodeOrNull<ActorVisual>(name)
         ?? throw new InvalidOperationException($"The statue of \"{Name}\" has no visual named \"{name}\".");

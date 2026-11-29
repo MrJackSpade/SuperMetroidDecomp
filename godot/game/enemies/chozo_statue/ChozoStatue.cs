@@ -42,6 +42,22 @@ public partial class ChozoStatue : Enemy
     [Export]
     public string RecordsFact { get; set; } = "";
 
+    /// <summary>The screens of its room it opens to the view as its hand takes her, so that the view may follow where it carries her.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> OpenedAsItTakesHer { get; set; } = [];
+
+    /// <summary>The screens it opens then with the view aligned to their top.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> OpenedToTopAsItTakesHer { get; set; } = [];
+
+    /// <summary>The screens it shuts to the view as it gives her back her freedom.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> ShutAsItFreesHer { get; set; } = [];
+
+    /// <summary>The screens it opens then with the view aligned to their top.</summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> OpenedToTopAsItFreesHer { get; set; } = [];
+
     /// <summary>The terrain patch that clears its hand as it wakes; empty for none.</summary>
     [Export, DataValue("hand_patch")]
     public string HandPatch { get; set; } = "";
@@ -80,6 +96,12 @@ public partial class ChozoStatue : Enemy
 
     private bool _ready;
     private bool _handTaken;
+
+    /// <summary>
+    /// Whether she came down onto its hand as it looks for her: her press onto it is met in her own move, which comes
+    /// after its turn, so it takes her on its next turn, as the cartridge's hand block tells the statue only then.
+    /// </summary>
+    private bool _handPressed;
     private bool _awake;
     private bool _carrying;
     private int _lowerIn;
@@ -111,7 +133,7 @@ public partial class ChozoStatue : Enemy
         AlwaysActive = true;
         // It stands in front of everything, Samus in its hand too.
         Standing = Standing.Frontmost;
-        (_ready, _handTaken, _awake, _carrying, _lowerIn) = (false, false, false, false, 0);
+        (_ready, _handTaken, _handPressed, _awake, _carrying, _lowerIn) = (false, false, false, false, false, 0);
         _hand = GetNode<Collider>("Hand");
         _hand.Enabled = false;
         if (ShutPatch.Length > 0)
@@ -158,6 +180,8 @@ public partial class ChozoStatue : Enemy
 
             case "unlock":
                 LetGo(samus);
+                Tell(ShutAsItFreesHer, "close");
+                Tell(OpenedToTopAsItFreesHer, "open_to_top");
                 break;
 
             case "settle_liquid":
@@ -168,6 +192,8 @@ public partial class ChozoStatue : Enemy
 
             case "release":
                 LetGo(samus);
+                Tell(ShutAsItFreesHer, "close");
+                Tell(OpenedToTopAsItFreesHer, "open_to_top");
                 if (WayPatch.Length > 0)
                     Room.Terrain.RevertPatch(WayPatch);
                 break;
@@ -188,8 +214,15 @@ public partial class ChozoStatue : Enemy
         // Its hand can be stood on wherever the room's own blocks leave the place free, until it has taken her.
         Collider hand = _hand ?? throw new InvalidOperationException($"The Chozo statue \"{Name}\" is not in a room.");
         hand.Enabled = !_handTaken && !Room.Terrain.IsSolidIn(hand.RoomRect, SlopeTreatment.Wall);
-        if (hand.Enabled && SamusIsInHand(samus, hand.RoomRect))
+        if (_handPressed)
+        {
+            _handPressed = false;
             TakeHand(samus);
+        }
+        else if (hand.Enabled && SamusIsInHand(samus, hand.RoomRect))
+        {
+            _handPressed = true;
+        }
         if (!_handTaken || !_ready)
             return;
         _awake = true;
@@ -203,7 +236,10 @@ public partial class ChozoStatue : Enemy
             return false;
         if (samus.Form != Player.Crawling || samus.Velocity.Y.IsNegative || !samus.State.InControl)
             return false;
-        // The original does not notice a plain ball that faces left; one with the spring ball it notices either way.
+        // The original notices only a plain ball at rest, not one rolling, and not one that faces left; one with the
+        // spring ball it notices either way it faces, at rest too.
+        if (samus.State is CrawlingState { IsRolling: true })
+            return false;
         if (samus.Facing == Facing.Left && !samus.Inventory.Owns(Equipment.SpringBall))
             return false;
         PixelRect body = samus.BodyRect;
@@ -233,6 +269,15 @@ public partial class ChozoStatue : Enemy
 
         if (WayPatch.Length > 0)
             Room.Terrain.ApplyPatch(WayPatch);
+        Tell(OpenedAsItTakesHer, "open_fully");
+        Tell(OpenedToTopAsItTakesHer, "open_to_top");
+    }
+
+    /// <summary>Tells each of the screens at <paramref name="screens"/> how to let the view in.</summary>
+    private void Tell(Godot.Collections.Array<NodePath> screens, string what)
+    {
+        foreach (NodePath path in screens)
+            (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"The Chozo statue \"{Name}\" is to tell \"{path}\" to {what}, but that is nothing that can be told.")).Triggered(what);
     }
 
     /// <summary>
@@ -262,8 +307,13 @@ public partial class ChozoStatue : Enemy
             Room.Mover.MoveAcross(body, Pixels.Zero, Strides);
         }
 
+        // It puts her where it holds her by whole pixels: the part of a pixel she had she keeps, as the cartridge
+        // sets only the whole of her place.
         if (_carrying)
-            samus.Position = Position + PixelOffset.FromWhole(holdAcross, holdDown);
+        {
+            samus.Position = new PixelPosition(
+                samus.Position.X.WithWhole(Position.X.Whole + holdAcross), samus.Position.Y.WithWhole(Position.Y.Whole + holdDown));
+        }
     }
 
     /// <summary>

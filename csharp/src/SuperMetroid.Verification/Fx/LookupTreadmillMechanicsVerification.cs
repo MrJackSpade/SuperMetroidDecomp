@@ -63,7 +63,7 @@ internal static class LookupTreadmillMechanicsVerification
         {
             ushort value = FxNativeWords.AnimatedTileObjects.Word(header);
             bool waits = BlockAnimationLoops.HasLoop(header) && BlockAnimationLoops.WaitsForAreaBoss(header);
-            AssertEqual(value is 0x8275 or 0x827b, waits, "Exactly the treadmill headers wait for the area's boss");
+            AssertEqual(value is 0x8275 or 0x827b or 0x826f, waits, "Exactly the treadmill headers and the ship's screen wait for the area's boss");
         }
     }
 

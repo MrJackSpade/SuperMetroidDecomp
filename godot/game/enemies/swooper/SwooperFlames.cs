@@ -14,11 +14,10 @@ namespace Game.Enemies;
 /// their swooper flies on. Nothing hits them and they touch nothing.
 /// </summary>
 /// <remarks>
-/// A frozen swooper takes them with it: on the turn they find it frozen they are frozen for as long as it then has
-/// left, and count that time down themselves on every update, wherever they are, as the frozen do, drawing nothing.
-/// The turn that finds their time up is held too. They do not find out that their swooper was frozen anew
-/// meanwhile until then. They have no data of their own: their pictures are their swooper's, the timelines
-/// "flames_down" and "flames_up" of its data file, drawn at the offset its own are.
+/// Under a frozen swooper they are unseen and stay where they were, and are not frozen themselves: they go on
+/// taking their turns within the window and drawing their number on each, as the cartridge's flames copy their
+/// swooper's freeze time and nothing else of its being frozen. They have no data of their own: their pictures are
+/// their swooper's, the timelines "flames_down" and "flames_up" of its data file, drawn at the offset its own are.
 /// </remarks>
 public partial class SwooperFlames : RoomObject
 {
@@ -29,8 +28,6 @@ public partial class SwooperFlames : RoomObject
     private Swooper? _swooper;
     private TimelinePlayer? _playing;
     private string _playingName = "";
-    private bool _frozen;
-    private Countdown _frozenLeft = Countdown.Over;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -40,7 +37,7 @@ public partial class SwooperFlames : RoomObject
 
         // They are a second of their swooper's kind in the room, and as wide.
         TurnHalfWidth = _swooper.BodyHalfWidth;
-        (_playing, _playingName, _frozen, _frozenLeft) = (null, "", false, Countdown.Over);
+        (_playing, _playingName) = (null, "");
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
         {
             visual.PictureOffset = _swooper.PictureOffset;
@@ -52,15 +49,6 @@ public partial class SwooperFlames : RoomObject
     protected override void OnStep()
     {
         Swooper swooper = _swooper ?? throw new InvalidOperationException($"The flames \"{Name}\" are in no room.");
-        if (_frozen)
-        {
-            if (_frozenLeft.IsOver)
-                (_frozen, TurnsOnlyInView) = (false, true);
-            else
-                _frozenLeft = _frozenLeft.Stepped();
-            return;
-        }
-
         Room.Session.Random.Next();
         if (swooper.IsDead)
         {
@@ -68,15 +56,7 @@ public partial class SwooperFlames : RoomObject
             return;
         }
 
-        if (swooper.IsFrozen)
-        {
-            // The frozen take their turns wherever they are.
-            (_frozen, _frozenLeft, TurnsOnlyInView) = (true, swooper.StatusLeft, false);
-            Show(false);
-            return;
-        }
-
-        if (swooper.FlamesShown is not { } flames)
+        if (swooper.IsFrozen || swooper.FlamesShown is not { } flames)
         {
             Show(false);
             return;

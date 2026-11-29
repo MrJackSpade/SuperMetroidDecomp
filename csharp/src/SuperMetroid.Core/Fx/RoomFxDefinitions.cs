@@ -77,7 +77,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show acid, the liquid level starting at line 192, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection CrateriaPowerBombs { get; } = new([],
-        new(192, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Large, HeatHazeDirection.Vertical), [], [], RoomEffectTint.WaterAndAcid));
+        new(192, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Large, HeatHazeDirection.Vertical), [], [BlockAnimation.VerticalSpikes], RoomEffectTint.WaterAndAcid));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection CrateriaSave { get; } = new([],
@@ -85,7 +85,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 1264, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection WestOcean { get; } = new([],
-        new(1264, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: false, IgnoresSurfaceUntilEnabled: false), [], [], RoomEffectTint.WaterAndAcid));
+        new(1264, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: false, IgnoresSurfaceUntilEnabled: false), [], [BlockAnimation.VerticalSpikes, BlockAnimation.CrateriaLake], RoomEffectTint.WaterAndAcid));
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 176, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection BowlingAlleyPath { get; } = new([],
@@ -101,7 +101,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 1264, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection EastOcean { get; } = new([],
-        new(1264, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: false, IgnoresSurfaceUntilEnabled: false), [], [], RoomEffectTint.WaterAndAcid));
+        new(1264, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: false, IgnoresSurfaceUntilEnabled: false), [], [BlockAnimation.CrateriaLake], RoomEffectTint.WaterAndAcid));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection ForgottenHighwayKagos { get; } = new([],
@@ -121,7 +121,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 176, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection Moat { get; } = new([],
-        new(176, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: false, IgnoresSurfaceUntilEnabled: false), [], [], RoomEffectTint.WaterAndAcid));
+        new(176, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: false, IgnoresSurfaceUntilEnabled: false), [], [BlockAnimation.VerticalSpikes, BlockAnimation.CrateriaLake], RoomEffectTint.WaterAndAcid));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection RedBrinstarElevator { get; } = new([],
@@ -129,7 +129,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show acid, the liquid level starting at line 200, in the untinted look.</summary>
     public static RoomFxSelection GauntletEnergyTank { get; } = new([],
-        new(200, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Large, HeatHazeDirection.Vertical), [], [], RoomEffectTint.None));
+        new(200, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Large, HeatHazeDirection.Vertical), [], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection PreBowling { get; } = new([],
@@ -161,7 +161,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show acid, the liquid level starting at line 2016, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection CrateriaSuper { get; } = new([],
-        new(2016, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Large, HeatHazeDirection.None), [], [], RoomEffectTint.WaterAndAcid));
+        new(2016, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Large, HeatHazeDirection.None), [], [BlockAnimation.VerticalSpikes], RoomEffectTint.WaterAndAcid));
 
     /// <summary>A selection whose rooms show no effect of their own, in the <see cref="RoomEffectTint.Fog"/> tint, Samus's visor cycling its room shades.</summary>
     public static RoomFxSelection FinalMissileBombwayDefault { get; } = new([],
@@ -225,7 +225,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show no effect of their own, in the untinted look.</summary>
     public static RoomFxSelection PinkBrinstarPowerBombs { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection GreenHillZone { get; } = new([],
@@ -245,7 +245,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show no effect of their own, starting <see cref="ColourEffectId.BrinstarBlueBackgroundSpores"/>, in the untinted look.</summary>
     public static RoomFxSelection NoobBridge { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.BrinstarBlueBackgroundSpores], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.BrinstarBlueBackgroundSpores], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection GreenBrinstarBeetoms { get; } = new([],
@@ -277,7 +277,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show no effect of their own, starting <see cref="ColourEffectId.BrinstarBlueBackgroundSpores"/>, and animating <see cref="BlockAnimation.HorizontalSpikes"/>, in the untinted look.</summary>
     public static RoomFxSelection PinkBrinstarHoppers { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.BrinstarBlueBackgroundSpores], [BlockAnimation.HorizontalSpikes], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.BrinstarBlueBackgroundSpores], [BlockAnimation.HorizontalSpikes, BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection HopperEnergyTank { get; } = new([],
@@ -289,7 +289,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 176, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection BlueBrinstarBoulders { get; } = new([],
-        new(176, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.Small, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [], [], RoomEffectTint.WaterAndAcid));
+        new(176, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.Small, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [], [BlockAnimation.VerticalSpikes], RoomEffectTint.WaterAndAcid));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection BillyMays { get; } = new([],
@@ -305,11 +305,11 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show no effect of their own, starting <see cref="ColourEffectId.BrinstarRedBackgroundGlow"/> and <see cref="ColourEffectId.BeaconFlashing"/>, and animating <see cref="BlockAnimation.HorizontalSpikes"/>, in the untinted look.</summary>
     public static RoomFxSelection RedTower { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.BrinstarRedBackgroundGlow, ColourEffectId.BeaconFlashing], [BlockAnimation.HorizontalSpikes], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.BrinstarRedBackgroundGlow, ColourEffectId.BeaconFlashing], [BlockAnimation.HorizontalSpikes, BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show the Fireflea rooms' darkness, in the untinted look.</summary>
     public static RoomFxSelection RedBrinstarFirefleas { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Fireflea, RoomVisorAnimation.Steady, null, null, [], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Fireflea, RoomVisorAnimation.Steady, null, null, [], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection XrayScope { get; } = new([],
@@ -317,7 +317,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show no effect of their own, starting <see cref="ColourEffectId.BrinstarRedBackgroundGlow"/>, in the untinted look.</summary>
     public static RoomFxSelection Hellway { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.BrinstarRedBackgroundGlow], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.BrinstarRedBackgroundGlow], [BlockAnimation.BrinstarMouth], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no effect of their own, starting <see cref="ColourEffectId.BrinstarRedBackgroundGlow"/> and <see cref="ColourEffectId.BeaconFlashing"/>, in the untinted look.</summary>
     public static RoomFxSelection Caterpillar { get; } = new([],
@@ -325,11 +325,11 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show no effect of their own, in the untinted look.</summary>
     public static RoomFxSelection BetaPowerBomb { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [], [BlockAnimation.BrinstarMouth], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no effect of their own, in the untinted look.</summary>
     public static RoomFxSelection AlphaPowerBomb { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [], [BlockAnimation.BrinstarMouth], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 190, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection SkreeBoost { get; } = new([],
@@ -349,7 +349,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show no effect of their own, in the untinted look.</summary>
     public static RoomFxSelection MiniKraid { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection KraidEyeDoor { get; } = new([],
@@ -393,7 +393,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 184, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection IceBeamAcid { get; } = new([],
-        new(184, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.Lava));
+        new(184, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 433, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection Cathedral { get; } = new([],
@@ -401,7 +401,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 464, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, and animating <see cref="BlockAnimation.HorizontalSpikes"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection CathedralEntrance { get; } = new([],
-        new(464, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.HorizontalSpikes], RoomEffectTint.Lava));
+        new(464, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.HorizontalSpikes, BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection BusinessCenter { get; } = new([],
@@ -421,7 +421,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 696, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, and animating <see cref="BlockAnimation.HorizontalSpikes"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection IceBeamSnake { get; } = new([],
-        new(696, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.HorizontalSpikes], RoomEffectTint.Lava));
+        new(696, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.HorizontalSpikes, BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection CrumbleShaft { get; } = new([],
@@ -429,7 +429,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show lava, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection CrocomireSpeedway { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.Lava));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show acid, the liquid level starting at line 198, animating <see cref="BlockAnimation.HorizontalSpikes"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection Crocomire { get; } = new([],
@@ -465,7 +465,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show acid, the liquid level starting at line 200, in the untinted look.</summary>
     public static RoomFxSelection PostCrocomireMissile { get; } = new([],
-        new(200, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Large, HeatHazeDirection.None), [], [], RoomEffectTint.None));
+        new(200, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Large, HeatHazeDirection.None), [], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 184, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection GrappleTutorial3 { get; } = new([],
@@ -485,7 +485,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show no effect of their own, animating <see cref="BlockAnimation.HorizontalSpikes"/>, in the untinted look.</summary>
     public static RoomFxSelection GrappleBeam { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [], [BlockAnimation.HorizontalSpikes], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [], [BlockAnimation.HorizontalSpikes, BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 199, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection NorfairReserveTank { get; } = new([],
@@ -497,14 +497,14 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show lava, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection BubbleMountain { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [], [], RoomEffectTint.Lava));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [], [BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 474, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint unless entered through the one door that selects an effect of its own.</summary>
     public static RoomFxSelection SpeedBoosterHall { get; } = new(
     [
-        new(NorfairDoorDefinitions.SpeedBoosterToSpeedBoosterHall, new(474, 176, SignedEightEight.Zero, 240, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.Lava)),
+        new(NorfairDoorDefinitions.SpeedBoosterToSpeedBoosterHall, new(474, 176, SignedEightEight.Zero, 240, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.Lava)),
     ],
-        new(474, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.Lava));
+        new(474, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 218 and rising to line 0, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection SpeedBooster { get; } = new([],
@@ -512,11 +512,11 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show lava, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection SingleChamber { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.Lava));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection DoubleChamber { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.Lava));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection WaveBeam { get; } = new([],
@@ -524,7 +524,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 192, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection SpikyPlatformsTunnel { get; } = new([],
-        new(192, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.Lava));
+        new(192, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 616, in the <see cref="RoomEffectTint.Lava"/> tint unless entered through the one door that selects an effect of its own.</summary>
     public static RoomFxSelection Volcano { get; } = new(
@@ -543,11 +543,11 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show lava, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, and animating <see cref="BlockAnimation.HorizontalSpikes"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection PurpleShaft { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.HorizontalSpikes], RoomEffectTint.Lava));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.HorizontalSpikes, BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 208, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, and animating <see cref="BlockAnimation.HorizontalSpikes"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection LavaDive { get; } = new([],
-        new(208, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.HorizontalSpikes], RoomEffectTint.Lava));
+        new(208, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.HorizontalSpikes, BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection LowerNorfairElevator { get; } = new([],
@@ -570,7 +570,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show lava, the liquid level starting at line 198, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection SpikyAcidSnakesTunnel { get; } = new([],
-        new(198, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.Lava));
+        new(198, null, SignedEightEight.Zero, 0, RoomFxType.Lava, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.Lava));
 
     /// <summary>A selection whose rooms show lava, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection UpperNorfairRefill { get; } = new([],
@@ -661,18 +661,18 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show acid, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the untinted look.</summary>
     public static RoomFxSelection WorstRoomInTheGame { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 32, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 32, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show acid, the liquid level starting at line 1256 and rising to line 208, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the untinted look unless entered through the one door that selects an effect of its own.</summary>
     public static RoomFxSelection Amphitheatre { get; } = new(
     [
         new(NorfairDoorDefinitions.RedKihunterShaftToAmphitheatre, new(208, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Small, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.None)),
     ],
-        new(1256, 208, SignedEightEight.FromPixelFraction(-1, 2), 96, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Small, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.None));
+        new(1256, 208, SignedEightEight.FromPixelFraction(-1, 2), 96, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.Small, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show acid, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the untinted look.</summary>
     public static RoomFxSelection LowerNorfairSpringBallMaze { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show acid, the liquid level starting at line 179, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the untinted look.</summary>
     public static RoomFxSelection LowerNorfairEscapePowerBombs { get; } = new([],
@@ -684,7 +684,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show acid, the liquid level starting at line 704, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, and animating <see cref="BlockAnimation.HorizontalSpikes"/>, in the untinted look.</summary>
     public static RoomFxSelection Wasteland { get; } = new([],
-        new(704, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.HorizontalSpikes], RoomEffectTint.None));
+        new(704, null, SignedEightEight.Zero, 0, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.Vertical), [ColourEffectId.SamusInHeat, ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow, ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow], [BlockAnimation.HorizontalSpikes, BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show acid, starting <see cref="ColourEffectId.SamusInHeat"/>, <see cref="ColourEffectId.NorfairForegroundAndHeatPhase"/>, <see cref="ColourEffectId.NorfairGreenForegroundHeatGlow"/>, <see cref="ColourEffectId.NorfairPurpleForegroundHeatGlow"/> and <see cref="ColourEffectId.NorfairDarkForegroundHeatGlow"/>, in the untinted look.</summary>
     public static RoomFxSelection MetalPirates { get; } = new([],
@@ -704,7 +704,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show the Fireflea rooms' darkness, in the untinted look.</summary>
     public static RoomFxSelection LowerNorfairFireflea { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Fireflea, RoomVisorAnimation.Steady, null, null, [], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.Fireflea, RoomVisorAnimation.Steady, null, null, [], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show lava, in the <see cref="RoomEffectTint.Lava"/> tint.</summary>
     public static RoomFxSelection LowerNorfairSave { get; } = new([],
@@ -712,7 +712,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show no effect of their own, the liquid level starting at line 432, starting <see cref="ColourEffectId.WreckedShipGreenLights"/>, and animating <see cref="BlockAnimation.HorizontalSpikes"/> and <see cref="BlockAnimation.WreckedShipTreadmillLeftwards"/>, in the untinted look.</summary>
     public static RoomFxSelection BowlingAlleyWhenAreaBossDead { get; } = new([],
-        new(432, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.HorizontalSpikes, BlockAnimation.WreckedShipTreadmillLeftwards], RoomEffectTint.None));
+        new(432, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.HorizontalSpikes, BlockAnimation.WreckedShipTreadmillLeftwards, BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no effect of their own, starting <see cref="ColourEffectId.WreckedShipGreenLights"/>, in the untinted look.</summary>
     public static RoomFxSelection WreckedShipEntranceWhenAreaBossDead { get; } = new([],
@@ -720,27 +720,27 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show no effect of their own, starting <see cref="ColourEffectId.WreckedShipGreenLights"/>, in the untinted look.</summary>
     public static RoomFxSelection AtticWhenAreaBossDead { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.WreckedShipGreenLights], [], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.WreckedShipScreen], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no effect of their own, starting <see cref="ColourEffectId.WreckedShipGreenLights"/>, and animating <see cref="BlockAnimation.WreckedShipTreadmillLeftwards"/>, in the untinted look.</summary>
     public static RoomFxSelection AssemblyLineWhenAreaBossDead { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.WreckedShipTreadmillLeftwards], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.WreckedShipTreadmillLeftwards, BlockAnimation.WreckedShipScreen], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no effect of their own, starting <see cref="ColourEffectId.WreckedShipGreenLights"/>, and animating <see cref="BlockAnimation.WreckedShipTreadmillRightwards"/>, in the untinted look.</summary>
     public static RoomFxSelection WreckedShipMainShaftWhenAreaBossDead { get; } = new([],
-        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.WreckedShipTreadmillRightwards], RoomEffectTint.None));
+        new(null, null, SignedEightEight.Zero, 0, RoomFxType.None, RoomVisorAnimation.Steady, null, null, [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.WreckedShipTreadmillRightwards, BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 168, starting <see cref="ColourEffectId.WreckedShipGreenLights"/>, and animating <see cref="BlockAnimation.WreckedShipTreadmillLeftwards"/>, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection SpikyDeathWhenAreaBossDead { get; } = new([],
-        new(168, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.WreckedShipTreadmillLeftwards], RoomEffectTint.WaterAndAcid));
+        new(168, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.WreckedShipTreadmillLeftwards, BlockAnimation.VerticalSpikes], RoomEffectTint.WaterAndAcid));
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 680, starting <see cref="ColourEffectId.WreckedShipGreenLights"/>, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection ElectricDeathWhenAreaBossDead { get; } = new([],
-        new(680, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.WreckedShipGreenLights], [], RoomEffectTint.WaterAndAcid));
+        new(680, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.VerticalSpikes], RoomEffectTint.WaterAndAcid));
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 176, starting <see cref="ColourEffectId.WreckedShipGreenLights"/>, and animating <see cref="BlockAnimation.WreckedShipTreadmillRightwards"/>, in the <see cref="RoomEffectTint.WaterAndAcid"/> tint.</summary>
     public static RoomFxSelection WreckedShipEnergyTankWhenAreaBossDead { get; } = new([],
-        new(176, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.Small, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.WreckedShipTreadmillRightwards], RoomEffectTint.WaterAndAcid));
+        new(176, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomWater(LiquidTide.Small, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.WreckedShipGreenLights], [BlockAnimation.WreckedShipTreadmillRightwards, BlockAnimation.VerticalSpikes], RoomEffectTint.WaterAndAcid));
 
     /// <summary>A selection whose rooms show no effect of their own, starting <see cref="ColourEffectId.WreckedShipGreenLights"/>, in the untinted look.</summary>
     public static RoomFxSelection BasementWhenAreaBossDead { get; } = new([],
@@ -904,7 +904,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 1461, in the <see cref="RoomEffectTint.IndigoMaridiaWater"/> tint.</summary>
     public static RoomFxSelection MaridiaElevator { get; } = new([],
-        new(1461, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayDarkens, new RoomWater(LiquidTide.Small, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [], [], RoomEffectTint.IndigoMaridiaWater));
+        new(1461, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayDarkens, new RoomWater(LiquidTide.Small, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [], [BlockAnimation.VerticalSpikes], RoomEffectTint.IndigoMaridiaWater));
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 948, in the <see cref="RoomEffectTint.IndigoMaridiaWater"/> tint.</summary>
     public static RoomFxSelection PlasmaSpark { get; } = new([],
@@ -988,7 +988,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 279, starting <see cref="ColourEffectId.MaridiaSandPits"/> and <see cref="ColourEffectId.MaridiaBackgroundWaterfalls"/>, in the <see cref="RoomEffectTint.PurpleMaridiaWater"/> tint.</summary>
     public static RoomFxSelection Colosseum { get; } = new([],
-        new(279, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.WaterfallDarkensBehind, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: false, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.MaridiaSandPits, ColourEffectId.MaridiaBackgroundWaterfalls], [], RoomEffectTint.PurpleMaridiaWater));
+        new(279, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.WaterfallDarkensBehind, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: false, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.MaridiaSandPits, ColourEffectId.MaridiaBackgroundWaterfalls], [BlockAnimation.VerticalSpikes], RoomEffectTint.PurpleMaridiaWater));
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 16, starting <see cref="ColourEffectId.MaridiaSandFalls"/>, in the <see cref="RoomEffectTint.IndigoMaridiaWater"/> tint.</summary>
     public static RoomFxSelection AqueductSave { get; } = new([],
@@ -1016,7 +1016,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 309, starting <see cref="ColourEffectId.MaridiaBackgroundWaterfalls"/>, in the <see cref="RoomEffectTint.PurpleMaridiaWater"/> tint.</summary>
     public static RoomFxSelection HalfieClimb { get; } = new([],
-        new(309, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.WaterfallDarkensBehind, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.MaridiaBackgroundWaterfalls], [], RoomEffectTint.PurpleMaridiaWater));
+        new(309, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.WaterfallDarkensBehind, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: true, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.MaridiaBackgroundWaterfalls], [BlockAnimation.VerticalSpikes], RoomEffectTint.PurpleMaridiaWater));
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 16, starting <see cref="ColourEffectId.MaridiaSandFalls"/>, in the <see cref="RoomEffectTint.PurpleMaridiaWater"/> tint.</summary>
     public static RoomFxSelection Botwoon { get; } = new([],
@@ -1036,7 +1036,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 309, starting <see cref="ColourEffectId.MaridiaBackgroundWaterfalls"/>, in the <see cref="RoomEffectTint.PurpleMaridiaWater"/> tint.</summary>
     public static RoomFxSelection EastCactusAlley { get; } = new([],
-        new(309, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.WaterfallDarkensBehind, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: false, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.MaridiaBackgroundWaterfalls], [], RoomEffectTint.PurpleMaridiaWater));
+        new(309, null, SignedEightEight.Zero, 0, RoomFxType.Water, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.WaterfallDarkensBehind, new RoomWater(LiquidTide.None, SurfaceDrift: true, BackgroundWave: false, IgnoresSurfaceUntilEnabled: false), [ColourEffectId.MaridiaBackgroundWaterfalls], [BlockAnimation.VerticalSpikes], RoomEffectTint.PurpleMaridiaWater));
 
     /// <summary>A selection whose rooms show water, the liquid level starting at line 16, in the <see cref="RoomEffectTint.IndigoMaridiaWater"/> tint.</summary>
     public static RoomFxSelection Draygon { get; } = new([],
@@ -1112,7 +1112,7 @@ public static partial class RoomFxDefinitions
 
     /// <summary>A selection whose rooms show acid, the liquid level starting at line 1504 and rising to line 16, starting <see cref="ColourEffectId.TourianBackgroundRedFlashing"/>, <see cref="ColourEffectId.TourianGeneralLevelRedFlashing"/> and <see cref="ColourEffectId.TourianRedFlashingArkanoidBlocksAndRedOrbs"/>, in the untinted look.</summary>
     public static RoomFxSelection TourianEscape4 { get; } = new([],
-        new(1504, 16, SignedEightEight.Zero, 64, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.None), [ColourEffectId.TourianBackgroundRedFlashing, ColourEffectId.TourianGeneralLevelRedFlashing, ColourEffectId.TourianRedFlashingArkanoidBlocksAndRedOrbs], [], RoomEffectTint.None));
+        new(1504, 16, SignedEightEight.Zero, 64, RoomFxType.Acid, RoomVisorAnimation.Steady, RoomEffectBlendDefinitions.OverlayBrightens, new RoomLavaOrAcid(LiquidTide.None, HeatHazeDirection.None), [ColourEffectId.TourianBackgroundRedFlashing, ColourEffectId.TourianGeneralLevelRedFlashing, ColourEffectId.TourianRedFlashingArkanoidBlocksAndRedOrbs], [BlockAnimation.VerticalSpikes], RoomEffectTint.None));
 
     /// <summary>A selection whose rooms show no room effect, the overlay and the HUD keeping their own colours.</summary>
     public static RoomFxSelection UpperTourianSave { get; } = new([],

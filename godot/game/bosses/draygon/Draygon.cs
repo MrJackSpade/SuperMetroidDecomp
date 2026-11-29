@@ -31,8 +31,9 @@ namespace Game.Enemies;
 /// "eye_dying_right", "eye_dead_left" and "eye_dead_right". The cue "track_eye:" with "left" or "right", of its body's
 /// timelines or its eye's, sets its eye following Samus, looking out to that side. The names of the pictures of its body
 /// and eye may hold "{health}", which stands for "_health_" and which of its "health_bands" its health is in, from
-/// nothing up: the least health of each, highest first. Its hurtbox "Belly" is where it can be hurt; the rest of its
-/// colliders are its shell, which stops shots and hurts to touch. "facing_colliders" gives every collider its place
+/// nothing up: the least health of each, highest first. Its hurtbox "Belly" is where it can be hurt, and its hitbox
+/// "BellyTouch", tried before the shell's, is the belly met by Samus's touch, which harms her not at all; the rest of
+/// its colliders are its shell, which stops shots and hurts to touch. "facing_colliders" gives every collider its place
 /// when it faces "left" and when it faces "right". Its shot is "goop". Its data lists "intro_dance", the steps each
 /// of its brood takes one after another, "intro_dancer_delays", how many updates into the dance each sets off, and
 /// "burial_brood", where each of those that bury it starts ("x", "y"), the way it drifts ("heading", in turns of 256
@@ -190,6 +191,9 @@ public partial class Draygon : Enemy
     private int _goopAngle;
     private bool _holds;
     private bool _passesThroughSamus;
+
+    /// <summary>The name of its hitbox that is its belly met by Samus's touch.</summary>
+    private const string BellyTouch = "BellyTouch";
     private Pixels _spiralRadius;
     private int _spiralAngle;
     private int _spiralTurn;
@@ -326,7 +330,8 @@ public partial class Draygon : Enemy
     /// </summary>
     protected override void Touch(Collider part)
     {
-        if (_intangible || _passesThroughSamus)
+        // Her touch on its belly is met before its shell and does nothing, as the cartridge's eye box answers a touch.
+        if (_intangible || _passesThroughSamus || part.Name == BellyTouch)
             return;
         bool reaches = !Room.Player.IsInvincible;
         base.Touch(part);
@@ -454,7 +459,7 @@ public partial class Draygon : Enemy
             case Phase.SwoopDown:
                 if (_swoopLeft == 26)
                     PlayPart("Arms", _pass == Facing.Right ? "arms_reach_right" : "arms_reach_left");
-                Position = new PixelPosition(Position.X, Pixels.FromWhole(HeightAt(_swoopLeft)));
+                Position = new PixelPosition(Position.X, Position.Y.WithWhole(HeightAt(_swoopLeft)));
                 if (--_swoopLeft == 0)
                     _phase = Phase.SwoopApex;
                 else
@@ -470,7 +475,7 @@ public partial class Draygon : Enemy
             case Phase.SwoopUp:
                 if (_swoopLeft == 26)
                     PlayPart("Arms", _pass == Facing.Right ? "arms_right" : "arms_left");
-                Position = new PixelPosition(Position.X, Pixels.FromWhole(HeightAt(_swoopLeft)));
+                Position = new PixelPosition(Position.X, Position.Y.WithWhole(HeightAt(_swoopLeft)));
                 if (++_swoopLeft < _swoopHeights.Count)
                 {
                     Position += new PixelOffset(_acrossSpeed, Pixels.Zero);
@@ -487,7 +492,7 @@ public partial class Draygon : Enemy
                 }
                 else
                 {
-                    Position = swoops ? _leftStart : new PixelPosition(_leftStart.X, Position.Y);
+                    PutAt(_leftStart.X.Whole, swoops ? _leftStart.Y.Whole : Position.Y.Whole);
                     _pass = Facing.Right;
                     _phase = swoops ? Phase.SwoopSetupRight : Phase.GoopSetup;
                     _afterGoop = Phase.SwoopSetupLeft;
@@ -496,7 +501,7 @@ public partial class Draygon : Enemy
                 break;
 
             case Phase.GoopSetup:
-                Position = PixelPosition.FromWhole(_pass == Facing.Right ? -80 : _leftStart.X.Whole + RightSideDistance, SwimLineY);
+                PutAt(_pass == Facing.Right ? -80 : _leftStart.X.Whole + RightSideDistance, SwimLineY);
                 _acrossSpeed = _pass.Toward(Pixels.FromWhole(1));
                 _goopAngle = 0;
                 _phase = Phase.GoopApproach;
@@ -548,7 +553,7 @@ public partial class Draygon : Enemy
                 if (!HasLeftArena())
                     break;
                 _phase = _afterGoop;
-                Position = PixelPosition.FromWhole(_pass == Facing.Right ? 592 : -80, -80);
+                PutAt(_pass == Facing.Right ? 592 : -80, -80);
                 _pass = _pass.Opposite();
                 break;
 
@@ -613,7 +618,7 @@ public partial class Draygon : Enemy
                 }
 
                 // It winds upward in a widening spiral, four times as wide as it is tall.
-                Position = PixelPosition.FromWhole(
+                PutAt(
                     256 + CartridgeAngles.CircleCosine(_spiralAngle, _spiralRadius.Whole).Whole,
                     _spiralY.Whole + CartridgeAngles.CircleSine(_spiralAngle + Turns.PerTurn / 2, _spiralRadius.Whole / 4).Whole);
                 if (Updates % 8 == 0 && FoamEffect.Length > 0)
@@ -673,7 +678,7 @@ public partial class Draygon : Enemy
                 _passesThroughSamus = false;
                 _phase = Phase.SwoopSetupRight;
                 _pass = Facing.Right;
-                Position = _leftStart;
+                PutAt(_leftStart.X.Whole, _leftStart.Y.Whole);
                 break;
 
             case Phase.Dying:
@@ -817,6 +822,12 @@ public partial class Draygon : Enemy
     /// <summary>Whether its pass has carried it out of the chamber.</summary>
     private bool HasLeftArena() => _pass == Facing.Right ? Position.X.Whole >= RightSideDistance : Position.X.Whole < -80;
 
+    /// <summary>
+    /// Puts it at a place by whole pixels, as the cartridge writes its place. The part of a pixel it lay at, across
+    /// and down, stays: what its last move along a bearing left it, which goes on into the moves after.
+    /// </summary>
+    private void PutAt(int x, int y) => Position = new PixelPosition(Position.X.WithWhole(x), Position.Y.WithWhole(y));
+
     /// <summary>Moves it straight toward a place at a speed.</summary>
     private void MoveToward(PixelPosition target, int speed)
     {
@@ -834,22 +845,26 @@ public partial class Draygon : Enemy
     /// <summary>Where its mouth is.</summary>
     private PixelPosition Mouth => Position + PixelOffset.FromWhole(Facing == Facing.Right ? 32 : -32, -16);
 
-    /// <summary>Keeps Samus in its claws. Once she has struggled free it lets her be and flies off.</summary>
+    /// <summary>
+    /// Keeps Samus in its claws. Once she has struggled free it lets her be and flies off, but only after it has put
+    /// her in its claws once more: it sees that she is free as it carries her, so the first carry after she breaks
+    /// free still drags her.
+    /// </summary>
     private void CarrySamus(Player samus)
     {
         if (!_holds)
             return;
-        if (samus.State is not GrabbedState)
-        {
-            _holds = false;
-            _phase = Phase.FlyUp;
-            return;
-        }
 
-        samus.Position = PixelPosition.FromWhole(Position.X.Whole + (Facing == Facing.Right ? 8 : -8), Position.Y.Whole + 40);
+        // She is put there by whole pixels, and keeps the part of a pixel she lay at.
+        samus.Position = new PixelPosition(
+            samus.Position.X.WithWhole(Position.X.Whole + (Facing == Facing.Right ? 8 : -8)), samus.Position.Y.WithWhole(Position.Y.Whole + 40));
 
         // The view follows where he carries her by twelve pixels and one more at most.
         Samus.CapViewOfHeld(samus);
+        if (samus.State is GrabbedState)
+            return;
+        _holds = false;
+        _phase = Phase.FlyUp;
     }
 
     /// <summary>Holds Samus through one update of a lash of its tail, and goes back to its spiral when the lash is over.</summary>
@@ -915,12 +930,15 @@ public partial class Draygon : Enemy
 
     /// <summary>
     /// Starts its death: it lets Samus go and drifts down to where it will lie. A touch or hit on it with its health
-    /// gone starts it over, however long it has been dying, until its cry makes it intangible.
+    /// gone starts it over, however long it has been dying, until its cry makes it intangible. It has her grapple
+    /// line drop her too, whether a line is out or none, as the cartridge's does: on her next update she is stood
+    /// where she then is, so one its letting go left falling stands in the air once more and falls again from rest.
     /// </summary>
     private void BeginDeath()
     {
         StandSamusUp();
-        (Room.Player as Samus)?.Grapple?.Release();
+        if (Room.Player is Samus { Grapple: { } line } dropped)
+            line.Drop(dropped);
         Play(Facing == Facing.Right ? "dying_right" : "dying_left", restart: true);
         PlayPart("Eye", Facing == Facing.Right ? "eye_dying_right" : "eye_dying_left", restart: true);
         _eyeFollows = null;
@@ -946,9 +964,14 @@ public partial class Draygon : Enemy
     {
         PixelPosition gaze = Position + PixelOffset.FromWhole(side == Facing.Right ? 24 : -24, -32);
         // Bubbles rise from by its eye all the while it watches her: one of the enemies' shots on the cartridge, which
-        // holds one of the room's places while it rises and is not made with none free.
+        // holds one of the room's places while it rises and is not made with none free. It is of the cartridge's kind
+        // for dust and explosions, which is gone as soon as it lies outside the view its enemies count: one breathed
+        // while the eye is off the screen's edge holds its place for no time at all.
         if (Updates % 128 == 0 && EyeBubbleEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(EyeBubbleEffect)), gaze, holdsPlace: true));
+        {
+            Room.Spawn(Effect.Of(
+                FrameTimeline.Read(Room.Content.ReadData(EyeBubbleEffect)), gaze, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        }
         int aim = CartridgeAngles.AimAngle(samus.Position.X.Whole - gaze.X.Whole, samus.Position.Y.Whole - gaze.Y.Whole);
         if (aim == _eyeAim)
             return;

@@ -52,7 +52,7 @@ internal static class RoomFxBlockAnimationArtworkVerification
                 frameCount++;
             }
         }
-        AssertEqual(30, frameCount, "all simple room-FX frames are covered");
+        AssertEqual(42, frameCount, "all simple room-FX frames are covered");
         foreach (WreckedShipTreadmillDirection direction in
                  Enum.GetValues<WreckedShipTreadmillDirection>())
         {

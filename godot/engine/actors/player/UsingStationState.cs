@@ -14,6 +14,9 @@ public sealed class UsingStationState : PlayerState
     /// <inheritdoc/>
     public override bool InControl => false;
 
+    /// <summary>A station at work is not paused.</summary>
+    public override bool LetsPause => false;
+
     /// <inheritdoc/>
     public override bool InAnothersHands => true;
 

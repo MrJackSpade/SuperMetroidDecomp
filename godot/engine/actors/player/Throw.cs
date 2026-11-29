@@ -8,8 +8,10 @@ namespace Engine.Actors;
 /// moves them in place of the state they are in (<see cref="PlayerState.Step"/>), and that state goes on otherwise:
 /// it is asked its input, and may give way to another, which the throw goes on carrying. An upright player is put in
 /// <see cref="KnockedBackState"/> for it, out of their control; the low form is thrown as it is, in its own state.
-/// The throw takes up whatever speed across the player had and gains by its own move values, a dash still carrying
-/// them on top. It rises by the medium's knockback speed under gravity, unless it is kept low: pressed down to the
+/// The throw takes up whatever speed across the player had and gains by its own move values, or by those the state
+/// it carries names for a throw (<see cref="PlayerState.MovesWhenThrown"/>), a dash still carrying
+/// them on top, the way they are thrown: with their own speed at rest too, where a dash would otherwise carry them
+/// the way they face. It rises by the medium's knockback speed under gravity, unless it is kept low: pressed down to the
 /// ground instead. A floor or a ceiling stops the speed across and the rise but not the throw, and leaves the
 /// player adrift (<see cref="Player.IsAdrift"/>) for what is left of it: drawn down with no fastest fall. When its time is up
 /// the player falls from rest, and whatever their input asked on that update is dropped.
@@ -49,6 +51,14 @@ public sealed class Throw
         (_toward, _left) = (toward, Countdown.Of(updates));
     }
 
+    /// <summary>Leaves the throw no more than <paramref name="updates"/> updates still to come.</summary>
+    internal void EndWithin(int updates)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(updates);
+        if (_left.Remaining > updates)
+            _left = Countdown.Of(updates);
+    }
+
     /// <summary>
     /// Moves the player through one update of the throw, in place of <paramref name="state"/>'s own movement. Returns
     /// null while the throw goes on; on its last update the state itself, which the player stays in, their input for
@@ -56,14 +66,17 @@ public sealed class Throw
     /// </summary>
     internal PlayerState? Carry(Player owner, PlayerState state)
     {
-        // The speed across changes by the usual rule, and whatever it is carries the player the way they are thrown.
-        owner.Steer(owner.Moves(_moves));
+        // The speed across changes by the usual rule, and whatever it is carries the player the way they are thrown,
+        // their dash with it: a speed at rest leaves the dash alone to carry them, that way still.
+        owner.Steer(owner.Moves(state.MovesWhenThrown ?? _moves));
         owner.Velocity = owner.Velocity.WithX(_toward.Toward(owner.Velocity.X.Abs()));
-        owner.MoveAcross();
+        owner.MoveAcrossAt(_toward.Toward(owner.Velocity.X.Abs() + owner.DashSpeed));
 
         // A low throw presses the player down as one on the ground is pressed after moving across: by as far as they
-        // set out to move across, whatever a wall then left of their speed, and a pixel more.
-        bool stopped = _low ? owner.PressToGround() : owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true).Blocked;
+        // set out to move across, whatever a wall then left of their speed, and a pixel more. It goes by whether
+        // that move was stopped: one something carries upward is moved up and nothing more, and is stopped only by
+        // what is above them.
+        bool stopped = _low ? owner.Press().Stopped : owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true).Blocked;
         if (stopped)
         {
             // Stopped up or down, the player is left with no way up or down at all, not falling: adrift, for as long

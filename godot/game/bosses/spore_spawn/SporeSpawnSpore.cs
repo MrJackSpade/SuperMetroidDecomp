@@ -84,6 +84,11 @@ public partial class SporeSpawnSpore : Projectile, IHasValues
         {
             if (Settings.Drops is { } drops)
                 Pickup.Dropped(room, drops, Position);
+
+            // It is gone as it drops, and the place it held is free at once: of two spores whose bursts end on one
+            // update with every place taken, the first finds no place for its drop and the second drops into the
+            // first's, as the cartridge deletes a spore straight after its drop.
+            Leave(room);
         }
         else if (cue.StartsWith("sound:", StringComparison.Ordinal))
             room.Session.Sounds.Request(cue["sound:".Length..], channel: "enemies");

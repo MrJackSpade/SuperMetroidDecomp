@@ -142,6 +142,9 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <summary>The picture it is showing now; none while it shows nothing.</summary>
     internal Texture2D? ShownPicture => _texture;
 
+    /// <summary>Whether the picture it is showing is mirrored left to right.</summary>
+    internal bool ShownMirrored => _mirrored;
+
     /// <summary>The middle of the picture it is showing, from its own origin, mirrored as the picture is.</summary>
     internal Vector2 ShownMiddle
     {

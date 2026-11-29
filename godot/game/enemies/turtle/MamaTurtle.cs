@@ -257,9 +257,10 @@ public partial class MamaTurtle : Enemy
                 return;
 
             case Doing.Hovering:
-                // Her drift takes no rider with it, whether a wall stops it or not.
+                // Her drift moves her alone, whether a wall stops it or not: it takes no rider with it, and pushes
+                // nobody it meets, as the cartridge moves her through whoever stands there.
                 bool walled = Room.Mover.TryAcross(Shell(), Velocity.X, MovesAcross, out PixelPosition drift).Blocked;
-                MoveTo(drift, carriesRider: false);
+                Position = drift;
                 if (walled)
                 {
                     // Off a wall she comes back the other way, by the cartridge's own lopsided arithmetic.

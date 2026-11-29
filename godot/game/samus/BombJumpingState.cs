@@ -30,6 +30,15 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// <summary>Whether the throw has yet to set the ball rising.</summary>
     private bool _starting = true;
 
+    /// <summary>Whether this update's move set the rise, and so moved her nowhere.</summary>
+    private bool _setRise;
+
+    /// <summary>
+    /// The update that sets the rise moves her not at all, not even by what the room's blocks gave her, as the
+    /// cartridge's bomb jump setup moves her no pixels: a pull of sand she stands in waits for the rise.
+    /// </summary>
+    public override bool MovedFromOutside => !_setRise;
+
     /// <summary>
     /// Whether her input is asked again: from the update after the one on which her rise, as it stood before that
     /// update's move, was slower than a pixel an update.
@@ -118,7 +127,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// </summary>
     public override PlayerState? Asked(Player owner)
     {
-        (_endedByInput, _ballCarriesOn, _comesToRest) = (false, false, false);
+        (_endedByInput, _ballCarriesOn, _comesToRest, _setRise) = (false, false, false, false);
         if (!_inputBack)
             return this;
         PlayerState? asked = Upright ? AskedUpright(owner) : AskedOfBall(owner);
@@ -208,7 +217,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         {
             // The start sets the rise and moves the ball nowhere.
             owner.Rise(owner.Medium.Speed(Speed));
-            _starting = false;
+            (_starting, _setRise) = (false, true);
             return null;
         }
 

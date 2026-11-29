@@ -60,6 +60,7 @@ public partial class SuperMetroid : GameDefinition
         new Menus.DemoSchedule(),
         new ElevatorJourney(),
         new PauseHeldButtons(),
+        new Compatibility.EscapeAndDrainCount(),
         new Compatibility.SharedFadeCount(),
         new Rooms.Ceres.CeresDebrisCount(),
         new Compatibility.LeftoverStridePace(),

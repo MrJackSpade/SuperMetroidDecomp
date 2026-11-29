@@ -190,6 +190,9 @@ public partial class Draygon : Enemy
     private int _goopsLeft;
     private int _goopAngle;
     private bool _holds;
+
+    /// <summary>The grip it holds Samus in, from its grab until she breaks free or it lets her go; none while it holds her not.</summary>
+    private Grip? _grip;
     private bool _passesThroughSamus;
 
     /// <summary>The name of its hitbox that is its belly met by Samus's touch.</summary>
@@ -586,7 +589,8 @@ public partial class Draygon : Enemy
                 }
 
                 samus.Facing = Facing;
-                samus.ChangeState(new GrabbedState(EscapePresses));
+                _grip = new Grip(EscapePresses);
+                ((Samus)samus).Seize(_grip);
                 _holds = true;
                 // A grab sets the whole pixels of the height its spiral winds about and leaves the part of a pixel the
                 // fight's last spiral lifted it to, so that part decides on which updates this one rises a pixel.
@@ -864,11 +868,12 @@ public partial class Draygon : Enemy
         samus.Position = new PixelPosition(
             samus.Position.X.WithWhole(Position.X.Whole + (Facing == Facing.Right ? 8 : -8)), samus.Position.Y.WithWhole(Position.Y.Whole + 40));
 
-        // The view follows where he carries her by twelve pixels and one more at most.
+        // The view follows where he carries her by twelve pixels and one more at most. Whatever she does in his grip, a
+        // crystal flash too, he carries her until she has broken free of it.
         Samus.CapViewOfHeld(samus);
-        if (samus.State is GrabbedState)
+        if (_grip is not { IsBroken: true })
             return;
-        _holds = false;
+        (_holds, _grip) = (false, null);
         _phase = Phase.FlyUp;
     }
 
@@ -886,8 +891,9 @@ public partial class Draygon : Enemy
         if (!_holds)
             return;
         _holds = false;
-        if (Room.Player.State is GrabbedState)
-            Room.Player.ChangeState(new StandingState());
+        if (_grip is { } grip)
+            ((Samus)Room.Player).LetGoOf(grip);
+        _grip = null;
     }
 
     /// <summary>

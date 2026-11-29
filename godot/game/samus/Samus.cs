@@ -2183,7 +2183,9 @@ public partial class Samus : Player
 
     /// <summary>Whether she can select something: ammunition she has some of, or equipment that is switched on.</summary>
     private bool CanSelect(string item) =>
-        item.Length == 0 || (Amounts.All.Contains(item) ? Inventory.Amount(item) > 0 : Inventory.IsOn(item));
+        // A count is some while it is not nought: one a crystal flash has drained below nought is too, as the
+        // cartridge's word reads.
+        item.Length == 0 || (Amounts.All.Contains(item) ? Inventory.Amount(item) != 0 : Inventory.IsOn(item));
 
     /// <inheritdoc/>
     protected override bool AcceptsHit(Hit hit) => State is not IUntouchable;
@@ -2273,6 +2275,38 @@ public partial class Samus : Player
         else
             (_knockbackCarried, _knockbackCountedThisUpdate) = (Countdown.Of(updates), true);
         return true;
+    }
+
+    /// <summary>The grip that holds her, as Draygon's claws do, until she breaks free or it lets her go; none when nothing grips her.</summary>
+    public Grip? Grip { get; private set; }
+
+    /// <summary>
+    /// Seizes her in <paramref name="grip"/>: she is grabbed, and the count her struggles are counted on is cleared,
+    /// as the cartridge's grab clears the word it shares with a crystal flash's drain.
+    /// </summary>
+    public void Seize(Grip grip)
+    {
+        ArgumentNullException.ThrowIfNull(grip);
+        Grip = grip;
+        Compatibility.EscapeAndDrainCount.Of(Room.Session).ClearStruggles();
+        ChangeState(new GrabbedState());
+    }
+
+    /// <summary>
+    /// Lets her go from <paramref name="grip"/>, by her struggle or by what held her: she stands, on the ground or not,
+    /// with no speed of her own across and at rest up and down, whatever she was doing in it, a crystal flash too, as
+    /// the cartridge's release takes her movement from all of them. A dash's speed is left her, as the release keeps
+    /// her extra run speed. A grip that no longer holds her lets nothing go.
+    /// </summary>
+    public void LetGoOf(Grip grip)
+    {
+        ArgumentNullException.ThrowIfNull(grip);
+        if (!ReferenceEquals(Grip, grip))
+            return;
+        Grip = null;
+        ChangeState(new StandingState());
+        Velocity = Velocity.WithX(Pixels.Zero);
+        Drift();
     }
 
     /// <inheritdoc/>
@@ -2472,6 +2506,10 @@ public partial class Samus : Player
     /// <inheritdoc/>
     protected override void AfterState()
     {
+        // Her struggle against a grip is tried once she has moved, whatever she does in it: free, she stands.
+        if (Grip is { } grip && grip.Struggle(Input, Compatibility.EscapeAndDrainCount.Of(Room.Session)))
+            LetGoOf(grip);
+
         (_atRestForScopeBefore, _atRestForScope) =
             (_atRestForScope, State is StandingState or RunningState or CrouchingState or WallStoppedState or XrayState { IsTurning: false });
 

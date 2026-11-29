@@ -77,6 +77,8 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     public override void Enter(Player owner)
     {
         var samus = (Samus)owner;
+        // The scope gives her input back, which a crystal flash cut short had locked.
+        owner.UnlockInputToState();
         owner.StopAcross();
         _stance = owner.Form == Player.Crouching ? "xray_crouching" : "xray_standing";
         Look = LookAt(samus, 0);

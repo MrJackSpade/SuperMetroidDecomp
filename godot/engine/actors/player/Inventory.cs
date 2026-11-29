@@ -108,14 +108,36 @@ public sealed class Inventory
     /// <summary>Fills an amount to its capacity.</summary>
     public void Fill(string amount) => _amounts[amount] = Capacity(amount);
 
-    /// <summary>Takes from an amount if the player has that much, and returns whether they did.</summary>
+    /// <summary>
+    /// Takes from an amount if the player has that much, and returns whether they did. A count run below nought
+    /// (<see cref="TakeOneRunningBelowZero"/>) still has some to spend, and runs on below it by what is taken.
+    /// </summary>
     public bool Spend(string amount, int quantity)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(quantity);
+        if (Amount(amount) < 0)
+        {
+            for (int each = 0; each < quantity; each++)
+                TakeOneRunningBelowZero(amount);
+            return true;
+        }
+
         if (Amount(amount) < quantity)
             return false;
         _amounts[amount] = Amount(amount) - quantity;
         return true;
+    }
+
+    /// <summary>
+    /// Takes one of an amount whether any is left or not, as the cartridge takes one from a count it keeps in a
+    /// signed word: below nought it runs on, down to the least such a word holds, and past that it comes round to the
+    /// most. A count run below nought still has some: it can be spent (<see cref="Spend"/>), and what is added to it
+    /// is added to what it is.
+    /// </summary>
+    public void TakeOneRunningBelowZero(string amount)
+    {
+        int left = Amount(amount);
+        _amounts[amount] = left == short.MinValue ? short.MaxValue : left - 1;
     }
 
     /// <summary>Takes from an amount, stopping at nothing left.</summary>

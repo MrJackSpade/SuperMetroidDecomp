@@ -35,7 +35,6 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
 
     private int _rising;
     private int _kind;
-    private int _usedOfKind;
 
     /// <summary>The height she had risen to as the rise ended, in whole pixels.</summary>
     private int _risenTo;
@@ -83,6 +82,12 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
         samus.BeginCrystalFlashColouring();
         owner.BeInvincibleFor(0);
         _rising = RiseUpdates;
+
+        // Her input asks nothing of what she does until the flash is done, and a flash cut short leaves it so.
+        owner.LockInputFromState();
+
+        // The drains of each kind of her ammunition are counted down on the word a grip counts her struggles on.
+        Compatibility.EscapeAndDrainCount.Of(owner.Room.Session).StartDrainCountdown(samus.CrystalFlashAmmunition);
     }
 
     /// <summary>A flash taken from her before its rise is done lets the bomb kept for its blast go.</summary>
@@ -107,6 +112,7 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
             // She is let go standing, as the cartridge's finish leaves her in its standing pose, in the air too: from
             // there she falls as a standing Samus with nothing under her does, from her next update.
             samus.FinishCrystalFlashColouring();
+            owner.UnlockInputToState();
             owner.BeInvincibleFor(0);
             return new StandingState();
         }
@@ -137,18 +143,23 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
         if (samus.CrystalFlashDrainEvery > 0 && owner.Room.Session.Clock.Updates % samus.CrystalFlashDrainEvery != 0)
             return null;
 
-        owner.Inventory.Lose(Ammunition[_kind], 1);
+        // One is taken whatever is left: a count it takes past nought runs on below it, as the cartridge's word does.
+        owner.Inventory.TakeOneRunningBelowZero(Ammunition[_kind]);
         // What her energy has no room for goes to her reserves, as her ship's refill does.
         EnergyRestore.Give(owner.Inventory, samus.CrystalFlashEnergyEach);
-        _usedOfKind++;
-        if (_usedOfKind < samus.CrystalFlashAmmunition)
+
+        // The kind is done once its countdown runs out, which a grip's struggles counted on the same word hold off:
+        // a flash in Draygon's grip goes on taking the kind it is on.
+        var count = Compatibility.EscapeAndDrainCount.Of(owner.Room.Session);
+        if (!count.CountDrain())
             return null;
         _kind++;
-        _usedOfKind = 0;
 
         // The update that takes the last of her ammunition turns to the finish.
         if (_kind == Ammunition.Length)
             _finishing = FinishUpdates;
+        else
+            count.StartDrainCountdown(samus.CrystalFlashAmmunition);
         return null;
     }
 }

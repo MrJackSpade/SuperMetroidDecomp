@@ -1191,8 +1191,27 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Tells the game's player that a jump has gathered itself, and gives the state to be in instead, if any.</summary>
     internal PlayerState? AfterGathering(JumpingState jump) => JumpGathered(jump);
 
-    /// <summary>What the player's input asks of <paramref name="state"/>: the game's own answer, and failing that the state's.</summary>
-    internal PlayerState? AskedOf(PlayerState state) => ChooseState(state) ?? state.Asked(this);
+    /// <summary>
+    /// What the player's input asks of <paramref name="state"/>: the game's own answer, and failing that the state's.
+    /// While the input is locked from the state (<see cref="IsInputLockedFromState"/>) the state is not asked: it is
+    /// kept as it is.
+    /// </summary>
+    internal PlayerState? AskedOf(PlayerState state) => ChooseState(state) ?? (IsInputLockedFromState ? state : state.Asked(this));
+
+    /// <summary>
+    /// Whether what the player's input asks of the state they are in goes unasked: they go on in it as they are, and it
+    /// still moves them by what is held, as the cartridge's crystal flash locks Samus's pose against her input. The
+    /// lock outlasts what set it, until something lets the input ask again (<see cref="UnlockInputToState"/>), or a
+    /// jump buffer armed by a landing or a turn's end is taken, as the cartridge's one-shot auto-jump gives her input
+    /// back.
+    /// </summary>
+    public bool IsInputLockedFromState { get; private set; }
+
+    /// <summary>Locks what the player's input asks of their state (<see cref="IsInputLockedFromState"/>).</summary>
+    public void LockInputFromState() => IsInputLockedFromState = true;
+
+    /// <summary>Lets the player's input ask of their state again.</summary>
+    public void UnlockInputToState() => IsInputLockedFromState = false;
 
     /// <summary>
     /// What the state this update's input asked for holds still from the asking
@@ -2335,6 +2354,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Works out, at the start of an update, whether a held jump counts as pressed afresh; the chance is then spent.</summary>
     private void TakeJumpBuffer()
     {
+        // A buffer armed gives the input back to the state, whether or not the jump counts.
+        if (_jumpBufferArmed)
+            UnlockInputToState();
         _jumpBuffered = _jumpBufferArmed && _jumpHeldFor != 0 && _jumpHeldFor < JumpBufferUpdates;
         _jumpBufferArmed = false;
         if (_jumpBuffered)

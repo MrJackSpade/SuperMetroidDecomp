@@ -164,7 +164,8 @@ public sealed class MovieCheck
         Compare(differences, "Samus's place down", $"{_trace.Word(Cartridge.SamusY)}.{_trace.Word(Cartridge.SamusYPart):X4}", Place(samus.Position.Y));
         foreach ((int amount, int capacity, string name) in AmountCells)
         {
-            Compare(differences, $"the amount \"{name}\"", _trace.Word(amount), samus.Inventory.Amount(name));
+            // The cartridge keeps its counts in signed words: one drained below nought is read so.
+            Compare(differences, $"the amount \"{name}\"", (short)_trace.Word(amount), samus.Inventory.Amount(name));
             Compare(differences, $"the capacity of \"{name}\"", _trace.Word(capacity), samus.Inventory.Capacity(name));
         }
 

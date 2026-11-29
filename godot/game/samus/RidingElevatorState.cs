@@ -50,6 +50,8 @@ public sealed class RidingElevatorState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
+        // The ride's setup gives her input back, which a crystal flash cut short had locked.
+        owner.UnlockInputToState();
         owner.Velocity = PixelVelocity.Zero;
         // Her run's speed ends; her boost does not (Samus.OnMomentumLost), as the cartridge's setup leaves its count.
         owner.LoseMomentum();

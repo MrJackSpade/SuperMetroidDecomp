@@ -342,7 +342,8 @@ public abstract class PlayerState : State<Player>
 
         if (met is not null)
             return met;
-        if (ReferenceEquals(asked, this))
+        // A state kept because the input was locked from it carries nothing on: it was asked nothing.
+        if (ReferenceEquals(asked, this) && !owner.IsInputLockedFromState)
             CarriedOn(owner);
         return owner.EnteringFrom(this, (asked is null ? Unasked(owner) : asked) ?? this, unasked: asked is null);
     }

@@ -64,6 +64,9 @@ public sealed class CrawlingState : PlayerState
     /// <summary>Whether it is rolling along the ground, a direction having been held, and not sitting still.</summary>
     private bool _rolling;
 
+    /// <summary>Whether it is rolling along the ground, a direction having been held, and not sitting still.</summary>
+    public bool IsRolling => _rolling;
+
     /// <summary>What this update's input asked for within the state.</summary>
     private bool _jumpAsked, _turnAsked, _rollAsked;
 

@@ -96,6 +96,12 @@ public partial class ChozoStatue : Enemy
 
     private bool _ready;
     private bool _handTaken;
+
+    /// <summary>
+    /// Whether she came down onto its hand as it looks for her: her press onto it is met in her own move, which comes
+    /// after its turn, so it takes her on its next turn, as the cartridge's hand block tells the statue only then.
+    /// </summary>
+    private bool _handPressed;
     private bool _awake;
     private bool _carrying;
     private int _lowerIn;
@@ -127,7 +133,7 @@ public partial class ChozoStatue : Enemy
         AlwaysActive = true;
         // It stands in front of everything, Samus in its hand too.
         Standing = Standing.Frontmost;
-        (_ready, _handTaken, _awake, _carrying, _lowerIn) = (false, false, false, false, 0);
+        (_ready, _handTaken, _handPressed, _awake, _carrying, _lowerIn) = (false, false, false, false, false, 0);
         _hand = GetNode<Collider>("Hand");
         _hand.Enabled = false;
         if (ShutPatch.Length > 0)
@@ -206,8 +212,15 @@ public partial class ChozoStatue : Enemy
         // Its hand can be stood on wherever the room's own blocks leave the place free, until it has taken her.
         Collider hand = _hand ?? throw new InvalidOperationException($"The Chozo statue \"{Name}\" is not in a room.");
         hand.Enabled = !_handTaken && !Room.Terrain.IsSolidIn(hand.RoomRect, SlopeTreatment.Wall);
-        if (hand.Enabled && SamusIsInHand(samus, hand.RoomRect))
+        if (_handPressed)
+        {
+            _handPressed = false;
             TakeHand(samus);
+        }
+        else if (hand.Enabled && SamusIsInHand(samus, hand.RoomRect))
+        {
+            _handPressed = true;
+        }
         if (!_handTaken || !_ready)
             return;
         _awake = true;
@@ -221,7 +234,10 @@ public partial class ChozoStatue : Enemy
             return false;
         if (samus.Form != Player.Crawling || samus.Velocity.Y.IsNegative || !samus.State.InControl)
             return false;
-        // The original does not notice a plain ball that faces left; one with the spring ball it notices either way.
+        // The original notices only a plain ball at rest, not one rolling, and not one that faces left; one with the
+        // spring ball it notices either way it faces, at rest too.
+        if (samus.State is CrawlingState { IsRolling: true })
+            return false;
         if (samus.Facing == Facing.Left && !samus.Inventory.Owns(Equipment.SpringBall))
             return false;
         PixelRect body = samus.BodyRect;
@@ -289,8 +305,13 @@ public partial class ChozoStatue : Enemy
             Room.Mover.MoveAcross(body, Pixels.Zero, Strides);
         }
 
+        // It puts her where it holds her by whole pixels: the part of a pixel she had she keeps, as the cartridge
+        // sets only the whole of her place.
         if (_carrying)
-            samus.Position = Position + PixelOffset.FromWhole(holdAcross, holdDown);
+        {
+            samus.Position = new PixelPosition(
+                samus.Position.X.WithWhole(Position.X.Whole + holdAcross), samus.Position.Y.WithWhole(Position.Y.Whole + holdDown));
+        }
     }
 
     /// <summary>

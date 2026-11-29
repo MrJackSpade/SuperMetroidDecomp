@@ -72,5 +72,9 @@ public static class CartridgeEnemies
         // The bugs that live in pipes: the Zeb and the Zebbo, one type of the game's.
         [0xF193] = new(nameof(Game.Enemies.PipeBug)),
         [0xF1D3] = new(nameof(Game.Enemies.PipeBug)),
+
+        // Maridia's turtles: the mama, and her babies.
+        [0xCF3F] = new(nameof(Game.Enemies.MamaTurtle)),
+        [0xCF7F] = new(nameof(Game.Enemies.BabyTurtle)),
     };
 }

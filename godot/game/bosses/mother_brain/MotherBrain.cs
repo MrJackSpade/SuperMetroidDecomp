@@ -732,21 +732,26 @@ public partial class MotherBrain : Enemy, IClosingStep
 
     /// <summary>
     /// Leaves dust, smoke or a blast, if it is named: each is one of the enemies' shots on the cartridge, which holds
-    /// one of the room's places while it plays and is not made with none free.
+    /// one of the room's places while it plays and is not made with none free. It is gone on an update of its own that
+    /// finds it outside the view, as the cartridge's dust and blasts are.
     /// </summary>
     private void Leave(string effect, PixelPosition at)
     {
         if (effect.Length > 0)
-            LeaveHoldingPlace(effect, at);
+            LeaveHoldingPlace(effect, at, staysWithin: Compatibility.EnemyView.Extent);
     }
 
     /// <summary>
     /// Leaves an effect that is one of the enemies' shots on the cartridge: it holds one of the room's places while it
     /// plays, and with none free it is not made. Returns it, or null when it was not made.
     /// </summary>
-    private Effect? LeaveHoldingPlace(string effect, PixelPosition at, Standing? standing = null)
+    /// <param name="effect">Its file.</param>
+    /// <param name="at">Where it is left.</param>
+    /// <param name="standing">Where it stands against the player; null for where what is launched and left lies.</param>
+    /// <param name="staysWithin">The side of the square of the view it must lie in to go on (<see cref="Effect.StaysWithin"/>); null for none.</param>
+    private Effect? LeaveHoldingPlace(string effect, PixelPosition at, Standing? standing = null, int? staysWithin = null)
     {
-        Effect made = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, standing: standing);
+        Effect made = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, standing: standing, staysWithin: staysWithin);
         return Room.Spawn(made) ? made : null;
     }
 

@@ -632,11 +632,12 @@ public partial class MotherBrainBaby : Enemy
 
     /// <summary>
     /// Leaves an effect, if it is named: its dust and its blasts, each one of the enemies' shots on the cartridge, which
-    /// holds one of the room's places while it plays and is not made with none free.
+    /// holds one of the room's places while it plays and is not made with none free. It is gone on an update of its own
+    /// that finds it outside the view, as the cartridge's dust and blasts are.
     /// </summary>
     private void Leave(string effect, PixelPosition at)
     {
         if (effect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
     }
 }

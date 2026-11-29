@@ -269,13 +269,13 @@ public partial class BabyMetroid : Enemy
                 if (!CloseOn(latch))
                     return false;
                 Velocity = PixelVelocity.Zero;
-                Position = latch;
+                StandOver(latch);
                 Play("latched_on", restart: true);
                 (_doing, _feeding, _reactsToSamus, _sidehopperDrain) = (Doing.DrainSidehopper, true, false, 320);
                 return false;
 
             case Doing.DrainSidehopper:
-                Position = Prey().Position + shake + OnItsPrey;
+                StandOver(Prey().Position + shake + OnItsPrey);
                 if (--_sidehopperDrain > 0)
                     return false;
                 _doing = Doing.ActivateSidehopperCorpse;
@@ -430,7 +430,7 @@ public partial class BabyMetroid : Enemy
             samus.Velocity = samus.Velocity.WithY(samus.Velocity.Y.IsNegative ? -speed.WithWhole(2) : speed.WithWhole(2));
         }
 
-        Position = samus.Position + shake + PixelOffset.FromWhole(right ? 1 : 0, -20);
+        StandOver(samus.Position + shake + PixelOffset.FromWhole(right ? 1 : 0, -20));
         int taken = inventory.IsOn(Equipment.VariaSuit) ? 2 : 4;
         inventory.Lose(Inventory.Energy, taken >= energy ? energy - 1 : taken);
     }
@@ -531,6 +531,13 @@ public partial class BabyMetroid : Enemy
 
     /// <summary>A distance given in 256ths of a pixel.</summary>
     private static Pixels FromTwoFiftySixths(int twoFiftySixths) => Pixels.FromParts(twoFiftySixths >> 8, (twoFiftySixths & 0xFF) << 8);
+
+    /// <summary>
+    /// Puts it at the whole pixels of <paramref name="spot"/>, keeping the parts of a pixel it has, as the cartridge
+    /// sets the place it holds on to: what it holds is followed only to the whole pixel.
+    /// </summary>
+    private void StandOver(PixelPosition spot) =>
+        Position = new PixelPosition(Position.X.WithWhole(spot.X.Whole), Position.Y.WithWhole(spot.Y.Whole));
 
     /// <summary>
     /// Closes the last of the way to a place, gaining speed toward it and stopping dead as it gets there. Returns

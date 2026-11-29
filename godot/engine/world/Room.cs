@@ -1548,7 +1548,7 @@ public partial class Room : Node2D
     /// are now turned, where a floor reaches past the terrain (the Ceres shaft's is a plane far wider than its
     /// terrain). What lies behind the room, its liquid and what is laid over it are drawn only within it.
     /// </summary>
-    private Rect2 DrawnArea
+    public Rect2 DrawnArea
     {
         get
         {

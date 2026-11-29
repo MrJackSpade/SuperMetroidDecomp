@@ -11,7 +11,7 @@
 [ext_resource type="Script" path="res://engine/world/CameraZone.cs" id="9"]
 [ext_resource type="Script" path="res://engine/world/Trigger.cs" id="10"]
 [ext_resource type="Script" path="res://engine/world/Liquid.cs" id="11"]
-[ext_resource type="Script" path="res://engine/world/BackdropWaveEffect.cs" id="12"]
+[ext_resource type="Script" path="res://game/effects/HeatShimmer.cs" id="12"]
 [ext_resource type="Script" path="res://engine/world/OverlayEffect.cs" id="13"]
 [ext_resource type="Script" path="res://engine/world/ColourEffect.cs" id="14"]
 [ext_resource type="Script" path="res://game/rooms/RisingLiquidQuake.cs" id="15"]
@@ -241,11 +241,10 @@ MoveDelay = 64
 SetsOffAtOnce = true
 PresentWhen = SubResource("r2")
 
-[node name="BackdropWave" type="Node2D" parent="."]
+[node name="HeatShimmer" type="Node2D" parent="."]
 script = ExtResource("12")
 position = Vector2(0, 0)
-EffectName = "backdrop_wave"
-WaveFile = "effects/backdrop_wave_heat.json"
+EffectName = "heat_shimmer"
 PresentWhen = SubResource("r2")
 
 [node name="Heat" type="Node2D" parent="."]

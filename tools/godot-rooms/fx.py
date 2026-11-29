@@ -18,6 +18,12 @@ LIQUID = 'res://engine/world/Liquid.cs'
 OVERLAY = 'res://engine/world/OverlayEffect.cs'
 WAVE = 'res://engine/world/BackdropWaveEffect.cs'
 DARKNESS = 'res://game/effects/FirefleaDarkness.cs'
+
+# The experiment of #3999: rain as falling drops, fog as drifting mist, a hot room's shimmer, and water's look.
+RAIN = 'res://game/effects/ParticleRain.cs'
+FOG = 'res://game/effects/RealFog.cs'
+SHIMMER = 'res://game/effects/HeatShimmer.cs'
+WATER_LOOK = 'res://game/effects/RealWater.cs'
 COLOURS = 'res://engine/world/ColourEffect.cs'
 
 # What heat takes from Samus each update, in hundredths of a point of energy.
@@ -132,6 +138,9 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
             # which a door's passage makes before play begins.
             properties['SetsOffAtOnce'] = 'true'
         placed.append(Placed(LIQUID, 'Liquid', properties, at=(0, 0), enemy=False))
+        if LIQUIDS[kind] == 'water':
+            # Its look pairs with it by the number the two are given alike: "WaterLook2" with "Liquid2".
+            placed.append(Placed(WATER_LOOK, 'WaterLook', {}, at=(0, 0), enemy=False))
     elif kind in STIRRING and effect['start'] is None:
         # Lava's or acid's effect with no level: the liquid is the room's, lying below it all through. Nothing is
         # ever under it and it is seen nowhere, but it moves, and the game's random number is stirred by its moves
@@ -144,13 +153,19 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
     # What lies behind the room wavers with its water, or sways with the heat of its lava or acid, where the old
     # effect says so, whether or not any liquid is in sight. The statue's water moves the statue with that motion,
     # not the background.
-    if effect['waves_backdrops'] and kind in ('Water', 'Lava', 'Acid'):
+    if effect['waves_backdrops'] and kind in ('Lava', 'Acid'):
+        placed.append(Placed(SHIMMER, 'HeatShimmer', {'EffectName': quoted('heat_shimmer')}, at=(0, 0), enemy=False))
+    elif effect['waves_backdrops'] and kind == 'Water':
         placed.append(Placed(WAVE, 'BackdropWave', {
             'EffectName': quoted('backdrop_wave'),
             'WaveFile': quoted(f'effects/backdrop_wave_{"water" if kind == "Water" else "heat"}.json')}, at=(0, 0), enemy=False))
     if 'SamusInHeat' in effect['colours']:
         placed.append(Placed(OVERLAY, 'Heat', {'EffectName': quoted('heat'), 'DamageHundredths': str(HEAT_DAMAGE)}, at=(0, 0), enemy=False))
-    if kind in OVERLAYS:
+    if kind == 'Rain':
+        placed.append(Placed(RAIN, kind, {'EffectName': quoted('rain')}, at=(0, 0), enemy=False))
+    elif kind == 'Fog':
+        placed.append(Placed(FOG, kind, {'EffectName': quoted('fog')}, at=(0, 0), enemy=False))
+    elif kind in OVERLAYS:
         placed.append(Placed(OVERLAY, kind, {
             'EffectName': quoted(OVERLAYS[kind]), 'LookFile': quoted(f'effects/{OVERLAYS[kind]}.json')}, at=(0, 0), enemy=False))
     if kind == 'Fireflea':

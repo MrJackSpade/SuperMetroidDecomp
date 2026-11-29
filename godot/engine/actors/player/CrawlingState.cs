@@ -338,12 +338,25 @@ public sealed class CrawlingState : PlayerState
             owner.MoveAcross();
         }
 
+        // A bounce gives way to what moves the ball from outside, as a pull of sand: it goes by that alone, and comes
+        // down as any fall does where that move meets ground or what holds it up.
+        if (_bounces > 0 && owner.MoveByGivenAlone(out bool downward) is { } given)
+        {
+            if (downward && (given.Blocked || owner.IsHeldUpWhereTheyStand))
+            {
+                Land(owner);
+                return true;
+            }
+
+            return given.Blocked;
+        }
+
         return RiseOrFall(owner, out _);
     }
 
     /// <summary>
-    /// Goes on up or down under gravity, landing where it comes down on something and falling from rest where it
-    /// rises into something. Returns whether something stopped it, below or above; <paramref name="wentDown"/> says
+    /// Goes on up or down under gravity, landing where it comes down on something or into what holds it up, and falling
+    /// from rest where it rises into something. Returns whether something stopped it, below or above; <paramref name="wentDown"/> says
     /// its move was not up.
     /// </summary>
     private bool RiseOrFall(Player owner, out bool wentDown)

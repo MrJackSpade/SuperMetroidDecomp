@@ -2062,6 +2062,23 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
+    /// Moves the player by what they were given to move by up or down on this update alone, from rest, for a state in
+    /// which that outranks their own speed, as the cartridge's bouncing ball goes by sand's pull and not by its
+    /// rebound: their speed up and down is let go, and a move given downward goes a pixel further, as a press to the
+    /// ground does. Null when nothing was given that way: nothing is moved, and <paramref name="downward"/> is false.
+    /// </summary>
+    public MoveResult? MoveByGivenAlone(out bool downward)
+    {
+        downward = false;
+        if (_blockMove.Y.IsZero)
+            return null;
+        Pixels given = TakeBlockPull();
+        downward = !given.IsNegative;
+        FallFromRest();
+        return MoveDownBy(downward ? given + Pixels.FromWhole(1) : given);
+    }
+
+    /// <summary>
     /// Called as one of the player's own shots ends where it is, leaving what its ending leaves: stopped by terrain,
     /// spent on what it struck, or run out. One that only leaves the room, or is spent as a dud, is not told. A game
     /// in which that changes something of the player says so here.
@@ -2236,7 +2253,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>
     /// Moves the player down by the speed they have, upward when it is negative, and lets gravity act on that speed
-    /// for the next update. Stopped by a floor or a ceiling, their speed up and down is at rest.
+    /// for the next update. Stopped by a floor or a ceiling, their speed up and down is at rest. What holds the body
+    /// up without being solid stops no move, but a move down that leaves the feet in it is stopped there all the same,
+    /// the move kept, as the cartridge's falling Samus lands on quicksand's surface.
     /// </summary>
     /// <param name="keepsSpeedWhenStopped">Whether a floor or ceiling that stops the move leaves the speed as gravity left it.</param>
     public MoveResult MoveDownUnderGravity(bool keepsSpeedWhenStopped = false)
@@ -2244,6 +2263,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         Pixels distance = InLiquid(Velocity.Y) + TakeBlockPull();
         Fall();
         MoveResult result = MoveDownBy(distance, clearsWay: true);
+        if (!result.Blocked && !distance.IsNegative && StandsInBlockThatHoldsUp())
+            result = result with { Blocked = true };
         if (result.Blocked && !keepsSpeedWhenStopped)
             FallFromRest();
         return result;
@@ -2572,16 +2593,26 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             else if (block.Type.Contact == BlockContact.PullsDown)
             {
                 BlockType sand = block.Type;
-                if (sand.StopsMomentum && HasMomentum)
+                if (sand.StopsMomentum)
+                {
+                    // It ends the dash's speed with the momentum, and of the player's own speed across leaves only the
+                    // part of a pixel below a half, as the cartridge's quicksand surface takes its whole pixels and its
+                    // half-pixel bit.
                     LoseMomentum();
+                    Pixels own = Velocity.X.Abs();
+                    Pixels kept = Pixels.FromParts(0, own.Fraction % (Pixels.FractionsPerPixel / 2));
+                    Velocity = Velocity.WithX(Velocity.X.IsNegative ? -kept : kept);
+                }
                 if (sand.PullsFeetOnly && !block.Rect.Overlaps(FeetRect))
                     continue;
                 bool eased = sand.EasedBy.Count > 0 && Inventory.IsAnyOn(sand.EasedBy);
                 Pixels limit = eased ? sand.Eased.RiseLimit : sand.RiseLimit;
-                bool moving = Velocity.Y != Pixels.Zero;
+                // Moving up or down is having a speed either way, or being on the way up though at rest, as the
+                // cartridge's vertical direction says: a ball whose rebound has no speed rises still.
+                bool moving = Velocity.Y != Pixels.Zero || IsRising;
                 if (limit > Pixels.Zero && Velocity.Y < -limit)
                     Velocity = Velocity.WithY(-limit);
-                if ((sand.HoldsUp || sand.StopsFall) && Velocity.Y > Pixels.Zero)
+                if (sand.StopsFall && Velocity.Y > Pixels.Zero)
                     Velocity = Velocity.WithY(Pixels.Zero);
                 Pixels pull = moving
                     ? (eased ? sand.Eased.MovingContactSpeed : sand.MovingContactSpeed)

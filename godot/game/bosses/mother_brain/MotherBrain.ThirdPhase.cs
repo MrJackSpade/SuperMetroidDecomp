@@ -534,12 +534,10 @@ public partial class MotherBrain : ITriggerTarget
         _nextBurst = (_nextBurst + 1) % _deathExplosions.Count;
         for (int place = 0; place < (mixed ? 4 : 2); place++)
         {
-            string effect = SmokeEffect;
-            if (mixed)
-            {
-                int roll = Random.Draw().Part(13, 3);
-                effect = roll < 2 ? ExplosionEffect : roll < 7 ? SmokeEffect : BigExplosionEffect;
-            }
+            // Each place draws a number, smoke's as much as a mixed burst's, as the cartridge draws one for every blast
+            // whether or not it chooses by it.
+            int roll = Random.Draw().Part(13, 3);
+            string effect = !mixed ? SmokeEffect : roll < 2 ? ExplosionEffect : roll < 7 ? SmokeEffect : BigExplosionEffect;
 
             // The blasts of her death lie behind everything that stands in the room, as the cartridge draws them.
             if (effect.Length > 0 && LeaveHoldingPlace(effect, Position + group[place], Standing.Hindmost) is { } blast)

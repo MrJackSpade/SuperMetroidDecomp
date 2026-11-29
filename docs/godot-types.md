@@ -1359,6 +1359,8 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   answers (no direction, no aim, no fresh jump or press of down; the attack alone is nothing to it), and stands
   aiming so as the settling ends: the standing state is then not asked at all (`Samus.KeepsLandingAim`), as asking
   it would lower her aim. A press of down crouches her before the moonwalk or the aim of both angle actions is tried.
+  Out of a moonwalk, a fresh press of down crouches her with her arm level, whatever angle is held, as it does out of
+  a run.
 - **Her weapons:** the beam, whose switched-on properties (charge, ice, wave, spazer, plasma) combine into one
   `Hit`; missiles, super missiles, bombs, power bombs; the special attacks.
 - **Her body powers:** screw attack while spin jumping, speed boost at full run, the shinespark, and a charged

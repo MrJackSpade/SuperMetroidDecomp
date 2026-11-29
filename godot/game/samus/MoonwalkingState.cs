@@ -33,9 +33,16 @@ public sealed class MoonwalkingState : PlayerState, ISamusLook
         // A turn keeps the aim she moonwalked in before this update's input, as the cartridge's turn takes its pose from
         // the moonwalk's; everything else takes the aim the input asks.
         Aim walked = owner.Aim;
-        owner.Aim = AimOf(owner, angleDownFirst: owner.Facing == Facing.Left);
+
+        // A fresh press of down crouches her with her arm level, whatever angle is held, as the cartridge's moonwalk
+        // takes the plain crouch before it reads an aim.
         if (owner.CanCrouch && owner.Input.WasPressed(GameAction.Down))
+        {
+            owner.Aim = Aim.Forward;
             return owner.Crouch();
+        }
+
+        owner.Aim = AimOf(owner, angleDownFirst: owner.Facing == Facing.Left);
         if (owner.JumpPressed)
             return Turning(owner, walked, TurnWithJump());
         int backward = Backward(owner);

@@ -270,10 +270,6 @@ public partial class MotherBrain : Enemy, IClosingStep
             return LeaveDud(hit);
         }
 
-        // Her brain meets shots only late in her own turn, as the cartridge's head, an enemy of its own after her body.
-        if (!_brainMeetsShots)
-            return HitResult.Ignored;
-
         // While her head is safe from hits nothing is tried against it: a shot goes on as if it were not there.
         if (_headSafeUpdates > 0)
             return HitResult.Ignored;
@@ -419,24 +415,15 @@ public partial class MotherBrain : Enemy, IClosingStep
     /// <inheritdoc/>
     /// <remarks>
     /// Her head is placed once her body's timeline has moved her, on a turn she behaved: the cartridge's head is an
-    /// enemy of its own after her body, placed from where her body then stands. Her brain then meets Samus's shots,
-    /// there and as she now is, and at no other moment of the update.
+    /// enemy of its own after her body, placed from where her body then stands.
     /// </remarks>
     protected override void AfterTimeline()
     {
-        if (_headToPlace)
-        {
-            _headToPlace = false;
-            PlaceHead(Room.Player);
-        }
-
-        _brainMeetsShots = true;
-        TryPlayerShotsNow();
-        _brainMeetsShots = false;
+        if (!_headToPlace)
+            return;
+        _headToPlace = false;
+        PlaceHead(Room.Player);
     }
-
-    /// <summary>Whether Samus's shots are being tried against her brain, late in her own turn (<see cref="AfterTimeline"/>).</summary>
-    private bool _brainMeetsShots;
 
     /// <summary>In her tank. Once the glass is gone and her health with it, and Samus has come close, she seems to die.</summary>
     private void StepGlass(Player samus)

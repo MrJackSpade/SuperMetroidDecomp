@@ -144,7 +144,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// <summary>
     /// Thrown upright, she keeps the throw's pose only with the way behind her, up, down and both angle buttons let
     /// go, and either the way she faces held or neither the jump nor the attack: as the cartridge's jump pose with
-    /// the arm level keeps itself. Anything else asks for the jump she was thrown in; null where the pose is kept.
+    /// the arm level keeps itself. Anything else asks for what that jump pose names for it: the turn in the air, where
+    /// the input asks the jump for one, and otherwise the jump she was thrown in; null where the pose is kept.
     /// </summary>
     private PlayerState? AskedUpright(Player owner)
     {
@@ -156,6 +157,10 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         bool keeps = !behind && !aims && (ahead || (!input.IsHeld(GameAction.Jump) && !input.IsHeld(GameAction.Attack)));
         if (keeps)
             return null;
+
+        // A turn is made aiming as she aimed before it, as a jump's is.
+        if (AirTurningState.IsAskedFor(owner))
+            return new AirTurningState(fromJump: true);
 
         // She is the jump the input asks for, aiming as it asks, as the cartridge's jump pose is the one it names.
         owner.AimFromInput();

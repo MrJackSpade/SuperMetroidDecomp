@@ -46,6 +46,11 @@ public partial class StandInPlayer : Player
     }
 
     /// <inheritdoc/>
+    protected override void WhileShownUnplayed()
+    {
+    }
+
+    /// <inheritdoc/>
     protected internal override bool StaysInStateThisUpdate => false;
 
     /// <inheritdoc/>

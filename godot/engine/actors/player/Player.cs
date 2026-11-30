@@ -2443,13 +2443,21 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>
     /// Counts what is held on an update the player is shown and does not play, as a passage between rooms shows them on
-    /// its waits and its fades: how long the jump has been held goes on counting, as at the end of an update of play.
+    /// its waits and its fades: how long the jump has been held goes on counting, as at the end of an update of play,
+    /// and what of the game's player goes on as they are drawn goes on (<see cref="WhileShownUnplayed"/>).
     /// </summary>
     public void CountHeldWhileShown(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
         CountJumpHeld(input);
+        WhileShownUnplayed();
     }
+
+    /// <summary>
+    /// Called on each update the player is shown and does not play (<see cref="CountHeldWhileShown"/>): what of the
+    /// game's player goes on as they are drawn goes on then too, as the effects of their own that they count down.
+    /// </summary>
+    protected abstract void WhileShownUnplayed();
 
     /// <summary>Counts, at the end of an update, how many updates running the jump has been held beyond its first.</summary>
     private void CountJumpHeld() => CountJumpHeld(_input);

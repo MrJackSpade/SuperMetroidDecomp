@@ -2623,6 +2623,10 @@ public partial class Samus : Player
         }
     }
 
+    /// <inheritdoc/>
+    /// <remarks>Her effects animate as she is drawn, so the wait a bubble of her breath holds the next one off for counts down.</remarks>
+    protected override void WhileShownUnplayed() => _bubbleWait = _bubbleWait.Stepped();
+
     /// <summary>
     /// Shows her on an update she is not played on, as a door's waits and fades show her: what is looked at once she
     /// has been shown is looked at then too, by the attack as <paramref name="input"/>, that update's, holds it, and

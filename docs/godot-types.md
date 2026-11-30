@@ -1128,7 +1128,9 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   held on each (`Player.NoteHeld`, as this game's pause screen does): the jump goes on counting from where it
   stood. One that shows the player without playing them counts what is held on each such update
   (`Player.CountHeldWhileShown`, as this game's door does on its waits and its fades, where the cartridge draws
-  her): the jump's hold goes on being counted as on an update of play. A player who has stood since landing for as long as a landing takes to
+  her): the jump's hold goes on being counted as on an update of play, and what of the game's player goes on as
+  they are drawn goes on then too (`Player.WhileShownUnplayed`), as this game's Samus's breath bubble's wait counts
+  down, the cartridge's drawing pass counting it. A player who has stood since landing for as long as a landing takes to
   settle (`landing_pictures`) is given the same chance once more. How long a landing takes to settle may differ by
   the state it ends, which the game's player says (`SettlingPicturesAfter`, asked by `AirStance.FallAndLand`).
 - A wall jump leaves the wall with the player's own speed across at rest (a dash and momentum kept) and the way

@@ -24,6 +24,9 @@ public partial class BlocksLight : LightOccluder2D
     public NodePath Blocking { get; set; } = "../Solid";
 
     private Collider? _of;
+
+    /// <summary>The rectangle it blocks light over, in its thing's pixels.</summary>
+    internal PixelRect Covers => (_of ?? throw new InvalidOperationException($"\"{Name}\" blocks light over no collider yet.")).Rect;
     private PixelRect _shaped;
 
     /// <inheritdoc/>

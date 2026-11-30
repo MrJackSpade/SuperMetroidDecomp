@@ -69,6 +69,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         bool shows = Picture.Length > 0 && _content is not null;
         _texture = shows ? _content!.LoadTexture(Picture) : null;
         _frontTexture = shows ? _content!.LoadFrontOf(Picture) : null;
+        _emissionTexture = shows ? _content!.LoadEmissionOf(Picture) : null;
         if (_frontTexture is not null && _front is null)
         {
             _front = new VisualFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = World.RoomDepth.TilesInFront, UseParentMaterial = true };
@@ -210,6 +211,14 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
 
     /// <summary>Whether its picture has a part drawn in front of the room's things (<see cref="VisualFront"/>).</summary>
     internal bool HasFront => _frontTexture is not null;
+
+    /// <summary>The emission map of its picture now: what of it gives off light of its own; none for a picture without one.</summary>
+    internal Texture2D? ShownEmission => _emissionTexture;
+
+    private Texture2D? _emissionTexture;
+
+    /// <summary>Draws its picture's emission map on <paramref name="on"/>, where the picture lies.</summary>
+    internal void DrawEmissionOn(CanvasItem on) => DrawPicture(on, _emissionTexture);
 
     /// <summary>Draws the part of its picture drawn in front of the room's things on <paramref name="on"/>, where that part lies.</summary>
     internal void DrawFrontOn(CanvasItem on) => DrawPicture(on, _frontTexture);

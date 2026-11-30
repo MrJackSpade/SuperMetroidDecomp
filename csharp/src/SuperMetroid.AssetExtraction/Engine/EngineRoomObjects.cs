@@ -235,29 +235,7 @@ internal sealed partial class EngineRoomObjects
             // The part of its blocks that the cartridge draws in front of what stands in the room is written beside
             // the picture, as a tile's is, for the Godot game to draw there.
             var front = new RgbaPixel[canvas.Length];
-            bool hasFront = false;
-            foreach (JsonNode? cell in cells)
-            {
-                if (wanted is not null && !wanted(cell!["x"]!.GetValue<int>(), cell["y"]!.GetValue<int>()))
-                    continue;
-                if (cell!["block"]?.GetValue<int>() is not int block)
-                    continue;
-                string mirroring = cell["mirroring"]!.GetValue<string>();
-                bool across = mirroring is "Horizontal" or "Both", down = mirroring is "Vertical" or "Both";
-                if (mirroring is not ("None" or "Horizontal" or "Vertical" or "Both"))
-                    throw new InvalidDataException($"The room object frame {frame} mirrors a block {mirroring}, which this does not know.");
-                if (BlockPixels(_sheets, graphicsSet, block, across, down) is not { } pixels)
-                    continue;
-                int left = (cell["x"]!.GetValue<int>() - firstColumn) * Block, top = (cell["y"]!.GetValue<int>() - firstRow) * Block;
-                for (int y = 0; y < Block; y++)
-                    pixels.AsSpan(y * Block, Block).CopyTo(canvas.AsSpan((top + y) * columns * Block + left, Block));
-                if (NamedBlockFrontPixels(_sheets, graphicsSet, BlockFrame(block), across, down) is { } inFront)
-                {
-                    for (int y = 0; y < Block; y++)
-                        inFront.AsSpan(y * Block, Block).CopyTo(front.AsSpan((top + y) * columns * Block + left, Block));
-                    hasFront = true;
-                }
-            }
+            bool hasFront = DrawBlocks(cells, frame, graphicsSet, wanted, firstColumn, firstRow, columns, canvas, front);
 
             if (over is { } drawn)
             {
@@ -283,5 +261,79 @@ internal sealed partial class EngineRoomObjects
         }
 
         return $"{folder}/{GraphicsPlaceholder}/{name}.png";
+    }
+
+    /// <summary>
+    /// Draws a frame's blocks, in one set of graphics, onto <paramref name="canvas"/>, <paramref name="columns"/>
+    /// blocks wide from the frame's cell at <paramref name="firstColumn"/> and <paramref name="firstRow"/>, and the
+    /// part of them drawn in front of what stands in the room onto <paramref name="front"/>; whether there was any.
+    /// </summary>
+    private bool DrawBlocks(
+        JsonArray cells, string frame, string graphicsSet, Func<int, int, bool>? wanted, int firstColumn, int firstRow, int columns,
+        RgbaPixel[] canvas, RgbaPixel[] front)
+    {
+        bool hasFront = false;
+        foreach (JsonNode? cell in cells)
+        {
+            if (wanted is not null && !wanted(cell!["x"]!.GetValue<int>(), cell["y"]!.GetValue<int>()))
+                continue;
+            if (cell!["block"]?.GetValue<int>() is not int block)
+                continue;
+            string mirroring = cell["mirroring"]!.GetValue<string>();
+            bool across = mirroring is "Horizontal" or "Both", down = mirroring is "Vertical" or "Both";
+            if (mirroring is not ("None" or "Horizontal" or "Vertical" or "Both"))
+                throw new InvalidDataException($"The room object frame {frame} mirrors a block {mirroring}, which this does not know.");
+            if (BlockPixels(_sheets, graphicsSet, block, across, down) is not { } pixels)
+                continue;
+            int left = (cell["x"]!.GetValue<int>() - firstColumn) * Block, top = (cell["y"]!.GetValue<int>() - firstRow) * Block;
+            for (int y = 0; y < Block; y++)
+                pixels.AsSpan(y * Block, Block).CopyTo(canvas.AsSpan((top + y) * columns * Block + left, Block));
+            if (NamedBlockFrontPixels(_sheets, graphicsSet, BlockFrame(block), across, down) is { } inFront)
+            {
+                for (int y = 0; y < Block; y++)
+                    inFront.AsSpan(y * Block, Block).CopyTo(front.AsSpan((top + y) * columns * Block + left, Block));
+                hasFront = true;
+            }
+        }
+
+        return hasFront;
+    }
+
+    /// <summary>
+    /// Writes, beside the picture of <paramref name="frame"/> under <paramref name="folder"/> in every set of graphics,
+    /// its emission map (<see cref="EngineAssetTree.EmissionPath"/>): the picture's own pixels where they differ from
+    /// <paramref name="unlitFrame"/> of <paramref name="unlitDirectory"/> in the same set, the same object as it looks
+    /// giving off no light, and clear everywhere else. The two are drawn the same size, cell for cell: a door cap and
+    /// its grey look in the same pose, the difference the cap's own colour, its glowing surface (the experiment of
+    /// #3999).
+    /// </summary>
+    internal void WriteEmission(string directory, string frame, string unlitDirectory, string unlitFrame, string folder)
+    {
+        JsonArray cells = Cells(directory, frame), unlitCells = Cells(unlitDirectory, unlitFrame);
+        (int firstColumn, int firstRow, int columns, int rows) = Bounds(directory, frame, null);
+        (int unlitColumn, int unlitRow, int unlitColumns, int unlitRows) = Bounds(unlitDirectory, unlitFrame, null);
+        if (unlitColumns != columns || unlitRows != rows)
+            throw new InvalidDataException($"The room object frame {frame} and its unlit look {unlitFrame} are not the same size.");
+        string name = EngineSheets.FileName(frame);
+        foreach (string graphicsSet in _graphicsSets)
+        {
+            string path = $"{folder}/{GraphicsName(graphicsSet)}/{name}.png";
+            var lit = new RgbaPixel[columns * Block * rows * Block];
+            var unlit = new RgbaPixel[lit.Length];
+            DrawBlocks(cells, frame, graphicsSet, null, firstColumn, firstRow, columns, lit, new RgbaPixel[lit.Length]);
+            DrawBlocks(unlitCells, unlitFrame, graphicsSet, null, unlitColumn, unlitRow, columns, unlit, new RgbaPixel[lit.Length]);
+            var emission = new RgbaPixel[lit.Length];
+            bool emits = false;
+            for (int i = 0; i < lit.Length; i++)
+            {
+                if (lit[i].A == 0 || lit[i].Equals(unlit[i]))
+                    continue;
+                emission[i] = lit[i];
+                emits = true;
+            }
+
+            if (emits)
+                _tree.WritePicture(EngineAssetTree.EmissionPath(path), columns * Block, rows * Block, emission);
+        }
     }
 }

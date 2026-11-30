@@ -147,6 +147,25 @@ public sealed class ContentLibrary
 
     private readonly Dictionary<string, Texture2D?> _fronts = new(StringComparer.Ordinal);
 
+    /// <summary>What a picture's emission map is named: the picture's own name with this in place of its ending.</summary>
+    public const string EmissionEnding = ".emission.png";
+
+    private readonly Dictionary<string, Texture2D?> _emissions = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The emission map of the picture at <paramref name="path"/>, as a texture, or null for a picture with none: the
+    /// picture's own pixels where it gives off light of its own, clear elsewhere (a door cap's surface in its colour,
+    /// not the metal band behind it), beside it with <see cref="EmissionEnding"/> for its ending. Looked for once.
+    /// </summary>
+    public Texture2D? LoadEmissionOf(string path)
+    {
+        path = ForSet(path);
+        if (_emissions.TryGetValue(path, out Texture2D? known))
+            return known;
+        string emission = Path.ChangeExtension(path, null) + EmissionEnding;
+        return _emissions[path] = !path.EndsWith(EmissionEnding, StringComparison.Ordinal) && Has(emission) ? LoadTexture(emission) : null;
+    }
+
     /// <summary>
     /// The part of the picture at <paramref name="path"/> that lies in front of the things standing in a room, as a
     /// texture, or null for a picture with none: a picture of a room's tiles, or of what lies behind a room, has

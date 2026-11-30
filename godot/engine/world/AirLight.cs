@@ -4,7 +4,7 @@ namespace Engine.World;
 
 /// <summary>
 /// The air of a room, as a lamp's beam shows in it (the experiment of #3999): a faint glow where a light falls through
-/// the open room, none within rock (<see cref="TerrainShadows.Depth"/>), behind the room's tiles and over its
+/// the open room, none within rock (<see cref="TerrainShadows.Depth"/>), in front of the room's mid-ground (a wall she walks in front of) and behind its wall tiles, over its
 /// backdrop, so a beam crossing open space shows where nothing in the room stands for it to light. Only the lights
 /// that reach it show in it (<see cref="Mask"/>: Samus's visor and lamps like hers), and the terrain's shadows stop
 /// them as they stop all light. It covers the room's terrain; its terrain makes it. Presentation alone: nothing of
@@ -66,7 +66,9 @@ public partial class AirLight : Node2D
         Material = _look;
         LightMask = Mask;
         ZAsRelative = false;
-        ZIndex = RoomDepth.BehindRoom;
+        // In front of the room's mid-ground, so a beam shows over a wall she walks in front of as in the open, and
+        // behind its wall tiles and everything that stands in the room.
+        ZIndex = RoomDepth.Air;
     }
 
     /// <summary>Takes how deep each of the room's pixels lies in rock, over a room <paramref name="size"/> pixels across: none of it is air.</summary>

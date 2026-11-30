@@ -1,3 +1,4 @@
+using Engine.Shared;
 using Godot;
 
 namespace Engine.Actors.Components;
@@ -5,7 +6,8 @@ namespace Engine.Actors.Components;
 /// <summary>
 /// A thing whose surface gives off light (the experiment of #3999): its picture, as its visual shows it now, drawn
 /// again over itself unlit and added on, at the picture's own depth and with the world's dark undone for it, so its
-/// surface shines whatever the dark; and a light cast
+/// surface shines whatever the dark (only what its emission map shows, where the picture has one beside it: a door's
+/// cap, not the band behind it), over the part drawn in front of the room's things too; and a light cast
 /// from all of it, shaped as the picture spread out and softened, in the picture's own colour, that shows in the room's
 /// air about it too. It follows its visual from picture to picture and
 /// goes dark while the visual shows nothing, or while its thing is dark (<see cref="IDarkened"/>). No other light
@@ -17,8 +19,11 @@ public partial class SurfaceEmission : Node2D
     /// <summary>How far the light spreads past the picture's edges, in pixels.</summary>
     private const int Spread = 40;
 
-    /// <summary>The lights cast by each picture, and each picture's own colour, made once.</summary>
-    private static readonly Dictionary<Texture2D, (ImageTexture Light, Color Colour)> Cast = [];
+    /// <summary>
+    /// The lights cast by each picture, each picture's own colour, and how far the middle of its drawn pixels lies from
+    /// the picture's middle, made once.
+    /// </summary>
+    private static readonly Dictionary<Texture2D, (ImageTexture Light, Color Colour, Vector2 Drawn)> Cast = [];
 
     /// <summary>The visual whose picture gives off light.</summary>
     [Export]
@@ -90,15 +95,41 @@ public partial class SurfaceEmission : Node2D
         // Its glow is drawn at its picture's own depth, over the picture: behind it, an opaque picture hides it.
         (ZIndex, ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
 
-        (ImageTexture light, Color colour) = LightOf(picture);
+        // A picture with an emission map gives off light from what the map shows alone (a door's cap, not the metal
+        // band behind it); one without, from all of it.
+        Texture2D surface = visual.ShownEmission ?? picture;
+        (ImageTexture light, Color colour, Vector2 drawn) = LightOf(surface);
         _light.Texture = light;
         _light.Color = colour;
         _light.Energy = Strength;
         // The softened shape spread twice as far again, so the light reaches well past the picture.
-        _light.TextureScale = 2;
+        _light.TextureScale = LightReach;
         _light.Enabled = true;
-        _light.Position = visual.Position + visual.ShownMiddle;
+        Vector2 middle = visual.Position + visual.ShownMiddle;
+        _light.Position = middle;
+        _light.Offset = Vector2.Zero;
+
+        // A thing that blocks light, as a closed door, lights only what lies before its surface: the light stands
+        // just outside what it blocks, on its surface's side, and takes its shadow, so nothing behind it is lit.
+        if (GetParent().GetChildren().OfType<BlocksLight>().FirstOrDefault() is { } blocks && visual.ShownEmission is not null)
+        {
+            Vector2 surfaceMiddle = middle + (visual.ShownMirrored ? new Vector2(-drawn.X, drawn.Y) : drawn);
+            PixelRect covers = blocks.Covers;
+            Vector2 away = surfaceMiddle - new Vector2(covers.Left + covers.Width / 2f, covers.Top + covers.Height / 2f);
+            if (away == Vector2.Zero)
+                throw new InvalidOperationException($"The surface of \"{GetParent().Name}\" lies at the middle of what it blocks: no side of it is its front.");
+            Vector2 before = Math.Abs(away.X) >= Math.Abs(away.Y)
+                ? new Vector2(away.X > 0 ? covers.Right + 1 : covers.Left - 1, surfaceMiddle.Y)
+                : new Vector2(surfaceMiddle.X, away.Y > 0 ? covers.Bottom + 1 : covers.Top - 1);
+            _light.Position = before;
+            // The light's picture stays laid over the surface; its offset is counted before it is spread.
+            _light.Offset = (middle - before) / LightReach;
+            _light.ShadowItemCullMask |= BlocksLight.Mask;
+        }
     }
+
+    /// <summary>How far its light's softened shape is spread past its own size.</summary>
+    private const float LightReach = 2;
 
     /// <summary>The glow of the part of the picture drawn in front of the room's things, made the first time there is one.</summary>
     private GlowFront? _frontGlow;
@@ -108,7 +139,10 @@ public partial class SurfaceEmission : Node2D
         if (_of is { } visual && visual.IsVisibleInTree())
         {
             on.DrawSetTransformMatrix(visual.Transform);
-            visual.DrawFrontOn(on);
+            if (visual.ShownEmission is not null)
+                visual.DrawEmissionOn(on);
+            else
+                visual.DrawFrontOn(on);
         }
     }
 
@@ -127,17 +161,22 @@ public partial class SurfaceEmission : Node2D
     /// <inheritdoc/>
     public override void _Draw()
     {
-        if (_of is { } visual && visual.IsVisibleInTree())
+        // What glows: its emission map where it has one, else all of its picture; drawn where the picture is in front
+        // of the room's things by FrontGlow, over that part, when it has one.
+        if (_of is { } visual && visual.IsVisibleInTree() && !(visual.HasFront && visual.ShownEmission is not null))
         {
             DrawSetTransformMatrix(visual.Transform);
-            visual.DrawShownOn(this);
+            if (visual.ShownEmission is not null)
+                visual.DrawEmissionOn(this);
+            else
+                visual.DrawShownOn(this);
         }
     }
 
     /// <summary>The light a picture casts, and its own colour: the colour of its most coloured parts.</summary>
-    private static (ImageTexture Light, Color Colour) LightOf(Texture2D picture)
+    private static (ImageTexture Light, Color Colour, Vector2 Drawn) LightOf(Texture2D picture)
     {
-        if (Cast.TryGetValue(picture, out (ImageTexture, Color) made))
+        if (Cast.TryGetValue(picture, out (ImageTexture, Color, Vector2) made))
             return made;
         Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
         Image image = own.GetImage();
@@ -147,8 +186,10 @@ public partial class SurfaceEmission : Node2D
         int width = image.GetWidth(), height = image.GetHeight();
         byte[] pixels = image.GetData();
 
-        // The colour: each pixel counted as much as it is opaque and coloured.
+        // The colour: each pixel counted as much as it is opaque and coloured; and where its drawn pixels lie.
         float red = 0, green = 0, blue = 0, weight = 0;
+        Vector2 drawnSum = Vector2.Zero;
+        float drawnCount = 0;
         var alpha = new float[(width + 2 * Spread) * (height + 2 * Spread)];
         int across = width + 2 * Spread;
         for (int y = 0; y < height; y++)
@@ -160,6 +201,8 @@ public partial class SurfaceEmission : Node2D
                 float counted = colour.A * (0.15f + colour.S);
                 (red, green, blue, weight) = (red + colour.R * counted, green + colour.G * counted, blue + colour.B * counted, weight + counted);
                 alpha[(y + Spread) * across + x + Spread] = colour.A;
+                if (colour.A >= 0.5f)
+                    (drawnSum, drawnCount) = (drawnSum + new Vector2(x + 0.5f, y + 0.5f), drawnCount + 1);
             }
         }
 
@@ -184,7 +227,9 @@ public partial class SurfaceEmission : Node2D
             }
         }
 
-        made = (ImageTexture.CreateFromImage(light), own_colour);
+        if (drawnCount == 0)
+            throw new InvalidOperationException("A glowing picture draws nothing to give off light from.");
+        made = (ImageTexture.CreateFromImage(light), own_colour, drawnSum / drawnCount - new Vector2(width / 2f, height / 2f));
         Cast[picture] = made;
         return made;
     }

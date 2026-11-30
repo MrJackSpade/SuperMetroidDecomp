@@ -807,14 +807,43 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     }
 
     /// <inheritdoc/>
-    public override void _Draw() => DrawTiles(this);
+    /// <summary>
+    /// Its layers of tiles, from the back (<see cref="TerrainLayer"/>): the mid-ground, the wall tiles, and the
+    /// foreground. The terrain draws nothing itself: each layer draws its own tiles at its own depth.
+    /// </summary>
+    private TerrainLayer? _midGround, _wall, _foreground;
+
+    /// <summary>Makes its layers of tiles, once: in the editor too, as they are the room's picture.</summary>
+    private void MakeLayers()
+    {
+        if (_wall is not null)
+            return;
+        _midGround = new TerrainLayer { Name = "MidGround", Of = this, Is = TerrainLayer.Kind.MidGround, ZAsRelative = false, ZIndex = RoomDepth.MidGround, UseParentMaterial = true };
+        _wall = new TerrainLayer { Name = "Wall", Of = this, Is = TerrainLayer.Kind.Wall, UseParentMaterial = true };
+        _foreground = new TerrainLayer { Name = "Foreground", Of = this, Is = TerrainLayer.Kind.Foreground, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, UseParentMaterial = true };
+        foreach (TerrainLayer layer in (TerrainLayer[])[_midGround, _wall, _foreground])
+            AddChild(layer, forceReadableName: false, InternalMode.Back);
+    }
+
+    /// <summary>The layer of tiles the tile at a row and column is drawn in, behind the room's things: the wall's or the mid-ground's.</summary>
+    private TerrainLayer.Kind LayerOf(int row, int column) =>
+        _blockAt[row][column] is not null || _tiles[row][column].Kind != TileKind.Empty ? TerrainLayer.Kind.Wall : TerrainLayer.Kind.MidGround;
+
+    /// <summary>Draws one of its layers of tiles on <paramref name="on"/>, as the tiles are now.</summary>
+    internal void DrawLayer(CanvasItem on, TerrainLayer.Kind layer)
+    {
+        if (layer == TerrainLayer.Kind.Foreground)
+            DrawFront(on, solid: null);
+        else
+            DrawTiles(on, layer);
+    }
 
     /// <summary>
     /// The shadows its solid tiles cast and the light on its tiles and on the solid part in front, made as it first
     /// enters play on the main canvas; none in the editor. While they are, the tiles themselves take no light.
     /// </summary>
     private TerrainShadows? _shadows;
-    private TerrainLight? _light, _frontLight;
+    private TerrainLight? _light, _frontLight, _midLight;
     private AirLight? _air;
 
     /// <summary>The light on the room's pictures of its rock other than its tiles: a turning floor's (<see cref="LightAlso"/>).</summary>
@@ -846,14 +875,24 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <inheritdoc/>
     public override void _EnterTree()
     {
+        MakeLayers();
+
         // Only play on the main canvas is lit: not the editor, nor a room a screen lays over everything.
         if (_shadows is not null || Godot.Engine.IsEditorHint() || GetCanvasLayerNode() is not null)
             return;
         _shadows = new TerrainShadows { Name = "Shadows", Of = this };
         AddChild(_shadows, forceReadableName: false, InternalMode.Back);
-        LightMask = 0;
+        // Lit, the layers take no light themselves: each has its own light, drawn at its own depth, as it is.
+        foreach (TerrainLayer layer in (TerrainLayer[])[_midGround!, _wall!, _foreground!])
+            layer.LightMask = 0;
         _light = new TerrainLight { Name = "Light", Of = this };
         AddChild(_light, forceReadableName: false, InternalMode.Back);
+        _midLight = new TerrainLight
+        {
+            Name = "MidGroundLight", Draws = on => DrawTiles(on, TerrainLayer.Kind.MidGround), RoomPlace = this,
+            ZAsRelative = false, ZIndex = RoomDepth.MidGround,
+        };
+        AddChild(_midLight, forceReadableName: false, InternalMode.Back);
         _air = new AirLight { Name = "Air", Of = this };
         AddChild(_air, forceReadableName: false, InternalMode.Back);
         LightFront();
@@ -868,9 +907,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     private void LightFront()
     {
-        if (_shadows is null || _front is null || _frontLight is not null)
+        if (_shadows is null || _frontLight is not null)
             return;
-        _front.LightMask = 0;
         _frontLight = new TerrainLight { Name = "FrontLight", Of = this, Front = true, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront };
         AddChild(_frontLight, forceReadableName: false, InternalMode.Back);
         // A tile's picture goes on into the next tile's: its edge is no outline.
@@ -894,6 +932,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             return;
         var size = new Vector2(Columns * TileSize, Rows * TileSize);
         _light?.Follow(depth, size);
+        _midLight?.Follow(depth, size);
         _frontLight?.Follow(depth, size);
         _air?.Follow(depth, size);
         foreach (TerrainLight also in _alsoLit)
@@ -1001,7 +1040,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// Draws every tile's picture as it is now on <paramref name="on"/>, which may be the terrain itself or something
     /// that shows its tiles again somewhere else (<see cref="LitTiles"/>).
     /// </summary>
-    internal void DrawTiles(CanvasItem on)
+    internal void DrawTiles(CanvasItem on) => DrawTiles(on, null);
+
+    /// <summary>Draws the pictures of the tiles of one layer as they are now on <paramref name="on"/>; every tile's for none.</summary>
+    internal void DrawTiles(CanvasItem on, TerrainLayer.Kind? layer)
     {
         if (_layout is null || _content is null)
             return;
@@ -1010,6 +1052,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         {
             for (int column = 0; column < _tiles[row].Length; column++)
             {
+                if (layer is { } only && LayerOf(row, column) != only)
+                    continue;
                 string picture = PictureShownAt(row, column);
                 if (picture.Length > 0)
                     on.DrawTexture(_content.LoadTexture(picture), new Vector2(column * size, row * size));
@@ -1020,9 +1064,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>
     /// Draws, on <paramref name="front"/>, the part of every tile's picture that lies in front of the things standing
     /// in the room, for the tiles whose picture has such a part beside it: those that cast shadows (that are solid) or
-    /// those that do not, as <paramref name="solid"/> says.
+    /// those that do not, as <paramref name="solid"/> says, or all of them for none.
     /// </summary>
-    internal void DrawFront(CanvasItem front, bool solid)
+    internal void DrawFront(CanvasItem front, bool? solid)
     {
         if (_layout is null || _content is null)
             return;
@@ -1031,7 +1075,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         {
             for (int column = 0; column < _tiles[row].Length; column++)
             {
-                if (CastsShadow(row, column) != solid)
+                if (solid is { } only && CastsShadow(row, column) != only)
                     continue;
                 string picture = PictureShownAt(row, column);
                 if (picture.Length > 0 && _content.LoadFrontOf(picture) is { } part)
@@ -1057,28 +1101,12 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         return picture;
     }
 
-    /// <summary>The part of its tiles in front of the room's things, solid and open, made the first time a layout is loaded.</summary>
-    private TerrainFront? _front, _frontOpen;
-
-    /// <summary>Has the tiles drawn again, both the part behind the room's things and the part in front of them.</summary>
+    /// <summary>Has every layer of its tiles drawn again, and their lights.</summary>
     private void Redraw()
     {
-        QueueRedraw();
-        if (_front is null)
-        {
-            _front = new TerrainFront { Name = "Front", Of = this, OfSolid = true, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, UseParentMaterial = true };
-            AddChild(_front, forceReadableName: false, InternalMode.Back);
-            // The open tiles in front of the room's things are nearer than every light in the room: none falls on them.
-            _frontOpen = new TerrainFront { Name = "FrontOpen", Of = this, OfSolid = false, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, UseParentMaterial = true, LightMask = 0 };
-            AddChild(_frontOpen, forceReadableName: false, InternalMode.Back);
-            LightFront();
-        }
-
-        _front.QueueRedraw();
-        _frontOpen?.QueueRedraw();
-        _frontOpenLight?.QueueRedraw();
-        _light?.QueueRedraw();
-        _frontLight?.QueueRedraw();
+        MakeLayers();
+        foreach (CanvasItem? item in (CanvasItem?[])[_midGround, _wall, _foreground, _light, _midLight, _frontLight, _frontOpenLight])
+            item?.QueueRedraw();
         FollowLight();
         ShowBackdropColour();
     }

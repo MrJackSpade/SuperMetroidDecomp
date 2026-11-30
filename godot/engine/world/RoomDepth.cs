@@ -16,7 +16,16 @@ public static class RoomDepth
     /// <summary>In front of the backdrop and behind the room's tiles and everything standing in the room.</summary>
     public const int BehindRoom = -20;
 
-    /// <summary>The room's tiles, which the room gives its terrain.</summary>
+    /// <summary>
+    /// The room's mid-ground: its open tiles with pictures, walls the player walks in front of, behind its wall tiles
+    /// and in front of what lies behind the room (<see cref="TerrainLayer"/>).
+    /// </summary>
+    public const int MidGround = -12;
+
+    /// <summary>The room's air, as a lamp's beam shows in it (<see cref="AirLight"/>): in front of its mid-ground, behind its wall tiles.</summary>
+    public const int Air = -11;
+
+    /// <summary>The room's wall tiles, which the room gives its terrain: what is solid, slopes and blocks.</summary>
     public const int Tiles = -10;
 
     /// <summary>

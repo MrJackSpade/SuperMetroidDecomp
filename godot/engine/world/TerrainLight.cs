@@ -127,6 +127,6 @@ public partial class TerrainLight : Node2D
         if (Front)
             tiles.DrawFront(this, solid: true);
         else
-            tiles.DrawTiles(this);
+            tiles.DrawTiles(this, TerrainLayer.Kind.Wall);
     }
 }

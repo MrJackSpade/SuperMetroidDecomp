@@ -55,6 +55,14 @@ internal sealed partial class EngineAssetTree
         ? picture[..^4] + ".front.png"
         : throw new ArgumentException($"A front part lies beside a picture, which {picture} is not.", nameof(picture));
 
+    /// <summary>
+    /// The path of the emission map that lies beside the picture at <paramref name="picture"/>: the picture's own pixels
+    /// where it gives off light of its own, clear elsewhere (the experiment of #3999).
+    /// </summary>
+    internal static string EmissionPath(string picture) => picture.EndsWith(".png", StringComparison.Ordinal)
+        ? picture[..^4] + ".emission.png"
+        : throw new ArgumentException($"An emission map lies beside a picture, which {picture} is not.", nameof(picture));
+
     /// <summary>The most regions a picture's map of regions tells apart.</summary>
     internal const int MostRegions = 256;
 

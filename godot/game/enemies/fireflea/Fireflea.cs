@@ -11,9 +11,10 @@ namespace Game.Enemies;
 /// A Fireflea: a glowing insect that bobs up and down, or circles, lighting its room. Touching Samus hurts her and
 /// kills it; and each one that dies, however it dies, makes the room darker.
 /// </summary>
-/// <remarks>Its timeline is "flying". Nothing in the room stops it. Its glowing body shines (its "BodyGlow"), and it
-/// lights the room wide about it (its "Glow", a light that casts the terrain's shadows and shows in the room's air, the
-/// experiment of #3999), going with it as it dies. Presentation alone: nothing of play reads them.</remarks>
+/// <remarks>Its timeline is "flying". Nothing in the room stops it. Its glowing body shines (its "BodyGlow", which
+/// lights nothing about it), and it lights the tiles about it alone, a three by three of them with it at the middle (its
+/// "Glow", a light that casts the terrain's shadows and shows in the room's air, the experiment of #3999), going with it
+/// as it dies. Presentation alone: nothing of play reads them.</remarks>
 public partial class Fireflea : Enemy
 {
     /// <summary>Whether it circles; one that does not bobs up and down.</summary>

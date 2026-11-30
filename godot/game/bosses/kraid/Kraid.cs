@@ -1380,6 +1380,13 @@ public partial class Kraid : Enemy
         return [.. swaps];
     }
 
+    /// <summary>
+    /// The colour each of its eyes is pictured in and the one it shows now, for the glow of its eyes (the experiment of
+    /// #3999, <see cref="KraidEyeGlow"/>); none as it dies, when its eyes take its body's colours. Presentation alone.
+    /// </summary>
+    internal IReadOnlyList<(Color Pictured, Color Now)> EyesShown =>
+        IsFinished ? [] : [.. _picturedEyes.Select((pictured, eye) => (ColourOf(pictured), ColourOf(_eyes[eye])))];
+
     /// <summary>A colour of its eyes as it is shown.</summary>
     private Color ColourOf(EyeColour eye) =>
         Color.Color8((byte)_channelSteps[eye.Red], (byte)_channelSteps[eye.Green], (byte)_channelSteps[eye.Blue]);

@@ -22,9 +22,13 @@ public sealed partial class EngineAssetWriter
     /// pictures are those in the folder itself, not those of what it throws (a folder within it); or, for one drawn in
     /// the room's graphics (<paramref name="InSets"/>), those in each set's folder within it. Where its glowing colours
     /// are also those of a part that does not glow, <paramref name="Only"/> names the pictures that glow and where in
-    /// each its glowing part lies, its left, top, right and bottom pixels: Kraid's eyes are the red of his maw.
+    /// each its glowing part lies, its left, top, right and bottom pixels: Kraid's eyes are the red of his maw. A map
+    /// is graded (each colour as bright as it is against the brightest, squared) unless <paramref name="Graded"/> is
+    /// false, when it keeps the picture's own colours for the game to colour as the enemy's are shown: Kraid's eyes,
+    /// whose colours his fight changes.
     /// </summary>
-    private sealed partial record GlowingEnemy(string Folder, int[]? Colours, bool InSets = false, (string Picture, int Left, int Top, int Right, int Bottom)[]? Only = null);
+    private sealed partial record GlowingEnemy(
+        string Folder, int[]? Colours, bool InSets = false, (string Picture, int Left, int Top, int Right, int Bottom)[]? Only = null, bool Graded = true);
 
     /// <summary>The colours of an eye door's eye, the same in every set that draws it.</summary>
     private static readonly int[] EyeDoorEye = [0x632900, 0xbd7300, 0xffb500, 0xffffff];
@@ -32,8 +36,8 @@ public sealed partial class EngineAssetWriter
     /// <summary>The colours of a fireflea's light, the glowing ball of its body, dim to bright.</summary>
     private static readonly int[] FirefleaLight = [0x8c0000, 0xd62900, 0xde4200, 0xff6b00, 0xffbd00, 0xd6d6ff];
 
-    /// <summary>The colours of Kraid's eyes, which are those of his maw too.</summary>
-    private static readonly int[] KraidEyeColours = [0x6b0021, 0xb50031, 0xef63ad];
+    /// <summary>The colours of Kraid's eyes, which are those of his maw too, and the white of the glints in them.</summary>
+    private static readonly int[] KraidEyeColours = [0x6b0021, 0xb50031, 0xef63ad, 0xffffff];
 
     /// <summary>Where Kraid's eyes lie in each picture of his head, found once by looking at them.</summary>
     private static readonly (string Picture, int Left, int Top, int Right, int Bottom)[] KraidEyesAt =
@@ -60,7 +64,7 @@ public sealed partial class EngineAssetWriter
         new("enemies/wall_pirate_silver", PirateEyes), new("enemies/ninja_pirate_gold", PirateEyes), new("enemies/ninja_pirate_silver", PirateEyes),
         // An eye door's eye, in each set that draws it; a fireflea's glowing body; Kraid's eyes.
         new("enemies/eye_door_eye", EyeDoorEye, InSets: true), new("enemies/fireflea", FirefleaLight),
-        new("bosses/kraid/body", KraidEyeColours, Only: KraidEyesAt),
+        new("bosses/kraid/body", KraidEyeColours, Only: KraidEyesAt, Graded: false),
     ];
 
     /// <summary>Writes the emission map beside every picture of the enemies that glow.</summary>
@@ -68,7 +72,7 @@ public sealed partial class EngineAssetWriter
     private void WriteEnemyGlows()
     {
         string[] written = [.. _tree.WrittenPaths];
-        foreach ((string folder, int[]? colours, bool inSets, var only) in GlowingEnemies)
+        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded) in GlowingEnemies)
         {
             static string? Folder(string? path) => Path.GetDirectoryName(path)?.Replace('\\', '/');
             string[] pictures = [.. written.Where(path => (inSets ? Folder(Folder(path)) : Folder(path)) == folder
@@ -84,7 +88,7 @@ public sealed partial class EngineAssetWriter
             {
                 static float Brightness(int colour) => (0.2126f * (colour >> 16 & 0xff) + 0.7152f * (colour >> 8 & 0xff) + 0.0722f * (colour & 0xff)) / 255f;
                 float brightest = colours.Max(Brightness);
-                glowing = colours.ToDictionary(colour => colour, colour => MathF.Pow(Brightness(colour) / brightest, 2));
+                glowing = colours.ToDictionary(colour => colour, colour => graded ? MathF.Pow(Brightness(colour) / brightest, 2) : 1f);
             }
 
             bool any = false;

@@ -8,7 +8,8 @@ namespace Game.Effects;
 /// The look of a room's water (the experiment of #3999, in place of the cartridge's tiled water pictures): what lies
 /// behind the water seen through it, bent by its moving, losing the colours the water has not more the deeper it lies,
 /// with a net of light gathered by the surface playing on it near the top, what lies above mirrored faintly just under
-/// the surface, and a surface that swells in slow waves, drawn as a fine bright line. It takes its colours
+/// the surface, a surface that swells in slow waves, drawn as a fine bright line with glints running along it, and
+/// the room's lights shining in it, as a lamp's beam shows in water. It is not darkened twice by the world's dark. It takes its colours
 /// from the water's own picture and draws from the water's surface to the bottom of the display. The water itself (the
 /// liquid placed beside it with its own number),
 /// its level and its rising and falling, stays the room's liquid's, which it hides and follows. Presentation alone:
@@ -18,13 +19,14 @@ public partial class RealWater : Node2D, IPlaced
 {
     private const string Code = """
         shader_type canvas_item;
-        render_mode unshaded;
         uniform sampler2D screen : hint_screen_texture, filter_linear;
         uniform vec4 shallow : source_color;
         uniform vec4 deep : source_color;
         uniform float surface;
-        uniform float light = 1.0;
+        uniform float daylight = 1.0;
         varying vec2 world;
+        // The water's colour where a light falls in it, handed from the fragment to the light.
+        varying vec3 scattering;
         void vertex() {
             world = VERTEX;
         }
@@ -68,18 +70,29 @@ public partial class RealWater : Node2D, IPlaced
             // Water takes the colours it does not have out of the light through it, more the deeper it is, and
             // scatters a little of its own colour back.
             vec3 tint = mix(shallow.rgb, deep.rgb, clamp(below / 160.0, 0.0, 1.0));
-            vec3 seen = behind * exp(-(vec3(1.0) - tint) * below * 0.014);
-            seen += tint * light * 0.1 * (1.0 - exp(-below * 0.02));
+            vec3 seen = behind * exp(-(vec3(1.0) - tint) * below * 0.009);
+            seen += tint * daylight * 0.1 * (1.0 - exp(-below * 0.02));
             // Light gathered by the surface plays on what lies below it, fading with depth.
             float play = caustics(world / 150.0, TIME * 0.45);
-            seen += mix(tint, vec3(1.0), 0.4) * play * 0.22 * light * exp(-below / 70.0);
+            seen += mix(tint, vec3(1.0), 0.4) * play * 0.22 * daylight * exp(-below / 70.0);
             // Just under the surface, what lies above shows in it, mirrored, and soon gone.
             vec2 above = SCREEN_UV - vec2(0.0, 2.0 * below / pixel * SCREEN_PIXEL_SIZE.y) + bend * 0.5;
             seen = mix(seen, texture(screen, above).rgb, 0.3 * exp(-below / 5.0));
-            // The surface itself: a fine bright line, as thin as the display draws.
+            // Light caught just under the surface: a soft brighter band.
+            seen += mix(tint, vec3(1.0), 0.5) * 0.12 * max(daylight, 0.5) * exp(-below / 2.5);
+            // The surface itself: a fine bright line, as thin as the display draws, with glints running along it
+            // where the ripples catch the light.
             float line = 1.0 - smoothstep(0.0, pixel * 1.5, below);
-            seen = mix(seen, mix(tint, vec3(1.0), 0.65) * max(light, 0.5), line * 0.6);
-            COLOR = vec4(seen, 1.0);
+            float glint = pow(max(0.0, sin(world.x * 0.55 + TIME * 2.6 + noise(vec2(world.x * 0.2, TIME)) * 4.0)), 24.0);
+            seen = mix(seen, mix(tint, vec3(1.0), 0.65) * max(daylight, 0.5), line * (0.45 + 0.55 * glint));
+            scattering = mix(tint, vec3(1.0), 0.45);
+            // The world's dark is drawn over the water as over everything, but what it shows was darkened already:
+            // its own modulate (the dark undone) keeps it from being darkened twice.
+            COLOR = vec4(seen, 1.0) * COLOR;
+        }
+        // A light in the water lights the water itself, as a lamp's beam shows in it, stopped by what casts shadows.
+        void light() {
+            LIGHT = vec4(LIGHT_COLOR.rgb * LIGHT_ENERGY * scattering * 0.3, LIGHT_COLOR.a);
         }
         """;
 
@@ -123,7 +136,8 @@ public partial class RealWater : Node2D, IPlaced
         }
 
         look.SetShaderParameter("surface", water.Surface.Whole);
-        look.SetShaderParameter("light", room.Session.Light.Left * 2.2f);
+        SelfModulate = room.Session.Light.Shining;
+        look.SetShaderParameter("daylight", room.Session.Light.Left * 2.2f);
         QueueRedraw();
     }
 

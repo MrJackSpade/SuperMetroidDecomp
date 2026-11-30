@@ -742,7 +742,11 @@ for a kind any game would use, `game/objects/<name>/` for one only this game has
   the cartridge steps as an enemy: the gunship, Ceres's doors and steam, the animals, the morph ball's eye, the
   Rinka sources. The other way about, an enemy whose kind says it acts with the room's objects
   (`Enemy.ActsWithObjects`) takes its whole turn after them, wherever the view is, and none in the enemies' pass:
-  what takes hits and acts as an enemy but was a fitting of the cartridge's room, as an eye door's eye.
+  what takes hits and acts as an enemy but was a fitting of the cartridge's room, as an eye door's eye. An
+  enemy's hits are settled in its turn before it acts, unless its kind says they are settled after
+  (`Enemy.SettlesHitsAfterActing`), once it has acted and its timeline has moved on: one whose part that touches was
+  an enemy of the cartridge's own, placed after the one that shapes it, as this game's Hibashi, whose flame's
+  eruption sets the unseen part's box on the update that part then touches with it.
 
 | Kind | Manages | Settings |
 | --- | --- | --- |

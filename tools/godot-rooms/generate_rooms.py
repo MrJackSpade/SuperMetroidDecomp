@@ -242,8 +242,8 @@ HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley'}
 
 # Not the cartridge's: closed screens whose closing wins over another's on a display wider than the camera's view
 # (Room.PriorityScreens): where an open stretch is narrower than the display, it shows the closed side without these.
-# By room, each (column, row). Parlor's hidden area at its top left, beside its shaft.
-PRIORITY_SCREENS = {'Parlor': [(0, 0), (0, 1)]}
+# By room, each (column, row). Parlor's hidden screen at its top left, closed beside its shaft's top.
+PRIORITY_SCREENS = {'Parlor': [(0, 0)]}
 
 
 def rects(rectangles: list[tuple[int, int, int, int]]) -> str:

@@ -397,6 +397,10 @@ charged.
 - What is hit may say, for a hit, that what delivered it and would pass through stops on it (`IHittable.Stops`):
   a shot that goes on through what it hurts ends there as a shot that does not. This game's Ridley, Mother Brain
   and baby say so of a beam's hit, which is why a plasma beam does not pass them; a blast's hit still sweeps on.
+- What is hit may say it is part of the room as its blocks are (`IHittable.IsOfTheRoom`): a shot whose hit lands
+  on it is felt as terrain is, shaken and sounded (`terrain_sound`), not as a target. A door's cap, a gate and the
+  glass tube say so; of the enemies, this game's eye door's eye does, as the cartridge's eye is its door's blocks,
+  so a super missile striking it shakes the room as a wall does, and the crawlers let go.
 - What is hit may turn the shot another way (`HitResult.TurnedBack`). It then says which way (`ITurnsShots`), and
   the player whose shot it is launches it anew that way from where it is (`Weapons.LaunchAnew`): at the speed the
   weapon gives a shot fired that way, in the picture and size of one, still the player's. A projectile of its

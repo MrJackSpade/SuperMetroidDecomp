@@ -1106,7 +1106,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             // is felt as terrain is, shaken and sounded; anything else, an enemy, shakes it as a target does.
             if (result != HitResult.Ignored && !_shookForTarget)
             {
-                if (target is RoomObject)
+                if (target.IsOfTheRoom)
                 {
                     _shookForTarget = true;
                     FeelTerrain(room);

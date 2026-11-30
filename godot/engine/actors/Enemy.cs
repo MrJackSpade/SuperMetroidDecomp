@@ -620,6 +620,9 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// <inheritdoc/>
     public virtual bool IsHitBy(HitSide side) => side != HitSide.Enemies && !IsDead && !IsAsleep;
 
+    /// <summary>An enemy is not part of the room, unless it is one the old game made of the room's blocks.</summary>
+    public virtual bool IsOfTheRoom => false;
+
     /// <inheritdoc/>
     public virtual bool Stops(Hit hit) => false;
 

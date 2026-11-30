@@ -278,6 +278,9 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
     /// <inheritdoc/>
     public bool IsHitBy(HitSide side) => side != HitSide.Enemies && !IsOpen;
 
+    /// <summary>Its blocks are the room's.</summary>
+    public bool IsOfTheRoom => true;
+
     /// <inheritdoc/>
     public HitResult TakeHit(Hit hit, Collider part)
     {

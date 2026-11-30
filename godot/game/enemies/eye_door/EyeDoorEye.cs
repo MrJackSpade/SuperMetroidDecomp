@@ -118,6 +118,12 @@ public partial class EyeDoorEye : Enemy
     public override bool ActsWithObjects => true;
 
     /// <summary>
+    /// It is its door's blocks, as the cartridge's eye is: a shot that reaches it strikes them, felt as terrain is,
+    /// whatever the eye makes of it.
+    /// </summary>
+    public override bool IsOfTheRoom => true;
+
+    /// <summary>
     /// A shot that reaches it is kept until its own turn, where it is taken before its pictures count on; of several
     /// only the last is kept. What the shot makes of the meeting is settled here: a missile has struck, anything else
     /// has stopped on it.

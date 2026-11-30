@@ -268,7 +268,7 @@ public partial class Room : Node2D
         Session.ScrollCells.Load(columns, rows, screens, Version?.ScrollLayout ?? "", Session.Content);
         Session.Camera.EnterRoom(Session.ScrollCells, columns, rows);
         // A room that holds the view at one place is a framed shot: its view is shown in the display's middle.
-        Session.Shown.EnterRoom(Session.ScrollCells, columns, rows, viewOnly: ViewHeld, hidesBelowViewRest: HidesBelowViewRest, shaft: ShaftCentredIn, keptOff: KeptOffDisplay, shownClosed: ShownThoughClosed);
+        Session.Shown.EnterRoom(Session.ScrollCells, columns, rows, viewOnly: ViewHeld, hidesBelowViewRest: HidesBelowViewRest);
         _reach = new ViewReach(_terrain, Name);
         _playerInView = PlayerInView;
         // What stands in the room is drawn with the graphics the room's layout is drawn with.
@@ -1509,32 +1509,6 @@ public partial class Room : Node2D
     /// </summary>
     [Export]
     public bool HidesBelowViewRest { get; set; }
-
-    /// <summary>
-    /// The room's shaft, in room pixels: over it the display stands centred on it (<see cref="ShownView.EnterRoom"/>);
-    /// none of no size. Not the cartridge's: Parlor's way down to Climb, which coming down the display would otherwise
-    /// keep where the closed screens at its top had pushed it.
-    /// </summary>
-    [Export]
-    public Rect2I ShaftCentredIn { get; set; }
-
-    /// <summary>
-    /// An area of the room, in room pixels, whose screens the display is never placed over while the room's scroll cells
-    /// have them closed, as the room is entered or after (<see cref="ShownView.EnterRoom"/>); none of no size. Not the
-    /// cartridge's, whose screen is no wider than its view: Parlor's screens beside its shaft's top, closed until Samus
-    /// goes up to them, which the wider display would otherwise show.
-    /// </summary>
-    [Export]
-    public Rect2I KeptOffDisplay { get; set; }
-
-    /// <summary>
-    /// An area of the room, in room pixels, whose screens the display shows whether the room's scroll cells have them
-    /// closed or not, the camera's view kept out of them as ever (<see cref="ShownView.EnterRoom"/>); none of no size.
-    /// Not the cartridge's, whose screen is no wider than its view: Parlor's rock beside its way down to the Flyway,
-    /// which held the wider display short of standing about the view and hides nothing.
-    /// </summary>
-    [Export]
-    public Rect2I ShownThoughClosed { get; set; }
 
     /// <summary>How many pixels above the player the view's top makes for while they move up.</summary>
     [Export]

@@ -240,19 +240,6 @@ FROZEN_UPDATES = {'Norfair': 300}
 # something in a screen's rows the view rests short of. Elsewhere the display shows those rows.
 HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley'}
 
-# Not the cartridge's: a room's shaft, over which the display stands centred (Room.ShaftCentredIn): x, y, width, height.
-# Parlor's way down to Climb.
-SHAFTS = {'Parlor': (256, 512, 256, 768)}
-
-# Areas of a room, in room pixels, whose screens the display is never placed over while they are closed
-# (Room.KeptOffDisplay): x, y, width, height. Parlor's screens beside its shaft's top.
-KEPT_OFF_DISPLAY = {'Parlor': (0, 0, 256, 512)}
-
-# Areas of a room, in room pixels, whose screens the display shows closed or not, the camera's view kept out of them as
-# ever (Room.ShownThoughClosed): x, y, width, height. Parlor's rock beside its way down to the Flyway, screens (4,1) and
-# (4,2), which hide nothing the player does not see from both sides.
-SHOWN_THOUGH_CLOSED = {'Parlor': (1024, 256, 256, 512)}
-
 
 def rects(rectangles: list[tuple[int, int, int, int]]) -> str:
     """Rectangles as a scene writes a typed array of them."""
@@ -991,12 +978,6 @@ class Generator:
             room_settings['StatusUpdates'] = 'Dictionary[String, int]({"frozen": %d})' % FROZEN_UPDATES[room.area]
         if room.name in HIDES_BELOW_VIEW_REST:
             room_settings['HidesBelowViewRest'] = 'true'
-        if room.name in SHAFTS:
-            room_settings['ShaftCentredIn'] = 'Rect2i({}, {}, {}, {})'.format(*SHAFTS[room.name])
-        if room.name in KEPT_OFF_DISPLAY:
-            room_settings['KeptOffDisplay'] = 'Rect2i({}, {}, {}, {})'.format(*KEPT_OFF_DISPLAY[room.name])
-        if room.name in SHOWN_THOUGH_CLOSED:
-            room_settings['ShownThoughClosed'] = 'Rect2i({}, {}, {}, {})'.format(*SHOWN_THOUGH_CLOSED[room.name])
         scene.node(room.name, None, room_settings, script='res://engine/world/Room.cs')
         terrain = {'LayoutFile': quoted(layout_of(room, base))}
         statues = fx.lit_through(GODOT, sorted({layout_of(room, self.states[name]) for _, name in conditional} | {layout_of(room, base)}))

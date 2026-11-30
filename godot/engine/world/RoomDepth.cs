@@ -22,11 +22,15 @@ public static class RoomDepth
     /// </summary>
     public const int MidGround = -12;
 
-    /// <summary>The room's air, as a lamp's beam shows in it (<see cref="AirLight"/>): in front of its mid-ground, behind its wall tiles.</summary>
-    public const int Air = -11;
-
     /// <summary>The room's wall tiles, which the room gives its terrain: what is solid, slopes and blocks.</summary>
     public const int Tiles = -10;
+
+    /// <summary>
+    /// The room's air, as a lamp's beam shows in it (<see cref="AirLight"/>): in front of all its tiles, mid-ground and
+    /// wall, so it glows over the open part of a rock's edge tile as over the mid-ground beside it (it glows nowhere in
+    /// rock, by how deep in rock each pixel lies), and behind everything that stands in the room.
+    /// </summary>
+    public const int Air = -9;
 
     /// <summary>
     /// In front of the room's tiles and behind everything standing in the room: where a thing puts what it shows

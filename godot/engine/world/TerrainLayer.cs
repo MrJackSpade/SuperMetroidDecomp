@@ -7,8 +7,8 @@ namespace Engine.World;
 /// the back: the mid-ground, the room's open tiles with pictures, walls the player walks in front of
 /// (<see cref="RoomDepth.MidGround"/>); the wall, what is solid, slopes and blocks (<see cref="RoomDepth.Tiles"/>);
 /// and the foreground, the part of a tile's picture drawn in front of what stands in the room, grass she walks behind,
-/// the near side of a pipe (<see cref="RoomDepth.TilesInFront"/>). Between the mid-ground and the wall lies the room's
-/// air, where a lamp's beam shows (<see cref="AirLight"/>). Its terrain makes the three, draws its tiles on each as they
+/// the near side of a pipe (<see cref="RoomDepth.TilesInFront"/>). In front of the mid-ground and the wall lies the room's
+/// air, where a lamp's beam shows (<see cref="AirLight"/>), glowing only where there is no rock. Its terrain makes the three, draws its tiles on each as they
 /// are now, colours them as it is coloured, and makes the lights that fall on them.
 /// </summary>
 [Tool]

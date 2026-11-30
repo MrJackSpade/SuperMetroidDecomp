@@ -158,7 +158,8 @@ public partial class ShotsInDepth : Node2D
             burning.Seen = false;
         foreach (Node2D thing in room.GetChildren().OfType<Node2D>())
         {
-            if (thing is not (Effect or Projectile) || thing.GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual
+            // An enemy's death plays on its remains, which then leave its drop; an effect, a shot's burst, plays on its own.
+            if (thing is not (Effect or Projectile or Remains) || thing.GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual
                 || !BlastInDepth.IsBlast(visual.Picture) || visual.ShownPicture is not { } picture)
                 continue;
             visual.Modulate = new Color(1, 1, 1, 0);

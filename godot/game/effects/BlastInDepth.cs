@@ -43,6 +43,9 @@ public sealed class BlastInDepth
 
         /// <summary>A cluster of fireballs bursting apart into four that fly outward: an enemy killed by Samus's touch.</summary>
         Cluster,
+
+        /// <summary>A puff of hot smoke a big death scatters: it rises, swells and cools from white-hot through yellow to nothing.</summary>
+        Puff,
     }
 
     private const string Noise = """
@@ -187,7 +190,7 @@ public sealed class BlastInDepth
     private BlastInDepth(Node scene, Kind kind, Color colour, float seconds)
     {
         (Is, Colour, Seconds) = (kind, colour, seconds);
-        _bodyLook = new ShaderMaterial { Shader = kind is Kind.Missile or Kind.SuperMissile ? Fire : Orb };
+        _bodyLook = new ShaderMaterial { Shader = kind is Kind.Missile or Kind.SuperMissile or Kind.Puff ? Fire : Orb };
         _bodyLook.SetShaderParameter("seed", _seed);
         _body.Mesh = new SphereMesh { Radius = 1, Height = 2, RadialSegments = 32, Rings = 16 };
         _body.MaterialOverride = _bodyLook;
@@ -257,6 +260,7 @@ public sealed class BlastInDepth
             : name.StartsWith("bomb_explosion_", StringComparison.Ordinal) ? (Kind.Bomb, 10)
             : name == "missile_explosion_spark" ? (Kind.Missile, 18)
             : name.StartsWith("missile_explosion_", StringComparison.Ordinal) || name.StartsWith("super_missile_explosion_", StringComparison.Ordinal) ? (Kind.SuperMissile, 30)
+            : picture.StartsWith("effects/smoke/", StringComparison.Ordinal) ? (Kind.Puff, 32)
             : null;
         return begun is { } found ? new BlastInDepth(scene, found.Kind, colour, found.Updates / 60f) : null;
     }
@@ -268,15 +272,16 @@ public sealed class BlastInDepth
         || picture.StartsWith("effects/enemy_death_small/", StringComparison.Ordinal)
         || picture.StartsWith("effects/enemy_death_normal/", StringComparison.Ordinal)
         || picture.StartsWith("effects/enemy_death_samus_contact/", StringComparison.Ordinal)
-        || picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal);
+        || picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal)
+        || picture.StartsWith("effects/smoke/", StringComparison.Ordinal);
 
     /// <summary>Moves it on by <paramref name="delta"/> seconds, standing at <paramref name="at"/> in the scene.</summary>
     public void Show(Vector3 at, float delta)
     {
-        // The sparks and the smoke are thrown out once, as it begins.
+        // The sparks and the smoke are thrown out once, as it begins; a puff of smoke throws none.
         if (Age == 0)
         {
-            _sparks.Emitting = true;
+            _sparks.Emitting = Is != Kind.Puff;
             if (_smoke is not null)
                 _smoke.Emitting = true;
         }
@@ -300,6 +305,9 @@ public sealed class BlastInDepth
             case Kind.Cluster:
                 ShowCluster(life);
                 break;
+            case Kind.Puff:
+                ShowPuff(life);
+                break;
         }
     }
 
@@ -318,6 +326,19 @@ public sealed class BlastInDepth
         _halo.Scale = Vector3.One * radius * 1.7f;
         Set(_haloLook, ("colour", Colour), ("glow", 0.9f * flash), ("shell", 1f), ("heart", 0f), ("crackle", 0f));
         (Reach, Brightness) = (radius * (1 + flash * 0.7f), Math.Min(glow / 1.6f + flash * 0.4f, 1.3f));
+    }
+
+    /// <summary>The puff rises, swelling, white-hot at first and cooling through yellow and brown to nothing.</summary>
+    private void ShowPuff(float life)
+    {
+        float radius = Mathf.Lerp(2.5f, 6f, 1 - Mathf.Pow(1 - life, 2));
+        float heat = Mathf.Lerp(0.95f, 0.08f, life);
+        float glow = life < 0.6f ? 1f : Mathf.Lerp(1f, 0, (life - 0.6f) / 0.4f);
+        _body.Scale = Vector3.One * radius;
+        // It rises as it burns: up the screen, as the cartridge's puff rises.
+        _body.Position = new Vector3(0, Mathf.Lerp(0, 9, life), 0);
+        Set(_bodyLook, ("heat", heat), ("smoke", 0f), ("glow", glow));
+        (Reach, Brightness) = (radius, Mathf.Clamp(heat * glow * 0.45f, 0, 0.6f));
     }
 
     /// <summary>The fireball bursts out white-hot, flares, cools through flame to purple smoke; a super missile's throws a shockwave.</summary>

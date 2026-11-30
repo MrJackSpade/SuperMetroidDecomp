@@ -236,6 +236,8 @@ public sealed partial class EngineAssetWriter
 
         // The Rinka: it forms unseen, and then comes out to take aim.
         Enemy("enemies/rinka.json", "Rinka", EnemyDefinitionId.Rinka).BodyColliders(Ordinary)
+            // Whatever destroys it, its own removal raises the small explosion (RinkaBehavior.RunRinkaDeathAnimation).
+            .Group("death", DeathWhateverDestroysIt(EnemyDeathExplosion.Small))
             .Value("puff_effect", DustFile(DustExplosionAnimation.SmallExplosion))
             .Value("aim_updates", RinkaLifeDefinitions.AimDelayUpdates)
             .Value("speed", EngineNames.Number(RinkaLifeDefinitions.Speed))

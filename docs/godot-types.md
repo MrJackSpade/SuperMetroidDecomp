@@ -1183,7 +1183,8 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   (`StillInterrupts`). An interruption has waited an update for each update that begins with it waiting
   (`Player.BeginUpdate`): so has one asked for only once the player had moved on an update, as by a shot that hits
   them after their movement, which is taken on the next and is an update shorter than one a touch gave them
-  before they moved.
+  before they moved. A knockback does not happen at all when the input asks for a state that holds time still from
+  the moment it is asked, as this game's X-ray scope does: the cartridge starts none while time stands still.
 - A state names the form it is entered in (`PlayerState.EntersIn`), and the player fits it first (`FitForm`):
   where it does not fit the state is not entered. A wall jump is one of them, and is not begun at all where its
   body has no room (the game asks what the fitting would answer, `Player.FormAnsweredFor`, a question that meets nothing: a block that hits whoever meets it, as a spike does, hits a body fitted against it only as a state's form is really taken, and of a state entered as an update ends the knockback then waits for the player's next move): the player goes on as

@@ -40,10 +40,16 @@ public sealed class KnockedBackState : PlayerState
     /// <summary>How long the knockback lasts from here: its own length, less as long as it has waited.</summary>
     private int Length(Player owner) => (_updates ?? owner.KnockbackUpdates) - _waited;
 
-    /// <summary>A knockback that had to wait is shorter by as long as it waited, and one that waited out its whole length does not happen.</summary>
+    /// <summary>
+    /// A knockback that had to wait is shorter by as long as it waited, and one that waited out its whole length does
+    /// not happen. Nor does one the input meets with a state that holds time still from the moment it is asked, as the
+    /// cartridge's X-ray scope does: no knockback starts while time stands still, and its wait runs out meanwhile.
+    /// </summary>
     public override bool StillInterrupts(Player owner, int waited, PlayerState? asked)
     {
         _waited = waited;
+        if (asked is not null && asked.StopsAsItIsAsked != World.Stopped.Nothing)
+            return false;
         return Length(owner) > 0;
     }
 

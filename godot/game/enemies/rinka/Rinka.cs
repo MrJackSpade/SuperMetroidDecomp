@@ -83,13 +83,26 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// </remarks>
     protected override bool CountsAmongKilled => false;
 
-    /// <summary>Puts it out at once, with a puff.</summary>
-    public void GoOut()
+    /// <summary>
+    /// Ends it, as Mother Brain's end of her first form ends her Rinkas: on its next turn of its own, frozen or not,
+    /// it dies as a killed one does, leaving its death's effect and its drop, as the cartridge's special Rinka runs
+    /// its death on its next main step once she has asked for it.
+    /// </summary>
+    public void End() => _ending = true;
+
+    /// <summary>Whether it has been ended (<see cref="End"/>), to die on its next turn of its own.</summary>
+    private bool _ending;
+
+    /// <summary>
+    /// Dies now if it has been ended, and says whether it did: in the death its data gives when no hit decides it, as
+    /// the cartridge's ending gives it the small death explosion whatever killed it last.
+    /// </summary>
+    private bool DiesForEnding()
     {
-        if (IsDead)
-            return;
-        LeavePuff();
-        Vanish();
+        if (!_ending)
+            return false;
+        DieUnstruck();
+        return true;
     }
 
     /// <summary>
@@ -170,6 +183,8 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// <inheritdoc/>
     protected override void Behave()
     {
+        if (DiesForEnding())
+            return;
         switch (_doing)
         {
             case Doing.Forming:
@@ -237,6 +252,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     {
         if (!IsInFlightWindow())
             EndFreeze();
+        DiesForEnding();
     }
 
     /// <summary>

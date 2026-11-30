@@ -52,7 +52,7 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
             throw new ArgumentException($"A Rinka source can be told to \"stop\", not \"{what}\".", nameof(what));
         _stopped = true;
         if (_rinka is { } rinka && IsInstanceValid(rinka))
-            rinka.GoOut();
+            rinka.End();
         HeldPlace = -1;
     }
 

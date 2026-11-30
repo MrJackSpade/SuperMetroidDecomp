@@ -792,6 +792,13 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     public void Die() => Die(DeathEffectFor(_destroyedBy));
 
     /// <summary>
+    /// Destroys the enemy in the death its data gives when no hit decides it, whatever hit last emptied its health: for
+    /// an end that does not strike it, as Mother Brain's end of her first form ends her Rinkas, one of which a hit
+    /// emptied before and which formed again whole since.
+    /// </summary>
+    protected void DieUnstruck() => Die(DeathEffectFor(null));
+
+    /// <summary>
     /// Destroys the enemy as <see cref="Die()"/> does, in the death it names itself: <paramref name="death"/>, the
     /// data file of the timeline its remains play, in place of the one its data gives for what destroyed it; empty
     /// for no death to play. For an enemy whose death is settled by something of its own as it dies.

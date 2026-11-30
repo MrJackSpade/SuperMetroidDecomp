@@ -1828,7 +1828,9 @@ turned on and off, stopped, shifted, scattered by `GameRandom.Scatter`, ended, e
   that hold the others, and stands still when they do: the cartridge steps it as one of them.
 - An enemy dies in the death its data gives for what destroyed it (`Enemy.Die()`), or in one it names itself as it
   dies (`Enemy.Die(death)`), as this game's Powamp names its by the place its burst's last spike took among the
-  room's places.
+  room's places. An end that does not strike it dies it in the death its data gives when no hit decides it
+  (`Enemy.DieUnstruck`), whatever hit last emptied its health: Mother Brain's end of her first form ends her Rinkas
+  so, each on its next turn of its own, in the small death the cartridge gives them, with its drop.
 - `Remains` are what a destroyed enemy leaves where it died, when its data names a death to play: the timeline of
   that death, which may differ by the kind of hit that destroyed it. The enemy itself is gone at once. The remains
   play the death, asking for the sounds its cues name and scattering the effects they name, placed by `GameRandom`;

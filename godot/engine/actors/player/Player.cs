@@ -2259,10 +2259,45 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
         // One whom sloped ground has just taken hold of is pressed down one pixel only. The press meets the ground as
         // any move of the body does: a body power that clears its way breaks what it can of the ground it is pressed
-        // onto, and a player pressed onto nothing else has walked off it.
+        // onto, and a player pressed onto nothing else has walked off it. A press that reaches what holds up what
+        // stands in it, as quicksand's surface, lands there.
         Pixels distance = _putOnSlope ? Pixels.FromWhole(1) : _reachAcross + Pixels.FromWhole(1);
+        if (PressHeldBySurface(distance) is { } landing)
+        {
+            MoveDownBy(landing, clearsWay: true);
+            return (true, true);
+        }
+
         bool stopped = MoveDownBy(distance, clearsWay: true).Blocked;
         return (stopped, stopped);
+    }
+
+    /// <summary>
+    /// How far a press down by <paramref name="distance"/> goes when it carries the bottom row of the player's body
+    /// into a block that pulls down and yet holds up what stands in it, as quicksand's surface does, though it is not
+    /// solid: the press lands there, held to the block's limit for one standing still (<see cref="BlockType.StandingLimit"/>)
+    /// and by the whole of it for one falling, as the cartridge's probe of the ground is held at the sand's surface.
+    /// Null for a press that reaches no such block.
+    /// </summary>
+    private Pixels? PressHeldBySurface(Pixels distance)
+    {
+        if (distance <= Pixels.Zero)
+            return null;
+        PixelRect body = BodyRect;
+        int below = body.Bottom, reached = body.Bottom - 1 + ((Position.Y + distance).Whole - Position.Y.Whole);
+        if (reached < below)
+            return null;
+        Pixels? held = null;
+        foreach (Block under in Room.Terrain.BlocksIn(new PixelRect(body.Left, below, body.Width, reached - below + 1)))
+        {
+            if (under.Type.Contact != BlockContact.PullsDown || !under.Type.HoldsUp)
+                continue;
+            Pixels limit = under.Type.StandingLimit;
+            Pixels landing = !IsFalling && limit > Pixels.Zero && distance > limit ? limit : distance;
+            held = held is { } other && other < landing ? other : landing;
+        }
+
+        return held;
     }
 
     /// <summary>

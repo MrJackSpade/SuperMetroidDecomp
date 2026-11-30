@@ -241,6 +241,12 @@ public partial class Ridley : Enemy
         return step.Picture;
     }
 
+    /// <summary>
+    /// Once its timeline has moved on, the parts of it that can be touched and shot are where the pose it now shows has
+    /// them: its next turn's hits meet those, as the cartridge's meet the frame its last animation set.
+    /// </summary>
+    protected override void AfterTimeline() => PlacePose();
+
     /// <summary>Puts the parts of it that can be touched and shot where the pose it shows has them.</summary>
     private void PlacePose()
     {
@@ -354,7 +360,6 @@ public partial class Ridley : Enemy
     /// <summary>One update of it, in its hurt or out of it.</summary>
     private void BehaveAs(bool hurt)
     {
-        PlacePose();
         if (OnCeres)
             BehaveOnCeres();
         else

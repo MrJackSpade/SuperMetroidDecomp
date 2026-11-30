@@ -1026,12 +1026,26 @@ internal sealed partial class EngineLayouts
     }
 
     /// <summary>
+    /// The block Maridia's sets of graphics draw as a field of crosses, which fills the screens of a room the
+    /// cartridge's camera never shows (East Tunnel's lower screens): a display wider than the camera's view would show
+    /// it beside the screens it does, so it is drawn as nothing. Found once by its picture among every set's blocks,
+    /// mirrored or not: only these two sets draw it, and only as this block.
+    /// </summary>
+    private const int CrossFillerBlock = 1023;
+
+    /// <summary>The sets of graphics that draw <see cref="CrossFillerBlock"/> as a field of crosses, by file name.</summary>
+    private static readonly HashSet<string> CrossFillerSets = ["sandless_maridia", "sandy_maridia"];
+
+    /// <summary>
     /// The picture of one block of a set of graphics, mirrored as the level shows it: the part of it behind the
-    /// room's things and the part in front, as one picture. None for a block that shows nothing.
+    /// room's things and the part in front, as one picture. None for a block that shows nothing, and for Maridia's
+    /// field of crosses (<see cref="CrossFillerBlock"/>).
     /// </summary>
     private string? Picture(string tileset, int block, BlockMirroring mirroring)
     {
-        string path = $"tiles/{EngineSheets.FileName(tileset)}/{block}{(mirroring.HasFlag(BlockMirroring.Horizontal) ? "_h" : "")}{(mirroring.HasFlag(BlockMirroring.Vertical) ? "_v" : "")}.png";
+        if (block == CrossFillerBlock && CrossFillerSets.Contains(EngineSheets.FileName(tileset)))
+            return null;
+        string path =$"tiles/{EngineSheets.FileName(tileset)}/{block}{(mirroring.HasFlag(BlockMirroring.Horizontal) ? "_h" : "")}{(mirroring.HasFlag(BlockMirroring.Vertical) ? "_v" : "")}.png";
         if (_tree.Holds(path))
             return path;
         if (EngineRoomObjects.BlockPixels(_sheets, tileset, block, mirroring.HasFlag(BlockMirroring.Horizontal), mirroring.HasFlag(BlockMirroring.Vertical)) is not { } pixels)

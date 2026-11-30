@@ -65,8 +65,11 @@ public partial class SuperMetroid : GameDefinition
         new Rooms.Ceres.CeresDebrisCount(),
         new Compatibility.LeftoverStridePace(),
         new Compatibility.KeptExploredMaps(),
-        _assists = new Assists.TesterAssists(),
+        _assists = CreateAssists(),
     ];
+
+    /// <summary>Makes the tester's assists for a session: with the settings the tester last kept.</summary>
+    protected virtual Assists.TesterAssists CreateAssists() => new();
 
     /// <summary>The tester's assists made for the session, which say whether a new game leaves the opening out.</summary>
     private Assists.TesterAssists? _assists;

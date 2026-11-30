@@ -22,6 +22,9 @@ public partial class MovieGame : SuperMetroid
     /// <inheritdoc/>
     protected override IRoomLoadPace RoomLoadPace => Loads;
 
+    /// <summary>A recording plays as the cartridge played it: with none of the tester's assists, whatever they last kept.</summary>
+    protected override Assists.TesterAssists CreateAssists() => Assists.TesterAssists.Off();
+
     /// <summary>The sound program of the game last begun; null before one is.</summary>
     internal CapturedSoundProgram? Program { get; private set; }
 

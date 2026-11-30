@@ -87,8 +87,19 @@ public sealed class TesterAssists : ISessionService
     /// <summary>The assists, with the settings last kept, or with everything off when none were.</summary>
     /// <exception cref="InvalidDataException">The file of settings cannot be read.</exception>
     public TesterAssists()
+        : this(readsKept: true)
     {
-        if (!File.Exists(_file))
+    }
+
+    /// <summary>
+    /// The assists with everything off, whatever settings were kept: for play that has to go as the cartridge's went,
+    /// as a recording played back does.
+    /// </summary>
+    public static TesterAssists Off() => new(readsKept: false);
+
+    private TesterAssists(bool readsKept)
+    {
+        if (!readsKept || !File.Exists(_file))
             return;
         try
         {

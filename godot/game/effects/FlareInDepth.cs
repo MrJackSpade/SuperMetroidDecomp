@@ -11,8 +11,9 @@ namespace Game.Effects;
 /// white ball, a white sphere in a shell of the beam's colour; the starburst, a white core in a shell with eight
 /// points, the four straight ones reaching as far as the picture's arms and the four between them shorter. Each spark of
 /// the rings closing in is a small glowing sphere where its pixel is in the rings' picture, in its colour. Sizes and
-/// colours come from the pictures; which stage shows is the flare's own picture's name. Presentation alone: nothing of
-/// play reads it.
+/// colours come from the pictures; which stage shows is the flare's own picture's name. Its starburst is shown in a
+/// colour asked for too (<see cref="ShowBurst"/>): the burst at her cannon as her grapple beam leaves it, in the beam's
+/// colour. Presentation alone: nothing of play reads it.
 /// </summary>
 public sealed class FlareInDepth
 {
@@ -44,11 +45,28 @@ public sealed class FlareInDepth
         lights.AddChild(_light);
     }
 
-    /// <summary>Shows the flare as Samus's is now, its pictures made clear; nothing while it shows nothing.</summary>
-    public void Show(Samus samus, Func<Vector2, Vector3> inScene)
+    /// <summary>Shows nothing.</summary>
+    public void Hide()
     {
         _root.Visible = false;
         _light.Enabled = false;
+    }
+
+    /// <summary>
+    /// Shows the flare's starburst at <paramref name="middle"/> (<paramref name="at"/> in the scene) in
+    /// <paramref name="colour"/>, its light the colour made lighter, with no sparks: the burst at her cannon as her
+    /// grapple beam leaves it.
+    /// </summary>
+    public void ShowBurst(Vector2 middle, Vector3 at, Color colour)
+    {
+        HideSparksFrom(0);
+        Lay(middle, at, "flare_main_starburst", new Colours(colour, colour.Lerp(Colors.White, 0.45f), []));
+    }
+
+    /// <summary>Shows the flare as Samus's is now, its pictures made clear; nothing while it shows nothing.</summary>
+    public void Show(Samus samus, Func<Vector2, Vector3> inScene)
+    {
+        Hide();
         if (samus.Flare is not { } flare)
             return;
         flare.Modulate = new Color(1, 1, 1, 0);
@@ -70,30 +88,39 @@ public sealed class FlareInDepth
             }
         }
 
-        for (int unused = sparks; unused < _sparks.Count; unused++)
-        {
-            _sparks[unused].Spark.Visible = false;
-            _sparks[unused].Halo.Visible = false;
-        }
-
+        HideSparksFrom(sparks);
         if (flare.GetNodeOrNull<ActorVisual>("Glow") is not { Visible: true, ShownPicture: { } shown } glow)
         {
             _root.Visible = sparks > 0;
             return;
         }
 
-        Colours colours = ColoursOf(shown);
         Vector2 middle = glow.ToGlobal(glow.ShownMiddle);
+        Lay(middle, inScene(middle), Path.GetFileNameWithoutExtension(glow.Picture), ColoursOf(shown));
+    }
+
+    /// <summary>Hides the sparks from the one numbered <paramref name="first"/> on.</summary>
+    private void HideSparksFrom(int first)
+    {
+        for (int unused = first; unused < _sparks.Count; unused++)
+        {
+            _sparks[unused].Spark.Visible = false;
+            _sparks[unused].Halo.Visible = false;
+        }
+    }
+
+    /// <summary>Lays the flare's glow at a stage, at <paramref name="middle"/> (<paramref name="at"/> in the scene), in its colours.</summary>
+    private void Lay(Vector2 middle, Vector3 at, string stage, Colours colours)
+    {
         _root.Visible = true;
-        _root.Position = inScene(middle);
-        string stage = Path.GetFileNameWithoutExtension(glow.Picture);
+        _root.Position = at;
         (float core, float shell, float straight, float slanted, float halo, float light, Color centre) = stage switch
         {
             "flare_main_ember" => (1.3f, 0f, 0f, 0f, 7f, 0.5f, colours.Beam),
             "flare_main_glow" => (1.5f, 2.1f, 1.4f, 0f, 9f, 0.7f, colours.Light),
             "flare_main_white_ball" => (1.8f, 3.3f, 0f, 0f, 12f, 1.0f, Colors.White),
             "flare_main_starburst" => (2.9f, 3.7f, 6.4f, 3.8f, 18f, 1.6f, Colors.White),
-            _ => throw new InvalidOperationException($"The flare shows a picture of no stage it is built for: \"{glow.Picture}\"."),
+            _ => throw new InvalidOperationException($"The flare shows a picture of no stage it is built for: \"{stage}\"."),
         };
 
         _core.Mesh = Sphere(core);

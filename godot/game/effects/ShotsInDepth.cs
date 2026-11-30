@@ -17,7 +17,8 @@ namespace Game.Effects;
 /// as designed effects of their own (<see cref="BlastInDepth"/>), wherever they burn, each lighting the room as it flares and fades. While she charges, the flare at
 /// her cannon is built from its own pictures too (<see cref="FlareInDepth"/>). Her grapple beam is a bundle of thin
 /// crackling strands of lightning from her cannon to the line's end, in the line's colour, over everything of the room as the line is drawn, a knot of
-/// light at its end and lights along it; and a space pirate's eye beam is one too, laid across its picture's length in its
+/// light at its end and lights along it, and the charge flare's starburst at her cannon in the line's colour, the burst
+/// it leaves from; and a space pirate's eye beam is one too, laid across its picture's length in its
 /// colour, flickering as its picture goes bright and dim, the flare at the pirate's eye before it a knot of light alone
 /// (<see cref="BoltInDepth"/>). The shots', the flare's, the line's and the beams' own pictures are made clear, not
 /// hidden, so everything of play goes on reading them as before. Presentation alone: nothing of play reads it.
@@ -120,8 +121,9 @@ public partial class ShotsInDepth : Node2D
     /// <summary>For each picture, how far across its drawn pixels reach from its middle, worked out once.</summary>
     private static readonly Dictionary<Texture2D, float> HalfWidths = [];
 
-    /// <summary>Her grapple beam's bolt and its lights, made the first time it is shown.</summary>
+    /// <summary>Her grapple beam's bolt, the burst at her cannon it leaves from, and its lights, made the first time it is shown.</summary>
     private BoltInDepth? _grappleBolt;
+    private FlareInDepth? _grappleBurst;
     private readonly List<PointLight2D> _grappleLights = [];
     private static readonly Dictionary<Texture2D, Color> Coloured = [];
     private FlareInDepth? _flare;
@@ -281,6 +283,7 @@ public partial class ShotsInDepth : Node2D
             if (grapple.ShownLine is not { } line || linkPicture is null)
             {
                 _grappleBolt?.Hide();
+                _grappleBurst?.Hide();
                 foreach (PointLight2D light in _grappleLights)
                     light.Enabled = false;
                 return;
@@ -290,6 +293,8 @@ public partial class ShotsInDepth : Node2D
             Vector2 to = room.ToGlobal(new Vector2(line.To.X.Whole, line.To.Y.Whole));
             Color colour = MostColoured(linkPicture);
             (_grappleBolt ??= new BoltInDepth(_blastsLayer.Scene, BoltInDepth.Crackling)).Show(InScene(from), InScene(to), 1.3f, colour, 1f, 8, (float)delta);
+            // The burst at her cannon it leaves from: the charge flare's starburst, in the beam's colour.
+            (_grappleBurst ??= new FlareInDepth(_blastsLayer.Scene, this)).ShowBurst(from, InScene(from), colour);
             while (_grappleLights.Count < 3)
                 _grappleLights.Add(MakeLight());
             for (int i = 0; i < _grappleLights.Count; i++)

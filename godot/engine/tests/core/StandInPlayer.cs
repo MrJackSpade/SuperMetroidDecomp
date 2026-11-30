@@ -40,6 +40,11 @@ public partial class StandInPlayer : Player
     /// <inheritdoc/>
     protected internal override PlayerState StoppedByWall() => new StandingState();
 
+    /// <summary>A stand-in has no body of its own for facing out: it stays as it is.</summary>
+    public override void TurnToFaceOut()
+    {
+    }
+
     /// <inheritdoc/>
     protected internal override bool StaysInStateThisUpdate => false;
 

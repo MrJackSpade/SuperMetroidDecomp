@@ -45,6 +45,24 @@ public partial class Samus : Player
         Room.Session.Camera.TakePlayerToHaveStoodAtY(Position.Y.Whole);
     }
 
+    /// <summary>
+    /// A station she stands in turns her to face the screen as the cartridge's save station does: the front pose set
+    /// outright, her arm let go, and lifted as that turn lifts her (<see cref="TurnToFaceForward"/>).
+    /// </summary>
+    public override void TurnToFaceOut()
+    {
+        Aim = Aim.Forward;
+        TakeFormOutright(FacingForward);
+        TurnToFaceForward();
+    }
+
+    /// <summary>
+    /// At rest on the ground in the front view's body, as a save station lets her go, she stands facing the screen as
+    /// she is, until right or left turns her: the cartridge leaves her in the front pose.
+    /// </summary>
+    public override PlayerState StateAtRest() =>
+        Form == FacingForward && IsOnGround ? new StandingForwardState(turns: false) : base.StateAtRest();
+
     /// <summary>The data files of her weapons.</summary>
     [Export, DataValue("weapons")]
     public string[] WeaponFiles { get; set; } = [];

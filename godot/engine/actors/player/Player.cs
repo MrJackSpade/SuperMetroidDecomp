@@ -450,6 +450,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Where the player's weapon points.</summary>
     public Aim Aim { get; set; }
 
+    /// <summary>
+    /// The aim the player held as this update began, before its input asked for another: what reads the pose they
+    /// moved in on this update reads this, as a block of the cartridge's that their movement reaches reads the pose
+    /// they had then, their input's change of it coming after the move.
+    /// </summary>
+    public Aim AimAsUpdateBegan { get; private set; }
+
     /// <summary>The form the player's body is in, by name.</summary>
     public string Form { get; private set; } = Standing;
 
@@ -890,6 +897,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     {
         ArgumentNullException.ThrowIfNull(input);
         _input = input;
+        AimAsUpdateBegan = Aim;
 
         // An interruption still waiting as an update begins has waited an update more: one a state held off, one
         // that did not fit, and one asked for only once the player had moved on the update before.
@@ -1424,6 +1432,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         else
             ChangeState(held);
     }
+
+    /// <summary>
+    /// Turns the player to face out of the screen where they stand, as a station they stand in turns them: into the
+    /// game's own body for it, with what that turn does to their place. Let go so, they are at rest as the game has
+    /// one facing out (<see cref="StateAtRest"/>).
+    /// </summary>
+    public abstract void TurnToFaceOut();
 
     /// <summary>
     /// Gives the player back control after being held or at a station: in what they were doing, where the hold kept

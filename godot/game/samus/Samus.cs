@@ -2539,12 +2539,19 @@ public partial class Samus : Player
         if (_boostStage >= 0 && Room.Liquid is { } liquid && liquid.Type.Name == LavaName && FeetAreInLiquid)
             LoseMomentum();
 
-        // Her breath: with her feet in water, and on the update they leave it for the air, a bubble may rise.
-        bool feetInLiquid = Room.Liquid is not null && FeetAreInLiquid;
-        if (feetInLiquid ? Room.Liquid!.Type.Name == WaterName : _liquidLastEntered == WaterName)
-            Breathe();
+        // Her breath: with her feet in water, and on the update they leave it for the air, a bubble may rise. It is
+        // part of her animation, with the liquid she last entered, which the cartridge does not run while a station or
+        // a suit's pickup holds her: she neither moves nor animates there. The wait a bubble holds the next off for
+        // goes on, as the bubble does.
+        if (State is not (UsingStationState or CollectingSuitState))
+        {
+            bool feetInLiquid = Room.Liquid is not null && FeetAreInLiquid;
+            if (feetInLiquid ? Room.Liquid!.Type.Name == WaterName : _liquidLastEntered == WaterName)
+                Breathe();
+            _liquidLastEntered = Room.Liquid is { } around && FeetAreInLiquid ? around.Type.Name : null;
+        }
+
         _bubbleWait = _bubbleWait.Stepped();
-        _liquidLastEntered = Room.Liquid is { } around && FeetAreInLiquid ? around.Type.Name : null;
         // The stride of the run she was in as the update began moves on, on the update she leaves the run too: the
         // cartridge plays the pose she is in before it takes up the next, so a stride that ends as she jumps is
         // counted, and the boost's stage with it.

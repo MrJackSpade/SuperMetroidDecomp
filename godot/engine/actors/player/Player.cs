@@ -593,8 +593,16 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     protected internal abstract void DropIntoSmallerForm(int drop);
 
     /// <summary>Tries a move of the player's body across without making it; what it reached counts as a made move's does.</summary>
-    public MoveResult TryBodyAcross(Pixels distance, MoveOptions options, out PixelPosition rest) =>
-        Noted(Room.Mover.TryAcross(Body, distance, options, out rest));
+    /// <param name="clearsWay">
+    /// Whether an active body power first clears the way, as a move of the player's own across does: what it breaks
+    /// is broken, and stops the try no more.
+    /// </param>
+    public MoveResult TryBodyAcross(Pixels distance, MoveOptions options, out PixelPosition rest, bool clearsWay = false)
+    {
+        if (clearsWay)
+            ClearWay(distance, Pixels.Zero);
+        return Noted(Room.Mover.TryAcross(Body, distance, options, out rest));
+    }
 
     /// <summary>Tries a move of the player's body down without making it; what it reached counts as a made move's does.</summary>
     public MoveResult TryBodyDown(Pixels distance, MoveOptions options, out PixelPosition rest, PixelRect? shapedAs = null, bool stillUp = false) =>

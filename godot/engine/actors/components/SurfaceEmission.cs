@@ -33,7 +33,7 @@ public partial class SurfaceEmission : Node2D
     [Export]
     public float Glow { get; set; } = 0.9f;
 
-    /// <summary>How strongly its light falls on what is around it.</summary>
+    /// <summary>How strongly its light falls on what is around it; none for a surface that shines and lights nothing about it (a space pirate's eyes).</summary>
     [Export]
     public float Strength { get; set; } = 2.6f;
 
@@ -120,7 +120,7 @@ public partial class SurfaceEmission : Node2D
         _light.Energy = Strength;
         // The softened shape spread twice as far again, so the light reaches well past the picture.
         _light.TextureScale = LightReach;
-        _light.Enabled = true;
+        _light.Enabled = Strength > 0;
         Vector2 middle = visual.Position + visual.ShownMiddle;
         _light.Position = middle;
         _light.Offset = Vector2.Zero;

@@ -38,6 +38,9 @@ internal sealed partial class EngineAssetTree
     /// <summary>Whether a file has been written at <paramref name="path"/>.</summary>
     internal bool Holds(string path) => _written.ContainsKey(path);
 
+    /// <summary>The path of every file written so far, for a part that writes beside what others wrote (the glowing enemies' emission maps).</summary>
+    internal IEnumerable<string> WrittenPaths => _written.Keys;
+
     /// <summary>Writes a picture of <paramref name="width"/> by <paramref name="height"/> pixels, given row by row.</summary>
     /// <exception cref="InvalidOperationException">A different picture was already written at the path.</exception>
     internal void WritePicture(string path, int width, int height, ReadOnlySpan<RgbaPixel> pixels)

@@ -91,6 +91,8 @@ public sealed partial class EngineAssetWriter
         ("the rooms' colour effects", writer => writer.WriteRoomColourEffects()),
         // The hot rooms' glow reads the rooms' blocks as they were cut and their heat effects' colours.
         ("the hot rooms' glow", writer => writer.WriteHeatGlows()),
+        // The glowing enemies' emission maps read their pictures once every enemy has written them.
+        ("the glowing enemies", writer => writer.WriteEnemyGlows()),
     ];
 
     /// <summary>How many parts the assets are written in: how many times <see cref="Write"/> tells its progress.</summary>

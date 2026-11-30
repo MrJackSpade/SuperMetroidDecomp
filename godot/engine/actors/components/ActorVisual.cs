@@ -223,6 +223,12 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <summary>Draws the part of its picture drawn in front of the room's things on <paramref name="on"/>, where that part lies.</summary>
     internal void DrawFrontOn(CanvasItem on) => DrawPicture(on, _frontTexture);
 
+    /// <summary>
+    /// Draws <paramref name="texture"/>, a picture the size of the one it shows (a mask of some of its pixels), on
+    /// <paramref name="on"/> where its picture lies, mirrored and row by row as the picture is.
+    /// </summary>
+    internal void DrawOverPicture(CanvasItem on, Texture2D texture) => DrawPicture(on, texture);
+
     /// <summary>Draws one of its picture's textures where the picture lies, mirrored and row by row as the picture is.</summary>
     private void DrawPicture(CanvasItem on, Texture2D? texture)
     {

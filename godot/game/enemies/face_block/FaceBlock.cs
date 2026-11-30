@@ -19,10 +19,13 @@ namespace Game.Enemies;
 /// whatever else shares them, written place by place as any change of colours is. "glow_updates" is how long each
 /// level lasts.
 /// <para>
-/// Glowing, it gives off a red light (the experiment of #3999) from what of its picture the glow recolours (its
-/// eyes): a mask of those pixels, picture by picture, spread out and softened as any glowing surface's light is, from
-/// its middle and casting no shadow, so it spills over the block's own faces and the rock about it. The light's colour
-/// and strength follow the glow's level, so it pulses with it. Presentation alone: nothing of play reads it.
+/// Glowing (the experiment of #3999), what of its picture the glow recolours (its eyes) shines on its surface: a mask of
+/// those pixels, picture by picture, drawn again over the block, added on and unshaded, so they glow whatever the dark;
+/// and gives off a red light from them, the mask spread out and softened as any glowing surface's light is, from its
+/// middle and casting no shadow, so it spills over the block's own faces and the rock about it, though not into the
+/// room's air (the air lies behind the block, where its light would show as a halo behind it). The shine's strength,
+/// and the light's colour and strength, follow the glow's level, so they pulse with it. Presentation alone: nothing of
+/// play reads it.
 /// </para>
 /// </remarks>
 public partial class FaceBlock : Enemy
@@ -51,7 +54,20 @@ public partial class FaceBlock : Enemy
     private bool _looked;
 
     /// <summary>How strongly its light falls about it at the glow's brightest level.</summary>
-    private const float LightStrength = 2.4f;
+    private const float LightStrength = 1.3f;
+
+    /// <summary>How strongly its glowing pixels shine on its surface at the glow's brightest level.</summary>
+    private const float ShineStrength = 0.85f;
+
+    /// <summary>Its glowing pixels shining over it: the mask of the picture shown now, drawn where the picture lies.</summary>
+    private readonly Node2D _shine = new()
+    {
+        Name = "Shine", LightMask = 0,
+        Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded },
+    };
+
+    /// <summary>The mask the shine draws now; none while it does not glow.</summary>
+    private ImageTexture? _shining;
 
     /// <summary>How far its light's softened shape is spread past its own size.</summary>
     private const float LightReach = 2;
@@ -78,11 +94,14 @@ public partial class FaceBlock : Enemy
         (_looked, _glowing) = (false, false);
         if (_light.GetParent() is null)
         {
-            Engine.World.AirLight.ShowIn(_light);
             AddChild(_light);
+            _shine.Draw += DrawShine;
+            AddChild(_shine);
         }
 
         _light.Enabled = false;
+        _shining = null;
+        _shine.QueueRedraw();
         if (IsAwake)
             Glow();
     }
@@ -131,6 +150,8 @@ public partial class FaceBlock : Enemy
         if (!_glowing || Visual is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture)
         {
             _light.Enabled = false;
+            _shining = null;
+            _shine.QueueRedraw();
             return;
         }
 
@@ -142,18 +163,36 @@ public partial class FaceBlock : Enemy
         if (now <= 0 || brightest <= 0)
         {
             _light.Enabled = false;
+            _shining = null;
+            _shine.QueueRedraw();
             return;
         }
 
         // Its colour: the reddest the level shows, the glow of its eyes.
         Color colour = level.Select(swap => swap.To).MaxBy(c => c.R - Math.Max(c.G, c.B));
-        _light.Texture = SurfaceEmission.LightOf(MaskOf(picture, visual)).Light;
+        ImageTexture mask = MaskOf(picture, visual);
+        _light.Texture = SurfaceEmission.LightOf(mask).Light;
+        // Its glowing pixels shine on its surface, at its picture's own depth, over it.
+        (_shine.ZIndex, _shine.ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
+        float shine = ShineStrength * now / brightest;
+        _shine.SelfModulate = new Color(shine, shine, shine);
+        _shining = mask;
+        _shine.QueueRedraw();
         _light.TextureScale = LightReach;
         float strongest = Math.Max(colour.R, Math.Max(colour.G, colour.B));
         _light.Color = new Color(colour.R / strongest, colour.G / strongest, colour.B / strongest);
         _light.Energy = LightStrength * now / brightest;
         _light.Position = visual.Position + visual.ShownMiddle;
         _light.Enabled = true;
+    }
+
+    /// <summary>Draws its glowing pixels where its picture lies.</summary>
+    private void DrawShine()
+    {
+        if (_shining is not { } mask || Visual is not { } visual)
+            return;
+        _shine.DrawSetTransformMatrix(visual.Transform);
+        visual.DrawOverPicture(_shine, mask);
     }
 
     /// <summary>How bright a level of the glow is: the brightest channel of the brightest colour it shows.</summary>

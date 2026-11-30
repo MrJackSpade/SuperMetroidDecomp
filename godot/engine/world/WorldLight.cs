@@ -51,6 +51,12 @@ public sealed class WorldLight
     /// </summary>
     public Color Shining => _drawn && Left > 0 ? new Color(1 / Left, 1 / Left, 1 / Left) : Colors.White;
 
+    /// <summary>
+    /// What the world is modulated by now: the light left while the dark is drawn, white while it is not. For what is
+    /// drawn of the world on a layer of its own, which the dark does not reach, to be as dark as the rest of it.
+    /// </summary>
+    public Color Dimming => _drawn ? new Color(Left, Left, Left) : Colors.White;
+
     /// <summary>Draws the dark only while <paramref name="drawn"/>: while play is on screen or kept beneath the mode in control.</summary>
     public void DrawWhile(bool drawn)
     {

@@ -37,6 +37,13 @@ public partial class SurfaceEmission : Node2D
     [Export]
     public float Strength { get; set; } = 2.6f;
 
+    /// <summary>
+    /// Whether only what its pictures' emission maps show glows, so that a picture without one gives off nothing: a
+    /// door's cap, whose open look is its metal band alone. Otherwise a picture without one glows all over.
+    /// </summary>
+    [Export]
+    public bool GlowsByMap { get; set; }
+
     private ActorVisual? _of;
     private readonly PointLight2D _light = new()
     {
@@ -56,14 +63,23 @@ public partial class SurfaceEmission : Node2D
         // Its light shows in the room's air about it, as a lamp's does.
         World.AirLight.ShowIn(_light);
         AddChild(_light);
+        // Nothing glows until its first update has seen its thing (dark for a door held shut, at the world's light),
+        // which comes before its first frame is drawn: lit as it was made, a room coming into view through a door
+        // showed every glow for a frame.
+        Visible = false;
+        _light.Enabled = false;
     }
 
     /// <inheritdoc/>
-    public override void _Process(double delta)
+    public override void _Process(double delta) => Follow();
+
+    /// <summary>Follows its visual and its thing as they are now: what glows, how brightly, and its light.</summary>
+    private void Follow()
     {
         QueueRedraw();
-        // Dark (a door held shut), it gives off nothing and takes the room's lights as anything does.
-        bool dark = GetParent() is IDarkened { IsDark: true };
+        // Dark (a door held shut, or showing a picture with nothing on it that glows), it gives off nothing and takes the
+        // room's lights as anything does.
+        bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownEmission is null);
         if (_of is { } of)
             of.GivesOwnLight = !dark;
         if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || dark)
@@ -210,7 +226,7 @@ public partial class SurfaceEmission : Node2D
     }
 
     /// <summary>The light a picture casts, and its own colour: the colour of its most coloured parts.</summary>
-    private static (ImageTexture Light, Color Colour, Vector2 Drawn) LightOf(Texture2D picture)
+    internal static (ImageTexture Light, Color Colour, Vector2 Drawn) LightOf(Texture2D picture)
     {
         if (Cast.TryGetValue(picture, out (ImageTexture, Color, Vector2) made))
             return made;

@@ -274,9 +274,12 @@ public sealed partial class EngineAssetWriter
         };
         string picture = RoomObjects.Picture(directory, frame, DoorCapFolder);
 
-        // A cap in a colour gives off light from its surface: what of it is not as its grey look in the same pose is.
-        if (colour != "grey")
-            RoomObjects.WriteEmission(directory, frame, GameInstallationLayout.RoomObjectGreyDoorVisualDirectoryName, $"grey-{side}-{look}", DoorCapFolder);
+        // A cap gives off light from its surface, its shell and not the metal band behind it: what of it is not as the
+        // cap in another colour in the same pose is, the grey cap for a coloured one and the blue cap for the grey.
+        (string otherDirectory, string otherFrame) = colour == "grey"
+            ? (GameInstallationLayout.RoomObjectBlueDoorVisualDirectoryName, $"{side}-{look}")
+            : (GameInstallationLayout.RoomObjectGreyDoorVisualDirectoryName, $"grey-{side}-{look}");
+        RoomObjects.WriteEmission(directory, frame, otherDirectory, otherFrame, DoorCapFolder);
         return picture;
     }
 }

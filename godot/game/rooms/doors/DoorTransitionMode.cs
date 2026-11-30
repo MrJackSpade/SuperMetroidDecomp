@@ -22,7 +22,7 @@ namespace Game;
 /// <para>
 /// The fade is a black cover, and what the cartridge's fade leaves lit is drawn again over it: the room's tiles in
 /// the few colours the passage keeps (<see cref="LitColours"/>, written for each set of graphics), which the doors'
-/// frames are drawn in. The room left gives up its terrain as the next is loaded and its screen stays where it was,
+/// frames are drawn in, as dark as the world's light leaves the rooms. The room left gives up its terrain as the next is loaded and its screen stays where it was,
 /// sliding off as the next room scrolls in round it. Under the cover the rooms and what stands in them are drawn as
 /// ever and are not seen. A door into or out of a room that shows only what stands in it through its doors
 /// (<see cref="Door.ShowsTilesThrough"/>) shows no tiles through its scroll.
@@ -262,6 +262,10 @@ public partial class DoorTransitionMode : GameMode
         Control area = _litArea ?? throw new InvalidOperationException("The door's passage has not taken control.");
         bool scrolling = _stage is >= Stage.BeginningDisplay and <= Stage.Finishing;
         area.Visible = _showsTilesThrough || !scrolling;
+
+        // What stays lit is drawn on a layer of its own, over the cover, where the world's dark does not reach: it is
+        // dimmed as the world is (the experiment of #3999), so the doors' frames stay as dark as they were in the room.
+        area.Modulate = Session.Light.Dimming;
         if (_litTiles is not null)
         {
             _litTiles.Follow();

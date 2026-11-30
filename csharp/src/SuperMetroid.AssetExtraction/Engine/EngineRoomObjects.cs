@@ -302,31 +302,30 @@ internal sealed partial class EngineRoomObjects
     /// <summary>
     /// Writes, beside the picture of <paramref name="frame"/> under <paramref name="folder"/> in every set of graphics,
     /// its emission map (<see cref="EngineAssetTree.EmissionPath"/>): the picture's own pixels where they differ from
-    /// <paramref name="unlitFrame"/> of <paramref name="unlitDirectory"/> in the same set, the same object as it looks
-    /// giving off no light, and clear everywhere else. The two are drawn the same size, cell for cell: a door cap and
-    /// its grey look in the same pose, the difference the cap's own colour, its glowing surface (the experiment of
-    /// #3999).
+    /// <paramref name="otherFrame"/> of <paramref name="otherDirectory"/> in the same set, the same object in another
+    /// colour, and clear everywhere else. The two are drawn the same size, cell for cell: a door cap and the cap in
+    /// another colour in the same pose, the difference its coloured shell, its glowing surface (the experiment of #3999).
     /// </summary>
-    internal void WriteEmission(string directory, string frame, string unlitDirectory, string unlitFrame, string folder)
+    internal void WriteEmission(string directory, string frame, string otherDirectory, string otherFrame, string folder)
     {
-        JsonArray cells = Cells(directory, frame), unlitCells = Cells(unlitDirectory, unlitFrame);
+        JsonArray cells = Cells(directory, frame), otherCells = Cells(otherDirectory, otherFrame);
         (int firstColumn, int firstRow, int columns, int rows) = Bounds(directory, frame, null);
-        (int unlitColumn, int unlitRow, int unlitColumns, int unlitRows) = Bounds(unlitDirectory, unlitFrame, null);
-        if (unlitColumns != columns || unlitRows != rows)
-            throw new InvalidDataException($"The room object frame {frame} and its unlit look {unlitFrame} are not the same size.");
+        (int otherColumn, int otherRow, int otherColumns, int otherRows) = Bounds(otherDirectory, otherFrame, null);
+        if (otherColumns != columns || otherRows != rows)
+            throw new InvalidDataException($"The room object frame {frame} and its look in another colour {otherFrame} are not the same size.");
         string name = EngineSheets.FileName(frame);
         foreach (string graphicsSet in _graphicsSets)
         {
             string path = $"{folder}/{GraphicsName(graphicsSet)}/{name}.png";
             var lit = new RgbaPixel[columns * Block * rows * Block];
-            var unlit = new RgbaPixel[lit.Length];
+            var other = new RgbaPixel[lit.Length];
             DrawBlocks(cells, frame, graphicsSet, null, firstColumn, firstRow, columns, lit, new RgbaPixel[lit.Length]);
-            DrawBlocks(unlitCells, unlitFrame, graphicsSet, null, unlitColumn, unlitRow, columns, unlit, new RgbaPixel[lit.Length]);
+            DrawBlocks(otherCells, otherFrame, graphicsSet, null, otherColumn, otherRow, columns, other, new RgbaPixel[lit.Length]);
             var emission = new RgbaPixel[lit.Length];
             bool emits = false;
             for (int i = 0; i < lit.Length; i++)
             {
-                if (lit[i].A == 0 || lit[i].Equals(unlit[i]))
+                if (lit[i].A == 0 || lit[i].Equals(other[i]))
                     continue;
                 emission[i] = lit[i];
                 emits = true;

@@ -173,11 +173,11 @@ public sealed class ShownView
         }
         else if (!_placed)
         {
-            (Shift, _glide) = (Clamp(Settled(view, across, down, from: null)), Vector2I.Zero);
+            (Shift, _glide) = (Clamp(Settled(view, across, down)), Vector2I.Zero);
         }
         else
         {
-            Vector2I target = Settled(view, across, down, from: _lastCorner);
+            Vector2I target = Settled(view, across, down);
 
             // Let go, it glides from where it was held. Where what it may show has changed it goes on from where it stood,
             // and glides to where it should now stand.
@@ -201,7 +201,7 @@ public sealed class ShownView
     public Vector2I ShiftFor(PixelRect view, int lowerRest)
     {
         (Stretch across, Stretch down) = Stretches(view, lowerRest);
-        return Clamp(Settled(view, across, down, from: null));
+        return Clamp(Settled(view, across, down));
     }
 
     /// <summary>A stretch kept within what the reach allows, the view always within it; cut by the reach, it no longer reaches the room's edge there.</summary>
@@ -212,17 +212,17 @@ public sealed class ShownView
     }
 
     /// <summary>
-    /// Where it should stand about a camera's view at <paramref name="view"/>: as <see cref="Along"/> says each way, or,
-    /// in a stretch narrower than the display, where it stood (<paramref name="from"/>, its corner then), so that it
-    /// does not move toward the closed screens beside the stretch. With nowhere it stood, it stands about the stretch's middle.
+    /// Where it should stand about a camera's view at <paramref name="view"/>: as <see cref="Along"/> says each way; in
+    /// a stretch narrower than the display, about the stretch's middle, however it came there, so a shaft the view has
+    /// gone down past a closed screen into stands in the display's middle as it does coming up into it.
     /// </summary>
-    private Vector2I Settled(PixelRect view, Stretch across, Stretch down, Vector2I? from)
+    private Vector2I Settled(PixelRect view, Stretch across, Stretch down)
     {
         if (_viewOnly)
             return Vector2I.Zero;
         return new Vector2I(
-            Along(view.Left, view.Width, Size.X, Margin.X, across, from?.X, pastRoomEdge: false),
-            Along(view.Top, view.Height, Size.Y, Margin.Y, down, from?.Y, pastRoomEdge: _hidesBelowViewRest));
+            Along(view.Left, view.Width, Size.X, Margin.X, across, pastRoomEdge: false),
+            Along(view.Top, view.Height, Size.Y, Margin.Y, down, pastRoomEdge: _hidesBelowViewRest));
     }
 
     /// <summary>
@@ -290,13 +290,12 @@ public sealed class ShownView
 
     /// <summary>
     /// The shift one way. The display stands with the view in its middle, moved to keep within the stretch it may show.
-    /// In a stretch narrower than the display it stands where it stood (<paramref name="from"/>, the standard screen's
-    /// corner then), or with none, about the stretch's middle; but where <paramref name="pastRoomEdge"/>, as down in a
+    /// In a stretch narrower than the display it stands about the stretch's middle; but where <paramref name="pastRoomEdge"/>, as down in a
     /// room that hides what lies below the camera's rest, what such a stretch leaves over goes past the room's own edge
     /// where the stretch reaches one and not the other, where there is nothing of the room. Never so far that the view
     /// is off it.
     /// </summary>
-    private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, int? from, bool pastRoomEdge)
+    private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, bool pastRoomEdge)
     {
         int start = viewStart - margin;
         if (stretch.Length >= shownLength)
@@ -306,7 +305,7 @@ public sealed class ShownView
         else if (pastRoomEdge && stretch.AtRoomEnd && !stretch.AtRoomStart)
             start = stretch.Start;
         else
-            start = from is { } stood ? stood - margin : stretch.Start - (shownLength - stretch.Length) / 2;
+            start = stretch.Start - (shownLength - stretch.Length) / 2;
         start = Math.Clamp(start, viewStart + viewLength - shownLength, viewStart);
         return start - viewStart + margin;
     }

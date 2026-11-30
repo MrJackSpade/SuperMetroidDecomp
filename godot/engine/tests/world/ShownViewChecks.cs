@@ -150,7 +150,7 @@ public sealed class ShownViewChecks
     }
 
     [Check]
-    public void AStretchNarrowerThanTheDisplayHoldsItWhereItStood()
+    public void AStretchNarrowerThanTheDisplayIsGlidedToItsMiddleHoweverItCameThere()
     {
         using var assets = new TempAssets();
         (Camera camera, ShownView shown, _) = Room(assets.Library, 3, 2, left: 256,
@@ -159,13 +159,17 @@ public sealed class ShownViewChecks
         shown.Follow(camera, null);
         Expect.Equal(256, shown.RectOf(camera).Left);
 
-        // Down into the row where only the camera's own screen is open: the display does not move toward the closed ones.
+        // Down into the row where only the camera's own screen is open, past the closed one: the display glides to
+        // stand with that screen in its middle, as it stands coming up into it.
         for (int top = 16; top <= 256; top += 16)
         {
             camera.Place(256, top);
             shown.Follow(camera, null);
-            Expect.Equal(256, shown.RectOf(camera).Left);
         }
+
+        for (int update = 0; update < 256; update++)
+            shown.Follow(camera, null);
+        Expect.Equal(256 + 128 - shown.Size.X / 2, shown.RectOf(camera).Left);
     }
 
     /// <summary>Fourteen rows of open space with a wall of shot blocks at column 30, x 480 to 496.</summary>

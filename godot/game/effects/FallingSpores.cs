@@ -11,7 +11,9 @@ namespace Game.Effects;
 /// spore pictures): the same little petals, cut from the overlay's own pictures (its look file, as an
 /// <see cref="OverlayEffect"/> reads it), each tumbling through its shapes as the pictures step, drifting down at the
 /// look's own drift (a little faster or slower each) and swaying from side to side, lying in the room or on the screen
-/// as the look says, drawn as the look blends and behind the room where it says so. Where they start is chosen by a
+/// as the look says, drawn as the look blends and behind the room where it says so. Lying in the room, they fill all of
+/// it from the start and fall through it, from its bottom round to its top, so wherever the view goes they are already
+/// falling there; only those about the view are drawn. Where they start is chosen by a
 /// generator of the effect's own, never the game's random number. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class FallingSpores : RoomEffect
@@ -27,7 +29,7 @@ public partial class FallingSpores : RoomEffect
         public float Updates;
     }
 
-    /// <summary>How many petals fall over a display's worth of the room.</summary>
+    /// <summary>How many petals fall over a display's worth of the room (lying in the room, so many to each display's worth of it).</summary>
     private const int Petals = 90;
 
     /// <summary>How far a petal sways to each side at most, in pixels, and how quickly, in turns a second.</summary>
@@ -165,9 +167,18 @@ public partial class FallingSpores : RoomEffect
             return;
         PixelRect view = room.Session.Shown.RectOf(room.Session.Camera);
         float updates = (float)delta * 60;
-        if (_petals.Count == 0)
+        Rect2 area = room.DrawnArea;
+        if (_petals.Count == 0 && _followsRoom)
         {
-            // The first petals are spread over the whole view, as though they had been falling all along.
+            // Lying in the room, they fill all of it from the start, as many to a display's worth of it as fall on
+            // the screen, as though they had been falling all along: wherever the view goes they are already there.
+            int count = (int)Math.Ceiling(Petals * area.Size.X * area.Size.Y / (view.Width * view.Height));
+            for (int i = 0; i < count; i++)
+                _petals.Add(NewPetal(area.Position.X + (float)_chance.NextDouble() * area.Size.X, area.Position.Y + (float)_chance.NextDouble() * area.Size.Y));
+        }
+        else if (_petals.Count == 0)
+        {
+            // Lying on the screen, the first are spread over the whole view, as though they had been falling all along.
             for (int i = 0; i < Petals; i++)
                 _petals.Add(NewPetal(view, anywhere: true));
         }
@@ -185,8 +196,19 @@ public partial class FallingSpores : RoomEffect
             Petal petal = _petals[i];
             petal.At += new Vector2(_drift.X, petal.Fall) * updates;
             petal.Updates += updates;
-            // Fallen past the view, or left behind by it, a petal falls again from just above it.
-            if (petal.At.Y > view.Top + view.Height + 8 || petal.At.X < view.Left - 24 || petal.At.X > view.Left + view.Width + 24
+            if (_followsRoom)
+            {
+                // Lying in the room, a petal fallen out of its bottom falls again from its top, somewhere along it, and
+                // one drifted out of a side comes in at the other.
+                if (petal.At.Y > area.End.Y + 8)
+                    petal = NewPetal(area.Position.X + (float)_chance.NextDouble() * area.Size.X, area.Position.Y - 8);
+                else if (petal.At.X < area.Position.X - 16)
+                    petal.At.X += area.Size.X + 32;
+                else if (petal.At.X > area.End.X + 16)
+                    petal.At.X -= area.Size.X + 32;
+            }
+            // Lying on the screen, one fallen past the view, or left behind by it, falls again from just above it.
+            else if (petal.At.Y > view.Top + view.Height + 8 || petal.At.X < view.Left - 24 || petal.At.X > view.Left + view.Width + 24
                 || petal.At.Y < view.Top - 40)
                 petal = NewPetal(view, anywhere: false);
             _petals[i] = petal;
@@ -195,11 +217,14 @@ public partial class FallingSpores : RoomEffect
         QueueRedraw();
     }
 
-    /// <summary>A new petal: just above the view, or anywhere in it at the start.</summary>
-    private Petal NewPetal(PixelRect view, bool anywhere)
+    /// <summary>A new petal lying on the screen: just above the view, or anywhere in it at the start.</summary>
+    private Petal NewPetal(PixelRect view, bool anywhere) => NewPetal(
+        view.Left - 16 + (float)_chance.NextDouble() * (view.Width + 32),
+        anywhere ? view.Top + (float)_chance.NextDouble() * view.Height : view.Top - 4 - (float)_chance.NextDouble() * 24);
+
+    /// <summary>A new petal at a place, of a kind, speed, sway and turn of its tumbling of its own.</summary>
+    private Petal NewPetal(float x, float y)
     {
-        float x = view.Left - 16 + (float)_chance.NextDouble() * (view.Width + 32);
-        float y = anywhere ? view.Top + (float)_chance.NextDouble() * view.Height : view.Top - 4 - (float)_chance.NextDouble() * 24;
         return new Petal
         {
             At = new Vector2(x, y),
@@ -217,8 +242,12 @@ public partial class FallingSpores : RoomEffect
         if (!IsActive)
             return;
         var at = new Vector2(Position.X, Position.Y);
+        // Only those about the view are drawn: lying in the room, the rest of the room's are out of sight.
+        var shown = new Rect2(_view.Left - 24, _view.Top - 24, _view.Width + 48, _view.Height + 48);
         foreach (Petal petal in _petals)
         {
+            if (!shown.HasPoint(petal.At))
+                continue;
             Texture2D[] tumble = _kinds[petal.Kind];
             Texture2D shape = tumble[(int)(petal.Updates / _updatesEach) % tumble.Length];
             float sway = Mathf.Sin(petal.SwayPhase + petal.Updates / 60f * SwaySpeed * Mathf.Tau) * petal.Sway;

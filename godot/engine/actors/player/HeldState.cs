@@ -47,4 +47,7 @@ public sealed class HeldState(PlayerState was, bool keepsSpeed = false) : Player
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner) => null;
+
+    /// <summary>Held, the player is moved by nothing of theirs, a throw that was carrying them among it.</summary>
+    public override bool HoldsStill => true;
 }

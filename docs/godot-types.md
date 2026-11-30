@@ -1146,7 +1146,11 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   in whole pixels, the player thrown right when level with it); else behind the way it was travelling
   (`Hit.Direction`, which an enemy's touch sets by where the two stand in whole pixels).
   The throw is a thing of its own (`Throw`, `Player.Thrown`), not a state: while it lasts it moves the player in
-  place of the state they are in (`PlayerState.Step`), and that state goes on otherwise. It does not start from
+  place of the state they are in (`PlayerState.Step`), and that state goes on otherwise. A player held still
+  (`PlayerState.HoldsStill`, as one taken hold of is) is moved by it no further, while its time runs on, as the
+  cartridge's count of a knockback goes on at every update's end, though not past its last update: that one waits
+  for the player to be let go, as the cartridge's knockback still makes its last move once she is free
+  (`Throw.CountHeld`). It does not start from
   rest: whatever speed across they had goes on changing by the usual ground rule with the throw's own move values
   and carries them the way they are thrown, a dash still on top and that way too, even with their own speed at
   rest (`Player.MoveAcrossAt`). It rises by the medium's knockback speed under

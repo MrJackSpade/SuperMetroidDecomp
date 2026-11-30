@@ -60,6 +60,19 @@ public sealed class Throw
     }
 
     /// <summary>
+    /// Counts one update of the throw that moves the player not at all, for a player held still by whatever holds them
+    /// (<see cref="PlayerState.HoldsStill"/>): its time runs on as the cartridge's count of a knockback does on every
+    /// update, but not past its last update, which waits for the player to be let go, as the cartridge's knockback,
+    /// its count run out, still makes its last move once she is free. Returns null: the hold goes on.
+    /// </summary>
+    internal PlayerState? CountHeld()
+    {
+        if (_left.Remaining > 1)
+            _left = _left.Stepped();
+        return null;
+    }
+
+    /// <summary>
     /// Moves the player through one update of the throw, in place of <paramref name="state"/>'s own movement. Returns
     /// null while the throw goes on; on its last update the state itself, which the player stays in, their input for
     /// that update dropped.

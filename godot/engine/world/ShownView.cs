@@ -31,6 +31,9 @@ public sealed class ShownView
     /// <summary>Whether the room shows nothing lower than the camera's own view can reach.</summary>
     private bool _hidesBelowViewRest;
 
+    /// <summary>The room's screens whose closing wins over another's (<see cref="EnterRoom"/>), by column and row.</summary>
+    private HashSet<Vector2I> _priority = [];
+
     /// <summary>Whether it has been placed since it was last told of a room or of a new size, and may glide.</summary>
     private bool _placed;
 
@@ -47,10 +50,11 @@ public sealed class ShownView
     private Vector2I _glide;
 
     /// <summary>
-    /// The part of the room it may show one way, from one pixel to just short of another, and whether it reaches the
-    /// room's own edge at its start and at its end: past an edge there is nothing of the room to show or to hide.
+    /// The part of the room it may show one way, from one pixel to just short of another; whether it reaches the room's
+    /// own edge at its start and at its end: past an edge there is nothing of the room to show or to hide; and whether
+    /// a closed screen with priority lies just before its start or just after its end, in the lines the display shows.
     /// </summary>
-    private readonly record struct Stretch(int Start, int End, bool AtRoomStart, bool AtRoomEnd)
+    private readonly record struct Stretch(int Start, int End, bool AtRoomStart, bool AtRoomEnd, bool PriorityBefore = false, bool PriorityAfter = false)
     {
         public int Length => End - Start;
     }
@@ -118,12 +122,14 @@ public sealed class ShownView
     /// the room's edges are; whoever frames it covers what lies beside it. A room that
     /// <paramref name="hidesBelowViewRest"/> shows nothing lower than the camera's own view can reach.
     /// </summary>
-    public void EnterRoom(IScrollCells cells, int columns, int rows, bool viewOnly, bool hidesBelowViewRest)
+    public void EnterRoom(IScrollCells cells, int columns, int rows, bool viewOnly, bool hidesBelowViewRest, IEnumerable<Vector2I> priority)
     {
         ArgumentNullException.ThrowIfNull(cells);
+        ArgumentNullException.ThrowIfNull(priority);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
         (_cells, _columns, _rows, _viewOnly, _hidesBelowViewRest) = (cells, columns, rows, viewOnly, hidesBelowViewRest);
+        _priority = [.. priority];
         _placed = false;
     }
 
@@ -156,7 +162,7 @@ public sealed class ShownView
         ArgumentNullException.ThrowIfNull(camera);
         PixelRect view = camera.View;
         var at = new Vector2I(view.Left, view.Top);
-        (Stretch across, Stretch down) = Stretches(view, camera.LowerRest);
+        (Stretch across, Stretch down) = Stretches(view, camera.LowerRest, _placed ? RectOf(camera) : Centred(view));
         if (reach?.Across(view) is { } reachedAcross)
             across = Within(across, reachedAcross, view.Left, view.Left + view.Width);
         if (reach?.Down(view) is { } reachedDown)
@@ -194,7 +200,7 @@ public sealed class ShownView
     /// </summary>
     public Vector2I ShiftFor(PixelRect view, int lowerRest)
     {
-        (Stretch across, Stretch down) = Stretches(view, lowerRest);
+        (Stretch across, Stretch down) = Stretches(view, lowerRest, Centred(view));
         return Clamp(Settled(view, across, down));
     }
 
@@ -202,7 +208,9 @@ public sealed class ShownView
     private static Stretch Within(Stretch stretch, (int Start, int End) reached, int viewStart, int viewEnd)
     {
         int start = Math.Min(Math.Max(stretch.Start, reached.Start), viewStart), end = Math.Max(Math.Min(stretch.End, reached.End), viewEnd);
-        return new Stretch(start, end, stretch.AtRoomStart && start == stretch.Start, stretch.AtRoomEnd && end == stretch.End);
+        return new Stretch(
+            start, end, stretch.AtRoomStart && start == stretch.Start, stretch.AtRoomEnd && end == stretch.End,
+            stretch.PriorityBefore && start == stretch.Start, stretch.PriorityAfter && end == stretch.End);
     }
 
     /// <summary>
@@ -223,17 +231,41 @@ public sealed class ShownView
     /// reach in that screen: no lower than <paramref name="lowerRest"/> below its top, or not below its top at all for
     /// one that aligns the view to its top.
     /// </summary>
-    private (Stretch Across, Stretch Down) Stretches(PixelRect view, int lowerRest)
+    private (Stretch Across, Stretch Down) Stretches(PixelRect view, int lowerRest, PixelRect shown)
     {
         int top = Camera.ScreenOf(view.Top), bottom = Camera.ScreenOf(view.Top + view.Height - 1);
         int left = Camera.ScreenOf(view.Left), right = Camera.ScreenOf(view.Left + view.Width - 1);
         int checkedColumn = Math.Clamp(Camera.ScreenOf(view.Left + Camera.Screen / 2), 0, _columns - 1);
+
+        // A closed screen with priority beside a stretch counts in the lines the display shows, not the camera's view.
+        int shownTop = Camera.ScreenOf(shown.Top), shownBottom = Camera.ScreenOf(shown.Bottom - 1);
+        int shownLeft = Camera.ScreenOf(shown.Left), shownRight = Camera.ScreenOf(shown.Right - 1);
         Stretch across = Run(view.Left, view.Left + view.Width, left, right, _columns, column => AnyOpen(column, top, bottom, across: true),
-            last => (last + 1) * Camera.Screen);
+            last => (last + 1) * Camera.Screen, column => AnyPriority(column, shownTop, shownBottom, across: true));
         Stretch down = Run(view.Top, view.Top + view.Height, top, bottom, _rows, row => AnyOpen(row, left, right, across: false),
             last => !_hidesBelowViewRest ? (last + 1) * Camera.Screen
-                : last * Camera.Screen + (Cells.Read(checkedColumn, last) == ScreenScroll.OpenAlignedToTop ? 0 : lowerRest) + view.Height);
+                : last * Camera.Screen + (Cells.Read(checkedColumn, last) == ScreenScroll.OpenAlignedToTop ? 0 : lowerRest) + view.Height,
+            row => AnyPriority(row, shownLeft, shownRight, across: false));
         return (across, down);
+    }
+
+    /// <summary>The display as it would stand with the camera's view in its middle.</summary>
+    private PixelRect Centred(PixelRect view) => new(view.Left - Margin.X, view.Top - Margin.Y, Size.X, Size.Y);
+
+    /// <summary>
+    /// Whether any screen of a column (<paramref name="across"/>) or a row, between two rows or columns, is closed now
+    /// and has priority.
+    /// </summary>
+    private bool AnyPriority(int line, int from, int to, bool across)
+    {
+        for (int other = from; other <= to; other++)
+        {
+            var screen = across ? new Vector2I(line, other) : new Vector2I(other, line);
+            if (_priority.Contains(screen) && Cells.Read(screen.X, screen.Y) == ScreenScroll.Closed)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>Whether the room's screen at <paramref name="column"/> and <paramref name="row"/> lies in the room and is open to the view.</summary>
@@ -260,7 +292,7 @@ public sealed class ShownView
     /// beside them, with the view itself always within it, ending where <paramref name="endOf"/> says of the last of
     /// them. A screen the view is in that is closed (the camera drifting clear of one) adds nothing beyond the view.
     /// </summary>
-    private static Stretch Run(int viewStart, int viewEnd, int first, int last, int count, Func<int, bool> open, Func<int, int> endOf)
+    private static Stretch Run(int viewStart, int viewEnd, int first, int last, int count, Func<int, bool> open, Func<int, int> endOf, Func<int, bool> priority)
     {
         int from = -1, to = -1;
         for (int screen = Math.Max(first, 0); screen <= Math.Min(last, count - 1); screen++)
@@ -277,12 +309,13 @@ public sealed class ShownView
             from--;
         while (to < count - 1 && open(to + 1))
             to++;
-        return new Stretch(Math.Min(from * Camera.Screen, viewStart), Math.Max(endOf(to), viewEnd), from == 0, to == count - 1);
+        return new Stretch(Math.Min(from * Camera.Screen, viewStart), Math.Max(endOf(to), viewEnd), from == 0, to == count - 1, priority(from - 1), priority(to + 1));
     }
 
     /// <summary>
     /// The shift one way. The display stands with the view in its middle, moved to keep within the stretch it may show.
-    /// In a stretch narrower than the display it stands about the stretch's middle; but where <paramref name="pastRoomEdge"/>, as down in a
+    /// In a stretch narrower than the display it stands about the stretch's middle, but against a closed screen with
+    /// priority on one side and not the other, so that what it shows of closed screens is the other side's; and where <paramref name="pastRoomEdge"/>, as down in a
     /// room that hides what lies below the camera's rest, what such a stretch leaves over goes past the room's own edge
     /// where the stretch reaches one and not the other, where there is nothing of the room. Never so far that the view
     /// is off it.
@@ -296,6 +329,10 @@ public sealed class ShownView
             start = stretch.End - shownLength;
         else if (pastRoomEdge && stretch.AtRoomEnd && !stretch.AtRoomStart)
             start = stretch.Start;
+        else if (stretch.PriorityBefore && !stretch.PriorityAfter)
+            start = stretch.Start;
+        else if (stretch.PriorityAfter && !stretch.PriorityBefore)
+            start = stretch.End - shownLength;
         else
             start = stretch.Start - (shownLength - stretch.Length) / 2;
         start = Math.Clamp(start, viewStart + viewLength - shownLength, viewStart);

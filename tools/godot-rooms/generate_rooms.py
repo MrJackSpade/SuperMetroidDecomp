@@ -240,6 +240,11 @@ FROZEN_UPDATES = {'Norfair': 300}
 # something in a screen's rows the view rests short of. Elsewhere the display shows those rows.
 HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley'}
 
+# Not the cartridge's: closed screens whose closing wins over another's on a display wider than the camera's view
+# (Room.PriorityScreens): where an open stretch is narrower than the display, it shows the closed side without these.
+# By room, each (column, row). Parlor's hidden area at its top left, beside its shaft.
+PRIORITY_SCREENS = {'Parlor': [(0, 0), (0, 1)]}
+
 
 def rects(rectangles: list[tuple[int, int, int, int]]) -> str:
     """Rectangles as a scene writes a typed array of them."""
@@ -978,6 +983,8 @@ class Generator:
             room_settings['StatusUpdates'] = 'Dictionary[String, int]({"frozen": %d})' % FROZEN_UPDATES[room.area]
         if room.name in HIDES_BELOW_VIEW_REST:
             room_settings['HidesBelowViewRest'] = 'true'
+        if room.name in PRIORITY_SCREENS:
+            room_settings['PriorityScreens'] = 'Array[Vector2i]([' + ', '.join(f'Vector2i({x}, {y})' for x, y in PRIORITY_SCREENS[room.name]) + '])'
         scene.node(room.name, None, room_settings, script='res://engine/world/Room.cs')
         terrain = {'LayoutFile': quoted(layout_of(room, base))}
         statues = fx.lit_through(GODOT, sorted({layout_of(room, self.states[name]) for _, name in conditional} | {layout_of(room, base)}))

@@ -92,7 +92,7 @@ public sealed class ShownViewChecks
         shown.Follow(camera, null);
 
         cells.Load(3, 1, [ScreenScroll.Open, ScreenScroll.Open, ScreenScroll.Closed], "", assets.Library);
-        shown.EnterRoom(cells, 3, 1, viewOnly: false, hidesBelowViewRest: false);
+        shown.EnterRoom(cells, 3, 1, viewOnly: false, hidesBelowViewRest: false, priority: []);
         shown.Follow(camera, null);
 
         Expect.Equal(new Vector2I(-72, 0), shown.Shift);
@@ -256,7 +256,7 @@ public sealed class ShownViewChecks
         camera.Place(0, 0);
         var shown = new ShownView(Standard);
         shown.Resize(new Vector2I(256, 270));
-        shown.EnterRoom(cells, 1, 2, viewOnly: false, hidesBelowViewRest);
+        shown.EnterRoom(cells, 1, 2, viewOnly: false, hidesBelowViewRest, priority: []);
         return (camera, shown, assets);
     }
 
@@ -297,7 +297,7 @@ public sealed class ShownViewChecks
         camera.Place(left, 0);
         var shown = new ShownView(Standard);
         shown.Resize(Wide);
-        shown.EnterRoom(cells, columns, rows, viewOnly, hidesBelowViewRest: false);
+        shown.EnterRoom(cells, columns, rows, viewOnly, hidesBelowViewRest: false, priority: []);
         return (camera, shown, cells);
     }
 }

@@ -268,7 +268,7 @@ public partial class Room : Node2D
         Session.ScrollCells.Load(columns, rows, screens, Version?.ScrollLayout ?? "", Session.Content);
         Session.Camera.EnterRoom(Session.ScrollCells, columns, rows);
         // A room that holds the view at one place is a framed shot: its view is shown in the display's middle.
-        Session.Shown.EnterRoom(Session.ScrollCells, columns, rows, viewOnly: ViewHeld, hidesBelowViewRest: HidesBelowViewRest);
+        Session.Shown.EnterRoom(Session.ScrollCells, columns, rows, viewOnly: ViewHeld, hidesBelowViewRest: HidesBelowViewRest, priority: PriorityScreens);
         _reach = new ViewReach(_terrain, Name);
         _playerInView = PlayerInView;
         // What stands in the room is drawn with the graphics the room's layout is drawn with.
@@ -1509,6 +1509,16 @@ public partial class Room : Node2D
     /// </summary>
     [Export]
     public bool HidesBelowViewRest { get; set; }
+
+    /// <summary>
+    /// The room's screens, by column and row, whose closing wins over another's on a display wider than the camera's
+    /// view: where an open stretch is narrower than the display and it must show a closed screen on one side or the
+    /// other, it shows the side without one of these while they are closed (<see cref="ShownView"/>). Not the
+    /// cartridge's, whose screen is no wider than its view: Parlor's hidden area at its top left, closed beside its
+    /// shaft, over the screens its triggers close only to steer the camera.
+    /// </summary>
+    [Export]
+    public Godot.Collections.Array<Vector2I> PriorityScreens { get; set; } = [];
 
     /// <summary>How many pixels above the player the view's top makes for while they move up.</summary>
     [Export]

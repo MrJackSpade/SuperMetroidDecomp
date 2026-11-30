@@ -10,10 +10,9 @@ namespace Game.Effects;
 /// liquid that boils, in the colours of its own pictures (<see cref="Liquid"/>, which it hides and follows: the liquid,
 /// its level and its moving stay the room's).
 /// <list type="bullet">
-/// <item>Lava is thick molten rock, as the owner's reference shows it: plates of cooled crust, dark red and darkest at
-/// their middles, parted by soft, bright, glowing cracks, a yellow core in an orange glow, brightest where they meet;
-/// the plates drift and the cracks shift and pulse with heat. It is hotter near the top and darker in the deep, small
-/// bright bubbles rising through its top. Its surface lies
+/// <item>Lava is thick molten rock: the original overlay's own colour, plain, added over what lies behind it as the
+/// original layer is, so what is under its surface (Samus wading in it) shows through, small bright bubbles rising
+/// through its top. Its surface lies
 /// nearly still, too thick to wave, stirring only in a small, slow swell: its bubbles break it, swelling into domes all
 /// along it and bursting, flinging glowing droplets up that arc and fall back.</item>
 /// <item>Acid is a seething liquid: what lies behind it seen through it, darkened and tinted by it, small bubbles
@@ -50,26 +49,6 @@ public partial class BoilingLiquid : Node2D, IPlaced
             vec2 f = fract(p);
             vec2 u = f * f * (3.0 - 2.0 * f);
             return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-        }
-        // How near a point lies to the border between two of a field of cells that drift: 0 on a border.
-        float cracks(vec2 p, float time) {
-            vec2 cell = floor(p);
-            float first = 8.0, second = 8.0;
-            for (int y = -1; y <= 1; y++) {
-                for (int x = -1; x <= 1; x++) {
-                    vec2 near = cell + vec2(float(x), float(y));
-                    vec2 seed = vec2(hash(near), hash(near + 17.3));
-                    vec2 at = near + 0.5 + 0.4 * sin(time * 0.35 + 6.2831 * seed);
-                    float d = length(p - at);
-                    if (d < first) {
-                        second = first;
-                        first = d;
-                    } else if (d < second) {
-                        second = d;
-                    }
-                }
-            }
-            return second - first;
         }
         // Lava's bubbles: along the surface, a bubble in each stretch swells into a dome and bursts on its own beat.
         // Returns the dome's height over the surface at x, and whether a droplet it flung lies at the point.
@@ -168,35 +147,19 @@ public partial class BoilingLiquid : Node2D, IPlaced
                     seen = vec3(1.0, 0.68, 0.25);
                     alpha = drop;
                 } else {
-                    // Plates of cooled crust, dark red and darkest at their middles, parted by cracks where the melt
-                    // shows through: soft, bright, glowing, a yellow core in an orange glow, brightest where cracks meet.
-                    // The net is bent by noise, so its cracks wander as the owner's reference shows them, and the
-                    // plates drift and the cracks shift as the melt moves under them.
-                    vec2 p = world * 0.055 + vec2(time * 0.035, -time * 0.02);
-                    p += (vec2(noise(world * 0.06 + time * 0.07), noise(world * 0.06 + 9.1 - time * 0.05)) - 0.5) * 0.9;
-                    float crack = cracks(p, time);
-                    // The heat in the cracks swells and ebbs as it moves along them.
-                    float pulse = 0.82 + 0.3 * noise(world * 0.03 + vec2(time * 0.4, -time * 0.25));
-                    float glow = exp(-crack * 6.5) * pulse;
-                    float core = exp(-crack * 19.0) * pulse;
-                    // The plate: red at its rim, deep at its middle, mottled as cooling crust is.
-                    float inner = smoothstep(0.0, 0.42, crack);
-                    float mottle = noise(world * 0.2 + vec2(time * 0.05, 0.0)) * 0.6 + noise(world * 0.45 - time * 0.04) * 0.4;
-                    vec3 rim = vec3(1.0, 0.36, 0.1), middle = vec3(0.84, 0.21, 0.07);
-                    vec3 molten = mix(rim, middle, inner) * (0.92 + 0.2 * mottle);
-                    molten = mix(molten, vec3(1.0, 0.5, 0.08), clamp(glow, 0.0, 1.0) * 0.9);
-                    molten = mix(molten, vec3(1.0, 0.86, 0.38), clamp(core, 0.0, 1.0));
-                    // Hotter near the top, where the crust is thinnest; darker in the deep.
-                    float heat = 1.0 - smoothstep(0.0, 24.0, below);
-                    molten = mix(molten, molten * 1.25 + vec3(0.08, 0.03, 0.0), heat * 0.6);
-                    molten *= mix(1.0, 0.72, smoothstep(40.0, 220.0, below));
+                    // The melt: the original overlay's own colour, plain, added over what lies behind it as the
+                    // original layer is, so what is under its surface shows through it (Samus wading in it).
+                    vec3 molten = texture(screen, SCREEN_UV).rgb + body.rgb;
                     // Bubbles rising through the top of it, hot and bright.
-                    molten = mix(molten, vec3(1.0, 0.8, 0.35), rising(world, level, time) * 0.8);
+                    float bubble = rising(world, level, time);
+                    molten = mix(molten, vec3(1.0, 0.8, 0.35), bubble * 0.8);
                     // A dome is the hottest of all, thin-skinned and bright.
                     float swelling = smoothstep(0.0, 3.0, level - top);
-                    molten = mix(molten, vec3(1.0, 0.72, 0.3), swelling * (1.0 - smoothstep(0.0, 4.0, below)) * 0.75);
+                    float domed = swelling * (1.0 - smoothstep(0.0, 4.0, below));
+                    molten = mix(molten, vec3(1.0, 0.72, 0.3), domed * 0.75);
                     // The surface itself: a hot seam.
-                    molten = mix(molten, vec3(1.0, 0.75, 0.32), (1.0 - smoothstep(0.0, 1.6, below)) * 0.7);
+                    float seam = 1.0 - smoothstep(0.0, 1.6, below);
+                    molten = mix(molten, vec3(1.0, 0.75, 0.32), seam * 0.7);
                     seen = molten;
                 }
             } else {
@@ -284,7 +247,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
         _look = new ShaderMaterial { Shader = Look };
         _drawn.Material = _look;
         _drawn.Draw += DrawLiquid;
-        // Acid shows what lies behind it, read from the screen as it stands at the liquid's depth.
+        // Both show what lies behind them, read from the screen as it stands at the liquid's depth.
         AddChild(new BackBufferCopy { Name = "ReadScreen", CopyMode = BackBufferCopy.CopyModeEnum.Viewport, ZIndex = RoomDepth.Liquid, ZAsRelative = false });
         AddChild(_drawn);
 

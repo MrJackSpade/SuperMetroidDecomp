@@ -194,11 +194,18 @@ public sealed partial class EngineAssetWriter
     private static readonly (int X, int Y) TitleInRoom = (128, 0);
 
     /// <summary>
+    /// How many rows of the title's room's top row are laid above it: a whole screen's height, so that a display taller
+    /// than the standard screen (1920 by 1080) sees the room's top row go on up, as the owner asked, and never past it.
+    /// </summary>
+    private const int TitleRowsAbove = 224;
+
+    /// <summary>
     /// Writes the title's picture, spliced into the room it shows so that a display wider than the standard screen
     /// sees the room go on past it: the cartridge's picture whole, and around it the room's blocks, each colour of the
     /// room shown as the title's colour that lies over it most often where the two meet, so the two read as one. A
     /// colour of the room the title never lies over keeps its own; a solid block that shows nothing takes the colour
-    /// most of the blocks beside it show, so a wall runs on unbroken where the title has no backdrop behind it.
+    /// most of the blocks beside it show, so a wall runs on unbroken where the title has no backdrop behind it. The
+    /// room's top row is repeated above it (<see cref="TitleRowsAbove"/>), as the room has nothing above it to show.
     /// </summary>
     /// <param name="path">Where the picture is written.</param>
     /// <param name="corner">Where on the title's floor the picture's top-left corner lies: the cartridge's picture's corner is the floor's.</param>
@@ -256,8 +263,12 @@ public sealed partial class EngineAssetWriter
 
         for (int y = 0; y < titleHeight; y++)
             frame.AsSpan(y * frameWidth, titleWidth).CopyTo(spliced.AsSpan((top + y) * width + left, titleWidth));
-        _tree.WritePicture(path, width, height, spliced);
-        corner = (-left, -top);
+        var raised = new RgbaPixel[width * (TitleRowsAbove + height)];
+        for (int y = 0; y < TitleRowsAbove; y++)
+            spliced.AsSpan(0, width).CopyTo(raised.AsSpan(y * width, width));
+        spliced.CopyTo(raised.AsSpan(TitleRowsAbove * width));
+        _tree.WritePicture(path, width, TitleRowsAbove + height, raised);
+        corner = (-left, -top - TitleRowsAbove);
         return path;
 
         void FillWithNeighbours(int column, int row)

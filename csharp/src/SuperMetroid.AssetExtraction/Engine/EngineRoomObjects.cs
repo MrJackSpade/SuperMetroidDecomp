@@ -310,12 +310,13 @@ internal sealed partial class EngineRoomObjects
     /// the surface. A set that draws the frame and not the other colour (a floor's blue cap in a set with no grey
     /// floor cap, the grey one drawn as nothing) tells nothing of the surface, measured against nothing, but takes its
     /// map from it all the same. A set where both are drawn and nothing differs (Ceres's caps) has no map.
+    /// Only the cells <paramref name="wanted"/> names are drawn, where it names any, as for its picture.
     /// </summary>
-    internal void WriteEmission(string directory, string frame, string otherDirectory, string otherFrame, string folder)
+    internal void WriteEmission(string directory, string frame, string otherDirectory, string otherFrame, string folder, Func<int, int, bool>? wanted = null)
     {
         JsonArray cells = Cells(directory, frame), otherCells = Cells(otherDirectory, otherFrame);
-        (int firstColumn, int firstRow, int columns, int rows) = Bounds(directory, frame, null);
-        (int otherColumn, int otherRow, int otherColumns, int otherRows) = Bounds(otherDirectory, otherFrame, null);
+        (int firstColumn, int firstRow, int columns, int rows) = Bounds(directory, frame, wanted);
+        (int otherColumn, int otherRow, int otherColumns, int otherRows) = Bounds(otherDirectory, otherFrame, wanted);
         if (otherColumns != columns || otherRows != rows)
             throw new InvalidDataException($"The room object frame {frame} and its look in another colour {otherFrame} are not the same size.");
         string name = EngineSheets.FileName(frame);
@@ -327,8 +328,8 @@ internal sealed partial class EngineRoomObjects
         {
             var lit = new RgbaPixel[length];
             var other = new RgbaPixel[length];
-            DrawBlocks(cells, frame, graphicsSet, null, firstColumn, firstRow, columns, lit, new RgbaPixel[length]);
-            DrawBlocks(otherCells, otherFrame, graphicsSet, null, otherColumn, otherRow, columns, other, new RgbaPixel[length]);
+            DrawBlocks(cells, frame, graphicsSet, wanted, firstColumn, firstRow, columns, lit, new RgbaPixel[length]);
+            DrawBlocks(otherCells, otherFrame, graphicsSet, wanted, otherColumn, otherRow, columns, other, new RgbaPixel[length]);
             if (!lit.Any(pixel => pixel.A != 0))
                 continue;
             bool[] differs = [.. Enumerable.Range(0, length).Select(i => lit[i].A != 0 && !lit[i].Equals(other[i]))];

@@ -221,6 +221,26 @@ public sealed class SamusColours
         ];
     }
 
+    /// <summary>The colour each colouring gives a light of her, made once; null for one that gives her no colour of its own.</summary>
+    private readonly Dictionary<string, Godot.Color?> _tints = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The colour a colouring gives her, as a light of hers takes it: the mean of the colours it gives her, at full
+    /// brightness (the speed booster's blue, the pseudo screw attack's yellow); null for a colouring that changes none of
+    /// her colours (a pulse's step that shows her suit as it is).
+    /// </summary>
+    public Godot.Color? Tint(string shade)
+    {
+        if (_tints.TryGetValue(shade, out Godot.Color? made))
+            return made;
+        ColourSwap[] swaps = [.. _shades[Known(shade)].SelectMany(place => place.Swaps)];
+        if (swaps.Length == 0)
+            return _tints[shade] = null;
+        float red = swaps.Average(swap => swap.To.R), green = swaps.Average(swap => swap.To.G), blue = swaps.Average(swap => swap.To.B);
+        float top = Math.Max(red, Math.Max(green, blue));
+        return _tints[shade] = top > 0 ? new Godot.Color(red / top, green / top, blue / top) : new Godot.Color(0, 0, 0);
+    }
+
     /// <summary>The name of a colouring her data has, or an error naming one it has not.</summary>
     private string Known(string shade) => _shades.ContainsKey(shade)
         ? shade

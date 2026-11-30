@@ -147,9 +147,14 @@ public sealed partial class EngineAssetWriter
             string frame = $"{colour}-{side}-trigger";
             static bool BesideTheHousing(int across, int down) => across != 0;
             (int left, int top, int columns, int rows) = RoomObjects.Bounds(directory, frame, BesideTheHousing);
+            string picture = RoomObjects.Picture(directory, frame, folder, BesideTheHousing);
+            // A switch gives off light from its surface as a door's cap does (the experiment of #3999): what of it is not
+            // as the switch in another colour on the same side, the green one for the blue and the blue one for the rest.
+            string other = trigger.Color.ToString().Equals("Blue", StringComparison.Ordinal) ? "green" : "blue";
+            RoomObjects.WriteEmission(directory, frame, directory, $"{other}-{side}-trigger", folder, BesideTheHousing);
             var look = new JsonObject
             {
-                ["steps"] = new JsonArray(new JsonObject { ["picture"] = RoomObjects.Picture(directory, frame, folder, BesideTheHousing), ["updates"] = 1 }),
+                ["steps"] = new JsonArray(new JsonObject { ["picture"] = picture, ["updates"] = 1 }),
                 ["loops_to"] = 0,
                 ["offset"] = new JsonObject { ["x"] = left * block, ["y"] = top * block },
             };

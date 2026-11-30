@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://game/enemies/fireflea/Fireflea.cs" id="1"]
 [ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
 [ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="3"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="4"]
 
 [sub_resource type="Gradient" id="glow_falloff"]
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
@@ -31,6 +32,17 @@ script = ExtResource("2")
 Role = 1
 
 [node name="Glow" type="PointLight2D" parent="."]
-enabled = false
-energy = 0.0
+color = Color(1, 0.62, 0.3, 1)
+energy = 1.1
+shadow_enabled = true
+shadow_filter = 2
+shadow_filter_smooth = 4.0
 texture = SubResource("glow")
+texture_scale = 4.5
+height = 60.0
+
+[node name="BodyGlow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Strength = 1.6

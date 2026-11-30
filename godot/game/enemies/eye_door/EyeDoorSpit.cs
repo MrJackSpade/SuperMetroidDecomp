@@ -44,6 +44,8 @@ public partial class EyeDoorSpit : Projectile, IHasValues
     {
         DataValues.Fill(this, room.Content);
         Velocity = PixelVelocity.Zero;
+        // It is fire, and then a ring of energy: it glows all over and lights what is about it (the experiment of #3999).
+        AddChild(new Engine.Actors.Components.SurfaceEmission { Name = "Glow", Strength = 1.6f });
     }
 
     /// <inheritdoc/>

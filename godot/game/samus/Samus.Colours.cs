@@ -217,6 +217,7 @@ public partial class Samus
         if (State is CollectingSuitState)
         {
             Colours.ShowSuit(suit);
+            BodyGlowShade = null;
             return;
         }
 
@@ -230,7 +231,10 @@ public partial class Samus
         string? shot = EndingGlowShade(ref _shotGlow);
         string? pulse = ChargePulseShade();
         bool dulled = !Inventory.IsOn(Equipment.GravitySuit) && FeetAreInLiquid;
-        Colours.ShowSuit(appearing ?? drained ?? drain ?? hurt ?? shine ?? (dulled ? null : screw ?? speed) ?? shot ?? pulse ?? suit);
+        string shown = appearing ?? drained ?? drain ?? hurt ?? shine ?? (dulled ? null : screw ?? speed) ?? shot ?? pulse ?? suit;
+        Colours.ShowSuit(shown);
+        bool pseudoScrew = pulse is not null && Power(HitKinds.ChargedSpin) is { IsActive: true };
+        BodyGlowShade = (speed is not null && shown == speed) || (pseudoScrew && shown == pulse) ? shown : null;
         StepCrystalFlashColouring();
     }
 
@@ -294,6 +298,12 @@ public partial class Samus
         _screwGlowPlace = 0;
         return null;
     }
+
+    /// <summary>
+    /// The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's or the
+    /// pseudo screw attack's, while that is what she shows; null otherwise. Presentation alone: nothing of play reads it.
+    /// </summary>
+    internal string? BodyGlowShade { get; private set; }
 
     /// <summary>The speed booster's glow: at full boost its colourings in turn, each for its updates, resting on the last.</summary>
     private string? SpeedGlowShade()

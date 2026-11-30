@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="2"]
@@ -13,8 +13,9 @@
 [ext_resource type="Script" path="res://game/effects/RealWater.cs" id="11"]
 [ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="12"]
 [ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="13"]
-[ext_resource type="Script" path="res://game/rooms/crateria/TourianStatueHall.cs" id="14"]
-[ext_resource type="Script" path="res://engine/world/EntryPoint.cs" id="15"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="14"]
+[ext_resource type="Script" path="res://game/rooms/crateria/TourianStatueHall.cs" id="15"]
+[ext_resource type="Script" path="res://engine/world/EntryPoint.cs" id="16"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -157,8 +158,32 @@ script = ExtResource("13")
 [node name="Base" type="Node2D" parent="Statue"]
 script = ExtResource("13")
 
-[node name="StatueHall" type="Node" parent="."]
+[node name="KraidGlow" type="Node2D" parent="Statue"]
 script = ExtResource("14")
+Visual = NodePath("../Kraid")
+GlowsByMap = true
+Strength = 1.2
+
+[node name="DraygonGlow" type="Node2D" parent="Statue"]
+script = ExtResource("14")
+Visual = NodePath("../Draygon")
+GlowsByMap = true
+Strength = 1.2
+
+[node name="PhantoonGlow" type="Node2D" parent="Statue"]
+script = ExtResource("14")
+Visual = NodePath("../Phantoon")
+GlowsByMap = true
+Strength = 1.2
+
+[node name="RidleyGlow" type="Node2D" parent="Statue"]
+script = ExtResource("14")
+Visual = NodePath("../Ridley")
+GlowsByMap = true
+Strength = 1.2
+
+[node name="StatueHall" type="Node" parent="."]
+script = ExtResource("15")
 DataFile = "rooms/tourian_statue_hall.json"
 StartsWhen = SubResource("r3")
 ClearPatch = "floor_clear"
@@ -168,7 +193,7 @@ UpperView = NodePath("../Screen0x0")
 LowerView = NodePath("../Screen0x1")
 
 [node name="AtStatuesElevator" type="Marker2D" parent="."]
-script = ExtResource("15")
+script = ExtResource("16")
 position = Vector2(128, 408)
 PlacesView = true
 ViewAt = Vector2i(0, 256)

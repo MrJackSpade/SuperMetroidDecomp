@@ -331,8 +331,11 @@ class Sequences:
         # grey one over each. It stands at the corner of the room's backdrop, which is the picture the statue is part
         # of and sinks with it; the hall's data says where each picture lies from there. The base is drawn over the
         # guardians, as the cartridge draws it.
+        # Each guardian's eyes glow as they are lit (#3999): a glow over each that shines by its pictures' maps.
         statue = Placed('', 'Statue', {}, at=(0, 0), enemy=False,
-                        children=[(guardian + grey, VISUAL, {}) for guardian in GUARDIANS for grey in ('', 'Grey')] + [('Base', VISUAL, {})])
+                        children=[(guardian + grey, VISUAL, {}) for guardian in GUARDIANS for grey in ('', 'Grey')] + [('Base', VISUAL, {})]
+                        + [(guardian + 'Glow', EMISSION, {'Visual': f'NodePath("../{guardian}")', 'GlowsByMap': 'true', 'Strength': '1.2'})
+                           for guardian in GUARDIANS])
         hall = sequence('crateria/TourianStatueHall.cs', 'StatueHall', {
             'DataFile': quoted('rooms/tourian_statue_hall.json'), 'StartsWhen': ctx.always(), 'ClearPatch': quoted('floor_clear')})
         self.placed += [statue, hall]

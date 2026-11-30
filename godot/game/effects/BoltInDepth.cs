@@ -56,7 +56,7 @@ public sealed class BoltInDepth
     public static Shape Zigzag { get; } = new(true, 3.5f, 2.6f, 1, 0.05f);
 
     /// <summary>The grapple's line: four thin strands of tight lightning that dance as a Tesla coil's arcs do, jumping every update.</summary>
-    public static Shape Crackling { get; } = new(false, 3f, 2.2f, 4, 0f, Arcs: true);
+    public static Shape Crackling { get; } = new(false, 3f, 1.2f, 4, 0f, Arcs: true);
 
     private readonly ImmediateMesh _mesh = new();
     private readonly MeshInstance3D _ribbon;
@@ -170,8 +170,9 @@ public sealed class BoltInDepth
             {
                 // A Tesla coil's arc: bowed out wide, the bow swinging across over time, a wiggle running along it.
                 var phases = _strandPhases[strand % _strandPhases.Length];
-                float bow = Mathf.Sin(at * Mathf.Pi) * Math.Min(length * 0.22f, 14f) * Mathf.Sin(phases.Swing + _age * phases.SwingSpeed);
-                float wiggle = Mathf.Sin(at * Mathf.Pi) * Math.Min(length * 0.06f, 4f) * Mathf.Sin(at * 9f + phases.Wiggle + _age * phases.WiggleSpeed);
+                // Kept close about the line: a column, not a spray.
+                float bow = Mathf.Sin(at * Mathf.Pi) * Math.Min(length * 0.07f, 4f) * Mathf.Sin(phases.Swing + _age * phases.SwingSpeed);
+                float wiggle = Mathf.Sin(at * Mathf.Pi) * Math.Min(length * 0.03f, 1.5f) * Mathf.Sin(at * 9f + phases.Wiggle + _age * phases.WiggleSpeed);
                 off += bow + wiggle;
             }
             path.Add(from + along * at + across * off);
@@ -191,7 +192,7 @@ public sealed class BoltInDepth
                 continue;
             int at = _random.RandiRange(1, path.Count - 2);
             Vector2 start = path[at], way = Vector2.FromAngle(_random.RandfRange(0, Mathf.Tau));
-            float reach = _random.RandfRange(4, 9);
+            float reach = _random.RandfRange(2.5f, 5f);
             Vector2 bend = start + way * reach * 0.5f + new Vector2(_random.RandfRange(-2, 2), _random.RandfRange(-2, 2));
             sparks.Add([start, bend, start + way * reach]);
         }

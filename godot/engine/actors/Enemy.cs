@@ -465,16 +465,9 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         // which has shown nothing yet for a shot to land on or a touch to be made with.
         bool hadTurn = _hadTurn;
         _hadTurn = true;
-        if (!unhittableAtStart && hadTurn)
-        {
-            Room.TryPlayerShotsAgainst(this);
-            if (IsDead)
-                return;
-            if (!IsFrozen)
-                TouchPlayer();
-            if (IsDead)
-                return;
-        }
+        bool settlesHits = !unhittableAtStart && hadTurn;
+        if (settlesHits && !SettlesHitsAfterActing && !SettleHits())
+            return;
 
         // A hurt stops its behaviour from the turn the hit lands on, and holds off a status's time meanwhile. A
         // status holds the turn that finds its time run out, or finds that it no longer lasts, and ends with it;
@@ -516,6 +509,10 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
             return;
         AfterTimeline();
 
+        // One whose hits are settled after it acts settles them here, with the parts its turn has just shaped.
+        if (settlesHits && SettlesHitsAfterActing && !SettleHits())
+            return;
+
         // The flash runs down once the turn has been played, and the hurt ends while some of it is left. A hurt with
         // no flash at all ends with the turn it began on.
         if (_flash.IsRunning)
@@ -535,6 +532,28 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// is tried against it in that turn, and it touches the player there. No enemy does unless its kind says so.
     /// </summary>
     public virtual bool ActsWithObjects => false;
+
+    /// <summary>
+    /// Whether its hits are settled at the end of its turn, once it has acted and its timeline has moved on, with the
+    /// parts that turn has shaped, in place of before it acts: a kind whose part that touches the cartridge ran as an
+    /// enemy of its own, placed after the one that shapes it, which took the player's shots and touched the player in
+    /// its own later turn. No enemy does unless its kind says so.
+    /// </summary>
+    public virtual bool SettlesHitsAfterActing => false;
+
+    /// <summary>
+    /// Settles the hits of its turn: the player's shots are tried against it, then its touch against the player, if
+    /// it is not frozen. Returns whether it is still alive after them.
+    /// </summary>
+    private bool SettleHits()
+    {
+        Room.TryPlayerShotsAgainst(this);
+        if (IsDead)
+            return false;
+        if (!IsFrozen)
+            TouchPlayer();
+        return !IsDead;
+    }
 
     /// <summary>This enemy's own behaviour for one update.</summary>
     protected abstract void Behave();
@@ -666,6 +685,9 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
     /// <inheritdoc/>
     public virtual bool IsHitBy(HitSide side) => side != HitSide.Enemies && !IsDead && !IsAsleep;
+
+    /// <summary>An enemy is not part of the room, unless it is one the old game made of the room's blocks.</summary>
+    public virtual bool IsOfTheRoom => false;
 
     /// <inheritdoc/>
     public virtual bool Stops(Hit hit) => false;
@@ -815,6 +837,13 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// the one its data gives for what destroyed it.
     /// </summary>
     public void Die() => Die(DeathEffectFor(_destroyedBy));
+
+    /// <summary>
+    /// Destroys the enemy in the death its data gives when no hit decides it, whatever hit last emptied its health: for
+    /// an end that does not strike it, as Mother Brain's end of her first form ends her Rinkas, one of which a hit
+    /// emptied before and which formed again whole since.
+    /// </summary>
+    protected void DieUnstruck() => Die(DeathEffectFor(null));
 
     /// <summary>
     /// Destroys the enemy as <see cref="Die()"/> does, in the death it names itself: <paramref name="death"/>, the

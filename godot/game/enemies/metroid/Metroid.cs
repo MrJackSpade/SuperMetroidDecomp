@@ -143,16 +143,17 @@ public partial class Metroid : Enemy
 
     /// <summary>
     /// What a hit that landed on it does unfrozen, beside any harm: a bomb shakes it loose from Samus, a power bomb's
-    /// blast does no more to it loose, and anything else knocks it back and may freeze it.
+    /// blast does no more to it, holding on or loose, and anything else knocks it back and may freeze it.
     /// </summary>
     private void Struck(Hit hit)
     {
         if (IsFrozen)
             return;
-        bool bomb = hit.Carries(new HitKind(HitKinds.Bomb)) || IsPowerBomb(hit);
         if (_moving == Moving.Attached)
         {
-            if (!bomb)
+            // Only a bomb's burst shakes it loose, as the cartridge's shot reaction lets go for a bomb alone: a power
+            // bomb's blast reaches it by the common reaction, which only harms it.
+            if (!hit.Carries(new HitKind(HitKinds.Bomb)))
                 return;
             _escapeMovesLeft = EscapeMoves.Length;
             _moving = Moving.Escaping;

@@ -37,6 +37,11 @@ STATIONS = {'Map': ('map_station', -2, 1), 'Energy': ('energy_station', -1, 1), 
 NOT_THINGS = {'EscapeRoomHeldPlaceSetup', 'WreckedShipAtticHeldPlaceSetup', 'ElevatorPlatformSetup', 'MotherBrainEscapeRoomGateSetup'}
 
 
+def draygon_cannon_broken_patch(which: str) -> str:
+    """The patch of the room's terrain a cannon of Draygon's chamber applies as it breaks, as the extractor names it."""
+    return f'draygon_cannon_{snake(which)}_broken'
+
+
 def corner(block: tuple[int, int]) -> tuple[int, int]:
     return (block[0] * BLOCK, block[1] * BLOCK)
 
@@ -209,7 +214,9 @@ class Objects:
         self.placed.append(Placed(B + 'draygon/draygon_cannon.tscn', which + 'Cannon', {
             'Which': quoted(which),
             'StartsFacing': LEFT if named(setup, 'DraygonCannonOrientation') == 'Left' else RIGHT,
-            'StartsBroken': truth(named(setup, 'DraygonCannonStart') == 'Destroyed'), 'AlwaysActive': 'true'}, at=corner(block)))
+            'StartsBroken': truth(named(setup, 'DraygonCannonStart') == 'Destroyed'), 'AlwaysActive': 'true',
+            # The patch of the room's terrain that makes its two blocks spikes once it is broken.
+            'BrokenPatch': quoted(draygon_cannon_broken_patch(which))}, at=corner(block)))
 
     def mother_brain_glass_setup(self, block, setup, gates) -> None:
         # A room where the glass has been broken, or Mother Brain beaten, begins without it: the room's version has

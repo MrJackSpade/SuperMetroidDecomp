@@ -187,6 +187,9 @@ public partial class GlassTube : RoomObject, IHittable
     /// <inheritdoc/>
     public bool IsHitBy(HitSide side) => side != HitSide.Enemies && _phase == Phase.Intact;
 
+    /// <summary>Its glass is the room's blocks.</summary>
+    public bool IsOfTheRoom => true;
+
     /// <inheritdoc/>
     public HitResult TakeHit(Hit hit, Collider part)
     {

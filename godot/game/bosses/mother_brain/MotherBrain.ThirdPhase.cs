@@ -21,8 +21,8 @@ namespace Game.Enemies;
 /// Her brain plays "bomb_phase3", "four_onion_rings_phase3", "hyper_beam_recoil", "dying_drool", "decapitated" and
 /// "corpse" here. Her data gives "death_explosions", groups of four places from her body where she bursts;
 /// "escape_door_dust", the places of the dust at the way out; "escape_door_fragments", the pieces thrown from it,
-/// each with how far "down" from the door it starts and its "rise"; and "escape_door_patch", the terrain patch that
-/// opens it. As the alarm starts she tells what listens "escape" and what writes the warning out to "start"; once
+/// each with how far "down" from the door it starts and its "rise"; and "escape_door_change", the change to the
+/// terrain that opens it, which the room plays at the terrain's own turn of the update she blows the door up on. As the alarm starts she tells what listens "escape" and what writes the warning out to "start"; once
 /// that has done, or she is told "escape_text_done", she starts the escape's countdown.
 /// </remarks>
 public partial class MotherBrain : ITriggerTarget
@@ -123,7 +123,7 @@ public partial class MotherBrain : ITriggerTarget
     private readonly List<DoorFragment> _doorFragments = [];
     private readonly List<FlyingFragment> _flyingFragments = [];
     private readonly List<(Effect Blast, PixelOffset From)> _bodyBlasts = [];
-    private string _escapeDoorPatch = "";
+    private PatchSequence? _escapeDoorChange;
     private Third _third;
     private ThirdWalk _thirdWalk;
     private ThirdNeck _thirdNeck;
@@ -152,7 +152,7 @@ public partial class MotherBrain : ITriggerTarget
         _escapeDoorDust.AddRange(data.List("escape_door_dust").Select(place => PixelPosition.FromWhole(place.Int("x"), place.Int("y"))));
         _doorFragments.Clear();
         _doorFragments.AddRange(data.List("escape_door_fragments").Select(piece => new DoorFragment(piece.Int("down"), piece.Distance("rise"))));
-        _escapeDoorPatch = data.Text("escape_door_patch");
+        _escapeDoorChange = PatchSequence.Read(data.Get("escape_door_change"));
     }
 
     /// <inheritdoc/>
@@ -498,7 +498,9 @@ public partial class MotherBrain : ITriggerTarget
                         _flyingFragments.Add(new FlyingFragment(fragment, new PixelVelocity(Pixels.FromWhole(5), piece.Rise)));
                 }
 
-                Room.Terrain.ApplyPatch(_escapeDoorPatch);
+                // The door opens at the terrain's own turn, after Samus has moved, as the cartridge's escape door is a
+                // room object her step asks for.
+                Room.Play((_escapeDoorChange ?? throw new InvalidOperationException("Mother Brain's data gives no change that opens her escape door.")).FromStart());
                 _death = Death.KeepEarthquakeGoing;
                 return false;
 

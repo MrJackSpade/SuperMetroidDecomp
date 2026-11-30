@@ -339,4 +339,5 @@ class Sequences:
         self.links.append((hall, 'Statue', statue))
         self.links.append((hall, 'Backdrop', next(placed for placed in self.placed if placed.name == 'Backdrop')))
         if 'Screen0x1' in named:
+            self.links.append((hall, 'UpperView', named['Screen0x0']))
             self.links.append((hall, 'LowerView', named['Screen0x1']))

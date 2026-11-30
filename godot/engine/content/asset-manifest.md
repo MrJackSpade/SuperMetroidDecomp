@@ -13,7 +13,8 @@ type's own remarks say it reads (timelines, colliders, shots, lists of its own).
 | --- | --- | --- |
 | `bosses/bomb_torizo.json` | `Torizo` | awakening_timeline, close_behind, close_in_front, contact_damage, death_drops, eggs_health, face_health, first_attack_missiles, gut_health, health, landing_shake_strength, orb_speed_across, orb_speed_up, orbs_per_burst, repeated_jump_steps, space_jump_updates, stagger_health, start_colouring, start_look, start_timeline, turn_delay |
 | `bosses/bomb_torizo_hand.json` | `BombTorizoHand` | debris_look |
-| `bosses/botwoon.json` | `Botwoon` | contact_damage, dud_sound, explosion_effect, explosion_sound, floor_y, health, opening_delay, pre_fall_wait, segment_damage, smoke_effect, speed_curve, wall_drops, wall_explosion_effect, wall_updates, wall_x |
+| `bosses/botwoon.json` | `Botwoon` | contact_damage, explosion_effect, explosion_sound, floor_y, health, opening_delay, pre_fall_wait, smoke_effect, speed_curve, wall_drops, wall_explosion_effect, wall_updates, wall_x |
+| `bosses/botwoon_segment.json` | `BotwoonSegment` | dud_sound |
 | `bosses/ceres_ridley.json` | `Ridley` | arena_reveal_step_updates, arena_reveal_updates, baby_cry_sound, before_roar_updates, body_fade_step_updates, bounce_sound, contact_damage, death_drops, death_lunges, dust_effect, explosion_effect, explosion_sound, eye_fade_step_updates, eye_hold_updates, fade_steps, health, hit_flash_updates, hits_to_drive_off, piece_end_effect, reveal_delay, roar_hold_updates, roar_sound, samus_low_energy, tail_damage, tail_tip_arc_start, touch_margin_across, touch_margin_down, touch_window_height, touch_window_width, wounded_health |
 | `bosses/crocomire.json` | `Crocomire` | acid_smoke_depth, acid_smoke_effect, acid_smoke_updates, acid_sound, acid_sound_updates, big_dud_effect, break_through_patch, bridge_approach_x, bridge_collapse_x, bridge_sound, bridge_wall_patch, charged_beam_steps, claw_push, contact_damage, crumble_sound, death_drops, dud_effect, dust_effect, explosion_sound, fall_delay, health, latched_flash_updates, melt_updates, missile_steps, mouth_shot_flash, mouth_shot_hold, mouth_shot_screen_reach, power_bomb_flash, power_bomb_steps, risen_y, rumble_sound, samus_in_view_at_break_out, samus_in_view_facing_left, samus_in_view_facing_right, shake_sound, sinking_half_height, skeleton_wall_patch, spike_wall_breaking_patch, spike_wall_charge_x, spiked_wall_updates, spit_sound, step_back_screen_reach, submerged_pause, sunken_y, super_missile_steps, tongue_across, wake_distance, wall_approach_x, wall_break_sound |
 | `bosses/draygon.json` | `Draygon` | bubble_effect, chase_speed, contact_damage, dancer_effect, death_drops, dust_effect, escape_presses, eye_bubble_effect, foam_effect, goop_range, goops_per_pass, grapple_shock_damage, health, intro_dance_updates, intro_updates, right_side_distance, smoke_effect, swim_line_y, swoop_quickening, swoop_quickening_limit, swoop_quickening_per_hit, whip_shake_strength |
@@ -33,6 +34,7 @@ type's own remarks say it reads (timelines, colliders, shots, lists of its own).
 | `bosses/mother_brain.json` | `MotherBrain` | ascent_dust_sound, attack_cry_sound, big_breath_effect, big_dust_effect, big_explosion_effect, charge_sound, charge_stop_sound, contact_damage, corpse_dust_effect, corpse_dust_sound, door_fragment_effect, drained_grey_step_updates, dust_effect, explosion_effect, explosion_sound, fake_death_grey_step_updates, finish_off_energy, first_phase_health, footstep_sound, from_grey_step_updates, full_strength_health, grey_steps, hand_beam_sound, health, hurt_sound, laser_sound, rainbow_beam_sound, rainbow_beam_stop_sound, samus_stands_energy, second_phase_health, small_breath_effect, smoke_effect, third_phase_health |
 | `bosses/mother_brain_baby.json` | `MotherBrainBaby` | contact_damage, cry_sound, death_sound, dust_effect, explosion_effect, explosion_sound, heal_sound, health, remorse_cry_sound, shielding_health |
 | `bosses/mother_brain_bomb.json` | `MotherBrainBomb` | dust_effect, explosion_effect, explosion_sound, flare, floor, right_wall |
+| `bosses/mother_brain_ceiling_pipe.json` | `MotherBrainCeilingPipe` | floor, gravity |
 | `bosses/mother_brain_charge_particle.json` | `MotherBrainDrool` | floor, release_drop, splash_rise, splash_timeline |
 | `bosses/mother_brain_drool.json` | `MotherBrainDrool` | floor, release_drop, splash_rise, splash_timeline |
 | `bosses/mother_brain_dying_drool.json` | `MotherBrainDrool` | floor, release_drop, splash_rise, splash_timeline |
@@ -160,8 +162,8 @@ type's own remarks say it reads (timelines, colliders, shots, lists of its own).
 | `enemies/wall_pirate_magenta.json` | `WallPirate` | block_size, contact_damage, detection_band, fast_jump_turn, health, muzzle_above, muzzle_ahead, slow_jump_short_by, slow_jump_turn |
 | `enemies/wall_pirate_silver.json` | `WallPirate` | block_size, contact_damage, detection_band, fast_jump_turn, health, muzzle_above, muzzle_ahead, slow_jump_short_by, slow_jump_turn |
 | `enemies/waver.json` | `Waver` | contact_damage, health, speed, spins_at, wave_height, wave_step |
-| `enemies/work_robot.json` | `WorkRobot` | contact_damage, footstep_sound, gravity, health, laser_cooldown, laser_slant_speed, laser_sound, muzzle_above, muzzle_ahead, recoil_delay, turn_delay |
-| `enemies/work_robot_unpowered.json` | `WorkRobot` | contact_damage, footstep_sound, gravity, health, laser_cooldown, laser_slant_speed, laser_sound, muzzle_above, muzzle_ahead, recoil_delay, turn_delay |
+| `enemies/work_robot.json` | `WorkRobot` | contact_damage, footstep_sound, gravity, health, laser_cooldown, laser_slant_speed, laser_sound, muzzle_above, muzzle_ahead, recoil_delay, touch_push, turn_delay |
+| `enemies/work_robot_unpowered.json` | `WorkRobot` | contact_damage, footstep_sound, gravity, health, laser_cooldown, laser_slant_speed, laser_sound, muzzle_above, muzzle_ahead, recoil_delay, touch_push, turn_delay |
 | `enemies/yapping_maw.json` | `YappingMaw` | bite_sound, contact_damage, grab_cooldown, health, longest_reach, retracted_hold, root_distance, safety_distance, speed_curve |
 | `enemies/yard.json` | `Yard` | aggressive_crawl_speed, air_drag, bounce_sound, contact_damage, fall_speed_limit, gravity, health, hiding_probe_reach, hiding_reach_above, landing_speed_limit, shot_launch_speed, turn_lookahead, turn_rest_updates |
 | `enemies/zeb.json` | `PipeBug` | contact_damage, emergence_height, flight_step, health, respawn_wait, trigger_top, trigger_width |
@@ -337,7 +339,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `rooms/maridia/crab_hole_in_sandless_maridia.json` |  |
 | `rooms/maridia/crab_shaft_in_sandless_maridia.json` |  |
 | `rooms/maridia/crab_tunnel_in_sandless_maridia.json` |  |
-| `rooms/maridia/draygon_in_draygon.json` |  |
+| `rooms/maridia/draygon_in_draygon.json` | draygon_cannon_lower_left_broken, draygon_cannon_lower_right_broken, draygon_cannon_upper_left_broken, draygon_cannon_upper_right_broken |
 | `rooms/maridia/east_aqueduct_quicksand_in_sandy_maridia.json` |  |
 | `rooms/maridia/east_cactus_alley_in_sandy_maridia.json` |  |
 | `rooms/maridia/east_pants_in_sandy_maridia.json` |  |
@@ -772,6 +774,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `objects/save_station_rest.json` | `game/objects/station/save_station.tscn` |
 | `objects/save_station_working.json` | `game/objects/station/save_station.tscn` |
 | `pause/pause.json` | `game/pause/PauseScreen.cs` |
+| `rooms/escape_shaft_wall_blast.json` | `game/rooms/crateria/climb.tscn` |
 | `rooms/scroll_layouts.json` | `game/compatibility/KeptScrollCells.cs` |
 | `samus/colours.json` | `game/samus/Samus.Colours.cs` |
 | `samus/death.json` | `game/samus/DeathMode.cs` |

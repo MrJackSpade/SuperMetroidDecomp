@@ -56,6 +56,24 @@ public partial class Samus : Player
         Room.Session.Camera.TakePlayerToHaveStoodAtY(Position.Y.Whole);
     }
 
+    /// <summary>
+    /// A station she stands in turns her to face the screen as the cartridge's save station does: the front pose set
+    /// outright, her arm let go, and lifted as that turn lifts her (<see cref="TurnToFaceForward"/>).
+    /// </summary>
+    public override void TurnToFaceOut()
+    {
+        Aim = Aim.Forward;
+        TakeFormOutright(FacingForward);
+        TurnToFaceForward();
+    }
+
+    /// <summary>
+    /// At rest on the ground in the front view's body, as a save station lets her go, she stands facing the screen as
+    /// she is, until right or left turns her: the cartridge leaves her in the front pose.
+    /// </summary>
+    public override PlayerState StateAtRest() =>
+        Form == FacingForward && IsOnGround ? new StandingForwardState(turns: false) : base.StateAtRest();
+
     /// <summary>The data files of her weapons.</summary>
     [Export, DataValue("weapons")]
     public string[] WeaponFiles { get; set; } = [];
@@ -1709,7 +1727,7 @@ public partial class Samus : Player
 
                 if (ScopeStarts(input))
                     return new XrayState();
-                if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } grapple)
+                if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } grapple)
                     grapple.Fire(this);
 
                 // Settling from a landing she keeps the aim she came down in while nothing is asked of her that the
@@ -1720,7 +1738,7 @@ public partial class Samus : Player
                 // Stopped against a wall she may still look through the scope or fire the grapple.
                 if (ScopeStarts(input))
                     return new XrayState();
-                if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } againstWall)
+                if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } againstWall)
                     againstWall.Fire(this);
                 return null;
 
@@ -1763,7 +1781,7 @@ public partial class Samus : Player
                 // is the one the last update left her with, for she aims once her state is chosen.
                 if (input.WasPressed(GameAction.Down) && Aim == Aim.Down && MayCrawl)
                     return TakeLowForm();
-                if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } inAir)
+                if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } inAir)
                     inAir.Fire(this);
                 return null;
 
@@ -1771,7 +1789,7 @@ public partial class Samus : Player
                 // A line fired out of the flight a swing let her go into ends the flight there: she is in an
                 // ordinary jump from this update and moves as one, as the cartridge hands her movement back to her
                 // pose as the line is fired.
-                if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } fromFlight)
+                if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } fromFlight)
                 {
                     fromFlight.Fire(this);
 
@@ -2194,7 +2212,9 @@ public partial class Samus : Player
 
     /// <summary>Whether she can select something: ammunition she has some of, or equipment that is switched on.</summary>
     private bool CanSelect(string item) =>
-        item.Length == 0 || (Amounts.All.Contains(item) ? Inventory.Amount(item) > 0 : Inventory.IsOn(item));
+        // A count is some while it is not nought: one a crystal flash has drained below nought is too, as the
+        // cartridge's word reads.
+        item.Length == 0 || (Amounts.All.Contains(item) ? Inventory.Amount(item) != 0 : Inventory.IsOn(item));
 
     /// <inheritdoc/>
     protected override bool AcceptsHit(Hit hit) => State is not IUntouchable;
@@ -2286,6 +2306,38 @@ public partial class Samus : Player
         return true;
     }
 
+    /// <summary>The grip that holds her, as Draygon's claws do, until she breaks free or it lets her go; none when nothing grips her.</summary>
+    public Grip? Grip { get; private set; }
+
+    /// <summary>
+    /// Seizes her in <paramref name="grip"/>: she is grabbed, and the count her struggles are counted on is cleared,
+    /// as the cartridge's grab clears the word it shares with a crystal flash's drain.
+    /// </summary>
+    public void Seize(Grip grip)
+    {
+        ArgumentNullException.ThrowIfNull(grip);
+        Grip = grip;
+        Compatibility.EscapeAndDrainCount.Of(Room.Session).ClearStruggles();
+        ChangeState(new GrabbedState());
+    }
+
+    /// <summary>
+    /// Lets her go from <paramref name="grip"/>, by her struggle or by what held her: she stands, on the ground or not,
+    /// with no speed of her own across and at rest up and down, whatever she was doing in it, a crystal flash too, as
+    /// the cartridge's release takes her movement from all of them. A dash's speed is left her, as the release keeps
+    /// her extra run speed. A grip that no longer holds her lets nothing go.
+    /// </summary>
+    public void LetGoOf(Grip grip)
+    {
+        ArgumentNullException.ThrowIfNull(grip);
+        if (!ReferenceEquals(Grip, grip))
+            return;
+        Grip = null;
+        ChangeState(new StandingState());
+        Velocity = Velocity.WithX(Pixels.Zero);
+        Drift();
+    }
+
     /// <inheritdoc/>
     protected override void OnHurt(Hit hit, Facing from)
     {
@@ -2332,7 +2384,17 @@ public partial class Samus : Player
     /// movement ends, before a hurt is counted, so it is counted on once on this same update, as the cartridge's is:
     /// its knockback is set up before it draws her, and the hurt's count moves on as she is drawn.
     /// </summary>
-    protected override void OnThrown() => _hurt = 1;
+    /// <remarks>
+    /// The knockback ends her body's being an attack at once, as the cartridge's knockback setup cancels her screw
+    /// attack's, shinespark's or boost's contact before it moves her: what touches her before her next movement finds
+    /// her body no attack, and so leaves the safety the hit gave her alone.
+    /// </remarks>
+    protected override void OnThrown()
+    {
+        _hurt = 1;
+        foreach (BodyPower power in BodyPowers)
+            power.IsActive = false;
+    }
 
     /// <inheritdoc/>
     protected override void OnMomentumBegan()
@@ -2378,6 +2440,13 @@ public partial class Samus : Player
     private readonly Compatibility.ShotInheritance _shotInheritance = new();
 
     /// <summary>Whether this update's change of pose handed a shot to the next update's firing, and whether the last one's did.</summary>
+    /// <summary>
+    /// Whether the attack asks for the grapple's line: pressed afresh on this update or on the one before, as the
+    /// cartridge's line, out of reach of the pose a press found her in, as a turn's, fires on the next update if her
+    /// pose then lets it. A line out takes no second press.
+    /// </summary>
+    private bool GrappleAsked(GameInput input) => input.WasPressed(GameAction.Attack) || InputBefore.WasPressed(GameAction.Attack);
+
     private bool _shotHanded, _shotHandedNow;
 
     /// <summary>
@@ -2481,8 +2550,24 @@ public partial class Samus : Player
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Lava ends a run the speed booster has begun to boost, and the dash with it, whatever suit she wears: the
+    /// cartridge's liquid step does so after her movement and before her pose changes, so a fall the run met is taken
+    /// up with no dash to carry her on.
+    /// </remarks>
+    protected override void OnMovementSettled()
+    {
+        if (_boostStage >= 0 && Room.Liquid is { } liquid && liquid.Type.Name == LavaName && FeetAreInLiquid)
+            LoseMomentum();
+    }
+
+    /// <inheritdoc/>
     protected override void AfterState()
     {
+        // Her struggle against a grip is tried once she has moved, whatever she does in it: free, she stands.
+        if (Grip is { } grip && grip.Struggle(Input, Compatibility.EscapeAndDrainCount.Of(Room.Session)))
+            LetGoOf(grip);
+
         (_atRestForScopeBefore, _atRestForScope) =
             (_atRestForScope, State is StandingState or RunningState or CrouchingState or WallStoppedState or XrayState { IsTurning: false });
 
@@ -2490,16 +2575,19 @@ public partial class Samus : Player
         if (MovedAs is StandingState { MovedSettling: false } && IsOnGround)
             NoteElevatorStand(new PixelRect(BodyRect.Left, BodyRect.Bottom, BodyRect.Width, 1));
 
-        // Lava ends a run the speed booster has begun to boost, and the dash with it, whatever suit she wears.
-        if (_boostStage >= 0 && Room.Liquid is { } liquid && liquid.Type.Name == LavaName && FeetAreInLiquid)
-            LoseMomentum();
+        // Her breath: with her feet in water, and on the update they leave it for the air, a bubble may rise. It is
+        // part of her animation, with the liquid she last entered, which the cartridge does not run while a station or
+        // a suit's pickup holds her: she neither moves nor animates there. The wait a bubble holds the next off for
+        // goes on, as the bubble does.
+        if (State is not (UsingStationState or CollectingSuitState))
+        {
+            bool feetInLiquid = Room.Liquid is not null && FeetAreInLiquid;
+            if (feetInLiquid ? Room.Liquid!.Type.Name == WaterName : _liquidLastEntered == WaterName)
+                Breathe();
+            _liquidLastEntered = Room.Liquid is { } around && FeetAreInLiquid ? around.Type.Name : null;
+        }
 
-        // Her breath: with her feet in water, and on the update they leave it for the air, a bubble may rise.
-        bool feetInLiquid = Room.Liquid is not null && FeetAreInLiquid;
-        if (feetInLiquid ? Room.Liquid!.Type.Name == WaterName : _liquidLastEntered == WaterName)
-            Breathe();
         _bubbleWait = _bubbleWait.Stepped();
-        _liquidLastEntered = Room.Liquid is { } around && FeetAreInLiquid ? around.Type.Name : null;
         // The stride of the run she was in as the update began moves on, on the update she leaves the run too: the
         // cartridge plays the pose she is in before it takes up the next, so a stride that ends as she jumps is
         // counted, and the boost's stage with it.
@@ -2577,6 +2665,10 @@ public partial class Samus : Player
             StopEndedSounds(Input);
         }
     }
+
+    /// <inheritdoc/>
+    /// <remarks>Her effects animate as she is drawn, so the wait a bubble of her breath holds the next one off for counts down.</remarks>
+    protected override void WhileShownUnplayed() => _bubbleWait = _bubbleWait.Stepped();
 
     /// <summary>
     /// Shows her on an update she is not played on, as a door's waits and fades show her: what is looked at once she

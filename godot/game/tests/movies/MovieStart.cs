@@ -61,11 +61,17 @@ public static class MovieStart
         playing.ChangeRoom(CartridgeRooms.SceneOf(Word(Cartridge.Room)), new RoomEntry("", PixelVelocity.Zero, facing) { At = at });
         session.Camera.Place(Word(Cartridge.ViewX), Word(Cartridge.ViewY));
 
-        // A movie that begins paused: the pause is asked for as a player asks, and played until its screen has control.
+        // A movie that begins paused begins with the pause screen up and in use, as the cartridge's state says: the
+        // pause is asked for as a player asks, and played through its darkening, while play still goes on beneath it,
+        // and its fading in, until the screen is fully lit again.
         if (Word(Cartridge.GameState) == Cartridge.Paused)
         {
             session.RequestPause(PauseAsker.Player);
             while (session.Mode is PlayingMode)
+                step(GameInput.None);
+            while (!session.Darkness.IsBlack)
+                step(GameInput.None);
+            while (!session.Darkness.IsFullyLit)
                 step(GameInput.None);
         }
         else if (Word(Cartridge.GameState) != Cartridge.InPlay)

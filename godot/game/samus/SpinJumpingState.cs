@@ -344,7 +344,9 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// held, to the right when left is held and otherwise to the left when right is. Returns the whole pixels
     /// between her and what would stop that move, or null when nothing would or no direction is held. The trying
     /// leaves her where she is but for her part of a pixel: terrain that would stop her leaves it across as a stop
-    /// against it would, and a solid she lies exactly against takes it away up and down.
+    /// against it would, and a solid she lies exactly against takes it away up and down. It is tried as her move across
+    /// is made, as the cartridge's is: a block her body power breaks, as the screw attack does a bomb block, is broken
+    /// by it and stops nothing.
     /// </summary>
     private static int? FeelForWall(Player owner, out Enemy? enemy)
     {
@@ -353,7 +355,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         if (!left && !owner.Input.IsHeld(GameAction.Right))
             return null;
         Facing side = left ? Facing.Right : Facing.Left;
-        MoveResult tried = owner.TryBodyAcross(side.Toward(Pixels.FromWhole(owner.WallJumpReach)), owner.BodyMoves, out PixelPosition rest);
+        MoveResult tried = owner.TryBodyAcross(side.Toward(Pixels.FromWhole(owner.WallJumpReach)), owner.BodyMoves, out PixelPosition rest, clearsWay: true);
         if (!tried.Blocked)
             return null;
         enemy = tried.BlockedBy?.CollisionOwner as Enemy;

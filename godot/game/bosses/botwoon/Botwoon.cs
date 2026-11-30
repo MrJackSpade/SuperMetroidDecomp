@@ -21,7 +21,7 @@ namespace Game.Enemies;
 /// Its head plays "hidden", and "moving_" and "spitting_" followed by one of the eight ways it can point; the cue
 /// "spit_frame" of a spitting timeline lets the volley go, and "radius:" with a half-width and a half-height sizes
 /// its head for the way it points. The visuals "Body1" through "Body13", tail first, play "body_" or "tail_" and a
-/// way, and the hurtboxes "BodyHit1" through "BodyHit13" are those segments, which stop shots and are not hurt, and touched hurt Samus by "segment_damage". Its
+/// way; the segments they show are its shot "segment" (<see cref="BotwoonSegment"/>), which it places itself. Its
 /// data gives its four holes under "holes", in the room's own pixels, and its paths under "paths": where each runs
 /// from and to, whether through the open or inside the wall, and its steps as one digit each, 0 for up and on round
 /// clockwise; "health_shades", in the order it shows them, the set of its pictures it shows once its health is
@@ -46,10 +46,6 @@ public partial class Botwoon : Enemy
     /// <summary>How many updates pass before it first moves.</summary>
     [Export, DataValue("opening_delay")]
     public int OpeningDelay { get; set; } = 256;
-
-    /// <summary>The damage a segment of its body does to Samus when it touches her.</summary>
-    [Export, DataValue("segment_damage")]
-    public int SegmentDamage { get; set; } = 128;
 
     /// <summary>How far down the room its floor is, in pixels: where its pieces land.</summary>
     [Export, DataValue("floor_y")]
@@ -90,10 +86,6 @@ public partial class Botwoon : Enemy
     /// <summary>The data file of the speed curve its falls follow.</summary>
     [Export, DataValue("speed_curve")]
     public string SpeedCurveFile { get; set; } = "";
-
-    /// <summary>The sound of a shot a segment of its body stops, by name.</summary>
-    [Export, DataValue("dud_sound")]
-    public string DudSound { get; set; } = "";
 
     private const int Segments = 13;
     private const int Trail = 256;
@@ -149,12 +141,12 @@ public partial class Botwoon : Enemy
     private readonly bool[] _segmentLanded = new bool[Segments];
 
     /// <summary>
-    /// What holds each segment's place among the room's places for what enemies launch: on the cartridge each segment
-    /// is a shot of its own. Null for a segment the room had no place for, which is not there at all, and for one that
+    /// Each segment of its body, a shot of its own as on the cartridge, holding a place among the room's places for
+    /// what enemies launch. Null for a segment the room had no place for, which is not there at all, and for one that
     /// has landed and handed its place to its explosion. They are taken from behind the head back, so those that got
     /// one are always the nearest the head.
     /// </summary>
-    private readonly Effect?[] _segmentPlaces = new Effect?[Segments];
+    private readonly BotwoonSegment?[] _segments = new BotwoonSegment?[Segments];
     private readonly List<(int Below, string Shade)> _healthShades = [];
     private Engine.World.PatchSequence? _wallCrumble;
     private int _shown = -1;
@@ -193,7 +185,6 @@ public partial class Botwoon : Enemy
     private bool _wallOpen;
     private int _largeIn = 1;
     private int _smallIn = 1;
-    private int? _dudSoundAt;
     private bool _headTangible;
 
     /// <summary>
@@ -247,27 +238,9 @@ public partial class Botwoon : Enemy
     /// <inheritdoc/>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
-        if (part.Name == "Hurtbox")
-        {
-            HitResult result = base.TakeHit(hit, part);
-            PutHeadOutOfReachIfDead();
-            return result;
-        }
-
-        // A segment of its body is met only by her beams and missiles: never by a bomb, nor by what she strikes with
-        // her body.
-        if (!hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]))
-            return HitResult.Ignored;
-
-        // It stops the shot with the dud's sound and takes nothing from it; a plasma shot is not stopped, and sounds
-        // the dud each update it is there.
-        if (_dudSoundAt != Updates)
-        {
-            _dudSoundAt = Updates;
-            Sound(DudSound);
-        }
-
-        return hit.Carries(new HitKind(HitKinds.Plasma)) ? HitResult.Ignored : HitResult.Absorbed;
+        HitResult result = base.TakeHit(hit, part);
+        PutHeadOutOfReachIfDead();
+        return result;
     }
 
     /// <inheritdoc/>
@@ -285,18 +258,16 @@ public partial class Botwoon : Enemy
         Array.Fill(_segmentAt, here);
         Array.Fill(_segmentHidden, true);
 
-        // Its segments take their places as it is set up, the one behind its head first and the tail last.
+        // Its segments take their places as it is set up, the one behind its head first and the tail last; one the
+        // room has no place for is not there.
         for (int segment = Segments - 1; segment >= 0; segment--)
-        {
-            Effect place = Effect.HoldingPlace(Position);
-            _segmentPlaces[segment] = Room.Spawn(place) ? place : null;
-        }
+            _segments[segment] = Room.HasFreePlace ? (BotwoonSegment)Fire("segment", Position, PixelVelocity.Zero) : null;
 
         ShowBody();
     }
 
     /// <summary>Whether a segment of its body is there: whether the room had a place for it, landed or not.</summary>
-    private bool IsThere(int segment) => _segmentPlaces[segment] is not null || _segmentLanded[segment];
+    private bool IsThere(int segment) => _segments[segment] is not null || _segmentLanded[segment];
 
     /// <inheritdoc/>
     protected override void OnCue(string cue)
@@ -335,28 +306,10 @@ public partial class Botwoon : Enemy
     /// <inheritdoc/>
     protected override void Touch(Collider part)
     {
-        if (part.Name != "Hurtbox")
-        {
-            TouchWithSegment(part);
-            return;
-        }
-
         if (!HeadIsTangible)
             return;
         base.Touch(part);
         PutHeadOutOfReachIfDead();
-    }
-
-    /// <summary>
-    /// A segment of its body out of the wall hurts Samus by its own damage, not the head's, until it has landed: the
-    /// old game's segments were things it launched, harmful only while out of the wall.
-    /// </summary>
-    private void TouchWithSegment(Collider segment)
-    {
-        PixelRect at = segment.RoomRect;
-        int middle = at.Left + at.Width / 2;
-        var away = PixelOffset.FromWhole(Room.Player.Position.X.Whole >= middle ? 1 : -1, 0);
-        Room.Player.TakeHit(new Hit(SegmentDamage, HitSide.Enemies, HitKind.Contact) { Direction = away, Source = this }, Room.Player.Hurtbox);
     }
 
     /// <inheritdoc/>
@@ -375,7 +328,7 @@ public partial class Botwoon : Enemy
             // How long each segment waits before it falls goes by the place it holds, not by where it is in the body.
             for (int segment = 0; segment < Segments; segment++)
             {
-                if (_segmentPlaces[segment] is { } held)
+                if (_segments[segment] is { } held)
                     _segmentFallWait[segment] = 160 - 8 * (Room.PlaceOf(held) ?? throw new InvalidOperationException("A segment of Botwoon holds no place."));
                 _segmentFallPart[segment] = 0;
             }
@@ -682,7 +635,7 @@ public partial class Botwoon : Enemy
     {
         for (int segment = Segments - 1; segment >= 0; segment--)
         {
-            if (_segmentPlaces[segment] is not { } held)
+            if (_segments[segment] is not { } held)
                 continue;
             if (_segmentFallWait[segment] > 0)
             {
@@ -701,7 +654,7 @@ public partial class Botwoon : Enemy
                 y = FloorY;
                 _segmentLanded[segment] = true;
                 _segmentHidden[segment] = true;
-                _segmentPlaces[segment] = null;
+                _segments[segment] = null;
 
                 // The segment becomes its explosion, which holds its place until it has played.
                 if (ExplosionEffect.Length > 0)
@@ -819,12 +772,8 @@ public partial class Botwoon : Enemy
                 }
             }
 
-            if (GetNodeOrNull<Collider>($"BodyHit{segment + 1}") is { } hitbox)
-            {
-                // A segment out of the wall goes on touching Samus as it falls, until it lands.
-                hitbox.Enabled = !hidden;
-                hitbox.Rect = new PixelRect((int)offset.X - hitbox.Size.X / 2, (int)offset.Y - hitbox.Size.Y / 2, hitbox.Size.X, hitbox.Size.Y);
-            }
+            // A segment out of the wall goes on meeting Samus and her shots as it falls, until it lands.
+            _segments[segment]?.Place(PixelPosition.FromWhole(x, y), outOfWall: !hidden);
         }
     }
 }

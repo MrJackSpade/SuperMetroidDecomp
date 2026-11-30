@@ -192,8 +192,13 @@ internal sealed partial class EngineLayouts
     /// What the block does from then on, where the change writes that with its kind; none for a change that gives
     /// the block its kind and leaves what the level says it does.
     /// </param>
+    /// <param name="KeepsPicture">
+    /// Whether the block keeps the picture the level gives it, and takes only its kind and what it does: a change that
+    /// writes a block's collision and behaviour and nothing it shows, as a cannon of Draygon's chamber does. Its
+    /// <paramref name="Block"/> is then none.
+    /// </param>
     internal readonly partial record struct PatchCell(
-        int Across, int Down, RoomCollisionType Collision, int? Block, BlockMirroring Mirroring, RoomBlockBehavior? Behavior = null);
+        int Across, int Down, RoomCollisionType Collision, int? Block, BlockMirroring Mirroring, RoomBlockBehavior? Behavior = null, bool KeepsPicture = false);
 
     /// <summary>
     /// Gives the layout of one state of a room a named patch: the blocks a change to the room leaves, over the
@@ -237,7 +242,10 @@ internal sealed partial class EngineLayouts
                     continue;
                 }
 
-                RoomBlockAppearance appearance = cell.Block is int block ? RoomBlockAppearance.Of(block).WithMirroring(cell.Mirroring) : RoomBlockAppearance.Nothing;
+                if (cell.KeepsPicture && cell.Block is not null)
+                    throw new InvalidDataException($"A block of the patch {name} of the layout {path} keeps its picture and is given one.");
+                RoomBlockAppearance appearance = cell.KeepsPicture ? layout.Level.Foreground[y * layout.Level.Size.X + x].Appearance
+                    : cell.Block is int block ? RoomBlockAppearance.Of(block).WithMirroring(cell.Mirroring) : RoomBlockAppearance.Nothing;
                 // As in the old game, a change gives a block its kind and its picture and leaves what the level says
                 // the block there does, its slope, its reaction, unless it writes that too.
                 RoomBlockBehavior behavior = cell.Behavior ?? layout.Level.Behaviors[y * layout.Level.Size.X + x].In(room.Area);
@@ -931,14 +939,15 @@ internal sealed partial class EngineLayouts
                     // A plant that seizes Samus: a block that does nothing of itself, which the room's plants are found by.
                     SpecialAirReaction.FloorPlant or SpecialAirReaction.CeilingPlant => new JsonObject { ["solid"] = false },
 
-                    // Sand she sinks through: it ends her fall's speed and takes her down at its own pace, and holds
-                    // nothing up: she is in the air in it, as the cartridge's move passes through it.
+                    // Sand she sinks through: a move of hers that reaches it ends her speed up and down, and it takes
+                    // her down at its own pace and holds nothing up: she is in the air in it, as the cartridge's move
+                    // passes through it.
                     SpecialAirReaction.SubmergingQuicksand => new JsonObject
                     {
                         ["solid"] = false,
                         ["contact"] = "pulls_down",
                         ["contact_speed"] = EngineNames.Number(QuicksandDefinitions.SubmergingSinkDisplacement),
-                        ["stops_fall"] = SpecialAirReactions.CollisionOf(air).StopsFall,
+                        ["stops_vertical_speed"] = SpecialAirReactions.CollisionOf(air).StopsFall,
                     },
                     _ => null,
                 };

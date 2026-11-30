@@ -55,7 +55,15 @@ public partial class EvirSpit : Enemy
     public void GoWithHolder() => Vanish();
 
     /// <inheritdoc/>
-    protected override void OnEnterRoom() => Play("idle");
+    /// <remarks>
+    /// It goes on acting however far from the view it is, as every room lists the cartridge's spine ball: so one thrown
+    /// out of the view flies on until it is far enough off to grow back.
+    /// </remarks>
+    protected override void OnEnterRoom()
+    {
+        AlwaysActive = true;
+        Play("idle");
+    }
 
     /// <inheritdoc/>
     protected override void OnCue(string cue)

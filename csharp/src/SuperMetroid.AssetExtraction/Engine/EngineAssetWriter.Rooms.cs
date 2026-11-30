@@ -54,10 +54,20 @@ public sealed partial class EngineAssetWriter
         foreach ((RoomDefinition room, RoomStateSettings state) in StatesOfRoomsWith(
             state => state.SetupBehavior == RoomSetupBehavior.OpenRescuedAnimalsPassageAndQuake, "opens a way for the rescued animals"))
         {
+            // The old passage clears a pair of blocks with each frame of its change, the change's origin moving on
+            // between them: the patch holds every pair, each where its frame draws it.
+            var cells = new List<EngineLayouts.PatchCell>();
+            var at = new Offset16<RoomBlocks>(0, 0);
+            foreach (TerrainChangeFrame frame in ScriptedTerrainChangeDefinitions.CrateriaEscapePassage.Frames)
+            {
+                at += frame.MoveBefore;
+                cells.AddRange(Layouts.PatchCells(walls, (RoomObjectRevealAndWallVisualFiles.VisualId(CrateriaMainstreetEscapePassageObjectDefinitions.ClearPairDraw),
+                    CrateriaMainstreetEscapePassageObjectDefinitions.OpenPassage)).Select(cell => cell with { Across = cell.Across + at.X, Down = cell.Down + at.Y }));
+            }
+
             Layouts.Patch(room, state, "animals_passage_open",
                 new Position16<RoomBlocks>(CrateriaMainstreetEscapePassageObjectDefinitions.BlockX, CrateriaMainstreetEscapePassageObjectDefinitions.BlockY),
-                Layouts.PatchCells(walls, (RoomObjectRevealAndWallVisualFiles.VisualId(CrateriaMainstreetEscapePassageObjectDefinitions.ClearPairDraw),
-                    CrateriaMainstreetEscapePassageObjectDefinitions.OpenPassage)));
+                cells);
         }
 
         foreach ((RoomDefinition room, RoomStateSettings state) in StatesOfRoomsWith(

@@ -50,10 +50,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     private bool _endedByInput;
 
     /// <summary>
-    /// Whether this update's input asked nothing of a ball thrown in the ground's pose: it comes to rest across once
-    /// the throw has moved it, as the cartridge's still or rolling ball loses its speed after the update's movement.
+    /// Whether this update's input asked nothing of the ball: it takes its pose's own pose for no input once the throw
+    /// has moved it, as the cartridge sets a pose after the update's movement. In the ground's pose it comes to rest
+    /// across; in the air's it does what the low form does there when asked nothing, whose change of steering slows
+    /// the throw's speed across from the next update.
     /// </summary>
-    private bool _comesToRest;
+    private bool _unasked;
 
     /// <summary>Whether the input that ended the throw asked something of the ball within the low form, which the ball then does.</summary>
     private bool _ballCarriesOn;
@@ -112,6 +114,9 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
+        // The throw gives her input back, which a crystal flash cut short had locked.
+        owner.UnlockInputToState();
+
         // Thrown upright, she is put in a jump's pose, whose setup steers her afresh: unsteered while a dash still
         // carries her, so that the throw slows her speed across where it would otherwise gain.
         if (!Upright)
@@ -128,7 +133,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// </summary>
     public override PlayerState? Asked(Player owner)
     {
-        (_endedByInput, _ballCarriesOn, _comesToRest, _setRise) = (false, false, false, false);
+        (_endedByInput, _ballCarriesOn, _unasked, _setRise) = (false, false, false, false);
         if (!_inputBack)
             return this;
         PlayerState? asked = Upright ? AskedUpright(owner) : AskedOfBall(owner);
@@ -139,7 +144,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// <summary>
     /// Thrown upright, she keeps the throw's pose only with the way behind her, up, down and both angle buttons let
     /// go, and either the way she faces held or neither the jump nor the attack: as the cartridge's jump pose with
-    /// the arm level keeps itself. Anything else asks for the jump she was thrown in; null where the pose is kept.
+    /// the arm level keeps itself. Anything else asks for what that jump pose names for it: the turn in the air, where
+    /// the input asks the jump for one, and otherwise the jump she was thrown in; null where the pose is kept.
     /// </summary>
     private PlayerState? AskedUpright(Player owner)
     {
@@ -151,6 +157,10 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         bool keeps = !behind && !aims && (ahead || (!input.IsHeld(GameAction.Jump) && !input.IsHeld(GameAction.Attack)));
         if (keeps)
             return null;
+
+        // A turn is made aiming as she aimed before it, as a jump's is.
+        if (AirTurningState.IsAskedFor(owner))
+            return new AirTurningState(fromJump: true);
 
         // She is the jump the input asks for, aiming as it asks, as the cartridge's jump pose is the one it names.
         owner.AimFromInput();
@@ -171,14 +181,10 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             return null;
 
         // Asked nothing, the throw goes on and the ball takes its pose's own pose for no input, as the cartridge's
-        // does: one in the ground's pose comes to rest across once the throw has moved it on this update (Move); one
-        // in the air's does what the low form does there when asked nothing.
+        // does, once the throw has moved it on this update (Move).
         if (ball.Asked(owner) is not { } asked)
         {
-            if (MovesAsAirborne)
-                ball.Unasked(owner);
-            else
-                _comesToRest = true;
+            _unasked = true;
             return null;
         }
 
@@ -230,8 +236,13 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             owner.MoveAcross();
         }
 
-        if (_comesToRest)
-            Ball!.ComeToRestAcross(owner);
+        if (_unasked)
+        {
+            if (MovesAsAirborne)
+                Ball!.Unasked(owner);
+            else
+                Ball!.ComeToRestAcross(owner);
+        }
 
         // At the top the rise becomes a fall from rest and the throw is over before the ball moves; thrown to a side,
         // it goes on unsteered.

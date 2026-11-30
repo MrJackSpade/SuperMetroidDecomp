@@ -139,6 +139,13 @@ public partial class Yard : Enemy
     private (SurfaceCrawl.Clings Side, bool Clockwise)? _settlesAs;
 
     /// <summary>
+    /// The way round its crawl last went, as a crawl's cue or a turn set it: what a turn as it lands turns from. Until
+    /// its first crawl it is counter-clockwise, up a wall to its left, as the cartridge's Yard's direction is before
+    /// its crawl first names one, wherever it was placed.
+    /// </summary>
+    private bool _crawledClockwise;
+
+    /// <summary>
     /// The shake that shakes it off what it clings to, as its data gives it ("falls_with_shake": a super missile
     /// striking a wall). Only that shake does, and only as it begins.
     /// </summary>
@@ -225,6 +232,7 @@ public partial class Yard : Enemy
                 _hide = $"hide_{Way}";
                 _feelsAcross = _crawl.Side is SurfaceCrawl.Clings.Left or SurfaceCrawl.Clings.Right;
                 _faces = Clockwise ? Facing.Right : Facing.Left;
+                _crawledClockwise = Clockwise;
                 break;
             case "turn":
                 _doing = Doing.Still;
@@ -395,6 +403,7 @@ public partial class Yard : Enemy
         string way = WayOf(side, clockwise);
         _crawl.Speed = _speed;
         _faces = clockwise ? Facing.Right : Facing.Left;
+        _crawledClockwise = clockwise;
         _hide = $"hide_{way}";
         _doing = Doing.Crawling;
         _turnRest = Countdown.Of(TurnRestUpdates);
@@ -520,9 +529,15 @@ public partial class Yard : Enemy
         {
             _mood = Mood.Angry;
             _speed = Pixels.FromNumber(AggressiveCrawlSpeed);
+            // It turns to face her as the cartridge's does: by crawling the other way round from the crawl it last had
+            // (_crawledClockwise), and facing as that turned crawl does. So one that flew the other way from that
+            // crawl still faces the way it flew.
             int x = Position.X.Whole, samusX = Room.Player.Position.X.Whole;
             if (_faces == Facing.Right ? x >= samusX : x < samusX)
-                _faces = _faces.Opposite();
+            {
+                _crawledClockwise = !_crawledClockwise;
+                _faces = _crawledClockwise ? Facing.Right : Facing.Left;
+            }
             string side = _faces == Facing.Left ? "left" : "right";
             _landing = $"landed_{side}";
             _hide = _landing;

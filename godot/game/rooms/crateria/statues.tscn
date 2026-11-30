@@ -164,6 +164,7 @@ StartsWhen = SubResource("r3")
 ClearPatch = "floor_clear"
 Statue = NodePath("../Statue")
 Backdrop = NodePath("../Backdrop")
+UpperView = NodePath("../Screen0x0")
 LowerView = NodePath("../Screen0x1")
 
 [node name="AtStatuesElevator" type="Marker2D" parent="."]

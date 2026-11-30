@@ -89,13 +89,6 @@ public partial class KagoBug : Projectile, IHasValues
     private bool _clear;
     private PixelPosition _hiveAt;
 
-    /// <summary>
-    /// The random number last drawn as its last turn ended. The cartridge's bug plays its pictures, and what they
-    /// tell it, once it has moved on each of its turns, and reads the number then; here its timeline's cues come as
-    /// its next turn begins, by when the room has drawn again, so they read the number it kept.
-    /// </summary>
-    private RandomDraw _numberAsTurnEnded;
-
     /// <inheritdoc/>
     public void ReadValues(DataNode data)
     {
@@ -128,8 +121,7 @@ public partial class KagoBug : Projectile, IHasValues
         // It comes out where its hive is. Its first wait is a few updates longer by chance, read from the number
         // last drawn rather than a fresh one.
         _hiveAt = Position;
-        _numberAsTurnEnded = room.Session.Random.Last;
-        _wait = Countdown.Of(ShortestWait + _numberAsTurnEnded.Part(0, 3));
+        _wait = Countdown.Of(ShortestWait + room.Session.Random.Last.Part(0, 3));
         _untilSound = Countdown.Of(_wait.Remaining + FirstSoundAfter);
     }
 
@@ -142,8 +134,8 @@ public partial class KagoBug : Projectile, IHasValues
                 Jump(room);
                 break;
             case "wait":
-                // It waits standing, as it landed.
-                _wait = Countdown.Of(ShortestWait + _numberAsTurnEnded.Part(0, 5));
+                // It waits standing, as it landed, a few updates longer by the number last drawn.
+                _wait = Countdown.Of(ShortestWait + room.Session.Random.Last.Part(0, 5));
                 _doing = Doing.Waiting;
                 break;
             default:
@@ -152,11 +144,7 @@ public partial class KagoBug : Projectile, IHasValues
     }
 
     /// <inheritdoc/>
-    protected override void BeforeTravel(Room room)
-    {
-        Behave(room);
-        _numberAsTurnEnded = room.Session.Random.Last;
-    }
+    protected override void BeforeTravel(Room room) => Behave(room);
 
     /// <summary>Plays its turn: it waits, sets itself, jumps or falls.</summary>
     private void Behave(Room room)
@@ -239,7 +227,7 @@ public partial class KagoBug : Projectile, IHasValues
     {
         StepSound(room);
         CheckClear();
-        RandomDraw last = _numberAsTurnEnded;
+        RandomDraw last = room.Session.Random.Last;
         int up = JumpSpeed + last.Part(8, 2);
         int toHive = _hiveAt.X.Whole - Position.X.Whole;
         bool left = Math.Abs(toHive) >= HomingDistance ? toHive < 0 : last.Part(8, 1) == 1;

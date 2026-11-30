@@ -238,11 +238,10 @@ public partial class ChozoStatue : Enemy
     {
         if (ArmedWhen is { } armed && !armed.IsTrue(Room))
             return false;
-        if (samus.Form != Player.Crawling || samus.Velocity.Y.IsNegative || !samus.State.InControl)
-            return false;
-        // The original notices only a plain ball at rest, not one rolling, and not one that faces left; one with the
-        // spring ball it notices either way it faces, at rest too.
-        if (samus.State is CrawlingState { IsRolling: true })
+        // The original notices only a plain ball at rest, not one rolling, and not one still curling up into the ball
+        // (the cartridge's hand takes only the ball's own poses, not the curl's), and not one that faces left; one with
+        // the spring ball it notices either way it faces, at rest too.
+        if (samus.State is not CrawlingState { IsRolling: false } || samus.Velocity.Y.IsNegative || !samus.State.InControl)
             return false;
         if (samus.Facing == Facing.Left && !samus.Inventory.Owns(Equipment.SpringBall))
             return false;

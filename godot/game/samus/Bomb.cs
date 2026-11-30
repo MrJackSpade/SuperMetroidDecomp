@@ -8,7 +8,9 @@ namespace Game;
 /// <summary>
 /// One of Samus's bombs: it lies where it was laid until its time runs out, and then bursts. Its settings do all of
 /// that. What is its own is the bomb jump, which throws the morph ball lying against it a little before it bursts;
-/// what its burst does to the room's blocks, which is to strike the block it lies in and the four beside that one;
+/// what its burst does to the room's blocks, which is to strike the block it lies in and the four beside that one,
+/// and whatever stands there as part of the room, a door's cap or a gate, as the cartridge's blocks those are: its
+/// blast meets nothing of the room;
 /// and being thrown, as the five of a spread are: a thrown bomb falls by the gravity Samus has as it flies, bounces
 /// off the floor as high as it was thrown, turns back from walls and stops rising at a ceiling. It meets the room by
 /// its middle point alone, as the cartridge's does: the room's edge, a solid tile or block, sloped ground that holds
@@ -88,6 +90,10 @@ public partial class Bomb : Projectile
         if (down < 0)
             row--;
         foreach ((int byColumn, int byRow) in Cross)
-            room.Terrain.TakeHit(Hit, new PixelRect((column + byColumn) * size, (row + byRow) * size, size, size));
+        {
+            var square = new PixelRect((column + byColumn) * size, (row + byRow) * size, size, size);
+            room.Terrain.TakeHit(Hit, square);
+            room.DeliverHit(Hit, square, from: Launcher, landsOn: Room.IsStandingThing);
+        }
     }
 }

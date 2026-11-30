@@ -156,6 +156,12 @@ public partial class Station : RoomObject
     private bool _busy;
     private bool _asking;
     private bool _usedThisVisit;
+
+    /// <summary>
+    /// Whether one who stands in it stood plainly in it on the update before, as the cartridge's station floor is
+    /// touched by their movement and taken by the station on its next update.
+    /// </summary>
+    private bool _stoodInLastUpdate;
     private TimelinePlayer? _timeline;
 
     /// <summary>Whether its first update in the room is still to come: what it showed as the room was set up stands through that one.</summary>
@@ -240,12 +246,15 @@ public partial class Station : RoomObject
         string effect;
         if (HowUsed == Use.StandingIn)
         {
-            // Only one who stands plainly is taken: not settling from a landing, and aiming straight ahead.
-            if (_usedThisVisit || player.State is not StandingState { IsSettling: false } || player.Aim != Aim.Forward
-                || !Area.Contains(player.Position.X.Whole, player.Position.Y.Whole))
-            {
+            // Only one who stands plainly is taken: not settling from a landing, and aiming straight ahead as they
+            // moved, as the cartridge's station is a block their movement reaches in the pose they had then. It takes
+            // them on the update after, as the cartridge's station takes the touch of its floor on its next update.
+            bool stoodBefore = _stoodInLastUpdate;
+            _stoodInLastUpdate = !_usedThisVisit && player.State is StandingState { IsSettling: false } && player.AimAsUpdateBegan == Aim.Forward
+                && Area.Contains(player.Position.X.Whole, player.Position.Y.Whole);
+            if (!stoodBefore || _usedThisVisit)
                 return;
-            }
+            _stoodInLastUpdate = false;
 
             effect = WorkingEffect;
         }
@@ -306,13 +315,18 @@ public partial class Station : RoomObject
     private void Hold(Player player)
     {
         bool standsIn = HowUsed == Use.StandingIn;
+        // Only the whole of their place across is moved, to its middle: what they had of a pixel is kept, across and down.
         if (standsIn)
-            player.Position = PixelPosition.FromWhole(Position.X.Whole + Size.X / 2, player.Position.Y.Whole);
+            player.Position = new PixelPosition(player.Position.X.WithWhole(Position.X.Whole + Size.X / 2), player.Position.Y);
         player.UseStation(facingOut: standsIn, overWhatTheyDo: !standsIn);
     }
 
     private void BeginWork(string effect)
     {
+        // A save is made as the work begins, as the cartridge writes it as its question is answered: what the work
+        // then shows and sounds comes after it, and a game ended meanwhile is saved all the same.
+        if (Kind == Does.Saves)
+            Room.Session.RequestSave(Room.SceneFilePath, ResumesAt.Length > 0 ? ResumesAt : Name);
         _busy = true;
         _working = Countdown.Of(WorkUpdates);
         if (WorkingTimeline.Length > 0)
@@ -348,7 +362,7 @@ public partial class Station : RoomObject
         switch (Kind)
         {
             case Does.Saves:
-                Room.Session.RequestSave(Room.SceneFilePath, ResumesAt.Length > 0 ? ResumesAt : Name);
+                // Saved as its work began.
                 break;
             case Does.RevealsMap:
                 if (Room.Area.Length == 0)

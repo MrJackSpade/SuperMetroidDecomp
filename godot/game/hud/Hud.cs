@@ -222,7 +222,8 @@ public partial class Hud : GameHud, IHasValues
                 divisor *= 10;
             for (int digit = 0; digit < digits; digit++)
             {
-                Draw(numerals[Math.Max(0, value) / divisor % 10], at + new Vector2I(digit * width, 0));
+                // A count drained below nought shows the digits of the word it stands for, as on the cartridge.
+                Draw(numerals[(value < 0 ? value + 65536 : value) / divisor % 10], at + new Vector2I(digit * width, 0));
                 divisor /= 10;
             }
         }

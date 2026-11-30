@@ -375,9 +375,10 @@ public partial class BabyMetroid : Enemy
             case Doing.HoldSamusBeforeRelease:
                 if (--_timer <= 0)
                 {
-                    // She gets to her feet and is her own again.
+                    // She is released, as from the rainbow beam: she shows the release's place in the crouch she lies
+                    // in, gets to her feet and is her own again.
                     if (samus.State is DrainedState drained)
-                        drained.Put(DrainedState.Pose.GettingUp);
+                        drained.Put(DrainedState.Pose.Released);
                     (_reactsToSamus, _doing) = (true, Doing.ReleasedFollow);
                 }
 

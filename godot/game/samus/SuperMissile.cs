@@ -10,8 +10,8 @@ namespace Game;
 /// over a whole block; so once it moves <see cref="FastFrom"/> whole pixels or more along an axis, it also tries,
 /// after its middle, the point <see cref="Lead"/> pixels on from where that move began (the cartridge's unseen link,
 /// SuperMissileDefinitions.FastLinkSpeed and FastLinkShortfall). A block there is struck as its middle strikes one,
-/// on the move that ended the missile too. Where the block stops a missile and the missile itself flies on, it bursts
-/// there, and from then on has no second point.
+/// on the move that ended the missile too, and felt as terrain then a second time. Where the block stops a missile and
+/// the missile itself flies on, it bursts there, and from then on has no second point.
 /// </summary>
 /// <remarks>
 /// The point is a place of its own, as the link is: each move sets it along the way moved and leaves it where it was
@@ -62,6 +62,10 @@ public partial class SuperMissile : Projectile
         bool stopped = StrikeTerrainAt(room, at);
         if (HasEnded)
         {
+            // On the move that ended the missile a block that stops the point is felt as the missile's own was, shaken
+            // and sounded a second time, as the cartridge's link strikes as a missile does before it goes with it.
+            if (stopped)
+                FeelTerrain(room);
             _pointGone = true;
             return;
         }

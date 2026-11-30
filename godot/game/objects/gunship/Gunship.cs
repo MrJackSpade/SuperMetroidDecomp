@@ -27,7 +27,7 @@ namespace Game.Objects;
 /// </remarks>
 public partial class Gunship : RoomObject, ITriggerTarget
 {
-    /// <summary>What is told "away" once it has left the planet.</summary>
+    /// <summary>What is told to "start" once it has left the planet: the departure that follows it.</summary>
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenAway { get; set; } = [];
 
@@ -359,7 +359,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
                     break;
                 _phase = Phase.Away;
                 foreach (NodePath path in ToldWhenAway)
-                    (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"The gunship is to tell \"{path}\" that it is away, but that is nothing that can be told.")).Triggered("away");
+                    (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"The gunship is to tell \"{path}\" to start once it is away, but that is nothing that can be told.")).Triggered("start");
                 break;
 
             case Phase.Away:

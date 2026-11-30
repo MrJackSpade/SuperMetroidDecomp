@@ -118,6 +118,7 @@ Which = "UpperLeft"
 StartsFacing = 1
 StartsBroken = true
 AlwaysActive = true
+BrokenPatch = "draygon_cannon_upper_left_broken"
 
 [node name="LowerLeftCannon" parent="." instance=ExtResource("9")]
 position = Vector2(32, 288)
@@ -125,6 +126,7 @@ Which = "LowerLeft"
 StartsFacing = 1
 StartsBroken = false
 AlwaysActive = true
+BrokenPatch = "draygon_cannon_lower_left_broken"
 
 [node name="UpperRightCannon" parent="." instance=ExtResource("9")]
 position = Vector2(464, 240)
@@ -132,6 +134,7 @@ Which = "UpperRight"
 StartsFacing = 0
 StartsBroken = false
 AlwaysActive = true
+BrokenPatch = "draygon_cannon_upper_right_broken"
 
 [node name="LowerRightCannon" parent="." instance=ExtResource("9")]
 position = Vector2(464, 336)
@@ -139,6 +142,7 @@ Which = "LowerRight"
 StartsFacing = 0
 StartsBroken = false
 AlwaysActive = true
+BrokenPatch = "draygon_cannon_lower_right_broken"
 
 [node name="Liquid" type="Node2D" parent="."]
 script = ExtResource("10")

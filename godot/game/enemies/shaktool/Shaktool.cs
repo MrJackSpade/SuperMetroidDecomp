@@ -14,8 +14,9 @@ namespace Game.Enemies;
 /// Shaktool: a digging machine, a chain of seven parts with a saw at each end and its head in the middle. One saw
 /// stays put while the rest of the chain curls round it and straightens out ahead; when the far saw meets a wall the
 /// chain pauses, each part nodding in its turn, and either turns end for end or curls back the other way. Its far saw
-/// cuts through what it is made to cut as it moves, and so it digs its way along. Every part can be shot and has
-/// health of its own; the first part destroyed takes the whole machine with it.
+/// cuts through what it is made to cut as it moves, and so it digs its way along. Only its saws can be shot, each with
+/// health of its own: its arms and its head take no notice of Samus or her shots, as the cartridge's do. The first saw
+/// destroyed takes the whole machine with it.
 /// </summary>
 /// <remarks>
 /// <code>
@@ -29,8 +30,8 @@ namespace Game.Enemies;
 /// chain moving again. "orbit" is how far across a part sits from the one before it at each of the 256 angle steps,
 /// straight up at nothing and turning clockwise; how far down is the same a quarter turn behind. Its head plays
 /// "head_up", "head_up_right" and so on round the eight ways it can point. The visuals named "Part1" through "Part7"
-/// are its parts in order, the hurtboxes "Hurtbox1" through "Hurtbox7" what a shot lands on, and the hitboxes "Saw1"
-/// and "Saw2" its saws.
+/// are its parts in order, the hurtboxes "Hurtbox1" and "Hurtbox7" what a shot lands on, its first part and its last,
+/// and the hitboxes "Saw1" and "Saw2" its saws.
 /// </remarks>
 public partial class Shaktool : Enemy
 {
@@ -259,21 +260,24 @@ public partial class Shaktool : Enemy
     private void DriveTail()
     {
         const int tail = Parts - 1;
-        PixelPosition before = PixelPosition.FromWhole(_at[tail].X.Whole, _at[tail].Y.Whole);
+        PixelPosition before = _at[tail];
         Orbit(tail);
-        PixelPosition wanted = PixelPosition.FromWhole(_at[tail].X.Whole, _at[tail].Y.Whole);
-        // As the old game does, it moves across and then down through the terrain, each stopping against a wall.
-        PixelPosition stopped = before;
-        if (MovePart(ref stopped, wanted.X.Whole - before.X.Whole, 0, SlopeTreatment.Ignore)
-            || MovePart(ref stopped, 0, wanted.Y.Whole - before.Y.Whole, SlopeTreatment.Wall))
+        PixelPosition orbited = _at[tail];
+        // As the old game does, it moves across and then down through the terrain by the whole pixels the orbit took
+        // it, each stopping against a wall: only its whole pixels go back before the move, and its parts of a pixel
+        // stay where the orbit left them.
+        PixelPosition stopped = new(orbited.X.WithWhole(before.X.Whole), orbited.Y.WithWhole(before.Y.Whole));
+        if (MovePart(ref stopped, orbited.X.Whole - before.X.Whole, 0, SlopeTreatment.Ignore)
+            || MovePart(ref stopped, 0, orbited.Y.Whole - before.Y.Whole, SlopeTreatment.Wall))
         {
-            // Turning end for end puts it back where it was; turning its orbit about leaves it where the wall stopped it.
-            _at[tail] = _turnsEndForEndNext ? before : stopped;
+            // Turning end for end puts its whole pixels back where they were; turning its orbit about leaves it where
+            // the wall stopped it. Either way its parts of a pixel are as the move left them.
+            _at[tail] = _turnsEndForEndNext ? new PixelPosition(stopped.X.WithWhole(before.X.Whole), stopped.Y.WithWhole(before.Y.Whole)) : stopped;
             MeetWall();
             return;
         }
 
-        _at[tail] = wanted;
+        _at[tail] = orbited;
         if (_straightening)
             return;
         if (_target / StepParts == _angle[tail] / StepParts)
@@ -295,9 +299,9 @@ public partial class Shaktool : Enemy
     }
 
     /// <summary>
-    /// Moves the far saw at <paramref name="at"/> a pixel at a time, stopping short of terrain. Before each pixel it
-    /// cuts what it is about to run into (<see cref="CutAhead"/>), and passes through what it has broken. Returns
-    /// whether terrain stopped it.
+    /// Moves the far saw at <paramref name="at"/> a pixel at a time, stopping short of terrain and of what stands as part
+    /// of the room. Before each pixel it cuts what it is about to run into (<see cref="CutAhead"/>), and passes through
+    /// what it has broken. Returns whether it was stopped.
     /// </summary>
     private bool MovePart(ref PixelPosition at, int across, int down, SlopeTreatment slopes)
     {
@@ -306,8 +310,16 @@ public partial class Shaktool : Enemy
             PixelPosition next = at + PixelOffset.FromWhole(Math.Sign(across), Math.Sign(down));
             PixelRect body = PartRect(next);
             CutAhead(body, Math.Sign(across), Math.Sign(down), slopes);
-            if (Room.Terrain.IsSolidIn(body, slopes))
+            // What stands as part of the room, as a door's cap does, stops it as the blocks it is on the cartridge do.
+            if (Room.Terrain.IsSolidIn(body, slopes) || Room.HasStandingSolidOver(body, except: this))
+            {
+                // Stopped against a wall, its part of a pixel the way it was going is none going left or up and the
+                // most there is going right or down, as the cartridge's move of an enemy against a wall leaves it.
+                int fraction = across + down > 0 ? Pixels.FractionsPerPixel - 1 : 0;
+                at = across != 0 ? new PixelPosition(at.X.WithFraction(fraction), at.Y) : new PixelPosition(at.X, at.Y.WithFraction(fraction));
                 return true;
+            }
+
             at = next;
         }
 
@@ -331,7 +343,9 @@ public partial class Shaktool : Enemy
         {
             int start = Math.Max(from, tile * size), end = Math.Min(to, (tile + 1) * size);
             PixelRect cell = leadsAcross ? new PixelRect(edge, start, 1, end - start) : new PixelRect(start, edge, end - start, 1);
-            if (Room.Terrain.TakeHit(cut, cell).Count == 0 && Room.Terrain.IsSolidIn(cell, slopes))
+            // What it cuts is out of its way at once, as the cartridge clears the collision of a block an enemy breaks
+            // as its move reaches it.
+            if (Room.Terrain.TakeHit(cut, cell, atOnce: true).Count == 0 && Room.Terrain.IsSolidIn(cell, slopes))
                 return;
         }
     }
@@ -353,7 +367,8 @@ public partial class Shaktool : Enemy
             _turnsEndForEndNext = true;
         }
 
-        _straightening = false;
+        // It curls again, its count of the curl started over, as the cartridge's far saw's is at every wall.
+        (_straightening, _curled) = (false, 0);
         // Every part stops and nods: the far saw from this update, the parts before it, whose turns this update are
         // over, from the next.
         _headNodsNext = true;

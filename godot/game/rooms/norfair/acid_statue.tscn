@@ -124,8 +124,7 @@ DataFile = "enemies/holtz.json"
 
 [node name="HoltzFlames" parent="." instance=ExtResource("9")]
 position = Vector2(512, 616)
-TurnsOnlyInView = true
-TurnsWithEnemies = true
+DataFile = "enemies/holtz.json"
 Leader = NodePath("../Holtz")
 
 [node name="Holtz2" parent="." instance=ExtResource("8")]
@@ -134,8 +133,7 @@ DataFile = "enemies/holtz.json"
 
 [node name="HoltzFlames2" parent="." instance=ExtResource("9")]
 position = Vector2(432, 592)
-TurnsOnlyInView = true
-TurnsWithEnemies = true
+DataFile = "enemies/holtz.json"
 Leader = NodePath("../Holtz2")
 
 [node name="Holtz3" parent="." instance=ExtResource("8")]
@@ -144,8 +142,7 @@ DataFile = "enemies/holtz.json"
 
 [node name="HoltzFlames3" parent="." instance=ExtResource("9")]
 position = Vector2(596, 589)
-TurnsOnlyInView = true
-TurnsWithEnemies = true
+DataFile = "enemies/holtz.json"
 Leader = NodePath("../Holtz3")
 
 [node name="BlueCap" parent="." instance=ExtResource("10")]

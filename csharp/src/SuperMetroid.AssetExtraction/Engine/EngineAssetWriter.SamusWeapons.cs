@@ -500,6 +500,8 @@ public sealed partial class EngineAssetWriter
             ["max_live"] = SamusProjectileSystem.PlaceCount,
             ["pool"] = ShotPool,
             ["places"] = super ? SamusProjectileSystem.PlaceCount - SuperMissileDefinitions.AdmissionLimit + 1 : 1,
+            // The link leaves nothing as the missile ends: its explosion holds the missile's own place alone.
+            ["places_left_held"] = 1,
             ["costs"] = super ? "super_missiles" : "missiles",
             ["cost"] = 1,
             ["sound"] = EngineNames.Sound(super ? SamusProjectileSoundRoutingDefinitions.SuperMissileRequest : SamusProjectileSoundRoutingDefinitions.MissileRequest),
@@ -592,6 +594,9 @@ public sealed partial class EngineAssetWriter
                 ["motion"] = "still",
                 ["standing"] = "topmost",
                 ["meeting_terrain"] = "passes_through",
+                // The old game strikes the room's blocks, a door's cap and a gate among them, with the bomb as it
+                // goes off, never with the blast: the blast meets nothing of the room.
+                ["meets_room_things"] = false,
                 // The old game marks a blast an enemy has answered, harmed or not, and takes the marked blast away
                 // on its next update: it reaches every enemy it covers on that one update, and grows no further.
                 ["meeting_target"] = "ends",

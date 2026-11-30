@@ -205,4 +205,10 @@ public sealed partial class EngineAssetWriter
             byKind["super_missile"] = DeathFile(EnemyDeathExplosions.RaisedBySuperMissile(explosion));
         return new JsonObject { ["effect"] = DeathFile(explosion), ["by_kind"] = byKind };
     }
+
+    /// <summary>
+    /// How an enemy dies whatever destroys it, by a shot, a power bomb, the grapple or Samus's own body: the one
+    /// explosion of a death of its own, as the Rinka's removal always raises the small one.
+    /// </summary>
+    internal static JsonObject DeathWhateverDestroysIt(EnemyDeathExplosion explosion) => new() { ["effect"] = DeathFile(explosion) };
 }

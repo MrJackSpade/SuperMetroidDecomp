@@ -40,6 +40,12 @@ public partial class Hibashi : Enemy
     private Doing _doing;
     private Countdown _rest;
 
+    /// <summary>
+    /// Its flame's part that touches is shaped by the step of the eruption it takes on the same update, before it
+    /// touches, as the cartridge's unseen part is an enemy placed after the flame that sets it.
+    /// </summary>
+    public override bool SettlesHitsAfterActing => true;
+
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {

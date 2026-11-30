@@ -9,8 +9,9 @@ namespace Game.Enemies;
 
 /// <summary>
 /// The Zebetites: the living barriers before Mother Brain. Only one stands at a time. It mends itself a little every
-/// update, so it falls only to a quick run of missiles; when it does, the next one along takes its place, and how
-/// many have fallen is remembered for good. Some are a single column, some a pair of stubs above and below that
+/// update, so it falls only to a quick run of missiles. A hit that empties its health fells it, and it falls on its
+/// next turn of its own, which the hit's hurt holds off, standing as it is until then; then the next one along takes
+/// its place, and how many have fallen is remembered for good. Some are a single column, some a pair of stubs above and below that
 /// share their health.
 /// </summary>
 /// <remarks>
@@ -73,26 +74,43 @@ public partial class Zebetite : Enemy
     protected override void OnHurt(Hit hit, Collider part) => Sound(ShotSound);
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Emptied, it does not fall yet: it stands as it is, solid where it stood, until its next turn of its own, as the
+    /// cartridge's main step finds its health gone (<see cref="Behave"/>).
+    /// </remarks>
     protected override bool DiesAtOnce(Hit hit)
     {
-        // It falls, and the next one along stands in its place.
         Sound(ShotSound);
-        LeaveFallEffects();
-        Room.Session.Progress.Record(FallenFact + _standing);
-        _standing++;
-        if (_standing >= _barriers.Count)
-            return true;
-        Health.Restore(MaxHealth);
-        Stand();
         return false;
     }
 
     /// <inheritdoc/>
     protected override void Behave()
     {
-        if (!Health.IsEmpty)
-            Health.Restore(1);
+        if (Health.IsEmpty)
+        {
+            Fall();
+            return;
+        }
+
+        Health.Restore(1);
         ShowHealth();
+    }
+
+    /// <summary>It falls, and the next one along stands in its place; with none left, it is gone.</summary>
+    private void Fall()
+    {
+        LeaveFallEffects();
+        Room.Session.Progress.Record(FallenFact + _standing);
+        _standing++;
+        if (_standing >= _barriers.Count)
+        {
+            Die();
+            return;
+        }
+
+        Health.Restore(MaxHealth);
+        Stand();
     }
 
     /// <summary>Stands the barrier whose turn it is where it belongs, or is gone if none is left.</summary>

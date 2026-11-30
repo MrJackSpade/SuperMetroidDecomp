@@ -103,16 +103,23 @@ public sealed partial class EngineAssetWriter
             EngineEnemy.GoneOutOfView(projectile);
         });
 
-        // A segment of its body is as big as the old thing it was.
-        EnemyProjectileDefinition segmentOf = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.BotwoonBody];
-        for (int segment = 1; segment <= BotwoonFightDefinitions.BodySegments; segment++)
-            botwoon.Collider($"BodyHit{segment}", -segmentOf.Radius.X, -segmentOf.Radius.Y, segmentOf.Radius.X * 2, segmentOf.Radius.Y * 2);
+        // A segment of its body is one of its shots, as the old one was, of the old one's size and damage. It shows
+        // nothing itself, Botwoon drawing his body, and moves nothing itself, Botwoon placing it: and when it meets
+        // Samus and her shots is its own, by whether it is out of his wall, as the old one's was. A shot that meets
+        // it is stopped, and it stays: Botwoon makes the old one an indestructible dud as it comes out of the wall.
+        botwoon.Shot("segment", RoomEnemyProjectileKind.BotwoonBody, static (_, shot, projectile) =>
+        {
+            shot["scene"] = "res://game/bosses/botwoon/botwoon_segment.tscn";
+            projectile["meeting_terrain"] = "passes_through";
+            projectile["met_by_shot"] = "stops";
+            projectile.Remove("delivers_hit");
+        });
+        botwoon.ProjectileData("bosses/botwoon_segment.json", "BotwoonSegment", ("dud_sound", EngineNames.Sound(SamusSound.DudShot)));
 
         IReadOnlyList<BotwoonHoleDefinition> holes = BotwoonNavigationDefinitions.Holes;
         int HoleNumber(BotwoonHole hole) => holes.Select((definition, index) => (definition, index)).Single(listed => listed.definition.Hole == hole).index;
         botwoon.BodyColliders("Hurtbox")
             .Value("opening_delay", BotwoonFightDefinitions.OpeningDelay)
-            .Value("segment_damage", segmentOf.Damage)
             .Value("floor_y", BotwoonFightDefinitions.FloorY)
             .Value("pre_fall_wait", BotwoonDeathDefinitions.PreFallWaitUpdates)
             .Value("wall_updates", BotwoonDeathDefinitions.WallExplosionDuration)
@@ -122,7 +129,6 @@ public sealed partial class EngineAssetWriter
             .Value("wall_explosion_effect", botwoon.SpawnedEffect("wall_explosion", RoomEffectActorKind.BigExplosion))
             .Value("smoke_effect", EffectFile(RoomEffectActorKind.SmokePuff))
             .Value("explosion_sound", EngineNames.Sound(BotwoonSoundDefinitions.Explosion))
-            .Value("dud_sound", EngineNames.Sound(SamusSound.DudShot))
             .Group("holes", EngineNames.List(holes.Select(hole => (JsonNode)new JsonObject { ["x"] = hole.Target.X, ["y"] = hole.Target.Y })))
             .Group("paths", EngineNames.List(BotwoonPathDefinitions.Paths.Select(path => (JsonNode)new JsonObject
             {

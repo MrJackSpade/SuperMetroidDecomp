@@ -507,7 +507,9 @@ public sealed partial class EngineAssetWriter
                 ["down"] = piece.Offset.Y,
                 ["rise"] = EngineNames.Number(piece.Velocity.Y),
             })))
-            .Group("escape_door_patch", JsonValue.Create(escapeDoor))
+            // The way out opens at the terrain's own turn of the update she blows it up on, after Samus's move: the
+            // cartridge's escape door is a room object her step asks for.
+            .Group("escape_door_change", new JsonObject { ["steps"] = new JsonArray(new JsonObject { ["patch"] = escapeDoor }) })
 
             // Her room's acid: up as her body is set up, and drained as her false death starts the room's flash. Her
             // fight gives it where to go, how fast and after how long; her room's own effect only has it at rest.

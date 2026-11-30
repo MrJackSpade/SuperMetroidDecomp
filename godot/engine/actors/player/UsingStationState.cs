@@ -21,7 +21,12 @@ public sealed class UsingStationState : PlayerState
     public override bool InAnothersHands => true;
 
     /// <inheritdoc/>
-    public override void Enter(Player owner) => owner.Velocity = PixelVelocity.Zero;
+    public override void Enter(Player owner)
+    {
+        owner.Velocity = PixelVelocity.Zero;
+        if (FacingOut)
+            owner.TurnToFaceOut();
+    }
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner) => null;

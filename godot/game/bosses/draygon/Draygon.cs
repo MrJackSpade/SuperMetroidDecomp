@@ -5,6 +5,7 @@ using Engine.Content;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
+using Game.Data;
 using Godot;
 
 namespace Game.Enemies;
@@ -190,6 +191,9 @@ public partial class Draygon : Enemy
     private int _goopsLeft;
     private int _goopAngle;
     private bool _holds;
+
+    /// <summary>The grip it holds Samus in, from its grab until she breaks free or it lets her go; none while it holds her not.</summary>
+    private Grip? _grip;
     private bool _passesThroughSamus;
 
     /// <summary>The name of its hitbox that is its belly met by Samus's touch.</summary>
@@ -308,13 +312,24 @@ public partial class Draygon : Enemy
         return part.Name == "Belly" ? reaction : reaction with { DamageTimes = 0, Status = "", StatusWhen = StatusWhen.Never };
     }
 
+    /// <summary>The shots and bombs that make its swoops steeper as they strike its eye.</summary>
+    private static readonly HitKind[] Steepening =
+        [new(HitKinds.Beam), new(HitKinds.Missile), new(HitKinds.SuperMissile), new(HitKinds.Bomb)];
+
     /// <inheritdoc/>
-    protected override void OnHurt(Hit hit, Collider part)
+    public override HitResult TakeHit(Hit hit, Collider part)
     {
-        // Every hit makes its swoops steeper, up to a limit.
-        Pixels steeper = _quickening + Pixels.FromNumber(SwoopQuickeningPerHit);
-        if (steeper < Pixels.FromNumber(SwoopQuickeningLimit))
-            _quickening = steeper;
+        // A shot or a bomb that strikes its eye while a hit can land on it makes its swoops steeper, up to a limit,
+        // before and whatever its damage, as the cartridge's reactions to a shot's impact and a bomb's hit do. What
+        // else strikes it, Samus's body as an attack, a power bomb, the grapple's shock through a cannon, leaves them.
+        if (part.Name == "Belly" && !IsSafeFromHits && hit.CarriesAny(Steepening))
+        {
+            Pixels steeper = _quickening + Pixels.FromNumber(SwoopQuickeningPerHit);
+            if (steeper < Pixels.FromNumber(SwoopQuickeningLimit))
+                _quickening = steeper;
+        }
+
+        return base.TakeHit(hit, part);
     }
 
     /// <inheritdoc/>
@@ -586,7 +601,8 @@ public partial class Draygon : Enemy
                 }
 
                 samus.Facing = Facing;
-                samus.ChangeState(new GrabbedState(EscapePresses));
+                _grip = new Grip(EscapePresses);
+                ((Samus)samus).Seize(_grip);
                 _holds = true;
                 // A grab sets the whole pixels of the height its spiral winds about and leaves the part of a pixel the
                 // fight's last spiral lifted it to, so that part decides on which updates this one rises a pixel.
@@ -864,11 +880,12 @@ public partial class Draygon : Enemy
         samus.Position = new PixelPosition(
             samus.Position.X.WithWhole(Position.X.Whole + (Facing == Facing.Right ? 8 : -8)), samus.Position.Y.WithWhole(Position.Y.Whole + 40));
 
-        // The view follows where he carries her by twelve pixels and one more at most.
+        // The view follows where he carries her by twelve pixels and one more at most. Whatever she does in his grip, a
+        // crystal flash too, he carries her until she has broken free of it.
         Samus.CapViewOfHeld(samus);
-        if (samus.State is GrabbedState)
+        if (_grip is not { IsBroken: true })
             return;
-        _holds = false;
+        (_holds, _grip) = (false, null);
         _phase = Phase.FlyUp;
     }
 
@@ -886,8 +903,9 @@ public partial class Draygon : Enemy
         if (!_holds)
             return;
         _holds = false;
-        if (Room.Player.State is GrabbedState)
-            Room.Player.ChangeState(new StandingState());
+        if (_grip is { } grip)
+            ((Samus)Room.Player).LetGoOf(grip);
+        _grip = null;
     }
 
     /// <summary>
@@ -931,6 +949,9 @@ public partial class Draygon : Enemy
         // under a low ceiling, she stands into it.
         samus.TakeFormOutright(Player.Standing, atOnce: true);
         samus.ChangeState(new StandingState());
+
+        // It stands her in the plain standing pose: whatever she aimed at is let go.
+        samus.Aim = Aim.Forward;
     }
 
     /// <summary>

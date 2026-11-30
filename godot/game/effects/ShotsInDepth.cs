@@ -7,35 +7,38 @@ using Godot;
 namespace Game.Effects;
 
 /// <summary>
-/// Samus's beam shots and her charge drawn as effects in three dimensions (the experiment of #3999). A scene of its
-/// own, drawn at the window's size and added onto the room at the depth of what is launched, holds for each of her
-/// beam shots a glowing core shaped to the shot's own picture (its colours, its middle, the line and length of its
-/// longest reach, so a spazer's bar and a diagonal bolt keep their shapes), a soft halo about it and a short trail of
-/// sparks, and casts the shot's colour as a light into the room; and while she charges, the flare at her cannon built
-/// from its own pictures (<see cref="FlareInDepth"/>). The shots' and the flare's own
-/// pictures are made clear, not hidden, so everything of play goes on reading them as before. Presentation alone:
-/// nothing of play reads it.
+/// Samus's beam shots and her charge drawn in three dimensions (the experiment of #3999). A scene of its own, drawn at
+/// the window's size and added onto the room at the depth of what is launched, holds each of her beam shots as its own
+/// picture made solid: every opaque pixel a small block in that pixel's colour, the brighter pixels deeper, so the shot
+/// keeps its size, its shape and its colours and bulges toward its bright middle, lit from above and to the left. It
+/// stands where the shot's picture stands and turns as the picture is mirrored. Each shot casts its colour into the
+/// room as a light. While she charges, the flare at her cannon is built from its own pictures too
+/// (<see cref="FlareInDepth"/>). The shots' and the flare's own pictures are made clear, not hidden, so everything of
+/// play goes on reading them as before. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class ShotsInDepth : Node2D
 {
-    /// <summary>A picture's shape as a glowing core: its middle, the angle of its long line, its length and thickness, its colours.</summary>
-    private readonly record struct Shape(Vector2 Middle, float Angle, float Length, float Thickness, Color Core, Color Glow);
-
-    /// <summary>One effect in the scene, for one shot or the charge.</summary>
-    private sealed class Glowing
+    /// <summary>One shot in the scene: its picture made solid, and its light in the room.</summary>
+    private sealed class Solid
     {
-        public required Node3D Root { get; init; }
-        public required MeshInstance3D Core { get; init; }
-        public required MeshInstance3D Hot { get; init; }
-        public required MeshInstance3D Halo { get; init; }
-        public required CpuParticles3D Sparks { get; init; }
+        public required MeshInstance3D Body { get; init; }
         public required PointLight2D Light { get; init; }
         public bool Seen { get; set; }
     }
 
-    private static readonly HitKind Beam = new("beam");
+    /// <summary>A picture made solid, its own colour for its light (its most coloured pixel's), and how far it reaches from its middle.</summary>
+    private sealed record Made(ArrayMesh Mesh, Color Colour, float Reach);
 
-    private static readonly Dictionary<Texture2D, Shape> Shapes = [];
+    /// <summary>How deep a pixel's block is: so deep at its darkest, and so much deeper at its brightest, in pixels.</summary>
+    private const float ShallowestBlock = 1f, DeeperWhenBright = 3f;
+
+    private static readonly HitKind Beam = new("beam");
+    private static readonly Dictionary<Texture2D, Made> Solids = [];
+
+    private static readonly StandardMaterial3D Look = new()
+    {
+        VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.35f, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+    };
 
     /// <summary>The Samus whose shots and charge these are.</summary>
     internal Samus? Of { get; set; }
@@ -46,17 +49,26 @@ public partial class ShotsInDepth : Node2D
         RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
     };
 
-    private readonly Camera3D _camera = new() { Name = "Camera", Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 400 };
+    private readonly Camera3D _camera = new()
+    {
+        Name = "Camera", Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 400,
+        Environment = new Godot.Environment
+        {
+            BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black,
+            AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = 0.75f,
+        },
+    };
+
     private readonly Sprite2D _shown = new() { Name = "Shown", Centered = false, ZAsRelative = false, ZIndex = RoomDepth.Launched };
-    private readonly Dictionary<ulong, Glowing> _shots = [];
+    private readonly Dictionary<ulong, Solid> _shots = [];
     private FlareInDepth? _flare;
 
     public ShotsInDepth()
     {
         _scene.AddChild(_camera);
 
-        // A light from above and to the left, so each core shows its roundness and a highlight.
-        _scene.AddChild(new DirectionalLight3D { Name = "Key", Rotation = new Vector3(Mathf.DegToRad(-40), Mathf.DegToRad(-35), 0), LightEnergy = 1.4f });
+        // A light from above and to the left, so each shot shows its roundness.
+        _scene.AddChild(new DirectionalLight3D { Name = "Key", Rotation = new Vector3(Mathf.DegToRad(-40), Mathf.DegToRad(-35), 0), LightEnergy = 0.6f });
         AddChild(_scene);
         _shown.Texture = _scene.GetTexture();
         _shown.Material = new CanvasItemMaterial
@@ -95,147 +107,66 @@ public partial class ShotsInDepth : Node2D
             return new Vector3(inRoom.X - shown.Left, -(inRoom.Y - shown.Top), 0);
         }
 
-        foreach (Glowing glowing in _shots.Values)
-            glowing.Seen = false;
+        foreach (Solid solid in _shots.Values)
+            solid.Seen = false;
         foreach (Projectile shot in room.GetChildren().OfType<Projectile>())
         {
             if (!ReferenceEquals(shot.Launcher, samus) || !shot.Hit.Kinds.Contains(Beam) || shot.GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual)
                 continue;
             visual.Modulate = new Color(1, 1, 1, 0);
-            if (visual.ShownPicture is not { } picture)
-                continue;
             ulong id = shot.GetInstanceId();
-            if (!_shots.TryGetValue(id, out Glowing? glowing))
-                _shots[id] = glowing = Make();
-            glowing.Seen = true;
-            Shape shape = ShapeOf(picture);
-            Vector2 middle = visual.ShownMirrored ? new Vector2(-shape.Middle.X, shape.Middle.Y) : shape.Middle;
-            float angle = visual.ShownMirrored ? Mathf.Pi - shape.Angle : shape.Angle;
-            Vector2 at = visual.ToGlobal(visual.ShownMiddle + middle);
-            Place(glowing, shape, InScene(at), angle, at, 1f);
+            if (!_shots.TryGetValue(id, out Solid? solid))
+                _shots[id] = solid = MakeSolid();
+            solid.Seen = true;
+            if (visual.ShownPicture is not { } picture)
+            {
+                solid.Body.Visible = false;
+                solid.Light.Enabled = false;
+                continue;
+            }
+
+            Made made = SolidOf(picture);
+            Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
+            solid.Body.Visible = true;
+            solid.Body.Mesh = made.Mesh;
+            solid.Body.Position = InScene(middle);
+            solid.Body.Scale = new Vector3(visual.ShownMirrored ? -1 : 1, 1, 1);
+            solid.Light.Enabled = true;
+            solid.Light.GlobalPosition = middle;
+            solid.Light.Color = made.Colour;
+            solid.Light.TextureScale = 0.2f + made.Reach / 100f;
         }
 
         foreach (ulong gone in _shots.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
         {
-            Glowing glowing = _shots[gone];
-            glowing.Root.QueueFree();
-            glowing.Light.QueueFree();
+            _shots[gone].Body.QueueFree();
+            _shots[gone].Light.QueueFree();
             _shots.Remove(gone);
         }
 
         (_flare ??= new FlareInDepth(_scene, this)).Show(samus, InScene);
     }
 
-    /// <summary>Puts an effect where its shape lies, the way its long line runs, and its light there in the room.</summary>
-    private static void Place(Glowing glowing, Shape shape, Vector3 at, float angle, Vector2 lightAt, float strength)
+    private Solid MakeSolid()
     {
-        glowing.Root.Visible = true;
-        glowing.Root.Position = at;
-        glowing.Root.Rotation = new Vector3(0, 0, -angle);
-        float thickness = Math.Max(2f, shape.Thickness);
-        float length = Math.Max(thickness, shape.Length);
-        // A round shape is a sphere: a capsule as long as it is thick would be one, drawn the same, but a sphere says so.
-        glowing.Core.Mesh = length <= thickness
-            ? new SphereMesh { Radius = thickness * 0.32f, Height = thickness * 0.64f, RadialSegments = 24, Rings = 12 }
-            : new CapsuleMesh { Radius = thickness * 0.32f, Height = length * 0.85f, RadialSegments = 24, Rings = 8 };
-        glowing.Core.Rotation = new Vector3(0, 0, Mathf.Pi / 2);
-        var core = (StandardMaterial3D)glowing.Core.MaterialOverride;
-        core.AlbedoColor = shape.Glow;
-        core.Emission = shape.Glow;
-        glowing.Hot.Mesh = length <= thickness
-            ? new SphereMesh { Radius = thickness * 0.16f, Height = thickness * 0.32f, RadialSegments = 16, Rings = 8 }
-            : new CapsuleMesh { Radius = thickness * 0.16f, Height = length * 0.55f, RadialSegments = 16, Rings = 4 };
-        glowing.Hot.Rotation = new Vector3(0, 0, Mathf.Pi / 2);
-        glowing.Hot.Position = new Vector3(0, 0, thickness * 0.2f);
-        ((StandardMaterial3D)glowing.Hot.MaterialOverride).AlbedoColor = shape.Core;
-        glowing.Halo.Scale = new Vector3(length * 1.9f, thickness * 3.2f, 1);
-        ((StandardMaterial3D)glowing.Halo.MaterialOverride).AlbedoColor = shape.Glow with { A = 0.85f };
-        ((StandardMaterial3D)glowing.Sparks.MaterialOverride).AlbedoColor = shape.Glow;
-        glowing.Light.Enabled = true;
-        glowing.Light.GlobalPosition = lightAt;
-        glowing.Light.Color = shape.Glow;
-        glowing.Light.Energy = 3.2f * strength;
-        glowing.Light.TextureScale = (0.26f + length / 180f) * strength;
-    }
-
-    /// <summary>A new effect in the scene, with a trail of sparks left behind it.</summary>
-    private Glowing Make()
-    {
-        var root = new Node3D();
-        var core = new MeshInstance3D
-        {
-            MaterialOverride = new StandardMaterial3D
-            {
-                EmissionEnabled = true, EmissionEnergyMultiplier = 0.9f, Roughness = 0.2f, MetallicSpecular = 0.9f,
-                RimEnabled = true, Rim = 1f, RimTint = 0.2f,
-            },
-        };
-        var hot = new MeshInstance3D
-        {
-            MaterialOverride = new StandardMaterial3D
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                BlendMode = BaseMaterial3D.BlendModeEnum.Add, NoDepthTest = true,
-            },
-        };
-        var halo = new MeshInstance3D
-        {
-            Mesh = new QuadMesh { Size = Vector2.One },
-            Position = new Vector3(0, 0, -1),
-            MaterialOverride = new StandardMaterial3D
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                BlendMode = BaseMaterial3D.BlendModeEnum.Add,
-                AlbedoTexture = LightPictures.Round,
-            },
-        };
-        var spark = new QuadMesh { Size = new Vector2(2.5f, 2.5f) };
-        var sparks = new CpuParticles3D
-        {
-            Mesh = spark,
-            Amount = 24,
-            Lifetime = 0.22,
-            LocalCoords = false,
-            Gravity = Vector3.Zero,
-            EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere,
-            EmissionSphereRadius = 2,
-            Spread = 180,
-            InitialVelocityMin = 6,
-            InitialVelocityMax = 20,
-            ScaleAmountMin = 0.6f,
-            ScaleAmountMax = 1.2f,
-            MaterialOverride = new StandardMaterial3D
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                BlendMode = BaseMaterial3D.BlendModeEnum.Add,
-                AlbedoTexture = LightPictures.Round,
-                BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles,
-            },
-            Emitting = true,
-        };
-        root.AddChild(halo);
-        root.AddChild(core);
-        root.AddChild(hot);
-        root.AddChild(sparks);
-        _scene.AddChild(root);
+        var body = new MeshInstance3D { MaterialOverride = Look };
+        _scene.AddChild(body);
         var light = new PointLight2D
         {
-            Texture = LightPictures.Round, Height = 40, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
+            Texture = LightPictures.Round, Height = 40, Energy = 2.4f, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
         };
         AddChild(light);
-        return new Glowing { Root = root, Core = core, Hot = hot, Halo = halo, Sparks = sparks, Light = light };
+        return new Solid { Body = body, Light = light };
     }
 
     /// <summary>
-    /// A picture's shape, worked out once: the middle of its opaque pixels from the picture's middle, the line through
-    /// them they spread furthest along and how far along and across it, its brightest colour as the core's, lightened,
-    /// and its most coloured as the glow's.
+    /// A picture made solid, worked out once: a block for every opaque pixel, placed from the picture's middle with up
+    /// as up, in that pixel's colour, as deep as it is bright and set about the picture's plane; its most coloured
+    /// pixel's colour; and how far its pixels reach from its middle.
     /// </summary>
-    private static Shape ShapeOf(Texture2D picture)
+    private static Made SolidOf(Texture2D picture)
     {
-        if (Shapes.TryGetValue(picture, out Shape known))
+        if (Solids.TryGetValue(picture, out Made? known))
             return known;
         Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
         Image image = own.GetImage();
@@ -243,35 +174,48 @@ public partial class ShotsInDepth : Node2D
             image.Decompress();
         image.Convert(Image.Format.Rgba8);
         int width = image.GetWidth(), height = image.GetHeight();
-        byte[] pixels = image.GetData();
-        var points = new List<(Vector2 At, Color Colour)>();
+        byte[] data = image.GetData();
+        var tool = new SurfaceTool();
+        tool.Begin(Mesh.PrimitiveType.Triangles);
+        Color coloured = Colors.White;
+        float mostColoured = -1, reach = 0;
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
             {
                 int i = (y * width + x) * 4;
-                if (pixels[i + 3] >= 128)
-                    points.Add((new Vector2(x + 0.5f - width / 2f, y + 0.5f - height / 2f), Color.Color8(pixels[i], pixels[i + 1], pixels[i + 2])));
+                if (data[i + 3] < 128)
+                    continue;
+                Color colour = Color.Color8(data[i], data[i + 1], data[i + 2]);
+                if (colour.S * colour.V > mostColoured)
+                    (mostColoured, coloured) = (colour.S * colour.V, colour);
+                float left = x - width / 2f, top = height / 2f - y;
+                reach = Math.Max(reach, new Vector2(left + 0.5f, top - 0.5f).Length());
+                float half = (ShallowestBlock + DeeperWhenBright * colour.V) / 2;
+                Block(tool, colour, new Vector3(left, top - 1, -half), new Vector3(left + 1, top, half));
             }
         }
 
-        if (points.Count == 0)
-            return Shapes[picture] = new Shape(Vector2.Zero, 0, 2, 2, Colors.White, Colors.White);
-        Vector2 middle = points.Aggregate(Vector2.Zero, (sum, point) => sum + point.At) / points.Count;
-        float xx = 0, yy = 0, xy = 0;
-        foreach ((Vector2 at, Color _) in points)
-        {
-            Vector2 d = at - middle;
-            (xx, yy, xy) = (xx + d.X * d.X, yy + d.Y * d.Y, xy + d.X * d.Y);
-        }
+        tool.GenerateNormals();
+        return Solids[picture] = new Made(tool.Commit(), coloured, reach);
+    }
 
-        float angle = 0.5f * Mathf.Atan2(2 * xy, xx - yy);
-        var along = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-        var across = new Vector2(-along.Y, along.X);
-        float length = points.Max(p => (p.At - middle).Dot(along)) - points.Min(p => (p.At - middle).Dot(along)) + 1;
-        float thickness = points.Max(p => (p.At - middle).Dot(across)) - points.Min(p => (p.At - middle).Dot(across)) + 1;
-        Color brightest = points.MaxBy(p => p.Colour.V).Colour;
-        Color coloured = points.MaxBy(p => p.Colour.S * p.Colour.V).Colour;
-        return Shapes[picture] = new Shape(middle, angle, length, thickness, brightest.Lerp(Colors.White, 0.35f), coloured);
+    /// <summary>One block, from its low corner to its high one, all six faces in one colour.</summary>
+    private static void Block(SurfaceTool tool, Color colour, Vector3 low, Vector3 high)
+    {
+        Vector3[] corner =
+        [
+            new(low.X, low.Y, low.Z), new(high.X, low.Y, low.Z), new(high.X, high.Y, low.Z), new(low.X, high.Y, low.Z),
+            new(low.X, low.Y, high.Z), new(high.X, low.Y, high.Z), new(high.X, high.Y, high.Z), new(low.X, high.Y, high.Z),
+        ];
+        int[][] faces = [[4, 5, 6, 7], [1, 0, 3, 2], [0, 4, 7, 3], [5, 1, 2, 6], [7, 6, 2, 3], [0, 1, 5, 4]];
+        foreach (int[] face in faces)
+        {
+            foreach (int at in new[] { face[0], face[1], face[2], face[0], face[2], face[3] })
+            {
+                tool.SetColor(colour);
+                tool.AddVertex(corner[at]);
+            }
+        }
     }
 }

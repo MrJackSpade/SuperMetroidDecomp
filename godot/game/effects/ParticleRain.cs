@@ -8,7 +8,8 @@ namespace Game.Effects;
 /// <summary>
 /// Rain on the surface of Zebes, as falling drops (the experiment of #3999, in place of the cartridge's tiled rain
 /// picture): streaks in two sheets, a nearer one fast and bright and a further one slower and fainter, driven a little
-/// sideways by the wind, falling through the room across whatever the display shows. A drop that comes down onto
+/// sideways by the wind, which now and then gusts and swings them for a moment, falling through the room across whatever
+/// the display shows. A drop that comes down onto
 /// solid ground stops there and splashes: a few droplets thrown up and out that fall back. The drops are lit by the
 /// room's lights like anything else in it. Where they start is chosen by a generator of the effect's own, never the
 /// game's random number. Presentation alone: nothing of play reads it.
@@ -34,8 +35,21 @@ public partial class ParticleRain : RoomEffect
     /// <summary>How many drops of each sheet fall at once.</summary>
     private const int NearDrops = 340, FarDrops = 240;
 
-    /// <summary>How far the wind carries a drop across for each pixel it falls.</summary>
-    private const float Wind = 0.16f;
+    /// <summary>How far the steady wind carries a drop across for each pixel it falls.</summary>
+    private const float SteadyWind = 0.16f;
+
+    /// <summary>
+    /// The gusts: the seconds between one and the next, at least and at most; how long one lasts; and how far it may
+    /// carry a drop across for each pixel it falls, beyond the steady wind, either way, at most. A gust eases in and
+    /// back out.
+    /// </summary>
+    private const float GustsApartLeast = 2.5f, GustsApartMost = 7f, GustLastsLeast = 0.8f, GustLastsMost = 1.8f, GustMost = 0.75f;
+
+    /// <summary>The wind now, across for each pixel fallen: the steady wind and the gust blowing, if one is.</summary>
+    private float _wind = SteadyWind;
+
+    /// <summary>Seconds until the next gust; the gust blowing, its strength, how long it lasts and how far into it.</summary>
+    private float _untilGust = GustsApartLeast, _gust, _gustLasts = 1, _gustGone;
 
     /// <summary>How fast each sheet falls, in pixels a second, and how long its streaks are.</summary>
     private const float NearSpeed = 560, FarSpeed = 380, NearLength = 12, FarLength = 7;
@@ -80,10 +94,11 @@ public partial class ParticleRain : RoomEffect
             _started = true;
         }
 
+        Blow(seconds);
         for (int i = 0; i < _drops.Length; i++)
         {
             ref Drop drop = ref _drops[i];
-            Vector2 next = drop.At + new Vector2(Wind, 1) * (drop.Speed * seconds);
+            Vector2 next = drop.At + new Vector2(_wind, 1) * (drop.Speed * seconds);
             // A drop that starts within solid ground (above the display, in a ceiling of rock) is not rain anyone sees:
             // it starts again, unseen. One that comes down onto ground splashes there.
             if (IsSolidAt(room, drop.At))
@@ -100,7 +115,8 @@ public partial class ParticleRain : RoomEffect
             }
 
             drop.At = next;
-            if (drop.At.Y > shown.Top + shown.Height + Above || drop.At.X > shown.Left + shown.Width + Aside || drop.At.X < shown.Left - Aside)
+            float past = (shown.Height + Above) * (SteadyWind + GustMost);
+            if (drop.At.Y > shown.Top + shown.Height + Above || drop.At.X > shown.Left + shown.Width + Aside + past || drop.At.X < shown.Left - Aside - past)
                 drop = NewDrop(shown, drop.Near, anywhere: false);
         }
 
@@ -117,6 +133,38 @@ public partial class ParticleRain : RoomEffect
         }
 
         QueueRedraw();
+    }
+
+    /// <summary>
+    /// Moves the wind on: between gusts it is the steady wind; a gust, due after a wait of its own, takes a strength and
+    /// a length of its own, mostly with the steady wind and now and then against it, and eases in and back out.
+    /// </summary>
+    private void Blow(float seconds)
+    {
+        if (_gust == 0)
+        {
+            _untilGust -= seconds;
+            if (_untilGust <= 0)
+            {
+                float strength = GustMost * (0.45f + 0.55f * (float)_chance.NextDouble());
+                _gust = _chance.NextDouble() < 0.7 ? strength : -strength;
+                _gustLasts = GustLastsLeast + (GustLastsMost - GustLastsLeast) * (float)_chance.NextDouble();
+                _gustGone = 0;
+            }
+        }
+        else
+        {
+            _gustGone += seconds;
+            if (_gustGone >= _gustLasts)
+            {
+                _gust = 0;
+                _untilGust = GustsApartLeast + (GustsApartMost - GustsApartLeast) * (float)_chance.NextDouble();
+            }
+        }
+
+        // Eased in and out: nothing at a gust's start and end, all of it at its middle.
+        float through = _gust == 0 ? 0 : Mathf.Sin(Mathf.Pi * Math.Clamp(_gustGone / _gustLasts, 0f, 1f));
+        _wind = SteadyWind + _gust * through;
     }
 
     /// <summary>Whether a place in the room is in solid ground; outside the room nothing is.</summary>
@@ -157,7 +205,7 @@ public partial class ParticleRain : RoomEffect
             _droplets.Add(new Droplet
             {
                 At = at + new Vector2(0, -1),
-                Moving = new Vector2(across + Wind * 120, up),
+                Moving = new Vector2(across + _wind * 120, up),
                 Left = DropletLife * (0.5f + (float)_chance.NextDouble() * 0.5f),
             });
         }
@@ -166,7 +214,9 @@ public partial class ParticleRain : RoomEffect
     /// <summary>A new drop: above the display, or anywhere down it at the start.</summary>
     private Drop NewDrop(PixelRect shown, bool near, bool anywhere)
     {
-        float x = shown.Left - Aside - (shown.Height + Above) * Wind + (float)_chance.NextDouble() * (shown.Width + 2 * Aside + (shown.Height + Above) * Wind);
+        // They start across the display and far enough past it either way that wind of any strength blows drops in.
+        float reach = (shown.Height + Above) * (SteadyWind + GustMost);
+        float x = shown.Left - Aside - reach + (float)_chance.NextDouble() * (shown.Width + 2 * Aside + 2 * reach);
         float y = anywhere
             ? shown.Top - Above + (float)_chance.NextDouble() * (shown.Height + Above)
             : shown.Top - Above - (float)_chance.NextDouble() * Above * 2;
@@ -180,11 +230,15 @@ public partial class ParticleRain : RoomEffect
         if (!IsActive || !_started)
             return;
         var at = new Vector2(Position.X, Position.Y);
+        // Each drop a thin streak a screen pixel wide, whatever the game's scale, fading from nothing at its tail to its
+        // colour at its tip.
+        Vector2 back = new Vector2(_wind, 1).Normalized();
         foreach (Drop drop in _drops)
         {
             float length = drop.Near ? NearLength : FarLength;
+            Color colour = drop.Near ? NearColour : FarColour;
             Vector2 tip = drop.At - at;
-            DrawLine(tip - new Vector2(Wind, 1).Normalized() * length, tip, drop.Near ? NearColour : FarColour, 1f);
+            DrawPolylineColors([tip - back * length, tip], [colour with { A = 0 }, colour], -1, antialiased: true);
         }
 
         foreach (Droplet droplet in _droplets)

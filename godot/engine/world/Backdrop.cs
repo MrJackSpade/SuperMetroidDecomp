@@ -12,6 +12,15 @@ namespace Engine.World;
 [Tool]
 public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
 {
+    /// <summary>
+    /// The light mask of what lies far behind the room (the experiment of #3999): no light in the room reaches it,
+    /// a shot's or the visor's glow lighting the rock about it and not the sky beyond.
+    /// </summary>
+    public const int FarLightMask = 2;
+
+    /// <summary>A backdrop is far behind the room, out of reach of its lights.</summary>
+    public Backdrop() => LightMask = FarLightMask;
+
     /// <summary>The colours of its picture shown as others, made the first time any is asked for.</summary>
     private Ui.Recolouring? _recolouring;
 
@@ -114,7 +123,10 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
 
         if (_textureInFront is not null && _front is null)
         {
-            _front = new BackdropFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = RoomDepth.BackdropInFront, UseParentMaterial = true };
+            _front = new BackdropFront
+            {
+                Name = "Front", Of = this, ZAsRelative = false, ZIndex = RoomDepth.BackdropInFront, UseParentMaterial = true, LightMask = FarLightMask,
+            };
             AddChild(_front, forceReadableName: false, InternalMode.Back);
         }
 

@@ -927,7 +927,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
         if (_backdropColour is null)
         {
-            _backdropColour = new Sprite2D { Name = "BackdropColour", Centered = false, ZAsRelative = false, ZIndex = RoomDepth.BackdropColour, UseParentMaterial = true };
+            _backdropColour = new Sprite2D
+            {
+                Name = "BackdropColour", Centered = false, ZAsRelative = false, ZIndex = RoomDepth.BackdropColour, UseParentMaterial = true,
+                LightMask = Backdrop.FarLightMask,
+            };
             AddChild(_backdropColour, forceReadableName: false, InternalMode.Back);
         }
 

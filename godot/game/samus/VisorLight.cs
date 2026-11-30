@@ -16,7 +16,7 @@ public partial class VisorLight : Node2D
     private static readonly Color Visor = new(0.55f, 1f, 0.7f);
 
     /// <summary>How far below the top of her body, and how far toward the way she faces, her visor is, in pixels.</summary>
-    private const int Below = 7, Toward = 3;
+    private const int Below = 4, Toward = 3;
 
     /// <summary>The Samus whose visor it is.</summary>
     internal Samus? Of { get; set; }

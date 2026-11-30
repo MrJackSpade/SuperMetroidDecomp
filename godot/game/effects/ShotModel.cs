@@ -147,12 +147,12 @@ public static class ShotModel
         };
         return new CpuParticles3D
         {
-            Mesh = puff, Amount = 120, Lifetime = 0.12, Preprocess = 0.12, LocalCoords = true,
+            Mesh = puff, Amount = 480, Lifetime = 0.12, Preprocess = 0.12, LocalCoords = true,
             Transform = Pointing(jet.Back, new Vector3(jet.At.X, jet.At.Y, 0)),
             EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = jet.Radius * 0.6f,
             Direction = Vector3.Up, Spread = 60, Gravity = Vector3.Zero, InitialVelocityMin = 40, InitialVelocityMax = 70,
             DampingMin = 250, DampingMax = 350,
-            ScaleAmountMin = jet.Radius * 0.15f, ScaleAmountMax = jet.Radius * 0.3f, ScaleAmountCurve = swell, ColorRamp = colours,
+            ScaleAmountMin = jet.Radius * 0.06f, ScaleAmountMax = jet.Radius * 0.12f, ScaleAmountCurve = swell, ColorRamp = colours,
         };
     }
 

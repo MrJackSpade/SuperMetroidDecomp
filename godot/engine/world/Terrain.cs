@@ -637,15 +637,15 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     }
 
     /// <summary>
-    /// Whether the tile at a point of the room draws a picture as the layout has it: scenery, as against open space.
-    /// A point outside the room's tiles has none.
+    /// Whether the tile at a point of the room draws a picture now: scenery, as against open space. A block broken
+    /// away shows none where it lay, as the cartridge's level data shows nothing there. A point outside the room's
+    /// tiles has none.
     /// </summary>
     public bool ShowsTileAt(int x, int y)
     {
         if (x < 0 || y < 0 || x >= WidthInPixels || y >= HeightInPixels)
             return false;
-        TileDefinition tile = _tiles[y / TileSize][x / TileSize];
-        return tile.Picture.Length > 0 || tile.Frames.Count > 0;
+        return PictureShownAt(y / TileSize, x / TileSize).Length > 0;
     }
 
     /// <summary>

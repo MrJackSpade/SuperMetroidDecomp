@@ -51,11 +51,12 @@ public partial class RidleyFireball : Projectile, IHasValues
     private PixelVelocity _speed;
     private bool _stopped;
     private bool _leapt;
+
     /// <summary>
-    /// The damage its flames deal, where a fireball of Ridley's gives them its own; none for other fire, whose flames
-    /// deal their own shot's, as Mother Brain's bomb's do.
+    /// The damage its flames deal, which is the fire of its area's: a fireball of Ridley's gives them its own, and a
+    /// bomb of Mother Brain's gives it as it bursts.
     /// </summary>
-    private int? _flameDamage;
+    public int FlameDamage { get; set; }
 
     /// <summary>How many more flames follow from it, one after another.</summary>
     public int Afterburns { get; set; }
@@ -79,7 +80,7 @@ public partial class RidleyFireball : Projectile, IHasValues
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
         if (Is == "fireball")
-            _flameDamage = Hit.Damage;
+            FlameDamage = Hit.Damage;
     }
 
     /// <inheritdoc/>
@@ -99,11 +100,11 @@ public partial class RidleyFireball : Projectile, IHasValues
             case "flames":
                 Pixels speed = Pixels.FromWhole(FlameSpeed);
                 foreach (Pixels way in new[] { speed, -speed })
-                    LeaveFire(room, Flame, RunsAcross ? new PixelVelocity(way, Pixels.Zero) : new PixelVelocity(Pixels.Zero, -way), Afterburns, RunsAcross, _flameDamage);
+                    LeaveFire(room, Flame, RunsAcross ? new PixelVelocity(way, Pixels.Zero) : new PixelVelocity(Pixels.Zero, -way), Afterburns, RunsAcross);
                 break;
             case "next":
                 if (Afterburns > 0)
-                    LeaveFire(room, Flame, _speed, Afterburns - 1, RunsAcross, _flameDamage);
+                    LeaveFire(room, Flame, _speed, Afterburns - 1, RunsAcross);
                 Afterburns = Math.Max(0, Afterburns - 1);
                 break;
             default:
@@ -160,16 +161,16 @@ public partial class RidleyFireball : Projectile, IHasValues
         }
     }
 
-    /// <summary>Leaves another piece of fire where it is, doing the harm given, or its own shot's when none is.</summary>
-    private void LeaveFire(Room room, string shotFile, PixelVelocity speed, int afterburns, bool runsAcross, int? damage) =>
-        room.Spawn(Fire(room, shotFile, speed, afterburns, runsAcross, damage));
+    /// <summary>Leaves a flame where it is, doing the harm of its fire's flames.</summary>
+    private void LeaveFire(Room room, string shotFile, PixelVelocity speed, int afterburns, bool runsAcross) =>
+        room.Spawn(Fire(room, shotFile, speed, afterburns, runsAcross, FlameDamage));
 
     /// <summary>Makes another piece of fire where it is, not yet in the room.</summary>
     private RidleyFireball Fire(Room room, string shotFile, PixelVelocity speed, int afterburns, bool runsAcross, int? damage)
     {
         ShotType shot = ShotType.Read(room.Content.ReadData(shotFile), room.Content);
         var fire = (RidleyFireball)shot.LaunchDoing(damage ?? shot.Damage, Position, speed, Side, Launcher, Hit.Source);
-        (fire.Afterburns, fire.RunsAcross, fire._flameDamage) = (afterburns, runsAcross, _flameDamage);
+        (fire.Afterburns, fire.RunsAcross, fire.FlameDamage) = (afterburns, runsAcross, FlameDamage);
         return fire;
     }
 }

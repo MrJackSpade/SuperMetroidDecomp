@@ -506,11 +506,15 @@ public sealed partial class EngineAssetWriter
         Add("drained_getting_up_left", SamusPlayed(P.DrainedCrouchingLeftPose, Seg.StandUp, oneSegment: true));
 
         // Released by what drained her, she shows the release's place for its timer and then stands up, as the old
-        // game sets the crouch's frame there and lets the animation run on into its stand-up. The release follows the
-        // rainbow beam, which leaves her in the left-facing crouch, so it is written once.
-        List<SamusStep> released = [new(P.DrainedCrouchingLeftPose, SamusDrainedAnimationDefinitions.ReleaseCrouchingFrame.Frame, SamusDrainedAnimationDefinitions.SetFrameTimer)];
-        released.AddRange(SamusSegment(P.DrainedCrouchingLeftPose, Seg.StandUp));
-        Add("drained_released", (released, null));
+        // game sets the crouch's frame there and lets the animation run on into its stand-up: the rainbow beam leaves
+        // her in the left-facing crouch, the giant Metroid in either. The place is named in the left-facing animation;
+        // in the right-facing one it lands on the sixth picture of the held crouch, as the cartridge reads it there.
+        List<SamusStep> releasedLeft = [new(P.DrainedCrouchingLeftPose, SamusDrainedAnimationDefinitions.ReleaseCrouchingFrame.Frame, SamusDrainedAnimationDefinitions.SetFrameTimer)];
+        releasedLeft.AddRange(SamusSegment(P.DrainedCrouchingLeftPose, Seg.StandUp));
+        Add("drained_released_left", (releasedLeft, null));
+        List<SamusStep> releasedRight = [new(P.DrainedCrouchingRightPose, new SamusAnimationFrame(Seg.Held, 5), SamusDrainedAnimationDefinitions.SetFrameTimer)];
+        releasedRight.AddRange(SamusSegment(P.DrainedCrouchingRightPose, Seg.StandUp));
+        Add("drained_released_right", (releasedRight, null));
         Add("drained_standing_right", SamusPlayed(P.DrainedStandingRightPose));
         Add("drained_standing_left", SamusPlayed(P.DrainedStandingLeftPose));
         Add("drained_frozen", SamusPlayed(SamusDrainedAnimationDefinitions.GetUpPose, Seg.Frozen));

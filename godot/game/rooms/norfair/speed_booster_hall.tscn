@@ -93,8 +93,7 @@ DataFile = "enemies/geruta.json"
 
 [node name="GerutaFlames" parent="." instance=ExtResource("7")]
 position = Vector2(904, 296)
-TurnsOnlyInView = true
-TurnsWithEnemies = true
+DataFile = "enemies/geruta.json"
 Leader = NodePath("../Geruta")
 
 [node name="Geruta2" parent="." instance=ExtResource("6")]
@@ -103,8 +102,7 @@ DataFile = "enemies/geruta.json"
 
 [node name="GerutaFlames2" parent="." instance=ExtResource("7")]
 position = Vector2(1160, 296)
-TurnsOnlyInView = true
-TurnsWithEnemies = true
+DataFile = "enemies/geruta.json"
 Leader = NodePath("../Geruta2")
 
 [node name="Geruta3" parent="." instance=ExtResource("6")]
@@ -113,8 +111,7 @@ DataFile = "enemies/geruta.json"
 
 [node name="GerutaFlames3" parent="." instance=ExtResource("7")]
 position = Vector2(1580, 392)
-TurnsOnlyInView = true
-TurnsWithEnemies = true
+DataFile = "enemies/geruta.json"
 Leader = NodePath("../Geruta3")
 
 [node name="Metaree" parent="." instance=ExtResource("8")]

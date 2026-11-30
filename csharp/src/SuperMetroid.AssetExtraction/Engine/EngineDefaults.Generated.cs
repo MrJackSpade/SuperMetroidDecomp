@@ -184,7 +184,7 @@ internal static partial class EngineDefaults
         ["SuperMetroid"] = "GameDefinition",
         ["SuperMissile"] = "Projectile",
         ["Swooper"] = "Enemy",
-        ["SwooperFlames"] = "RoomObject",
+        ["SwooperFlames"] = "Enemy",
         ["TimeUpMode"] = "GameMode",
         ["TitleMode"] = "GameMode",
         ["Torizo"] = "Enemy",

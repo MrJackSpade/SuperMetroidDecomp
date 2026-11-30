@@ -78,8 +78,7 @@ DataFile = "enemies/geruta.json"
 
 [node name="GerutaFlames" parent="." instance=ExtResource("8")]
 position = Vector2(918, 127)
-TurnsOnlyInView = true
-TurnsWithEnemies = true
+DataFile = "enemies/geruta.json"
 Leader = NodePath("../Geruta")
 
 [node name="Dragon2" parent="." instance=ExtResource("6")]

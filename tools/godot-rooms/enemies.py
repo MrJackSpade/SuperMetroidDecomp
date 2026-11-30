@@ -378,17 +378,18 @@ def pipe_bug(p, index, listed):
 @rule('Geruta', 'Holtz')
 def swooper(p, index, listed):
     if legacy.last_name(p.settings['Role']) != 'Leader':
-        # Its flames, listed right after it: a thing of the room in their own right, which takes its turn among the
-        # enemies after it and only within their window, by where the flames themselves stand. Their pictures are
-        # their swooper's.
-        return Placed(E + 'swooper/swooper_flames.tscn', p.enemy + 'Flames', only_in_view(p), enemy=False, refers={'Leader': index - 1})
+        # Its flames, listed right after it: an enemy of their own, which takes its turn after it, by where the flames
+        # themselves stand. Their data is their swooper's.
+        return Placed(E + 'swooper/swooper_flames.tscn', p.enemy + 'Flames', {'DataFile': quoted(f'enemies/{snake(p.enemy)}.json')},
+                      refers={'Leader': index - 1})
     return Placed(E + 'swooper/swooper.tscn', p.enemy, {'DataFile': quoted(f'enemies/{snake(p.enemy)}.json')})
 
 
 @rule('Squeept')
 def squeept(p, index, listed):
     if legacy.last_name(p.settings['Role']) != 'Leader':
-        # Its flame, listed right after it: a thing of the room in its own right, as a swooper's flames are.
+        # Its flame, listed right after it: a thing of the room in its own right, which takes its turn among the
+        # enemies after it.
         return Placed(E + 'squeept/squeept_flame.tscn', 'SqueeptFlame', only_in_view(p), enemy=False, refers={'Leader': index - 1})
     return Placed(E + 'squeept/squeept.tscn', 'Squeept')
 

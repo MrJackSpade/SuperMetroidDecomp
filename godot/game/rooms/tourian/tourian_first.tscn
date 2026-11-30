@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="2"]
@@ -8,10 +8,11 @@
 [ext_resource type="PackedScene" path="res://game/objects/elevator/elevator.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://game/objects/door_cap/door_cap.tscn" id="7"]
 [ext_resource type="Script" path="res://engine/world/Liquid.cs" id="8"]
-[ext_resource type="Script" path="res://engine/world/ColourEffect.cs" id="9"]
-[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="10"]
-[ext_resource type="Script" path="res://game/rooms/RoomWatch.cs" id="11"]
-[ext_resource type="Script" path="res://engine/world/EntryPoint.cs" id="12"]
+[ext_resource type="Script" path="res://game/effects/BoilingLiquid.cs" id="9"]
+[ext_resource type="Script" path="res://engine/world/ColourEffect.cs" id="10"]
+[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="11"]
+[ext_resource type="Script" path="res://game/rooms/RoomWatch.cs" id="12"]
+[ext_resource type="Script" path="res://engine/world/EntryPoint.cs" id="13"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -96,26 +97,31 @@ TypeFile = "liquids/acid_lava.json"
 LowSurface = 956
 HighSurface = 956
 
-[node name="TourianGlowingArkanoidBlocksAndRedOrbs" type="Node2D" parent="."]
+[node name="BoilingLook" type="Node2D" parent="."]
 script = ExtResource("9")
+position = Vector2(0, 0)
+Liquid = NodePath("../Liquid")
+
+[node name="TourianGlowingArkanoidBlocksAndRedOrbs" type="Node2D" parent="."]
+script = ExtResource("10")
 position = Vector2(0, 0)
 EffectName = "tourian_glowing_arkanoid_blocks_and_red_orbs"
 StepsFile = "colours/{graphics}/tourian_glowing_arkanoid_blocks_and_red_orbs.json"
 
 [node name="Backdrop" type="Node2D" parent="."]
-script = ExtResource("10")
+script = ExtResource("11")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/tourian_mechanical_room.png"
 ScrollShare = Vector2(0, 0.75)
 
 [node name="MapKnown" type="Node" parent="."]
-script = ExtResource("11")
+script = ExtResource("12")
 StartsWhen = SubResource("r2")
 Until = SubResource("r2")
 Records = PackedStringArray("map revealed: tourian")
 
 [node name="AtTourianFirstElevator" type="Marker2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(128, 680)
 PlacesView = true
 ViewAt = Vector2i(0, 512)

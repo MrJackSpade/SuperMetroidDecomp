@@ -26,7 +26,12 @@ RAIN = 'res://game/effects/ParticleRain.cs'
 FOG = 'res://game/effects/RealFog.cs'
 SPORES = 'res://game/effects/FallingSpores.cs'
 SHIMMER = 'res://game/effects/HeatShimmer.cs'
+# The glow of a hot room's rock, which the colour effects of its heat pulse (old names ending so) give off light from.
+HEAT_GLOW = 'res://game/effects/HeatGlow.cs'
+HEAT_COLOURS = ('HeatGlow', 'HeatPhase')
 WATER_LOOK = 'res://game/effects/RealWater.cs'
+# The look of lava and acid, a hot liquid that boils (the experiment of #3999), linked to its liquid by the generator.
+HOT_LOOK = 'res://game/effects/BoilingLiquid.cs'
 COLOURS = 'res://engine/world/ColourEffect.cs'
 
 # What heat takes from Samus each update, in hundredths of a point of energy.
@@ -144,6 +149,9 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
         if LIQUIDS[kind] == 'water':
             # Its look pairs with it by the number the two are given alike: "WaterLook2" with "Liquid2".
             placed.append(Placed(WATER_LOOK, 'WaterLook', {}, at=(0, 0), enemy=False))
+        else:
+            # Lava's or acid's look follows it straight after it; the room generator links the two.
+            placed.append(Placed(HOT_LOOK, 'BoilingLook', {}, at=(0, 0), enemy=False))
     elif kind in STIRRING and effect['start'] is None:
         # Lava's or acid's effect with no level: the liquid is the room's, lying below it all through. Nothing is
         # ever under it and it is seen nowhere, but it moves, and the game's random number is stirred by its moves

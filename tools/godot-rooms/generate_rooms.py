@@ -265,6 +265,11 @@ HIDDEN_AREAS = {
         ('HiddenLowerLoop', [(512, 1536, 256, 512)], [(480, 1872, 48, 48), (512, 1536, 256, 512)]),
         ('HiddenEscapeExit', [(0, 1792, 256, 512)], [(256, 2144, 16, 64), (0, 1792, 256, 512)]),
     ],
+    'MickeyMouse': [
+        # The closed screens left of the shaft, the pocket the morph ball's tunnel in the shaft's left wall leads to among
+        # them: revealed in the tunnel, past its mouth in the shaft's own screen, or in the pocket.
+        ('HiddenPocket', [(0, 0, 768, 768)], [(736, 336, 48, 32), (0, 0, 768, 768)]),
+    ],
 }
 
 
@@ -694,6 +699,24 @@ class Generator:
                               told_speed=SPEED_BOOSTER_LAVA_RISE if booster is not None else CHOZO_ACID_FALL if lowers_acid
                                     else ESCAPE_ACID_RISE if raises_acid
                                     else LAVAQUAKE_START if any(thing.name == 'Lavaquake' for thing in placed_objects.placed) else None)
+            # Each look of lava or acid shows the liquid placed just before it.
+            for at, thing in enumerate(shown):
+                if thing.scene == fx.HOT_LOOK:
+                    liquid = shown[at - 1] if at > 0 else None
+                    if liquid is None or liquid.scene != fx.LIQUID:
+                        raise ValueError(f'{key}: a look of lava or acid follows no liquid.')
+                    links[id(thing)] = {'Liquid': liquid}
+            # A hot room's rock glows with the colours its heat colour effects pulse: the glow is shown their colours
+            # as the tiles are, and gives off light from every pixel in a colour they change (the experiment of #3999).
+            # Effects present under different conditions (by the door come in at) each glow with their own.
+            heat: dict[str | None, list[enemies.Placed]] = {}
+            for thing in shown:
+                if thing.scene == fx.COLOURS and thing.name.endswith(fx.HEAT_COLOURS):
+                    heat.setdefault(thing.only_when, []).append(thing)
+            for condition, effects in list(heat.items()):
+                glow = enemies.Placed(fx.HEAT_GLOW, 'HeatGlow', {}, at=(0, 0), enemy=False, only_when=condition)
+                shown.append(glow)
+                links[id(glow)] = {'GlowsWith': effects}
             if raises_acid:
                 # The acid waits low until Samus passes its point, and then rises after the wait what watched for her gave it.
                 liquids = [thing for thing in shown if thing.name == 'Liquid' and 'MoveSpeed' in thing.properties]

@@ -34,7 +34,8 @@ public partial class PipeBug : Enemy
     [Export, DataValue("flight_step")]
     public int FlightStep { get; set; } = 2;
 
-    private enum Doing
+    /// <summary>What it is doing.</summary>
+    internal enum Doing
     {
         WaitingToBeSeen,
         WaitingForSamus,
@@ -43,7 +44,8 @@ public partial class PipeBug : Enemy
         Resting,
     }
 
-    private Doing _doing;
+    /// <summary>What it is doing: waiting to be seen as it is placed in a room, and from then as it goes.</summary>
+    internal Doing Now { get; set; }
     private PixelPosition _pipe;
     private Countdown _rest;
 
@@ -59,12 +61,12 @@ public partial class PipeBug : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        switch (_doing)
+        switch (Now)
         {
             case Doing.WaitingToBeSeen:
                 // It starts watching for Samus once its pipe is inside the window in which enemies take turns.
                 if (IsWithinTurnReach)
-                    _doing = Doing.WaitingForSamus;
+                    Now = Doing.WaitingForSamus;
                 return;
 
             case Doing.WaitingForSamus:
@@ -74,7 +76,7 @@ public partial class PipeBug : Enemy
                 Facing = Target.X.Whole - Position.X.Whole < 0 ? Facing.Left : Facing.Right;
                 if (Math.Abs(Position.X.Whole - Target.X.Whole) >= TriggerWidth)
                     return;
-                _doing = Doing.Emerging;
+                Now = Doing.Emerging;
                 Visual?.SetShown(true);
                 Play(Facing == Facing.Left ? "rising_left" : "rising_right");
                 return;
@@ -88,7 +90,7 @@ public partial class PipeBug : Enemy
                 if (_pipe.Y.Whole - EmergenceHeight < Position.Y.Whole || Position.Y.Whole >= Target.Y.Whole)
                     return;
                 Play(Facing == Facing.Left ? "shooting_left" : "shooting_right");
-                _doing = Doing.Flying;
+                Now = Doing.Flying;
                 return;
 
             case Doing.Flying:
@@ -103,7 +105,7 @@ public partial class PipeBug : Enemy
                 Play("rising_left");
                 Visual?.SetShown(false);
                 _rest = Countdown.Of(RespawnWait);
-                _doing = Doing.Resting;
+                Now = Doing.Resting;
                 return;
 
             case Doing.Resting:
@@ -111,11 +113,11 @@ public partial class PipeBug : Enemy
                     return;
                 _rest = _rest.Stepped();
                 if (_rest.IsOver)
-                    _doing = Doing.WaitingForSamus;
+                    Now = Doing.WaitingForSamus;
                 return;
 
             default:
-                throw new InvalidOperationException($"Undefined pipe bug stage {_doing}.");
+                throw new InvalidOperationException($"Undefined pipe bug stage {Now}.");
         }
     }
 }

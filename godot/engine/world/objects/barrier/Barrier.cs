@@ -210,11 +210,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
         if (IsRemembered)
         {
             if (Remembered == RememberedAsWhat.Open)
-            {
-                IsOpen = true;
-                SetSolid(false);
-                Room.MarkGone(Name);
-            }
+                StandOpen();
             else
             {
                 _plain = true;
@@ -315,6 +311,17 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
 
         Open();
         return HitResult.Destroyed;
+    }
+
+    /// <summary>
+    /// Has the barrier stand open already, gone from the room, with no opening to show and nothing told or remembered:
+    /// as one remembered open is set up, and as play begun in a room where it was opened before finds it.
+    /// </summary>
+    internal void StandOpen()
+    {
+        IsOpen = true;
+        SetSolid(false);
+        Room.MarkGone(Name);
     }
 
     /// <summary>Opens the barrier: it stops blocking, is recorded as gone, and is remembered if it is one that is.</summary>

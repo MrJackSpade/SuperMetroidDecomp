@@ -1,15 +1,20 @@
+using Engine.Actors;
+using Engine.Actors.Movement;
 using Engine.Core;
 using Engine.Input;
 using Engine.Shared;
 using Engine.World;
+using Game.Enemies;
 
 namespace Game.Tests.Movies;
 
 /// <summary>
 /// Begins the game where a movie that starts from a snapshot begins: mid-game, from the cartridge's whole memory as
-/// the movie's first update began. The start is made only through what the game has for starting somewhere: a saved
+/// the movie's first update began. The start is made through what the game has for starting somewhere: a saved
 /// game, play's arrival in a room at a place, the random sequence restarted from a number, the view placed, a pause
-/// asked for. Nothing is added to the game to be written here.
+/// asked for. What stood in the room is then set through the game's own members for it: Samus's state, the liquid's
+/// motion played on to where the snapshot has it, and each enemy's place, health and what it was doing, the dead taken
+/// out of the room. A member the start sets is the game's own, widened where it was private; none is added for it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -24,9 +29,8 @@ public static class MovieStart
     /// <summary>What of a snapshot the start does not carry into the game yet, beside what a saved game of it cannot hold.</summary>
     private static readonly string[] NotCarried =
     [
-        "the room's enemies as they stood: each one's place, health and what it was doing (the room is entered afresh)",
-        "Samus's pose, her speeds, and her shots in flight (she arrives standing, at rest)",
-        "the room's own state: blocks broken, gates, liquids, a boss's fight under way",
+        "Samus's shots in flight, and what the enemies have launched",
+        "the room's own state beside its liquid and its open doors: blocks broken, a door or gate still shut but under way",
         "a pause's own state: which screen is up and where its cursor is",
     ];
 
@@ -53,13 +57,21 @@ public static class MovieStart
             step(update % 20 == 0 ? confirm : GameInput.None);
         var playing = (PlayingMode)session.Mode;
 
-        // Into the snapshot's room, at her place, facing as she faced.
+        // In the state she was in, and then into the snapshot's room, at her place, facing as she faced: her state is
+        // taken first, as its form is fitted where she is, so that the room puts her where the snapshot has her.
+        CarrySamus(session.Player, Word);
         Facing facing = (memory[Cartridge.SamusFacing] & 0xff) == 4 ? Facing.Left : Facing.Right;
         var at = new PixelPosition(
             Pixels.FromParts(Word(Cartridge.SamusX), Word(Cartridge.SamusXPart)),
             Pixels.FromParts(Word(Cartridge.SamusY), Word(Cartridge.SamusYPart)));
         playing.ChangeRoom(CartridgeRooms.SceneOf(Word(Cartridge.Room)), new RoomEntry("", PixelVelocity.Zero, facing) { At = at });
         session.Camera.Place(Word(Cartridge.ViewX), Word(Cartridge.ViewY));
+
+        // The room's things as they stood, and its music.
+        CarryMusic(session, playing.Room, Word);
+        CarryLiquid(playing.Room, Word);
+        CarryBarriers(playing.Room, Word);
+        CarryEnemies(playing.Room, Word);
 
         // A movie that begins paused begins with the pause screen up and in use, as the cartridge's state says: the
         // pause is asked for as a player asks, and played through its darkening, while play still goes on beneath it,
@@ -83,4 +95,181 @@ public static class MovieStart
         session.Random.Restart((uint)Word(Cartridge.Random));
         return [.. save.NotCarried, .. NotCarried];
     }
+
+    /// <summary>
+    /// Puts Samus in the state the snapshot has her in. The saved game the start loads has her appear, as a game taken
+    /// up does; the snapshot has her in play. Standing at rest is the only pose carried so far.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The snapshot has her in a pose not carried yet, or standing with some speed.</exception>
+    private static void CarrySamus(Player samus, Func<int, int> word)
+    {
+        int pose = word(Cartridge.SamusPose);
+        if (pose is not (Cartridge.StandingFacingRight or Cartridge.StandingFacingLeft))
+            throw new NotSupportedException($"The snapshot has Samus in the pose {pose:X2}, which the start does not carry yet.");
+        if (Cartridge.SamusSpeeds.FirstOrDefault(address => word(address) != 0) is var moving and > 0)
+            throw new NotSupportedException($"The snapshot has Samus standing with a speed (${moving:X4} is {word(moving):X4}), which the start does not carry yet.");
+        samus.ChangeState(new StandingState());
+    }
+
+    /// <summary>
+    /// Brings the room's liquid to the snapshot's motion by playing the liquid's own motion on from the room's setting
+    /// up, as play would: its first move begins it, and each later one turns its tide and moves it toward where it is
+    /// heading, until its level, its tide and how far its tide has turned stand where the snapshot has them. Its moves
+    /// here are told to no one, so the random number is not stirred by them; it is set from the snapshot afterwards. A
+    /// liquid a boss has stilled (the snapshot moves it no more) is stilled once it stands there; its level's part of a
+    /// pixel is then never read again, and only its whole pixels are matched.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The liquid's own moves never come to the snapshot's.</exception>
+    private static void CarryLiquid(Room room, Func<int, int> word)
+    {
+        if (room.Liquid is not { } liquid)
+            return;
+        bool stilled = !Enumerable.Range(0, Cartridge.ScreenEffectPlaces).Any(place =>
+            word(Cartridge.ScreenEffectChannels + place * 2) != 0 && word(Cartridge.ScreenEffectRoutines + place * 2) == Cartridge.LiquidEffect);
+        Pixels level = Pixels.FromParts(word(Cartridge.LiquidLevel), word(Cartridge.LiquidLevelPart));
+        Pixels tide = Pixels.FromParts((short)word(Cartridge.TideOffset), word(Cartridge.TideOffsetPart));
+        int phase = word(Cartridge.TidePhase);
+        bool LevelStands() => stilled ? liquid.Level.Whole == level.Whole : liquid.Level == level;
+        var passed = new HashSet<(Pixels, Pixels, int)>();
+        liquid.Move();
+        while (!LevelStands() || liquid.Tide != tide || liquid.TidePhase != phase)
+        {
+            if (!passed.Add((liquid.Level, liquid.Tide, liquid.TidePhase)))
+                throw new NotSupportedException($"The room's liquid never comes from its setting up to the snapshot's level {level}, tide {tide} and tide turned {phase:X4}.");
+            liquid.Move();
+        }
+
+        if (stilled)
+            liquid.Still();
+    }
+
+    /// <summary>
+    /// Has the music stand as the snapshot has it: nothing waiting, its set loaded and that set's theme playing. The
+    /// saved game the start loads asked for its own, with her fanfare; the snapshot's was asked for long before.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The snapshot's music waits on something, plays other than its set's theme, or is of a set not named yet.</exception>
+    private static void CarryMusic(GameSession session, Room room, Func<int, int> word)
+    {
+        if (word(Cartridge.MusicQueueStart) != word(Cartridge.MusicQueueEnd))
+            throw new NotSupportedException("The snapshot's music has something waiting in its queue, which the start does not carry yet.");
+        if (word(Cartridge.MusicPiece) != Cartridge.ThemePiece)
+            throw new NotSupportedException($"The snapshot plays the piece {word(Cartridge.MusicPiece)} of its set, which the start does not carry yet.");
+        if (!Cartridge.MusicSets.TryGetValue(word(Cartridge.MusicSet), out string? set))
+            throw new NotSupportedException($"The snapshot's set of music {word(Cartridge.MusicSet):X2} has no name in Cartridge.MusicSets yet.");
+        Compatibility.CartridgeSounds.Of(session).TakeThemeAsPlaying(set, room);
+    }
+
+    /// <summary>
+    /// Opens the room's door caps and gates the snapshot has open. Each stands on the cartridge as one of the room's
+    /// objects at the block of its top-left corner, and is gone from the objects once opened: one the snapshot has no
+    /// object at stands open, as one opened before in that visit of the room does.
+    /// </summary>
+    private static void CarryBarriers(Room room, Func<int, int> word)
+    {
+        int width = word(Cartridge.RoomWidthInBlocks);
+        var standing = new HashSet<int>();
+        for (int place = 0; place < Cartridge.RoomObjectPlaces; place++)
+        {
+            if (word(Cartridge.RoomObjectKinds + place * 2) != 0)
+                standing.Add(word(Cartridge.RoomObjectBlocks + place * 2) / 2);
+        }
+
+        foreach (Engine.World.Objects.Barrier barrier in room.Objects.OfType<Engine.World.Objects.Barrier>())
+        {
+            int block = (barrier.Position.Y.Whole / 16 * width) + (barrier.Position.X.Whole / 16);
+            if (!barrier.IsOpen && !standing.Contains(block))
+                barrier.StandOpen();
+        }
+    }
+
+    /// <summary>
+    /// Sets the room's enemies as the snapshot has them. The cartridge's list holds the room's enemies in the order the
+    /// room places them, each in the place of its own number; one destroyed leaves its place empty. The game's room
+    /// holds the same enemies in the same order, among things of its own the cartridge plays otherwise: each is given
+    /// its place, its health and what it was doing, and one whose place is empty is taken out of the room.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The two lists do not agree, or an enemy's own state is one the start does not carry yet.</exception>
+    private static void CarryEnemies(Room room, Func<int, int> word)
+    {
+        List<Enemy> listed = [.. room.Enemies.Where(CartridgeEnemies.IsListed)];
+        for (int place = 0; place < Cartridge.EnemyPlaces; place++)
+        {
+            int at = Cartridge.Enemies + place * Cartridge.EnemyStride;
+            int kind = word(at + Cartridge.EnemyKind);
+            if (place >= listed.Count)
+            {
+                if (kind != 0)
+                    throw new NotSupportedException($"The snapshot's enemy {place} (kind {kind:X4}) is not among the room's {listed.Count}.");
+                continue;
+            }
+
+            Enemy enemy = listed[place];
+            if (kind == 0)
+            {
+                room.Remove(enemy);
+                continue;
+            }
+
+            if (!CartridgeEnemies.Kinds.TryGetValue(kind, out CartridgeEnemies.Kind? played) || played.GameType != enemy.GetType().Name)
+                throw new NotSupportedException($"The snapshot's enemy {place} is of the kind {kind:X4}; the room's is the {enemy.GetType().Name} \"{enemy.Name}\".");
+            enemy.Position = new PixelPosition(
+                Pixels.FromParts(word(at + Cartridge.EnemyX), word(at + Cartridge.EnemyXPart)),
+                Pixels.FromParts(word(at + Cartridge.EnemyY), word(at + Cartridge.EnemyYPart)));
+            enemy.Health.Take(enemy.Health.Current - word(at + Cartridge.EnemyHealth));
+            int[] words = [.. Enumerable.Range(0, 6).Select(index => word(at + Cartridge.EnemyWords + index * 2))];
+            switch (enemy)
+            {
+                case Crawler crawler:
+                    CarryCrawler(crawler, words);
+                    break;
+                case PipeBug bug:
+                    CarryPipeBug(bug, words, word(at + Cartridge.EnemyX), word(at + Cartridge.EnemyY));
+                    break;
+                default:
+                    throw new NotSupportedException($"What the snapshot's {enemy.GetType().Name} \"{enemy.Name}\" was doing is not carried yet.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// A crawler's own words: its speed across (A) and down (B), in 256ths of a pixel, and the routine it runs (F),
+    /// which crawls it across a floor or ceiling or up and down a wall. Crawling, its speed down presses it into a
+    /// ceiling or a floor, and its speed across into a wall; it is settled on its surface.
+    /// </summary>
+    /// <exception cref="NotSupportedException">It was settling, falling, or doing something else not carried yet.</exception>
+    private static void CarryCrawler(Crawler crawler, int[] words)
+    {
+        bool leftward = (short)words[0] < 0, upward = (short)words[1] < 0;
+        SurfaceCrawl.Clings side = words[5] switch
+        {
+            CrawlingAcross => upward ? SurfaceCrawl.Clings.Above : SurfaceCrawl.Clings.Below,
+            CrawlingUpAndDown => leftward ? SurfaceCrawl.Clings.Left : SurfaceCrawl.Clings.Right,
+            _ => throw new NotSupportedException($"The snapshot's crawler \"{crawler.Name}\" runs {words[5]:X4}, which the start does not carry yet."),
+        };
+        crawler.CrawlFrom(side, leftward, upward, settled: true);
+    }
+
+    /// <summary>The routines of a crawler that crawls it along a floor or a ceiling, and up or down a wall.</summary>
+    private const int CrawlingAcross = 0xe7f2, CrawlingUpAndDown = 0xe6c8;
+
+    /// <summary>
+    /// A pipe bug's own words: the way it will fly, by the sign of A; the place of its pipe, B and C; and the routine
+    /// it runs (F). Only one waiting in its pipe is carried so far.
+    /// </summary>
+    /// <exception cref="NotSupportedException">It was out of its pipe, or its pipe is not where the room has it.</exception>
+    private static void CarryPipeBug(PipeBug bug, int[] words, int x, int y)
+    {
+        if (words[1] != x || words[2] != y)
+            throw new NotSupportedException($"The snapshot's pipe bug \"{bug.Name}\" is at {x},{y} away from its pipe at {words[1]},{words[2]}.");
+        bug.Now = words[5] switch
+        {
+            WaitingToBeSeen => PipeBug.Doing.WaitingToBeSeen,
+            WaitingForSamus => PipeBug.Doing.WaitingForSamus,
+            _ => throw new NotSupportedException($"The snapshot's pipe bug \"{bug.Name}\" runs {words[5]:X4}, which the start does not carry yet."),
+        };
+        bug.Facing = (short)words[0] < 0 ? Facing.Left : Facing.Right;
+    }
+
+    /// <summary>The routines of a pipe bug that wait for its pipe to be seen, and then for Samus.</summary>
+    private const int WaitingToBeSeen = 0x8880, WaitingForSamus = 0x8890;
 }

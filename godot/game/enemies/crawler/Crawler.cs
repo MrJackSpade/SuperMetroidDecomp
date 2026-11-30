@@ -66,11 +66,21 @@ public partial class Crawler : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _settled = false;
         _fallsForGood = false;
         _crawl.Speed = Pixels.FromNumber(CrawlSpeed);
         _crawl.SpeedOnLanding = CrawlSpeed == 0 ? Pixels.FromNumber(LandingSpeed) : null;
-        _crawl.Start(StartsOn, PressesLeft, PressesUp);
+        CrawlFrom(StartsOn, PressesLeft, PressesUp, settled: false);
+    }
+
+    /// <summary>
+    /// Puts it on the surface on <paramref name="side"/>, pressing the ways given (<see cref="SurfaceCrawl.Start(SurfaceCrawl.Clings, bool, bool)"/>).
+    /// One placed in a room is not yet settled: its first update only settles it. One met already crawling, as play
+    /// begun where a crawler is under way meets it, is settled, and crawls from its next update.
+    /// </summary>
+    internal void CrawlFrom(SurfaceCrawl.Clings side, bool leftward, bool upward, bool settled)
+    {
+        _settled = settled;
+        _crawl.Start(side, leftward, upward);
         ShowSurface();
     }
 

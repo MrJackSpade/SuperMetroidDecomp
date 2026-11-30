@@ -67,11 +67,14 @@ internal sealed class MusicQueue
         _fetched = false;
     }
 
-    /// <summary>Puts the queue back as at power-on: nothing waiting, nothing playing, <paramref name="loadedSet"/> loaded.</summary>
-    public void Reset(string loadedSet)
+    /// <summary>
+    /// Puts the queue as it stands with nothing waiting: <paramref name="loadedSet"/> loaded and <paramref name="playing"/>
+    /// playing, which is nothing at power-on.
+    /// </summary>
+    public void Reset(string loadedSet, string playing = "")
     {
         Clear();
-        Playing = "";
+        Playing = playing;
         LoadedSet = loadedSet;
     }
 

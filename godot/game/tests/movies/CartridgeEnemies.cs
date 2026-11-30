@@ -26,6 +26,10 @@ public static class CartridgeEnemies
     /// </summary>
     public sealed record Kind(string? GameType, string PlayedBy = "");
 
+    /// <summary>Whether <paramref name="enemy"/> is of a type of the game's that plays a kind of the cartridge's list.</summary>
+    public static bool IsListed(Engine.Actors.Enemy enemy) =>
+        Kinds.Values.Any(kind => kind.GameType == enemy.GetType().Name);
+
     /// <summary>The kinds decided so far, by the address of the kind's header.</summary>
     public static IReadOnlyDictionary<int, Kind> Kinds { get; } = new Dictionary<int, Kind>
     {

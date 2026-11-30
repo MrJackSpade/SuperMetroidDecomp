@@ -12,8 +12,8 @@ namespace Engine.World;
 /// </summary>
 public sealed class WorldLight
 {
-    /// <summary>How dark the world always is, as a share taken from every colour.</summary>
-    public const float WorldDark = 0.62f;
+    /// <summary>How dark the world always is, as a share taken from every colour: a tenth of what light was left (0.38) taken again.</summary>
+    public const float WorldDark = 0.658f;
 
     private readonly CanvasModulate _cover = new() { Name = "WorldLight", Visible = false };
     private bool _drawn;

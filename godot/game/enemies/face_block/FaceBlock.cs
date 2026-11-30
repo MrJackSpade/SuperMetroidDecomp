@@ -20,7 +20,9 @@ namespace Game.Enemies;
 /// level lasts.
 /// <para>
 /// Glowing (the experiment of #3999), what of its picture the glow recolours (its eyes) shines on its surface: a mask of
-/// those pixels, picture by picture, drawn again over the block, added on and unshaded, so they glow whatever the dark;
+/// those pixels, picture by picture, each as bright as it is against the brightest of them, squared (its darker reds
+/// dimmer), drawn again over the block, added on and unshaded and the world's dark undone, so they glow as a space
+/// pirate's eyes do whatever the dark;
 /// and gives off a red light from them, the mask spread out and softened as any glowing surface's light is, from its
 /// middle and casting no shadow, so it spills over the block's own faces and the rock about it, though not into the
 /// room's air (the air lies behind the block, where its light would show as a halo behind it). The shine's strength,
@@ -54,10 +56,13 @@ public partial class FaceBlock : Enemy
     private bool _looked;
 
     /// <summary>How strongly its light falls about it at the glow's brightest level.</summary>
-    private const float LightStrength = 1.3f;
+    private const float LightStrength = 2.4f;
 
-    /// <summary>How strongly its glowing pixels shine on its surface at the glow's brightest level.</summary>
-    private const float ShineStrength = 0.85f;
+    /// <summary>
+    /// How strongly its glowing pixels shine on its surface at the glow's brightest level, the world's dark undone, as a
+    /// space pirate's eyes shine.
+    /// </summary>
+    private const float ShineStrength = 1.1f;
 
     /// <summary>Its glowing pixels shining over it: the mask of the picture shown now, drawn where the picture lies.</summary>
     private readonly Node2D _shine = new()
@@ -174,13 +179,14 @@ public partial class FaceBlock : Enemy
         _light.Texture = SurfaceEmission.LightOf(mask).Light;
         // Its glowing pixels shine on its surface, at its picture's own depth, over it.
         (_shine.ZIndex, _shine.ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
-        float shine = ShineStrength * now / brightest;
-        _shine.SelfModulate = new Color(shine, shine, shine);
+        float shine = ShineStrength * Room.Session.Light.Shining.R * now / brightest;
         _shining = mask;
         _shine.QueueRedraw();
         _light.TextureScale = LightReach;
         float strongest = Math.Max(colour.R, Math.Max(colour.G, colour.B));
         _light.Color = new Color(colour.R / strongest, colour.G / strongest, colour.B / strongest);
+        // Its glowing pixels shine in the red the level shows, at its full brightness.
+        _shine.SelfModulate = new Color(_light.Color.R * shine, _light.Color.G * shine, _light.Color.B * shine);
         _light.Energy = LightStrength * now / brightest;
         _light.Position = visual.Position + visual.ShownMiddle;
         _light.Enabled = true;
@@ -217,6 +223,7 @@ public partial class FaceBlock : Enemy
         ColourSwap[] swaps = [.. _glowLevels.SelectMany(each => each.On(visual))];
         int width = image.GetWidth(), height = image.GetHeight();
         Image mask = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+        var glowing = new List<(int X, int Y, Color Colour)>();
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
@@ -227,8 +234,18 @@ public partial class FaceBlock : Enemy
                 int region = regions is null ? 0 : (int)Math.Round((1 - regions.GetPixel(x, y).R) * 255);
                 if (swaps.Any(swap => (swap.Region == ColourSwap.Everywhere || swap.Region == region)
                     && Math.Abs(swap.From.R8 - shown.R8) + Math.Abs(swap.From.G8 - shown.G8) + Math.Abs(swap.From.B8 - shown.B8) == 0))
-                    mask.SetPixel(x, y, shown);
+                    glowing.Add((x, y, shown));
             }
+        }
+
+        // How strongly each glows, white, its colour given by the glow's level as it shines (its picture's own colours
+        // are those the glow recolours, not the red it shows): as bright as it is against the brightest of them,
+        // squared, as a space pirate's eye does, its darker pixels dimmer, so it keeps its shading.
+        float brightest = glowing.Count == 0 ? 0 : glowing.Max(each => each.Colour.Luminance);
+        foreach ((int x, int y, Color colour) in glowing)
+        {
+            float by = brightest > 0 ? MathF.Pow(colour.Luminance / brightest, 2) : 0;
+            mask.SetPixel(x, y, new Color(by, by, by, colour.A));
         }
 
         return GlowMasks[picture] = ImageTexture.CreateFromImage(mask);

@@ -15,8 +15,8 @@ namespace Game.Effects;
 /// mirrored, and casts the picture's most coloured colour into the room as a light. The blasts her weapons leave (each
 /// beam's burst, the missiles' and the bomb's explosions, a shot's spark on what it cannot hurt) are drawn
 /// as designed effects of their own (<see cref="BlastInDepth"/>), wherever they burn, each lighting the room as it flares and fades. While she charges, the flare at
-/// her cannon is built from its own pictures too (<see cref="FlareInDepth"/>). Her grapple beam is a bolt of lightning
-/// from her cannon to the line's end, in the line's colour, over everything of the room as the line is drawn, a knot of
+/// her cannon is built from its own pictures too (<see cref="FlareInDepth"/>). Her grapple beam is a bundle of thin
+/// crackling strands of lightning from her cannon to the line's end, in the line's colour, over everything of the room as the line is drawn, a knot of
 /// light at its end and lights along it; and a space pirate's eye beam is one too, laid across its picture's length in its
 /// colour, flickering as its picture goes bright and dim, the flare at the pirate's eye before it a knot of light alone
 /// (<see cref="BoltInDepth"/>). The shots', the flare's, the line's and the beams' own pictures are made clear, not
@@ -240,7 +240,7 @@ public partial class ShotsInDepth : Node2D
             visual.Modulate = new Color(1, 1, 1, 0);
             ulong id = thing.GetInstanceId();
             if (!_beams.TryGetValue(id, out Zapping? zapping))
-                _beams[id] = zapping = new Zapping { Bolt = new BoltInDepth(_shotsLayer.Scene, (3.5f, 2.6f)), Light = MakeLight() };
+                _beams[id] = zapping = new Zapping { Bolt = new BoltInDepth(_shotsLayer.Scene, BoltInDepth.Zigzag), Light = MakeLight() };
             zapping.Seen = true;
             if (visual.ShownPicture is not { } picture)
             {
@@ -289,7 +289,7 @@ public partial class ShotsInDepth : Node2D
             Vector2 from = room.ToGlobal(new Vector2(line.From.X.Whole, line.From.Y.Whole));
             Vector2 to = room.ToGlobal(new Vector2(line.To.X.Whole, line.To.Y.Whole));
             Color colour = MostColoured(linkPicture);
-            (_grappleBolt ??= new BoltInDepth(_blastsLayer.Scene)).Show(InScene(from), InScene(to), 7, colour, 1f, 10, (float)delta);
+            (_grappleBolt ??= new BoltInDepth(_blastsLayer.Scene, BoltInDepth.Crackling)).Show(InScene(from), InScene(to), 2.6f, colour, 1f, 8, (float)delta);
             while (_grappleLights.Count < 3)
                 _grappleLights.Add(MakeLight());
             for (int i = 0; i < _grappleLights.Count; i++)

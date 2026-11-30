@@ -42,11 +42,14 @@ public partial class Corpse : Enemy
 
     private RowCrumble? _crumble;
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// A hit starts it crumbling and lands as on any enemy that nothing harms: the shot goes on as from such an enemy,
+    /// a shot that pierces enemies through it and any other ended, as the cartridge's ordinary shot reaction has it.
+    /// </summary>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
         Crumble();
-        return HitResult.Absorbed;
+        return HitResult.Hurt;
     }
 
     /// <inheritdoc/>

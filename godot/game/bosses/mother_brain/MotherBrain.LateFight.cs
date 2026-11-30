@@ -551,6 +551,16 @@ public partial class MotherBrain
         return false;
     }
 
+    /// <summary>
+    /// Takes one of a count that holds any. One run below nought, as a crystal flash can leave it, is emptied, as the
+    /// cartridge's drain leaves nought wherever taking one leaves less than one.
+    /// </summary>
+    private static void LoseOne(Inventory inventory, string amount)
+    {
+        if (inventory.Amount(amount) != 0)
+            inventory.Lose(amount, 1);
+    }
+
     /// <summary>The beam takes Samus's energy every update, and her missiles and bombs as it goes.</summary>
     private void DrainSamus(Player samus)
     {
@@ -560,11 +570,11 @@ public partial class MotherBrain
         inventory.Lose(Inventory.Energy, Math.Min(energy, taken));
         if (Room.Session.EnemyPasses % 4 == 0)
         {
-            inventory.Lose(Amounts.Missiles, Math.Min(1, inventory.Amount(Amounts.Missiles)));
-            inventory.Lose(Amounts.SuperMissiles, Math.Min(1, inventory.Amount(Amounts.SuperMissiles)));
+            LoseOne(inventory, Amounts.Missiles);
+            LoseOne(inventory, Amounts.SuperMissiles);
         }
 
-        inventory.Lose(Amounts.PowerBombs, Math.Min(1, inventory.Amount(Amounts.PowerBombs)));
+        LoseOne(inventory, Amounts.PowerBombs);
         if (inventory.Amount(Inventory.Energy) == 0)
             samus.Sap(new Hit(0, HitSide.Enemies, HitKind.Contact) { Source = this });
     }

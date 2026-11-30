@@ -20,7 +20,9 @@ namespace Game.Effects;
 /// light at its end and lights along it, and the charge flare's starburst at her cannon in the line's colour, the burst
 /// it leaves from; and a space pirate's eye beam is one too, laid across its picture's length in its
 /// colour, flickering as its picture goes bright and dim, the flare at the pirate's eye before it a knot of light alone
-/// (<see cref="BoltInDepth"/>). The shots', the flare's, the line's and the beams' own pictures are made clear, not
+/// (<see cref="BoltInDepth"/>). What an enemy spits in flight is built there too (<see cref="SpitInDepth"/>: a Fune's
+/// or a Namihe's fireball, an eye door's spit), its bursts blasts. The shots', the flare's, the line's, the beams' and the
+/// spits' own pictures are made clear, not
 /// hidden, so everything of play goes on reading them as before. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class ShotsInDepth : Node2D
@@ -118,6 +120,15 @@ public partial class ShotsInDepth : Node2D
 
     private readonly Dictionary<ulong, Zapping> _beams = [];
 
+    /// <summary>What an enemy spits, in the scene (<see cref="SpitInDepth"/>).</summary>
+    private sealed class Spitting
+    {
+        public required SpitInDepth Spit { get; init; }
+        public bool Seen { get; set; }
+    }
+
+    private readonly Dictionary<ulong, Spitting> _spits = [];
+
     /// <summary>For each picture, how far across its drawn pixels reach from its middle, worked out once.</summary>
     private static readonly Dictionary<Texture2D, float> HalfWidths = [];
 
@@ -170,6 +181,8 @@ public partial class ShotsInDepth : Node2D
             solid.Seen = false;
         foreach (Zapping zapping in _beams.Values)
             zapping.Seen = false;
+        foreach (Spitting spitting in _spits.Values)
+            spitting.Seen = false;
         foreach (Projectile shot in room.GetChildren().OfType<Projectile>())
         {
             if (shot.GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual)
@@ -178,6 +191,14 @@ public partial class ShotsInDepth : Node2D
                 Show(shot, visual);
             else if (IsPirateBeam(visual.Picture))
                 Zap(shot, visual);
+            else if (!BlastInDepth.IsBlast(visual.Picture) && SpitInDepth.Of(visual.Picture) is { } spat)
+                Spit(shot, visual, spat);
+        }
+
+        foreach (ulong gone in _spits.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
+        {
+            _spits[gone].Spit.Free();
+            _spits.Remove(gone);
         }
 
         foreach (ulong gone in _beams.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
@@ -266,6 +287,24 @@ public partial class ShotsInDepth : Node2D
             zapping.Light.Color = colour;
             zapping.Light.Energy = 2.2f * strength;
             zapping.Light.TextureScale = 0.3f + half / 40f;
+        }
+
+        // What an enemy spits, its picture made clear, built in the scene in flight.
+        void Spit(Node2D thing, ActorVisual visual, SpitInDepth.Kind kind)
+        {
+            visual.Modulate = new Color(1, 1, 1, 0);
+            ulong id = thing.GetInstanceId();
+            if (!_spits.TryGetValue(id, out Spitting? spitting))
+                _spits[id] = spitting = new Spitting { Spit = new SpitInDepth(_shotsLayer.Scene, this, kind) };
+            spitting.Seen = true;
+            if (visual.ShownPicture is not { } picture)
+            {
+                spitting.Spit.Hide();
+                return;
+            }
+
+            Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
+            spitting.Spit.Show(middle, InScene(middle), visual.Picture, picture, (float)delta);
         }
 
         // Her grapple beam: a bolt from her cannon to the line's end, its pictures made clear, and lights along it.

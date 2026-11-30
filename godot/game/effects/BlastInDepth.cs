@@ -19,6 +19,7 @@ namespace Game.Effects;
 /// <item>An enemy's death is fire too: a small one's, and a small explosion's, the missile's fireball; an enemy's usual
 /// death the fireball with its ring; one Samus's touch kills, a cluster of fireballs bursting apart into four that fly
 /// outward, shrinking and cooling to smoke, throwing embers.</item>
+/// <item>An eye door's spit bursting on the room is an energy burst in its blue; struck by a shot, the missile's fire.</item>
 /// </list>
 /// Which blast it is comes from its first picture; how far through its life, from how long it has burned against how
 /// long the blast's pictures last. It lies in a scene drawn a unit to a game pixel (<see cref="ShotsInDepth"/>).
@@ -261,6 +262,9 @@ public sealed class BlastInDepth
             : name == "missile_explosion_spark" ? (Kind.Missile, 18)
             : name.StartsWith("missile_explosion_", StringComparison.Ordinal) || name.StartsWith("super_missile_explosion_", StringComparison.Ordinal) ? (Kind.SuperMissile, 30)
             : picture.StartsWith("effects/smoke/", StringComparison.Ordinal) ? (Kind.Puff, 32)
+            // An eye door's spit bursting on the room, a burst of its blue energy; struck by a shot, a cloud of fire.
+            : picture.StartsWith("enemies/eye_door_spit/burst/", StringComparison.Ordinal) ? (Kind.Energy, 10)
+            : picture.StartsWith("enemies/eye_door_spit/shot/", StringComparison.Ordinal) ? (Kind.Missile, 16)
             : null;
         return begun is { } found ? new BlastInDepth(scene, found.Kind, colour, found.Updates / 60f) : null;
     }
@@ -273,7 +277,9 @@ public sealed class BlastInDepth
         || picture.StartsWith("effects/enemy_death_normal/", StringComparison.Ordinal)
         || picture.StartsWith("effects/enemy_death_samus_contact/", StringComparison.Ordinal)
         || picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal)
-        || picture.StartsWith("effects/smoke/", StringComparison.Ordinal);
+        || picture.StartsWith("effects/smoke/", StringComparison.Ordinal)
+        || picture.StartsWith("enemies/eye_door_spit/burst/", StringComparison.Ordinal)
+        || picture.StartsWith("enemies/eye_door_spit/shot/", StringComparison.Ordinal);
 
     /// <summary>Moves it on by <paramref name="delta"/> seconds, standing at <paramref name="at"/> in the scene.</summary>
     public void Show(Vector3 at, float delta)

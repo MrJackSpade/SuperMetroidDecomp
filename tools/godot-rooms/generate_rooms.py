@@ -238,7 +238,7 @@ FROZEN_UPDATES = {'Norfair': 300}
 
 # Rooms where a display taller than the camera's view shows nothing below what the view itself can reach: each hides
 # something in a screen's rows the view rests short of. Elsewhere the display shows those rows.
-HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper'}
+HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'Pit'}
 
 
 def rects(rectangles: list[tuple[int, int, int, int]]) -> str:
@@ -255,9 +255,15 @@ HIDDEN_AREAS = {
         ('HiddenPathRight', [(256, 0, 256, 512)], [(240, 112, 48, 48), (512, 0, 256, 512)]),
     ],
     'Climb': [
-        ('HiddenUpperLoop', [(512, 0, 256, 256)], [(480, 64, 48, 48), (512, 0, 256, 256)]),
-        ('HiddenLowerLoop', [(512, 1792, 256, 256)], [(480, 1872, 48, 48), (512, 1792, 256, 256)]),
-        ('HiddenEscapeExit', [(0, 2048, 256, 256)], [(256, 2144, 16, 64), (0, 2048, 256, 256)]),
+        # Each covers the whole closed screen column's rock about its loop, the rock it is cut through included.
+        ('HiddenUpperLoop', [(512, 0, 256, 512)], [(480, 64, 48, 48), (512, 0, 256, 512)]),
+        ('HiddenLowerLoop', [(512, 1536, 256, 512)], [(480, 1872, 48, 48), (512, 1536, 256, 512)]),
+        ('HiddenEscapeExit', [(0, 1792, 256, 512)], [(256, 2144, 16, 64), (0, 1792, 256, 512)]),
+    ],
+    # The power bomb's pocket behind the wall, up to the power-bomb blocks the cartridge shows from the right: revealed
+    # in the morph tunnel through its wall, where the cartridge opens its screen, or once those blocks are broken.
+    'MorphBall': [
+        ('HiddenPowerBombs', [(512, 512, 304, 256)], [(496, 688, 48, 16), (816, 640, 208, 64), (512, 512, 304, 256)]),
     ],
 }
 
@@ -887,7 +893,7 @@ class Generator:
                     properties[name] = 'Array[NodePath]([' + ', '.join(f'NodePath("../{names[one]}")' for one in target) + '])'
                 else:
                     properties[name] = f'NodePath("../{names[target]}")'
-            present = self.present_when(scene, room, key, present_in)
+            present = None if placed.every_version else self.present_when(scene, room, key, present_in)
             if present is not None and placed.only_when is not None:
                 present = scene.resource(CONDITION, {'Kind': '4', 'Parts': scene.listed(CONDITION, [present, placed.only_when])})
             present = present or placed.only_when
@@ -978,7 +984,11 @@ class Generator:
         if room.name in HIDES_BELOW_VIEW_REST:
             room_settings['HidesBelowViewRest'] = 'true'
         scene.node(room.name, None, room_settings, script='res://engine/world/Room.cs')
-        scene.node('Terrain', '.', {'LayoutFile': quoted(layout_of(room, base))}, script='res://engine/world/Terrain.cs')
+        terrain = {'LayoutFile': quoted(layout_of(room, base))}
+        statues = fx.lit_through(GODOT, sorted({layout_of(room, self.states[name]) for _, name in conditional} | {layout_of(room, base)}))
+        if statues:
+            terrain['LitThrough'] = 'PackedStringArray(' + ', '.join(quoted(picture) for picture in statues) + ')'
+        scene.node('Terrain', '.', terrain, script='res://engine/world/Terrain.cs')
         for name, hides, reveals in HIDDEN_AREAS.get(room.name, []):
             scene.node(name, '.', {
                 'RememberedAs': quoted(f'{snake(room.name)}_{snake(name)}'),

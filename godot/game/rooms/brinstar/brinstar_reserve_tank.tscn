@@ -47,6 +47,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("3")
 LayoutFile = "rooms/brinstar/brinstar_reserve_tank_in_green_blue_brinstar.json"
+LitThrough = PackedStringArray("tiles/green_blue_brinstar/100.png", "tiles/green_blue_brinstar/101.png", "tiles/green_blue_brinstar/102.png", "tiles/green_blue_brinstar/69.png", "tiles/green_blue_brinstar/70.png", "tiles/green_blue_brinstar/71.png", "tiles/green_blue_brinstar/72.png", "tiles/green_blue_brinstar/73.png")
 
 [node name="ToEarlySupers" type="Node2D" parent="."]
 script = ExtResource("4")

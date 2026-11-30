@@ -122,13 +122,17 @@ script = ExtResource("13")
 StartsAtEntry = "AtCeresElevator"
 PadTimeline = "objects/ceres_arrival_pad.json"
 PlatformTimeline = "objects/ceres_arrival_platform.json"
+Pad = NodePath("../ArrivalPad")
+Platform = NodePath("../ArrivalPlatform")
 PresentWhen = SubResource("r6")
 
-[node name="Pad" type="Node2D" parent="Arrival"]
+[node name="ArrivalPad" type="Node2D" parent="."]
 script = ExtResource("12")
+position = Vector2(0, 0)
 
-[node name="Platform" type="Node2D" parent="Arrival"]
+[node name="ArrivalPlatform" type="Node2D" parent="."]
 script = ExtResource("12")
+position = Vector2(0, 0)
 
 [node name="ElevatorRoomWall" parent="." instance=ExtResource("7")]
 position = Vector2(224, 639)

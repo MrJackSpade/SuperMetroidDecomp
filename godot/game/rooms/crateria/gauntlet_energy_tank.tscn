@@ -33,6 +33,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("3")
 LayoutFile = "rooms/crateria/gauntlet_energy_tank_in_upper_crateria.json"
+LitThrough = PackedStringArray("tiles/upper_crateria/100_h.png", "tiles/upper_crateria/101_h.png", "tiles/upper_crateria/102_h.png", "tiles/upper_crateria/69_h.png", "tiles/upper_crateria/70_h.png", "tiles/upper_crateria/71_h.png", "tiles/upper_crateria/72_h.png", "tiles/upper_crateria/73_h.png")
 
 [node name="ToGauntletEntrance" type="Node2D" parent="."]
 script = ExtResource("4")

@@ -52,6 +52,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("3")
 LayoutFile = "rooms/maridia/plasma_in_sandless_maridia.json"
+LitThrough = PackedStringArray("tiles/sandless_maridia/100.png", "tiles/sandless_maridia/101.png", "tiles/sandless_maridia/102.png", "tiles/sandless_maridia/69.png", "tiles/sandless_maridia/70.png", "tiles/sandless_maridia/71.png", "tiles/sandless_maridia/72.png", "tiles/sandless_maridia/73.png")
 
 [node name="ToPlasmaTutorial" type="Node2D" parent="."]
 script = ExtResource("4")

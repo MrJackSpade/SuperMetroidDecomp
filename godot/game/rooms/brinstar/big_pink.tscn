@@ -52,6 +52,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("3")
 LayoutFile = "rooms/brinstar/big_pink_in_green_blue_brinstar.json"
+LitThrough = PackedStringArray("tiles/green_blue_brinstar/100_h.png", "tiles/green_blue_brinstar/101_h.png", "tiles/green_blue_brinstar/102_h.png", "tiles/green_blue_brinstar/69_h.png", "tiles/green_blue_brinstar/70_h.png", "tiles/green_blue_brinstar/71_h.png", "tiles/green_blue_brinstar/72_h.png", "tiles/green_blue_brinstar/73_h.png")
 
 [node name="ToBigPinkSaveRoom" type="Node2D" parent="."]
 script = ExtResource("4")

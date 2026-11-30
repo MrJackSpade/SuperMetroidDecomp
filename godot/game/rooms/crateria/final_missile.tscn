@@ -47,6 +47,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("4")
 LayoutFile = "rooms/crateria/final_missile_in_lower_crateria.json"
+LitThrough = PackedStringArray("tiles/lower_crateria/100_h.png", "tiles/lower_crateria/101_h.png", "tiles/lower_crateria/102_h.png", "tiles/lower_crateria/69_h.png", "tiles/lower_crateria/70_h.png", "tiles/lower_crateria/71_h.png", "tiles/lower_crateria/72_h.png", "tiles/lower_crateria/73_h.png")
 
 [node name="ToFinalMissileBombway" type="Node2D" parent="."]
 script = ExtResource("5")

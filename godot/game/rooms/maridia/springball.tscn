@@ -44,6 +44,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("3")
 LayoutFile = "rooms/maridia/springball_in_sandy_maridia.json"
+LitThrough = PackedStringArray("tiles/sandy_maridia/100.png", "tiles/sandy_maridia/101.png", "tiles/sandy_maridia/102.png", "tiles/sandy_maridia/69.png", "tiles/sandy_maridia/70.png", "tiles/sandy_maridia/71.png", "tiles/sandy_maridia/72.png", "tiles/sandy_maridia/73.png")
 
 [node name="ToShaktool" type="Node2D" parent="."]
 script = ExtResource("4")

@@ -75,6 +75,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("4")
 LayoutFile = "rooms/wrecked_ship/bowling_alley_in_wrecked_ship_power_off.json"
+LitThrough = PackedStringArray("tiles/wrecked_ship_power_off/100.png", "tiles/wrecked_ship_power_off/101.png", "tiles/wrecked_ship_power_off/102.png", "tiles/wrecked_ship_power_off/69.png", "tiles/wrecked_ship_power_off/70.png", "tiles/wrecked_ship_power_off/71.png", "tiles/wrecked_ship_power_off/72.png", "tiles/wrecked_ship_power_off/73.png", "tiles/wrecked_ship_power_on/100.png", "tiles/wrecked_ship_power_on/101.png", "tiles/wrecked_ship_power_on/102.png", "tiles/wrecked_ship_power_on/69.png", "tiles/wrecked_ship_power_on/70.png", "tiles/wrecked_ship_power_on/71.png", "tiles/wrecked_ship_power_on/72.png", "tiles/wrecked_ship_power_on/73.png")
 
 [node name="ToGravitySuit" type="Node2D" parent="."]
 script = ExtResource("5")

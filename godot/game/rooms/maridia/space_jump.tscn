@@ -42,6 +42,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("3")
 LayoutFile = "rooms/maridia/space_jump_in_sandy_maridia.json"
+LitThrough = PackedStringArray("tiles/sandy_maridia/100_h.png", "tiles/sandy_maridia/101_h.png", "tiles/sandy_maridia/102_h.png", "tiles/sandy_maridia/69_h.png", "tiles/sandy_maridia/70_h.png", "tiles/sandy_maridia/71_h.png", "tiles/sandy_maridia/72_h.png", "tiles/sandy_maridia/73_h.png")
 
 [node name="ToDraygon" type="Node2D" parent="."]
 script = ExtResource("4")

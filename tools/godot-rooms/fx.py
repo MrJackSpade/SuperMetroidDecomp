@@ -8,6 +8,8 @@ effect is present only when the room was entered at that door's entry point.
 """
 from __future__ import annotations
 
+import json
+import os
 import re
 
 from enemies import Placed, number, quoted, snake
@@ -203,3 +205,19 @@ def things(selection: dict, ctx, entry_point, told_speed: float | None = None) -
                 thing.only_when = also(thing, ctx.none_of([ctx.entered_at(point) for point, _ in by_door]))
         placed.extend(mine)
     return placed
+
+
+# The Chozo statues built of tiles (the experiment of #3999): the common tiles 69-73 and 100-102, mirrored or not, in
+# every area's set but Ceres's, whose own tiles of those numbers are other things. Light falls on them through and
+# through, as on a thing standing in the room, not as on rock.
+STATUE_TILE = re.compile(r'^tiles/(?!ceres|blue_ceres|white_ceres)[^/]+/(69|70|71|72|73|100|101|102)(_h)?(_v)?\.png$')
+
+
+def lit_through(godot: str, layouts: list[str]) -> list[str]:
+    """The pictures of a room's layouts that light falls on through and through: its statues' tiles."""
+    pictures = set()
+    for layout in layouts:
+        with open(os.path.join(godot, 'assets', layout), encoding='utf-8') as source:
+            tiles = json.load(source)['tiles']
+        pictures.update(tile['picture'] for tile in tiles.values() if STATUE_TILE.match(tile.get('picture', '')))
+    return sorted(pictures)

@@ -311,11 +311,17 @@ class Sequences:
                 if steam:
                     self.links.append((shaft, 'Steam', steam))
             else:
-                self.placed.append(sequence('ceres/CeresArrival.cs', 'Arrival', {
+                arrival = sequence('ceres/CeresArrival.cs', 'Arrival', {
                     'StartsAtEntry': quoted('AtCeresElevator'),
                     'PadTimeline': quoted('objects/ceres_arrival_pad.json'),
-                    'PlatformTimeline': quoted('objects/ceres_arrival_platform.json')},
-                                            children=[('Pad', VISUAL, {}), ('Platform', VISUAL, {})]))
+                    'PlatformTimeline': quoted('objects/ceres_arrival_platform.json')})
+                # Its pictures stand in the room, not under the sequence (no drawn thing), so they are drawn where the
+                # room is on the display.
+                pad = Placed(VISUAL, 'ArrivalPad', {}, at=(0, 0), enemy=False, every_version=True)
+                platform = Placed(VISUAL, 'ArrivalPlatform', {}, at=(0, 0), enemy=False, every_version=True)
+                self.placed += [arrival, pad, platform]
+                self.links.append((arrival, 'Pad', pad))
+                self.links.append((arrival, 'Platform', platform))
 
     def statue_hall(self, ctx, named: dict[str, Placed]) -> None:
         # The statue is a plain thing the hall's sequence moves and shows: its base, a visual for each guardian, and a

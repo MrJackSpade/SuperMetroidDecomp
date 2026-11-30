@@ -123,20 +123,20 @@ LayoutFile = "rooms/crateria/climb_in_old_tourian.json"
 [node name="HiddenUpperLoop" type="Node2D" parent="."]
 script = ExtResource("5")
 RememberedAs = "climb_hidden_upper_loop"
-Hides = Array[Rect2i]([Rect2i(512, 0, 256, 256)])
-Reveals = Array[Rect2i]([Rect2i(480, 64, 48, 48), Rect2i(512, 0, 256, 256)])
+Hides = Array[Rect2i]([Rect2i(512, 0, 256, 512)])
+Reveals = Array[Rect2i]([Rect2i(480, 64, 48, 48), Rect2i(512, 0, 256, 512)])
 
 [node name="HiddenLowerLoop" type="Node2D" parent="."]
 script = ExtResource("5")
 RememberedAs = "climb_hidden_lower_loop"
-Hides = Array[Rect2i]([Rect2i(512, 1792, 256, 256)])
-Reveals = Array[Rect2i]([Rect2i(480, 1872, 48, 48), Rect2i(512, 1792, 256, 256)])
+Hides = Array[Rect2i]([Rect2i(512, 1536, 256, 512)])
+Reveals = Array[Rect2i]([Rect2i(480, 1872, 48, 48), Rect2i(512, 1536, 256, 512)])
 
 [node name="HiddenEscapeExit" type="Node2D" parent="."]
 script = ExtResource("5")
 RememberedAs = "climb_hidden_escape_exit"
-Hides = Array[Rect2i]([Rect2i(0, 2048, 256, 256)])
-Reveals = Array[Rect2i]([Rect2i(256, 2144, 16, 64), Rect2i(0, 2048, 256, 256)])
+Hides = Array[Rect2i]([Rect2i(0, 1792, 256, 512)])
+Reveals = Array[Rect2i]([Rect2i(256, 2144, 16, 64), Rect2i(0, 1792, 256, 512)])
 
 [node name="ToCrateriaSuperLower" type="Node2D" parent="."]
 script = ExtResource("6")

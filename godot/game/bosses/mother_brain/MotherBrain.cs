@@ -409,7 +409,7 @@ public partial class MotherBrain : Enemy, IClosingStep
 
         if (IsDead)
             return;
-        PushSamusAway(samus);
+        PushSamusAway((Samus)samus);
         StepFallingTubes();
         _headToPlace = true;
     }
@@ -679,7 +679,7 @@ public partial class MotherBrain : Enemy, IClosingStep
     }
 
     /// <summary>Pushes Samus away from whichever part of her she has walked into, and hurts her if she is past the body's front.</summary>
-    private void PushSamusAway(Player samus)
+    private void PushSamusAway(Samus samus)
     {
         if (_bodyTouches && Pushes(samus, "body", Position))
             return;
@@ -694,7 +694,7 @@ public partial class MotherBrain : Enemy, IClosingStep
         }
     }
 
-    private bool Pushes(Player samus, string part, PixelPosition origin)
+    private bool Pushes(Samus samus, string part, PixelPosition origin)
     {
         if (!_contacts.TryGetValue(part, out List<Contact>? rects))
             throw new InvalidOperationException($"Mother Brain's data gives no contact for her {part}.");
@@ -709,9 +709,11 @@ public partial class MotherBrain : Enemy, IClosingStep
             ShiftPlayer(PixelOffset.FromWhole(Math.Max(acrossOverlap, 4), 4));
             if (samus.Position.Y.Whole < 192 && samus.Velocity.Y.IsNegative)
                 samus.Velocity = samus.Velocity.WithY(-samus.Velocity.Y);
-            // Past the front of her body the push hurts as well.
-            int damage = Position.X.Whole + 24 < samus.Position.X.Whole ? ContactDamage : 0;
-            HitResult landed = samus.TakeHit(new Hit(damage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this }, samus.Hurtbox);
+            // Past the front of her body the push hurts as well, whether or not a hit a moment ago has made her safe:
+            // the cartridge tests for her here itself and takes the energy without asking.
+            bool hurts = Position.X.Whole + 24 < samus.Position.X.Whole;
+            var hit = new Hit(hurts ? ContactDamage : 0, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this };
+            HitResult landed = hurts ? samus.TakeHitRegardless(hit) : samus.TakeHit(hit, samus.Hurtbox);
 
             // A push she is unhittable against still knocks her back afresh and makes her unhittable again, as the
             // cartridge's push asks for its knockback outright on every touch.

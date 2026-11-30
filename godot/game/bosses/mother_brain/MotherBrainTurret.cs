@@ -70,10 +70,20 @@ public partial class MotherBrainTurret : Enemy
     /// <inheritdoc/>
     public override bool IsHitBy(HitSide side) => false;
 
-    /// <summary>Puts it out: with smoke if it is in view, and silently if not.</summary>
-    public void PutOut()
+    /// <summary>
+    /// Puts it out: it does nothing more, and goes on its place's next turn among what the enemies launch, after the
+    /// enemies have had theirs, as the cartridge's turret, one of the enemies' shots, goes on its own turn once Mother
+    /// Brain has asked. What else goes on the same update, her Rinkas, finds its place still held.
+    /// </summary>
+    public void PutOut() => _puttingOut = true;
+
+    /// <summary>Whether it has been put out (<see cref="PutOut"/>), to go on its place's next turn.</summary>
+    private bool _puttingOut;
+
+    /// <summary>Its place's turn: put out, it goes then, with smoke if it is in view and silently if not.</summary>
+    private void OnPlaceTurn()
     {
-        if (IsDead)
+        if (!_puttingOut || IsDead)
             return;
 
         // It gives its place back first, and the smoke, one of the enemies' shots as well, takes the highest free.
@@ -99,7 +109,7 @@ public partial class MotherBrainTurret : Enemy
     protected override void OnEnterRoom()
     {
         // It takes its place as it is set up; with none free it is not there at all, and draws nothing.
-        Effect place = Effect.HoldingPlace(Position);
+        Effect place = Effect.HoldingPlace(Position, OnPlaceTurn);
         if (!Room.Spawn(place))
         {
             Vanish();
@@ -122,7 +132,7 @@ public partial class MotherBrainTurret : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        if (!IsWatched())
+        if (_puttingOut || !IsWatched())
             return;
         if (--_turnWait <= 0)
         {

@@ -105,6 +105,23 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
         Of(new FrameTimeline([new TimelineStep("", 1, [])], 0), at, holdsPlace: true);
 
     /// <summary>
+    /// Holds a place at <paramref name="at"/> as <see cref="HoldingPlace(PixelPosition)"/> does, and on each of its
+    /// turns among the places does <paramref name="onTurn"/> first: for something of the game's that acts on the turn
+    /// its place takes, as a turret the cartridge counts among its enemies' shots goes on its own turn, after the
+    /// enemies have had theirs. One that takes itself out of the room so has nothing more of its turn.
+    /// </summary>
+    public static Effect HoldingPlace(PixelPosition at, Action onTurn)
+    {
+        ArgumentNullException.ThrowIfNull(onTurn);
+        Effect holder = HoldingPlace(at);
+        holder._onTurn = onTurn;
+        return holder;
+    }
+
+    /// <summary>What it does first on each of its turns, for a place held for something that acts then; none for any other.</summary>
+    private Action? _onTurn;
+
+    /// <summary>
     /// Something that shows nothing and holds one of the room's places for <paramref name="enemy"/>, an enemy the
     /// game counts among what its enemies launch, until whoever made it takes it out of the room. What it leaves in
     /// the place as it goes, or as the room is left, is where the enemy is and the speed it has.
@@ -147,6 +164,13 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     {
         Room room = _room ?? throw new InvalidOperationException("The effect is not in a room.");
         TimelinePlayer player = _player ?? throw new InvalidOperationException("The effect is not in a room.");
+        if (_onTurn is { } onTurn)
+        {
+            onTurn();
+            if (room.IsLeaving(this))
+                return;
+        }
+
         Position += Velocity.OverOneUpdate;
         if (player.IsOver || LiesOutsideItsSquare(room))
         {

@@ -889,6 +889,11 @@ class Generator:
     def screens_of(self, room: legacy.Room, state: legacy.State) -> dict[str, str]:
         """How each screen of a version lets the view in, and its layout's name where that is an explicit table."""
         screens, layout = camera.screens_of(self.scroll_layouts, room, state)
+        if state.setup == sequences.SHAKTOOL_SETUP:
+            # Shaktool's room, until its path is cleared, is set up with its first screen open, held to its top, and
+            # every other screen of the room closed (ShaktoolObjects.SpawnShaktoolRoomController); the cells past the
+            # room's own are its layout's.
+            screens = [camera.STATES.index('OpenAlignedToTop')] + [camera.STATES.index('Closed')] * (len(screens) - 1)
         settings = {'Screens': 'PackedInt32Array(' + ', '.join(str(screen) for screen in screens) + ')'}
         if layout:
             settings['ScrollLayout'] = quoted(layout)

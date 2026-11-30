@@ -29,7 +29,7 @@ KeepsMusic = true
 [sub_resource type="Resource" id="r3"]
 script = ExtResource("2")
 LayoutFile = "rooms/maridia/shaktool_default_in_sandy_maridia.json"
-Screens = PackedInt32Array(2, 2, 2, 2)
+Screens = PackedInt32Array(2, 0, 0, 0)
 ScrollLayout = "Shaktool"
 KeepsMusic = true
 

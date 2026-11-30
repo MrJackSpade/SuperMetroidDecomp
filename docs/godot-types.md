@@ -1820,6 +1820,8 @@ A projectile needs its own class only for behaviour no setting gives it. One who
 turned on and off, stopped, shifted, scattered by `GameRandom.Scatter`, ended, each by a cue) and that moves its own way is a
 `CuedProjectile`, the engine's: by itself a burst that plays out where it is, and the base of those that fly. A cue of its timeline may say that it stays through every touch of its target from then on ("stays"), shot down or not, as the bursts of this game's Torizos' orbs and the Golden Torizo's super missile do.
 
+A projectile's update has two parts, its move and its timeline's step, in the order the cartridge runs them, which runs the enemies' projectiles and the player's apart. One of the enemies' moves and then plays its step: the cues of a step come once it has moved, so a cue that sets it going takes effect with its next move, and a timeline its move turns it to, as a sonic boom's burst at the wall it meets, begins on that same update. One of the player's plays its step and then moves.
+
 ### Pickup (base), Effect (base) and Remains
 
 - A `Pickup` is a temporary drop of a `PickupType`. It owns its position, what it gives and how long it lasts; it

@@ -8,9 +8,8 @@ namespace Game.Enemies;
 
 /// <summary>
 /// A shot from one of the cannons in Draygon's walls. It gathers at the muzzle until the cue "fire" of its timeline,
-/// and then flies the way it was aimed when it appeared, until it has left the chamber. Its first move is on the
-/// update after the cue's: the cartridge moves a shot and then plays its pictures, so one let loose by its pictures
-/// has had that update's move already.
+/// and then flies the way it was aimed when it appeared, until it has left the chamber. Its first move is the one after
+/// the cue, which comes once the update's move is made.
 /// </summary>
 public partial class DraygonCannonShot : Projectile, IHasValues
 {
@@ -23,7 +22,9 @@ public partial class DraygonCannonShot : Projectile, IHasValues
     public int ChamberSize { get; set; } = 512;
 
     private PixelVelocity _aimed;
-    private bool _fired, _flying;
+
+    /// <summary>Whether its timeline has let it loose: it flies from its next move.</summary>
+    private bool _flying;
 
     /// <inheritdoc/>
     public void ReadValues(DataNode data)
@@ -46,18 +47,14 @@ public partial class DraygonCannonShot : Projectile, IHasValues
     protected override void OnCue(Room room, string cue)
     {
         if (cue == "fire")
-            _fired = true;
+            _flying = true;
     }
 
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
         if (!_flying)
-        {
-            // Let loose on this update, it flies from the next.
-            _flying = _fired;
             return;
-        }
 
         Position += _aimed.OverOneUpdate;
         int x = Position.X.Whole, y = Position.Y.Whole;

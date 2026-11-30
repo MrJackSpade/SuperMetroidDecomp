@@ -8,10 +8,10 @@ namespace Game.Enemies;
 
 /// <summary>
 /// A claw thrown by a ninja Space Pirate: it flies out, slowing to a stop, and comes back the way it went, gathering
-/// speed, sinking a pixel each update all the while. Its settings let it through terrain. Its flight begins on the
-/// turn after the cue "throw" of its timeline, as the cartridge moves a projectile and then plays its pictures, whose
-/// throw only starts the flight; and it is gone once a move of its flight leaves it outside the enemies' view, which
-/// only its flight asks, so one thrown from outside the view lasts the turn it is thrown on.
+/// speed, sinking a pixel each update all the while. Its settings let it through terrain. Its flight begins with the
+/// move after the cue "throw" of its timeline, which comes once it has moved; and it is gone once a move of its flight
+/// leaves it outside the enemies' view, which only its flight asks, so one thrown from outside the view lasts the turn
+/// after it is thrown.
 /// </summary>
 public partial class PirateClaw : Projectile, IHasValues
 {
@@ -34,8 +34,8 @@ public partial class PirateClaw : Projectile, IHasValues
     private Pixels _speed;
     private bool _comingBack;
 
-    /// <summary>Whether its timeline has thrown it, and whether it has begun to fly: from the turn after the throw.</summary>
-    private bool _throwCued, _flying;
+    /// <summary>Whether its timeline has thrown it: it flies from its next move.</summary>
+    private bool _flying;
 
     /// <inheritdoc/>
     public void ReadValues(DataNode data)
@@ -59,18 +59,14 @@ public partial class PirateClaw : Projectile, IHasValues
     protected override void OnCue(Room room, string cue)
     {
         if (cue == "throw")
-            _throwCued = true;
+            _flying = true;
     }
 
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
         if (!_flying)
-        {
-            // Thrown on this turn, it flies from the next.
-            _flying = _throwCued;
             return;
-        }
 
         int pixels = _comingBack ? -_speed.Whole : _speed.Whole;
         Pixels change = Pixels.FromNumber(SpeedChange);

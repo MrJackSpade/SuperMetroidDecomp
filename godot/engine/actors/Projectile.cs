@@ -244,8 +244,28 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         }
 
         Age++;
-        // A cue that turns it to another timeline leaves the rest of its step's cues behind, and the first update of
-        // the timeline it turns to is this one: the cartridge's list goes on from where it was sent at once.
+        // The order of its two parts is the cartridge's, which runs the enemies' projectiles and the player's apart. One
+        // of the enemies' moves and then plays its timeline's step: the cues of a step come once it has moved, and a
+        // timeline its move turns it to begins on this same update. One of the player's plays its step and then moves.
+        if (Side == HitSide.Enemies)
+        {
+            MoveForUpdate(room);
+            if (!HasEnded)
+                StepTimeline(room);
+        }
+        else if (StepTimeline(room))
+        {
+            MoveForUpdate(room);
+        }
+    }
+
+    /// <summary>
+    /// Plays one update of its timeline: the step's cues, and the step's picture. A cue that turns it to another
+    /// timeline leaves the rest of its step's cues behind, and the first update of the timeline it turns to is this
+    /// one: the cartridge's list goes on from where it was sent at once. Returns false when a cue ended it.
+    /// </summary>
+    private bool StepTimeline(Room room)
+    {
         TimelinePlayer? played = null;
         while (_timeline is { } playing && !ReferenceEquals(playing, played))
         {
@@ -255,7 +275,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                 if (!Resize(cue))
                     OnCue(room, cue);
                 if (HasEnded)
-                    return;
+                    return false;
                 if (!ReferenceEquals(_timeline, playing))
                     break;
             }
@@ -264,7 +284,12 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         // The picture is that of the step this update fell in: it changes on the update the step's cues come.
         if (_timeline is { } shown)
             _visual?.Show(shown.Shown);
+        return true;
+    }
 
+    /// <summary>The update's move, and what it meets: held still once shot down, waiting while launched, or on its way.</summary>
+    private void MoveForUpdate(Room room)
+    {
         // Shot down, it holds still and only meets what is where it lies.
         if (_shotDown)
         {

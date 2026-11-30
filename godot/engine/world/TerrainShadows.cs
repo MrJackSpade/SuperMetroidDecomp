@@ -7,11 +7,12 @@ namespace Engine.World;
 /// (<see cref="Terrain.SolidPixels"/>), each tile's own shape, a slope's and a step's as much as a block's. Every solid
 /// pixel's distance to the nearest open one is measured once, for how deep into rock each pixel lies
 /// (<see cref="Depth"/>, over which the light on the rock fades to nothing <see cref="Reach"/> pixels in:
-/// <see cref="TerrainLight"/>). Light is stopped two ways: by occluders over every pixel at least that deep, joined
-/// along rows and down rows of the same span into rectangles, so it goes no further into rock than it is seen to; and
-/// by the rock's outline, each run of edge between solid and open pixels an occluder that casts only on its far side,
-/// so light that has gone into rock stops where it would come out again: nothing beyond a thin wall, a step or a
-/// block's corner is lit (each light draws every occluder near it into its shadows every update). Its terrain makes it and has it
+/// <see cref="TerrainLight"/>). Light is stopped two ways: by the outline of the rock at least that deep, casting from
+/// either side, so it goes no further into rock than it is seen to; and by the rock's own outline, casting only on its
+/// far side, so light that has gone into rock stops where it would come out again: nothing beyond a thin wall, a step
+/// or a block's corner is lit. Each outline is traced whole, a loop or, where it meets the room's edge, a line, and is
+/// one occluder: a room has a few dozen, not thousands, as each occluder keeps buffers of its own on the graphics card
+/// and each light draws every occluder near it into its shadows every update. Its terrain makes it and has it
 /// follow its tiles; it is built again only when which tiles are solid changes (a slope's shape never does), not each
 /// time a block's picture steps. Presentation alone: nothing of play reads it.
 /// </summary>
@@ -59,10 +60,13 @@ public partial class TerrainShadows : Node2D
         for (int i = 0; i < depth.Length; i++)
             depth[i] = (byte)Math.Round(Math.Clamp((apart[i] / 3f - 0.5f) / Reach, 0f, 1f) * 255);
         Depth = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, depth));
-        foreach (Rect2I covered in Joined(Deep(apart), width, height))
-            Cast(covered);
-        foreach ((Vector2I from, Vector2I to) in Outline(solid, width, height))
-            Cast(from, to);
+        // Rock at least so deep stops light from going on through it, from either side; the rock's outline stops what
+        // has gone into the rock where it would come out again.
+        bool[] deep = [.. apart.Select(distance => distance >= Reach * 3)];
+        foreach ((Vector2[] points, bool closed) in Contours(deep, width, height))
+            Cast(points, closed, OccluderPolygon2D.CullModeEnum.Disabled);
+        foreach ((Vector2[] points, bool closed) in Contours(solid, width, height))
+            Cast(points, closed, FarSide);
     }
 
     /// <summary>
@@ -102,131 +106,105 @@ public partial class TerrainShadows : Node2D
     }
 
     /// <summary>
-    /// The rock's outline, as runs of the edges between solid and open pixels, each run running with the rock on its
-    /// right as the screen shows it (down a left face, along a top face left to right): the side an edge faces is the
-    /// open side. Edges at the room's own edges are none: past them is solid.
+    /// The outlines of the pixels <paramref name="inside"/> marks, each traced whole and running with the marked pixels
+    /// on its right as the screen shows it (down a left face, along a top face left to right), so the side an edge faces
+    /// is the unmarked side; its corners only, straight runs between them. Past the room's edges counts as marked, so an
+    /// outline that meets the room's edge is a line from that edge to it again, and one that does not is a loop.
     /// </summary>
-    private static List<(Vector2I From, Vector2I To)> Outline(bool[] solid, int width, int height)
+    private static List<(Vector2[] Points, bool Closed)> Contours(bool[] inside, int width, int height)
     {
-        var runs = new List<(Vector2I, Vector2I)>();
-        bool At(int x, int y) => solid[y * width + x];
-        // Along the rows: between the row above and the row below each line.
-        for (int y = 1; y < height; y++)
-        {
-            int x = 0;
-            while (x < width)
-            {
-                bool below = At(x, y);
-                if (below == At(x, y - 1))
-                {
-                    x++;
-                    continue;
-                }
+        bool In(int x, int y) => x < 0 || y < 0 || x >= width || y >= height || inside[y * width + x];
 
-                int start = x;
-                while (x < width && At(x, y) == below && At(x, y - 1) != below)
-                    x++;
-                // Rock below is a top face, run left to right; rock above, a bottom face, right to left.
-                runs.Add(below ? (new Vector2I(start, y), new Vector2I(x, y)) : (new Vector2I(x, y), new Vector2I(start, y)));
-            }
+        // Every edge between a marked pixel and an unmarked one, from the corner it starts at to the one it ends at.
+        int stride = width + 1;
+        int Corner(int x, int y) => y * stride + x;
+        var leaving = new Dictionary<int, List<int>>();
+        var arriving = new HashSet<int>();
+        void Edge(int fromX, int fromY, int toX, int toY)
+        {
+            int from = Corner(fromX, fromY), to = Corner(toX, toY);
+            if (!leaving.TryGetValue(from, out List<int>? ends))
+                leaving[from] = ends = [];
+            ends.Add(to);
+            arriving.Add(to);
         }
 
-        // Down the columns: between the column to the left and the column to the right of each line.
-        for (int x = 1; x < width; x++)
-        {
-            int y = 0;
-            while (y < height)
-            {
-                bool right = At(x, y);
-                if (right == At(x - 1, y))
-                {
-                    y++;
-                    continue;
-                }
-
-                int start = y;
-                while (y < height && At(x, y) == right && At(x - 1, y) != right)
-                    y++;
-                // Rock to the right is a left face, run upward; rock to the left, a right face, downward.
-                runs.Add(right ? (new Vector2I(x, y), new Vector2I(x, start)) : (new Vector2I(x, start), new Vector2I(x, y)));
-            }
-        }
-
-        return runs;
-    }
-
-    /// <summary>The pixels at least <see cref="Reach"/> deep in rock, past which no light goes on.</summary>
-    private static bool[] Deep(int[] apart)
-    {
-        var deep = new bool[apart.Length];
-        for (int i = 0; i < apart.Length; i++)
-            deep[i] = apart[i] >= Reach * 3;
-        return deep;
-    }
-
-    /// <summary>The deep pixels as rectangles: runs along each row, joined down the rows where a run below has the same span.</summary>
-    private static List<Rect2I> Joined(bool[] stops, int width, int height)
-    {
-        var done = new List<Rect2I>();
-        // Those of the row above, by their left and right, still open to joining with one below.
-        var open = new Dictionary<(int Left, int Right), Rect2I>();
         for (int y = 0; y < height; y++)
         {
-            var stillOpen = new Dictionary<(int Left, int Right), Rect2I>();
-            int x = 0;
-            while (x < width)
+            for (int x = 0; x < width; x++)
             {
-                if (!stops[y * width + x])
-                {
-                    x++;
+                if (!inside[y * width + x])
                     continue;
-                }
-
-                int start = x;
-                while (x < width && stops[y * width + x])
-                    x++;
-                (int, int) span = (start, x);
-                stillOpen[span] = open.Remove(span, out Rect2I above)
-                    ? new Rect2I(above.Position, above.Size.X, above.Size.Y + 1)
-                    : new Rect2I(start, y, x - start, 1);
+                if (!In(x, y - 1))
+                    Edge(x, y, x + 1, y);
+                if (!In(x + 1, y))
+                    Edge(x + 1, y, x + 1, y + 1);
+                if (!In(x, y + 1))
+                    Edge(x + 1, y + 1, x, y + 1);
+                if (!In(x - 1, y))
+                    Edge(x, y + 1, x, y);
             }
-
-            done.AddRange(open.Values);
-            open = stillOpen;
         }
 
-        done.AddRange(open.Values);
-        return done;
-    }
-
-    /// <summary>
-    /// An occluder over <paramref name="covered"/>, rock at least <see cref="Reach"/> deep, casting from all its edges,
-    /// so what lies inside it is in shadow too. Its polygon is let go of here once the occluder holds it, so it is freed
-    /// with the occluder.
-    /// </summary>
-    private void Cast(Rect2I covered)
-    {
-        Vector2 a = covered.Position, b = covered.End;
-        using var polygon = new OccluderPolygon2D
+        // Lines first, from the corners nothing arrives at (the room's edge), then the loops that are left.
+        var contours = new List<(Vector2[], bool)>();
+        foreach (int start in leaving.Keys.Where(corner => !arriving.Contains(corner)).ToList())
         {
-            Polygon = [a, new(b.X, a.Y), b, new(a.X, b.Y)],
-            CullMode = OccluderPolygon2D.CullModeEnum.Disabled,
-        };
+            while (leaving.ContainsKey(start))
+                contours.Add((Trace(start, leaving, stride), false));
+        }
+
+        while (leaving.Count > 0)
+        {
+            // A loop comes back to where it began: its last corner is its first.
+            Vector2[] loop = Trace(leaving.Keys.First(), leaving, stride);
+            contours.Add((loop[..^1], true));
+        }
+        return contours;
+    }
+
+    /// <summary>
+    /// Follows edges from <paramref name="start"/>, taking each from <paramref name="leaving"/> as it goes, until none
+    /// leaves the corner reached; the corners where its way turns, the first and last among them.
+    /// </summary>
+    private static Vector2[] Trace(int start, Dictionary<int, List<int>> leaving, int stride)
+    {
+        Vector2 At(int corner) => new(corner % stride, corner / stride);
+        var points = new List<Vector2> { At(start) };
+        int here = start;
+        while (leaving.TryGetValue(here, out List<int>? ends))
+        {
+            int next = ends[^1];
+            ends.RemoveAt(ends.Count - 1);
+            if (ends.Count == 0)
+                leaving.Remove(here);
+
+            // A corner the way goes straight on through is no corner of the outline.
+            Vector2 to = At(next);
+            if (points.Count >= 2 && (points[^1] - points[^2]).Normalized() == (to - points[^1]).Normalized())
+                points[^1] = to;
+            else
+                points.Add(to);
+            here = next;
+        }
+
+        return [.. points];
+    }
+
+    /// <summary>
+    /// An occluder along <paramref name="points"/>, a loop where <paramref name="closed"/>, casting as
+    /// <paramref name="cull"/> says. Its polygon is let go of here once the occluder holds it, so it is freed with the
+    /// occluder.
+    /// </summary>
+    private void Cast(Vector2[] points, bool closed, OccluderPolygon2D.CullModeEnum cull)
+    {
+        using var polygon = new OccluderPolygon2D { Polygon = points, Closed = closed, CullMode = cull };
         AddChild(new LightOccluder2D { Occluder = polygon });
     }
 
     /// <summary>
-    /// An edge of the rock that casts a shadow only on its far side, away from the open side it faces: light falls into
-    /// the rock (on which it fades within <see cref="Reach"/>) and stops where it would come out again, so nothing
-    /// beyond a wall or a block's corner is lit, however thin. Its polygon is let go of here once the occluder holds it,
-    /// so it is freed with the occluder.
+    /// Which way an outline that casts only on its far side is culled, for an outline run with the rock on its right: the
+    /// light falls on the rock and stops behind it.
     /// </summary>
-    private void Cast(Vector2I from, Vector2I to)
-    {
-        using var polygon = new OccluderPolygon2D { Polygon = [from, to], Closed = false, CullMode = FarSide };
-        AddChild(new LightOccluder2D { Occluder = polygon });
-    }
-
-    /// <summary>Which way an edge that casts only on its far side is culled, for an edge run with the rock on its right.</summary>
     internal const OccluderPolygon2D.CullModeEnum FarSide = OccluderPolygon2D.CullModeEnum.CounterClockwise;
 }

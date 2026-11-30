@@ -129,7 +129,8 @@ public partial class ShotsInDepth : Node2D
             solid.Light.Enabled = true;
             solid.Light.GlobalPosition = middle;
             solid.Light.Color = made.Colour;
-            solid.Light.TextureScale = 0.2f + made.Reach / 100f;
+            // A ball of energy lights the room about it, as far again as it is large and more, and shows in the air.
+            solid.Light.TextureScale = 0.45f + made.Reach / 50f;
         }
 
         foreach (ulong gone in _shots.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
@@ -148,8 +149,9 @@ public partial class ShotsInDepth : Node2D
         _scene.AddChild(body);
         var light = new PointLight2D
         {
-            Texture = LightPictures.Round, Height = 40, Energy = 2.4f, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1 | BlocksLight.Mask,
+            Texture = LightPictures.Round, Height = 40, Energy = 3.2f, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1 | BlocksLight.Mask,
         };
+        AirLight.ShowIn(light);
         AddChild(light);
         return new Solid { Body = body, Light = light };
     }

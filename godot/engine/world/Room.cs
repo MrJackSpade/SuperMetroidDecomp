@@ -1620,7 +1620,12 @@ public partial class Room : Node2D
         foreach (Enemy enemy in _enemies)
             enemy.ShowPosition();
         foreach (Projectile projectile in _projectiles)
+        {
             projectile.ShowPosition();
+            // What the player launches is shown with them where the room is shown turned.
+            if (ShownTurn is { } launchedTurn && ReferenceEquals(projectile.Launcher, Player))
+                EntityNode.Show(projectile, launchedTurn.Turned(projectile.Position));
+        }
         foreach (Pickup pickup in _pickups)
             pickup.ShowPosition();
         foreach (Effect effect in _effects)

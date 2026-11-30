@@ -21,6 +21,7 @@ SKY_BANDS_SETUP = 'SpawnScrollingSkyBands'
 SKY_BANDS_FILE = 'backdrops/scrolling_sky_bands.json'
 TURNING_FLOOR = 'res://engine/world/TurningFloor.cs'
 TRIGGER = 'res://engine/world/Trigger.cs'
+EMISSION = 'res://engine/actors/components/SurfaceEmission.cs'
 SCREEN = 256
 
 # The routines that are the escape as a room shows it, with how each room's differs.
@@ -319,9 +320,13 @@ class Sequences:
                 # room is on the display.
                 pad = Placed(VISUAL, 'ArrivalPad', {}, at=(0, 0), enemy=False, every_version=True)
                 platform = Placed(VISUAL, 'ArrivalPlatform', {}, at=(0, 0), enemy=False, every_version=True)
-                self.placed += [arrival, pad, platform]
+                # The pad and the platform give off light of their own, as the station's lit machinery (#3999).
+                glows = [Placed(EMISSION, f'{shown.name}Glow', {}, at=(0, 0), enemy=False, every_version=True) for shown in (pad, platform)]
+                self.placed += [arrival, pad, platform, *glows]
                 self.links.append((arrival, 'Pad', pad))
                 self.links.append((arrival, 'Platform', platform))
+                for glow, shown in zip(glows, (pad, platform)):
+                    self.links.append((glow, 'Visual', shown))
 
     def statue_hall(self, ctx, named: dict[str, Placed]) -> None:
         # The statue is a plain thing the hall's sequence moves and shows: its base, a visual for each guardian, and a

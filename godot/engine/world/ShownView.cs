@@ -292,7 +292,9 @@ public sealed class ShownView
     /// The shift one way. The display stands with the view in its middle, moved to keep within the stretch it may show.
     /// In a stretch narrower than the display it stands about the stretch's middle; but where <paramref name="pastRoomEdge"/>, as down in a
     /// room that hides what lies below the camera's rest, what such a stretch leaves over goes past the room's own edge
-    /// where the stretch reaches one and not the other, where there is nothing of the room. Never so far that the view
+    /// where there is nothing of the room: past its start where the stretch reaches it, its end kept to where the view
+    /// can reach, even where the stretch reaches both (a room one screen tall, as Ridley's on Ceres); past its end
+    /// where the stretch reaches only that. Never so far that the view
     /// is off it.
     /// </summary>
     private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, bool pastRoomEdge)
@@ -300,7 +302,7 @@ public sealed class ShownView
         int start = viewStart - margin;
         if (stretch.Length >= shownLength)
             start = Math.Clamp(start, stretch.Start, stretch.End - shownLength);
-        else if (pastRoomEdge && stretch.AtRoomStart && !stretch.AtRoomEnd)
+        else if (pastRoomEdge && stretch.AtRoomStart)
             start = stretch.End - shownLength;
         else if (pastRoomEdge && stretch.AtRoomEnd && !stretch.AtRoomStart)
             start = stretch.Start;

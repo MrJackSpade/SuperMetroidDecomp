@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -13,9 +13,10 @@
 [ext_resource type="Script" path="res://engine/world/TurningFloor.cs" id="11"]
 [ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="12"]
 [ext_resource type="Script" path="res://game/rooms/ceres/CeresArrival.cs" id="13"]
-[ext_resource type="PackedScene" path="res://game/objects/ceres_steam/ceres_steam.tscn" id="14"]
-[ext_resource type="Script" path="res://game/rooms/ceres/CeresShaft.cs" id="15"]
-[ext_resource type="Script" path="res://engine/world/EntryPoint.cs" id="16"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="14"]
+[ext_resource type="PackedScene" path="res://game/objects/ceres_steam/ceres_steam.tscn" id="15"]
+[ext_resource type="Script" path="res://game/rooms/ceres/CeresShaft.cs" id="16"]
+[ext_resource type="Script" path="res://engine/world/EntryPoint.cs" id="17"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -134,6 +135,16 @@ position = Vector2(0, 0)
 script = ExtResource("12")
 position = Vector2(0, 0)
 
+[node name="ArrivalPadGlow" type="Node2D" parent="."]
+script = ExtResource("14")
+position = Vector2(0, 0)
+Visual = NodePath("../ArrivalPad")
+
+[node name="ArrivalPlatformGlow" type="Node2D" parent="."]
+script = ExtResource("14")
+position = Vector2(0, 0)
+Visual = NodePath("../ArrivalPlatform")
+
 [node name="ElevatorRoomWall" parent="." instance=ExtResource("7")]
 position = Vector2(224, 639)
 DataFile = "objects/ceres_door_left.json"
@@ -142,77 +153,77 @@ visible = false
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam" parent="." instance=ExtResource("14")]
+[node name="Steam" parent="." instance=ExtResource("15")]
 position = Vector2(94, 108)
 DataFile = "objects/ceres_steam_left.json"
 TurnsOnlyInView = true
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam2" parent="." instance=ExtResource("14")]
+[node name="Steam2" parent="." instance=ExtResource("15")]
 position = Vector2(162, 108)
 DataFile = "objects/ceres_steam_right.json"
 TurnsOnlyInView = true
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam3" parent="." instance=ExtResource("14")]
+[node name="Steam3" parent="." instance=ExtResource("15")]
 position = Vector2(158, 200)
 DataFile = "objects/ceres_steam_left.json"
 TurnsOnlyInView = true
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam4" parent="." instance=ExtResource("14")]
+[node name="Steam4" parent="." instance=ExtResource("15")]
 position = Vector2(98, 200)
 DataFile = "objects/ceres_steam_right.json"
 TurnsOnlyInView = true
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam5" parent="." instance=ExtResource("14")]
+[node name="Steam5" parent="." instance=ExtResource("15")]
 position = Vector2(94, 296)
 DataFile = "objects/ceres_steam_left.json"
 TurnsOnlyInView = true
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam6" parent="." instance=ExtResource("14")]
+[node name="Steam6" parent="." instance=ExtResource("15")]
 position = Vector2(162, 296)
 DataFile = "objects/ceres_steam_right.json"
 TurnsOnlyInView = true
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam7" parent="." instance=ExtResource("14")]
+[node name="Steam7" parent="." instance=ExtResource("15")]
 position = Vector2(158, 392)
 DataFile = "objects/ceres_steam_left.json"
 TurnsOnlyInView = true
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam8" parent="." instance=ExtResource("14")]
+[node name="Steam8" parent="." instance=ExtResource("15")]
 position = Vector2(98, 408)
 DataFile = "objects/ceres_steam_right.json"
 TurnsOnlyInView = true
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam9" parent="." instance=ExtResource("14")]
+[node name="Steam9" parent="." instance=ExtResource("15")]
 position = Vector2(94, 504)
 DataFile = "objects/ceres_steam_left.json"
 TurnsOnlyInView = true
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam10" parent="." instance=ExtResource("14")]
+[node name="Steam10" parent="." instance=ExtResource("15")]
 position = Vector2(162, 504)
 DataFile = "objects/ceres_steam_right.json"
 TurnsOnlyInView = true
 TurnsWithEnemies = true
 PresentWhen = SubResource("r1")
 
-[node name="Steam11" parent="." instance=ExtResource("14")]
+[node name="Steam11" parent="." instance=ExtResource("15")]
 position = Vector2(114, 600)
 DataFile = "objects/ceres_steam_right.json"
 TurnsOnlyInView = true
@@ -234,7 +245,7 @@ LookFile = "effects/ceres_haze_escape.json"
 PresentWhen = SubResource("r1")
 
 [node name="Shaft" type="Node" parent="."]
-script = ExtResource("15")
+script = ExtResource("16")
 StartsWhen = SubResource("r4")
 LandingRoom = "res://game/rooms/crateria/landing_site.tscn"
 LandingEntry = "AtZebesArrival"
@@ -243,7 +254,7 @@ Steam = Array[NodePath]([NodePath("../Steam"), NodePath("../Steam2"), NodePath("
 PresentWhen = SubResource("r1")
 
 [node name="AtCeresElevator" type="Marker2D" parent="."]
-script = ExtResource("16")
+script = ExtResource("17")
 position = Vector2(128, 0)
 PlacesView = true
 ViewAt = Vector2i(0, 0)

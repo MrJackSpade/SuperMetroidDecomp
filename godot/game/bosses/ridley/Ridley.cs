@@ -313,10 +313,13 @@ public partial class Ridley : Enemy
     /// <summary>Whether a part of it is one of the armoured places of its tail.</summary>
     private static bool IsTailArmour(Collider part) => part.Name == "TailTip" || part.Name == "TailJoint";
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Its body hurts Samus by touch whenever it is not intangible, while it carries her too, as the cartridge's body
+    /// contact asks only her safety and the overlap; only the tip of its tail spares her while it carries her.
+    /// </summary>
     protected override void Touch(Collider part)
     {
-        if (!IsIntangible && !CarriesSamus && !IsTailArmour(part))
+        if (!IsIntangible && !IsTailArmour(part))
             base.Touch(part);
     }
 
@@ -849,8 +852,10 @@ public partial class Ridley : Enemy
         PixelPosition tip = Tail.Tip.Position;
         if (Math.Abs(samus.Position.X.Whole - tip.X.Whole) >= body.Width / 2 + 14 || Math.Abs(samus.Position.Y.Whole - tip.Y.Whole) >= body.Height / 2 + 14)
             return;
+        // The tip hurts her as a thing apart from its body, whatever her body is: no attack of her body answers it,
+        // as the cartridge's tail lands its touch on her directly.
         var away = PixelOffset.FromWhole(samus.Position.X.Whole >= tip.X.Whole ? 1 : -1, 0);
-        samus.TakeHit(new Hit(TailDamage, HitSide.Enemies, HitKind.Contact) { Direction = away, Source = this }, samus.Hurtbox);
+        samus.TakeHit(new Hit(TailDamage, HitSide.Enemies, HitKind.Contact) { Direction = away }, samus.Hurtbox);
     }
 
     /// <summary>Which of its tail tip's pictures shows, by the way the tip points.</summary>

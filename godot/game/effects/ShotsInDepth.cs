@@ -12,7 +12,9 @@ namespace Game.Effects;
 /// from its picture (<see cref="ShotModel"/>): smooth forms (spheres, stars of cones, cylinders, tori, bars of energy
 /// with a bolt over them, a bullet trailing a jet of flame) as large as the picture's pieces and lying as they lie,
 /// coloured from the picture. It stands where the shot's picture stands and turns as the picture is
-/// mirrored, and casts the picture's most coloured colour into the room as a light. While she charges, the flare at
+/// mirrored, and casts the picture's most coloured colour into the room as a light. The blasts her weapons leave (each
+/// beam's burst, the missiles' and the bomb's explosions, a shot's spark on what it cannot hurt) are built and lit the
+/// same way, frame by frame, wherever they burn. While she charges, the flare at
 /// her cannon is built from its own pictures too (<see cref="FlareInDepth"/>). The shots' and the flare's own pictures
 /// are made clear, not hidden, so everything of play goes on reading them as before. Presentation alone: nothing of
 /// play reads it.
@@ -106,10 +108,32 @@ public partial class ShotsInDepth : Node2D
             solid.Seen = false;
         foreach (Projectile shot in room.GetChildren().OfType<Projectile>())
         {
-            if (!ReferenceEquals(shot.Launcher, samus) || !shot.Hit.Kinds.Contains(Beam) || shot.GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual)
-                continue;
+            if (ReferenceEquals(shot.Launcher, samus) && shot.Hit.Kinds.Contains(Beam) && shot.GetChildren().OfType<ActorVisual>().FirstOrDefault() is { } visual)
+                Show(shot, visual);
+        }
+
+        // The blasts her weapons leave (each beam's burst, the missiles', the bomb's, a shot's on what it cannot hurt) are
+        // built from their pictures the same way, frame by frame, and light the room as they burn.
+        foreach (Node2D thing in room.GetChildren().OfType<Node2D>())
+        {
+            if (thing is Effect or Projectile && thing.GetChildren().OfType<ActorVisual>().FirstOrDefault() is { } visual && IsBlast(visual.Picture))
+                Show(thing, visual);
+        }
+
+        foreach (ulong gone in _shots.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
+        {
+            _shots[gone].Body.QueueFree();
+            _shots[gone].Light.QueueFree();
+            _shots.Remove(gone);
+        }
+
+        (_flare ??= new FlareInDepth(_scene, this)).Show(samus, InScene);
+
+        // A shot's or a blast's picture made clear, and its 3D body and its light in its place.
+        void Show(Node2D thing, ActorVisual visual)
+        {
             visual.Modulate = new Color(1, 1, 1, 0);
-            ulong id = shot.GetInstanceId();
+            ulong id = thing.GetInstanceId();
             if (!_shots.TryGetValue(id, out Solid? solid))
                 _shots[id] = solid = MakeSolid();
             solid.Seen = true;
@@ -117,10 +141,10 @@ public partial class ShotsInDepth : Node2D
             {
                 solid.Body.Visible = false;
                 solid.Light.Enabled = false;
-                continue;
+                return;
             }
 
-            Made made = SolidOf(picture);
+            Made made = SolidOf(picture, IsBlast(visual.Picture));
             Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
             solid.Body.Visible = true;
             ShotModel.Dress(solid.Body, made.Form);
@@ -132,16 +156,15 @@ public partial class ShotsInDepth : Node2D
             // A ball of energy lights the room about it, as far again as it is large and more, and shows in the air.
             solid.Light.TextureScale = 0.45f + made.Reach / 50f;
         }
-
-        foreach (ulong gone in _shots.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
-        {
-            _shots[gone].Body.QueueFree();
-            _shots[gone].Light.QueueFree();
-            _shots.Remove(gone);
-        }
-
-        (_flare ??= new FlareInDepth(_scene, this)).Show(samus, InScene);
     }
+
+    /// <summary>
+    /// Whether a picture is one of the blasts Samus's weapons leave: a beam's burst, a missile's, a super missile's or a
+    /// bomb's explosion (her shots' pictures named for an explosion), or the spark of a shot on what it cannot hurt.
+    /// </summary>
+    private static bool IsBlast(string picture) =>
+        (picture.StartsWith("samus/shots/", StringComparison.Ordinal) && picture.Contains("_explosion_", StringComparison.Ordinal))
+        || picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal);
 
     private Solid MakeSolid()
     {
@@ -160,7 +183,7 @@ public partial class ShotsInDepth : Node2D
     /// A picture's 3D body, worked out once (<see cref="ShotModel"/>); its most coloured pixel's colour for its light;
     /// and how far its pixels reach from its middle.
     /// </summary>
-    private static Made SolidOf(Texture2D picture)
+    private static Made SolidOf(Texture2D picture, bool blast)
     {
         if (Solids.TryGetValue(picture, out Made? known))
             return known;
@@ -187,6 +210,6 @@ public partial class ShotsInDepth : Node2D
             }
         }
 
-        return Solids[picture] = new Made(ShotModel.Build(image), coloured, reach);
+        return Solids[picture] = new Made(ShotModel.Build(image, blast), coloured, reach);
     }
 }

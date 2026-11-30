@@ -903,14 +903,15 @@ internal sealed partial class EngineLayouts
                     // A plant that seizes Samus: a block that does nothing of itself, which the room's plants are found by.
                     SpecialAirReaction.FloorPlant or SpecialAirReaction.CeilingPlant => new JsonObject { ["solid"] = false },
 
-                    // Sand she sinks through: it ends her fall's speed and takes her down at its own pace, and holds
-                    // nothing up: she is in the air in it, as the cartridge's move passes through it.
+                    // Sand she sinks through: a move of hers that reaches it ends her speed up and down, and it takes
+                    // her down at its own pace and holds nothing up: she is in the air in it, as the cartridge's move
+                    // passes through it.
                     SpecialAirReaction.SubmergingQuicksand => new JsonObject
                     {
                         ["solid"] = false,
                         ["contact"] = "pulls_down",
                         ["contact_speed"] = EngineNames.Number(QuicksandDefinitions.SubmergingSinkDisplacement),
-                        ["stops_fall"] = SpecialAirReactions.CollisionOf(air).StopsFall,
+                        ["stops_vertical_speed"] = SpecialAirReactions.CollisionOf(air).StopsFall,
                     },
                     _ => null,
                 };

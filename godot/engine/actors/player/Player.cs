@@ -335,6 +335,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         (IsRising, IsAdrift, IsFalling) = (true, false, false);
     }
 
+    /// <summary>
+    /// Stops the player's speed up and down and leaves them heading as they were: a rise stopped so is still a rise,
+    /// as the cartridge's vertical direction is kept when sand stops Samus's speed.
+    /// </summary>
+    private void StopUpAndDown() => _velocity = _velocity.WithY(Pixels.Zero);
+
     /// <summary>Puts the player at rest up and down, about to fall.</summary>
     public void FallFromRest()
     {
@@ -607,11 +613,21 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public void MeetBlocksAt(PixelPosition point) => _met.Add(new PixelRect(point.X.Whole, point.Y.Whole, 1, 1));
 
-    /// <summary>Notes what a move of the body reached, and the tile that stopped it.</summary>
+    /// <summary>
+    /// Notes what a move of the body reached, and the tile that stopped it. A move reaching a block that stops speed up
+    /// and down (<see cref="BlockType.StopsVerticalSpeed"/>), made or only tried and whichever way it went, stops the
+    /// player's speed up and down there and then, as the cartridge's scan of a move of Samus's stops hers at each such
+    /// block it reaches, and leaves her heading as she was: a move across made before the move down leaves that one only
+    /// the pull of the blocks.
+    /// </summary>
     private MoveResult Noted(MoveResult result)
     {
         if (result.Reached is { IsEmpty: false } reached)
+        {
             _reached.Add(reached);
+            if (Room.Terrain.BlocksIn(reached).Any(block => block.Type.StopsVerticalSpeed))
+                StopUpAndDown();
+        }
         if (result.StoppedByTile is { } tile)
             _met.Add(tile);
         return result;
@@ -2740,8 +2756,6 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
                 bool moving = Velocity.Y != Pixels.Zero || IsRising || IsFalling;
                 if (limit > Pixels.Zero && Velocity.Y < -limit)
                     Velocity = Velocity.WithY(-limit);
-                if (sand.StopsFall && Velocity.Y > Pixels.Zero)
-                    Velocity = Velocity.WithY(Pixels.Zero);
                 Pixels pull = moving
                     ? (eased ? sand.Eased.MovingContactSpeed : sand.MovingContactSpeed)
                     : (eased ? sand.Eased.ContactSpeed : speed);

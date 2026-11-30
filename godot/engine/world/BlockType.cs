@@ -43,7 +43,7 @@ namespace Engine.World;
 /// unless the hit that broke it carries a kind "break_sound_by_kind" names, the first listed of them: then that
 /// kind's sound is.
 /// A block that pulls down may say more, as quicksand does: "moving_contact_speed" for what is rising or falling in
-/// it, "rise_limit", "holds_up", "stops_fall", "feet_only", "stops_momentum", "stops_body_powers" for the body
+/// it, "rise_limit", "holds_up", "stops_vertical_speed", "feet_only", "stops_momentum", "stops_body_powers" for the body
 /// powers whose bearer it stops outright, "standing_limit" for the most one who stands still
 /// is pressed down into it on an update, and under "eased" the equipment ("by") that eases it with the three numbers
 /// it has for one who wears it.
@@ -127,10 +127,10 @@ public sealed class BlockType
     public bool HoldsUp { get; private init; }
 
     /// <summary>
-    /// For a block that pulls: whether it ends the falling speed of what is in it without holding it up. What is in
-    /// it is still in the air, and goes down by the block's pull alone.
+    /// For a block that pulls: whether a move that reaches it, whichever way, ends the speed up and down of what made
+    /// it, without holding it up. What is in it is still in the air, and goes down by the block's pull alone.
     /// </summary>
-    public bool StopsFall { get; private init; }
+    public bool StopsVerticalSpeed { get; private init; }
 
     /// <summary>For a block that pulls: whether it pulls only what has its feet in it.</summary>
     public bool PullsFeetOnly { get; private init; }
@@ -264,7 +264,7 @@ public sealed class BlockType
             RiseLimit = data.Has("rise_limit") ? data.Distance("rise_limit") : Pixels.Zero,
             StandingLimit = data.Has("standing_limit") ? data.Distance("standing_limit") : Pixels.Zero,
             HoldsUp = data.Has("holds_up") && data.Flag("holds_up"),
-            StopsFall = data.Has("stops_fall") && data.Flag("stops_fall"),
+            StopsVerticalSpeed = data.Has("stops_vertical_speed") && data.Flag("stops_vertical_speed"),
             StopsBodyPowers = data.Has("stops_body_powers") ? [.. data.List("stops_body_powers").Select(item => item.AsText())] : [],
             PullsFeetOnly = data.Has("feet_only") && data.Flag("feet_only"),
             StopsMomentum = data.Has("stops_momentum") && data.Flag("stops_momentum"),

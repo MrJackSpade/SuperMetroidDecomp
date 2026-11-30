@@ -305,9 +305,11 @@ internal sealed partial class EngineRoomObjects
     /// surface, clear everywhere else (the experiment of #3999). The surface is found by its shape, the same in every
     /// set: the pixels that differ from <paramref name="otherFrame"/> of <paramref name="otherDirectory"/>, the same
     /// object in another colour drawn the same size cell for cell (a door cap and the cap in another colour in the
-    /// same pose), in every set where any differ. A set may colour more than the surface differently (the save
-    /// station's caps differ over their metal band too), and only what differs in all of them is the surface. A set
-    /// where nothing differs (Ceres's caps) has no map.
+    /// same pose), in every set that draws both and where any differ. A set may colour more than the surface
+    /// differently (the save station's caps differ over their metal band too), and only what differs in all of them is
+    /// the surface. A set that draws the frame and not the other colour (a floor's blue cap in a set with no grey
+    /// floor cap, the grey one drawn as nothing) tells nothing of the surface, measured against nothing, but takes its
+    /// map from it all the same. A set where both are drawn and nothing differs (Ceres's caps) has no map.
     /// </summary>
     internal void WriteEmission(string directory, string frame, string otherDirectory, string otherFrame, string folder)
     {
@@ -319,24 +321,26 @@ internal sealed partial class EngineRoomObjects
         string name = EngineSheets.FileName(frame);
         int length = columns * Block * rows * Block;
 
-        // Each set's picture, and which of its pixels differ from the other colour's.
-        var drawn = new List<(string GraphicsSet, RgbaPixel[] Lit, bool[] Differs)>();
+        // Each set's picture, whether it draws the other colour at all, and which of its pixels differ from it.
+        var drawn = new List<(string GraphicsSet, RgbaPixel[] Lit, bool OtherDrawn, bool[] Differs)>();
         foreach (string graphicsSet in _graphicsSets)
         {
             var lit = new RgbaPixel[length];
             var other = new RgbaPixel[length];
             DrawBlocks(cells, frame, graphicsSet, null, firstColumn, firstRow, columns, lit, new RgbaPixel[length]);
             DrawBlocks(otherCells, otherFrame, graphicsSet, null, otherColumn, otherRow, columns, other, new RgbaPixel[length]);
+            if (!lit.Any(pixel => pixel.A != 0))
+                continue;
             bool[] differs = [.. Enumerable.Range(0, length).Select(i => lit[i].A != 0 && !lit[i].Equals(other[i]))];
-            drawn.Add((graphicsSet, lit, differs));
+            drawn.Add((graphicsSet, lit, other.Any(pixel => pixel.A != 0), differs));
         }
 
-        // The surface: what differs in every set where anything does.
-        var differing = drawn.Where(set => set.Differs.Any(each => each)).ToList();
-        if (differing.Count == 0)
+        // The surface: what differs in every set that draws both colours where anything does.
+        var measured = drawn.Where(set => set.OtherDrawn && set.Differs.Any(each => each)).ToList();
+        if (measured.Count == 0)
             return;
-        bool[] surface = [.. Enumerable.Range(0, length).Select(i => differing.All(set => set.Differs[i]))];
-        foreach ((string graphicsSet, RgbaPixel[] lit, _) in differing)
+        bool[] surface = [.. Enumerable.Range(0, length).Select(i => measured.All(set => set.Differs[i]))];
+        foreach ((string graphicsSet, RgbaPixel[] lit, _, _) in drawn.Where(set => !set.OtherDrawn || set.Differs.Any(each => each)))
         {
             string path = $"{folder}/{GraphicsName(graphicsSet)}/{name}.png";
             var emission = new RgbaPixel[length];

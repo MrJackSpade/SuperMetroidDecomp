@@ -301,10 +301,13 @@ internal sealed partial class EngineRoomObjects
 
     /// <summary>
     /// Writes, beside the picture of <paramref name="frame"/> under <paramref name="folder"/> in every set of graphics,
-    /// its emission map (<see cref="EngineAssetTree.EmissionPath"/>): the picture's own pixels where they differ from
-    /// <paramref name="otherFrame"/> of <paramref name="otherDirectory"/> in the same set, the same object in another
-    /// colour, and clear everywhere else. The two are drawn the same size, cell for cell: a door cap and the cap in
-    /// another colour in the same pose, the difference its coloured shell, its glowing surface (the experiment of #3999).
+    /// its emission map (<see cref="EngineAssetTree.EmissionPath"/>): the picture's own pixels within its glowing
+    /// surface, clear everywhere else (the experiment of #3999). The surface is found by its shape, the same in every
+    /// set: the pixels that differ from <paramref name="otherFrame"/> of <paramref name="otherDirectory"/>, the same
+    /// object in another colour drawn the same size cell for cell (a door cap and the cap in another colour in the
+    /// same pose), in every set where any differ. A set may colour more than the surface differently (the save
+    /// station's caps differ over their metal band too), and only what differs in all of them is the surface. A set
+    /// where nothing differs (Ceres's caps) has no map.
     /// </summary>
     internal void WriteEmission(string directory, string frame, string otherDirectory, string otherFrame, string folder)
     {
@@ -314,25 +317,36 @@ internal sealed partial class EngineRoomObjects
         if (otherColumns != columns || otherRows != rows)
             throw new InvalidDataException($"The room object frame {frame} and its look in another colour {otherFrame} are not the same size.");
         string name = EngineSheets.FileName(frame);
+        int length = columns * Block * rows * Block;
+
+        // Each set's picture, and which of its pixels differ from the other colour's.
+        var drawn = new List<(string GraphicsSet, RgbaPixel[] Lit, bool[] Differs)>();
         foreach (string graphicsSet in _graphicsSets)
         {
+            var lit = new RgbaPixel[length];
+            var other = new RgbaPixel[length];
+            DrawBlocks(cells, frame, graphicsSet, null, firstColumn, firstRow, columns, lit, new RgbaPixel[length]);
+            DrawBlocks(otherCells, otherFrame, graphicsSet, null, otherColumn, otherRow, columns, other, new RgbaPixel[length]);
+            bool[] differs = [.. Enumerable.Range(0, length).Select(i => lit[i].A != 0 && !lit[i].Equals(other[i]))];
+            drawn.Add((graphicsSet, lit, differs));
+        }
+
+        // The surface: what differs in every set where anything does.
+        var differing = drawn.Where(set => set.Differs.Any(each => each)).ToList();
+        if (differing.Count == 0)
+            return;
+        bool[] surface = [.. Enumerable.Range(0, length).Select(i => differing.All(set => set.Differs[i]))];
+        foreach ((string graphicsSet, RgbaPixel[] lit, _) in differing)
+        {
             string path = $"{folder}/{GraphicsName(graphicsSet)}/{name}.png";
-            var lit = new RgbaPixel[columns * Block * rows * Block];
-            var other = new RgbaPixel[lit.Length];
-            DrawBlocks(cells, frame, graphicsSet, null, firstColumn, firstRow, columns, lit, new RgbaPixel[lit.Length]);
-            DrawBlocks(otherCells, otherFrame, graphicsSet, null, otherColumn, otherRow, columns, other, new RgbaPixel[lit.Length]);
-            var emission = new RgbaPixel[lit.Length];
-            bool emits = false;
-            for (int i = 0; i < lit.Length; i++)
+            var emission = new RgbaPixel[length];
+            for (int i = 0; i < length; i++)
             {
-                if (lit[i].A == 0 || lit[i].Equals(other[i]))
-                    continue;
-                emission[i] = lit[i];
-                emits = true;
+                if (surface[i])
+                    emission[i] = lit[i];
             }
 
-            if (emits)
-                _tree.WritePicture(EngineAssetTree.EmissionPath(path), columns * Block, rows * Block, emission);
+            _tree.WritePicture(EngineAssetTree.EmissionPath(path), columns * Block, rows * Block, emission);
         }
     }
 }

@@ -9,8 +9,8 @@ namespace Game;
 /// <summary>
 /// The light Samus's visor gives off (the experiment of #3999). The light is inside her helmet and comes out through
 /// its glass: a long, bright cone thrown the way she looks, which is the way she aims (ahead, up, down or slanting),
-/// strong enough to see by, a glint on the glass itself, and almost nothing thrown back against her; facing the
-/// screen, a soft glow about the glass. All but the glint cast the terrain's shadows. It stands at her helmet, worked
+/// strong enough to see by, and a glint on the glass itself, nothing out behind her; facing the screen, a soft glow
+/// about the glass. Where the room is shown turned it stands where the turn shows her. All but the glint cast the terrain's shadows. It stands at her helmet, worked
 /// out from her body's box as it is now: near its top, a little toward the way she faces. Presentation alone: nothing
 /// of play reads it.
 /// </summary>
@@ -40,12 +40,6 @@ public partial class VisorLight : Node2D
         ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
     };
 
-    private readonly PointLight2D _back = new()
-    {
-        Name = "Back", TextureScale = 0.3f, Color = Visor, Energy = 0.06f, Height = 160,
-        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
-    };
-
     private readonly PointLight2D _front = new()
     {
         Name = "Front", Texture = LightPictures.Round, TextureScale = 0.3f, Color = Visor, Energy = 0.7f, Height = 160, Enabled = false,
@@ -56,14 +50,12 @@ public partial class VisorLight : Node2D
     {
         // Her light shows in the room's air, as a lamp's beam does, where nothing stands for it to light.
         foreach (PointLight2D lamp in new[] { _beam, _front })
-            lamp.RangeItemCullMask = 1 | AirLight.Mask;
+            AirLight.ShowIn(lamp);
 
         _beam.Texture = LightPictures.Cone(Across);
-        _back.Texture = LightPictures.Cone(Across);
         AddChild(_front);
         AddChild(_point);
         AddChild(_beam);
-        AddChild(_back);
     }
 
     /// <inheritdoc/>
@@ -81,6 +73,14 @@ public partial class VisorLight : Node2D
         PixelRect body = samus.BodyRect;
         int facing = samus.ViewFacing == Facing.Left ? -1 : 1;
         var visor = new Vector2(body.Left + body.Width / 2f + facing * Toward, body.Top + Below);
+        // Where the room is shown turned (the Ceres shaft tilting), she is shown where the turn puts her, and her visor
+        // with her.
+        if (room.ShownTurn is { } turn)
+        {
+            PixelPosition shown = turn.Turned(samus.Position);
+            visor += new Vector2(shown.X.Whole - samus.Position.X.Whole, shown.Y.Whole - samus.Position.Y.Whole);
+        }
+
         GlobalPosition = room.ToGlobal(visor);
         // Each cone's light stands at the visor, with the cone's picture for the way it is thrown. Facing the screen,
         // she throws her light out toward whoever looks on, not across the room: a soft glow about the glass instead.
@@ -88,7 +88,6 @@ public partial class VisorLight : Node2D
         // says so, as her form does while she is given a suit.
         bool facesScreen = SamusLooks.FacesOut(samus) || samus.Form == Samus.FacingForward;
         _beam.Enabled = !facesScreen;
-        _back.Enabled = !facesScreen;
         _front.Enabled = facesScreen;
         // The cone turns to the way she looks: the way she aims, ahead of the way she faces, up, down or slanting.
         int down = samus.Aim switch
@@ -100,6 +99,5 @@ public partial class VisorLight : Node2D
         int across = samus.Aim is Aim.Up or Aim.Down ? 0 : facing;
         float looking = new Vector2(across, down).Angle();
         _beam.Rotation = looking;
-        _back.Rotation = looking + Mathf.Pi;
     }
 }

@@ -332,6 +332,10 @@ public partial class Room : Node2D
             backdrop.ZIndex = RoomDepth.Backdrop;
             backdrop.Setup(Content, new Vector2I(_terrain.WidthInPixels, _terrain.HeightInPixels));
             _backdrops.Add(backdrop);
+
+            // A turning floor is a picture of the room's rock, lit as its tiles are.
+            if (backdrop is TurningFloor floor)
+                _terrain.LightAlso(floor.Lit());
         }
 
         // The room's liquid is there before anything enters, so that what enters may ask it or act on it, wherever
@@ -1552,14 +1556,7 @@ public partial class Room : Node2D
     {
         get
         {
-            var area = new Rect2(0, 0, Terrain.WidthInPixels, Terrain.HeightInPixels);
-            foreach (TurningFloor floor in _backdrops.OfType<TurningFloor>())
-            {
-                if (floor.Visible && floor.Covers is { } covers)
-                    area = area.Merge(covers);
-            }
-
-            return area;
+            return new Rect2(0, 0, Terrain.WidthInPixels, Terrain.HeightInPixels);
         }
     }
 
@@ -1599,6 +1596,10 @@ public partial class Room : Node2D
         Vector2I corner = shown.CornerOf(camera);
         Position = new Vector2(-corner.X, -corner.Y);
         Terrain.Thrown = quake is { ThrowsTiles: true } ? thrown : Vector2I.Zero;
+        // The room's rock shown turned, where light stops turns with it.
+        Terrain.TurnLight(ShownTurn is { } turning
+            ? new Transform2D((float)turning.Radians, new Vector2(turning.Centre.X.Whole, turning.Centre.Y.Whole)) * new Transform2D(0, new Vector2(-turning.Centre.X.Whole, -turning.Centre.Y.Whole))
+            : Transform2D.Identity);
         // What scrolls more slowly than the room scrolls as the display does, not as the camera does: where the
         // display stands still against the room, so does all of it. Where the camera's view is in the display's
         // middle the two are the same.

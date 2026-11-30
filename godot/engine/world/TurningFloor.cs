@@ -7,7 +7,12 @@ namespace Engine.World;
 /// <summary>
 /// A backdrop that can be turned and brought nearer or farther about a point: a floor seen from above, or a whole
 /// room's picture that tilts. Whatever is placed under it as a child turns with it, so a part of the floor that
-/// changes its picture is a visual under it. It is level and at its own size until it is told otherwise.
+/// changes its picture is a visual under it. It is level and at its own size until it is told otherwise. Once a room
+/// places it, it is drawn only within the room's area, in the room's pixels, however it is turned, as every backdrop
+/// is; a screen that shows one by itself draws all of it. In the lighting experiment (#3999) a room's floor is the
+/// picture of its rock (the Ceres shaft's walls and ledges, Ridley's floor): its rock takes the room's light as the
+/// tiles' does (<see cref="TerrainLight"/>, read where the pixel lies with the floor level), its open part, behind,
+/// none.
 /// </summary>
 [Tool]
 public partial class TurningFloor : Backdrop
@@ -22,24 +27,28 @@ public partial class TurningFloor : Backdrop
     /// <inheritdoc/>
     protected override Vector2I PictureAt => PictureCorner;
 
+    /// <summary>The room's area, in the room's pixels, once a room places it: none for a floor a screen shows by itself.</summary>
+    private Rect2? _roomArea;
+
+    /// <summary>The light on its rock, once a room lights it (<see cref="Lit"/>).</summary>
+    private TerrainLight? _light;
+
     /// <summary>
-    /// What its picture covers, in its parent's pixels, as it is now laid and turned: the box about the turned
-    /// picture, or for one that repeats, about all of it that is drawn (<see cref="_Draw"/>). Nothing before it has a
-    /// picture.
+    /// The light on its picture's rock, made the first time the room asks: drawn over the picture, and lit by the room's
+    /// lights, it reads how deep in rock each pixel lies where the pixel lies with the floor level.
     /// </summary>
-    internal Rect2? Covers
+    internal TerrainLight Lit()
     {
-        get
+        if (_light is not null)
+            return _light;
+        // The floor takes none of the room's lights itself, as no backdrop does; its light takes them.
+        _light = new TerrainLight
         {
-            if (Texture is not { } texture)
-                return null;
-            Rect2 drawn = Repeats ? Repeated : new Rect2(PictureAt, texture.GetSize());
-            Vector2[] corners = [drawn.Position, new(drawn.End.X, drawn.Position.Y), drawn.End, new(drawn.Position.X, drawn.End.Y)];
-            var covers = new Rect2(Transform * corners[0], Vector2.Zero);
-            foreach (Vector2 corner in corners)
-                covers = covers.Expand(Transform * corner);
-            return covers;
-        }
+            Name = "Light", Draws = DrawLaid, RockOnly = true, LightMask = 1, RoomPlace = GetParent<CanvasItem>(),
+            Unturn = () => new Transform2D(0, LiesAt) * Transform.AffineInverse(),
+        };
+        AddChild(_light, forceReadableName: false, InternalMode.Front);
+        return _light;
     }
 
     /// <summary>The size of the floor's picture, which is how far apart its repeats lie.</summary>
@@ -53,6 +62,8 @@ public partial class TurningFloor : Backdrop
     {
         base.Setup(content, roomSize);
         _extent = Picture.Length > 0 ? content.LoadTexture(Picture).GetSize() : roomSize;
+        // One that repeats is drawn as one picture over many repeats of it.
+        TextureRepeat = Repeats ? TextureRepeatEnum.Enabled : TextureRepeatEnum.ParentNode;
         foreach (ActorVisual part in GetChildren().OfType<ActorVisual>())
             part.Bind(content);
         LayLevel();
@@ -63,9 +74,22 @@ public partial class TurningFloor : Backdrop
     {
     }
 
-    /// <summary>The floor keeps the place its turn gave it, whatever the view does and whatever shakes the room.</summary>
+    /// <summary>
+    /// The floor keeps the place its turn gave it, whatever the view does and whatever shakes the room; it is drawn only
+    /// within <paramref name="area"/>, the room's area.
+    /// </summary>
     internal override void Follow(Vector2I viewTopLeft, Vector2I thrown, Rect2 area)
     {
+        if (_roomArea == area)
+            return;
+        _roomArea = area;
+        Redraw();
+    }
+
+    private void Redraw()
+    {
+        QueueRedraw();
+        _light?.QueueRedraw();
     }
 
     /// <summary>Lays the floor level, at its own size, where it lies in the room (<see cref="Backdrop.LiesAt"/>).</summary>
@@ -74,6 +98,7 @@ public partial class TurningFloor : Backdrop
         Rotation = 0;
         Scale = Vector2.One;
         Position = LiesAt;
+        Redraw();
     }
 
     /// <summary>
@@ -91,6 +116,7 @@ public partial class TurningFloor : Backdrop
         // The centre stays where it is but for the scroll: the floor's corner goes wherever that leaves it, from
         // where the floor lies in the room.
         Position = LiesAt + centre - scroll - centre.Rotated((float)radians) * size;
+        Redraw();
     }
 
     /// <summary>Shows a part of the floor, by the name of its visual, with a picture; an empty picture shows nothing.</summary>
@@ -102,15 +128,30 @@ public partial class TurningFloor : Backdrop
     }
 
     /// <inheritdoc/>
-    public override void _Draw()
+    public override void _Draw() => DrawLaid(this);
+
+    /// <summary>
+    /// Draws the floor's picture on <paramref name="on"/> as the floor lies: once, or one that repeats a whole picture
+    /// beyond itself each way, so a turn uncovers nothing; and once a room places it, only what lies within the room's
+    /// area as the floor is now laid and turned.
+    /// </summary>
+    private void DrawLaid(CanvasItem on)
     {
-        if (!Repeats)
+        if (Texture is not { } texture)
+            return;
+        Vector2 size = texture.GetSize();
+        Rect2 laid = Repeats ? Repeated : new Rect2(PictureAt, size);
+        Vector2 tiledFrom = Repeats ? Vector2.Zero : PictureAt;
+        Vector2[] picture = [laid.Position, new(laid.End.X, laid.Position.Y), laid.End, new(laid.Position.X, laid.End.Y)];
+        if (_roomArea is not { } area)
         {
-            base._Draw();
+            on.DrawPolygon(picture, (Color[])[Colors.White], (Vector2[])[.. picture.Select(corner => (corner - tiledFrom) / size)], texture);
             return;
         }
 
-        if (Texture is { } texture)
-            DrawTextureRect(texture, Repeated, tile: true);
+        Transform2D own = Transform.AffineInverse();
+        Vector2[] room = [own * area.Position, own * new Vector2(area.End.X, area.Position.Y), own * area.End, own * new Vector2(area.Position.X, area.End.Y)];
+        foreach (Vector2[] shown in Geometry2D.IntersectPolygons(picture, room))
+            on.DrawPolygon(shown, (Color[])[Colors.White], (Vector2[])[.. shown.Select(corner => (corner - tiledFrom) / size)], texture);
     }
 }

@@ -290,7 +290,7 @@ public partial class MorphBallEye : RoomObject
         beam.ShadowEnabled = true;
         beam.ShadowItemCullMask = 1 | BlocksLight.Mask;
         beam.ShadowFilter = Light2D.ShadowFilterEnum.Pcf13;
-        beam.RangeItemCullMask = 1 | AirLight.Mask;
+        AirLight.ShowIn(beam);
     }
 
     /// <summary>How strong its cone is at its brightest, against the cartridge's level of added light.</summary>

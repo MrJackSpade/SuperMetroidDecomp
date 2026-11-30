@@ -817,6 +817,32 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     private TerrainLight? _light, _frontLight;
     private AirLight? _air;
 
+    /// <summary>The light on the room's pictures of its rock other than its tiles: a turning floor's (<see cref="LightAlso"/>).</summary>
+    private readonly List<TerrainLight> _alsoLit = [];
+
+    /// <summary>
+    /// Has <paramref name="light"/> read how deep in rock each pixel of the room lies, as its tiles' light does: the
+    /// light on a picture of the room's rock that is not its tiles. Where the terrain is not lit, it reads none, and
+    /// lights nothing.
+    /// </summary>
+    internal void LightAlso(TerrainLight light)
+    {
+        _alsoLit.Add(light);
+        FollowLight();
+    }
+
+    /// <summary>
+    /// Turns its shadows, and the air's reading of the rock, with the room as it is shown turned
+    /// (<see cref="Room.ShownTurn"/>): the room's rock is drawn turned, so where light stops turns with it.
+    /// </summary>
+    internal void TurnLight(Transform2D turn)
+    {
+        if (_shadows is null || _shadows.Transform == turn)
+            return;
+        _shadows.Transform = turn;
+        _air?.Turn(turn);
+    }
+
     /// <inheritdoc/>
     public override void _EnterTree()
     {
@@ -869,8 +895,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         var size = new Vector2(Columns * TileSize, Rows * TileSize);
         _light?.Follow(depth, size);
         _frontLight?.Follow(depth, size);
-        if (_shadows.Rock is { } rock)
-            _air?.Follow(rock, size);
+        _air?.Follow(depth, size);
+        foreach (TerrainLight also in _alsoLit)
+            also.Follow(depth, size);
     }
 
     /// <summary>How many rows of tiles the layout has.</summary>
@@ -889,11 +916,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>
     /// The room's solid pixels as the terrain is now, row by row, as light meets them (the experiment of #3999): each
     /// tile's own solid shape, a slope solid on its own side of its line, a block as solid as it is now, a solid tile all
-    /// through; none of a tile light falls through (<see cref="LitThrough"/>), nor, when <paramref name="drawnOnly"/>,
-    /// of a tile that draws no picture (rock some larger picture of the room shows). A slope's shape is worked out once
-    /// for each kind of slope.
+    /// through; none of a tile light falls through (<see cref="LitThrough"/>). A slope's shape is worked out once for
+    /// each kind of slope.
     /// </summary>
-    internal bool[] SolidPixels(bool drawnOnly = false)
+    internal bool[] SolidPixels()
     {
         var litThrough = LitThrough.ToHashSet();
         int size = TileSize, width = WidthInPixels;
@@ -908,7 +934,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 bool whole = false;
                 if (_blockAt[row][column] is { } block)
                     whole = block.IsSolid;
-                else if (litThrough.Contains(tile.Picture) || (drawnOnly && tile.Picture.Length == 0))
+                else if (litThrough.Contains(tile.Picture))
                     continue;
                 else if (tile.Kind == TileKind.Solid)
                     whole = true;

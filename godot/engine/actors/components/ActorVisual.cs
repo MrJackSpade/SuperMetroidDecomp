@@ -145,8 +145,11 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         if (Godot.Engine.IsEditorHint())
             return;
         // The room's lights fall on the picture unless it gives off its own. Drawn in front of the room's things (in
-        // front of the player), nearer than every light in the room, it is lit about its outline only.
-        bool inFront = Depth() >= World.RoomDepth.InFrontOfThings;
+        // front of the player), nearer than every light in the room, it is lit about its outline only, unless it is part
+        // of the wall, as a door is (its thing stops light as rock does, BlocksLight): the light falls on
+        // its face as on the rock's.
+        _partOfWall ??= GetParent()?.GetChildren().OfType<BlocksLight>().Any() == true;
+        bool inFront = Depth() >= World.RoomDepth.InFrontOfThings && !_partOfWall.Value;
         LightMask = !GivesOwnLight && !inFront ? 1 : 0;
         bool edged = !GivesOwnLight && inFront;
         if (edged && _edges is null)
@@ -158,6 +161,9 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         if (_edges is not null)
             _edges.Visible = edged;
     }
+
+    /// <summary>Whether its thing is part of the wall, stopping light as rock does; worked out the first time it is drawn.</summary>
+    private bool? _partOfWall;
 
     /// <summary>The light about its outline, made the first time it is drawn in front of the room's things.</summary>
     private World.EdgeLight? _edges;

@@ -18,7 +18,7 @@ public sealed class Escape : ISessionService
     public const int ZebesTime = 3 * 60 * 100;
 
     /// <summary>Where its readout is while it waits in the middle of the screen, and where it settles, in screen pixels.</summary>
-    private const int CentreX = 128, CentreY = 128, SettledX = 220, SettledY = 48;
+    public const int CentreX = 128, CentreY = 128, SettledX = 220, SettledY = 48;
 
     /// <summary>How many updates it waits before it counts, and then counts in the middle before it moves.</summary>
     private const int InitialDelay = 16, CentreCounting = 80;

@@ -5,12 +5,13 @@ namespace Engine.World;
 /// <summary>
 /// How light meets a room's solid terrain (the experiment of #3999), worked out from the terrain's solid pixels
 /// (<see cref="Terrain.SolidPixels"/>), each tile's own shape, a slope's and a step's as much as a block's. Every solid
-/// pixel's distance to the nearest open one is measured once; from that come both how deep into rock each pixel lies
+/// pixel's distance to the nearest open one is measured once, for how deep into rock each pixel lies
 /// (<see cref="Depth"/>, over which the light on the rock fades to nothing <see cref="Reach"/> pixels in:
-/// <see cref="TerrainLight"/>) and where light is stopped: occluders over every solid pixel at least that deep, and over
-/// the middle line of any rock thinner than that, so a thin wall or a step still throws its shadow. The occluders'
-/// pixels are joined along rows and then down rows of the same span into rectangles, so a floor or a wall is a few long
-/// occluders (each light draws every occluder near it into its shadows every update). Its terrain makes it and has it
+/// <see cref="TerrainLight"/>). Light is stopped two ways: by occluders over every pixel at least that deep, joined
+/// along rows and down rows of the same span into rectangles, so it goes no further into rock than it is seen to; and
+/// by the rock's outline, each run of edge between solid and open pixels an occluder that casts only on its far side,
+/// so light that has gone into rock stops where it would come out again: nothing beyond a thin wall, a step or a
+/// block's corner is lit (each light draws every occluder near it into its shadows every update). Its terrain makes it and has it
 /// follow its tiles; it is built again only when which tiles are solid changes (a slope's shape never does), not each
 /// time a block's picture steps. Presentation alone: nothing of play reads it.
 /// </summary>
@@ -25,16 +26,13 @@ public partial class TerrainShadows : Node2D
     /// </summary>
     public ImageTexture? Depth { get; private set; }
 
-    /// <summary>Where rock is drawn, one texel a pixel: a solid tile's own picture, not rock a larger picture shows (<see cref="AirLight"/>).</summary>
-    public ImageTexture? Rock { get; private set; }
-
     /// <summary>The terrain whose solid pixels cast the shadows.</summary>
     internal Terrain? Of { get; set; }
 
     /// <summary>Which tiles were solid when it was last built, row by row; none before the first time.</summary>
     private bool[]? _built;
 
-    /// <summary>Builds the depth and the occluders again from the tiles as they are now, if which of them are solid has changed.</summary>
+    /// <summary>Builds the depth and the outline again from the tiles as they are now, if which of them are solid has changed.</summary>
     public void Follow()
     {
         Terrain tiles = Of ?? throw new InvalidOperationException("The terrain's shadows have no terrain.");
@@ -55,15 +53,16 @@ public partial class TerrainShadows : Node2D
         }
 
         int width = tiles.WidthInPixels, height = tiles.HeightInPixels;
-        int[] apart = Apart(tiles.SolidPixels(), width, height);
+        bool[] solid = tiles.SolidPixels();
+        int[] apart = Apart(solid, width, height);
         var depth = new byte[width * height];
         for (int i = 0; i < depth.Length; i++)
             depth[i] = (byte)Math.Round(Math.Clamp((apart[i] / 3f - 0.5f) / Reach, 0f, 1f) * 255);
         Depth = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, depth));
-        byte[] rock = [.. tiles.SolidPixels(drawnOnly: true).Select(solid => solid ? (byte)255 : (byte)0)];
-        Rock = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, rock));
-        foreach (Rect2I covered in Joined(Stopping(apart, width, height), width, height))
+        foreach (Rect2I covered in Joined(Deep(apart), width, height))
             Cast(covered);
+        foreach ((Vector2I from, Vector2I to) in Outline(solid, width, height))
+            Cast(from, to);
     }
 
     /// <summary>
@@ -103,36 +102,69 @@ public partial class TerrainShadows : Node2D
     }
 
     /// <summary>
-    /// The pixels that stop light: every solid pixel at least <see cref="Reach"/> deep, and in rock thinner than that
-    /// its middle line, the pixels no neighbour of which lies deeper.
+    /// The rock's outline, as runs of the edges between solid and open pixels, each run running with the rock on its
+    /// right as the screen shows it (down a left face, along a top face left to right): the side an edge faces is the
+    /// open side. Edges at the room's own edges are none: past them is solid.
     /// </summary>
-    private static bool[] Stopping(int[] apart, int width, int height)
+    private static List<(Vector2I From, Vector2I To)> Outline(bool[] solid, int width, int height)
     {
-        var stops = new bool[apart.Length];
-        int deep = Reach * 3;
-        for (int y = 0; y < height; y++)
+        var runs = new List<(Vector2I, Vector2I)>();
+        bool At(int x, int y) => solid[y * width + x];
+        // Along the rows: between the row above and the row below each line.
+        for (int y = 1; y < height; y++)
         {
-            for (int x = 0; x < width; x++)
+            int x = 0;
+            while (x < width)
             {
-                int i = y * width + x;
-                int here = apart[i];
-                if (here == 0)
-                    continue;
-                if (here >= deep)
+                bool below = At(x, y);
+                if (below == At(x, y - 1))
                 {
-                    stops[i] = true;
+                    x++;
                     continue;
                 }
 
-                stops[i] = (x == 0 || apart[i - 1] <= here) && (x == width - 1 || apart[i + 1] <= here)
-                    && (y == 0 || apart[i - width] <= here) && (y == height - 1 || apart[i + width] <= here);
+                int start = x;
+                while (x < width && At(x, y) == below && At(x, y - 1) != below)
+                    x++;
+                // Rock below is a top face, run left to right; rock above, a bottom face, right to left.
+                runs.Add(below ? (new Vector2I(start, y), new Vector2I(x, y)) : (new Vector2I(x, y), new Vector2I(start, y)));
             }
         }
 
-        return stops;
+        // Down the columns: between the column to the left and the column to the right of each line.
+        for (int x = 1; x < width; x++)
+        {
+            int y = 0;
+            while (y < height)
+            {
+                bool right = At(x, y);
+                if (right == At(x - 1, y))
+                {
+                    y++;
+                    continue;
+                }
+
+                int start = y;
+                while (y < height && At(x, y) == right && At(x - 1, y) != right)
+                    y++;
+                // Rock to the right is a left face, run upward; rock to the left, a right face, downward.
+                runs.Add(right ? (new Vector2I(x, y), new Vector2I(x, start)) : (new Vector2I(x, start), new Vector2I(x, y)));
+            }
+        }
+
+        return runs;
     }
 
-    /// <summary>The stopping pixels as rectangles: runs along each row, joined down the rows where a run below has the same span.</summary>
+    /// <summary>The pixels at least <see cref="Reach"/> deep in rock, past which no light goes on.</summary>
+    private static bool[] Deep(int[] apart)
+    {
+        var deep = new bool[apart.Length];
+        for (int i = 0; i < apart.Length; i++)
+            deep[i] = apart[i] >= Reach * 3;
+        return deep;
+    }
+
+    /// <summary>The deep pixels as rectangles: runs along each row, joined down the rows where a run below has the same span.</summary>
     private static List<Rect2I> Joined(bool[] stops, int width, int height)
     {
         var done = new List<Rect2I>();
@@ -168,8 +200,9 @@ public partial class TerrainShadows : Node2D
     }
 
     /// <summary>
-    /// An occluder over <paramref name="covered"/>, casting from all its edges, so what lies inside it is in shadow too.
-    /// Its polygon is let go of here once the occluder holds it, so it is freed with the occluder.
+    /// An occluder over <paramref name="covered"/>, rock at least <see cref="Reach"/> deep, casting from all its edges,
+    /// so what lies inside it is in shadow too. Its polygon is let go of here once the occluder holds it, so it is freed
+    /// with the occluder.
     /// </summary>
     private void Cast(Rect2I covered)
     {
@@ -181,4 +214,19 @@ public partial class TerrainShadows : Node2D
         };
         AddChild(new LightOccluder2D { Occluder = polygon });
     }
+
+    /// <summary>
+    /// An edge of the rock that casts a shadow only on its far side, away from the open side it faces: light falls into
+    /// the rock (on which it fades within <see cref="Reach"/>) and stops where it would come out again, so nothing
+    /// beyond a wall or a block's corner is lit, however thin. Its polygon is let go of here once the occluder holds it,
+    /// so it is freed with the occluder.
+    /// </summary>
+    private void Cast(Vector2I from, Vector2I to)
+    {
+        using var polygon = new OccluderPolygon2D { Polygon = [from, to], Closed = false, CullMode = FarSide };
+        AddChild(new LightOccluder2D { Occluder = polygon });
+    }
+
+    /// <summary>Which way an edge that casts only on its far side is culled, for an edge run with the rock on its right.</summary>
+    internal const OccluderPolygon2D.CullModeEnum FarSide = OccluderPolygon2D.CullModeEnum.CounterClockwise;
 }

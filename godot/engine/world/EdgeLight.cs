@@ -41,8 +41,9 @@ public partial class EdgeLight : Node2D
             }
             float left = 1.0 - clamp((nearest - 0.5) / reach, 0.0, 1.0);
             float facing = clamp(dot(normalize(NORMAL), normalize(LIGHT_DIRECTION)), 0.0, 1.0);
-            vec3 own = texture(TEXTURE, UV).rgb;
-            LIGHT = vec4(own * LIGHT_COLOR.rgb * facing * left * left, LIGHT_COLOR.a);
+            // A clear pixel takes none, whatever colour it keeps: only what the picture shows is lit.
+            vec4 own = texture(TEXTURE, UV);
+            LIGHT = vec4(own.rgb * own.a * LIGHT_COLOR.rgb * facing * left * left, LIGHT_COLOR.a);
         }
         """;
 

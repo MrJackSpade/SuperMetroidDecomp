@@ -42,7 +42,9 @@ public partial class BlocksLight : LightOccluder2D
         using var polygon = new OccluderPolygon2D
         {
             Polygon = [new(rect.Left, rect.Top), new(rect.Right, rect.Top), new(rect.Right, rect.Bottom), new(rect.Left, rect.Bottom)],
-            CullMode = OccluderPolygon2D.CullModeEnum.Disabled,
+            // Wound with the solid on the right, as the rock's outline is, and casting only on its far side as the rock's
+            // does: the light falls on the thing itself and stops behind it.
+            CullMode = World.TerrainShadows.FarSide,
         };
         Occluder = polygon;
     }

@@ -199,8 +199,13 @@ public partial class Hud : GameHud, IHasValues
         Escape escape = session.Service<Escape>();
         if (escape.IsShown)
         {
+            // On a display larger than the standard screen it waits in the display's middle and settles under the map,
+            // which keeps to the display's right edge: each way, it moves as far on the display as it moves between the
+            // two on the standard screen.
             (int x, int y) = escape.ScreenPlace;
-            var at = new Vector2I(x, y);
+            var at = new Vector2I(
+                x + right.X * (x - Escape.CentreX) / (Escape.SettledX - Escape.CentreX),
+                y + display.Margin.Y * (y - Escape.SettledY) / (Escape.CentreY - Escape.SettledY));
             Draw(_timerLabel, at + _timerLabelAt);
             DrawNumber(escape.Minutes, at + _minutesAt, 2, _timerDigits, _timerSpacing);
             DrawNumber(escape.Seconds, at + _secondsAt, 2, _timerDigits, _timerSpacing);

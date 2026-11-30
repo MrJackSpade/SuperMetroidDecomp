@@ -298,9 +298,9 @@ public partial class Shaktool : Enemy
     }
 
     /// <summary>
-    /// Moves the far saw at <paramref name="at"/> a pixel at a time, stopping short of terrain. Before each pixel it
-    /// cuts what it is about to run into (<see cref="CutAhead"/>), and passes through what it has broken. Returns
-    /// whether terrain stopped it.
+    /// Moves the far saw at <paramref name="at"/> a pixel at a time, stopping short of terrain and of what stands as part
+    /// of the room. Before each pixel it cuts what it is about to run into (<see cref="CutAhead"/>), and passes through
+    /// what it has broken. Returns whether it was stopped.
     /// </summary>
     private bool MovePart(ref PixelPosition at, int across, int down, SlopeTreatment slopes)
     {
@@ -309,7 +309,8 @@ public partial class Shaktool : Enemy
             PixelPosition next = at + PixelOffset.FromWhole(Math.Sign(across), Math.Sign(down));
             PixelRect body = PartRect(next);
             CutAhead(body, Math.Sign(across), Math.Sign(down), slopes);
-            if (Room.Terrain.IsSolidIn(body, slopes))
+            // What stands as part of the room, as a door's cap does, stops it as the blocks it is on the cartridge do.
+            if (Room.Terrain.IsSolidIn(body, slopes) || Room.HasStandingSolidOver(body, except: this))
             {
                 // Stopped against a wall, its part of a pixel the way it was going is none going left or up and the
                 // most there is going right or down, as the cartridge's move of an enemy against a wall leaves it.

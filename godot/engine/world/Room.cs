@@ -176,7 +176,11 @@ public partial class Room : Node2D
         ExitEntered ??= exit;
     }
 
-    /// <summary>The live enemies, in the order they joined the room.</summary>
+    /// <summary>
+    /// The live enemies, in the order they take their turns: the order they joined the room, but for one that came back
+    /// in the place of an enemy destroyed, which stands where that enemy stood (<see cref="GiveTurnOf"/>), as the
+    /// cartridge keeps the enemy's own slot for it and goes through its enemies by slot.
+    /// </summary>
     public IReadOnlyList<Enemy> Enemies => _enemies;
 
     /// <summary>The live projectiles, in the order they were launched.</summary>
@@ -1347,8 +1351,10 @@ public partial class Room : Node2D
         switch (entity)
         {
             case Enemy enemy:
-                _enemies.Add(enemy);
                 JoinEnemyPass(enemy);
+                long rank = _turnRanks[enemy];
+                int before = _enemies.FindIndex(other => _turnRanks[other] > rank);
+                _enemies.Insert(before < 0 ? _enemies.Count : before, enemy);
                 break;
             case Projectile projectile:
                 _projectiles.Add(projectile);

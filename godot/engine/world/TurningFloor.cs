@@ -24,7 +24,8 @@ public partial class TurningFloor : Backdrop
 
     /// <summary>
     /// What its picture covers, in its parent's pixels, as it is now laid and turned: the box about the turned
-    /// picture. Nothing before it has a picture.
+    /// picture, or for one that repeats, about all of it that is drawn (<see cref="_Draw"/>). Nothing before it has a
+    /// picture.
     /// </summary>
     internal Rect2? Covers
     {
@@ -32,8 +33,8 @@ public partial class TurningFloor : Backdrop
         {
             if (Texture is not { } texture)
                 return null;
-            Vector2 size = texture.GetSize();
-            Vector2[] corners = [PictureAt, PictureAt + new Vector2(size.X, 0), PictureAt + size, PictureAt + new Vector2(0, size.Y)];
+            Rect2 drawn = Repeats ? Repeated : new Rect2(PictureAt, texture.GetSize());
+            Vector2[] corners = [drawn.Position, new(drawn.End.X, drawn.Position.Y), drawn.End, new(drawn.Position.X, drawn.End.Y)];
             var covers = new Rect2(Transform * corners[0], Vector2.Zero);
             foreach (Vector2 corner in corners)
                 covers = covers.Expand(Transform * corner);
@@ -43,6 +44,9 @@ public partial class TurningFloor : Backdrop
 
     /// <summary>The size of the floor's picture, which is how far apart its repeats lie.</summary>
     private Vector2 _extent;
+
+    /// <summary>What one that repeats draws, in its own pixels: a whole picture beyond itself each way, so a turn uncovers nothing.</summary>
+    private Rect2 Repeated => new(-_extent, _extent * 3);
 
     /// <summary>Loads the floor's picture and lays it level.</summary>
     internal override void Setup(ContentLibrary content, Vector2I roomSize)
@@ -106,8 +110,7 @@ public partial class TurningFloor : Backdrop
             return;
         }
 
-        // One that repeats is laid out a whole picture beyond itself each way, so a turn uncovers nothing.
         if (Texture is { } texture)
-            DrawTextureRect(texture, new Rect2(-_extent, _extent * 3), tile: true);
+            DrawTextureRect(texture, Repeated, tile: true);
     }
 }

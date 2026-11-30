@@ -25,6 +25,9 @@ public partial class TerrainShadows : Node2D
     /// </summary>
     public ImageTexture? Depth { get; private set; }
 
+    /// <summary>Where rock is drawn, one texel a pixel: a solid tile's own picture, not rock a larger picture shows (<see cref="AirLight"/>).</summary>
+    public ImageTexture? Rock { get; private set; }
+
     /// <summary>The terrain whose solid pixels cast the shadows.</summary>
     internal Terrain? Of { get; set; }
 
@@ -57,6 +60,8 @@ public partial class TerrainShadows : Node2D
         for (int i = 0; i < depth.Length; i++)
             depth[i] = (byte)Math.Round(Math.Clamp((apart[i] / 3f - 0.5f) / Reach, 0f, 1f) * 255);
         Depth = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, depth));
+        byte[] rock = [.. tiles.SolidPixels(drawnOnly: true).Select(solid => solid ? (byte)255 : (byte)0)];
+        Rock = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, rock));
         foreach (Rect2I covered in Joined(Stopping(apart, width, height), width, height))
             Cast(covered);
     }

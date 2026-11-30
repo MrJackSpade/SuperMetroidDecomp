@@ -869,7 +869,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         var size = new Vector2(Columns * TileSize, Rows * TileSize);
         _light?.Follow(depth, size);
         _frontLight?.Follow(depth, size);
-        _air?.Follow(depth, size);
+        if (_shadows.Rock is { } rock)
+            _air?.Follow(rock, size);
     }
 
     /// <summary>How many rows of tiles the layout has.</summary>
@@ -888,10 +889,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>
     /// The room's solid pixels as the terrain is now, row by row, as light meets them (the experiment of #3999): each
     /// tile's own solid shape, a slope solid on its own side of its line, a block as solid as it is now, a solid tile all
-    /// through; none of a tile light falls through (<see cref="LitThrough"/>). A slope's shape is worked out once for
-    /// each kind of slope.
+    /// through; none of a tile light falls through (<see cref="LitThrough"/>), nor, when <paramref name="drawnOnly"/>,
+    /// of a tile that draws no picture (rock some larger picture of the room shows). A slope's shape is worked out once
+    /// for each kind of slope.
     /// </summary>
-    internal bool[] SolidPixels()
+    internal bool[] SolidPixels(bool drawnOnly = false)
     {
         var litThrough = LitThrough.ToHashSet();
         int size = TileSize, width = WidthInPixels;
@@ -906,7 +908,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 bool whole = false;
                 if (_blockAt[row][column] is { } block)
                     whole = block.IsSolid;
-                else if (litThrough.Contains(tile.Picture))
+                else if (litThrough.Contains(tile.Picture) || (drawnOnly && tile.Picture.Length == 0))
                     continue;
                 else if (tile.Kind == TileKind.Solid)
                     whole = true;

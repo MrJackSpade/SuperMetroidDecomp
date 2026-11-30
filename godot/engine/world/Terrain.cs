@@ -843,6 +843,16 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// enters play on the main canvas; none in the editor. While they are, the tiles themselves take no light.
     /// </summary>
     private TerrainShadows? _shadows;
+
+    /// <summary>Whether light meets its rock: it is lit (in play on the main canvas) and its shadows are built.</summary>
+    internal bool HasShadows => _shadows is { IsBuilt: true };
+
+    /// <summary>
+    /// Whether light meets rock at <paramref name="at"/>, a point on the canvas (<see cref="TerrainShadows.StopsLightAt"/>).
+    /// Asked only of a terrain whose light meets its rock (<see cref="HasShadows"/>).
+    /// </summary>
+    internal bool StopsLightAt(Vector2 at) =>
+        (_shadows ?? throw new InvalidOperationException($"The terrain of \"{GetParent()?.Name}\" is not lit: nothing asks where light meets its rock.")).StopsLightAt(at);
     private TerrainLight? _light, _frontLight, _midLight;
     private AirLight? _air;
 

@@ -33,6 +33,25 @@ public partial class TerrainShadows : Node2D
     /// <summary>Which tiles were solid when it was last built, row by row; none before the first time.</summary>
     private bool[]? _built;
 
+    /// <summary>The room's solid pixels as light meets them when it was last built, row by row, and the room's width in pixels.</summary>
+    private bool[]? _solid;
+    private int _width;
+
+    /// <summary>Whether it has been built: what light meets is known.</summary>
+    internal bool IsBuilt => _solid is not null;
+
+    /// <summary>
+    /// Whether light meets rock at <paramref name="at"/>, a point on the canvas: the solid pixel of the room under it,
+    /// as the shadows were last built and as they are turned now. Past the room's edges is rock.
+    /// </summary>
+    internal bool StopsLightAt(Vector2 at)
+    {
+        bool[] solid = _solid ?? throw new InvalidOperationException("The terrain's shadows are asked about light before they are built.");
+        Vector2 local = ToLocal(at);
+        int x = Mathf.FloorToInt(local.X), y = Mathf.FloorToInt(local.Y);
+        return x < 0 || y < 0 || x >= _width || y >= solid.Length / _width || solid[y * _width + x];
+    }
+
     /// <summary>Builds the depth and the outline again from the tiles as they are now, if which of them are solid has changed.</summary>
     public void Follow()
     {
@@ -55,6 +74,7 @@ public partial class TerrainShadows : Node2D
 
         int width = tiles.WidthInPixels, height = tiles.HeightInPixels;
         bool[] solid = tiles.SolidPixels();
+        (_solid, _width) = (solid, width);
         int[] apart = Apart(solid, width, height);
         var depth = new byte[width * height];
         for (int i = 0; i < depth.Length; i++)

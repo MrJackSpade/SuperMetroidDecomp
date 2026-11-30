@@ -7,7 +7,8 @@ namespace Game.Effects;
 /// A vent's steam as a jet of particles (the experiment of #3999), in place of the vent's own pictures, which are made
 /// clear and go on being read by everything of play as before. While the vent's timeline shows its jet (a picture whose
 /// name says "jet": bursting, lengthening, full) puffs stream out of the vent the way its pictures point, fast at first
-/// and slowing, swelling and thinning as they go and rising a little, and drift on and fade once it stops. The way is
+/// and slowing, about as far as the vent's own jet reaches, swelling and thinning as they go and rising a little, and
+/// drift on and fade once it stops. They lie in the room, as the vent does. The way is
 /// read from the picture's name ("up", "down", "left" or "right"). It gives off no light and takes none: steam is seen
 /// by the light it scatters, drawn pale and see-through over what lies behind it. Presentation alone: nothing of play
 /// reads it.
@@ -18,8 +19,11 @@ public partial class SteamJet : Node2D
     [Export]
     public NodePath Visual { get; set; } = "../Visual";
 
-    /// <summary>How fast a puff leaves the vent, in pixels a second, at its slowest and fastest.</summary>
-    private const float SlowestOut = 70, FastestOut = 130;
+    /// <summary>
+    /// How fast a puff leaves the vent, in pixels a second, at its slowest and fastest, and how hard it is slowed: it
+    /// stops some 20 to 40 pixels out, about where the vent's own jet reaches (40 pixels in a fifth of a second).
+    /// </summary>
+    private const float SlowestOut = 220, FastestOut = 280, LeastSlowing = 1000, MostSlowing = 1200;
 
     /// <summary>A soft puff, made once: a small round glow.</summary>
     private static readonly ImageTexture Puff = MakePuff();
@@ -28,10 +32,11 @@ public partial class SteamJet : Node2D
 
     private readonly CpuParticles2D _jet = new()
     {
-        Name = "Jet", Amount = 90, Lifetime = 1.1, Emitting = false, LocalCoords = false, Spread = 9,
-        InitialVelocityMin = SlowestOut, InitialVelocityMax = FastestOut, DampingMin = 70, DampingMax = 110,
-        Gravity = new Vector2(0, -14), ScaleAmountMin = 1.4f, ScaleAmountMax = 2.2f, Texture = Puff,
-        LightMask = 0,
+        // Its puffs lie in the room, as the vent does: they go with it as the room is shown scrolled or turned.
+        Name = "Jet", Amount = 80, Lifetime = 0.45, Emitting = false, LocalCoords = true, Spread = 10,
+        InitialVelocityMin = SlowestOut, InitialVelocityMax = FastestOut, DampingMin = LeastSlowing, DampingMax = MostSlowing,
+        Gravity = new Vector2(0, -20), ScaleAmountMin = 0.8f, ScaleAmountMax = 1.2f, Texture = Puff,
+        EmissionShape = CpuParticles2D.EmissionShapeEnum.Rectangle, LightMask = 0,
     };
 
     public SteamJet()
@@ -67,6 +72,8 @@ public partial class SteamJet : Node2D
             : picture.Contains("_down", StringComparison.Ordinal) ? Vector2.Down
             : picture.Contains("_right", StringComparison.Ordinal) ? Vector2.Right
             : throw new InvalidOperationException($"The steam's picture \"{visual.Picture}\" names no way its jet points.");
+        // The puffs leave from across the vent's mouth, 12 pixels wide.
+        _jet.EmissionRectExtents = _jet.Direction.X == 0 ? new Vector2(6, 1) : new Vector2(1, 6);
     }
 
     private static ImageTexture MakePuff()

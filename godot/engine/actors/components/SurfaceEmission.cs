@@ -109,6 +109,15 @@ public partial class SurfaceEmission : Node2D
         _light.Position = middle;
         _light.Offset = Vector2.Zero;
 
+        // A surface set in rock, as an elevator's pad over the blocks it rests on, casts its light from the open
+        // nearest its middle, its light's picture still laid over it: from inside the rock, the rock's own shadow
+        // would swallow it all.
+        if (FindRoom() is { Terrain.HasShadows: true } room && OpenNear(room.Terrain, middle) is var open && open != middle)
+        {
+            _light.Position = open;
+            _light.Offset = (middle - open) / LightReach;
+        }
+
         // A thing that blocks light, as a closed door, lights only what lies before its surface: the light stands
         // just outside what it blocks, on its surface's side, and takes its shadow, so nothing behind it is lit.
         if (GetParent().GetChildren().OfType<BlocksLight>().FirstOrDefault() is { } blocks && visual.ShownEmission is not null)
@@ -130,6 +139,33 @@ public partial class SurfaceEmission : Node2D
 
     /// <summary>How far its light's softened shape is spread past its own size.</summary>
     private const float LightReach = 2;
+
+    /// <summary>The ways it looks for the open from a point in rock: up first, as a surface set in a floor faces up.</summary>
+    private static readonly Vector2[] Ways = [Vector2.Up, Vector2.Left, Vector2.Right, Vector2.Down];
+
+    /// <summary>
+    /// The point nearest <paramref name="at"/> (in its own place, as its light's position is) straight up, left, right
+    /// or down where light does not meet rock: <paramref name="at"/> itself when it is open. Looked for as far as the
+    /// room reaches; a room all of rock about it has none.
+    /// </summary>
+    private Vector2 OpenNear(World.Terrain terrain, Vector2 at)
+    {
+        Transform2D canvas = GetGlobalTransform();
+        if (!terrain.StopsLightAt(canvas * at))
+            return at;
+        int across = Math.Max(terrain.WidthInPixels, terrain.HeightInPixels);
+        for (int apart = 1; apart <= across; apart++)
+        {
+            foreach (Vector2 way in Ways)
+            {
+                Vector2 point = at + way * apart;
+                if (!terrain.StopsLightAt(canvas * point))
+                    return point;
+            }
+        }
+
+        throw new InvalidOperationException($"The glowing surface of \"{GetParent().Name}\" lies in rock with no open about it.");
+    }
 
     /// <summary>The glow of the part of the picture drawn in front of the room's things, made the first time there is one.</summary>
     private GlowFront? _frontGlow;

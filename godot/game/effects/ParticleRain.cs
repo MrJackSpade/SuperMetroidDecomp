@@ -276,7 +276,7 @@ public partial class ParticleRain : RoomEffect
             (_shades[i * 2], _shades[i * 2 + 1]) = (colour with { A = colour.A * 0.35f }, colour);
         }
 
-        DrawMultilineColors(_streaks, _shades, -1, antialiased: true);
+        DrawMultilineColors(_streaks, _shades, -1);
 
         foreach (Droplet droplet in _droplets)
         {

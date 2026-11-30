@@ -99,6 +99,6 @@ public partial class DistantRain : Node2D
             (_streaks[i * 4], _streaks[i * 4 + 1], _streaks[i * 4 + 2], _streaks[i * 4 + 3]) = (tip - new Vector2(0, Length), middle, middle, tip);
         }
 
-        DrawMultilineColors(_streaks, _shades, -1, antialiased: true);
+        DrawMultilineColors(_streaks, _shades, -1);
     }
 }

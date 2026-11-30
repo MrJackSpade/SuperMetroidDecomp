@@ -10,7 +10,8 @@ namespace Game;
 /// The light Samus's visor gives off (the experiment of #3999). The light is inside her helmet and comes out through
 /// its glass: a long, bright cone thrown the way she looks, which is the way she aims (ahead, up, down or slanting),
 /// strong enough to see by, and a glint on the glass itself, nothing out behind her; facing the screen, a soft glow
-/// about the glass. Where the room is shown turned it stands where the turn shows her. All but the glint cast the terrain's shadows. It stands at her helmet, worked
+/// about the glass. Spinning in a jump (a wall jump, the space jump and the screw attack too) she looks nowhere for long:
+/// her cone is out, the glint on the glass alone kept. Where the room is shown turned it stands where the turn shows her. All but the glint cast the terrain's shadows. It stands at her helmet, worked
 /// out from her body's box as it is now: near its top, a little toward the way she faces. Presentation alone: nothing
 /// of play reads it.
 /// </summary>
@@ -87,7 +88,7 @@ public partial class VisorLight : Node2D
         // Facing the screen (on an elevator, saving, in her gunship, appearing) her aim is left as it was: the look
         // says so, as her form does while she is given a suit.
         bool facesScreen = SamusLooks.FacesOut(samus) || samus.Form == Samus.FacingForward;
-        _beam.Enabled = !facesScreen;
+        _beam.Enabled = !facesScreen && samus.State is not SpinJumpingState;
         _front.Enabled = facesScreen;
         // The cone turns to the way she looks: the way she aims, ahead of the way she faces, up, down or slanting.
         int down = samus.Aim switch

@@ -28,7 +28,8 @@ public partial class EdgeLight : Node2D
             float nearest = reach;
             for (int way = 0; way < 8; way++) {
                 float turn = float(way) * 0.7853982;
-                vec2 step = vec2(cos(turn), sin(turn)) * TEXTURE_PIXEL_SIZE;
+                // The size of the picture's pixels from the picture itself: a light function on the handheld has no other.
+                vec2 step = vec2(cos(turn), sin(turn)) / vec2(textureSize(TEXTURE, 0));
                 for (float apart = 1.0; apart <= reach; apart += 1.0) {
                     vec2 at = UV + step * apart;
                     bool beyond = at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0;

@@ -815,6 +815,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     private TerrainShadows? _shadows;
     private TerrainLight? _light, _frontLight;
+    private AirLight? _air;
 
     /// <inheritdoc/>
     public override void _EnterTree()
@@ -827,7 +828,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         LightMask = 0;
         _light = new TerrainLight { Name = "Light", Of = this };
         AddChild(_light, forceReadableName: false, InternalMode.Back);
-        AddChild(new AirLight { Name = "Air", Of = this }, forceReadableName: false, InternalMode.Back);
+        _air = new AirLight { Name = "Air", Of = this };
+        AddChild(_air, forceReadableName: false, InternalMode.Back);
         LightFront();
         if (_layout is not null)
             FollowLight();
@@ -867,6 +869,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         var size = new Vector2(Columns * TileSize, Rows * TileSize);
         _light?.Follow(depth, size);
         _frontLight?.Follow(depth, size);
+        _air?.Follow(depth, size);
     }
 
     /// <summary>How many rows of tiles the layout has.</summary>

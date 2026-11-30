@@ -4,10 +4,11 @@ namespace Engine.World;
 
 /// <summary>
 /// The air of a room, as a lamp's beam shows in it (the experiment of #3999): a faint glow where a light falls through
-/// the open room, behind the room's tiles and over its backdrop, so a beam crossing open space shows where nothing in
-/// the room stands for it to light. Only the lights that reach it show in it (<see cref="Mask"/>: Samus's visor and
-/// lamps like hers), and the terrain's shadows stop them as they stop all light. It covers the room's terrain; its
-/// terrain makes it. Presentation alone: nothing of play reads it.
+/// the open room, none within rock (<see cref="TerrainShadows.Depth"/>), behind the room's tiles and over its
+/// backdrop, so a beam crossing open space shows where nothing in the room stands for it to light. Only the lights
+/// that reach it show in it (<see cref="Mask"/>: Samus's visor and lamps like hers), and the terrain's shadows stop
+/// them as they stop all light. It covers the room's terrain; its terrain makes it. Presentation alone: nothing of
+/// play reads it.
 /// </summary>
 public partial class AirLight : Node2D
 {
@@ -21,11 +22,19 @@ public partial class AirLight : Node2D
         shader_type canvas_item;
         render_mode blend_add;
         uniform float glow;
+        uniform sampler2D depth : filter_linear, repeat_disable;
+        uniform vec2 room_size;
+        uniform vec2 shown_at;
+        uniform vec2 shown_scale;
+        uniform vec2 display_size;
         void fragment() {
             COLOR = vec4(0.0, 0.0, 0.0, 1.0);
         }
         void light() {
-            LIGHT = vec4(LIGHT_COLOR.rgb * glow, LIGHT_COLOR.a);
+            // Only the open room has air: none glows within rock, behind a tile's rough edge.
+            vec2 room = (SCREEN_UV * display_size - shown_at) / shown_scale;
+            float open = 1.0 - smoothstep(0.0, 0.04, texture(depth, room / room_size).r);
+            LIGHT = vec4(LIGHT_COLOR.rgb * glow * open, LIGHT_COLOR.a);
         }
         """;
 
@@ -34,15 +43,26 @@ public partial class AirLight : Node2D
     /// <summary>The terrain whose room it fills.</summary>
     internal Terrain? Of { get; init; }
 
+    private readonly ShaderMaterial _look = new() { Shader = Look };
+
     public AirLight()
     {
-        var look = new ShaderMaterial { Shader = Look };
-        look.SetShaderParameter("glow", Glow);
-        Material = look;
+        _look.SetShaderParameter("glow", Glow);
+        Material = _look;
         LightMask = Mask;
         ZAsRelative = false;
         ZIndex = RoomDepth.BehindRoom;
     }
+
+    /// <summary>Takes how deep each of the room's pixels lies in rock, over a room <paramref name="size"/> pixels across: none of it is air.</summary>
+    internal void Follow(Texture2D depth, Vector2 size)
+    {
+        _look.SetShaderParameter("depth", depth);
+        _look.SetShaderParameter("room_size", size);
+    }
+
+    /// <inheritdoc/>
+    public override void _Process(double delta) => TerrainLight.ShowRoomPlace(this, _look);
 
     /// <inheritdoc/>
     public override void _Draw()

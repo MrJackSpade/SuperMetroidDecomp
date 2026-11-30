@@ -32,7 +32,8 @@ public partial class TerrainLight : Node2D
             float left = 1.0 - texture(depth, room / room_size).r;
             float facing = clamp(dot(normalize(NORMAL), normalize(LIGHT_DIRECTION)), 0.0, 1.0);
             vec3 tile = texture(TEXTURE, UV).rgb;
-            LIGHT = vec4(tile * LIGHT_COLOR.rgb * facing * left * left, LIGHT_COLOR.a);
+            // Strong at the face, so even dark rock shows the light on its edge, and fading evenly into the rock.
+            LIGHT = vec4(tile * LIGHT_COLOR.rgb * facing * left * 1.8, LIGHT_COLOR.a);
         }
         """;
 
@@ -57,13 +58,19 @@ public partial class TerrainLight : Node2D
     }
 
     /// <inheritdoc/>
-    public override void _Process(double delta)
+    public override void _Process(double delta) => ShowRoomPlace(this, _look);
+
+    /// <summary>
+    /// Hands a look whose light function finds the room's pixel from where on the display it falls (as this renderer
+    /// hands a light function nothing from the earlier stages) where the room lies on the display now: where
+    /// <paramref name="item"/>'s first pixel lies on it, how many of its pixels one of the room's spans, and its size.
+    /// </summary>
+    internal static void ShowRoomPlace(CanvasItem item, ShaderMaterial look)
     {
-        // Where the room lies on the display now: the light is worked out on the display.
-        Transform2D shown = GetViewport().GetFinalTransform() * GetCanvasTransform() * GetGlobalTransform();
-        _look.SetShaderParameter("shown_at", shown.Origin);
-        _look.SetShaderParameter("shown_scale", shown.Scale);
-        _look.SetShaderParameter("display_size", (Vector2)GetWindow().Size);
+        Transform2D shown = item.GetViewport().GetFinalTransform() * item.GetCanvasTransform() * item.GetGlobalTransform();
+        look.SetShaderParameter("shown_at", shown.Origin);
+        look.SetShaderParameter("shown_scale", shown.Scale);
+        look.SetShaderParameter("display_size", (Vector2)item.GetWindow().Size);
     }
 
     /// <inheritdoc/>

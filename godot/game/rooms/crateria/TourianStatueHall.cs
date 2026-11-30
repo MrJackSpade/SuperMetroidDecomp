@@ -43,7 +43,11 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     [Export]
     public NodePath Statue { get; set; } = new();
 
-    /// <summary>The camera zone below the hall, opened once the way down is.</summary>
+    /// <summary>The camera zone of the hall itself, open aligned to its top until the way down is, and open from then.</summary>
+    [Export]
+    public NodePath UpperView { get; set; } = new();
+
+    /// <summary>The camera zone below the hall, closed until the way down is open, and open from then.</summary>
     [Export]
     public NodePath LowerView { get; set; } = new();
 
@@ -76,6 +80,9 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         AwaitingReleases,
         Holding,
         Lowering,
+
+        /// <summary>Sunk, and the way down unlocked: its screens open on the next update.</summary>
+        Unlocked,
         Open,
     }
 
@@ -495,6 +502,11 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
             case Descent.Open:
                 return;
 
+            case Descent.Unlocked:
+                // The cartridge's sequence opens the screens on its next update, finding the way unlocked.
+                Open(room);
+                return;
+
             case Descent.AwaitingReleases:
                 if (!_guardians.All(guardian => room.Session.Progress.Has(guardian.GreyFact)))
                     return;
@@ -531,16 +543,23 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
             return;
         room.Play((_floorCrumble ?? throw new InvalidOperationException("The statue hall has not begun.")).FromStart());
         room.Session.Progress.Record(StoryEvents.TourianUnlocked);
-        Open(room);
+        _descent = Descent.Unlocked;
     }
 
-    /// <summary>The way down is open: the view may follow Samus down, and the hall is settled for good.</summary>
+    /// <summary>
+    /// The way down is open: both of its screens open fully, so the view may follow Samus down and rest anywhere in
+    /// the hall, and the hall is settled for good.
+    /// </summary>
     private void Open(Room room)
     {
         _descent = Descent.Open;
-        (GetNode(LowerView) as CameraZone
-            ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is to open \"{LowerView}\", but that is no camera zone."))
-            .Triggered("open");
+        foreach (NodePath view in new[] { UpperView, LowerView })
+        {
+            (GetNode(view) as CameraZone
+                ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is to open \"{view}\", but that is no camera zone."))
+                .Triggered("open_fully");
+        }
+
         Settle(room);
     }
 

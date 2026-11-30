@@ -36,9 +36,10 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        base.OnEnterRoom();
+        // What its first Rinka's place is chosen by is taken before the spawner makes it, as the room is set up.
         _own = OwnPlace;
         _viewAtSetUp = Room.Session.Camera.View;
+        base.OnEnterRoom();
     }
 
     /// <summary>The place its Rinka formed at and still holds; below nothing when it holds none.</summary>

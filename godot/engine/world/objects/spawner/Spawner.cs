@@ -6,7 +6,8 @@ namespace Engine.World.Objects;
 
 /// <summary>
 /// Something that produces enemies at its place by a rule: one every so often, up to so many alive at once, while its
-/// condition holds.
+/// condition holds. Its first is there as the room is set up, among the room's enemies from its first update, as
+/// enemies placed in the room are.
 /// </summary>
 public partial class Spawner : RoomObject
 {
@@ -29,12 +30,26 @@ public partial class Spawner : RoomObject
     public int AliveCount => _alive.Count;
 
     /// <inheritdoc/>
+    protected override void OnEnterRoom()
+    {
+        base.OnEnterRoom();
+        if (MaxAlive > 0)
+            Produce();
+    }
+
+    /// <inheritdoc/>
     protected override void OnStep()
     {
         _alive.RemoveAll(enemy => enemy.IsDead || Room.IsLeaving(enemy));
         _wait = _wait.Stepped();
         if (_wait.IsRunning || _alive.Count >= MaxAlive)
             return;
+        Produce();
+    }
+
+    /// <summary>Produces one of its enemies at its place, and waits its interval before the next.</summary>
+    private void Produce()
+    {
         Enemy enemy = CreateEnemy();
         enemy.Position = Position;
         Room.Spawn(enemy);

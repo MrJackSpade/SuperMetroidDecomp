@@ -6,9 +6,11 @@ namespace Game;
 
 /// <summary>
 /// The light Samus's visor gives off (the experiment of #3999). The light is inside her helmet and comes out through
-/// its glass: a long, bright cone thrown the way she looks, strong enough to see by, a glint on the glass itself, and
-/// almost nothing thrown back against her. Both cones cast the terrain's shadows. It stands at her helmet, worked out from her body's box as it is now: near its top, a little
-/// toward the way she faces. Presentation alone: nothing of play reads it.
+/// its glass: a long, bright cone thrown the way she looks, which is the way she aims (ahead, up, down or slanting),
+/// strong enough to see by, a glint on the glass itself, and almost nothing thrown back against her; facing the
+/// screen, a soft glow about the glass. All but the glint cast the terrain's shadows. It stands at her helmet, worked
+/// out from her body's box as it is now: near its top, a little toward the way she faces. Presentation alone: nothing
+/// of play reads it.
 /// </summary>
 public partial class VisorLight : Node2D
 {
@@ -42,10 +44,13 @@ public partial class VisorLight : Node2D
     private readonly PointLight2D _front = new()
     {
         Name = "Front", Texture = LightPictures.Round, TextureScale = 0.3f, Color = Visor, Energy = 0.7f, Height = 160, Enabled = false,
+        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4,
     };
 
     public VisorLight()
     {
+        _beam.Texture = LightPictures.Cone;
+        _back.Texture = LightPictures.Cone;
         AddChild(_front);
         AddChild(_point);
         AddChild(_beam);
@@ -73,7 +78,16 @@ public partial class VisorLight : Node2D
         _beam.Enabled = !facesScreen;
         _back.Enabled = !facesScreen;
         _front.Enabled = facesScreen;
-        _beam.Texture = facing > 0 ? LightPictures.Cone : LightPictures.ConeLeft;
-        _back.Texture = facing > 0 ? LightPictures.ConeLeft : LightPictures.Cone;
+        // The cone turns to the way she looks: the way she aims, ahead of the way she faces, up, down or slanting.
+        int down = samus.Aim switch
+        {
+            Aim.Up or Aim.DiagonalUp => -1,
+            Aim.Down or Aim.DiagonalDown => 1,
+            _ => 0,
+        };
+        int across = samus.Aim is Aim.Up or Aim.Down ? 0 : facing;
+        float looking = new Vector2(across, down).Angle();
+        _beam.Rotation = looking;
+        _back.Rotation = looking + Mathf.Pi;
     }
 }

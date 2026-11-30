@@ -1,0 +1,41 @@
+using Engine.Collision;
+using Engine.Shared;
+using Godot;
+
+namespace Engine.Actors.Components;
+
+/// <summary>
+/// A thing light does not pass (the experiment of #3999), as a closed door does: an occluder over one of its colliders,
+/// casting the room's shadows as the terrain's solid tiles do, while that collider is enabled; none while it is not, as
+/// when the door has opened. It stands where its thing stands. Presentation alone: nothing of play reads it.
+/// </summary>
+public partial class BlocksLight : LightOccluder2D
+{
+    /// <summary>The collider whose rectangle blocks the light, from the thing.</summary>
+    [Export]
+    public NodePath Blocking { get; set; } = "../Solid";
+
+    private Collider? _of;
+    private PixelRect _shaped;
+
+    /// <inheritdoc/>
+    public override void _Ready() => _of = GetNode<Collider>(Blocking);
+
+    /// <inheritdoc/>
+    public override void _Process(double delta)
+    {
+        if (_of is not { } collider)
+            return;
+        Visible = collider.Enabled;
+        PixelRect rect = collider.Rect;
+        if (Occluder is not null && rect == _shaped)
+            return;
+        _shaped = rect;
+        using var polygon = new OccluderPolygon2D
+        {
+            Polygon = [new(rect.Left, rect.Top), new(rect.Right, rect.Top), new(rect.Right, rect.Bottom), new(rect.Left, rect.Bottom)],
+            CullMode = OccluderPolygon2D.CullModeEnum.Disabled,
+        };
+        Occluder = polygon;
+    }
+}

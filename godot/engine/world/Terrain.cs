@@ -900,7 +900,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         QueueRedraw();
         if (_front is null)
         {
-            _front = new TerrainFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, UseParentMaterial = true };
+            // What lies in front of the room's things is nearer than every light in the room: none falls on its face.
+            _front = new TerrainFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, UseParentMaterial = true, LightMask = 0 };
             AddChild(_front, forceReadableName: false, InternalMode.Back);
         }
 

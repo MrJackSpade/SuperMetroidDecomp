@@ -22,14 +22,9 @@ public static class LightPictures
     /// <summary>
     /// A cone 256 pixels long thrown rightward from the picture's middle, 104 degrees across, brightest along its middle
     /// and near its point; the picture's left half is empty. Its point is the middle, so a light casting it stands where
-    /// the cone starts, and casts its shadows from there.
+    /// the cone starts, and casts its shadows from there; a light turned turns it about its point.
     /// </summary>
     public static ImageTexture Cone => _cone ??= Make(512, 512, (x, y) => ConeAt(x - 255.5f, y - 255.5f));
-
-    private static ImageTexture? _coneLeft;
-
-    /// <summary>The cone thrown leftward from the picture's middle: <see cref="Cone"/> mirrored.</summary>
-    public static ImageTexture ConeLeft => _coneLeft ??= Make(512, 512, (x, y) => ConeAt(255.5f - x, y - 255.5f));
 
     /// <summary>The cone's strength at a place ahead of its point and across from its middle line.</summary>
     private static float ConeAt(float ahead, float aside)

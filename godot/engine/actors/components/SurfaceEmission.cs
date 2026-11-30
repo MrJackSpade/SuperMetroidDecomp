@@ -6,7 +6,8 @@ namespace Engine.Actors.Components;
 /// A thing whose surface gives off light (the experiment of #3999): its picture, as its visual shows it now, drawn
 /// again over itself unlit and added on, so it glows whatever the dark; and a light cast from all of it, shaped as the
 /// picture spread out and softened, in the picture's own colour. It follows its visual from picture to picture and
-/// goes dark while the visual shows nothing. Presentation alone: nothing of play reads it.
+/// goes dark while the visual shows nothing. No other light falls on the picture. Presentation alone: nothing of play
+/// reads it.
 /// </summary>
 public partial class SurfaceEmission : Node2D
 {
@@ -38,6 +39,9 @@ public partial class SurfaceEmission : Node2D
     public override void _Ready()
     {
         _of = GetNode<ActorVisual>(Visual);
+        // A surface that gives off its own light is not lit again by any other: a light falling on it would only pile
+        // onto its own glow.
+        _of.LightMask = 0;
         Material = new CanvasItemMaterial
         {
             BlendMode = CanvasItemMaterial.BlendModeEnum.Add,

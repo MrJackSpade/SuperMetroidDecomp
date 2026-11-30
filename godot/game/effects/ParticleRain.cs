@@ -9,7 +9,7 @@ namespace Game.Effects;
 /// Rain on the surface of Zebes, as falling drops (the experiment of #3999, in place of the cartridge's tiled rain
 /// picture): streaks in two sheets, a nearer one fast and bright and a further one slower and fainter, driven a little
 /// sideways by the wind, which now and then gusts and swings them for a moment, falling through the room across whatever
-/// the display shows. A drop that comes down onto
+/// the display shows; and a third far off, behind the room (<see cref="DistantRain"/>). A drop that comes down onto
 /// solid ground stops there and splashes: a few droplets thrown up and out that fall back. The drops are lit by the
 /// room's lights like anything else in it. Where they start is chosen by a generator of the effect's own, never the
 /// game's random number. Presentation alone: nothing of play reads it.
@@ -33,7 +33,7 @@ public partial class ParticleRain : RoomEffect
     }
 
     /// <summary>How many drops of each sheet fall at once.</summary>
-    private const int NearDrops = 340, FarDrops = 240;
+    private const int NearDrops = 900, FarDrops = 650;
 
     /// <summary>How far the steady wind carries a drop across for each pixel it falls.</summary>
     private const float SteadyWind = 0.16f;
@@ -64,10 +64,21 @@ public partial class ParticleRain : RoomEffect
     private static readonly Color FarColour = new(0.7f, 0.76f, 0.92f, 0.4f);
 
     private readonly Random _chance = new();
+    private readonly DistantRain _distant;
     private readonly Drop[] _drops = new Drop[NearDrops + FarDrops];
+
+    /// <summary>The streaks as drawn, two lines a drop (its tail and its tip), and their colours, kept from update to update.</summary>
+    private readonly Vector2[] _streaks = new Vector2[(NearDrops + FarDrops) * 4];
+    private readonly Color[] _shades = new Color[(NearDrops + FarDrops) * 2];
     private readonly List<Droplet> _droplets = [];
     private Room? _room;
     private bool _started;
+
+    public ParticleRain()
+    {
+        _distant = new DistantRain { Name = "Distant" };
+        AddChild(_distant, @internal: InternalMode.Front);
+    }
 
     /// <inheritdoc/>
     protected override void OnSetup(Room room)
@@ -94,6 +105,7 @@ public partial class ParticleRain : RoomEffect
             _started = true;
         }
 
+        _distant.Step(shown, seconds, IsActive);
         Blow(seconds);
         for (int i = 0; i < _drops.Length; i++)
         {
@@ -230,16 +242,21 @@ public partial class ParticleRain : RoomEffect
         if (!IsActive || !_started)
             return;
         var at = new Vector2(Position.X, Position.Y);
-        // Each drop a thin streak a screen pixel wide, whatever the game's scale, fading from nothing at its tail to its
-        // colour at its tip.
+        // Each drop a thin streak a screen pixel wide, whatever the game's scale: a faint tail and a bright tip, all of
+        // them drawn at once.
         Vector2 back = new Vector2(_wind, 1).Normalized();
-        foreach (Drop drop in _drops)
+        for (int i = 0; i < _drops.Length; i++)
         {
+            Drop drop = _drops[i];
             float length = drop.Near ? NearLength : FarLength;
             Color colour = drop.Near ? NearColour : FarColour;
             Vector2 tip = drop.At - at;
-            DrawPolylineColors([tip - back * length, tip], [colour with { A = 0 }, colour], -1, antialiased: true);
+            Vector2 middle = tip - back * (length * 0.45f);
+            (_streaks[i * 4], _streaks[i * 4 + 1], _streaks[i * 4 + 2], _streaks[i * 4 + 3]) = (tip - back * length, middle, middle, tip);
+            (_shades[i * 2], _shades[i * 2 + 1]) = (colour with { A = colour.A * 0.35f }, colour);
         }
+
+        DrawMultilineColors(_streaks, _shades, -1, antialiased: true);
 
         foreach (Droplet droplet in _droplets)
         {

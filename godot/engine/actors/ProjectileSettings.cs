@@ -105,6 +105,9 @@ public sealed record ProjectileSettings
 
         /// <summary>It is destroyed.</summary>
         Destroyed,
+
+        /// <summary>It stops the shot, which is spent on it, and stays as it was, taking nothing from it.</summary>
+        Stops,
     }
 
     /// <summary>How a projectile moves.</summary>

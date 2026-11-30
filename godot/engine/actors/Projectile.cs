@@ -510,6 +510,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                 if (_settings.ShotTimeline.Length > 0)
                     PlayTimeline(_settings.ShotTimeline);
                 return HitResult.Destroyed;
+            case ProjectileSettings.MetBy.Stops:
+                return HitResult.Absorbed;
             default:
                 return HitResult.Ignored;
         }

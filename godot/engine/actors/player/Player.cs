@@ -2689,8 +2689,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>
     /// Notes what the blocks the player is in give them to move by on this update (<see cref="_blockMove"/>): one
-    /// that carries, across, and one that pulls, down; of several, the one that moves them furthest. What such a
-    /// block does to their speed and their momentum it does now.
+    /// that carries, across, and one that pulls, down; of several, the last of them from their feet up, as the
+    /// cartridge's look at the blocks Samus is in has each give her what it gives in place of what the one before
+    /// gave. What such a block does to their speed and their momentum it does now.
     /// </summary>
     private void NoteBlocksStoodIn()
     {
@@ -2703,8 +2704,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
                 // Level means slower than a pixel an update up or down, whichever way: a slow rise is still carried.
                 if (block.Type.CarriesOnlyLevel && Velocity.Y.Abs().Whole != 0)
                     continue;
-                if ((speed.IsNegative ? -speed : speed) > (across.IsNegative ? -across : across))
-                    across = speed;
+                across = speed;
             }
             else if (block.Type.Contact == BlockContact.PullsDown)
             {
@@ -2733,8 +2733,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
                 Pixels pull = moving
                     ? (eased ? sand.Eased.MovingContactSpeed : sand.MovingContactSpeed)
                     : (eased ? sand.Eased.ContactSpeed : speed);
-                if (pull > down)
-                    down = pull;
+                down = pull;
             }
         }
 

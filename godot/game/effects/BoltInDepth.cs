@@ -48,15 +48,19 @@ public sealed class BoltInDepth
     /// its points lie along it and how far they reach either way; how many strands it is (the grapple's line is a bundle
     /// of thin crackling strands, as its picture is a squiggle of electricity); and how often it jumps to a new path.
     /// </summary>
-    /// <param name="Arcs">For lightning, whether its strands dance as a Tesla coil's arcs do: each bows out in a wide
-    /// arc that swings across over time, a wiggle runs along it, it flickers on its own, and sparks fork off it.</param>
+    /// <param name="Arcs">For lightning, whether its strands crackle as the grapple's do: each a new erratic path every
+    /// update, its kinks thrown forward and back along it as well as across, each flickering on its own, short sparks
+    /// forking off them.</param>
     public readonly record struct Shape(bool Zigzag, float Spacing, float Reach, int Strands, float Jumps, bool Arcs = false);
 
     /// <summary>A pirate's eye beam: one zigzag of even teeth that shivers.</summary>
     public static Shape Zigzag { get; } = new(true, 3.5f, 2.6f, 1, 0.05f);
 
-    /// <summary>The grapple's line: four thin strands of tight lightning that dance as a Tesla coil's arcs do, jumping every update.</summary>
-    public static Shape Crackling { get; } = new(false, 3f, 1.2f, 4, 0f, Arcs: true);
+    /// <summary>
+    /// The grapple's line, as its picture is: a tightly bound bundle of three thin, erratic bolts, a sharp kink every
+    /// pixel or two, re-jagged every update.
+    /// </summary>
+    public static Shape Crackling { get; } = new(false, 1.8f, 2.2f, 3, 0f, Arcs: true);
 
     private readonly ImmediateMesh _mesh = new();
     private readonly MeshInstance3D _ribbon;
@@ -69,12 +73,6 @@ public sealed class BoltInDepth
     private List<List<Vector2>>? _paths;
     private Vector3 _from, _to;
 
-    /// <summary>How long it has shown, in seconds: what its arcs' swings and wiggles move by.</summary>
-    private float _age;
-
-    /// <summary>Each strand's own phases for its arc's swing and its wiggle, and how fast each turns.</summary>
-    private readonly (float Swing, float SwingSpeed, float Wiggle, float WiggleSpeed)[] _strandPhases;
-
     /// <summary>The sparks forking off its strands now, each a short path.</summary>
     private List<List<Vector2>> _sparks = [];
 
@@ -84,9 +82,6 @@ public sealed class BoltInDepth
         _shape = shape;
         _sinceJump = shape.Jumps;
         _random.Randomize();
-        _strandPhases = [.. Enumerable.Range(0, Math.Max(1, shape.Strands)).Select(_ => (
-            _random.RandfRange(0, Mathf.Tau), _random.RandfRange(2.5f, 5.5f) * (_random.Randf() < 0.5f ? -1 : 1),
-            _random.RandfRange(0, Mathf.Tau), _random.RandfRange(9f, 16f)))];
         _ribbon = new MeshInstance3D { Mesh = _mesh, MaterialOverride = _look, Name = "Bolt" };
         _knot = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = _knotLook, Name = "Knot", Visible = false };
         scene.AddChild(_ribbon);
@@ -111,11 +106,10 @@ public sealed class BoltInDepth
 
         // It jumps to a new path every so often, and whenever its ends move far.
         _sinceJump += delta;
-        _age += delta;
         if (_paths is null || _sinceJump >= _shape.Jumps || (from - _from).Length() > 3 || (to - _to).Length() > 3)
         {
             (_from, _to, _sinceJump) = (from, to, 0);
-            _paths = [.. Enumerable.Range(0, _shape.Strands).Select(strand => Jagged(new Vector2(from.X, from.Y), new Vector2(to.X, to.Y), strand))];
+            _paths = [.. Enumerable.Range(0, _shape.Strands).Select(_ => Jagged(new Vector2(from.X, from.Y), new Vector2(to.X, to.Y)))];
             _sparks = _shape.Arcs ? Sparks(_paths) : [];
         }
 
@@ -151,7 +145,7 @@ public sealed class BoltInDepth
     /// its reach, by turns either way for a zigzag (each shivering a little) and at random for lightning; the ends on
     /// the line, lightning reaching least near them.
     /// </summary>
-    private List<Vector2> Jagged(Vector2 from, Vector2 to, int strand)
+    private List<Vector2> Jagged(Vector2 from, Vector2 to)
     {
         Vector2 along = to - from;
         float length = along.Length();
@@ -166,16 +160,9 @@ public sealed class BoltInDepth
             float off = _shape.Zigzag
                 ? (i % 2 == 0 ? 1 : -1) * _shape.Reach + _random.RandfRange(-0.6f, 0.6f)
                 : _random.RandfRange(-_shape.Reach, _shape.Reach) * Math.Min(1, Math.Min(at, 1 - at) * 8);
-            if (_shape.Arcs)
-            {
-                // A Tesla coil's arc: bowed out wide, the bow swinging across over time, a wiggle running along it.
-                var phases = _strandPhases[strand % _strandPhases.Length];
-                // Kept close about the line: a column, not a spray.
-                float bow = Mathf.Sin(at * Mathf.Pi) * Math.Min(length * 0.07f, 4f) * Mathf.Sin(phases.Swing + _age * phases.SwingSpeed);
-                float wiggle = Mathf.Sin(at * Mathf.Pi) * Math.Min(length * 0.03f, 1.5f) * Mathf.Sin(at * 9f + phases.Wiggle + _age * phases.WiggleSpeed);
-                off += bow + wiggle;
-            }
-            path.Add(from + along * at + across * off);
+            // A crackling strand's kinks are thrown forward and back along it too, so it folds on itself, erratic.
+            float shift = _shape.Arcs ? _random.RandfRange(-0.7f, 0.7f) * _shape.Spacing / length : 0;
+            path.Add(from + along * (at + shift) + across * off);
         }
 
         path.Add(to);
@@ -192,8 +179,8 @@ public sealed class BoltInDepth
                 continue;
             int at = _random.RandiRange(1, path.Count - 2);
             Vector2 start = path[at], way = Vector2.FromAngle(_random.RandfRange(0, Mathf.Tau));
-            float reach = _random.RandfRange(2.5f, 5f);
-            Vector2 bend = start + way * reach * 0.5f + new Vector2(_random.RandfRange(-2, 2), _random.RandfRange(-2, 2));
+            float reach = _random.RandfRange(1.5f, 3f);
+            Vector2 bend = start + way * reach * 0.5f + new Vector2(_random.RandfRange(-1, 1), _random.RandfRange(-1, 1));
             sparks.Add([start, bend, start + way * reach]);
         }
 

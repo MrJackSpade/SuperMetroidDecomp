@@ -289,7 +289,7 @@ public partial class ShotsInDepth : Node2D
             Vector2 from = room.ToGlobal(new Vector2(line.From.X.Whole, line.From.Y.Whole));
             Vector2 to = room.ToGlobal(new Vector2(line.To.X.Whole, line.To.Y.Whole));
             Color colour = MostColoured(linkPicture);
-            (_grappleBolt ??= new BoltInDepth(_blastsLayer.Scene, BoltInDepth.Crackling)).Show(InScene(from), InScene(to), 2.6f, colour, 1f, 8, (float)delta);
+            (_grappleBolt ??= new BoltInDepth(_blastsLayer.Scene, BoltInDepth.Crackling)).Show(InScene(from), InScene(to), 1.3f, colour, 1f, 8, (float)delta);
             while (_grappleLights.Count < 3)
                 _grappleLights.Add(MakeLight());
             for (int i = 0; i < _grappleLights.Count; i++)

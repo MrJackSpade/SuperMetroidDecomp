@@ -8,8 +8,10 @@ namespace Game.Effects;
 /// The look of a room's water (the experiment of #3999, in place of the cartridge's tiled water pictures): what lies
 /// behind the water seen through it, bent by its moving, losing the colours the water has not more the deeper it lies,
 /// with a net of light gathered by the surface playing on it near the top, what lies above mirrored faintly just under
-/// the surface, a surface that swells in slow waves, drawn as a fine bright line with glints running along it, and
-/// the room's lights shining in it, as a lamp's beam shows in water. It is not darkened twice by the world's dark. It takes its colours
+/// the surface, and a surface that swells in slow waves, drawn as a fine bright line with glints running along it. It
+/// takes no light itself: it draws again all that lies behind it, Samus and what stands in front of her too, and a
+/// light on it would fall on all of that alike; a lamp's beam shows in the water as it does in air (<see cref="AirLight"/>),
+/// at the depth it is thrown at, which the water shows through. It is not darkened twice by the world's dark. It takes its colours
 /// from the water's own picture and draws from the water's surface to the bottom of the display. The water itself (the
 /// liquid placed beside it with its own number),
 /// its level and its rising and falling, stays the room's liquid's, which it hides and follows. Presentation alone:
@@ -28,8 +30,6 @@ public partial class RealWater : Node2D, IPlaced
         // past it, as deep as can be anywhere in sight.
         uniform bool surfaced = true;
         varying vec2 world;
-        // The water's colour where a light falls in it, handed from the fragment to the light.
-        varying vec3 scattering;
         void vertex() {
             world = VERTEX;
         }
@@ -90,14 +90,9 @@ public partial class RealWater : Node2D, IPlaced
             float line = 1.0 - smoothstep(0.0, pixel * 1.5, below);
             float glint = pow(max(0.0, sin(world.x * 0.55 + TIME * 2.6 + noise(vec2(world.x * 0.2, TIME)) * 4.0)), 24.0);
             seen = mix(seen, mix(tint, vec3(1.0), 0.65) * max(daylight, 0.5), line * (0.45 + 0.55 * glint));
-            scattering = mix(tint, vec3(1.0), 0.45);
             // The world's dark is drawn over the water as over everything, but what it shows was darkened already:
             // its own modulate (the dark undone) keeps it from being darkened twice.
             COLOR = vec4(seen, 1.0) * COLOR;
-        }
-        // A light in the water lights the water itself, as a lamp's beam shows in it, stopped by what casts shadows.
-        void light() {
-            LIGHT = vec4(LIGHT_COLOR.rgb * scattering * 0.1, LIGHT_COLOR.a);
         }
         """;
 
@@ -123,6 +118,7 @@ public partial class RealWater : Node2D, IPlaced
         Material = _look;
         ZIndex = RoomDepth.Liquid;
         ZAsRelative = false;
+        LightMask = 0;
     }
 
     /// <inheritdoc/>

@@ -514,6 +514,7 @@ Target = NodePath("../Screen1x8")
 script = ExtResource("11")
 position = Vector2(0, 0)
 EffectName = "fog"
+LookFile = "effects/fog.json"
 PresentWhen = SubResource("r10")
 
 [node name="Backdrop" type="Node2D" parent="."]

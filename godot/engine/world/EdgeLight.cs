@@ -8,7 +8,8 @@ namespace Engine.World;
 /// in the room lies behind it, so it is lit only about its outline, as a wall is about its face: what it draws is
 /// drawn again, black, and added on, with a light function that adds the light falling on it faded by how far inside
 /// its picture's outline the pixel lies, from all of it at the outline to none <see cref="TerrainShadows.Reach"/>
-/// pixels in. The outline is read from the picture's own clear pixels about it. Whatever it lights takes no light
+/// pixels in, and only on the side of the outline that faces the light. The outline, and which way it faces, are read
+/// from the picture's own clear pixels about it. Whatever it lights takes no light
 /// itself. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class EdgeLight : Node2D
@@ -24,26 +25,34 @@ public partial class EdgeLight : Node2D
             COLOR = vec4(0.0, 0.0, 0.0, COLOR.a);
         }
         void light() {
-            // How near the outline: the nearest clear pixel among those about it, eight ways, out to how far light reaches.
+            // How near the outline, and which way it lies: the nearest clear pixel among those about it, eight ways, out
+            // to how far light reaches, and the ways the clear pixels lie, the nearer the more.
             float nearest = reach;
+            vec2 outward = vec2(0.0);
             for (int way = 0; way < 8; way++) {
                 float turn = float(way) * 0.7853982;
+                vec2 along = vec2(cos(turn), sin(turn));
                 // The size of the picture's pixels from the picture itself: a light function on the handheld has no other.
-                vec2 step = vec2(cos(turn), sin(turn)) / vec2(textureSize(TEXTURE, 0));
+                vec2 step = along / vec2(textureSize(TEXTURE, 0));
                 for (float apart = 1.0; apart <= reach; apart += 1.0) {
                     vec2 at = UV + step * apart;
                     bool beyond = at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0;
                     bool clear = beyond ? !past_edge_covered : texture(TEXTURE, at).a < 0.5;
-                    if (apart < nearest && clear) {
-                        nearest = apart;
+                    if (clear) {
+                        nearest = min(nearest, apart);
+                        outward += along * (reach + 1.0 - apart);
+                        break;
                     }
                 }
             }
             float left = 1.0 - clamp((nearest - 0.5) / reach, 0.0, 1.0);
+            // Only the edge that faces the light catches it: the light comes from the side the outline faces.
+            vec2 toward = normalize(LIGHT_DIRECTION.xy + vec2(0.0001));
+            float side = length(outward) > 0.0 ? clamp(dot(normalize(outward), toward), 0.0, 1.0) : 0.0;
             float facing = clamp(dot(normalize(NORMAL), normalize(LIGHT_DIRECTION)), 0.0, 1.0);
             // A clear pixel takes none, whatever colour it keeps: only what the picture shows is lit.
             vec4 own = texture(TEXTURE, UV);
-            LIGHT = vec4(own.rgb * own.a * LIGHT_COLOR.rgb * facing * left * left, LIGHT_COLOR.a);
+            LIGHT = vec4(own.rgb * own.a * LIGHT_COLOR.rgb * facing * side * left * left, LIGHT_COLOR.a);
         }
         """;
 

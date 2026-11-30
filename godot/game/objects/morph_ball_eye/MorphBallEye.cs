@@ -267,9 +267,9 @@ public partial class MorphBallEye : RoomObject
     private const float FullLight = 16f / 31f;
 
     /// <summary>
-    /// Shows its light as a lamp's cone from it toward Samus (the experiment of #3999), as wide as the beam is now and as
-    /// bright: a light of the room, as her visor's is, stopped by the terrain, fading into rock and showing in the
-    /// room's air.
+    /// Shows its light as a wedge from it toward Samus (the experiment of #3999), as wide as the beam is now and as
+    /// bright, evenly to its sides and out to its end 512 pixels away, as the cartridge's wedge: a light of the room, as
+    /// her visor's is, stopped by the terrain, fading into rock and showing in the room's air.
     /// </summary>
     private void ShowBeam()
     {
@@ -281,7 +281,8 @@ public partial class MorphBallEye : RoomObject
         beam.Position = new Vector2(0, -1);
         // Its angles are 256 to a turn, clockwise from the right, as a turn of the light is; each step to a side is
         // 360/256 of a degree. It reaches 512 pixels out.
-        beam.Texture = LightPictures.Cone(Math.Max(1, _halfWidth >> 8) * 2 * 360f / Turns.PerTurn);
+        // An even wedge, as bright to its sides as along its middle, as the cartridge's wedge of added light is.
+        beam.Texture = LightPictures.Wedge(Math.Max(1, _halfWidth >> 8) * 2 * 360f / Turns.PerTurn);
         beam.Rotation = _angle * Mathf.Tau / Turns.PerTurn;
         beam.TextureScale = 2f;
         beam.Color = new Color(1f, 1f, 0f);

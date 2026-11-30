@@ -167,7 +167,8 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
     if kind == 'Rain':
         placed.append(Placed(RAIN, kind, {'EffectName': quoted('rain')}, at=(0, 0), enemy=False))
     elif kind == 'Fog':
-        placed.append(Placed(FOG, kind, {'EffectName': quoted('fog')}, at=(0, 0), enemy=False))
+        # Fog drifts as the overlay's own look says.
+        placed.append(Placed(FOG, kind, {'EffectName': quoted('fog'), 'LookFile': quoted('effects/fog.json')}, at=(0, 0), enemy=False))
     elif kind == 'Spores':
         # Spores fall as petals one by one, cut from the overlay's own pictures, its look the overlay's.
         placed.append(Placed(SPORES, kind, {

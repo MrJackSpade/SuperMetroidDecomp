@@ -238,7 +238,7 @@ FROZEN_UPDATES = {'Norfair': 300}
 
 # Rooms where a display taller than the camera's view shows nothing below what the view itself can reach: each hides
 # something in a screen's rows the view rests short of. Elsewhere the display shows those rows.
-HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'Pit'}
+HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'Pit', 'CeresRidley'}
 
 
 def rects(rectangles: list[tuple[int, int, int, int]]) -> str:

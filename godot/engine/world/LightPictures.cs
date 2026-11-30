@@ -32,6 +32,33 @@ public static class LightPictures
         return cone;
     }
 
+    /// <summary>
+    /// A wedge 256 pixels long thrown rightward from the picture's middle, <paramref name="across"/> degrees wide, as
+    /// bright everywhere within it as at its middle, its sides sharp but for a pixel's softening and its end sharp: a
+    /// beam drawn as one even wedge of light, as a searchlight's. Its point is the middle, as a cone's. One is made for
+    /// each width asked for, and kept.
+    /// </summary>
+    public static ImageTexture Wedge(float across)
+    {
+        if (!Wedges.TryGetValue(across, out ImageTexture? wedge))
+        {
+            float half = Mathf.DegToRad(across / 2);
+            Wedges[across] = wedge = Make(512, 512, (x, y) =>
+            {
+                float ahead = x - 255.5f, aside = y - 255.5f;
+                if (ahead <= 0 || new Vector2(ahead, aside).Length() > 256f)
+                    return 0;
+                // How far inside its side the place lies, in pixels, out to one: the side softened by a pixel.
+                float inside = (half - Mathf.Abs(Mathf.Atan2(aside, ahead))) * new Vector2(ahead, aside).Length();
+                return Math.Clamp(inside + 0.5f, 0f, 1f);
+            });
+        }
+
+        return wedge;
+    }
+
+    private static readonly Dictionary<float, ImageTexture> Wedges = [];
+
     /// <summary>A cone's strength at a place ahead of its point and across from its middle line, for a cone <paramref name="half"/> to each side.</summary>
     private static float ConeAt(float ahead, float aside, float half)
     {

@@ -854,6 +854,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         LightMask = 0;
         _light = new TerrainLight { Name = "Light", Of = this };
         AddChild(_light, forceReadableName: false, InternalMode.Back);
+        // What stands in the open, grass and vines, is lit about its outline, as what stands in front is; a tile's
+        // picture goes on into the next tile's.
+        _openLight = new EdgeLight { Name = "OpenLight", Draws = on => DrawTiles(on, rock: false), PastEdgeCovered = true };
+        AddChild(_openLight, forceReadableName: false, InternalMode.Back);
         _air = new AirLight { Name = "Air", Of = this };
         AddChild(_air, forceReadableName: false, InternalMode.Back);
         LightFront();
@@ -882,7 +886,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         AddChild(_frontOpenLight, forceReadableName: false, InternalMode.Back);
     }
 
-    private EdgeLight? _frontOpenLight;
+    private EdgeLight? _frontOpenLight, _openLight;
 
     /// <summary>Has the shadows and the light on its tiles follow the tiles as they are now.</summary>
     private void FollowLight()
@@ -972,7 +976,21 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// Draws every tile's picture as it is now on <paramref name="on"/>, which may be the terrain itself or something
     /// that shows its tiles again somewhere else (<see cref="LitTiles"/>).
     /// </summary>
-    internal void DrawTiles(CanvasItem on)
+    internal void DrawTiles(CanvasItem on) => DrawTiles(on, (_, _) => true);
+
+    /// <summary>
+    /// Draws on <paramref name="on"/> the pictures of the tiles that hold rock (solid tiles, slopes, a block that is
+    /// solid now, and the tiles named lit through, on which light falls through and through), or of every other tile,
+    /// as <paramref name="rock"/> says: the rock takes the light faded into it (<see cref="TerrainLight"/>), the rest,
+    /// grass and vines and what hangs in the open, about its outline (<see cref="EdgeLight"/>).
+    /// </summary>
+    internal void DrawTiles(CanvasItem on, bool rock) => DrawTiles(on, (row, column) => HoldsRock(row, column) == rock);
+
+    /// <summary>Whether the tile at a row and column holds rock, or is lit through as rock is (<see cref="LitThrough"/>).</summary>
+    private bool HoldsRock(int row, int column) =>
+        CastsShadow(row, column) || _tiles[row][column].Kind == TileKind.Slope || LitThrough.Contains(_tiles[row][column].Picture);
+
+    private void DrawTiles(CanvasItem on, Func<int, int, bool> drawn)
     {
         if (_layout is null || _content is null)
             return;
@@ -981,6 +999,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         {
             for (int column = 0; column < _tiles[row].Length; column++)
             {
+                if (!drawn(row, column))
+                    continue;
                 string picture = PictureShownAt(row, column);
                 if (picture.Length > 0)
                     on.DrawTexture(_content.LoadTexture(picture), new Vector2(column * size, row * size));
@@ -1048,6 +1068,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _front.QueueRedraw();
         _frontOpen?.QueueRedraw();
         _frontOpenLight?.QueueRedraw();
+        _openLight?.QueueRedraw();
         _light?.QueueRedraw();
         _frontLight?.QueueRedraw();
         FollowLight();

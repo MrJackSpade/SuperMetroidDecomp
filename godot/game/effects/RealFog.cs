@@ -1,3 +1,4 @@
+using Engine.Content;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -6,7 +7,7 @@ namespace Game.Effects;
 
 /// <summary>
 /// Fog filling a room (the experiment of #3999, in place of the cartridge's tiled fog picture): banks of mist of a
-/// changing thickness, two layers of soft noise drifting slowly past each other, anchored in the room so they stay where
+/// changing thickness, two layers of soft noise drifting past each other at the cartridge fog's own drift, anchored in the room so they stay where
 /// they are as the view moves. It lies over everything, what a room keeps hidden too, and takes none of the room's
 /// lights, whose shadows would show in it. Presentation alone: nothing of play reads it.
 /// </summary>
@@ -16,6 +17,8 @@ public partial class RealFog : RoomEffect
         shader_type canvas_item;
         uniform vec4 tint : source_color = vec4(0.66, 0.68, 0.78, 1.0);
         uniform float density = 0.6;
+        // How far the fog drifts each second, in the room's pixels: the cartridge fog's own drift.
+        uniform vec2 drift;
         varying vec2 world;
         void vertex() {
             world = VERTEX;
@@ -40,13 +43,22 @@ public partial class RealFog : RoomEffect
             return v;
         }
         void fragment() {
-            vec2 p = world / 110.0;
-            float banks = fbm(p * vec2(0.7, 1.4) + vec2(TIME * 0.035, TIME * 0.006));
-            float wisps = fbm(p * 2.1 - vec2(TIME * 0.06, -TIME * 0.015) + vec2(7.3, 2.1));
+            // The banks drift as the cartridge's fog does; the wisps a little faster, so the two pass each other.
+            vec2 banked = (world - drift * TIME) / 110.0;
+            vec2 wisped = (world - drift * 1.4 * TIME) / 110.0;
+            float banks = fbm(banked * vec2(0.7, 1.4));
+            float wisps = fbm(wisped * 2.1 + vec2(7.3, 2.1));
             float thick = smoothstep(0.32, 0.82, banks * 0.65 + wisps * 0.35);
             COLOR = vec4(tint.rgb, thick * density);
         }
         """;
+
+    /// <summary>The look of the fog overlay it stands for, whose drift it drifts at.</summary>
+    [Export(PropertyHint.File)]
+    public string LookFile { get; set; } = "";
+
+    /// <summary>How many updates the game plays a second, over which the look's drift each update is spread.</summary>
+    private const int UpdatesPerSecond = 60;
 
     private Room? _room;
 
@@ -54,7 +66,10 @@ public partial class RealFog : RoomEffect
     protected override void OnSetup(Room room)
     {
         _room = room;
-        Material = new ShaderMaterial { Shader = new Shader { Code = Code } };
+        DataNode drift = room.Content.ReadData(LookFile).Get("drift");
+        var look = new ShaderMaterial { Shader = new Shader { Code = Code } };
+        look.SetShaderParameter("drift", new Vector2(drift.Distance("x").ToDisplay(), drift.Distance("y").ToDisplay()) * UpdatesPerSecond);
+        Material = look;
         // Over what a room keeps hidden, too: fog reveals nothing of what lies behind the dark that hides it.
         ZIndex = RoomDepth.Hidden + 1;
         // It takes no light of the room's: a light's shadows fall on all it lights, so a closed door's would show in it

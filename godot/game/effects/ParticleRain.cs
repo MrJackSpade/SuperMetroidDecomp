@@ -129,6 +129,13 @@ public partial class ParticleRain : RoomEffect
                 continue;
             }
 
+            // Rain falls only in the room: a drop blown in from past its side, through a doorway there, starts again unseen.
+            if (!AcrossRoom(room, drop.At.X) && AcrossRoom(room, next.X) && next.Y >= 0)
+            {
+                drop = NewDrop(shown, drop.Near, anywhere: false);
+                continue;
+            }
+
             drop.At = next;
             float past = (shown.Height + Above) * (SteadyWind + GustMost);
             if (drop.At.Y > shown.Top + shown.Height + Above || drop.At.X > shown.Left + shown.Width + Aside + past || drop.At.X < shown.Left - Aside - past)
@@ -181,6 +188,9 @@ public partial class ParticleRain : RoomEffect
         float through = _gust == 0 ? 0 : Mathf.Sin(Mathf.Pi * Math.Clamp(_gustGone / _gustLasts, 0f, 1f));
         _wind = SteadyWind + _gust * through;
     }
+
+    /// <summary>Whether a place across lies within the room's sides.</summary>
+    private static bool AcrossRoom(Room room, float x) => x >= 0 && x < room.Terrain.WidthInPixels;
 
     /// <summary>Whether a place lies within the room's pixels.</summary>
     private static bool InRoom(Room room, Vector2 at) =>
@@ -246,7 +256,7 @@ public partial class ParticleRain : RoomEffect
     /// <inheritdoc/>
     public override void _Draw()
     {
-        if (!IsActive || !_started)
+        if (!IsActive || !_started || _room is not { } room)
             return;
         var at = new Vector2(Position.X, Position.Y);
         // Each drop a thin streak a screen pixel wide, whatever the game's scale: a faint tail and a bright tip, all of
@@ -258,6 +268,9 @@ public partial class ParticleRain : RoomEffect
             float length = drop.Near ? NearLength : FarLength;
             Color colour = drop.Near ? NearColour : FarColour;
             Vector2 tip = drop.At - at;
+            // A drop past the room's side is clear: nothing of the room lies there to rain in.
+            if (!AcrossRoom(room, drop.At.X))
+                colour = Colors.Transparent;
             Vector2 middle = tip - back * (length * 0.45f);
             (_streaks[i * 4], _streaks[i * 4 + 1], _streaks[i * 4 + 2], _streaks[i * 4 + 3]) = (tip - back * length, middle, middle, tip);
             (_shades[i * 2], _shades[i * 2 + 1]) = (colour with { A = colour.A * 0.35f }, colour);

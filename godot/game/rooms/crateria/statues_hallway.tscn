@@ -64,6 +64,7 @@ ClosesBehindEntry = "ToStatues"
 script = ExtResource("6")
 position = Vector2(0, 0)
 EffectName = "fog"
+LookFile = "effects/fog.json"
 
 [node name="BeaconFlashing" type="Node2D" parent="."]
 script = ExtResource("7")

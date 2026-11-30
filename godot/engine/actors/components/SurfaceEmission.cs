@@ -4,7 +4,8 @@ namespace Engine.Actors.Components;
 
 /// <summary>
 /// A thing whose surface gives off light (the experiment of #3999): its picture, as its visual shows it now, drawn
-/// again over itself unlit and added on, at the picture's own depth, so it glows whatever the dark; and a light cast
+/// again over itself unlit and added on, at the picture's own depth and with the world's dark undone for it, so its
+/// surface shines whatever the dark; and a light cast
 /// from all of it, shaped as the picture spread out and softened, in the picture's own colour, that shows in the room's
 /// air about it too. It follows its visual from picture to picture and
 /// goes dark while the visual shows nothing, or while its thing is dark (<see cref="IDarkened"/>). No other light
@@ -68,6 +69,24 @@ public partial class SurfaceEmission : Node2D
         }
 
         Visible = true;
+        // The world's dark is drawn over the glow as over everything: undone for it, the picture shines at its full
+        // brightness and more, as a lamp's does, whatever the dark.
+        float shining = FindRoom()?.Session.Light.Shining.R ?? 1f;
+        SelfModulate = new Color(Glow * shining, Glow * shining, Glow * shining);
+
+        // The part of the picture drawn in front of the room's things glows too, at its own depth over it.
+        if (visual.HasFront && _frontGlow is null)
+        {
+            _frontGlow = new GlowFront { Name = "FrontGlow", Draws = DrawFront, ZAsRelative = false, ZIndex = World.RoomDepth.TilesInFront, UseParentMaterial = true };
+            AddChild(_frontGlow);
+        }
+
+        if (_frontGlow is not null)
+        {
+            _frontGlow.Visible = visual.HasFront;
+            _frontGlow.SelfModulate = SelfModulate;
+            _frontGlow.QueueRedraw();
+        }
         // Its glow is drawn at its picture's own depth, over the picture: behind it, an opaque picture hides it.
         (ZIndex, ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
 
@@ -79,6 +98,30 @@ public partial class SurfaceEmission : Node2D
         _light.TextureScale = 2;
         _light.Enabled = true;
         _light.Position = visual.Position + visual.ShownMiddle;
+    }
+
+    /// <summary>The glow of the part of the picture drawn in front of the room's things, made the first time there is one.</summary>
+    private GlowFront? _frontGlow;
+
+    private void DrawFront(CanvasItem on)
+    {
+        if (_of is { } visual && visual.IsVisibleInTree())
+        {
+            on.DrawSetTransformMatrix(visual.Transform);
+            visual.DrawFrontOn(on);
+        }
+    }
+
+    /// <summary>The room it is in: the nearest above it.</summary>
+    private World.Room? FindRoom()
+    {
+        for (Node? node = GetParent(); node is not null; node = node.GetParent())
+        {
+            if (node is World.Room room)
+                return room;
+        }
+
+        return null;
     }
 
     /// <inheritdoc/>
@@ -175,4 +218,14 @@ public partial class SurfaceEmission : Node2D
 
         return down;
     }
+}
+
+/// <summary>The glow of the part of a glowing picture drawn in front of the room's things, at that part's own depth.</summary>
+internal partial class GlowFront : Node2D
+{
+    /// <summary>What it draws: the front part of the glowing picture.</summary>
+    internal Action<CanvasItem>? Draws { get; init; }
+
+    /// <inheritdoc/>
+    public override void _Draw() => Draws?.Invoke(this);
 }

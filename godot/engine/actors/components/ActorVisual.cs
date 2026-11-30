@@ -208,6 +208,12 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <summary>Draws the picture it is showing on <paramref name="on"/> where it lies, for what shows it again (a surface's glow).</summary>
     internal void DrawShownOn(CanvasItem on) => DrawPicture(on, _texture);
 
+    /// <summary>Whether its picture has a part drawn in front of the room's things (<see cref="VisualFront"/>).</summary>
+    internal bool HasFront => _frontTexture is not null;
+
+    /// <summary>Draws the part of its picture drawn in front of the room's things on <paramref name="on"/>, where that part lies.</summary>
+    internal void DrawFrontOn(CanvasItem on) => DrawPicture(on, _frontTexture);
+
     /// <summary>Draws one of its picture's textures where the picture lies, mirrored and row by row as the picture is.</summary>
     private void DrawPicture(CanvasItem on, Texture2D? texture)
     {

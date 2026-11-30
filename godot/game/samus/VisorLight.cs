@@ -49,6 +49,14 @@ public partial class VisorLight : Node2D
 
     public VisorLight()
     {
+        // Her light, unlike a shot's, also falls on the room's back wall (its backdrop), and casts the terrain's
+        // shadows on it.
+        foreach (PointLight2D lamp in new[] { _beam, _back, _front })
+        {
+            lamp.RangeItemCullMask = 1 | Backdrop.FarLightMask;
+            lamp.ShadowItemCullMask = 1 | Backdrop.FarLightMask;
+        }
+
         _beam.Texture = LightPictures.Cone;
         _back.Texture = LightPictures.Cone;
         AddChild(_front);

@@ -40,9 +40,6 @@ public partial class SurfaceEmission : Node2D
     public override void _Ready()
     {
         _of = GetNode<ActorVisual>(Visual);
-        // A surface that gives off its own light is not lit again by any other: a light falling on it would only pile
-        // onto its own glow.
-        _of.LightMask = 0;
         Material = new CanvasItemMaterial
         {
             BlendMode = CanvasItemMaterial.BlendModeEnum.Add,
@@ -56,7 +53,11 @@ public partial class SurfaceEmission : Node2D
     public override void _Process(double delta)
     {
         QueueRedraw();
-        if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || GetParent() is IDarkened { IsDark: true })
+        // Dark (a door held shut), it gives off nothing and takes the room's lights as anything does.
+        bool dark = GetParent() is IDarkened { IsDark: true };
+        if (_of is { } of)
+            of.GivesOwnLight = !dark;
+        if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || dark)
         {
             _light.Enabled = false;
             Visible = false;

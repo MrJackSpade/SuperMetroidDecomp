@@ -3,37 +3,35 @@ using Godot;
 namespace Engine.World;
 
 /// <summary>
-/// The shadows a room's solid terrain casts (the experiment of #3999). Every solid tile on the terrain's surface (one
-/// beside a tile that is not solid) is covered by an occluder, set back <see cref="Reach"/> pixels from each of its
-/// sides that face the open, so a light falling on the surface reaches only a skin of it, over which the light on the
-/// rock fades (<see cref="Depth"/>, <see cref="TerrainLight"/>), and the ground behind stays dark; every block throws
-/// its shadow behind it. The occluders of tiles
-/// side by side are joined into one, along a row and then down rows of the same span, so a floor, a ceiling or a wall
-/// is a few long occluders rather than one a tile: each light draws every occluder near it into its shadows every
-/// update. Its terrain makes it and has it follow its tiles; it is built again only when which tiles cast shadows
-/// changes. Presentation alone: nothing of play reads it.
+/// How light meets a room's solid terrain (the experiment of #3999), worked out from the terrain's solid pixels
+/// (<see cref="Terrain.SolidPixels"/>), each tile's own shape, a slope's and a step's as much as a block's. Every solid
+/// pixel's distance to the nearest open one is measured once; from that come both how deep into rock each pixel lies
+/// (<see cref="Depth"/>, over which the light on the rock fades to nothing <see cref="Reach"/> pixels in:
+/// <see cref="TerrainLight"/>) and where light is stopped: occluders over every solid pixel at least that deep, and over
+/// the middle line of any rock thinner than that, so a thin wall or a step still throws its shadow. The occluders'
+/// pixels are joined along rows and then down rows of the same span into rectangles, so a floor or a wall is a few long
+/// occluders (each light draws every occluder near it into its shadows every update). Its terrain makes it and has it
+/// follow its tiles; it is built again only when which tiles are solid changes (a slope's shape never does), not each
+/// time a block's picture steps. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class TerrainShadows : Node2D
 {
-    /// <summary>
-    /// How deep into rock light reaches, in pixels: the occluders stand this far back from open faces, and the light
-    /// on the rock (<see cref="TerrainLight"/>) fades to nothing over it.
-    /// </summary>
+    /// <summary>How deep into rock light reaches, in pixels: the light on rock fades to nothing over it.</summary>
     public const int Reach = 8;
 
     /// <summary>
     /// How deep into rock each of the room's pixels lies, as a share of <see cref="Reach"/> (none in the open, all of
-    /// it from <see cref="Reach"/> in), one texel a pixel; built with the occluders.
+    /// it from <see cref="Reach"/> in), one texel a pixel.
     /// </summary>
     public ImageTexture? Depth { get; private set; }
 
-    /// <summary>The terrain whose solid tiles cast the shadows.</summary>
+    /// <summary>The terrain whose solid pixels cast the shadows.</summary>
     internal Terrain? Of { get; set; }
 
-    /// <summary>Which tiles cast shadows when the occluders were last built, row by row; none before the first time.</summary>
+    /// <summary>Which tiles were solid when it was last built, row by row; none before the first time.</summary>
     private bool[]? _built;
 
-    /// <summary>Builds the occluders again from the tiles as they are now, if which of them cast shadows has changed.</summary>
+    /// <summary>Builds the depth and the occluders again from the tiles as they are now, if which of them are solid has changed.</summary>
     public void Follow()
     {
         Terrain tiles = Of ?? throw new InvalidOperationException("The terrain's shadows have no terrain.");
@@ -53,124 +51,107 @@ public partial class TerrainShadows : Node2D
             old.QueueFree();
         }
 
-        foreach (Rect2I covered in Joined(tiles, casts))
+        int width = tiles.WidthInPixels, height = tiles.HeightInPixels;
+        int[] apart = Apart(tiles.SolidPixels(), width, height);
+        var depth = new byte[width * height];
+        for (int i = 0; i < depth.Length; i++)
+            depth[i] = (byte)Math.Round(Math.Clamp((apart[i] / 3f - 0.5f) / Reach, 0f, 1f) * 255);
+        Depth = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, depth));
+        foreach (Rect2I covered in Joined(Stopping(apart, width, height), width, height))
             Cast(covered);
-        Depth = DepthOf(tiles, casts);
     }
 
     /// <summary>
-    /// How deep into rock each pixel lies: none in an open tile, all of it in a solid tile with no open tile beside it,
-    /// and in a solid tile on the surface its nearness to the open tiles about it, corners included.
+    /// Every pixel's distance to the nearest open pixel, in thirds of a pixel (a step across or down three, a step
+    /// slantwise four, close to the true distance): none in the open. Past the room's edges is solid.
     /// </summary>
-    private static ImageTexture DepthOf(Terrain tiles, bool[] casts)
+    private static int[] Apart(bool[] solid, int width, int height)
     {
-        int size = tiles.TileSize, width = tiles.Columns * size, height = tiles.Rows * size;
-        bool Solid(int r, int c) => r < 0 || c < 0 || r >= tiles.Rows || c >= tiles.Columns || casts[r * tiles.Columns + c];
-        var depth = new byte[width * height];
-        var open = new List<Rect2>();
-        for (int row = 0; row < tiles.Rows; row++)
+        const int Far = int.MaxValue / 2;
+        var apart = new int[solid.Length];
+        for (int i = 0; i < apart.Length; i++)
+            apart[i] = solid[i] ? Far : 0;
+        int At(int x, int y) => x < 0 || y < 0 || x >= width || y >= height ? Far : apart[y * width + x];
+        for (int y = 0; y < height; y++)
         {
-            for (int column = 0; column < tiles.Columns; column++)
+            for (int x = 0; x < width; x++)
             {
-                if (!Solid(row, column))
+                int i = y * width + x;
+                if (apart[i] == 0)
                     continue;
-                open.Clear();
-                for (int dr = -1; dr <= 1; dr++)
-                {
-                    for (int dc = -1; dc <= 1; dc++)
-                    {
-                        if (!Solid(row + dr, column + dc))
-                            open.Add(new Rect2((column + dc) * size, (row + dr) * size, size, size));
-                    }
-                }
-
-                for (int y = row * size; y < (row + 1) * size; y++)
-                {
-                    for (int x = column * size; x < (column + 1) * size; x++)
-                    {
-                        float nearest = Reach;
-                        var middle = new Vector2(x + 0.5f, y + 0.5f);
-                        foreach (Rect2 rect in open)
-                        {
-                            float across = Math.Max(0, Math.Max(rect.Position.X - middle.X, middle.X - rect.End.X));
-                            float down = Math.Max(0, Math.Max(rect.Position.Y - middle.Y, middle.Y - rect.End.Y));
-                            nearest = Math.Min(nearest, new Vector2(across, down).Length());
-                        }
-
-                        depth[y * width + x] = (byte)Math.Round(nearest / Reach * 255);
-                    }
-                }
+                apart[i] = Math.Min(apart[i], Math.Min(Math.Min(At(x - 1, y) + 3, At(x, y - 1) + 3), Math.Min(At(x - 1, y - 1) + 4, At(x + 1, y - 1) + 4)));
             }
         }
 
-        return ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, depth));
+        for (int y = height - 1; y >= 0; y--)
+        {
+            for (int x = width - 1; x >= 0; x--)
+            {
+                int i = y * width + x;
+                if (apart[i] == 0)
+                    continue;
+                apart[i] = Math.Min(apart[i], Math.Min(Math.Min(At(x + 1, y) + 3, At(x, y + 1) + 3), Math.Min(At(x + 1, y + 1) + 4, At(x - 1, y + 1) + 4)));
+            }
+        }
+
+        return apart;
     }
 
     /// <summary>
-    /// The occluders' rectangles: each surface tile's, set back from its open sides, joined with the next along its row
-    /// where the two meet edge to edge with the same top and bottom, then down the rows where a rectangle below has the
-    /// same sides and meets it.
+    /// The pixels that stop light: every solid pixel at least <see cref="Reach"/> deep, and in rock thinner than that
+    /// its middle line, the pixels no neighbour of which lies deeper.
     /// </summary>
-    private static List<Rect2I> Joined(Terrain tiles, bool[] casts)
+    private static bool[] Stopping(int[] apart, int width, int height)
     {
-        int size = tiles.TileSize;
-        bool Solid(int r, int c) => r < 0 || c < 0 || r >= tiles.Rows || c >= tiles.Columns || casts[r * tiles.Columns + c];
-        var done = new List<Rect2I>();
-        // Those of the row above, by their left and right, still open to joining with one below.
-        var open = new Dictionary<(int Left, int Right), Rect2I>();
-        for (int row = 0; row < tiles.Rows; row++)
+        var stops = new bool[apart.Length];
+        int deep = Reach * 3;
+        for (int y = 0; y < height; y++)
         {
-            var inRow = new List<Rect2I>();
-            Rect2I? running = null;
-            for (int column = 0; column < tiles.Columns; column++)
+            for (int x = 0; x < width; x++)
             {
-                bool surface = Solid(row, column) && !(Solid(row - 1, column) && Solid(row + 1, column) && Solid(row, column - 1) && Solid(row, column + 1));
-                if (!surface)
+                int i = y * width + x;
+                int here = apart[i];
+                if (here == 0)
+                    continue;
+                if (here >= deep)
                 {
-                    if (running is { } ended)
-                        inRow.Add(ended);
-                    running = null;
+                    stops[i] = true;
                     continue;
                 }
 
-                // Set back from each open side; a tile open on both opposite sides keeps a sliver at its middle, so a wall
-                // a tile thick still stops light.
-                int across = Solid(row, column - 1) || Solid(row, column + 1) ? Reach : Math.Min(Reach, size / 2 - 1);
-                int down = Solid(row - 1, column) || Solid(row + 1, column) ? Reach : Math.Min(Reach, size / 2 - 1);
-                int left = column * size + (Solid(row, column - 1) ? 0 : across);
-                int right = (column + 1) * size - (Solid(row, column + 1) ? 0 : across);
-                int top = row * size + (Solid(row - 1, column) ? 0 : down);
-                int bottom = (row + 1) * size - (Solid(row + 1, column) ? 0 : down);
-                var tile = new Rect2I(left, top, right - left, bottom - top);
-                if (running is { } run && run.End.X == tile.Position.X && run.Position.Y == tile.Position.Y && run.End.Y == tile.End.Y)
-                    running = new Rect2I(run.Position, tile.End.X - run.Position.X, run.Size.Y);
-                else
-                {
-                    if (running is { } ended)
-                        inRow.Add(ended);
-                    running = tile;
-                }
+                stops[i] = (x == 0 || apart[i - 1] <= here) && (x == width - 1 || apart[i + 1] <= here)
+                    && (y == 0 || apart[i - width] <= here) && (y == height - 1 || apart[i + width] <= here);
             }
+        }
 
-            if (running is { } last)
-                inRow.Add(last);
+        return stops;
+    }
 
+    /// <summary>The stopping pixels as rectangles: runs along each row, joined down the rows where a run below has the same span.</summary>
+    private static List<Rect2I> Joined(bool[] stops, int width, int height)
+    {
+        var done = new List<Rect2I>();
+        // Those of the row above, by their left and right, still open to joining with one below.
+        var open = new Dictionary<(int Left, int Right), Rect2I>();
+        for (int y = 0; y < height; y++)
+        {
             var stillOpen = new Dictionary<(int Left, int Right), Rect2I>();
-            foreach (Rect2I rect in inRow)
+            int x = 0;
+            while (x < width)
             {
-                (int, int) span = (rect.Position.X, rect.End.X);
-                if (open.Remove(span, out Rect2I above))
+                if (!stops[y * width + x])
                 {
-                    if (above.End.Y == rect.Position.Y)
-                    {
-                        stillOpen[span] = new Rect2I(above.Position, above.Size.X, rect.End.Y - above.Position.Y);
-                        continue;
-                    }
-
-                    done.Add(above);
+                    x++;
+                    continue;
                 }
 
-                stillOpen[span] = rect;
+                int start = x;
+                while (x < width && stops[y * width + x])
+                    x++;
+                (int, int) span = (start, x);
+                stillOpen[span] = open.Remove(span, out Rect2I above)
+                    ? new Rect2I(above.Position, above.Size.X, above.Size.Y + 1)
+                    : new Rect2I(start, y, x - start, 1);
             }
 
             done.AddRange(open.Values);

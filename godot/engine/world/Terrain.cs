@@ -864,6 +864,53 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>How many columns of tiles the layout has.</summary>
     internal int Columns => Layout.Columns;
 
+    /// <summary>
+    /// The room's solid pixels as the terrain is now, row by row (the experiment of #3999): each tile's own solid shape,
+    /// a slope solid on its own side of its line, a block as solid as it is now, a solid tile all through. A slope's
+    /// shape is worked out once for each kind of slope.
+    /// </summary>
+    internal bool[] SolidPixels()
+    {
+        int size = TileSize, width = WidthInPixels;
+        var solid = new bool[width * HeightInPixels];
+        var shapes = new Dictionary<TileDefinition, bool[]>();
+        for (int row = 0; row < _tiles.Length; row++)
+        {
+            for (int column = 0; column < _tiles[row].Length; column++)
+            {
+                TileDefinition tile = _tiles[row][column];
+                bool[]? shape = null;
+                bool whole = false;
+                if (_blockAt[row][column] is { } block)
+                    whole = block.IsSolid;
+                else if (tile.Kind == TileKind.Solid)
+                    whole = true;
+                else if (tile.Kind == TileKind.Slope && !shapes.TryGetValue(tile, out shape))
+                {
+                    shape = new bool[size * size];
+                    for (int y = 0; y < size; y++)
+                    {
+                        for (int x = 0; x < size; x++)
+                            shape[y * size + x] = SlopeStops(tile, column, row, new PixelRect(column * size + x, row * size + y, 1, 1), SlopeTreatment.Climb);
+                    }
+
+                    shapes[tile] = shape;
+                }
+
+                if (!whole && shape is null)
+                    continue;
+                for (int y = 0; y < size; y++)
+                {
+                    int at = (row * size + y) * width + column * size;
+                    for (int x = 0; x < size; x++)
+                        solid[at + x] = whole || shape![y * size + x];
+                }
+            }
+        }
+
+        return solid;
+    }
+
     /// <summary>Whether the tile at a row and column casts a shadow: one that is solid all through, or a block that is solid now.</summary>
     internal bool CastsShadow(int row, int column) =>
         _blockAt[row][column] is { } block ? block.IsSolid : _tiles[row][column].Kind == TileKind.Solid;

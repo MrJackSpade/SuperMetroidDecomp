@@ -133,6 +133,36 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
             Bind(ContentLibrary.ForProject());
     }
 
+    /// <summary>
+    /// Whether the thing gives off its own light now (<see cref="SurfaceEmission"/>): then no other light falls on its
+    /// picture, which would only pile onto its glow (the experiment of #3999).
+    /// </summary>
+    public bool GivesOwnLight { get; set; }
+
+    /// <inheritdoc/>
+    public override void _Process(double delta)
+    {
+        if (Godot.Engine.IsEditorHint())
+            return;
+        // The room's lights fall on the picture unless it gives off its own, or is drawn in front of the room's things
+        // (in front of the player), nearer than every light in the room.
+        LightMask = !GivesOwnLight && Depth() < World.RoomDepth.InFrontOfThings ? 1 : 0;
+    }
+
+    /// <summary>The depth it is drawn at among the room's, its own and those above it that it is drawn relative to.</summary>
+    private int Depth()
+    {
+        int depth = 0;
+        for (Node? node = this; node is CanvasItem item; node = node.GetParent())
+        {
+            depth += item.ZIndex;
+            if (!item.ZAsRelative)
+                break;
+        }
+
+        return depth;
+    }
+
     /// <inheritdoc/>
     public override void _Draw() => DrawPicture(this, _texture);
 

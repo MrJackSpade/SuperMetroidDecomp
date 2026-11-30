@@ -2522,6 +2522,18 @@ public partial class Samus : Player
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Lava ends a run the speed booster has begun to boost, and the dash with it, whatever suit she wears: the
+    /// cartridge's liquid step does so after her movement and before her pose changes, so a fall the run met is taken
+    /// up with no dash to carry her on.
+    /// </remarks>
+    protected override void OnMovementSettled()
+    {
+        if (_boostStage >= 0 && Room.Liquid is { } liquid && liquid.Type.Name == LavaName && FeetAreInLiquid)
+            LoseMomentum();
+    }
+
+    /// <inheritdoc/>
     protected override void AfterState()
     {
         // Her struggle against a grip is tried once she has moved, whatever she does in it: free, she stands.
@@ -2534,10 +2546,6 @@ public partial class Samus : Player
         // Having moved upright and settled, on the ground, she stands on whatever is under her feet.
         if (MovedAs is StandingState { MovedSettling: false } && IsOnGround)
             NoteElevatorStand(new PixelRect(BodyRect.Left, BodyRect.Bottom, BodyRect.Width, 1));
-
-        // Lava ends a run the speed booster has begun to boost, and the dash with it, whatever suit she wears.
-        if (_boostStage >= 0 && Room.Liquid is { } liquid && liquid.Type.Name == LavaName && FeetAreInLiquid)
-            LoseMomentum();
 
         // Her breath: with her feet in water, and on the update they leave it for the air, a bubble may rise. It is
         // part of her animation, with the liquid she last entered, which the cartridge does not run while a station or

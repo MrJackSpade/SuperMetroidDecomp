@@ -51,6 +51,11 @@ public partial class StandInPlayer : Player
     }
 
     /// <inheritdoc/>
+    protected override void OnMovementSettled()
+    {
+    }
+
+    /// <inheritdoc/>
     protected internal override bool StaysInStateThisUpdate => false;
 
     /// <inheritdoc/>

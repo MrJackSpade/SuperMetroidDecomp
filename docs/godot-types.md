@@ -1520,6 +1520,9 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   cartridge's do.
 - **Leaving water in a spin** asks for her spin's sound again, right after the splash's own: the engine's player
   tells the game's as its feet have crossed a liquid's surface (`Player.OnSplashed`).
+- **Lava ends a boosted run** as her movement is settled, before a change of state the movement met takes effect:
+  the engine's player tells the game's then (`Player.OnMovementSettled`), so a fall her run met is taken up with no
+  dash to carry her on, as the cartridge's liquid step runs after her movement and before her pose changes.
 - **Her colours** (`SamusColours`) hold the colouring her suit shows and the colouring her beams show. Every colouring,
   her suits' own among them, is a change of the colours of her one set of pictures, named in `samus/colours.json`
   with every glow (`SamusGlow`: the colourings it shows in turn, each for so many updates, and the step it goes

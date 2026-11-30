@@ -1109,6 +1109,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         if (!roomHeldStill && State.MovedFromOutside)
             MoveByWhatBlocksLeft();
         Splash();
+        OnMovementSettled();
         if (roomHeldStill)
             _addedOngoing = 0;
         else
@@ -1135,6 +1136,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         if (LandEffect.Length > 0)
             Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(LandEffect)), Feet));
     }
+
+    /// <summary>
+    /// Called as the player's movement of the update is settled, once they have splashed and before the room's ongoing
+    /// damage and any change of state the movement met: what of the game's player follows from where the movement left
+    /// them goes then, as this game's lava ends a boosted run before the fall the run met is taken up.
+    /// </summary>
+    protected abstract void OnMovementSettled();
 
     /// <summary>Leaves the liquid's splash, and asks for its sound, as the player's feet cross its surface either way.</summary>
     private void Splash()

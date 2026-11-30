@@ -125,8 +125,9 @@ public static class ShotModel
     }
 
     /// <summary>
-    /// A jet's flame: glowing puffs streaming out of the back, hottest colour first, swelling as they cool and fade.
-    /// They are left where they were let go, so a moving shot draws its flame out behind it.
+    /// A jet's flame: a short, wide spray of fine glowing droplets fanning out of the back and slowing as they spread,
+    /// hottest colour first, swelling a little as they cool and fade. It rides with the shot, so it keeps its shape
+    /// however fast the shot flies.
     /// </summary>
     private static CpuParticles3D Burning(Jet jet)
     {
@@ -137,7 +138,7 @@ public static class ShotModel
         colours.AddPoint(0.6f, jet.Cool);
         var swell = new Curve();
         swell.AddPoint(new Vector2(0, 0.6f));
-        swell.AddPoint(new Vector2(1, 1.3f));
+        swell.AddPoint(new Vector2(1, 1.5f));
         var puff = new SphereMesh { Radius = 1, Height = 2, RadialSegments = 8, Rings = 4 };
         puff.Material = new StandardMaterial3D
         {
@@ -146,11 +147,12 @@ public static class ShotModel
         };
         return new CpuParticles3D
         {
-            Mesh = puff, Amount = 64, Lifetime = 0.15, Preprocess = 0.15, LocalCoords = false,
+            Mesh = puff, Amount = 120, Lifetime = 0.12, Preprocess = 0.12, LocalCoords = true,
             Transform = Pointing(jet.Back, new Vector3(jet.At.X, jet.At.Y, 0)),
-            EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = jet.Radius * 0.4f,
-            Direction = Vector3.Up, Spread = 10, Gravity = Vector3.Zero, InitialVelocityMin = 40, InitialVelocityMax = 70,
-            ScaleAmountMin = jet.Radius * 0.45f, ScaleAmountMax = jet.Radius * 0.7f, ScaleAmountCurve = swell, ColorRamp = colours,
+            EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = jet.Radius * 0.6f,
+            Direction = Vector3.Up, Spread = 60, Gravity = Vector3.Zero, InitialVelocityMin = 40, InitialVelocityMax = 70,
+            DampingMin = 250, DampingMax = 350,
+            ScaleAmountMin = jet.Radius * 0.15f, ScaleAmountMax = jet.Radius * 0.3f, ScaleAmountCurve = swell, ColorRamp = colours,
         };
     }
 

@@ -9,9 +9,8 @@ namespace Game.Effects;
 /// picture's are, and one whose colours repeat every few pixels along it (a zigzag across it) two tubes, a thin bright
 /// one inside a dimmer one, with a bolt of energy zigzagging over the outer one's face; a piece whose brightness climbs
 /// steadily to one end is propelled, a bullet with its nose at the bright end and a jet of flame from its back; a star
-/// (arms reaching well past the notches between them, about a heart of its own) a sphere with a cone along each arm; a scatter
-/// filling under half of what it spans (embers, sparks) a small sphere for each of its pixels; a
-/// ring (a piece closed about an empty middle) a torus as thick as the ring, with whatever lies inside it modelled on its own; anything
+/// (arms reaching well past the notches between them) a sphere with a cone along each arm; a
+/// ring (a piece closed about an empty middle) a torus, with whatever lies inside it modelled on its own; anything
 /// else a sphere. Each is as large as the piece and lies as it lies. Every form is coloured from the picture itself,
 /// smoothed: the picture's colours, spread into its empty pixels and enlarged smoothly, are laid onto the form from
 /// the front, so a comet's white head, orange body and dark tail, an orb's bright middle and dark rim and a spazer's
@@ -100,8 +99,8 @@ public static class ShotModel
     /// <summary>A jet of flame from a propelled shot's back: where, which way out, how wide, and its colours, hottest first.</summary>
     public sealed record Jet(Vector2 At, Vector2 Back, float Radius, Color Hot, Color Body, Color Cool);
 
-    /// <summary>The picture modelled: a shot's, or a blast's, in which nothing is propelled.</summary>
-    public static Form Build(Image picture, bool blast = false)
+    /// <summary>The picture modelled.</summary>
+    public static Form Build(Image picture)
     {
         var look = new ShaderMaterial { Shader = Look };
         look.SetShaderParameter("colours", ImageTexture.CreateFromImage(Smoothed(picture)));
@@ -109,7 +108,7 @@ public static class ShotModel
         var mesh = new ArrayMesh();
         var jets = new List<Jet>();
         foreach (List<Vector2I> piece in PiecesOf(picture))
-            Model(mesh, jets, picture, piece, look, inside: blast);
+            Model(mesh, jets, picture, piece, look);
         return new Form(mesh, jets);
     }
 
@@ -279,12 +278,11 @@ public static class ShotModel
     }
 
     /// <summary>
-    /// A piece with an empty middle of more than a few pixels is a ring: its pixels that touch, side by side, the empty
-    /// pixels joined to the picture's edge (its outer edge), and those that touch its empty middle, the largest space it
-    /// closes in (its inner edge), so the ring is as thick as the piece is between them. Null when the piece has no such
-    /// middle.
+    /// The piece's pixels that its empty middle does not reach: those that touch, side by side, the empty pixels
+    /// joined to the picture's edge. With an empty middle of more than a few pixels the piece is a ring and these are
+    /// it; the rest lie inside it. Null when the piece has no such middle.
     /// </summary>
-    private static (HashSet<Vector2I> Outer, HashSet<Vector2I> Inner)? RingOf(List<Vector2I> piece)
+    private static HashSet<Vector2I>? RingOf(List<Vector2I> piece)
     {
         var inPiece = piece.ToHashSet();
         int left = piece.Min(p => p.X) - 1, right = piece.Max(p => p.X) + 1;
@@ -309,41 +307,7 @@ public static class ShotModel
         int enclosed = (right - left + 1) * (bottom - top + 1) - outside.Count - piece.Count;
         if (enclosed < 6)
             return null;
-        // Its middle is the largest space it closes in: a ring of scattered embers closes in small gaps between them too.
-        var middle = new HashSet<Vector2I>();
-        var seen = new HashSet<Vector2I>();
-        for (int y = top; y <= bottom; y++)
-        {
-            for (int x = left; x <= right; x++)
-            {
-                var start = new Vector2I(x, y);
-                if (inPiece.Contains(start) || outside.Contains(start) || !seen.Add(start))
-                    continue;
-                var space = new HashSet<Vector2I> { start };
-                var waiting = new Stack<Vector2I>();
-                waiting.Push(start);
-                while (waiting.Count > 0)
-                {
-                    Vector2I at = waiting.Pop();
-                    foreach (Vector2I side in sides)
-                    {
-                        Vector2I next = at + side;
-                        if (next.X < left || next.X > right || next.Y < top || next.Y > bottom || inPiece.Contains(next) || outside.Contains(next) || !seen.Add(next))
-                            continue;
-                        space.Add(next);
-                        waiting.Push(next);
-                    }
-                }
-
-                if (space.Count > middle.Count)
-                    middle = space;
-            }
-        }
-
-        if (middle.Count < 6)
-            return null;
-        return (piece.Where(p => sides.Any(side => outside.Contains(p + side))).ToHashSet(),
-                piece.Where(p => sides.Any(side => middle.Contains(p + side))).ToHashSet());
+        return piece.Where(p => sides.Any(side => outside.Contains(p + side))).ToHashSet();
     }
 
     /// <summary>A pixel's middle, from the picture's middle with up as up.</summary>
@@ -354,21 +318,19 @@ public static class ShotModel
     private static float Brightness(Color colour) => 0.299f * colour.R + 0.587f * colour.G + 0.114f * colour.B;
 
     /// <summary>Gives one piece its form, by what its pixels make.</summary>
-    /// <remarks>A piece <paramref name="inside"/> a ring is part of the ring's shot, never propelled itself; nor is any piece of a blast.</remarks>
+    /// <remarks>A piece <paramref name="inside"/> a ring is part of the ring's shot, never propelled itself.</remarks>
     private static void Model(ArrayMesh mesh, List<Jet> jets, Image picture, List<Vector2I> piece, Material look, bool inside = false)
     {
         if (RingOf(piece) is { } ring)
         {
-            // As wide as its outer edge reaches and as open as its inner edge leaves its middle, each on the whole: a ring
-            // drawn not quite round is no thicker for it.
-            List<Vector2> round = ring.Outer.Select(p => Place(picture, p)).ToList();
+            List<Vector2> round = ring.Select(p => Place(picture, p)).ToList();
             Vector2 centre = round.Aggregate(Vector2.Zero, (sum, p) => sum + p) / round.Count;
-            float outer = round.Average(p => (p - centre).Length()) + 0.5f;
-            float inner = ring.Inner.Average(p => (Place(picture, p) - centre).Length()) - 0.5f;
+            float outer = round.Max(p => (p - centre).Length()) + 0.5f;
+            float inner = round.Min(p => (p - centre).Length()) - 0.5f;
             var torus = new TorusMesh { InnerRadius = inner, OuterRadius = outer, Rings = 32, RingSegments = 12 };
             // A torus is made lying flat, about its up; stood up, it faces the camera.
             Add(mesh, torus, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2), new Vector3(centre.X, centre.Y, 0)), look);
-            var within = piece.Where(p => (Place(picture, p) - centre).Length() < inner).ToList();
+            var within = piece.Where(p => !ring.Contains(p)).ToList();
             foreach (List<Vector2I> part in Connected(within))
                 Model(mesh, jets, picture, part, look, inside: true);
             return;
@@ -429,7 +391,7 @@ public static class ShotModel
             .Select(way => (Way: way, Reach: Reach(way)))
             .Where(arm => arm.Reach >= heart * 1.2f && arm.Reach >= heart + 1.5f)
             .ToList();
-        if (arms.Count >= 3 && heart >= 1)
+        if (arms.Count >= 3)
         {
             // A star: a sphere for its heart, a cone along each arm.
             Add(mesh, new SphereMesh { Radius = heart, Height = heart * 2, RadialSegments = 24, Rings = 12 }, Transform3D.Identity.Translated(new Vector3(middle.X, middle.Y, 0)), look);
@@ -441,16 +403,6 @@ public static class ShotModel
                 Add(mesh, cone, Pointing(way, new Vector3(at.X, at.Y, 0)), look);
             }
 
-            return;
-        }
-
-        // A scatter (embers, sparks) filling under half of what it spans: each of its pixels a small sphere of its own
-        // colour where it lies, not one form over the gaps between them.
-        if (piece.Count < length * thickness * 0.45f)
-        {
-            var ember = new SphereMesh { Radius = 0.6f, Height = 1.2f, RadialSegments = 10, Rings = 5 };
-            foreach (Vector2 at in pixels)
-                Add(mesh, ember, Transform3D.Identity.Translated(new Vector3(at.X, at.Y, 0)), look);
             return;
         }
 

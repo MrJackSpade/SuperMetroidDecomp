@@ -13,8 +13,8 @@ namespace Game.Effects;
 /// with a bolt over them, a bullet trailing a jet of flame) as large as the picture's pieces and lying as they lie,
 /// coloured from the picture. It stands where the shot's picture stands and turns as the picture is
 /// mirrored, and casts the picture's most coloured colour into the room as a light. The blasts her weapons leave (each
-/// beam's burst, the missiles' and the bomb's explosions, a shot's spark on what it cannot hurt) are built and lit the
-/// same way, frame by frame, wherever they burn. While she charges, the flare at
+/// beam's burst, the missiles' and the bomb's explosions, a shot's spark on what it cannot hurt) are drawn
+/// as designed effects of their own (<see cref="BlastInDepth"/>), wherever they burn, each lighting the room as it flares and fades. While she charges, the flare at
 /// her cannon is built from its own pictures too (<see cref="FlareInDepth"/>). The shots' and the flare's own pictures
 /// are made clear, not hidden, so everything of play goes on reading them as before. Presentation alone: nothing of
 /// play reads it.
@@ -56,6 +56,17 @@ public partial class ShotsInDepth : Node2D
 
     private readonly Sprite2D _shown = new() { Name = "Shown", Centered = false, ZAsRelative = false, ZIndex = RoomDepth.Launched };
     private readonly Dictionary<ulong, Solid> _shots = [];
+
+    /// <summary>A blast burning in the scene, and its light in the room.</summary>
+    private sealed class Burning
+    {
+        public required BlastInDepth Blast { get; init; }
+        public required PointLight2D Light { get; init; }
+        public bool Seen { get; set; }
+    }
+
+    private readonly Dictionary<ulong, Burning> _blasts = [];
+    private static readonly Dictionary<Texture2D, Color> Coloured = [];
     private FlareInDepth? _flare;
 
     public ShotsInDepth()
@@ -113,11 +124,38 @@ public partial class ShotsInDepth : Node2D
         }
 
         // The blasts her weapons leave (each beam's burst, the missiles', the bomb's, a shot's on what it cannot hurt) are
-        // built from their pictures the same way, frame by frame, and light the room as they burn.
+        // each a designed effect of their own, lighting the room as they burn.
+        foreach (Burning burning in _blasts.Values)
+            burning.Seen = false;
         foreach (Node2D thing in room.GetChildren().OfType<Node2D>())
         {
-            if (thing is Effect or Projectile && thing.GetChildren().OfType<ActorVisual>().FirstOrDefault() is { } visual && IsBlast(visual.Picture))
-                Show(thing, visual);
+            if (thing is not (Effect or Projectile) || thing.GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual
+                || !BlastInDepth.IsBlast(visual.Picture) || visual.ShownPicture is not { } picture)
+                continue;
+            visual.Modulate = new Color(1, 1, 1, 0);
+            ulong id = thing.GetInstanceId();
+            if (!_blasts.TryGetValue(id, out Burning? burning))
+            {
+                if (BlastInDepth.Begin(_scene, visual.Picture, MostColoured(picture)) is not { } begun)
+                    continue;
+                _blasts[id] = burning = new Burning { Blast = begun, Light = MakeLight() };
+            }
+
+            burning.Seen = true;
+            Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
+            burning.Blast.Show(InScene(middle), (float)delta);
+            burning.Light.Enabled = burning.Blast.Brightness > 0.02f;
+            burning.Light.GlobalPosition = middle;
+            burning.Light.Color = burning.Blast.Colour;
+            burning.Light.Energy = 3.6f * burning.Blast.Brightness;
+            burning.Light.TextureScale = 0.35f + burning.Blast.Reach / 28f;
+        }
+
+        foreach (ulong gone in _blasts.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
+        {
+            _blasts[gone].Blast.Free();
+            _blasts[gone].Light.QueueFree();
+            _blasts.Remove(gone);
         }
 
         foreach (ulong gone in _shots.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
@@ -144,7 +182,7 @@ public partial class ShotsInDepth : Node2D
                 return;
             }
 
-            Made made = SolidOf(picture, IsBlast(visual.Picture));
+            Made made = SolidOf(picture);
             Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
             solid.Body.Visible = true;
             ShotModel.Dress(solid.Body, made.Form);
@@ -158,32 +196,56 @@ public partial class ShotsInDepth : Node2D
         }
     }
 
-    /// <summary>
-    /// Whether a picture is one of the blasts Samus's weapons leave: a beam's burst, a missile's, a super missile's or a
-    /// bomb's explosion (her shots' pictures named for an explosion), or the spark of a shot on what it cannot hurt.
-    /// </summary>
-    private static bool IsBlast(string picture) =>
-        (picture.StartsWith("samus/shots/", StringComparison.Ordinal) && picture.Contains("_explosion_", StringComparison.Ordinal))
-        || picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal);
 
-    private Solid MakeSolid()
+    /// <summary>A light in the room for a shot or a blast, showing in the air too.</summary>
+    private PointLight2D MakeLight()
     {
-        var body = new MeshInstance3D();
-        _scene.AddChild(body);
         var light = new PointLight2D
         {
             Texture = LightPictures.Round, Height = 40, Energy = 3.2f, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1 | BlocksLight.Mask,
         };
         AirLight.ShowIn(light);
         AddChild(light);
-        return new Solid { Body = body, Light = light };
+        return light;
+    }
+
+    /// <summary>A picture's most coloured pixel's colour, worked out once: a blast's colour, which its first picture shows.</summary>
+    private static Color MostColoured(Texture2D picture)
+    {
+        if (Coloured.TryGetValue(picture, out Color known))
+            return known;
+        Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
+        Image image = own.GetImage();
+        if (image.IsCompressed())
+            image.Decompress();
+        image.Convert(Image.Format.Rgba8);
+        Color coloured = Colors.White;
+        float most = -1;
+        for (int y = 0; y < image.GetHeight(); y++)
+        {
+            for (int x = 0; x < image.GetWidth(); x++)
+            {
+                Color colour = image.GetPixel(x, y);
+                if (colour.A >= 0.5f && colour.S * colour.V > most)
+                    (most, coloured) = (colour.S * colour.V, colour);
+            }
+        }
+
+        return Coloured[picture] = coloured;
+    }
+
+    private Solid MakeSolid()
+    {
+        var body = new MeshInstance3D();
+        _scene.AddChild(body);
+        return new Solid { Body = body, Light = MakeLight() };
     }
 
     /// <summary>
     /// A picture's 3D body, worked out once (<see cref="ShotModel"/>); its most coloured pixel's colour for its light;
     /// and how far its pixels reach from its middle.
     /// </summary>
-    private static Made SolidOf(Texture2D picture, bool blast)
+    private static Made SolidOf(Texture2D picture)
     {
         if (Solids.TryGetValue(picture, out Made? known))
             return known;
@@ -210,6 +272,6 @@ public partial class ShotsInDepth : Node2D
             }
         }
 
-        return Solids[picture] = new Made(ShotModel.Build(image, blast), coloured, reach);
+        return Solids[picture] = new Made(ShotModel.Build(image), coloured, reach);
     }
 }

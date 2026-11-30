@@ -29,21 +29,7 @@ public partial class MovieGame : SuperMetroid
     internal CapturedSoundProgram? Program { get; private set; }
 
     /// <summary>The definition <paramref name="game"/>, everything it was given kept, as a movie's host begins it.</summary>
-    public static MovieGame Of(GameDefinition game)
-    {
-        ArgumentNullException.ThrowIfNull(game);
-        var movie = new MovieGame();
-        foreach (Godot.Collections.Dictionary property in game.GetPropertyList())
-        {
-            var usage = (PropertyUsageFlags)property["usage"].AsInt64();
-            if (!usage.HasFlag(PropertyUsageFlags.ScriptVariable) || !usage.HasFlag(PropertyUsageFlags.Storage))
-                continue;
-            StringName name = property["name"].AsStringName();
-            movie.Set(name, game.Get(name));
-        }
-
-        return movie;
-    }
+    public static MovieGame Of(GameDefinition game) => Hosting<MovieGame>(game);
 
     /// <inheritdoc/>
     public override ISoundFlow CreateSoundFlow(Engine.Content.ContentLibrary content)

@@ -6,11 +6,33 @@ namespace Game.Menus;
 /// Which of the title screen's demos is shown next. The demos come in sets: left alone, the title shows the demos
 /// of one set one after another and comes back, and the next time it is left alone it shows the next set.
 /// </summary>
+/// <remarks>
+/// One made to go straight through (<see cref="StraightThrough"/>), for a recording of them all (#4071), shows every
+/// set the title has, those of a completed game among them, one after another with no return to the title between
+/// them, and has shown them all (<see cref="HasShownAll"/>) once the last demo of the last set has played out, or once
+/// so many demos as it was given have.
+/// </remarks>
 public sealed class DemoSchedule : ISessionService
 {
     private IReadOnlyList<IReadOnlyList<string>> _sets = [];
     private int _set;
     private int _begun;
+
+    /// <summary>Whether it goes straight through every set; and, for one that does, how many demos it shows at most.</summary>
+    private bool _straightThrough;
+    private int _most = int.MaxValue;
+    private int _shown;
+
+    /// <summary>
+    /// A schedule that goes straight through every set the title has, those of a completed game among them, one after
+    /// another with no return to the title between them, and has shown them all after the last demo of the last set,
+    /// or after the first <paramref name="most"/> demos where that is fewer.
+    /// </summary>
+    public static DemoSchedule StraightThrough(int most = int.MaxValue) =>
+        most > 0 ? new() { _straightThrough = true, _most = most } : throw new ArgumentOutOfRangeException(nameof(most), "It must show a demo at least.");
+
+    /// <summary>For one that goes straight through: whether the last demo it shows has played out.</summary>
+    public bool HasShownAll { get; private set; }
 
     /// <summary>The first demo of the set that is due, as the title is left alone. The sets are given afresh each time.</summary>
     /// <exception cref="ArgumentException">There are no sets, or the set that is due has no demos.</exception>
@@ -35,11 +57,40 @@ public sealed class DemoSchedule : ISessionService
     {
         if (_sets.Count == 0)
             throw new InvalidOperationException("No demo has been shown for another to follow.");
+        if (_straightThrough)
+            return NextStraightThrough();
         if (_begun < _sets[_set].Count)
             return _sets[_set][_begun++];
         _set = (_set + 1) % _sets.Count;
         _begun = 0;
         return null;
+    }
+
+    /// <summary>
+    /// Going straight through: the next demo of its set, or the first of the next set; after the last of the last set,
+    /// or once as many as it shows have played out, none, and it has shown them all.
+    /// </summary>
+    private string? NextStraightThrough()
+    {
+        if (++_shown >= _most)
+        {
+            HasShownAll = true;
+            return null;
+        }
+
+        if (_begun < _sets[_set].Count)
+            return _sets[_set][_begun++];
+        if (_set + 1 >= _sets.Count)
+        {
+            HasShownAll = true;
+            return null;
+        }
+
+        _set++;
+        if (_sets[_set].Count == 0)
+            throw new InvalidOperationException("A set of the title's demos has no demos in it.");
+        _begun = 1;
+        return _sets[_set][0];
     }
 
     /// <summary>
@@ -61,7 +112,8 @@ public sealed class DemoSchedule : ISessionService
         _begun = 0;
         if (!saves.HoldsAny)
             saves.ForgetCompletion();
-        ShowsCompletionSets = saves.GameCompleted;
+        // Going straight through, it shows them all, those of a completed game too.
+        ShowsCompletionSets = _straightThrough || saves.GameCompleted;
     }
 
     /// <summary>A demo starts the session's game afresh; which demo is due is not forgotten for that.</summary>

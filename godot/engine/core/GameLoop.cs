@@ -105,13 +105,22 @@ public partial class GameLoop : Node
             var saves = new SaveFile(ProjectSettings.GlobalizePath("user://saves"), definition.SaveSlots);
             Start(definition, devices, ContentLibrary.ForProject(), saves, options);
             AddChild(new Engine.Audio.AudioDirector(Session));
-            GetWindow().SizeChanged += FitScreen;
-            FitScreen();
+            FitToWindow();
         }
         catch (Exception exception)
         {
             Fail(exception);
         }
+    }
+
+    /// <summary>
+    /// Fits the started game's picture to the window it is shown in, now and each time the window changes size
+    /// (<see cref="FitScreen"/>): for a loop that shows the game, as the game's own start does and a renderer of it.
+    /// </summary>
+    public void FitToWindow()
+    {
+        GetWindow().SizeChanged += FitScreen;
+        FitScreen();
     }
 
     /// <summary>

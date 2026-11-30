@@ -22,6 +22,7 @@ DARKNESS = 'res://game/effects/FirefleaDarkness.cs'
 # The experiment of #3999: rain as falling drops, fog as drifting mist, a hot room's shimmer, and water's look.
 RAIN = 'res://game/effects/ParticleRain.cs'
 FOG = 'res://game/effects/RealFog.cs'
+SPORES = 'res://game/effects/FallingSpores.cs'
 SHIMMER = 'res://game/effects/HeatShimmer.cs'
 WATER_LOOK = 'res://game/effects/RealWater.cs'
 COLOURS = 'res://engine/world/ColourEffect.cs'
@@ -165,6 +166,10 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
         placed.append(Placed(RAIN, kind, {'EffectName': quoted('rain')}, at=(0, 0), enemy=False))
     elif kind == 'Fog':
         placed.append(Placed(FOG, kind, {'EffectName': quoted('fog')}, at=(0, 0), enemy=False))
+    elif kind == 'Spores':
+        # Spores fall as petals one by one, cut from the overlay's own pictures, its look the overlay's.
+        placed.append(Placed(SPORES, kind, {
+            'EffectName': quoted('spores'), 'LookFile': quoted('effects/spores.json')}, at=(0, 0), enemy=False))
     elif kind in OVERLAYS:
         placed.append(Placed(OVERLAY, kind, {
             'EffectName': quoted(OVERLAYS[kind]), 'LookFile': quoted(f'effects/{OVERLAYS[kind]}.json')}, at=(0, 0), enemy=False))

@@ -14,14 +14,15 @@ namespace Game.Effects;
 /// their middles, parted by soft, bright, glowing cracks, a yellow core in an orange glow, brightest where they meet;
 /// the plates drift and the cracks shift and pulse with heat. It is hotter near the top and darker in the deep, small
 /// bright bubbles rising through its top. Its surface lies
-/// still, too thick to wave: only its bubbles break it, swelling into domes all along it and bursting, flinging
-/// glowing droplets up that arc and fall back.</item>
+/// nearly still, too thick to wave, stirring only in a small, slow swell: its bubbles break it, swelling into domes all
+/// along it and bursting, flinging glowing droplets up that arc and fall back.</item>
 /// <item>Acid is a seething liquid: what lies behind it seen through it, darkened and tinted by it, small bubbles
 /// fizzing up through it fast and popping in a froth along a bright surface.</item>
 /// </list>
-/// Both shine of themselves whatever the world's dark, and give off light from the surface: a row of lamps just over
-/// it, each casting the terrain's shadows as every light does, so the rock about it is lit on the faces turned to it,
-/// along their edges, and Samus with it, and shown in the room's air. Presentation alone: nothing of play reads it.
+/// Both shine of themselves whatever the world's dark, and give off light from the surface: lamps just over it, spread
+/// along each stretch of it open to the air (each pool its own, one at the least), each casting the terrain's shadows
+/// as every light does, so the rock about it is lit on the faces turned to it, along their edges, and Samus with it,
+/// and shown in the room's air. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class BoilingLiquid : Node2D, IPlaced
 {
@@ -154,8 +155,9 @@ public partial class BoilingLiquid : Node2D, IPlaced
             vec3 seen;
             float alpha = 1.0;
             if (lava) {
-                // A still surface: lava is too thick to wave; only its bubbles break it.
-                float level = surfaced ? surface : -100000.0;
+                // A nearly still surface: lava is thick, and only stirs in a small, slow swell; its bubbles break it.
+                float swell = sin(world.x * 0.05 + time * 0.8) * 0.6 + sin(world.x * 0.13 - time * 1.1) * 0.35;
+                float level = surfaced ? surface + swell : -100000.0;
                 float top = level - dome(world.x, time);
                 float below = world.y - top;
                 if (below < 0.0) {
@@ -180,14 +182,14 @@ public partial class BoilingLiquid : Node2D, IPlaced
                     // The plate: red at its rim, deep at its middle, mottled as cooling crust is.
                     float inner = smoothstep(0.0, 0.42, crack);
                     float mottle = noise(world * 0.2 + vec2(time * 0.05, 0.0)) * 0.6 + noise(world * 0.45 - time * 0.04) * 0.4;
-                    vec3 rim = vec3(0.95, 0.27, 0.07), middle = vec3(0.66, 0.11, 0.05);
-                    vec3 molten = mix(rim, middle, inner) * (0.9 + 0.25 * mottle);
+                    vec3 rim = vec3(1.0, 0.36, 0.1), middle = vec3(0.84, 0.21, 0.07);
+                    vec3 molten = mix(rim, middle, inner) * (0.92 + 0.2 * mottle);
                     molten = mix(molten, vec3(1.0, 0.5, 0.08), clamp(glow, 0.0, 1.0) * 0.9);
                     molten = mix(molten, vec3(1.0, 0.86, 0.38), clamp(core, 0.0, 1.0));
                     // Hotter near the top, where the crust is thinnest; darker in the deep.
                     float heat = 1.0 - smoothstep(0.0, 24.0, below);
                     molten = mix(molten, molten * 1.25 + vec3(0.08, 0.03, 0.0), heat * 0.6);
-                    molten *= mix(1.0, 0.5, smoothstep(40.0, 220.0, below));
+                    molten *= mix(1.0, 0.72, smoothstep(40.0, 220.0, below));
                     // Bubbles rising through the top of it, hot and bright.
                     molten = mix(molten, vec3(1.0, 0.8, 0.35), rising(world, level, time) * 0.8);
                     // A dome is the hottest of all, thin-skinned and bright.
@@ -260,6 +262,12 @@ public partial class BoilingLiquid : Node2D, IPlaced
     /// <summary>The lamps along its surface, standing where the room's own pixels put them, so they do not slide with the view.</summary>
     private readonly List<PointLight2D> _lamps = [];
 
+    /// <summary>Where along the surface its lamps stand, worked out for the surface's height (<see cref="_placedFor"/>).</summary>
+    private List<float> _lampsAt = [];
+
+    /// <summary>The height of the surface its lamps were placed for; none yet.</summary>
+    private int? _placedFor;
+
     /// <summary>The colour of its light: its brightest colour.</summary>
     private Color _lightColour;
 
@@ -309,38 +317,47 @@ public partial class BoilingLiquid : Node2D, IPlaced
         look.SetShaderParameter("surface", liquid.Surface.Whole);
         look.SetShaderParameter("surfaced", liquid.Surface.Whole > room.Terrain.TileSize);
 
-        // Its lamps stand along its surface, across what the display shows and a lamp's reach past it.
+        // Its lamps stand over each stretch of its surface open to the air, a lamp's reach past what the display shows.
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
-        bool lit = !liquid.LiesBelowRoom && liquid.Surface.Whole > room.Terrain.TileSize;
-        int reach = (int)(LightPictures.Round.GetWidth() / 2f * LampReach);
-        int first = (int)Math.Floor((shown.Left - reach) / (float)LampsApart);
-        int count = lit ? (int)Math.Ceiling((shown.Width + 2f * reach) / LampsApart) + 1 : 0;
-        while (_lamps.Count < count)
+        bool lit = !liquid.LiesBelowRoom && liquid.Surface.Whole > room.Terrain.TileSize && room.Terrain.HasShadows;
+        int surfaceY = liquid.Surface.Whole;
+        if (lit && _placedFor != surfaceY)
         {
-            var lamp = new PointLight2D
-            {
-                Name = $"Lamp{_lamps.Count}", Texture = LightPictures.Round, TextureScale = LampReach, Height = 40,
-                ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1 | BlocksLight.Mask,
-            };
-            AirLight.ShowIn(lamp);
-            AddChild(lamp);
-            _lamps.Add(lamp);
+            _lampsAt = LampsAlong(room.Terrain, surfaceY - LampsOver);
+            _placedFor = surfaceY;
         }
 
+        float reach = LightPictures.Round.GetWidth() / 2f * LampReach;
         float time = (float)Time.GetTicksMsec() / 1000f;
-        for (int i = 0; i < _lamps.Count; i++)
+        int used = 0;
+        for (int at = 0; lit && at < _lampsAt.Count; at++)
         {
-            PointLight2D lamp = _lamps[i];
-            lamp.Enabled = i < count;
-            if (!lamp.Enabled)
+            float x = _lampsAt[at];
+            if (x < shown.Left - reach || x > shown.Left + shown.Width + reach)
                 continue;
-            int along = first + i;
-            lamp.Position = new Vector2(along * LampsApart + LampsApart / 2f, liquid.Surface.Whole - LampsOver) - Position;
+            if (used == _lamps.Count)
+            {
+                var made = new PointLight2D
+                {
+                    Name = $"Lamp{_lamps.Count}", Texture = LightPictures.Round, TextureScale = LampReach, Height = 40,
+                    ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1 | BlocksLight.Mask,
+                };
+                AirLight.ShowIn(made);
+                AddChild(made);
+                _lamps.Add(made);
+            }
+
+            PointLight2D lamp = _lamps[used++];
+            lamp.Enabled = true;
+            lamp.Position = new Vector2(x, surfaceY - LampsOver) - Position;
             lamp.Color = _lightColour;
             // Each flickers a little on its own, as the surface it stands over burns.
-            float flicker = 1 + 0.08f * MathF.Sin(time * 3.1f + along * 1.7f) + 0.05f * MathF.Sin(time * 7.3f + along * 0.9f);
+            float flicker = 1 + 0.08f * MathF.Sin(time * 3.1f + at * 1.7f) + 0.05f * MathF.Sin(time * 7.3f + at * 0.9f);
             lamp.Energy = (_isLava ? 0.62f : 0.32f) * flicker;
         }
+
+        for (int unused = used; unused < _lamps.Count; unused++)
+            _lamps[unused].Enabled = false;
 
         _drawn.QueueRedraw();
     }
@@ -358,6 +375,32 @@ public partial class BoilingLiquid : Node2D, IPlaced
         float bottom = area.End.Y;
         if (top < bottom && area.Size.X > 0)
             _drawn.DrawRect(new Rect2(area.Position.X - Position.X, top - Position.Y, area.Size.X, bottom - top), Colors.White);
+    }
+
+    /// <summary>
+    /// Where along a height lamps stand: over each stretch of it open to the air (where light does not meet rock),
+    /// spread evenly about <see cref="LampsApart"/> apart, one at the least over each, however short.
+    /// </summary>
+    private List<float> LampsAlong(Terrain terrain, int y)
+    {
+        Transform2D canvas = terrain.GetGlobalTransform();
+        var at = new List<float>();
+        int? from = null;
+        for (int x = 0; x <= terrain.WidthInPixels; x++)
+        {
+            bool open = x < terrain.WidthInPixels && !terrain.StopsLightAt(canvas * new Vector2(x + 0.5f, y));
+            if (open && from is null)
+                from = x;
+            if (open || from is not { } start)
+                continue;
+            float length = x - start;
+            int lamps = Math.Max(1, (int)Math.Round(length / LampsApart));
+            for (int i = 0; i < lamps; i++)
+                at.Add(start + (i + 0.5f) * length / lamps);
+            from = null;
+        }
+
+        return at;
     }
 
     /// <summary>A liquid's colours from its picture: the colour most of it is, and its brightest.</summary>

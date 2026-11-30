@@ -43,6 +43,14 @@ public partial class MotherBrain : Enemy, IClosingStep
     public override bool Stops(Hit hit) => hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
 
     /// <summary>The music of her fight, by name.</summary>
+    /// <summary>How many updates a push of hers leaves Samus unhittable, as the cartridge's push does whether or not she already was.</summary>
+    [Export]
+    public int PushUnhittableUpdates { get; set; } = 96;
+
+    /// <summary>How many updates a push of hers knocks Samus back for.</summary>
+    [Export]
+    public int PushKnockbackUpdates { get; set; } = 5;
+
     [Export]
     public string FightMusic { get; set; } = "";
 
@@ -256,6 +264,11 @@ public partial class MotherBrain : Enemy, IClosingStep
     /// <inheritdoc/>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
+        // Her brain meets shots only once her body's turn is over, as the cartridge's head, an enemy of its own after it,
+        // and her body only in its own turn.
+        if ((part.Name == "Brain") != _brainMeetsShots)
+            return HitResult.Ignored;
+
         if (part.Name != "Brain")
         {
             // Her body shrugs everything off, with the flash and the sound of a shot that does no harm.
@@ -266,7 +279,7 @@ public partial class MotherBrain : Enemy, IClosingStep
         if (_headSafeUpdates > 0)
             return HitResult.Ignored;
 
-        bool missile =hit.CarriesAny([new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
+        bool missile = hit.CarriesAny([new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
         if (_form == Form.Glass)
         {
             // In the tank only missiles tell, and each one that reaches her counts against the glass too.
@@ -397,8 +410,36 @@ public partial class MotherBrain : Enemy, IClosingStep
         if (IsDead)
             return;
         PushSamusAway(samus);
-        PlaceHead(samus);
+        StepFallingTubes();
+        _headToPlace = true;
     }
+
+    /// <summary>Whether her head is to be placed once her body's timeline has moved her on this turn.</summary>
+    private bool _headToPlace;
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The cartridge's head is an enemy of its own after her body: once her body's turn is over, Samus's shots are tried
+    /// against it where it stood, as she now is, a shot her body has shown its dud to among them, and then it is placed
+    /// from where her body stands. So her brain meets shots here and at no other moment of the update, and her head is
+    /// placed after, on a turn she behaved.
+    /// </remarks>
+    protected override void AfterTimeline()
+    {
+        // Her brain's shape is a part of her body's and went with it as her body moved: it is put back where her head
+        // stands, as the cartridge's head is an enemy of its own that her body's move does not carry.
+        PlaceBrainShape();
+        _brainMeetsShots = true;
+        TryPlayerShotsNow();
+        _brainMeetsShots = false;
+        if (!_headToPlace)
+            return;
+        _headToPlace = false;
+        PlaceHead(Room.Player);
+    }
+
+    /// <summary>Whether Samus's shots are being tried against her brain, once her body's turn is over (<see cref="AfterTimeline"/>).</summary>
+    private bool _brainMeetsShots;
 
     /// <summary>In her tank. Once the glass is gone and her health with it, and Samus has come close, she seems to die.</summary>
     private void StepGlass(Player samus)
@@ -433,6 +474,12 @@ public partial class MotherBrain : Enemy, IClosingStep
             _head = _neck[4] + PixelOffset.FromWhole(0, -21);
         }
 
+        PlaceBrainShape();
+    }
+
+    /// <summary>Puts her brain's shape where her head is.</summary>
+    private void PlaceBrainShape()
+    {
         if (GetNodeOrNull<Collider>("Brain") is { } brain)
         {
             PixelOffset fromBody = _head - Position;
@@ -664,7 +711,16 @@ public partial class MotherBrain : Enemy, IClosingStep
                 samus.Velocity = samus.Velocity.WithY(-samus.Velocity.Y);
             // Past the front of her body the push hurts as well.
             int damage = Position.X.Whole + 24 < samus.Position.X.Whole ? ContactDamage : 0;
-            samus.TakeHit(new Hit(damage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this }, samus.Hurtbox);
+            HitResult landed = samus.TakeHit(new Hit(damage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this }, samus.Hurtbox);
+
+            // A push she is unhittable against still knocks her back afresh and makes her unhittable again, as the
+            // cartridge's push asks for its knockback outright on every touch.
+            if (landed == HitResult.Ignored)
+            {
+                samus.BeInvincibleFor(PushUnhittableUpdates);
+                samus.KnockBack(Facing.Left, PushKnockbackUpdates);
+            }
+
             return true;
         }
 
@@ -676,21 +732,26 @@ public partial class MotherBrain : Enemy, IClosingStep
 
     /// <summary>
     /// Leaves dust, smoke or a blast, if it is named: each is one of the enemies' shots on the cartridge, which holds
-    /// one of the room's places while it plays and is not made with none free.
+    /// one of the room's places while it plays and is not made with none free. It is gone on an update of its own that
+    /// finds it outside the view, as the cartridge's dust and blasts are.
     /// </summary>
     private void Leave(string effect, PixelPosition at)
     {
         if (effect.Length > 0)
-            LeaveHoldingPlace(effect, at);
+            LeaveHoldingPlace(effect, at, staysWithin: Compatibility.EnemyView.Extent);
     }
 
     /// <summary>
     /// Leaves an effect that is one of the enemies' shots on the cartridge: it holds one of the room's places while it
     /// plays, and with none free it is not made. Returns it, or null when it was not made.
     /// </summary>
-    private Effect? LeaveHoldingPlace(string effect, PixelPosition at, Standing? standing = null)
+    /// <param name="effect">Its file.</param>
+    /// <param name="at">Where it is left.</param>
+    /// <param name="standing">Where it stands against the player; null for where what is launched and left lies.</param>
+    /// <param name="staysWithin">The side of the square of the view it must lie in to go on (<see cref="Effect.StaysWithin"/>); null for none.</param>
+    private Effect? LeaveHoldingPlace(string effect, PixelPosition at, Standing? standing = null, int? staysWithin = null)
     {
-        Effect made = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, standing: standing);
+        Effect made = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, standing: standing, staysWithin: staysWithin);
         return Room.Spawn(made) ? made : null;
     }
 

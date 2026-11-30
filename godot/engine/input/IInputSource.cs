@@ -11,4 +11,10 @@ public interface IInputSource
     /// up again, so a tap that begins and ends between two updates is still seen once.
     /// </summary>
     IReadOnlySet<GameAction> TakeActionsDown();
+
+    /// <summary>
+    /// The devices' buttons that went down since the last call, in the order they went down, each as a binding writes
+    /// it (<see cref="Core.Options.ButtonOf"/>); none for a source that gives actions alone.
+    /// </summary>
+    IReadOnlyList<string> TakeButtonsPressed();
 }

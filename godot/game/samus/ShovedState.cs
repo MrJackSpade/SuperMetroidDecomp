@@ -50,9 +50,9 @@ public sealed class ShovedState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
-        // Her body keeps the shape it had until her next update, so it still says how tall she was.
+        // Her body keeps the shape it had until her next update, so it still says how tall she was. She is lifted by it
+        // on her first update in the shove, as the cartridge sets the knockback's pose in that update's movement.
         _lift = owner.HalfHeightOf(Player.Standing) - owner.Body.Rect.Height / 2;
-        owner.Position += PixelOffset.FromWhole(0, -_lift);
     }
 
     /// <summary>Her input asks nothing of the shove: the knockback pose's one way out, the damage boost, is refused while it lasts.</summary>
@@ -66,7 +66,9 @@ public sealed class ShovedState : PlayerState, ISamusLook
         {
             case Stage.Starting:
             {
-                // The first update only chooses the side, by where she is on the screen, and starts her falling.
+                // The first update takes the knockback's pose, her feet where they were, chooses the side, by where she
+                // is on the screen, and starts her falling.
+                owner.Position += PixelOffset.FromWhole(0, -_lift);
                 int onScreen = owner.Position.X.Whole - owner.Room.Session.Camera.Left;
                 _toward = onScreen < owner.Room.Session.Camera.View.Width / 2 ? Facing.Left : Facing.Right;
                 owner.Velocity = new PixelVelocity(owner.Velocity.X, Pixels.FromWhole(FallSpeed));

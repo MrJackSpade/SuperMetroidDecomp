@@ -514,6 +514,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
         if (IsDead)
             return;
+        AfterTimeline();
 
         // The flash runs down once the turn has been played, and the hurt ends while some of it is left. A hurt with
         // no flash at all ends with the turn it began on.
@@ -642,12 +643,13 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// <summary>
     /// Launches one of its shots from <paramref name="at"/> at <paramref name="velocity"/>, and returns the
     /// projectile. The shot begins on the whole pixels of the place given, whatever part of a pixel the enemy's own
-    /// place lends it: the cartridge starts everything its enemies launch with no part of a pixel.
+    /// place lends it, as the cartridge starts nearly everything its enemies launch; with
+    /// <paramref name="keepsPartPixel"/> it begins exactly there, part of a pixel and all, as a Cacatac's spike does.
     /// </summary>
-    protected Projectile Fire(string shot, PixelPosition at, PixelVelocity velocity)
+    protected Projectile Fire(string shot, PixelPosition at, PixelVelocity velocity, bool keepsPartPixel = false)
     {
         ShotType type = Shot(shot);
-        Projectile projectile = type.Launch(PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), velocity, HitSide.Enemies, this, this);
+        Projectile projectile = type.Launch(keepsPartPixel ? at : PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), velocity, HitSide.Enemies, this, this);
 
         // With no place free in the room the shot is not fired: what is returned is in no room, and is done with.
         if (Room.Spawn(projectile) && type.Sound.Length > 0)
@@ -1114,6 +1116,15 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     }
 
     /// <summary>Moves the enemy's timeline on by one update and hands it the cues reached.</summary>
+    /// <summary>
+    /// Called in each of its turns once its timeline has moved on, or would have: what of the enemy goes by where its
+    /// timeline has left it takes its place here, as a part that the cartridge keeps as an enemy of its own, taking its
+    /// turn after this one's.
+    /// </summary>
+    protected virtual void AfterTimeline()
+    {
+    }
+
     private void StepAnimation()
     {
         if (_animation is null || HoldsTimeline)

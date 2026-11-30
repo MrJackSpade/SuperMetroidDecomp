@@ -18,10 +18,23 @@ public partial class Rinka : Enemy, IReachedByBlast
 {
     private const int QuarterTurn = 64, HalfTurn = 128;
 
-    /// <summary>Whether it goes out with only a puff when killed, leaving nothing, as those in Mother Brain's room do.</summary>
-    [Export]
-    public bool Quiet { get; set; }
+    /// <summary>The source that made it, as those in Mother Brain's room are made; none for one placed in its room.</summary>
+    public RinkaSpawner? Source { get; set; }
 
+    /// <summary>
+    /// Whether it is one of Mother Brain's, which a source made: killed, it leaves only a puff, and forms again in its
+    /// place in a little while rather than going (<see cref="DiesAtOnce"/>).
+    /// </summary>
+    private bool Quiet => Source is not null;
+
+    /// <summary>
+    /// The updates one of Mother Brain's, killed, waits once its hurt is over before it forms again, as the cartridge's
+    /// waits out its death's respawn delay.
+    /// </summary>
+    private const int RespawnUpdates = 2;
+
+    /// <summary>What is left of its wait to form again, killed.</summary>
+    private int _respawnIn;
 
     /// <summary>How many updates it hangs before it flies.</summary>
     [Export, DataValue("aim_updates")]
@@ -44,6 +57,7 @@ public partial class Rinka : Enemy, IReachedByBlast
         Forming,
         Aiming,
         Flying,
+        Respawning,
     }
 
     private Doing _doing;
@@ -74,17 +88,29 @@ public partial class Rinka : Enemy, IReachedByBlast
     {
         if (IsDead)
             return;
-        // The puff is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays, and
-        // is not made with none free.
+        LeavePuff();
+        Vanish();
+    }
+
+    /// <summary>
+    /// Leaves its puff where it is, unless it is hidden. The puff is one of the enemies' shots on the cartridge: it
+    /// holds one of the room's places while it plays, and is not made with none free.
+    /// </summary>
+    private void LeavePuff()
+    {
         if (!_hidden && PuffEffect.Length > 0)
             Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(PuffEffect)), Position, holdsPlace: true));
-        Vanish();
     }
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
         _home = Position;
+
+        // One of Mother Brain's takes its turns however far from the view it is from the first, as the cartridge sets
+        // them up, so that one formed outside its window goes at once; an ordinary one only once it flies.
+        if (Quiet)
+            AlwaysActive = true;
         BeginForming();
     }
 
@@ -98,11 +124,20 @@ public partial class Rinka : Enemy, IReachedByBlast
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// One of Mother Brain's does not die: as the cartridge's, it hides where it is with its puff and gives up the place
+    /// its source holds, and its hurt holds it still as any enemy's does; then it waits <see cref="RespawnUpdates"/>
+    /// and forms again at that same place, its health whole.
+    /// </remarks>
     protected override bool DiesAtOnce(Hit hit)
     {
         if (!Quiet)
             return true;
-        GoOut();
+        LeavePuff();
+        Hide(true);
+        _inHiding = true;
+        (_doing, _respawnIn) = (Doing.Respawning, RespawnUpdates);
+        Source!.GiveUpPlace();
         return false;
     }
 
@@ -163,6 +198,15 @@ public partial class Rinka : Enemy, IReachedByBlast
                 Position += Velocity.OverOneUpdate;
                 break;
 
+            case Doing.Respawning:
+                if (--_respawnIn > 0)
+                    return;
+                Health.Restore(Health.Maximum);
+                Vector2I spot = Source!.HoldPlaceAgain();
+                Position = new PixelPosition(Position.X.WithWhole(spot.X), Position.Y.WithWhole(spot.Y));
+                BeginForming();
+                return;
+
             default:
                 throw new InvalidOperationException($"A Rinka has nothing to do called {_doing}.");
         }
@@ -175,19 +219,14 @@ public partial class Rinka : Enemy, IReachedByBlast
     private PixelPosition _home;
 
     /// <summary>
-    /// Out of the window it flies in, one of Mother Brain's, which its source makes again, is gone; an ordinary one
-    /// goes back to where it forms and forms again, as the cartridge recycles it in its place: at the whole pixels of
-    /// its place, keeping the fractions it flew to.
+    /// Out of the window it flies or forms in, it forms again, as the cartridge recycles it: an ordinary one where it
+    /// was placed, one of Mother Brain's where its source places it anew by the view then. It goes there by the whole
+    /// pixels, keeping the fractions it flew to.
     /// </summary>
     private void LeaveFlight()
     {
-        if (Quiet)
-        {
-            Vanish();
-            return;
-        }
-
-        Position = new PixelPosition(Position.X.WithWhole(_home.X.Whole), Position.Y.WithWhole(_home.Y.Whole));
+        Vector2I spot = Source is { } source ? source.PlaceAnew() : new Vector2I(_home.X.Whole, _home.Y.Whole);
+        Position = new PixelPosition(Position.X.WithWhole(spot.X), Position.Y.WithWhole(spot.Y));
         Velocity = PixelVelocity.Zero;
         BeginForming();
     }

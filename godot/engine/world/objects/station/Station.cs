@@ -227,9 +227,10 @@ public partial class Station : RoomObject
             if (DoneMessage.Length > 0)
                 Room.Session.RequestMessage(DoneMessage, holdUpdates: MessageHoldUpdates);
             // A station that pauses the game keeps hold of the player through the pause, and lets them go as it ends.
+            // One a pause has let go of meanwhile is not taken from what they now do.
             if (PausesAfter)
                 Room.Session.RequestPause(Engine.Core.PauseAsker.Room, whenOver: player.Release);
-            else
+            else if (player.State is UsingStationState)
                 player.Release();
             return;
         }
@@ -298,13 +299,16 @@ public partial class Station : RoomObject
         return null;
     }
 
-    /// <summary>Takes hold of the player; one who stands in the station is put at the middle of its width, facing out.</summary>
+    /// <summary>
+    /// Takes hold of the player; one who stands in the station is put at the middle of its width, facing out. One who
+    /// runs against it is held as they stood against it, and goes on so as they are let go.
+    /// </summary>
     private void Hold(Player player)
     {
         bool standsIn = HowUsed == Use.StandingIn;
         if (standsIn)
             player.Position = PixelPosition.FromWhole(Position.X.Whole + Size.X / 2, player.Position.Y.Whole);
-        player.UseStation(facingOut: standsIn);
+        player.UseStation(facingOut: standsIn, overWhatTheyDo: !standsIn);
     }
 
     private void BeginWork(string effect)

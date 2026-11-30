@@ -293,6 +293,15 @@ public abstract class PlayerState : State<Player>
     {
     }
 
+    /// <summary>
+    /// Called as a throw that moved the player in this state runs out, leaving them falling from rest
+    /// (<see cref="Player.FallFromRest"/>) in it: a state that goes by whether the player is in the air takes the fall
+    /// up here.
+    /// </summary>
+    public virtual void OnThrowOver(Player owner)
+    {
+    }
+
     /// <summary>Plays one update in the order every state keeps.</summary>
     public sealed override State<Player> Step(Player owner)
     {

@@ -150,6 +150,11 @@ public sealed class JumpingState : PlayerState
             (_gathered, _endedByInput) = (true, true);
         }
 
+        // Aiming straight down, the down direction pressed afresh takes the low form in the air, where the player may
+        // take it, before anything else the input asks.
+        if (Stance.Aim == Aim.Down && owner.MayCrawl && owner.Input.WasPressed(GameAction.Down))
+            return owner.TakeLowForm();
+
         // A turn is made aiming as the player aimed before it: what is held with the way behind aims nothing.
         if (AirTurningState.IsAskedFor(owner))
             return new AirTurningState(fromJump: true);
@@ -258,15 +263,23 @@ public sealed class JumpingState : PlayerState
     }
 
     /// <summary>
-    /// With nothing at all held, or with the jump alone held by a jumper whose arm is held out, a jumper who has
-    /// speed across becomes unsteered: the dash is added into that speed
-    /// and lost, and the momentum ends, and the jump stays in the stance it has, whatever its aim. One with no speed
-    /// is steered, and if it aims up, or diagonally either way, lets its aim go for the stance of steering the way
-    /// the player faces, so that the same aim asked again is a stance taken up anew; one aiming straight down, or with
-    /// the arm held out, stays as it is.
+    /// With nothing at all held, or with the jump alone held by a jumper whose arm is held out, a jumper who still has
+    /// speed across becomes unsteered: the dash is added into that speed and lost, and the momentum ends. One with no
+    /// speed left is steered. A jumper who had speed as the update began, before it moved them, stays in the stance
+    /// they have, whatever its aim, as the cartridge asks the speed as it looks up the pose the input chooses: so a
+    /// speed the update's move brought to rest keeps the stance too. One who had none, if it aims up, or diagonally
+    /// either way, lets its aim go for the stance of steering the way the player faces, so that the same aim asked
+    /// again is a stance taken up anew; one aiming straight down, or with the arm held out, stays as it is.
     /// </summary>
     public override PlayerState? Unasked(Player owner)
     {
+        if (!_hadSpeed && _stance is { Aim: Aim.Up or Aim.DiagonalUp or Aim.DiagonalDown })
+        {
+            owner.Aim = Aim.Forward;
+            _stance = new AirStance(Aim.Forward, AirArm.Forward);
+            owner.TrySetForm(AirStance.FormFor(owner, Player.Jumping), aroundMiddle: true);
+        }
+
         if (_hadSpeed && !owner.Velocity.X.IsZero)
         {
             owner.FoldDash();
@@ -274,13 +287,6 @@ public sealed class JumpingState : PlayerState
         }
         else
         {
-            if (_stance is { Aim: Aim.Up or Aim.DiagonalUp or Aim.DiagonalDown })
-            {
-                owner.Aim = Aim.Forward;
-                _stance = new AirStance(Aim.Forward, AirArm.Forward);
-                owner.TrySetForm(AirStance.FormFor(owner, Player.Jumping), aroundMiddle: true);
-            }
-
             owner.Steering = Steering.Steered;
         }
 

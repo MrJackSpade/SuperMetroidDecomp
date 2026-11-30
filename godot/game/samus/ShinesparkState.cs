@@ -92,6 +92,26 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
     /// <summary>Whether she is still winding up.</summary>
     public bool IsWindingUp => _stage == Stage.WindingUp;
 
+    /// <summary>Whether it has crashed and its crash is playing out.</summary>
+    public bool IsCrashing => _stage == Stage.Crashed;
+
+    /// <summary>The updates left before she falls drained out of the crash, when she has been let fall in it; none otherwise.</summary>
+    private int? _fallsDrainedIn;
+
+    /// <summary>
+    /// Lets her fall drained while the crash plays out, as the giant Metroid does as its drain ends: she kneels, and the
+    /// crash goes on carrying her. Should the crash end within <paramref name="updates"/> it stands her up, hers to steer
+    /// again, as the cartridge's crash takes back the pose its drained fall had not yet taken over; otherwise, once
+    /// they have passed, she falls drained.
+    /// </summary>
+    public void LetFallDrained(int updates)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(updates);
+        if (!IsCrashing)
+            throw new InvalidOperationException("Only a crash playing out can carry her as she is let fall.");
+        _fallsDrainedIn = updates;
+    }
+
     /// <summary>
     /// Whether her speed echoes have been sent off as she winds up: from the first update of the windup that launches
     /// nothing, as the cartridge lets her run's momentum go on each such update.
@@ -206,7 +226,11 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
                 bool over = StepCrash(samus);
                 samus.KeepSparkGlow(over ? samus.SparkFinishedGlowUpdates : samus.SparkGlowUpdates);
                 if (!over)
+                {
+                    if (_fallsDrainedIn is int left && (_fallsDrainedIn = left - 1) == 0)
+                        return new DrainedState(DrainedState.Pose.Kneeling, canStand: false);
                     return null;
+                }
 
                 // The crash ends with her stood by her feet where she is, in the air too, with no room felt for: one
                 // crashed up against a ceiling ends with her head in it, and in the air she falls from her next update.

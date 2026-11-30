@@ -14,4 +14,7 @@ public sealed class ScriptedInputSource : IInputSource
     /// <inheritdoc/>
     public IReadOnlySet<GameAction> TakeActionsDown() =>
         new HashSet<GameAction>(_updates.Count > 0 ? _updates.Dequeue() : []);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> TakeButtonsPressed() => [];
 }

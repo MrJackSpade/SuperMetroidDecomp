@@ -41,6 +41,9 @@ public sealed class StandingState : PlayerState
     /// <summary>Whether the landing's own end fell on this state's latest move.</summary>
     private bool _landingEnded;
 
+    /// <summary>The aim the player stood with as this update's input was asked, before it asked for another.</summary>
+    private Shared.Aim _aimAsTheyStood;
+
     /// <summary>
     /// The landing's own end outranks what would interrupt the player on the update it falls, as it outranks what
     /// the input asks: a throw or a knockback given them then waits an update.
@@ -58,6 +61,7 @@ public sealed class StandingState : PlayerState
         if (LandingEndsNow && !owner.JumpPressed)
             return null;
 
+        _aimAsTheyStood = owner.Aim;
         owner.AimFromInput();
 
         // An aim taken up while settling ends the landing: the player stands aiming, and the landing's own end, with
@@ -103,7 +107,13 @@ public sealed class StandingState : PlayerState
             }
         }
 
-        return grounded ? null : new FallingState(offFloor: true);
+        if (grounded)
+            return null;
+
+        // Walked off the floor, they fall as they stood: what the input asked of them on this update is not taken,
+        // the aim it asked for with the rest, as the cartridge's walk off a floor outranks the input's change of pose.
+        owner.Aim = _aimAsTheyStood;
+        return new FallingState(offFloor: true);
     }
 
     /// <summary>Left and right held together are read as the way behind: the player turns, and turns again once turned.</summary>

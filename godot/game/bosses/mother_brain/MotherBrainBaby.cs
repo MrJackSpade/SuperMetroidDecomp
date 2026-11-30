@@ -183,6 +183,12 @@ public partial class MotherBrainBaby : Enemy
         // It does Samus no harm.
     }
 
+    /// <summary>
+    /// Puts it at the whole pixels of <paramref name="at"/>, keeping the parts of a pixel it had, as the cartridge places
+    /// it where it holds on: on her head, on Samus, and where it was struck. The parts it kept tell once it flies again.
+    /// </summary>
+    private void PlaceAt(PixelPosition at) => Position = new PixelPosition(Position.X.WithWhole(at.X.Whole), Position.Y.WithWhole(at.Y.Whole));
+
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
@@ -273,20 +279,20 @@ public partial class MotherBrainBaby : Enemy
                 if (!CloseOn(head + OnHerHead, Pixels.FromWhole(2)))
                     return false;
                 Velocity = PixelVelocity.Zero;
-                Position = head + OnHerHead;
+                PlaceAt(head + OnHerHead);
                 Play("draining_mother_brain", restart: true);
                 _phase = Phase.WaitForCorpse;
                 mother.BeDrainedByBaby();
                 return false;
 
             case Phase.WaitForCorpse:
-                Position = head + shake + OnHerHead;
+                PlaceAt(head + shake + OnHerHead);
                 if (mother.IsDrainedLifeless)
                     (_phase, _timer) = (Phase.StopDraining, 65);
                 return false;
 
             case Phase.StopDraining:
-                Position = head + OnHerHead;
+                PlaceAt(head + OnHerHead);
                 if (--_timer > 0)
                     return false;
                 Play("idle_pulse", restart: true);
@@ -327,7 +333,7 @@ public partial class MotherBrainBaby : Enemy
                 return false;
 
             case Phase.HealSamus:
-                Position = samus.Position + shake + OnSamus;
+                PlaceAt(samus.Position + shake + OnSamus);
                 Inventory inventory = samus.Inventory;
                 if (inventory.Amount(Inventory.Energy) >= 81 && Room.Session.EnemyPasses % 8 == 0 && HealSound.Length > 0)
                     Room.Session.Sounds.Request(HealSound, channel: "pickups", priority: SoundPriority.Low);
@@ -342,7 +348,7 @@ public partial class MotherBrainBaby : Enemy
                 if (_ringShake > 0)
                 {
                     PixelOffset jolt = ShakeOffsets[_ringShake / 2 % 4];
-                    Position = samus.Position + jolt + jolt + OnSamus;
+                    PlaceAt(samus.Position + jolt + jolt + OnSamus);
                 }
 
                 if (_health != 0)
@@ -402,10 +408,10 @@ public partial class MotherBrainBaby : Enemy
 
             case Phase.TakeFinalBlow:
                 Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(1 / 256.0));
-                Position = _struckAt + shake;
+                PlaceAt(_struckAt + shake);
                 if (--_timer > 0)
                     return false;
-                Position = _struckAt;
+                PlaceAt(_struckAt);
                 (_phase, _timer) = (Phase.PlaySamusTheme, 57);
                 return true;
 
@@ -473,11 +479,11 @@ public partial class MotherBrainBaby : Enemy
                 }
 
                 mother.BeginThirdPhase();
-                // Samus stops glowing, gets to her feet, and has the hyper beam.
+                // Samus stops glowing, is released and gets to her feet, and has the hyper beam.
                 if (samus.State is DrainedState drained)
                 {
                     drained.Glows = false;
-                    drained.Put(DrainedState.Pose.GettingUp);
+                    drained.Put(DrainedState.Pose.Released);
                 }
 
                 DrainedState.GiveHyperBeam(samus);
@@ -632,11 +638,12 @@ public partial class MotherBrainBaby : Enemy
 
     /// <summary>
     /// Leaves an effect, if it is named: its dust and its blasts, each one of the enemies' shots on the cartridge, which
-    /// holds one of the room's places while it plays and is not made with none free.
+    /// holds one of the room's places while it plays and is not made with none free. It is gone on an update of its own
+    /// that finds it outside the view, as the cartridge's dust and blasts are.
     /// </summary>
     private void Leave(string effect, PixelPosition at)
     {
         if (effect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
     }
 }

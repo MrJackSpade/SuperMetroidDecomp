@@ -80,6 +80,15 @@ internal sealed class Places
     /// <summary>Whether a thing asking for a place now would be given one.</summary>
     public bool HasFree => _limit == 0 || _held.Contains(null);
 
+    /// <summary>The place whose turn is being taken while the turns are taken (<see cref="TakeTurns"/>); null between them.</summary>
+    private int? _turnUnderWay;
+
+    /// <summary>
+    /// Whether <paramref name="thing"/> holds the place whose turn is being taken: it was given the place after what
+    /// held it as its turn came had left it.
+    /// </summary>
+    public bool HoldsTurnUnderWay(IRoomEntity thing) => _turnUnderWay is { } place && ReferenceEquals(_held[place], thing);
+
     /// <summary>Gives <paramref name="thing"/> a place. Returns whether there was one to give.</summary>
     public bool TryTake(IRoomEntity thing)
     {
@@ -171,8 +180,12 @@ internal sealed class Places
 
         for (int place = _limit - 1; place >= 0; place--)
         {
-            if (_held[place] is { } thing)
-                turn(thing);
+            if (_held[place] is not { } thing)
+                continue;
+            _turnUnderWay = place;
+            turn(thing);
         }
+
+        _turnUnderWay = null;
     }
 }

@@ -35,7 +35,7 @@ public sealed class CrawlingState : PlayerState
 
     /// <summary>
     /// Whether, in the air, it is taken to be on the ground (<see cref="TakeAsOnGround"/>): it rolls and may jump as
-    /// on the ground and goes on rising or falling as it was, until it lands or jumps.
+    /// on the ground and goes on rising as it was, until it lands, jumps, or moves other than up.
     /// </summary>
     private bool _asOnGround;
 
@@ -46,8 +46,10 @@ public sealed class CrawlingState : PlayerState
     /// Takes a low form that is in the air to be on the ground from here on, without moving it or changing its
     /// speed: for a game that puts the player in the low form's pose of the ground wherever they are, as this game
     /// does as a pause ends in which what lets the low form jump was switched. Until it lands or jumps it rolls
-    /// across by the ground's rule, may jump as from the ground, and goes on rising or falling under gravity; a jump
-    /// of its own or a bounce it was in is over. On the ground it changes nothing.
+    /// across by the ground's rule, may jump as from the ground, and goes on under gravity; a jump of its own or a
+    /// bounce it was in is over. The first of its moves that is not up and meets nothing leaves it falling from rest
+    /// and in the air as any low form is, as the cartridge's ball of the ground's pose is put in the falling pose once
+    /// its movement reports no rise and no floor. On the ground it changes nothing.
     /// </summary>
     public void TakeAsOnGround()
     {
@@ -98,9 +100,26 @@ public sealed class CrawlingState : PlayerState
     /// </summary>
     public void ComeBackOffGround() => _comesBackOffGround = true;
 
+    /// <summary>Whether it is about to be entered again by a player still rising in it (<see cref="ComeBackRising"/>).</summary>
+    private bool _comesBackRising;
+
+    /// <summary>
+    /// Says the low form is about to be entered again by a player something of the game's threw up off the ground in
+    /// it, kept in the ground's pose meanwhile, and let go while they still rise. Entered so, it is taken as on the
+    /// ground in the air (<see cref="TakeAsOnGround"/>): it rolls by the ground's rule and goes on rising under
+    /// gravity at the speed it has, as the cartridge's ball of the ground's pose moves one with a speed up or down.
+    /// </summary>
+    public void ComeBackRising() => _comesBackRising = true;
+
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
+        if (_comesBackRising)
+        {
+            (_comesBackRising, _airborne, _asOnGround, _jumping, _bounces, _thrown) = (false, true, true, false, 0, false);
+            return;
+        }
+
         if (_comesBackOffGround)
         {
             (_comesBackOffGround, _airborne, _asOnGround, _thrown) = (false, false, false, true);
@@ -181,6 +200,16 @@ public sealed class CrawlingState : PlayerState
     }
 
     /// <summary>
+    /// Loses everything across and sits still, no longer rolling: what the low form does on the ground asked nothing,
+    /// and what a state that carries it in the ground's pose has it do for the same once that state has moved it.
+    /// </summary>
+    public void ComeToRestAcross(Player owner)
+    {
+        owner.StopAcross();
+        _rolling = false;
+    }
+
+    /// <summary>
     /// With no direction held the low form loses everything across: on the ground, and in the air where it can jump.
     /// One that cannot jump keeps falling unsteered while it has speed, its dash added into that speed.
     /// </summary>
@@ -188,8 +217,7 @@ public sealed class CrawlingState : PlayerState
     {
         if (!_airborne || owner.MayJumpWhileCrawling)
         {
-            owner.StopAcross();
-            _rolling = false;
+            ComeToRestAcross(owner);
             return null;
         }
 
@@ -235,9 +263,16 @@ public sealed class CrawlingState : PlayerState
         }
         else if (_asOnGround)
         {
-            // Taken to be on the ground in the air: across by the ground's rule, and on up or down as it was.
+            // Taken to be on the ground in the air: across by the ground's rule, and on up or down as it was. A move
+            // that is not up and meets nothing finds no floor under the ground's pose: it falls from rest from there,
+            // in the air as any low form is.
             RollAcross(owner);
-            settled = RiseOrFall(owner);
+            settled = RiseOrFall(owner, out bool wentDown);
+            if (wentDown && !settled)
+            {
+                owner.FallFromRest();
+                _asOnGround = false;
+            }
         }
         else
         {
@@ -303,17 +338,32 @@ public sealed class CrawlingState : PlayerState
             owner.MoveAcross();
         }
 
-        return RiseOrFall(owner);
+        // A bounce gives way to what moves the ball from outside, as a pull of sand: it goes by that alone, and comes
+        // down as any fall does where that move meets ground or what holds it up.
+        if (_bounces > 0 && owner.MoveByGivenAlone(out bool downward) is { } given)
+        {
+            if (downward && (given.Blocked || owner.IsHeldUpWhereTheyStand))
+            {
+                Land(owner);
+                return true;
+            }
+
+            return given.Blocked;
+        }
+
+        return RiseOrFall(owner, out _);
     }
 
     /// <summary>
-    /// Goes on up or down under gravity, landing where it comes down on something and falling from rest where it
-    /// rises into something. Returns whether something stopped it, below or above.
+    /// Goes on up or down under gravity, landing where it comes down on something or into what holds it up, and falling
+    /// from rest where it rises into something. Returns whether something stopped it, below or above; <paramref name="wentDown"/> says
+    /// its move was not up.
     /// </summary>
-    private bool RiseOrFall(Player owner)
+    private bool RiseOrFall(Player owner, out bool wentDown)
     {
         owner.TurnAtTop();
         bool falling = owner.GoesDownUnderGravity;
+        wentDown = falling;
         MoveResult down = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
         if (!down.Blocked)
             return false;

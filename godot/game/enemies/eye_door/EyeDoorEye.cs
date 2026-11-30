@@ -138,19 +138,18 @@ public partial class EyeDoorEye : Enemy
 
     /// <summary>
     /// Takes the shot it has yet to take, while it takes shots: a missile counts a hit and a super missile every hit
-    /// it needs, and any other shot only makes the dud's sound. Returns whether it was hit, which takes its turn: its
-    /// pictures do not count on through it.
+    /// it needs, and any other shot only makes the dud's sound.
     /// </summary>
-    private bool TakeStrike()
+    private void TakeStrike()
     {
         if (!_takesShots || _strike is not { } hit)
-            return false;
+            return;
         _strike = null;
         bool super = hit.Carries(new HitKind(HitKinds.SuperMissile));
         if (!super && !hit.Carries(new HitKind(HitKinds.Missile)))
         {
             Sound(DudSound);
-            return false;
+            return;
         }
 
         Sound(HitSound);
@@ -162,7 +161,7 @@ public partial class EyeDoorEye : Enemy
         if (_hits < HitsToDestroy)
         {
             Begin(Doing.Flinching, "flinching");
-            return true;
+            return;
         }
 
         _takesShots = false;
@@ -177,7 +176,6 @@ public partial class EyeDoorEye : Enemy
         // Its flashes, to the doorway cleared and to a shut blue cap, are drawn over its cap, blue from now on: a cap
         // opened meanwhile shows only once they are done, as on the cartridge.
         Begin(Doing.Destroyed, "destroyed");
-        return true;
     }
 
     /// <inheritdoc/>
@@ -232,8 +230,10 @@ public partial class EyeDoorEye : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        // A shot is taken before its pictures count on, and one that hits it takes the turn.
-        HoldsTimeline = TakeStrike();
+        // A shot is taken before its pictures count on. One that hits it starts what it then does, whose first picture
+        // counts this turn as its first, as the cartridge shows it on the update the shot is taken; what it was doing
+        // counts on no further.
+        TakeStrike();
         StepParts();
     }
 

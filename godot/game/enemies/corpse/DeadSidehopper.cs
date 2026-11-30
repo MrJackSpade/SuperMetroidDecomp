@@ -32,6 +32,17 @@ public partial class DeadSidehopper : Enemy
     [Export]
     public int TerrainFrom { get; set; } = 544;
 
+    /// <summary>
+    /// Where it stands alive as its room is set up, in the room's pixels, wherever it was placed, as the cartridge
+    /// puts its victim there; the level floor it hops on left of <see cref="TerrainFrom"/> is at this height.
+    /// </summary>
+    [Export]
+    public Vector2I StartPlace { get; set; } = new(488, 184);
+
+    /// <summary>How far its body reaches up and down from its middle while it lives, in pixels; drained, its colliders are the husk's.</summary>
+    [Export]
+    public int LivingHalfHeight { get; set; } = 21;
+
     /// <summary>Its colour once the life has drained from it.</summary>
     [Export]
     public Color DrainedTint { get; set; } = new(0.55f, 0.55f, 0.5f);
@@ -150,7 +161,10 @@ public partial class DeadSidehopper : Enemy
         if (Solid is { } solid)
             solid.Enabled = false;
         (_doing, _stage, _nextLaunch, _tint) = (Doing.WaitingForView, 0, 0, Colors.White);
-        _floor = Position.Y.Whole;
+        Position = PixelPosition.FromWhole(StartPlace.X, StartPlace.Y);
+        _floor = StartPlace.Y;
+        _huskHalfHeight = -MovingBody().Rect.Top;
+        StandTall(LivingHalfHeight);
         _speed = new PixelVelocity(Pixels.FromNumber(0.375), Pixels.FromWhole(1));
         _timer = DrainStepUpdates;
         Play("idle");
@@ -213,6 +227,7 @@ public partial class DeadSidehopper : Enemy
                     break;
                 Play("corpse", restart: true);
                 _doing = Doing.Husk;
+                StandTall(_huskHalfHeight);
                 AlwaysActive = false;
                 if (Solid is { } solid)
                     solid.Enabled = true;
@@ -225,6 +240,16 @@ public partial class DeadSidehopper : Enemy
             default:
                 throw new InvalidOperationException($"The dead Sidehopper has no step {_doing}.");
         }
+    }
+
+    /// <summary>How far the husk's colliders reach up and down from its middle, as its data gives them.</summary>
+    private int _huskHalfHeight;
+
+    /// <summary>Has every collider of its reach <paramref name="halfHeight"/> up and down from its middle, as wide as before.</summary>
+    private void StandTall(int halfHeight)
+    {
+        foreach (Collider part in EntityNode.CollidersOf(this))
+            part.Rect = new PixelRect(part.Rect.Left, -halfHeight, part.Rect.Width, 2 * halfHeight);
     }
 
     /// <summary>Carries it through one update of a hop; when it comes down, the hop is over.</summary>

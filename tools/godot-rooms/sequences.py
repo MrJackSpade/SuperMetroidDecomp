@@ -67,16 +67,15 @@ ESCAPE_PATCHES = {'TurnWallIntoShotBlocksDuringEscape': 'wall_shot_blocks'}
 
 # The wall of the old Tourian shaft that gives way in the escape: the old setup routine that places it, the patch
 # that opens it, the point Samus passes to set it off (OldTourianEscapeShaftWallObjectDefinitions.WakePoint), the
-# middle of the wall its blast is left about and how far chance throws that
-# (OldTourianEscapeShaftWallExplosionAnimationDefinitions: XPosition, YPosition, Scatter), and the blast and its sound.
+# middle of the wall its blast is left at (OldTourianEscapeShaftWallExplosionAnimationDefinitions: XPosition,
+# YPosition), and the blast, a shot whose own timeline throws it by chance and sounds it.
 ESCAPE_WALL_SETUP = 'AutoDestroyWallDuringEscape'
 
 # Shaktool's room: the old setup routine that places its controller, and how far across Samus's place must have
 # passed for the path to count as cleared (ShaktoolRoomDefinitions.ClearedPathXBoundary).
 SHAKTOOL_SETUP = 'SpawnShaktoolController'
 SHAKTOOL_PATH_END = 840
-ESCAPE_WALL = {'Patch': 'escape_wall_destroyed', 'BlastAt': (272, 2184), 'BlastSpread': (8, 16),
-               'BlastEffect': 'effects/small_explosion.json', 'BlastSound': 'enemy_small_explosion'}
+ESCAPE_WALL = {'Patch': 'escape_wall_destroyed', 'BlastAt': (272, 2184), 'BlastShot': 'rooms/escape_shaft_wall_blast.json'}
 ESCAPE_WALL_POINT = (240, 2080)
 
 
@@ -195,8 +194,7 @@ class Sequences:
             # The wall stands until Samus passes its point, and then gives way with a blast.
             wall = sequence('crateria/EscapeShaftWall.cs', 'EscapeWall', {
                 'Patch': quoted(ESCAPE_WALL['Patch']), 'BlastAt': 'Vector2i({}, {})'.format(*ESCAPE_WALL['BlastAt']),
-                'BlastSpread': 'Vector2i({}, {})'.format(*ESCAPE_WALL['BlastSpread']),
-                'BlastEffect': quoted(ESCAPE_WALL['BlastEffect']), 'BlastSound': quoted(ESCAPE_WALL['BlastSound'])})
+                'BlastShot': quoted(ESCAPE_WALL['BlastShot'])})
             passed = past_point('PastEscapeWall', ESCAPE_WALL_POINT, room, 'open')
             self.placed += [wall, passed]
             self.links.append((passed, 'Target', wall))

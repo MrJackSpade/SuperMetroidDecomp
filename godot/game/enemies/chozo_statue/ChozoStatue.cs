@@ -221,7 +221,11 @@ public partial class ChozoStatue : Enemy
         }
         else if (hand.Enabled && SamusIsInHand(samus, hand.RoomRect))
         {
+            // The ball is hers no more from the moment it is in the hand, as the cartridge takes her controls as her
+            // movement brings her into it: she is held as she is, and nothing asked of the ball since moves it. The
+            // hand takes her on the next update.
             _handPressed = true;
+            samus.HoldAsTheyAre();
         }
         if (!_handTaken || !_ready)
             return;

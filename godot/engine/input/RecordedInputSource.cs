@@ -23,6 +23,10 @@ public sealed class RecordedInputSource : IInputSource
     /// <inheritdoc/>
     public IReadOnlySet<GameAction> TakeActionsDown() => new HashSet<GameAction>(Take().Held);
 
+    /// <inheritdoc/>
+    /// <remarks>A recording holds actions alone.</remarks>
+    public IReadOnlyList<string> TakeButtonsPressed() => [];
+
     /// <summary>
     /// The input of the recording's next update: what it holds, and what it says is newly pressed, or, where it does
     /// not say, whatever it holds that it did not hold the update before.

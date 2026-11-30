@@ -3,8 +3,9 @@ using System.Collections.Immutable;
 namespace Engine.Input;
 
 /// <summary>
-/// What the player is asking for in one update: the actions held, and the actions newly pressed since the update
-/// before. Made once per update by the <see cref="InputSampler"/> and the same for everything that reads it.
+/// What the player is asking for in one update: the actions held, the actions newly pressed since the update before,
+/// and the devices' buttons that went down since then. Made once per update by the <see cref="InputSampler"/> and the
+/// same for everything that reads it.
 /// </summary>
 public sealed class GameInput
 {
@@ -14,12 +15,23 @@ public sealed class GameInput
     /// <summary>The actions pressed since the update before.</summary>
     private readonly ImmutableHashSet<GameAction> _pressed;
 
-    /// <summary>Input with the given actions held and newly pressed.</summary>
-    public GameInput(IEnumerable<GameAction> held, IEnumerable<GameAction> pressed)
+    /// <summary>Input with the given actions held and newly pressed, and the devices' buttons that went down.</summary>
+    /// <param name="held">The actions held.</param>
+    /// <param name="pressed">The actions newly pressed.</param>
+    /// <param name="buttonsPressed">The devices' buttons that went down, in the order they went down (<see cref="ButtonsPressed"/>); none when not given.</param>
+    public GameInput(IEnumerable<GameAction> held, IEnumerable<GameAction> pressed, IEnumerable<string>? buttonsPressed = null)
     {
         _held = [.. held];
         _pressed = [.. pressed];
+        ButtonsPressed = [.. buttonsPressed ?? []];
     }
+
+    /// <summary>
+    /// The devices' buttons that went down since the update before, in the order they went down, each as a binding
+    /// writes it (<see cref="Core.Options.ButtonOf"/>): what a page that takes buttons as they come reads, whatever
+    /// action they are bound to.
+    /// </summary>
+    public IReadOnlyList<string> ButtonsPressed { get; }
 
     /// <summary>Nothing held and nothing pressed.</summary>
     public static GameInput None { get; } = new([], []);
@@ -37,7 +49,7 @@ public sealed class GameInput
     public bool WasPressed(GameAction action) => _pressed.Contains(action);
 
     /// <summary>This input with <paramref name="action"/> neither held nor pressed, as for something that must not see it.</summary>
-    public GameInput Without(GameAction action) => new(_held.Remove(action), _pressed.Remove(action));
+    public GameInput Without(GameAction action) => new(_held.Remove(action), _pressed.Remove(action), ButtonsPressed);
 
     /// <summary>Whether exactly the same actions are held in this input as in <paramref name="other"/>.</summary>
     public bool HoldsSameAs(GameInput other)

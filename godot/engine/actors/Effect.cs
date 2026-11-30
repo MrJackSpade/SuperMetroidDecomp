@@ -53,7 +53,10 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     /// <summary>
     /// Whether it holds one of the room's places for what its enemies launch and leave for as long as it plays, as
     /// dust or a sparkle that one of them throws off does where a game counts those: with no place free it is not
-    /// made. It is still only looked at, and plays with the room's other effects.
+    /// made. It is still only looked at. Left in a free place, it plays its first update on its first turn in the order
+    /// of the places, as what holds one does: on the update it is left if its place's turn is still to come, and
+    /// otherwise on the next. Left in the place of something that leaves it (<see cref="World.Room.SpawnInPlaceOf"/>),
+    /// it goes on from that thing, and plays its first update as it is left.
     /// </summary>
     public bool HoldsPlace { get; private init; }
 
@@ -128,8 +131,11 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
         AddChild(_visual);
         _visual.Bind(room.Content);
 
-        // Being left is the first update of its first picture: what comes with that picture comes now.
-        Play(room, _player);
+        // Being left is the first update of its first picture, what comes with that picture coming now, for one that
+        // holds no place and one that goes on from what held its place. One left in a free place plays it on its first
+        // turn among the places.
+        if (!HoldsPlace || room.TakesOverPlace(this))
+            Play(room, _player);
         _visual.Show(_player.Shown);
     }
 

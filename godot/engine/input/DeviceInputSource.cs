@@ -14,6 +14,9 @@ public partial class DeviceInputSource : Node, IInputSource
     /// <summary>The actions that went down since they were last taken.</summary>
     private readonly HashSet<GameAction> _pressedSinceTaken = [];
 
+    /// <summary>The buttons that went down since they were last taken, in order.</summary>
+    private readonly List<string> _buttonsSinceTaken = [];
+
     /// <summary>Sets the actions to watch. Each must be an action in Godot's input map.</summary>
     /// <exception cref="InvalidOperationException">An action is not in the input map.</exception>
     public void Watch(IEnumerable<GameAction> actions)
@@ -30,6 +33,8 @@ public partial class DeviceInputSource : Node, IInputSource
     /// <inheritdoc/>
     public override void _Input(InputEvent @event)
     {
+        if (Core.Options.ButtonOf(@event) is { } button)
+            _buttonsSinceTaken.Add(button);
         foreach (GameAction action in _actions)
         {
             if (@event.IsActionPressed(action.Name))
@@ -49,5 +54,13 @@ public partial class DeviceInputSource : Node, IInputSource
 
         _pressedSinceTaken.Clear();
         return down;
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> TakeButtonsPressed()
+    {
+        List<string> taken = [.. _buttonsSinceTaken];
+        _buttonsSinceTaken.Clear();
+        return taken;
     }
 }

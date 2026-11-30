@@ -139,6 +139,10 @@ public sealed class MovieTrace : IDisposable
         return _cells[at] | (_cells[at + 1] << 8);
     }
 
+    /// <summary>Whether the layout keeps the <paramref name="bytes"/> cells from <paramref name="address"/> of the cartridge's memory.</summary>
+    public bool Keeps(int address, int bytes) =>
+        _ranges.Any(range => address >= range.Start && address + bytes <= range.Start + range.Length);
+
     private int OffsetOf(int address)
     {
         for (int index = 0; index < _ranges.Length; index++)

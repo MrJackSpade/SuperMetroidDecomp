@@ -771,9 +771,7 @@ PresentWhen = SubResource("r1")
 script = ExtResource("21")
 Patch = "escape_wall_destroyed"
 BlastAt = Vector2i(272, 2184)
-BlastSpread = Vector2i(8, 16)
-BlastEffect = "effects/small_explosion.json"
-BlastSound = "enemy_small_explosion"
+BlastShot = "rooms/escape_shaft_wall_blast.json"
 PresentWhen = SubResource("r1")
 
 [node name="PastEscapeWall" type="Node2D" parent="."]

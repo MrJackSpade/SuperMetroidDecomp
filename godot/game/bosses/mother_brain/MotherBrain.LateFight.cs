@@ -378,6 +378,14 @@ public partial class MotherBrain
                     return false;
                 _beamWidth = BeamNarrowest;
                 _samusFall = new PixelVelocity(Pixels.FromWhole(-1), Pixels.Zero);
+                // The beam lets her go: her own move on this update is hers, as the cartridge gives her back her
+                // control, and she is put back on her knees on the next.
+                if (samus.State is DrainedState pinned)
+                {
+                    _samusCanStand = pinned.CanStand;
+                    pinned.Release();
+                }
+
                 StopBeamSound();
                 _tint = Colors.White;
                 Room.RunShake(0);
@@ -386,22 +394,18 @@ public partial class MotherBrain
                 return false;
 
             case Rainbow.LetSamusFall:
-                if (samus.State is DrainedState falling)
-                {
-                    falling.Put(DrainedState.Pose.Kneeling);
-                    falling.IsCarried = true;
-                }
-
+                // She is let fall on her knees from whatever her own move made of her, her feet where they are, as the
+                // cartridge's drained setup takes her: it raises her by the drained pose's height less her own, in the
+                // air as on the ground. She is carried down meanwhile, and once her collapse is over she falls by
+                // herself as well.
+                samus.TakeFormOutright(Player.Standing, feetKept: true);
+                samus.ChangeState(DrainedState.LetFall(samus.Facing, _samusCanStand));
                 _rainbow = Rainbow.WaitForSamusToLand;
                 return true;
 
             case Rainbow.WaitForSamusToLand:
                 if (DropSamus(samus))
-                {
-                    if (samus.State is DrainedState landed)
-                        landed.IsCarried = false;
                     _rainbow = Rainbow.LowerHead;
-                }
 
                 return false;
 
@@ -444,6 +448,9 @@ public partial class MotherBrain
     }
 
     private void WidenBeam() => _beamWidth = Math.Min(BeamWidest, _beamWidth + BeamWidening);
+
+    /// <summary>Whether Samus, as the beam let her go, had the strength to get to her feet once she is on her knees.</summary>
+    private bool _samusCanStand;
 
     /// <summary>Turns the beam toward Samus.</summary>
     private void AimBeam(Player samus)

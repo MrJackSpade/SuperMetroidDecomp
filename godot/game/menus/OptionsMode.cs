@@ -63,7 +63,6 @@ public partial class OptionsMode : GameMode
     private Func<GameMode?>? _afterFade;
     private Page _page;
     private int _row;
-    private string? _pressed;
 
     /// <summary>
     /// How far the page of buttons is scrolled up, in pixels, and how far it is on its way to being: all the way while
@@ -86,11 +85,10 @@ public partial class OptionsMode : GameMode
     public string[] Languages { get; set; } = ["english", "japanese"];
 
     /// <summary>
-    /// The actions of play, in the order of the page's rows: the shot, the jump, and the game's own. No two of them
-    /// are on one control: putting one on a control another is on swaps the two, as the cartridge's page does with its
-    /// seven.
+    /// The actions of play, in the order of the page's rows (<see cref="Data.Actions.Play"/>). No two of them are on one
+    /// control: putting one on a control another is on swaps the two, as the cartridge's page does with its seven.
     /// </summary>
-    private IReadOnlyList<string> PlayActions => [GameAction.Attack.Name, GameAction.Jump.Name, .. Session.Definition.Actions];
+    private static IReadOnlyList<string> PlayActions => [.. Data.Actions.Play.Select(action => action.Name)];
 
     /// <summary>The cartridge's controls, which the actions of play share out between them.</summary>
     private static IReadOnlyList<string> PlayControls => Data.Controls.All;
@@ -124,32 +122,15 @@ public partial class OptionsMode : GameMode
         _fade.FadeIn(_levels);
     }
 
-    /// <inheritdoc/>
-    public override void _Input(InputEvent @event)
-    {
-        // On the page of buttons whatever is pressed is taken as it comes from the device: a key, a controller's
-        // button, or a controller's axis pushed, which is how a trigger and some pads' shoulder buttons reach the
-        // game. An axis that was past its mark as the page was shown is one that rests there, and is no press.
-        if (_page == Page.Buttons && Options.ButtonOf(@event) is { } button && !_restingAxes.Contains(button))
-            _pressed = button;
-
-        // Which device the player is on is whichever they last pressed a key or a button of.
-        if (@event is InputEventKey { Pressed: true, Echo: false })
-            _onController = false;
-        else if (@event is InputEventJoypadButton { Pressed: true })
-            _onController = true;
-    }
-
     /// <summary>Whether the last key or button pressed in the options was a controller's.</summary>
     private bool _onController;
 
     /// <summary>The axes that read as pushed as the page of buttons was shown, as a binding would write each.</summary>
     private readonly HashSet<string> _restingAxes = [];
 
-    /// <summary>Takes note of the axes that rest past their mark, and forgets whatever was pressed before the page was shown.</summary>
+    /// <summary>Takes note of the axes that rest past their mark as the page of buttons is shown.</summary>
     private void BeginTakingButtons()
     {
-        _pressed = null;
         _restingAxes.Clear();
         foreach (int controller in Godot.Input.GetConnectedJoypads())
         {
@@ -192,6 +173,11 @@ public partial class OptionsMode : GameMode
     private GameMode Play(GameInput input)
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
+
+        // Which device the player is on is whichever they last pressed a key or a button of; an axis pushed says
+        // nothing of it.
+        if (input.ButtonsPressed.LastOrDefault(button => !button.StartsWith("axis:", StringComparison.Ordinal)) is { } last)
+            _onController = !last.StartsWith("key:", StringComparison.Ordinal);
 
         // As the old game's options are come to, they hold black a few updates before fading in, the cursor still on
         // the first of them.
@@ -302,8 +288,11 @@ public partial class OptionsMode : GameMode
     /// </summary>
     private void StepButtons(GameInput input)
     {
-        string? pressed = _pressed;
-        _pressed = null;
+        // Whatever is pressed is taken as it comes from the device: a key, a controller's button, or a controller's axis
+        // pushed, which is how a trigger and some pads' shoulder buttons reach the game; the last of the update's, as
+        // each takes the place of the one before. An axis that was past its mark as the page was shown is one that rests
+        // there, and is no press.
+        string? pressed = input.ButtonsPressed.LastOrDefault(button => !_restingAxes.Contains(button));
 
         // On its way from one end to the other the page moves a step an update and takes nothing asked of it.
         if (_buttonsScroll != _buttonsScrollTo)

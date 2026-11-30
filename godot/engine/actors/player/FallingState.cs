@@ -48,6 +48,11 @@ public sealed class FallingState : PlayerState
         bool armOutOrAimingDown = owner.Aim == Shared.Aim.Down || (owner.Aim == Shared.Aim.Forward && Arm == AirArm.Out);
         _aimsBeforeTurning = armOutOrAimingDown && (owner.Input.IsHeld(GameAction.Up) || owner.Input.IsHeld(GameAction.Down));
 
+        // Aiming straight down, the down direction pressed afresh takes the low form in the air, where the player may
+        // take it, before anything else the input asks.
+        if (owner.Aim == Shared.Aim.Down && owner.MayCrawl && owner.Input.WasPressed(GameAction.Down))
+            return owner.TakeLowForm();
+
         // A turn is made aiming as the player aimed before it: what is held with the way behind aims nothing.
         if (AirTurningState.IsAskedFor(owner))
             return new AirTurningState(fromJump: false);

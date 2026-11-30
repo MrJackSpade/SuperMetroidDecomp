@@ -420,7 +420,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// enemy in that enemy's turn, and the answer that would end it only spends it: it lies where it is, still
     /// delivering its hit to the enemies whose turns come after and tried against their shots (but for a class
     /// that says otherwise, <see cref="MeetsShotsWhenSpent"/>), until its own next update takes it away. So one shot
-    /// harms every enemy it lies on in one pass.
+    /// harms every enemy it lies on in one pass. The enemy it was spent on meets it again when a part of it meets
+    /// shots later in its turn (<see cref="Enemy.TryPlayerShotsNow"/>): the cartridge's later test does not ask
+    /// whether the shot is spent, and the enemy's own answer says which parts answer at which moment.
     /// </summary>
     private Spent _spent;
 
@@ -454,10 +456,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         End(room);
     }
 
-    /// <summary>Spends the shot on <paramref name="target"/>, unless something has spent it already; it does not meet that target again.</summary>
-    private void Spend(IHittable target, Spent how)
+    /// <summary>Spends the shot, unless something has spent it already.</summary>
+    private void Spend(Spent how)
     {
-        _alreadyHurt.Add(target);
         if (_spent == Spent.No)
             _spent = how;
     }
@@ -683,7 +684,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     {
         if (!StrikeTerrainAt(room, Position))
             return false;
-        _settings.TerrainShake?.Start(room);
+        FeelTerrain(room);
         OnMetTerrain(room);
         End(room);
         return true;
@@ -741,7 +742,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             return false;
 
         RestAgainst(stop, across, way, from);
-        _settings.TerrainShake?.Start(room);
+        FeelTerrain(room);
         OnMetTerrain(room);
         End(room);
         return true;
@@ -836,7 +837,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             return false;
 
         // It ends where its move left it: what it leaves is put at its front, if its settings say so.
-        _settings.TerrainShake?.Start(room);
+        FeelTerrain(room);
         OnMetTerrain(room);
         End(room);
         return true;
@@ -1027,7 +1028,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             if (landed && MeetsTargetAs == ProjectileSettings.Target.Ends)
             {
                 _spentOnTheirShots |= _spent == Spent.No;
-                Spend(enemyShot, Spent.AsDud);
+                Spend(Spent.AsDud);
             }
         }
     }
@@ -1102,12 +1103,19 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             answered = true;
             OnMetTarget(room, target, result);
             // A thing of the room its hit lands on, a door's cap or a gate, is part of the room as its blocks are, and
-            // shakes it as terrain does; anything else, an enemy, as a target does.
-            if (result != HitResult.Ignored && !_shookForTarget
-                && (target is RoomObject ? _settings.TerrainShake : _settings.TargetShake) is { } shake)
+            // is felt as terrain is, shaken and sounded; anything else, an enemy, shakes it as a target does.
+            if (result != HitResult.Ignored && !_shookForTarget)
             {
-                _shookForTarget = true;
-                shake.Start(room);
+                if (target is RoomObject)
+                {
+                    _shookForTarget = true;
+                    FeelTerrain(room);
+                }
+                else if (_settings.TargetShake is { } shake)
+                {
+                    _shookForTarget = true;
+                    shake.Start(room);
+                }
             }
 
             if (_settings.HitsEachUpdate)
@@ -1134,7 +1142,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                         break;
                     if (spends)
                     {
-                        Spend(target, Spent.Ends);
+                        Spend(Spent.Ends);
                         return false;
                     }
 
@@ -1147,7 +1155,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
                     if (spends)
                     {
-                        Spend(target, Spent.AsDud);
+                        Spend(Spent.AsDud);
                         return false;
                     }
 
@@ -1161,7 +1169,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     {
                         if (spends)
                         {
-                            Spend(target, Spent.Ends);
+                            Spend(Spent.Ends);
                             return false;
                         }
 
@@ -1203,7 +1211,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         }
 
         Position = previous;
-        _settings.TerrainShake?.Start(room);
+        FeelTerrain(room);
         OnMetTerrain(room);
         End(room);
         return false;
@@ -1336,14 +1344,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         if (_settings.EndingBurst.Length > 0)
         {
             Projectile burst = ShotType.Read(room.Content.ReadData(_settings.EndingBurst), room.Content).Launch(at, PixelVelocity.Zero, Side, _launcher, Hit.Source);
-            if (room.Spawn(burst))
-            {
-                LeftOnEnding?.Invoke(burst);
-
-                // The burst is the projectile gone on to its end: the update that ends the one is the first the
-                // other plays, in the same turn.
-                burst.Step();
-            }
+            GoOnInto(room, burst, LeftOnEnding);
         }
 
         if (_settings.EndingSound.Length > 0)
@@ -1359,8 +1360,19 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     protected void BurstAgainstTerrainAt(Room room, PixelPosition at)
     {
         ArgumentNullException.ThrowIfNull(room);
-        _settings.TerrainShake?.Start(room);
+        FeelTerrain(room);
         LeaveEnding(room, at);
+    }
+
+    /// <summary>
+    /// What meeting terrain does besides the hit, as its settings say: the room shakes as terrain shakes it, and the
+    /// sound of meeting terrain is asked for.
+    /// </summary>
+    private void FeelTerrain(Room room)
+    {
+        _settings.TerrainShake?.Start(room);
+        if (_settings.TerrainSound.Length > 0)
+            room.Session.Sounds.Request(_settings.TerrainSound);
     }
 
     /// <summary>
@@ -1368,6 +1380,23 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// the projectile as out until what it left is gone too, or shows what it left in colours of their own.
     /// </summary>
     public event Action<Node>? LeftOnEnding;
+
+    /// <summary>
+    /// Puts <paramref name="next"/> in the room as what this projectile goes on into, as its burst is: the update that
+    /// ends the one is the first the other plays, in the same turn, as the cartridge goes on with whatever now holds
+    /// the place it is playing. <paramref name="first"/> is told of it once it is in the room and before it plays.
+    /// Returns whether it was put in the room: with no place free it is not.
+    /// </summary>
+    protected bool GoOnInto(Room room, Projectile next, Action<Node>? first = null)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(next);
+        if (!room.Spawn(next))
+            return false;
+        first?.Invoke(next);
+        next.Step();
+        return true;
+    }
 
     /// <summary>Called as the projectile ends, after it has left what its settings say it leaves.</summary>
     protected virtual void OnEnded(Room room)

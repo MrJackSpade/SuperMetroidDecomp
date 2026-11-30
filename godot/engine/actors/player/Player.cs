@@ -311,11 +311,18 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public bool IsAdrift { get; private set; }
 
+    /// <summary>
+    /// Whether the player is on the way down, at rest too: from a fall from rest (<see cref="FallFromRest"/>) until
+    /// they land, are pressed onto the ground, drift or rise. The cartridge's vertical direction says so: one falling
+    /// from rest is pulled by sand as one who moves, and is not held at its surface as one who stands still.
+    /// </summary>
+    public bool IsFalling { get; private set; }
+
     /// <summary>Leaves the player adrift, at rest up and down.</summary>
     public void Drift()
     {
         _velocity = _velocity.WithY(Pixels.Zero);
-        (IsRising, IsAdrift) = (false, true);
+        (IsRising, IsAdrift, IsFalling) = (false, true, false);
     }
 
     /// <summary>Whether gravity has slowed the player's rise past rest, so that it is due to become a fall.</summary>
@@ -325,14 +332,14 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public void Rise(Pixels speed)
     {
         _velocity = _velocity.WithY(-speed);
-        (IsRising, IsAdrift) = (true, false);
+        (IsRising, IsAdrift, IsFalling) = (true, false, false);
     }
 
     /// <summary>Puts the player at rest up and down, about to fall.</summary>
     public void FallFromRest()
     {
         _velocity = _velocity.WithY(Pixels.Zero);
-        (IsRising, IsAdrift) = (false, false);
+        (IsRising, IsAdrift, IsFalling) = (false, false, true);
     }
 
     /// <summary>
@@ -384,6 +391,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public void ComeToRestLanded()
     {
+        IsFalling = false;
         _restedByLanding = (Velocity.X, Steering);
         ComeToRest();
     }
@@ -990,6 +998,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public PlayerState? MovedAs { get; private set; }
 
+    /// <summary>
+    /// Whether the latest update's movement left the player with momentum, whatever what their input then asked of
+    /// their state has done to it since: what a game times by that movement reads it, as this game's run does its
+    /// stride.
+    /// </summary>
+    public bool MovedWithMomentum { get; private set; }
+
     /// <summary>The state that moved the player in the first part of this update, and what its move answered; null when none did.</summary>
     private (PlayerState State, PlayerState? Met)? _movedEarly;
 
@@ -1027,6 +1042,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     internal void SettleAfterMoving()
     {
+        MovedWithMomentum = HasMomentum;
         if (State is DyingState)
             return;
         bool onGround = IsOnGround;
@@ -1297,8 +1313,28 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Knocks the player back, away from <paramref name="from"/>, once they have next moved.</summary>
     public void KnockBack(Facing from) => Interrupt(new KnockedBackState(from.Opposite()));
 
-    /// <summary>Knocks the player back, away from <paramref name="from"/>, for <paramref name="updates"/> updates, once they have next moved.</summary>
-    public void KnockBack(Facing from, int updates) => Interrupt(new KnockedBackState(from.Opposite(), updates));
+    /// <summary>
+    /// Knocks the player back, away from <paramref name="from"/>, for <paramref name="updates"/> updates, once they have
+    /// next moved. A throw already carrying them is renewed with this one's way and time at once, whatever they are
+    /// doing, as a knockback asked for outright renews the one under way on the cartridge. Its time is counted as a
+    /// fresh one's is, from after their next movement: that movement is a carry of the renewed throw, so the throw is
+    /// given an update more for it. A knockback the player still carries with no throw is renewed as the game says
+    /// (<see cref="RenewsKnockbackCarried"/>), and none is begun.
+    /// </summary>
+    public void KnockBack(Facing from, int updates)
+    {
+        if (Thrown is { } under)
+            under.Renew(from.Opposite(), updates + 1);
+        else if (!RenewsKnockbackCarried(updates))
+            Interrupt(new KnockedBackState(from.Opposite(), updates));
+    }
+
+    /// <summary>
+    /// Renews, for <paramref name="updates"/> updates, a knockback the player is still in though no throw carries them,
+    /// one whose movement went back to their pose before its time ran out, and says whether there was one. A
+    /// knockback asked for meanwhile begins none of its own.
+    /// </summary>
+    protected abstract bool RenewsKnockbackCarried(int updates);
 
     /// <summary>
     /// Cuts a knockback short: one still waiting to begin is called off, and a throw carrying the player is left no
@@ -1357,7 +1393,18 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>Holds the player at a station until released.</summary>
     /// <param name="facingOut">Whether the player turns to face out of the screen while held.</param>
-    public void UseStation(bool facingOut = false) => ChangeState(new UsingStationState { FacingOut = facingOut });
+    /// <param name="overWhatTheyDo">
+    /// Whether the hold is laid over what they were doing, which is kept beneath it and goes on as they are let go
+    /// (<see cref="CoverWith"/>); otherwise letting go puts them in the state at rest.
+    /// </param>
+    public void UseStation(bool facingOut = false, bool overWhatTheyDo = false)
+    {
+        var held = new UsingStationState { FacingOut = facingOut };
+        if (overWhatTheyDo)
+            CoverWith(held);
+        else
+            ChangeState(held);
+    }
 
     /// <summary>
     /// Gives the player back control after being held or at a station: in what they were doing, where the hold kept
@@ -2023,6 +2070,23 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
+    /// Moves the player by what they were given to move by up or down on this update alone, from rest, for a state in
+    /// which that outranks their own speed, as the cartridge's bouncing ball goes by sand's pull and not by its
+    /// rebound: their speed up and down is let go, and a move given downward goes a pixel further, as a press to the
+    /// ground does. Null when nothing was given that way: nothing is moved, and <paramref name="downward"/> is false.
+    /// </summary>
+    public MoveResult? MoveByGivenAlone(out bool downward)
+    {
+        downward = false;
+        if (_blockMove.Y.IsZero)
+            return null;
+        Pixels given = TakeBlockPull();
+        downward = !given.IsNegative;
+        FallFromRest();
+        return MoveDownBy(downward ? given + Pixels.FromWhole(1) : given);
+    }
+
+    /// <summary>
     /// Called as one of the player's own shots ends where it is, leaving what its ending leaves: stopped by terrain,
     /// spent on what it struck, or run out. One that only leaves the room, or is spent as a dud, is not told. A game
     /// in which that changes something of the player says so here.
@@ -2132,6 +2196,16 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     internal (bool OnGround, bool Stopped) Press()
     {
+        // Pressed onto the ground, they are on the way down no more.
+        (bool OnGround, bool Stopped) pressed = PressOnce();
+        if (pressed.OnGround)
+            IsFalling = false;
+        return pressed;
+    }
+
+    /// <summary>The press itself, before what it found is taken as the player's (<see cref="Press"/>).</summary>
+    private (bool OnGround, bool Stopped) PressOnce()
+    {
         if (!_blockMove.Y.IsZero)
         {
             Pixels given = TakeBlockPull();
@@ -2197,14 +2271,20 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>
     /// Moves the player down by the speed they have, upward when it is negative, and lets gravity act on that speed
-    /// for the next update. Stopped by a floor or a ceiling, their speed up and down is at rest.
+    /// for the next update. Stopped by a floor or a ceiling, their speed up and down is at rest. What holds the body
+    /// up without being solid stops no move, but a move down that leaves the feet in it is stopped there all the same,
+    /// the move kept, as the cartridge's falling Samus lands on quicksand's surface; one on the way up passes through
+    /// it, whatever a pull takes her down by.
     /// </summary>
     /// <param name="keepsSpeedWhenStopped">Whether a floor or ceiling that stops the move leaves the speed as gravity left it.</param>
     public MoveResult MoveDownUnderGravity(bool keepsSpeedWhenStopped = false)
     {
         Pixels distance = InLiquid(Velocity.Y) + TakeBlockPull();
+        bool rising = IsRising;
         Fall();
         MoveResult result = MoveDownBy(distance, clearsWay: true);
+        if (!result.Blocked && !rising && !distance.IsNegative && StandsInBlockThatHoldsUp())
+            result = result with { Blocked = true };
         if (result.Blocked && !keepsSpeedWhenStopped)
             FallFromRest();
         return result;
@@ -2273,10 +2353,23 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         _jumpWasHeld = input.IsHeld(GameAction.Jump);
     }
 
-    /// <summary>Counts, at the end of an update, how many updates running the jump has been held beyond its first.</summary>
-    private void CountJumpHeld()
+    /// <summary>
+    /// Counts what is held on an update the player is shown and does not play, as a passage between rooms shows them on
+    /// its waits and its fades: how long the jump has been held goes on counting, as at the end of an update of play.
+    /// </summary>
+    public void CountHeldWhileShown(GameInput input)
     {
-        bool held = _input.IsHeld(GameAction.Jump);
+        ArgumentNullException.ThrowIfNull(input);
+        CountJumpHeld(input);
+    }
+
+    /// <summary>Counts, at the end of an update, how many updates running the jump has been held beyond its first.</summary>
+    private void CountJumpHeld() => CountJumpHeld(_input);
+
+    /// <summary>Counts how many updates running the jump has been held beyond its first, by <paramref name="input"/>.</summary>
+    private void CountJumpHeld(GameInput input)
+    {
+        bool held = input.IsHeld(GameAction.Jump);
         _jumpHeldFor = held && _jumpWasHeld ? _jumpHeldFor + 1 : 0;
         _jumpWasHeld = held;
     }
@@ -2520,16 +2613,26 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             else if (block.Type.Contact == BlockContact.PullsDown)
             {
                 BlockType sand = block.Type;
-                if (sand.StopsMomentum && HasMomentum)
+                if (sand.StopsMomentum)
+                {
+                    // It ends the dash's speed with the momentum, and of the player's own speed across leaves only the
+                    // part of a pixel below a half, as the cartridge's quicksand surface takes its whole pixels and its
+                    // half-pixel bit.
                     LoseMomentum();
+                    Pixels own = Velocity.X.Abs();
+                    Pixels kept = Pixels.FromParts(0, own.Fraction % (Pixels.FractionsPerPixel / 2));
+                    Velocity = Velocity.WithX(Velocity.X.IsNegative ? -kept : kept);
+                }
                 if (sand.PullsFeetOnly && !block.Rect.Overlaps(FeetRect))
                     continue;
                 bool eased = sand.EasedBy.Count > 0 && Inventory.IsAnyOn(sand.EasedBy);
                 Pixels limit = eased ? sand.Eased.RiseLimit : sand.RiseLimit;
-                bool moving = Velocity.Y != Pixels.Zero;
+                // Moving up or down is having a speed either way, or being on the way up or down though at rest, as
+                // the cartridge's vertical direction says: a ball whose rebound has no speed rises still.
+                bool moving = Velocity.Y != Pixels.Zero || IsRising || IsFalling;
                 if (limit > Pixels.Zero && Velocity.Y < -limit)
                     Velocity = Velocity.WithY(-limit);
-                if ((sand.HoldsUp || sand.StopsFall) && Velocity.Y > Pixels.Zero)
+                if (sand.StopsFall && Velocity.Y > Pixels.Zero)
                     Velocity = Velocity.WithY(Pixels.Zero);
                 Pixels pull = moving
                     ? (eased ? sand.Eased.MovingContactSpeed : sand.MovingContactSpeed)
@@ -2575,7 +2678,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         PixelRect body = BodyRect;
         // The bottom row of the body they have, as far down as the press would carry it in whole pixels.
         int row = body.Bottom - 1 + ((Position.Y + pressed).Whole - Position.Y.Whole);
-        foreach (Block under in Room.Terrain.BlocksIn(new PixelRect(body.Left, row, body.Width, 1)))
+        // Only one standing still is held to the limit: one falling from rest goes down by the whole press.
+        foreach (Block under in IsFalling ? [] : Room.Terrain.BlocksIn(new PixelRect(body.Left, row, body.Width, 1)))
         {
             Pixels limit = under.Type.StandingLimit;
             if (under.Type.Contact == BlockContact.PullsDown && limit > Pixels.Zero && pressed > limit)

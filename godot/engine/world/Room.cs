@@ -883,6 +883,12 @@ public partial class Room : Node2D
     private readonly HashSet<IRoomEntity> _takenOver = [];
 
     /// <summary>
+    /// Whether <paramref name="entity"/> has just taken over the place of something that left it, since the turns were
+    /// last taken: in its place (<see cref="SpawnInPlaceOf"/>), or given the place whose turn was being taken (<see cref="Spawn"/>).
+    /// </summary>
+    public bool TakesOverPlace(IRoomEntity entity) => _takenOver.Contains(entity);
+
+    /// <summary>
     /// Whether something holds one of the room's places for what the enemies launch and leave: a pickup, the remains
     /// of the destroyed, a projectile that is not the player's, and an effect whose leaver said so.
     /// </summary>
@@ -988,16 +994,24 @@ public partial class Room : Node2D
     /// <summary>
     /// Adds something to the room while it is being played. It first takes part in the phase after the one it was added
     /// in. Something that holds one of the places of what the enemies launch and leave is not added when the room has
-    /// none free: it is done with, and this returns false.
+    /// none free: it is done with, and this returns false. One given the place whose turn is being taken, what held it
+    /// having just left it, takes that place over (<see cref="TakesOverPlace"/>), as the cartridge's pass hands the
+    /// rest of a place's turn to whatever holds the place then.
     /// </summary>
     public bool Spawn(Node2D node)
     {
         if (node is not IRoomEntity entity)
             throw new ArgumentException($"A {node.GetType().Name} is not something that lives in a room.", nameof(node));
-        if (HoldsPlace(entity) && !_places.TryTake(entity))
+        if (HoldsPlace(entity))
         {
-            node.QueueFree();
-            return false;
+            if (!_places.TryTake(entity))
+            {
+                node.QueueFree();
+                return false;
+            }
+
+            if (_places.HoldsTurnUnderWay(entity))
+                _takenOver.Add(entity);
         }
 
         AddChild(node);

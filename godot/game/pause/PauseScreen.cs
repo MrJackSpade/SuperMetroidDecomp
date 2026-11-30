@@ -479,8 +479,12 @@ public partial class PauseScreen : GameMode
         // What the pages switched on or off is put right about her before play shows again.
         (Session.Player as global::Game.Samus)?.ReconcileAfterPause();
 
-        // The pause is over: a station that held her through it lets her go.
+        // The pause is over: a station that held her through it lets her go. So does any other that has hold of her,
+        // as the cartridge's unpause lets go of whoever a station holds, whatever paused the game: the station's work
+        // goes on without her.
         Session.EndPause();
+        if (Session.Player.State is UsingStationState)
+            Session.Player.Release();
         if (_playing.Hud is { } hud)
             hud.Layer = _hudLayer;
         CanvasLayer layer = _layer ?? throw NotShown();
@@ -509,7 +513,7 @@ public partial class PauseScreen : GameMode
             return false;
         if (_showsMap)
         {
-            if (_repeating.Contains(Actions.AngleUp))
+            if (_repeating.Contains(OnButton(Controls.R)))
                 BeginPageTurn(Lit.OnEquipmentPage);
             bool leaving = Leaves();
             if (Map().StepScroll(input))
@@ -519,7 +523,7 @@ public partial class PauseScreen : GameMode
         }
 
         StepEquipment(input);
-        if (_repeating.Contains(Actions.AngleDown) && _map is not null)
+        if (_repeating.Contains(OnButton(Controls.L)) && _map is not null)
             BeginPageTurn(Lit.OnMapPage);
         return Leaves();
     }
@@ -529,6 +533,13 @@ public partial class PauseScreen : GameMode
     /// what is held so has stayed the same for more updates than the delay, and on every update after until it changes.
     /// </summary>
     private void StepHeldRepeat(GameInput input) => Session.Service<PauseHeldButtons>().Take(input, Data().Int("held_repeat_delay"));
+
+    /// <summary>
+    /// The action of play on one of the cartridge's buttons. The pages are turned by its own L and R, whatever the player
+    /// has put on them, as the cartridge reads those buttons themselves: each carries one action of play, held while it
+    /// is held.
+    /// </summary>
+    private GameAction OnButton(string control) => Actions.Play.Single(action => Session.Options.ControlOf(action.Name) == control);
 
     /// <summary>Whether pause, held long enough, leaves the screen; the buttons then show only the way out lit.</summary>
     private bool Leaves()

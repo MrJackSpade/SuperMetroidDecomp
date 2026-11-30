@@ -1137,12 +1137,15 @@ public partial class Samus : Player
         }
     }
 
+    /// <summary>Whether she is in a jump's or a fall's pose: jumping, falling, or thrown upright by a bomb, which keeps her jump's pose.</summary>
+    private bool InAJumpsPose => State is JumpingState or FallingState or BombJumpingState { Upright: true };
+
     /// <summary>
     /// Sets her aim: the angle actions aim diagonally, and both together straight up on the ground; crouched, the way she
     /// faces held (with no new press of up) aims level, for it stands her up; up aims up, or diagonally up
     /// while she steers, except in a crouch, where it does not aim; down aims down in the air, or diagonally down while she steers. On the ground down aims only
-    /// with a direction. Running with a direction held, she aims level or diagonally and never straight up, and level
-    /// on the update a fresh press of down crouches her. In a jump
+    /// with a direction. Running with a direction held, she aims level or diagonally and never straight up; running,
+    /// she aims level on the update a fresh press of down crouches her, a direction held or not. In a jump
     /// or a fall up and down win over the angle actions, and standing still up does; elsewhere the angle actions win.
     /// In a jump or a fall an aim straight down stays, with nothing held or only the jump, until something else is asked.
     /// </summary>
@@ -1154,18 +1157,17 @@ public partial class Samus : Player
         bool grounded = IsOnGround;
 
         // In the air an aim straight down stays until something else is asked: a direction, another aim, or the attack.
-        bool staysDown = !grounded && Aim == Aim.Down && State is JumpingState or FallingState
+        bool staysDown = !grounded && Aim == Aim.Down && InAJumpsPose
             && !up && !angleUp && !angleDown && !steering && !Input.IsHeld(GameAction.Attack);
         if (staysDown)
             return;
-        if (State is RunningState && steering)
-        {
-            // A fresh press of down crouches her out of the run with her arm level, whatever else is held: down aims
-            // her diagonally only once it has been held into the run.
-            Aim = CanCrouch && CrouchWhileRunning && Input.WasPressed(GameAction.Down) ? Aim.Forward
-                : angleUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : up ? Aim.DiagonalUp : down ? Aim.DiagonalDown : Aim.Forward;
-        }
-        else if (State is JumpingState or FallingState)
+        if (State is RunningState && CanCrouch && CrouchWhileRunning && Input.WasPressed(GameAction.Down))
+            // A fresh press of down crouches her out of the run with her arm level, whatever else is held, a direction
+            // or none: down aims her diagonally only once it has been held into the run.
+            Aim = Aim.Forward;
+        else if (State is RunningState && steering)
+            Aim = angleUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : up ? Aim.DiagonalUp : down ? Aim.DiagonalDown : Aim.Forward;
+        else if (InAJumpsPose)
             // In a jump or a fall up and down are tested before the angle actions, the angle-up action first of those.
             Aim = up ? (steering ? Aim.DiagonalUp : Aim.Up) : down ? (steering ? Aim.DiagonalDown : Aim.Down)
                 : angleUp ? Aim.DiagonalUp : angleDown ? Aim.DiagonalDown : Aim.Forward;
@@ -2268,6 +2270,23 @@ public partial class Samus : Player
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// A knockback she left for a damage boost, or carries out of one, is the one she is still in until its time runs
+    /// out, as the cartridge has one installed: a knockback asked for meanwhile, by a hit or outright, only gives it
+    /// its time anew, counted from her next update.
+    /// </remarks>
+    protected override bool RenewsKnockbackCarried(int updates)
+    {
+        if (!KnockbackIsHandedBack)
+            return false;
+        if (State is DamageBoostState boost)
+            boost.RenewKnockbackTime(updates);
+        else
+            (_knockbackCarried, _knockbackCountedThisUpdate) = (Countdown.Of(updates), true);
+        return true;
+    }
+
+    /// <inheritdoc/>
     protected override void OnHurt(Hit hit, Facing from)
     {
         // A hurt keeps her charge, as the cartridge's does: a knockback neither counts it on nor lets it go. Her hurt
@@ -2283,11 +2302,7 @@ public partial class Samus : Player
             bool spiked = hit.Carries(HitKind.Hazard);
             if (spiked)
                 BeInvincibleFor(HazardInvincibleUpdates);
-            int updates = spiked ? HazardKnockbackUpdates : KnockbackUpdates;
-            if (State is DamageBoostState boost)
-                boost.RenewKnockbackTime(updates);
-            else
-                (_knockbackCarried, _knockbackCountedThisUpdate) = (Countdown.Of(updates), true);
+            RenewsKnockbackCarried(spiked ? HazardKnockbackUpdates : KnockbackUpdates);
             return;
         }
 
@@ -2297,7 +2312,11 @@ public partial class Samus : Player
         bool takesKnockback = (State.InControl || State.HoldsOffInterruptions) && Thrown is null;
         if (!hit.Carries(HitKind.Hazard))
         {
-            if (takesKnockback)
+            // A hit while a knockback's throw carries her renews that throw, its way and its time, as the cartridge's
+            // touch renews the hold of the knockback under way whatever moves her; it starts none afresh.
+            if (Thrown is not null)
+                KnockBack(from, KnockbackUpdates);
+            else if (takesKnockback)
                 KnockBack(from);
             return;
         }
@@ -2647,7 +2666,7 @@ public partial class Samus : Player
 
         // The stride is complete, and begins again.
         _strideAt = 0;
-        bool dashing = HasMomentum && DashIsHeld;
+        bool dashing = MovedWithMomentum && DashIsHeld;
         if (!dashing)
         {
             _strideLeft = RunStrideUpdates[0] + StrideSlowing;
@@ -2700,10 +2719,14 @@ public partial class Samus : Player
         _strideLeft = BoostStrideUpdates[pace * RunStrideUpdates.Length] + StrideSlowing;
     }
 
-    /// <summary>How many updates a picture of her stride lasts now: by her dash and the boost's stage while she has momentum, and otherwise its own length, each slowed as she is.</summary>
+    /// <summary>
+    /// How many updates a picture of her stride lasts now: by her dash and the boost's stage while her movement left
+    /// her momentum, and otherwise its own length, each slowed as she is. As the cartridge animates her before it
+    /// answers her input, a run whose input asks nothing, which ends her momentum, is timed as she moved.
+    /// </summary>
     private int StridePictureUpdates(int picture)
     {
-        if (!HasMomentum)
+        if (!MovedWithMomentum)
             return RunStrideUpdates[picture] + StrideSlowing;
         return StrideSlowing + (Inventory.IsOn(Equipment.SpeedBooster)
             ? BoostStrideUpdates[BoostStage * RunStrideUpdates.Length + picture]

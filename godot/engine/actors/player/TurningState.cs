@@ -5,7 +5,10 @@ namespace Engine.Actors;
 /// <summary>
 /// Turning around on the ground, standing or crouched. The player faces the new way from the start and goes on moving
 /// the old way, reversing, by the turn's own move values; each update of the turn ends their momentum. When its time
-/// is up they stand, or crouch as they were, unless the turn was given something else to lead to.
+/// is up they stand, or crouch as they were, unless the turn was given something else to lead to. A crouched turn made
+/// aiming anywhere but level moves up and down as a turn in the air does (<see cref="AirTurningState.MoveDown"/>):
+/// gravity builds on the player's speed down through it, and the ground stops the move but not the speed, which stays
+/// with them until something sets it afresh.
 /// </summary>
 public sealed class TurningState : PlayerState
 {
@@ -66,7 +69,10 @@ public sealed class TurningState : PlayerState
         owner.StepDash(building: false);
         owner.Steer(owner.Moves(TurningMoves));
         owner.MoveAcross();
-        owner.PressToGround();
+        if (Crouched && owner.Aim != Aim.Forward)
+            AirTurningState.MoveDown(owner);
+        else
+            owner.PressToGround();
         owner.LoseMomentum();
         _left = _left.Stepped(owner);
         return null;

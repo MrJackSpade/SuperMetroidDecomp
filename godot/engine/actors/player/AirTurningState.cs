@@ -56,21 +56,27 @@ public sealed class AirTurningState : PlayerState
         owner.StepDash(building: false);
         owner.Steer(owner.Moves(TurningMoves));
         owner.MoveAcross();
-
-        // A player adrift is held as one on the ground is through the turn: pressed down, gravity left out of it.
-        if (owner.IsAdrift)
-        {
-            owner.PressToGround();
-        }
-        else
-        {
-            owner.TurnAtTop();
-            owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
-        }
-
+        MoveDown(owner);
         owner.LoseMomentum();
         _left = _left.Stepped(owner);
         return null;
+    }
+
+    /// <summary>
+    /// The turn's move up and down, which a crouched turn made aiming does too (<see cref="TurningState"/>): gravity
+    /// acts on the player's speed, and a floor or ceiling stops the move but leaves the speed as gravity left it. A
+    /// player adrift is held as one on the ground is: pressed down, gravity left out of it.
+    /// </summary>
+    internal static void MoveDown(Player owner)
+    {
+        if (owner.IsAdrift)
+        {
+            owner.PressToGround();
+            return;
+        }
+
+        owner.TurnAtTop();
+        owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
     }
 
     /// <inheritdoc/>

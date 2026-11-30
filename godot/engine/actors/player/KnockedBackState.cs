@@ -112,8 +112,16 @@ public sealed class KnockedBackState : PlayerState
     /// fall's, from rest, and like any fall it has landed where it leaves their feet in something that holds them up
     /// without being solid, as the surface of quicksand does.
     /// </summary>
-    public override PlayerState? Move(Player owner)
+    public override PlayerState? Move(Player owner) => MoveOnceOver(owner);
+
+    /// <summary>
+    /// The move of a player whose knockback has ended: they are pressed down once more as one on the ground is, and
+    /// stand if that met ground, or fall. A game's state that holds the player in a knockback's pose ends so too as it
+    /// lets them go.
+    /// </summary>
+    public static PlayerState MoveOnceOver(Player owner)
     {
+        ArgumentNullException.ThrowIfNull(owner);
         if (!owner.PressToGround() && !owner.IsHeldUpWhereTheyStand)
             return new FallingState(offFloor: true);
         owner.Land(Pixels.Zero);

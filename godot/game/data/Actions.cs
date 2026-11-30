@@ -24,6 +24,12 @@ public static class Actions
     public static IReadOnlyList<GameAction> All { get; } = [Run, ItemSelect, ItemCancel, AngleUp, AngleDown];
 
     /// <summary>
+    /// The seven actions of play, which the player puts on the controller's buttons, one on each, in the order the options
+    /// page lists them: the shot, the jump, and this game's own.
+    /// </summary>
+    public static IReadOnlyList<GameAction> Play { get; } = [GameAction.Attack, GameAction.Jump, Run, ItemSelect, ItemCancel, AngleUp, AngleDown];
+
+    /// <summary>
     /// The control each action of play is on in a new game: the cartridge's own layout of its controller's seven
     /// buttons that can be given an action. The cartridge keeps which is on which with each saved game, and so does
     /// this game (<see cref="Engine.Core.SaveData.Controls"/>).

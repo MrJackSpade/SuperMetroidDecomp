@@ -35,6 +35,9 @@ public sealed class StandingForwardState(string look = "facing_forward", bool tu
     public override void Enter(Player owner)
     {
         owner.Velocity = PixelVelocity.Zero;
+        // Facing the screen she aims nowhere: the aim she had is let go, and the turn out of it ends with her arm level,
+        // as the cartridge's turn from the front view ends in the plain standing pose.
+        owner.Aim = Aim.Forward;
         if (turns)
             ((Samus)owner).TurnToFaceForward();
     }

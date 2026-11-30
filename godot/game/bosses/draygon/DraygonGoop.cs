@@ -14,7 +14,7 @@ namespace Game.Enemies;
 /// with. A power bomb's blast clears every one it reaches and frees her of them all. Its settings say what a shot
 /// does to it in flight and what it may leave.
 /// </summary>
-public partial class DraygonGoop : Projectile, IHasValues, IBlasted
+public partial class DraygonGoop : Projectile, IHasValues
 {
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
@@ -68,18 +68,9 @@ public partial class DraygonGoop : Projectile, IHasValues, IBlasted
     protected override bool DeliversHitNow => !_stuck && base.DeliversHitNow;
 
     /// <inheritdoc/>
-    public override HitResult TakeHit(Hit hit, Collider part)
-    {
-        if (hit.Carries(new HitKind(HitKinds.PowerBomb)))
-        {
-            Room.Player.SpeedHalvings = 0;
-            Leave(Room);
-            return HitResult.Destroyed;
-        }
-
+    public override HitResult TakeHit(Hit hit, Collider part) =>
         // Shots pass through one that is stuck to her.
-        return _stuck ? HitResult.Ignored : base.TakeHit(hit, part);
-    }
+        _stuck ? HitResult.Ignored : base.TakeHit(hit, part);
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room) => DataValues.Fill(this, room.Content);
@@ -93,6 +84,20 @@ public partial class DraygonGoop : Projectile, IHasValues, IBlasted
 
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
+    {
+        // It asks first whether a power bomb's blast has caught it, as the cartridge's goop does in its own turn:
+        // caught, it frees her of every goop's slowing, and is gone once this turn is played, though it moves, and
+        // may stick to her, on it.
+        bool caught = room.Projectiles.OfType<PowerBomb>().Any(bomb => bomb.Catches(Position));
+        if (caught)
+            room.Player.SpeedHalvings = 0;
+        PlayTurn(room);
+        if (caught && !HasEnded)
+            Leave(room);
+    }
+
+    /// <summary>Its own turn: following her while stuck, or flying on and sticking where it comes near her.</summary>
+    private void PlayTurn(Room room)
     {
         Player samus = room.Player;
         if (_stuck)
@@ -118,6 +123,10 @@ public partial class DraygonGoop : Projectile, IHasValues, IBlasted
             _place = samus.SpeedHalvings;
             _left = StuckUpdates;
             _stuck = true;
+
+            // Sticking ends what a hit left her of being safe from the next, as the cartridge's goop clears her hurt
+            // timers: what touches her on the next update hurts her again.
+            samus.BeInvincibleFor(0);
             Velocity = PixelVelocity.Zero;
             PlayTimeline(StuckTimeline);
             return;

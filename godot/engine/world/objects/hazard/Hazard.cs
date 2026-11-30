@@ -96,11 +96,14 @@ public partial class Hazard : RoomObject
         StepLook();
     }
 
-    /// <summary>Hits the player if they are in the region it covers.</summary>
+    /// <summary>
+    /// Hits the player if they are in the region it covers. Its touch is an enemy's: a player whose body is an attack
+    /// (a body power at work) is not hit by it, and it, which nothing destroys, takes nothing of the attack.
+    /// </summary>
     private void Touch()
     {
         Player player = Room.Player;
-        if (!Area.Overlaps(player.BodyRect))
+        if (!Area.Overlaps(player.BodyRect) || player.BodyPowers.Any(power => power.IsActive))
             return;
         // Its hit is a touch, as an enemy's is: the hurt it gives lasts as a touch's does, not as the terrain's, and
         // the player is knocked away from where it stands by where the two are in whole pixels, to the right when level.

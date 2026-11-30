@@ -504,6 +504,13 @@ public sealed partial class EngineAssetWriter
         Add("drained_struggling", SamusPlayed(SamusDrainedAnimationDefinitions.GetUpPose, Seg.FailedStand, oneSegment: true));
         Add("drained_getting_up_right", SamusPlayed(P.DrainedCrouchingRightPose, Seg.StandUp, oneSegment: true));
         Add("drained_getting_up_left", SamusPlayed(P.DrainedCrouchingLeftPose, Seg.StandUp, oneSegment: true));
+
+        // Released by what drained her, she shows the release's place for its timer and then stands up, as the old
+        // game sets the crouch's frame there and lets the animation run on into its stand-up. The release follows the
+        // rainbow beam, which leaves her in the left-facing crouch, so it is written once.
+        List<SamusStep> released = [new(P.DrainedCrouchingLeftPose, SamusDrainedAnimationDefinitions.ReleaseCrouchingFrame.Frame, SamusDrainedAnimationDefinitions.SetFrameTimer)];
+        released.AddRange(SamusSegment(P.DrainedCrouchingLeftPose, Seg.StandUp));
+        Add("drained_released", (released, null));
         Add("drained_standing_right", SamusPlayed(P.DrainedStandingRightPose));
         Add("drained_standing_left", SamusPlayed(P.DrainedStandingLeftPose));
         Add("drained_frozen", SamusPlayed(SamusDrainedAnimationDefinitions.GetUpPose, Seg.Frozen));

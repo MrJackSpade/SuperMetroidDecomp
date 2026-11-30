@@ -10,4 +10,7 @@ public sealed class SteeredInputSource : IInputSource
 
     /// <inheritdoc/>
     public IReadOnlySet<GameAction> TakeActionsDown() => new HashSet<GameAction>(Down);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> TakeButtonsPressed() => [];
 }

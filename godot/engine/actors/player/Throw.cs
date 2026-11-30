@@ -90,9 +90,10 @@ public sealed class Throw
         if (_left.IsRunning)
             return null;
 
-        // The throw is over: the player falls from rest, in the state they are in.
+        // The throw is over: the player falls from rest, in the state they are in, which is told so.
         owner.FallFromRest();
         owner.EndThrowRunOut();
+        state.OnThrowOver(owner);
         return state;
     }
 }

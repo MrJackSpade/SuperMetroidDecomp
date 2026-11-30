@@ -30,6 +30,16 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// <summary>Whether the throw has yet to set the ball rising.</summary>
     private bool _starting = true;
 
+    /// <summary>Whether this update's move set the rise, and so moved her nowhere.</summary>
+    private bool _setRise;
+
+    /// <summary>
+    /// The update that sets the rise moves her not at all, not even by what the room's blocks gave her, as the
+    /// cartridge's bomb jump setup moves her no pixels: a pull of sand she stands in waits for the rise. Nor does the
+    /// one on which her input ends the throw, which moves her nowhere.
+    /// </summary>
+    public override bool MovedFromOutside => !_setRise && !_endedByInput;
+
     /// <summary>
     /// Whether her input is asked again: from the update after the one on which her rise, as it stood before that
     /// update's move, was slower than a pixel an update.
@@ -38,6 +48,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
 
     /// <summary>Whether this update's input has ended the throw: its move moves her nowhere.</summary>
     private bool _endedByInput;
+
+    /// <summary>
+    /// Whether this update's input asked nothing of a ball thrown in the ground's pose: it comes to rest across once
+    /// the throw has moved it, as the cartridge's still or rolling ball loses its speed after the update's movement.
+    /// </summary>
+    private bool _comesToRest;
 
     /// <summary>Whether the input that ended the throw asked something of the ball within the low form, which the ball then does.</summary>
     private bool _ballCarriesOn;
@@ -112,7 +128,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// </summary>
     public override PlayerState? Asked(Player owner)
     {
-        (_endedByInput, _ballCarriesOn) = (false, false);
+        (_endedByInput, _ballCarriesOn, _comesToRest, _setRise) = (false, false, false, false);
         if (!_inputBack)
             return this;
         PlayerState? asked = Upright ? AskedUpright(owner) : AskedOfBall(owner);
@@ -133,7 +149,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         bool behind = input.IsHeld(facesRight ? GameAction.Left : GameAction.Right);
         bool aims = input.IsHeld(GameAction.Up) || input.IsHeld(GameAction.Down) || input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AngleDown);
         bool keeps = !behind && !aims && (ahead || (!input.IsHeld(GameAction.Jump) && !input.IsHeld(GameAction.Attack)));
-        return keeps ? null : Thrown();
+        if (keeps)
+            return null;
+
+        // She is the jump the input asks for, aiming as it asks, as the cartridge's jump pose is the one it names.
+        owner.AimFromInput();
+        return Thrown();
     }
 
     /// <summary>
@@ -149,11 +170,15 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         if (Ball is not { } ball)
             return null;
 
-        // Asked nothing, the ball does what the low form does when asked nothing, and the throw goes on: the
-        // cartridge's ball takes its pose's own pose for no input, as one at rest on the ground comes to rest across.
+        // Asked nothing, the throw goes on and the ball takes its pose's own pose for no input, as the cartridge's
+        // does: one in the ground's pose comes to rest across once the throw has moved it on this update (Move); one
+        // in the air's does what the low form does there when asked nothing.
         if (ball.Asked(owner) is not { } asked)
         {
-            ball.Unasked(owner);
+            if (MovesAsAirborne)
+                ball.Unasked(owner);
+            else
+                _comesToRest = true;
             return null;
         }
 
@@ -164,8 +189,10 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         _ballCarriesOn = true;
         if (MovesAsAirborne)
             return Thrown();
+        // Let go while it still rises, the ball of the ground's pose goes on rising under gravity, as the
+        // cartridge's moves one with a speed up.
         if (!(owner.MayJumpWhileCrawling && owner.JumpPressed))
-            ball.ComeBackOffGround();
+            ball.ComeBackRising();
         return ball;
     }
 
@@ -191,7 +218,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         {
             // The start sets the rise and moves the ball nowhere.
             owner.Rise(owner.Medium.Speed(Speed));
-            _starting = false;
+            (_starting, _setRise) = (false, true);
             return null;
         }
 
@@ -202,6 +229,9 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             owner.Velocity = owner.Velocity.WithX(toward.Toward(owner.Velocity.X.Abs()));
             owner.MoveAcross();
         }
+
+        if (_comesToRest)
+            Ball!.ComeToRestAcross(owner);
 
         // At the top the rise becomes a fall from rest and the throw is over before the ball moves; thrown to a side,
         // it goes on unsteered.

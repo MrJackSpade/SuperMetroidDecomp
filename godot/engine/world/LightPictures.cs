@@ -20,7 +20,7 @@ public static class LightPictures
     });
 
     /// <summary>
-    /// A cone 256 pixels long thrown rightward from the picture's middle, 80 degrees across, brightest along its middle
+    /// A cone 256 pixels long thrown rightward from the picture's middle, 104 degrees across, brightest along its middle
     /// and near its point; the picture's left half is empty. Its point is the middle, so a light casting it stands where
     /// the cone starts, and casts its shadows from there.
     /// </summary>
@@ -37,7 +37,7 @@ public static class LightPictures
         if (ahead <= 0)
             return 0;
         float along = new Vector2(ahead, aside).Length() / 256f;
-        float across = Mathf.Abs(Mathf.Atan2(aside, ahead)) / Mathf.DegToRad(40f);
+        float across = Mathf.Abs(Mathf.Atan2(aside, ahead)) / Mathf.DegToRad(52f);
         return across >= 1 ? 0 : Falloff(along) * Falloff(across);
     }
 

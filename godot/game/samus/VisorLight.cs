@@ -28,7 +28,7 @@ public partial class VisorLight : Node2D
 
     private readonly PointLight2D _beam = new()
     {
-        Name = "Beam", TextureScale = 1.7f, Color = Visor, Energy = 2.4f, Height = 160,
+        Name = "Beam", TextureScale = 1.7f, Color = Visor, Energy = 1.8f, Height = 160,
         ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
     };
 
@@ -38,8 +38,14 @@ public partial class VisorLight : Node2D
         ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
     };
 
+    private readonly PointLight2D _front = new()
+    {
+        Name = "Front", Texture = LightPictures.Round, TextureScale = 0.3f, Color = Visor, Energy = 0.7f, Height = 160, Enabled = false,
+    };
+
     public VisorLight()
     {
+        AddChild(_front);
         AddChild(_point);
         AddChild(_beam);
         AddChild(_back);
@@ -60,7 +66,12 @@ public partial class VisorLight : Node2D
         int facing = samus.ViewFacing == Facing.Left ? -1 : 1;
         var visor = new Vector2(body.Left + body.Width / 2f + facing * Toward, body.Top + Below);
         GlobalPosition = room.ToGlobal(visor);
-        // Each cone's light stands at the visor, with the cone's picture for the way it is thrown.
+        // Each cone's light stands at the visor, with the cone's picture for the way it is thrown. Facing the screen,
+        // she throws her light out toward whoever looks on, not across the room: a soft glow about the glass instead.
+        bool facesScreen = samus.Form == Samus.FacingForward;
+        _beam.Enabled = !facesScreen;
+        _back.Enabled = !facesScreen;
+        _front.Enabled = facesScreen;
         _beam.Texture = facing > 0 ? LightPictures.Cone : LightPictures.ConeLeft;
         _back.Texture = facing > 0 ? LightPictures.ConeLeft : LightPictures.Cone;
     }

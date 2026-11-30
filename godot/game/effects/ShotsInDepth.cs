@@ -11,8 +11,8 @@ namespace Game.Effects;
 /// own, drawn at the window's size and added onto the room at the depth of what is launched, holds for each of her
 /// beam shots a glowing core shaped to the shot's own picture (its colours, its middle, the line and length of its
 /// longest reach, so a spazer's bar and a diagonal bolt keep their shapes), a soft halo about it and a short trail of
-/// sparks, and casts the shot's colour as a light into the room; and while she charges, a sphere that swells as the
-/// flare's glow does, with sparks spiralling in while the flare shows its rings. The shots' and the flare's own
+/// sparks, and casts the shot's colour as a light into the room; and while she charges, the flare at her cannon built
+/// from its own pictures (<see cref="FlareInDepth"/>). The shots' and the flare's own
 /// pictures are made clear, not hidden, so everything of play goes on reading them as before. Presentation alone:
 /// nothing of play reads it.
 /// </summary>
@@ -34,6 +34,7 @@ public partial class ShotsInDepth : Node2D
     }
 
     private static readonly HitKind Beam = new("beam");
+
     private static readonly Dictionary<Texture2D, Shape> Shapes = [];
 
     /// <summary>The Samus whose shots and charge these are.</summary>
@@ -48,7 +49,7 @@ public partial class ShotsInDepth : Node2D
     private readonly Camera3D _camera = new() { Name = "Camera", Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 400 };
     private readonly Sprite2D _shown = new() { Name = "Shown", Centered = false, ZAsRelative = false, ZIndex = RoomDepth.Launched };
     private readonly Dictionary<ulong, Glowing> _shots = [];
-    private Glowing? _charge;
+    private FlareInDepth? _flare;
 
     public ShotsInDepth()
     {
@@ -105,12 +106,13 @@ public partial class ShotsInDepth : Node2D
                 continue;
             ulong id = shot.GetInstanceId();
             if (!_shots.TryGetValue(id, out Glowing? glowing))
-                _shots[id] = glowing = Make(trail: true);
+                _shots[id] = glowing = Make();
             glowing.Seen = true;
             Shape shape = ShapeOf(picture);
             Vector2 middle = visual.ShownMirrored ? new Vector2(-shape.Middle.X, shape.Middle.Y) : shape.Middle;
             float angle = visual.ShownMirrored ? Mathf.Pi - shape.Angle : shape.Angle;
-            Place(glowing, shape, InScene(visual.ToGlobal(visual.ShownMiddle + middle)), angle, visual.ToGlobal(visual.ShownMiddle + middle), 1f);
+            Vector2 at = visual.ToGlobal(visual.ShownMiddle + middle);
+            Place(glowing, shape, InScene(at), angle, at, 1f);
         }
 
         foreach (ulong gone in _shots.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
@@ -121,34 +123,7 @@ public partial class ShotsInDepth : Node2D
             _shots.Remove(gone);
         }
 
-        ShowCharge(samus, InScene);
-    }
-
-    /// <summary>The charge: a sphere at the flare's glow, as large as its picture is, with sparks while its rings show.</summary>
-    private void ShowCharge(Samus samus, Func<Vector2, Vector3> inScene)
-    {
-        _charge ??= Make(trail: false);
-        if (samus.Flare is not { } flare)
-        {
-            Hide(_charge);
-            return;
-        }
-
-        flare.Modulate = new Color(1, 1, 1, 0);
-        ActorVisual? glow = flare.GetNodeOrNull<ActorVisual>("Glow");
-        bool sparking = flare.GetNodeOrNull<ActorVisual>("SlowSparks") is { Visible: true } || flare.GetNodeOrNull<ActorVisual>("FastSparks") is { Visible: true };
-        if (glow is not { Visible: true, ShownPicture: { } picture })
-        {
-            Hide(_charge);
-            return;
-        }
-
-        Shape shape = ShapeOf(picture);
-        float size = Math.Max(shape.Length, shape.Thickness) * 1.15f;
-        var round = shape with { Length = size, Thickness = size };
-        Vector2 at = glow.ToGlobal(glow.ShownMiddle);
-        Place(_charge, round, inScene(at), 0, at, 1.4f);
-        _charge.Sparks.Emitting = sparking;
+        (_flare ??= new FlareInDepth(_scene, this)).Show(samus, InScene);
     }
 
     /// <summary>Puts an effect where its shape lies, the way its long line runs, and its light there in the room.</summary>
@@ -159,12 +134,17 @@ public partial class ShotsInDepth : Node2D
         glowing.Root.Rotation = new Vector3(0, 0, -angle);
         float thickness = Math.Max(2f, shape.Thickness);
         float length = Math.Max(thickness, shape.Length);
-        glowing.Core.Mesh = new CapsuleMesh { Radius = thickness * 0.32f, Height = length * 0.85f, RadialSegments = 24, Rings = 8 };
+        // A round shape is a sphere: a capsule as long as it is thick would be one, drawn the same, but a sphere says so.
+        glowing.Core.Mesh = length <= thickness
+            ? new SphereMesh { Radius = thickness * 0.32f, Height = thickness * 0.64f, RadialSegments = 24, Rings = 12 }
+            : new CapsuleMesh { Radius = thickness * 0.32f, Height = length * 0.85f, RadialSegments = 24, Rings = 8 };
         glowing.Core.Rotation = new Vector3(0, 0, Mathf.Pi / 2);
         var core = (StandardMaterial3D)glowing.Core.MaterialOverride;
         core.AlbedoColor = shape.Glow;
         core.Emission = shape.Glow;
-        glowing.Hot.Mesh = new CapsuleMesh { Radius = thickness * 0.16f, Height = length * 0.55f, RadialSegments = 16, Rings = 4 };
+        glowing.Hot.Mesh = length <= thickness
+            ? new SphereMesh { Radius = thickness * 0.16f, Height = thickness * 0.32f, RadialSegments = 16, Rings = 8 }
+            : new CapsuleMesh { Radius = thickness * 0.16f, Height = length * 0.55f, RadialSegments = 16, Rings = 4 };
         glowing.Hot.Rotation = new Vector3(0, 0, Mathf.Pi / 2);
         glowing.Hot.Position = new Vector3(0, 0, thickness * 0.2f);
         ((StandardMaterial3D)glowing.Hot.MaterialOverride).AlbedoColor = shape.Core;
@@ -178,15 +158,8 @@ public partial class ShotsInDepth : Node2D
         glowing.Light.TextureScale = (0.12f + length / 400f) * strength;
     }
 
-    private static void Hide(Glowing glowing)
-    {
-        glowing.Root.Visible = false;
-        glowing.Light.Enabled = false;
-        glowing.Sparks.Emitting = false;
-    }
-
-    /// <summary>A new effect in the scene, with a trail of sparks left behind it, or sparks closing in on it.</summary>
-    private Glowing Make(bool trail)
+    /// <summary>A new effect in the scene, with a trail of sparks left behind it.</summary>
+    private Glowing Make()
     {
         var root = new Node3D();
         var core = new MeshInstance3D
@@ -221,23 +194,15 @@ public partial class ShotsInDepth : Node2D
         var sparks = new CpuParticles3D
         {
             Mesh = spark,
-            Amount = trail ? 24 : 40,
-            Lifetime = trail ? 0.22 : 0.35,
-            LocalCoords = !trail,
+            Amount = 24,
+            Lifetime = 0.22,
+            LocalCoords = false,
             Gravity = Vector3.Zero,
-            EmissionShape = trail ? CpuParticles3D.EmissionShapeEnum.Sphere : CpuParticles3D.EmissionShapeEnum.Ring,
+            EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere,
             EmissionSphereRadius = 2,
-            EmissionRingAxis = Vector3.Back,
-            EmissionRingRadius = 16,
-            EmissionRingInnerRadius = 12,
-            EmissionRingHeight = 0.1f,
             Spread = 180,
-            InitialVelocityMin = trail ? 6 : 0,
-            InitialVelocityMax = trail ? 20 : 4,
-            RadialAccelMin = trail ? 0 : -260,
-            RadialAccelMax = trail ? 0 : -200,
-            OrbitVelocityMin = trail ? 0 : 1.2f,
-            OrbitVelocityMax = trail ? 0 : 1.6f,
+            InitialVelocityMin = 6,
+            InitialVelocityMax = 20,
             ScaleAmountMin = 0.6f,
             ScaleAmountMax = 1.2f,
             MaterialOverride = new StandardMaterial3D

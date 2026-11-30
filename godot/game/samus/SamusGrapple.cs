@@ -554,9 +554,10 @@ public partial class SamusGrapple : Node2D
         samus.FallFromRest();
         if (samus.Aim == Aim.Down)
             samus.Aim = Aim.Forward;
+        // She is stood so whatever she is already: the cartridge sets the pose though it is hers, and that outranks
+        // what her input asks on the update, as a stand already standing does too.
         bool low = samus.HalfHeight < StandsFromHalfHeight;
-        if (low ? samus.State is not CrouchingState : samus.State is not StandingState)
-            samus.Interrupt(low ? new CrouchingState() : new StandingState());
+        samus.Interrupt(low ? new CrouchingState() : new StandingState());
     }
 
     /// <summary>

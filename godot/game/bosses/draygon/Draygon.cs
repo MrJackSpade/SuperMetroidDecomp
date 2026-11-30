@@ -937,6 +937,9 @@ public partial class Draygon : Enemy
         // under a low ceiling, she stands into it.
         samus.TakeFormOutright(Player.Standing, atOnce: true);
         samus.ChangeState(new StandingState());
+
+        // It stands her in the plain standing pose: whatever she aimed at is let go.
+        samus.Aim = Aim.Forward;
     }
 
     /// <summary>

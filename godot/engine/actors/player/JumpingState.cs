@@ -196,16 +196,20 @@ public sealed class JumpingState : PlayerState
         _movedGathering = _gathering.IsRunning || endedByInput;
         if (endedByInput)
         {
-            // Ended by what is held, the gathering has still this update's movement: a dash carries her, nothing else.
+            // Ended by what is held, the gathering has still this update's movement: a dash carries her, and what
+            // she is given up or down, nothing else.
             owner.MoveAcross(byDashAlone: true);
+            owner.MoveByGiven(out _);
             return null;
         }
 
         if (_gathering.IsRunning)
         {
-            // Gathering, the player moves nothing of their own: a dash still carries them, and nothing else.
+            // Gathering, the player moves nothing of their own: a dash still carries them across, and what they are
+            // given to move by up or down moves them, a pixel further downward, their speed of the jump kept.
             owner.Steering = Steering.Steered;
             owner.MoveAcross(byDashAlone: true);
+            owner.MoveByGiven(out _);
             CountGathering(owner);
             return null;
         }

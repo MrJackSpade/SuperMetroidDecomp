@@ -2116,9 +2116,23 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         downward = false;
         if (_blockMove.Y.IsZero)
             return null;
+        FallFromRest();
+        return MoveByGiven(out downward);
+    }
+
+    /// <summary>
+    /// Moves the player by what they were given to move by up or down on this update, and by nothing of their own
+    /// speed, which is kept: for an update on which their speed does not move them, as the cartridge's jump does not
+    /// on the pose it begins in. A move given downward goes a pixel further, as a press to the ground does. Null when
+    /// nothing was given that way: nothing is moved, and <paramref name="downward"/> is false.
+    /// </summary>
+    public MoveResult? MoveByGiven(out bool downward)
+    {
+        downward = false;
+        if (_blockMove.Y.IsZero)
+            return null;
         Pixels given = TakeBlockPull();
         downward = !given.IsNegative;
-        FallFromRest();
         return MoveDownBy(downward ? given + Pixels.FromWhole(1) : given);
     }
 

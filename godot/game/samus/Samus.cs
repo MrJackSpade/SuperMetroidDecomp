@@ -1716,7 +1716,7 @@ public partial class Samus : Player
 
                 if (ScopeStarts(input))
                     return new XrayState();
-                if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } grapple)
+                if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } grapple)
                     grapple.Fire(this);
 
                 // Settling from a landing she keeps the aim she came down in while nothing is asked of her that the
@@ -1727,7 +1727,7 @@ public partial class Samus : Player
                 // Stopped against a wall she may still look through the scope or fire the grapple.
                 if (ScopeStarts(input))
                     return new XrayState();
-                if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } againstWall)
+                if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } againstWall)
                     againstWall.Fire(this);
                 return null;
 
@@ -1770,7 +1770,7 @@ public partial class Samus : Player
                 // is the one the last update left her with, for she aims once her state is chosen.
                 if (input.WasPressed(GameAction.Down) && Aim == Aim.Down && MayCrawl)
                     return TakeLowForm();
-                if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } inAir)
+                if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } inAir)
                     inAir.Fire(this);
                 return null;
 
@@ -1778,7 +1778,7 @@ public partial class Samus : Player
                 // A line fired out of the flight a swing let her go into ends the flight there: she is in an
                 // ordinary jump from this update and moves as one, as the cartridge hands her movement back to her
                 // pose as the line is fired.
-                if (Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } fromFlight)
+                if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } fromFlight)
                 {
                     fromFlight.Fire(this);
 
@@ -2429,6 +2429,13 @@ public partial class Samus : Player
     private readonly Compatibility.ShotInheritance _shotInheritance = new();
 
     /// <summary>Whether this update's change of pose handed a shot to the next update's firing, and whether the last one's did.</summary>
+    /// <summary>
+    /// Whether the attack asks for the grapple's line: pressed afresh on this update or on the one before, as the
+    /// cartridge's line, out of reach of the pose a press found her in, as a turn's, fires on the next update if her
+    /// pose then lets it. A line out takes no second press.
+    /// </summary>
+    private bool GrappleAsked(GameInput input) => input.WasPressed(GameAction.Attack) || InputBefore.WasPressed(GameAction.Attack);
+
     private bool _shotHanded, _shotHandedNow;
 
     /// <summary>

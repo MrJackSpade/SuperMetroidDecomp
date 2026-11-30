@@ -1366,9 +1366,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
     /// <summary>
     /// What meeting terrain does besides the hit, as its settings say: the room shakes as terrain shakes it, and the
-    /// sound of meeting terrain is asked for.
+    /// sound of meeting terrain is asked for. A projectile of its own class that strikes terrain at a point of its own
+    /// (<see cref="StrikeTerrainAt"/>) feels it so here.
     /// </summary>
-    private void FeelTerrain(Room room)
+    protected void FeelTerrain(Room room)
     {
         _settings.TerrainShake?.Start(room);
         if (_settings.TerrainSound.Length > 0)

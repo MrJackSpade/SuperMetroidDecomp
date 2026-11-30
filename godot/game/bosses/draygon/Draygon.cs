@@ -5,6 +5,7 @@ using Engine.Content;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
+using Game.Data;
 using Godot;
 
 namespace Game.Enemies;
@@ -311,13 +312,24 @@ public partial class Draygon : Enemy
         return part.Name == "Belly" ? reaction : reaction with { DamageTimes = 0, Status = "", StatusWhen = StatusWhen.Never };
     }
 
+    /// <summary>The shots and bombs that make its swoops steeper as they strike its eye.</summary>
+    private static readonly HitKind[] Steepening =
+        [new(HitKinds.Beam), new(HitKinds.Missile), new(HitKinds.SuperMissile), new(HitKinds.Bomb)];
+
     /// <inheritdoc/>
-    protected override void OnHurt(Hit hit, Collider part)
+    public override HitResult TakeHit(Hit hit, Collider part)
     {
-        // Every hit makes its swoops steeper, up to a limit.
-        Pixels steeper = _quickening + Pixels.FromNumber(SwoopQuickeningPerHit);
-        if (steeper < Pixels.FromNumber(SwoopQuickeningLimit))
-            _quickening = steeper;
+        // A shot or a bomb that strikes its eye while a hit can land on it makes its swoops steeper, up to a limit,
+        // before and whatever its damage, as the cartridge's reactions to a shot's impact and a bomb's hit do. What
+        // else strikes it, Samus's body as an attack, a power bomb, the grapple's shock through a cannon, leaves them.
+        if (part.Name == "Belly" && !IsSafeFromHits && hit.CarriesAny(Steepening))
+        {
+            Pixels steeper = _quickening + Pixels.FromNumber(SwoopQuickeningPerHit);
+            if (steeper < Pixels.FromNumber(SwoopQuickeningLimit))
+                _quickening = steeper;
+        }
+
+        return base.TakeHit(hit, part);
     }
 
     /// <inheritdoc/>

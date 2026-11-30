@@ -14,8 +14,9 @@ namespace Game.Enemies;
 /// Shaktool: a digging machine, a chain of seven parts with a saw at each end and its head in the middle. One saw
 /// stays put while the rest of the chain curls round it and straightens out ahead; when the far saw meets a wall the
 /// chain pauses, each part nodding in its turn, and either turns end for end or curls back the other way. Its far saw
-/// cuts through what it is made to cut as it moves, and so it digs its way along. Every part can be shot and has
-/// health of its own; the first part destroyed takes the whole machine with it.
+/// cuts through what it is made to cut as it moves, and so it digs its way along. Only its saws can be shot, each with
+/// health of its own: its arms and its head take no notice of Samus or her shots, as the cartridge's do. The first saw
+/// destroyed takes the whole machine with it.
 /// </summary>
 /// <remarks>
 /// <code>
@@ -29,8 +30,8 @@ namespace Game.Enemies;
 /// chain moving again. "orbit" is how far across a part sits from the one before it at each of the 256 angle steps,
 /// straight up at nothing and turning clockwise; how far down is the same a quarter turn behind. Its head plays
 /// "head_up", "head_up_right" and so on round the eight ways it can point. The visuals named "Part1" through "Part7"
-/// are its parts in order, the hurtboxes "Hurtbox1" through "Hurtbox7" what a shot lands on, and the hitboxes "Saw1"
-/// and "Saw2" its saws.
+/// are its parts in order, the hurtboxes "Hurtbox1" and "Hurtbox7" what a shot lands on, its first part and its last,
+/// and the hitboxes "Saw1" and "Saw2" its saws.
 /// </remarks>
 public partial class Shaktool : Enemy
 {

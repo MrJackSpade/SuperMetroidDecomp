@@ -8,8 +8,10 @@ namespace Engine.World;
 /// rock's edge tile glows as the mid-ground beside it does) and behind what stands in the room, over its
 /// backdrop, so a beam crossing open space shows where nothing in the room stands for it to light. Only the lights
 /// that reach it show in it (<see cref="Mask"/>: Samus's visor and lamps like hers), and the terrain's shadows stop
-/// them as they stop all light. It covers the room's terrain; its terrain makes it. Presentation alone: nothing of
-/// play reads it.
+/// them as they stop all light. It covers the room's terrain; its terrain makes it, and makes a second over the
+/// tiles' pieces drawn in front of the room's things (<see cref="Draws"/>), whose pictures hold some of the cave
+/// wall's open pixels beside the rock: there the air glows as it does over the wall beside them. Presentation alone:
+/// nothing of play reads it.
 /// </summary>
 public partial class AirLight : Node2D
 {
@@ -43,14 +45,15 @@ public partial class AirLight : Node2D
         uniform vec2 unturn_y = vec2(0.0, 1.0);
         uniform vec2 unturn_o = vec2(0.0, 0.0);
         void fragment() {
-            COLOR = vec4(0.0, 0.0, 0.0, 1.0);
+            // Only where something is drawn: the room's whole area, or the pictures it is drawn over.
+            COLOR = vec4(0.0, 0.0, 0.0, texture(TEXTURE, UV).a);
         }
         void light() {
             // Only the open room has air: none glows within rock, behind a tile's rough edge.
             vec2 shown = (SCREEN_UV * display_size - shown_at) / shown_scale;
             vec2 room = unturn_x * shown.x + unturn_y * shown.y + unturn_o;
             float open = 1.0 - smoothstep(0.0, 0.04, texture(depth, room / room_size).r);
-            LIGHT = vec4(LIGHT_COLOR.rgb * glow * open, LIGHT_COLOR.a);
+            LIGHT = vec4(LIGHT_COLOR.rgb * glow * open * COLOR.a, LIGHT_COLOR.a);
         }
         """;
 
@@ -58,6 +61,12 @@ public partial class AirLight : Node2D
 
     /// <summary>The terrain whose room it fills.</summary>
     internal Terrain? Of { get; init; }
+
+    /// <summary>
+    /// Draws the pictures it glows over, for air over only some of the room (the tiles' pieces in front); null for air
+    /// over the whole of the terrain's room.
+    /// </summary>
+    internal Action<CanvasItem>? Draws { get; init; }
 
     private readonly ShaderMaterial _look = new() { Shader = Look };
 
@@ -89,7 +98,9 @@ public partial class AirLight : Node2D
     /// <inheritdoc/>
     public override void _Draw()
     {
-        if (Of is { } tiles)
+        if (Draws is not null)
+            Draws(this);
+        else if (Of is { } tiles)
             DrawRect(new Rect2(0, 0, tiles.WidthInPixels, tiles.HeightInPixels), Colors.White);
     }
 }

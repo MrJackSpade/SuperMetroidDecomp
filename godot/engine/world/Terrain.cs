@@ -856,6 +856,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     private TerrainLight? _light, _frontLight, _midLight;
     private AirLight? _air;
 
+    /// <summary>The air over the open pixels of the tiles' pieces drawn in front, as over the wall beside them.</summary>
+    private AirLight? _frontAir;
+
     /// <summary>The light on the room's pictures of its rock other than its tiles: a turning floor's (<see cref="LightAlso"/>).</summary>
     private readonly List<TerrainLight> _alsoLit = [];
 
@@ -880,6 +883,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             return;
         _shadows.Transform = turn;
         _air?.Turn(turn);
+        _frontAir?.Turn(turn);
     }
 
     /// <inheritdoc/>
@@ -928,6 +932,13 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             ZAsRelative = false, ZIndex = RoomDepth.TilesInFront,
         };
         AddChild(_frontOpenLight, forceReadableName: false, InternalMode.Back);
+        // The tiles' pieces drawn in front (a slope's and a block's, eight pixels square) hold some of the cave wall's
+        // open pixels beside the rock: the air glows over them as over the wall beside them, and nowhere in rock.
+        _frontAir = new AirLight
+        {
+            Name = "FrontAir", Of = this, Draws = on => DrawFront(on, solid: null), ZAsRelative = false, ZIndex = RoomDepth.TilesInFront,
+        };
+        AddChild(_frontAir, forceReadableName: false, InternalMode.Back);
     }
 
     private EdgeLight? _frontOpenLight;
@@ -945,6 +956,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _midLight?.Follow(depth, size);
         _frontLight?.Follow(depth, size);
         _air?.Follow(depth, size);
+        _frontAir?.Follow(depth, size);
         foreach (TerrainLight also in _alsoLit)
             also.Follow(depth, size);
     }
@@ -1115,7 +1127,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     private void Redraw()
     {
         MakeLayers();
-        foreach (CanvasItem? item in (CanvasItem?[])[_midGround, _wall, _foreground, _light, _midLight, _frontLight, _frontOpenLight])
+        foreach (CanvasItem? item in (CanvasItem?[])[_midGround, _wall, _foreground, _light, _midLight, _frontLight, _frontOpenLight, _frontAir])
             item?.QueueRedraw();
         FollowLight();
         ShowBackdropColour();

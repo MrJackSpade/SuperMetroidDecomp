@@ -140,11 +140,16 @@ public sealed class ContentLibrary
     }
 
     /// <summary>
-    /// The picture at <paramref name="path"/>, as a plain texture with nothing beside it: for a picture that is light
-    /// itself rather than something light falls on (a hot room's glow), which needs no map of how its surface faces.
-    /// Loaded each time it is asked for; whoever asks keeps it.
+    /// The picture at <paramref name="path"/>, read as a plain image with nothing beside it, four bytes a pixel: for a
+    /// picture that is light itself rather than something light falls on (a hot room's glow), which needs no map of how
+    /// its surface faces, and which its reader changes as it goes. Read each time it is asked for; whoever asks keeps it.
     /// </summary>
-    public ImageTexture LoadPlainTexture(string path) => ImageTexture.CreateFromImage(ReadImage(ForSet(path)));
+    public Image ReadPicture(string path)
+    {
+        Image image = ReadImage(ForSet(path));
+        image.Convert(Image.Format.Rgba8);
+        return image;
+    }
 
     /// <summary>
     /// What the front part of a picture of a room's tiles, or of what lies behind a room, is named: the picture's

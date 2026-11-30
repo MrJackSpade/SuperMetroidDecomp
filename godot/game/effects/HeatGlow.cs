@@ -8,13 +8,15 @@ namespace Game.Effects;
 /// <summary>
 /// The glow of a hot room's rock (the experiment of #3999): the rock's glowing colours, which the room's heat colour
 /// effects pulse, give off light. Each of those effects shows its colours on this as on the room's tiles
-/// (<see cref="GlowsWith"/>). What glows of the room's tiles in an effect's colours, and the light it gives, the asset
-/// extractor works out once and writes beside the room's layout ("&lt;layout&gt;.&lt;effect&gt;.glow.png" for what
-/// lies in parts of tiles drawn behind the room's things, ".glow_front.png" for what lies in parts drawn in front, and
-/// ".light.png"); this loads them. The glow is drawn again over the tiles, added on and unshaded, each part at its own
-/// depth (behind what stands in the room, or in front of it with the tiles' front parts), so it shines whatever the
-/// world's dark; the light falls on the rock about it and on Samus, and shows in the room's air. Each
-/// effect's glow pulses with how bright its step shows its colours against the pictures' own. Presentation alone:
+/// (<see cref="GlowsWith"/>). What glows of the room's tiles in an effect's colours the asset extractor works out once
+/// and writes beside the room's layout ("&lt;layout&gt;.&lt;effect&gt;.glow.png" for what lies in parts of tiles drawn
+/// behind the room's things, ".glow_front.png" for what lies in parts drawn in front); this loads them. The glow is
+/// drawn again over the tiles, added on and unshaded, each part at its own depth (behind what stands in the room, or in
+/// front of it with the tiles' front parts), so it shines whatever the world's dark; and its light, the glow softened
+/// on the graphics card (<see cref="Baked"/>), falls on the rock about it and on Samus, and shows in the room's air.
+/// Each effect's glow pulses with how bright its step shows its colours against the pictures' own. A tile glows only
+/// while it shows what it showed as the room began: a block broken or taken away, or a tile a patch changes, glows no
+/// more, and its light goes with it, until it shows that picture again (a block grown back). Presentation alone:
 /// nothing of play reads it.
 /// </summary>
 public partial class HeatGlow : Node2D, IPlaced, IRecoloured
@@ -39,11 +41,14 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     /// <summary>The name of each effect it glows with, by the name the effect shows its colours under.</summary>
     private readonly Dictionary<string, string> _effectOf = [];
 
+    /// <summary>Each effect's glow, by the name it shows its colours under.</summary>
+    private readonly Dictionary<string, Glowing> _glows = [];
+
     /// <summary>
-    /// Each effect's glow, by the name it shows its colours under: what shines behind the room's things and in front of
-    /// them, its light, and how bright its step shows its colours.
+    /// Every tile that glows in any effect's colours, with the picture it showed as the room began and whether it
+    /// glows now: it does while it shows that picture.
     /// </summary>
-    private readonly Dictionary<string, (Sprite2D Shine, Sprite2D FrontShine, PointLight2D Light, float Brightness)> _glows = [];
+    private readonly Dictionary<(int Row, int Column), (string Picture, bool Glows)> _tiles = [];
 
     /// <inheritdoc/>
     public override void _Ready()
@@ -54,11 +59,22 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             BlendMode = CanvasItemMaterial.BlendModeEnum.Add,
             LightMode = CanvasItemMaterial.LightModeEnum.Unshaded,
         };
-        // Over all the room's tiles and behind what stands in the room, as its air is; the part of a tile drawn in front
-        // of the room's things covers it there, and its light falls on that part.
+        // Over all the room's tiles and behind what stands in the room, as its air is; what glows of the tiles' parts
+        // drawn in front of the room's things shines in front with them.
         ZIndex = RoomDepth.Air;
         ZAsRelative = false;
         LightMask = 0;
+    }
+
+    /// <inheritdoc/>
+    public override void _ExitTree()
+    {
+        if (_room is { } room && _shownOn)
+            room.Terrain.TilesChanged -= Follow;
+
+        // What reads a softening's pictures lets go of them first: its viewports may be freed before what reads them.
+        foreach (Glowing glow in _glows.Values)
+            glow.LetGo();
     }
 
     /// <inheritdoc/>
@@ -68,7 +84,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             return;
 
         // The room's effects are set up with the room, before anything in it is played: each shows its colours on
-        // this from its next step on.
+        // this from its next step on. The tiles are followed from then on.
         if (!_shownOn)
         {
             if (GlowsWith.Count == 0)
@@ -80,14 +96,16 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
                 effect.ShowOn(this);
             }
 
+            room.Terrain.TilesChanged += Follow;
             _shownOn = true;
         }
 
         // Drawn unshaded, the world's dark does not reach it.
-        foreach ((Sprite2D shine, Sprite2D frontShine, PointLight2D light, float brightness) in _glows.Values)
+        foreach (Glowing glow in _glows.Values)
         {
-            shine.SelfModulate = frontShine.SelfModulate = new Color(Glow * brightness, Glow * brightness, Glow * brightness);
-            light.Energy = Strength * brightness;
+            glow.Shine.SelfModulate = glow.FrontShine.SelfModulate = new Color(Glow * glow.Brightness, Glow * glow.Brightness, Glow * glow.Brightness);
+            glow.Light.Energy = Strength * glow.Brightness;
+            glow.Bake.Step();
         }
     }
 
@@ -101,57 +119,268 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         // Its colours taken back, the effect's glow goes out.
         if (swaps.Count == 0)
         {
-            if (_glows.Remove(source, out (Sprite2D Shine, Sprite2D FrontShine, PointLight2D Light, float) gone))
-            {
-                gone.Shine.QueueFree();
-                gone.FrontShine.QueueFree();
-                gone.Light.QueueFree();
-            }
-
+            if (_glows.Remove(source, out Glowing? gone))
+                gone.Free();
             return;
         }
 
-        if (!_glows.TryGetValue(source, out (Sprite2D Shine, Sprite2D FrontShine, PointLight2D Light, float Brightness) glow))
+        if (!_glows.TryGetValue(source, out Glowing? glow))
         {
             string effect = _effectOf.TryGetValue(source, out string? named)
                 ? named
                 : throw new InvalidOperationException($"The heat glow \"{Name}\" is shown colours by \"{source}\", which it does not glow with.");
             string layout = room.Terrain.LayoutFile;
             string written = $"{layout[..^".json".Length]}.{effect}";
-            ImageTexture light = room.Session.Content.LoadPlainTexture($"{written}.light.png");
-            var shine = new Sprite2D
+            glow = new Glowing(this, source, room.Session.Content.ReadPicture($"{written}.glow.png"), room.Session.Content.ReadPicture($"{written}.glow_front.png"));
+            _glows[source] = glow;
+            int size = room.Terrain.TileSize;
+            foreach ((int row, int column) in glow.Tiles(size))
             {
-                Name = $"{source}Shine", Texture = room.Session.Content.LoadPlainTexture($"{written}.glow.png"), Centered = false, UseParentMaterial = true,
-            };
-            // What glows of the tiles' parts drawn in front of the room's things shines in front of them too.
-            var frontShine = new Sprite2D
-            {
-                Name = $"{source}FrontShine", Texture = room.Session.Content.LoadPlainTexture($"{written}.glow_front.png"), Centered = false,
-                UseParentMaterial = true, ZIndex = RoomDepth.TilesInFront, ZAsRelative = false,
-            };
-            var lamp = new PointLight2D
-            {
-                Name = $"{source}Light", Texture = light, Position = light.GetSize() / 2, Height = 30,
-                // The light is the glowing rock's own, spread from it: no rock stands between the two.
-                ShadowEnabled = false,
-            };
-            AirLight.ShowIn(lamp);
-            AddChild(shine);
-            AddChild(frontShine);
-            AddChild(lamp);
-            glow = (shine, frontShine, lamp, 0);
+                if (!_tiles.ContainsKey((row, column)))
+                {
+                    string picture = room.Terrain.PictureShownAt(row, column);
+                    _tiles[(row, column)] = (picture, picture.Length > 0);
+                }
+
+                if (!_tiles[(row, column)].Glows)
+                    glow.Show(row, column, size, glows: false);
+            }
+
+            glow.Changed();
         }
 
-        _glows[source] = glow with { Brightness = BrightnessOf(swaps) };
+        glow.Brightness = BrightnessOf(swaps);
     }
 
     /// <inheritdoc/>
     public bool ShowsPicturesIn(string place) => _room is { } room && room.Terrain.ShowsPicturesIn(place);
+
+    /// <summary>Follows the room's tiles as they change: a glowing tile glows while it shows what it showed as the room began.</summary>
+    private void Follow()
+    {
+        if (_room is not { } room)
+            return;
+        int size = room.Terrain.TileSize;
+        var changed = new HashSet<Glowing>();
+        foreach (((int row, int column), (string picture, bool glows)) in _tiles.ToList())
+        {
+            string now = room.Terrain.PictureShownAt(row, column);
+            bool glowsNow = now.Length > 0 && now == picture;
+            if (glowsNow == glows)
+                continue;
+            _tiles[(row, column)] = (picture, glowsNow);
+            foreach (Glowing glow in _glows.Values)
+            {
+                if (glow.Show(row, column, size, glowsNow))
+                    changed.Add(glow);
+            }
+        }
+
+        foreach (Glowing glow in changed)
+            glow.Changed();
+    }
 
     /// <summary>How bright a step shows the glowing colours, against the colours as the pictures have them.</summary>
     private static float BrightnessOf(IReadOnlyList<ColourSwap> swaps)
     {
         float from = swaps.Average(swap => swap.From.Luminance), to = swaps.Average(swap => swap.To.Luminance * swap.To.A);
         return from > 0 ? to / from : 0;
+    }
+
+    /// <summary>
+    /// One effect's glow: what shines behind the room's things and in front of them, as written and as it is now with
+    /// the tiles that glow no more taken out, and the light softened from it.
+    /// </summary>
+    private sealed class Glowing
+    {
+        private readonly Image _behind, _front, _behindNow, _frontNow;
+        private readonly ImageTexture _behindShown, _frontShown;
+
+        public Glowing(HeatGlow of, string name, Image behind, Image front)
+        {
+            (_behind, _front) = (behind, front);
+            _behindNow = (Image)behind.Duplicate();
+            _frontNow = (Image)front.Duplicate();
+            _behindShown = ImageTexture.CreateFromImage(_behindNow);
+            _frontShown = ImageTexture.CreateFromImage(_frontNow);
+            Shine = new Sprite2D { Name = $"{name}Shine", Texture = _behindShown, Centered = false, UseParentMaterial = true };
+            FrontShine = new Sprite2D
+            {
+                Name = $"{name}FrontShine", Texture = _frontShown, Centered = false, UseParentMaterial = true,
+                ZIndex = RoomDepth.TilesInFront, ZAsRelative = false,
+            };
+            Bake = new Baked(of, name, _behindShown, _frontShown);
+            Light = new PointLight2D
+            {
+                Name = $"{name}Light", Texture = Bake.Light, Position = new Vector2(behind.GetWidth(), behind.GetHeight()) / 2, Height = 30,
+                // The light is the glowing rock's own, spread from it: no rock stands between the two.
+                ShadowEnabled = false,
+            };
+            AirLight.ShowIn(Light);
+            of.AddChild(Shine);
+            of.AddChild(FrontShine);
+            of.AddChild(Light);
+        }
+
+        public Sprite2D Shine { get; }
+
+        public Sprite2D FrontShine { get; }
+
+        public PointLight2D Light { get; }
+
+        public Baked Bake { get; }
+
+        public float Brightness { get; set; }
+
+        /// <summary>The tiles, by row and column, that glow in its colours in either part.</summary>
+        public IEnumerable<(int Row, int Column)> Tiles(int size)
+        {
+            var found = new HashSet<(int, int)>();
+            foreach (Image image in (Image[])[_behind, _front])
+            {
+                byte[] pixels = image.GetData();
+                int width = image.GetWidth();
+                for (int i = 3; i < pixels.Length; i += 4)
+                {
+                    if (pixels[i] != 0)
+                        found.Add(((i / 4) / width / size, (i / 4) % width / size));
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>Shows a tile's glow as written, or takes it out; returns whether anything of it glows in its colours.</summary>
+        public bool Show(int row, int column, int size, bool glows)
+        {
+            var area = new Rect2I(column * size, row * size, size, size);
+            bool any = false;
+            foreach ((Image written, Image now) in ((Image, Image)[])[(_behind, _behindNow), (_front, _frontNow)])
+            {
+                if (!written.GetRegion(area).IsInvisible())
+                    any = true;
+                if (glows)
+                    now.BlitRect(written, area, area.Position);
+                else
+                    now.FillRect(area, new Color(0, 0, 0, 0));
+            }
+
+            return any;
+        }
+
+        /// <summary>Shows what glows as it is now, and softens its light again.</summary>
+        public void Changed()
+        {
+            _behindShown.Update(_behindNow);
+            _frontShown.Update(_frontNow);
+            Bake.Again();
+        }
+
+        /// <summary>Lets go of the softened light's picture, before what draws it is freed.</summary>
+        public void LetGo()
+        {
+            Light.Texture = null;
+            Bake.LetGo();
+        }
+
+        public void Free()
+        {
+            LetGo();
+            Shine.QueueFree();
+            FrontShine.QueueFree();
+            Light.QueueFree();
+            Bake.Free();
+        }
+    }
+
+    /// <summary>
+    /// The light of a glow: what glows, both parts, softened on the graphics card in two passes, across then down
+    /// (a bell's falloff some <see cref="Reach"/> pixels about each glowing pixel), brightened as so few pixels glow, and
+    /// drawn again only when what glows changes.
+    /// </summary>
+    private sealed class Baked
+    {
+        /// <summary>How far, in pixels, the softening reaches each way: three spreads of its bell.</summary>
+        private const int Reach = 42;
+
+        /// <summary>How much brighter than the glowing pixels' own colours their softened light is laid down, as so few pixels glow.</summary>
+        private const float Gain = 4f;
+
+        private const string Code = """
+            shader_type canvas_item;
+            uniform vec2 way;
+            uniform float gain = 1.0;
+            void fragment() {
+                vec3 sum = vec3(0.0);
+                float weights = 0.0;
+                for (int i = -21; i <= 21; i++) {
+                    float at = float(i) * 2.0;
+                    float weight = exp(-at * at / (2.0 * 14.0 * 14.0));
+                    vec4 seen = texture(TEXTURE, UV + way * TEXTURE_PIXEL_SIZE * at);
+                    sum += seen.rgb * seen.a * weight;
+                    weights += weight;
+                }
+                COLOR = vec4(sum / weights * gain, 1.0);
+            }
+            """;
+
+        private static readonly Shader Softening = new() { Code = Code };
+
+        private readonly SubViewport _across, _down;
+        private int _toDraw;
+
+        public Baked(Node of, string name, Texture2D behind, Texture2D front)
+        {
+            var size = new Vector2I(behind.GetWidth(), behind.GetHeight());
+            _across = new SubViewport { Name = $"{name}Across", Size = size, TransparentBg = true, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
+            _down = new SubViewport { Name = $"{name}Down", Size = size, TransparentBg = true, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
+            var acrossLook = new ShaderMaterial { Shader = Softening };
+            acrossLook.SetShaderParameter("way", new Vector2(1, 0));
+            // Both parts are softened together: the first pass draws the part behind, and the part in front added over it.
+            _across.AddChild(new Sprite2D { Texture = behind, Centered = false, Material = acrossLook });
+            _across.AddChild(new Sprite2D { Texture = front, Centered = false, Material = Added(acrossLook) });
+            var downLook = new ShaderMaterial { Shader = Softening };
+            downLook.SetShaderParameter("way", new Vector2(0, 1));
+            downLook.SetShaderParameter("gain", Gain);
+            _down.AddChild(new Sprite2D { Texture = _across.GetTexture(), Centered = false, Material = downLook });
+            of.AddChild(_across);
+            of.AddChild(_down);
+        }
+
+        /// <summary>The softened light.</summary>
+        public Texture2D Light => _down.GetTexture();
+
+        /// <summary>Has the light softened again: across on the next update, down on that and the one after, so the second pass reads the first's.</summary>
+        public void Again() => _toDraw = 2;
+
+        /// <summary>Draws what is still to be drawn of a softening, an update at a time.</summary>
+        public void Step()
+        {
+            if (_toDraw <= 0)
+                return;
+            if (_toDraw == 2)
+                _across.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            _down.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            _toDraw--;
+        }
+
+        /// <summary>Has the second pass let go of the first's picture, before the first is freed.</summary>
+        public void LetGo() => _down.GetChild<Sprite2D>(0).Texture = null;
+
+        public void Free()
+        {
+            LetGo();
+            _across.QueueFree();
+            _down.QueueFree();
+        }
+
+        /// <summary>The second part's look: the same softening, added over the first part's.</summary>
+        private static ShaderMaterial Added(ShaderMaterial softening)
+        {
+            var shader = new Shader { Code = Code.Replace("shader_type canvas_item;", "shader_type canvas_item;\nrender_mode blend_add;", StringComparison.Ordinal) };
+            var look = new ShaderMaterial { Shader = shader };
+            look.SetShaderParameter("way", softening.GetShaderParameter("way"));
+            return look;
+        }
     }
 }

@@ -976,7 +976,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
     /// <summary>
     /// The room's solid pixels as the terrain is now, row by row, as light meets them (the experiment of #3999): each
-    /// tile's own solid shape, a slope solid on its own side of its line, a block as solid as it is now, a solid tile
+    /// tile's own solid shape, a slope solid on its own side of its line, a solid block wherever the picture it shows now
+    /// is drawn (a spike block's gaps between its spikes are open), all through for one that shows nothing, a solid tile
     /// wherever its picture is drawn (a pillar's clear pixels about it are open: light falls past it and on its edges),
     /// all through for one that draws none; none of a tile light falls through (<see cref="LitThrough"/>). A slope's
     /// shape and a picture's drawn pixels are worked out once each.
@@ -994,8 +995,18 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 TileDefinition tile = _tiles[row][column];
                 bool[]? shape = null;
                 bool whole = false;
+                // A solid block stops light where its picture is drawn, as a solid tile does: a spike block's gaps
+                // between its spikes let it through. One that shows nothing is solid all through.
                 if (_blockAt[row][column] is { } block)
-                    whole = block.IsSolid;
+                {
+                    if (!block.IsSolid)
+                        continue;
+                    string shown = PictureShownAt(row, column);
+                    if (shown.Length == 0)
+                        whole = true;
+                    else
+                        shape = DrawnPixels(shown);
+                }
                 else if (litThrough.Contains(tile.Picture))
                     continue;
                 else if (tile.Kind == TileKind.Solid && tile.Picture.Length == 0)
@@ -1106,8 +1117,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         }
     }
 
-    /// <summary>The picture the tile at a row and column shows now; empty for one that shows nothing.</summary>
-    private string PictureShownAt(int row, int column)
+    /// <summary>
+    /// The picture the tile at a row and column shows now; empty for one that shows nothing. Read also by what follows
+    /// the tiles as they change (<see cref="TilesChanged"/>): a hot room's glow.
+    /// </summary>
+    internal string PictureShownAt(int row, int column)
     {
         TileDefinition tile = _tiles[row][column];
         string picture = tile.SeenPicture is { } seen && _seenTiles.ContainsKey((row, column)) ? seen : tile.PictureAt(_updates);
@@ -1123,9 +1137,13 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         return picture;
     }
 
-    /// <summary>Has every layer of its tiles drawn again, and their lights.</summary>
+    /// <summary>Raised whenever what its tiles show may have changed: a block broken or grown back, a patch applied or taken back.</summary>
+    internal event Action? TilesChanged;
+
+    /// <summary>Has every layer of its tiles drawn again, and their lights, and tells whoever follows its tiles.</summary>
     private void Redraw()
     {
+        TilesChanged?.Invoke();
         MakeLayers();
         foreach (CanvasItem? item in (CanvasItem?[])[_midGround, _wall, _foreground, _light, _midLight, _frontLight, _frontOpenLight, _frontAir])
             item?.QueueRedraw();

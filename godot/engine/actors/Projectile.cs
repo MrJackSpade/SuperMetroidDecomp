@@ -917,8 +917,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
     /// <summary>
     /// Lands the hit of a shot of the player's on the things standing as part of the room that lie in
-    /// <paramref name="squares"/>, each once: a door's cap or a gate's switch is shot so. What such a thing answers
-    /// does not end the shot; the squares it lies in do, as blocks do.
+    /// <paramref name="squares"/>, each once, but for one that only refused it: a door's cap or a gate's switch is shot
+    /// so. What such a thing answers does not end the shot; the squares it lies in do, as blocks do.
     /// </summary>
     private void HitStandingThings(Room room, PixelRect squares)
     {
@@ -937,7 +937,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                 shake.Start(room);
             }
 
-            _alreadyHurt.Add(target);
+            // One that only refused the hit, as a door held shut does, is met again on a later update while the shot
+            // lies in its squares, as the cartridge's door blocks are on every update a shot lies in them.
+            if (result != HitResult.Absorbed)
+                _alreadyHurt.Add(target);
         }
     }
 

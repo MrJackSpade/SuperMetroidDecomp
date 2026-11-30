@@ -154,8 +154,8 @@ public partial class ShotsInDepth : Node2D
         glowing.Light.Enabled = true;
         glowing.Light.GlobalPosition = lightAt;
         glowing.Light.Color = shape.Glow;
-        glowing.Light.Energy = 1.6f * strength;
-        glowing.Light.TextureScale = (0.12f + length / 400f) * strength;
+        glowing.Light.Energy = 3.2f * strength;
+        glowing.Light.TextureScale = (0.26f + length / 180f) * strength;
     }
 
     /// <summary>A new effect in the scene, with a trail of sparks left behind it.</summary>

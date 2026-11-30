@@ -38,23 +38,60 @@ public partial class ShotsInDepth : Node2D
     /// <summary>The Samus whose shots and charge these are.</summary>
     internal Samus? Of { get; set; }
 
-    private readonly SubViewport _scene = new()
+    /// <summary>
+    /// A 3D scene of its own covering the display, a unit to a game pixel, drawn at the window's size and added onto the
+    /// room at one depth: one for the shots, among what is launched, and one for the blasts, over everything of the room.
+    /// </summary>
+    private sealed class Layer
     {
-        Name = "Scene", OwnWorld3D = true, TransparentBg = false, Msaa3D = Viewport.Msaa.Msaa4X, Size = new Vector2I(2, 2),
-        RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
-    };
-
-    private readonly Camera3D _camera = new()
-    {
-        Name = "Camera", Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 400,
-        Environment = new Godot.Environment
+        public SubViewport Scene { get; } = new()
         {
-            BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black,
-            AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = 0.75f,
-        },
-    };
+            Name = "Scene", OwnWorld3D = true, TransparentBg = false, Msaa3D = Viewport.Msaa.Msaa4X, Size = new Vector2I(2, 2),
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
+        };
 
-    private readonly Sprite2D _shown = new() { Name = "Shown", Centered = false, ZAsRelative = false, ZIndex = RoomDepth.Launched };
+        public Camera3D Camera { get; } = new()
+        {
+            Name = "Camera", Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 400,
+            Environment = new Godot.Environment
+            {
+                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Colors.Black,
+                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = Colors.White, AmbientLightEnergy = 0.75f,
+            },
+        };
+
+        public Sprite2D Shown { get; } = new() { Name = "Shown", Centered = false, ZAsRelative = false, ZIndex = RoomDepth.Launched };
+
+        public Layer(Node owner, string name)
+        {
+            (Scene.Name, Shown.Name) = (name + "Scene", name + "Shown");
+            Scene.AddChild(Camera);
+
+            // A light from above and to the left, so each form shows its roundness.
+            Scene.AddChild(new DirectionalLight3D { Name = "Key", Rotation = new Vector3(Mathf.DegToRad(-40), Mathf.DegToRad(-35), 0), LightEnergy = 0.6f });
+            owner.AddChild(Scene);
+            Shown.Texture = Scene.GetTexture();
+            Shown.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
+            owner.AddChild(Shown);
+        }
+
+        /// <summary>Covers <paramref name="shown"/>, the display in the room, drawn at the window's size.</summary>
+        public void Cover(Room room, PixelRect shown, Vector2I window)
+        {
+            if (Scene.Size != window)
+                Scene.Size = window;
+            Shown.Visible = true;
+            // What is drawn gives off its own light: the world's dark does not dim it.
+            Shown.SelfModulate = room.Session.Light.Shining;
+            Shown.GlobalPosition = room.ToGlobal(new Vector2(shown.Left, shown.Top));
+            Shown.Scale = new Vector2((float)shown.Width / window.X, (float)shown.Height / window.Y);
+            Camera.Size = shown.Height;
+            Camera.Position = new Vector3(shown.Width / 2f, -shown.Height / 2f, 100);
+        }
+    }
+
+    private readonly Layer _shotsLayer;
+    private readonly Layer _blastsLayer;
     private readonly Dictionary<ulong, Solid> _shots = [];
 
     /// <summary>A blast burning in the scene, and its light in the room.</summary>
@@ -71,43 +108,35 @@ public partial class ShotsInDepth : Node2D
 
     public ShotsInDepth()
     {
-        _scene.AddChild(_camera);
-
-        // A light from above and to the left, so each shot shows its roundness.
-        _scene.AddChild(new DirectionalLight3D { Name = "Key", Rotation = new Vector3(Mathf.DegToRad(-40), Mathf.DegToRad(-35), 0), LightEnergy = 0.6f });
-        AddChild(_scene);
-        _shown.Texture = _scene.GetTexture();
-        _shown.Material = new CanvasItemMaterial
-        {
-            BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded,
-        };
-        AddChild(_shown);
+        _shotsLayer = new Layer(this, "Shots");
+        // A blast is drawn over everything of the room, the tiles drawn in front of what stands in it as well (a door's
+        // shell, the near side of a pipe): it bursts where the shot meets them.
+        _blastsLayer = new Layer(this, "Blasts");
+        _blastsLayer.Shown.ZIndex = RoomDepth.InFrontOfRoom;
     }
 
     /// <inheritdoc/>
-    public override void _Ready() => _camera.Current = true;
+    public override void _Ready()
+    {
+        _shotsLayer.Camera.Current = true;
+        _blastsLayer.Camera.Current = true;
+    }
 
     /// <inheritdoc/>
     public override void _Process(double delta)
     {
         if (Of is not { } samus || samus.GetParent() is not Room room)
         {
-            _shown.Visible = false;
+            _shotsLayer.Shown.Visible = false;
+            _blastsLayer.Shown.Visible = false;
             return;
         }
 
-        // The scene covers the display, a unit to a pixel of the game, drawn at the window's size.
+        // Each scene covers the display, a unit to a pixel of the game, drawn at the window's size.
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
         Vector2I window = GetWindow().Size;
-        if (_scene.Size != window)
-            _scene.Size = window;
-        _shown.Visible = true;
-        // The shots give off their own light: the world's dark does not dim them.
-        _shown.SelfModulate = room.Session.Light.Shining;
-        _shown.GlobalPosition = room.ToGlobal(new Vector2(shown.Left, shown.Top));
-        _shown.Scale = new Vector2((float)shown.Width / window.X, (float)shown.Height / window.Y);
-        _camera.Size = shown.Height;
-        _camera.Position = new Vector3(shown.Width / 2f, -shown.Height / 2f, 100);
+        _shotsLayer.Cover(room, shown, window);
+        _blastsLayer.Cover(room, shown, window);
 
         Vector3 InScene(Vector2 global)
         {
@@ -136,8 +165,10 @@ public partial class ShotsInDepth : Node2D
             ulong id = thing.GetInstanceId();
             if (!_blasts.TryGetValue(id, out Burning? burning))
             {
-                if (BlastInDepth.Begin(_scene, visual.Picture, MostColoured(picture)) is not { } begun)
+                if (BlastInDepth.Begin(_blastsLayer.Scene, visual.Picture, MostColoured(picture)) is not { } begun)
                     continue;
+
+
                 _blasts[id] = burning = new Burning { Blast = begun, Light = MakeLight() };
             }
 
@@ -165,7 +196,7 @@ public partial class ShotsInDepth : Node2D
             _shots.Remove(gone);
         }
 
-        (_flare ??= new FlareInDepth(_scene, this)).Show(samus, InScene);
+        (_flare ??= new FlareInDepth(_shotsLayer.Scene, this)).Show(samus, InScene);
 
         // A shot's or a blast's picture made clear, and its 3D body and its light in its place.
         void Show(Node2D thing, ActorVisual visual)
@@ -237,7 +268,7 @@ public partial class ShotsInDepth : Node2D
     private Solid MakeSolid()
     {
         var body = new MeshInstance3D();
-        _scene.AddChild(body);
+        _shotsLayer.Scene.AddChild(body);
         return new Solid { Body = body, Light = MakeLight() };
     }
 

@@ -323,6 +323,10 @@ public partial class Station : RoomObject
 
     private void BeginWork(string effect)
     {
+        // A save is made as the work begins, as the cartridge writes it as its question is answered: what the work
+        // then shows and sounds comes after it, and a game ended meanwhile is saved all the same.
+        if (Kind == Does.Saves)
+            Room.Session.RequestSave(Room.SceneFilePath, ResumesAt.Length > 0 ? ResumesAt : Name);
         _busy = true;
         _working = Countdown.Of(WorkUpdates);
         if (WorkingTimeline.Length > 0)
@@ -358,7 +362,7 @@ public partial class Station : RoomObject
         switch (Kind)
         {
             case Does.Saves:
-                Room.Session.RequestSave(Room.SceneFilePath, ResumesAt.Length > 0 ? ResumesAt : Name);
+                // Saved as its work began.
                 break;
             case Does.RevealsMap:
                 if (Room.Area.Length == 0)

@@ -29,13 +29,14 @@ public partial class VisorLight : Node2D
     private readonly PointLight2D _beam = new()
     {
         Name = "Beam", TextureScale = 1.7f, Color = Visor, Energy = 1.8f, Height = 160,
-        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
+        // Its shadows' edges are softened, so the skin of rock it lights fades into the dark.
+        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4,
     };
 
     private readonly PointLight2D _back = new()
     {
         Name = "Back", TextureScale = 0.3f, Color = Visor, Energy = 0.06f, Height = 160,
-        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
+        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4,
     };
 
     private readonly PointLight2D _front = new()

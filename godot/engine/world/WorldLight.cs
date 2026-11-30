@@ -44,6 +44,13 @@ public sealed class WorldLight
     /// <summary>How much light is left on the world, as a share of every colour: the light every light is measured against.</summary>
     public float Left => (1 - WorldDark) * (1 - _roomDark);
 
+    /// <summary>
+    /// What something that gives off its own light (a shot, a flare) is modulated by so that it shows as bright as it
+    /// is through the dark: the dark undone. White while the dark is not drawn, and while it leaves no light at all,
+    /// when nothing can show through it.
+    /// </summary>
+    public Color Shining => _drawn && Left > 0 ? new Color(1 / Left, 1 / Left, 1 / Left) : Colors.White;
+
     /// <summary>Draws the dark only while <paramref name="drawn"/>: while play is on screen or kept beneath the mode in control.</summary>
     public void DrawWhile(bool drawn)
     {

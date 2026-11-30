@@ -821,7 +821,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _shadows = new TerrainShadows { Name = "Shadows", Of = this };
         AddChild(_shadows, forceReadableName: false, InternalMode.Back);
         if (_layout is not null)
-            _shadows.Rebuild();
+            _shadows.Follow();
     }
 
     /// <summary>How many rows of tiles the layout has.</summary>
@@ -905,7 +905,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         }
 
         _front.QueueRedraw();
-        _shadows?.Rebuild();
+        _shadows?.Follow();
         ShowBackdropColour();
     }
 

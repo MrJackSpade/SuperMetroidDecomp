@@ -89,6 +89,8 @@ public partial class ShotsInDepth : Node2D
         if (_scene.Size != window)
             _scene.Size = window;
         _shown.Visible = true;
+        // The shots give off their own light: the world's dark does not dim them.
+        _shown.SelfModulate = room.Session.Light.Shining;
         _shown.GlobalPosition = room.ToGlobal(new Vector2(shown.Left, shown.Top));
         _shown.Scale = new Vector2((float)shown.Width / window.X, (float)shown.Height / window.Y);
         _camera.Size = shown.Height;

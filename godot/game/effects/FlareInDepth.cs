@@ -115,7 +115,7 @@ public sealed class FlareInDepth
                 continue;
             float angle = i * Mathf.Pi / 4;
             float length = reach + core * 0.6f;
-            point.Mesh = new CylinderMesh { TopRadius = 0, BottomRadius = straightOut ? core * 0.45f : core * 0.32f, Height = length, RadialSegments = 8, Rings = 1 };
+            point.Mesh = Point(straightOut ? core * 0.45f : core * 0.32f, length);
             point.Rotation = new Vector3(0, 0, angle);
             point.Position = new Vector3(-Mathf.Sin(angle), Mathf.Cos(angle), 0) * (length / 2 + core * 0.35f);
             Paint(point, colours.Beam, colours.Beam);
@@ -144,7 +144,26 @@ public sealed class FlareInDepth
         return (spark, halo);
     }
 
-    private static SphereMesh Sphere(float radius) => new() { Radius = radius, Height = radius * 2, RadialSegments = 20, Rings = 10 };
+    /// <summary>
+    /// The forms the flare is made of, made once for each size and kept: the flare changes form every update while she
+    /// charges, and a form made new each time holds its buffers on the graphics card until it is collected.
+    /// </summary>
+    private static readonly Dictionary<float, SphereMesh> Spheres = [];
+    private static readonly Dictionary<(float Base, float Length), CylinderMesh> Points = [];
+
+    private static SphereMesh Sphere(float radius)
+    {
+        if (!Spheres.TryGetValue(radius, out SphereMesh? sphere))
+            Spheres[radius] = sphere = new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 20, Rings = 10 };
+        return sphere;
+    }
+
+    private static CylinderMesh Point(float width, float length)
+    {
+        if (!Points.TryGetValue((width, length), out CylinderMesh? point))
+            Points[(width, length)] = point = new CylinderMesh { TopRadius = 0, BottomRadius = width, Height = length, RadialSegments = 8, Rings = 1 };
+        return point;
+    }
 
     /// <summary>A solid, shaded piece that glows with its own colour too.</summary>
     private static MeshInstance3D Solid() => new()

@@ -12,8 +12,8 @@ namespace Engine.World;
 /// <remarks>
 /// It shows the camera's view in the middle of the display, but for where that would show what lies past the room's
 /// edges or past screens closed to the view: there it moves over, as far as the camera's view stays on the display,
-/// so as to show the room rather than nothing. Where the open stretch is narrower than the display it does not move
-/// toward the closed screens beside it: it holds where it stands, moving only as the camera's view must stay on it.
+/// so as to show the room rather than nothing. Where the open stretch is narrower than the display it stands about the
+/// stretch's middle, as far as the camera's view stays on it.
 /// It follows the camera exactly; only when what it may show changes (a screen opens or closes, the view comes into a
 /// row where the screens are closed differently, a door's passage lets it go) does it glide to where it should now
 /// stand, from where it stood. A room just entered is shown at once where it should be.
@@ -167,11 +167,11 @@ public sealed class ShownView
         }
         else if (!_placed)
         {
-            (Shift, _glide) = (Clamp(Settled(view, across, down, from: null)), Vector2I.Zero);
+            (Shift, _glide) = (Clamp(Settled(view, across, down)), Vector2I.Zero);
         }
         else
         {
-            Vector2I target = Settled(view, across, down, from: _lastCorner);
+            Vector2I target = Settled(view, across, down);
 
             // Let go, it glides from where it was held. Where what it may show has changed it goes on from where it stood,
             // and glides to where it should now stand.
@@ -195,7 +195,7 @@ public sealed class ShownView
     public Vector2I ShiftFor(PixelRect view, int lowerRest)
     {
         (Stretch across, Stretch down) = Stretches(view, lowerRest);
-        return Clamp(Settled(view, across, down, from: null));
+        return Clamp(Settled(view, across, down));
     }
 
     /// <summary>A stretch kept within what the reach allows, the view always within it; cut by the reach, it no longer reaches the room's edge there.</summary>
@@ -206,17 +206,15 @@ public sealed class ShownView
     }
 
     /// <summary>
-    /// Where it should stand about a camera's view at <paramref name="view"/>: as <see cref="Along"/> says each way, or,
-    /// in a stretch narrower than the display, where it stood (<paramref name="from"/>, its corner then), so that it
-    /// does not move toward the closed screens beside the stretch. With nowhere it stood, it stands about the stretch's middle.
+    /// Where it should stand about a camera's view at <paramref name="view"/>: as <see cref="Along"/> says each way.
     /// </summary>
-    private Vector2I Settled(PixelRect view, Stretch across, Stretch down, Vector2I? from)
+    private Vector2I Settled(PixelRect view, Stretch across, Stretch down)
     {
         if (_viewOnly)
             return Vector2I.Zero;
         return new Vector2I(
-            Along(view.Left, view.Width, Size.X, Margin.X, across, from?.X, pastRoomEdge: false),
-            Along(view.Top, view.Height, Size.Y, Margin.Y, down, from?.Y, pastRoomEdge: _hidesBelowViewRest));
+            Along(view.Left, view.Width, Size.X, Margin.X, across, pastRoomEdge: false),
+            Along(view.Top, view.Height, Size.Y, Margin.Y, down, pastRoomEdge: _hidesBelowViewRest));
     }
 
     /// <summary>
@@ -284,13 +282,12 @@ public sealed class ShownView
 
     /// <summary>
     /// The shift one way. The display stands with the view in its middle, moved to keep within the stretch it may show.
-    /// In a stretch narrower than the display it stands where it stood (<paramref name="from"/>, the standard screen's
-    /// corner then), or with none, about the stretch's middle; but where <paramref name="pastRoomEdge"/>, as down in a
+    /// In a stretch narrower than the display it stands about the stretch's middle; but where <paramref name="pastRoomEdge"/>, as down in a
     /// room that hides what lies below the camera's rest, what such a stretch leaves over goes past the room's own edge
     /// where the stretch reaches one and not the other, where there is nothing of the room. Never so far that the view
     /// is off it.
     /// </summary>
-    private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, int? from, bool pastRoomEdge)
+    private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, bool pastRoomEdge)
     {
         int start = viewStart - margin;
         if (stretch.Length >= shownLength)
@@ -300,7 +297,7 @@ public sealed class ShownView
         else if (pastRoomEdge && stretch.AtRoomEnd && !stretch.AtRoomStart)
             start = stretch.Start;
         else
-            start = from is { } stood ? stood - margin : stretch.Start - (shownLength - stretch.Length) / 2;
+            start = stretch.Start - (shownLength - stretch.Length) / 2;
         start = Math.Clamp(start, viewStart + viewLength - shownLength, viewStart);
         return start - viewStart + margin;
     }

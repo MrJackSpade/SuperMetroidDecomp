@@ -61,7 +61,10 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     [Export, DataValue("width_parts")]
     public int WidthParts { get; set; } = 4;
 
-    /// <summary>How many updates after the blast's hit has landed on something it can land on it again.</summary>
+    /// <summary>
+    /// How many updates after the blast's hit has landed on something that is not an enemy it can land on it again. An
+    /// enemy it is the enemy's own wait after the hit that keeps it off (<see cref="Enemy.IsSafeFromHits"/>).
+    /// </summary>
     [Export, DataValue("rehit_after")]
     public int RehitAfter { get; set; } = 48;
 
@@ -254,10 +257,12 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
 
         // The enemies are swept in the reverse of the order they take their turns in. One is reached when its middle
         // lies nearer than the reach both across and up and down, and from then on takes its turns however far from
-        // the view it is. A kill changes the reach across for the rest of this update's sweep.
+        // the view it is. A kill changes the reach across for the rest of this update's sweep. One still in its own
+        // wait after a hit is passed, as the cartridge's sweep passes an enemy whose invincibility runs: the blast's
+        // own hit leaves it that wait (a power bomb's reaction's unhittable updates).
         foreach (Enemy enemy in room.Enemies.Reverse().ToList())
         {
-            if (enemy.IsDead || lately.Contains(enemy) || !(enemy.IsHitBy(hit.Side) || enemy is Enemies.IReachedByBlast { IsReachedByBlast: true }))
+            if (enemy.IsDead || enemy.IsSafeFromHits || !(enemy.IsHitBy(hit.Side) || enemy is Enemies.IReachedByBlast { IsReachedByBlast: true }))
                 continue;
             if (Math.Abs(Position.X.Whole - enemy.Position.X.Whole) >= across || Math.Abs(Position.Y.Whole - enemy.Position.Y.Whole) >= down)
                 continue;
@@ -267,7 +272,6 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
             HitResult result = enemy.TakeHit(hit, hurtbox);
             if (result == HitResult.Ignored)
                 continue;
-            _reachedAt[enemy] = _blastUpdate;
             enemy.AlwaysActive = true;
             if (result == HitResult.Destroyed)
                 across = enemy.RespawnsWhenKilled ? ReachAfterRespawningKill : 0;

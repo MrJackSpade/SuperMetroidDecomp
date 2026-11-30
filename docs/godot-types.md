@@ -1554,7 +1554,9 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   bomb.
 - **Her bombs.** A bomb throws the morph ball lying against it when its fuse has `bomb_jump_fuse_left` updates left,
   and its burst strikes the block it lies in and the four beside that one. A power bomb's blast reaches as far on
-  each update as its data lists (`blast_reaches`), and can hit the same thing again after `rehit_after` updates.
+  each update as its data lists (`blast_reaches`). It passes an enemy still in its own wait after a hit
+  (`Enemy.IsSafeFromHits`), as the cartridge's sweep passes an enemy whose invincibility runs, the blast's own hit
+  leaving it that wait; what is not an enemy it can hit again after `rehit_after` updates.
 - **A special attack** is let loose while the attack is still held, once it has been held `special_attack_updates`.
 - **A shinespark** gains the pull of gravity across each update up to its top speed; rising, its gain itself grows
   by gravity and it rises no more than `shinespark_most_rise` whole pixels an update. Its windup stops her and sets

@@ -86,15 +86,20 @@ public partial class OverlayEffect : RoomEffect
 
     /// <summary>
     /// Lays the overlay over <paramref name="onDisplay"/>, the part of the room's area now on the display, its pictures lying
-    /// as the standard screen's place in the room, <paramref name="view"/>, places them. The room does this whenever it shows itself, so the
-    /// overlay is there from the moment the room is, whether or not it has yet been stepped.
+    /// as the standard screen's place in the room, <paramref name="view"/>, places them; a still picture fixed to the
+    /// screen lies on <paramref name="display"/>, the whole display, instead. The room does this whenever it shows itself,
+    /// so the overlay is there from the moment the room is, whether or not it has yet been stepped.
     /// </summary>
-    internal void Follow(PixelRect view, PixelRect onDisplay)
+    internal void Follow(PixelRect view, PixelRect onDisplay, PixelRect display)
     {
         _view = view;
         _onDisplay = onDisplay;
+        _display = display;
         QueueRedraw();
     }
+
+    /// <summary>The whole display, in the room's pixels.</summary>
+    private PixelRect _display;
 
     /// <summary>The part of the room on the display, which the overlay covers.</summary>
     private PixelRect _onDisplay;
@@ -111,7 +116,12 @@ public partial class OverlayEffect : RoomEffect
         // are the overlay's but for where it is put in the room: the room itself is moved against the screen.
         float startX = Before(_view.Left - Wrap(_view.Left * _followsRoom - _drifted.X, size.X), _onDisplay.Left, size.X);
         float startY = Before(_view.Top - Wrap(_view.Top * _followsRoom - _drifted.Y, size.Y), _onDisplay.Top, size.Y);
-        for (float y = startY; y < _onDisplay.Bottom; y += size.Y)
+        // A still picture fixed to the screen is a picture of the whole screen, as a haze growing toward its bottom:
+        // laid once down the display, its bottom at the display's, and repeated only across.
+        bool screenPicture = _followsRoom == 0 && _drift.Y == 0;
+        if (screenPicture)
+            startY = _display.Bottom - size.Y;
+        for (float y = startY; y < _onDisplay.Bottom && (!screenPicture || y == startY); y += size.Y)
         {
             for (float x = startX; x < _onDisplay.Right; x += size.X)
             {

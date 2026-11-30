@@ -1612,7 +1612,7 @@ public partial class Room : Node2D
             backdrop.ShowWave(waver?.WaveOver(this, corner.Y, Mathf.FloorToInt(backdrop.Position.Y)));
         }
         foreach (OverlayEffect overlay in _roomEffects.OfType<OverlayEffect>())
-            overlay.Follow(screenAt, onDisplay);
+            overlay.Follow(screenAt, onDisplay, display);
         Liquid?.Follow(onDisplay);
         EntityNode.Show(Player, ShownTurn is { } turn ? turn.Turned(Player.Position) : Player.Position);
         foreach (Enemy enemy in _enemies)

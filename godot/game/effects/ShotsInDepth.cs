@@ -15,9 +15,12 @@ namespace Game.Effects;
 /// mirrored, and casts the picture's most coloured colour into the room as a light. The blasts her weapons leave (each
 /// beam's burst, the missiles' and the bomb's explosions, a shot's spark on what it cannot hurt) are drawn
 /// as designed effects of their own (<see cref="BlastInDepth"/>), wherever they burn, each lighting the room as it flares and fades. While she charges, the flare at
-/// her cannon is built from its own pictures too (<see cref="FlareInDepth"/>). The shots' and the flare's own pictures
-/// are made clear, not hidden, so everything of play goes on reading them as before. Presentation alone: nothing of
-/// play reads it.
+/// her cannon is built from its own pictures too (<see cref="FlareInDepth"/>). Her grapple beam is a bolt of lightning
+/// from her cannon to the line's end, in the line's colour, over everything of the room as the line is drawn, a knot of
+/// light at its end and lights along it; and a space pirate's eye beam is one too, laid across its picture's length in its
+/// colour, flickering as its picture goes bright and dim, the flare at the pirate's eye before it a knot of light alone
+/// (<see cref="BoltInDepth"/>). The shots', the flare's, the line's and the beams' own pictures are made clear, not
+/// hidden, so everything of play goes on reading them as before. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class ShotsInDepth : Node2D
 {
@@ -103,6 +106,23 @@ public partial class ShotsInDepth : Node2D
     }
 
     private readonly Dictionary<ulong, Burning> _blasts = [];
+
+    /// <summary>A space pirate's eye beam in the scene, and its light in the room.</summary>
+    private sealed class Zapping
+    {
+        public required BoltInDepth Bolt { get; init; }
+        public required PointLight2D Light { get; init; }
+        public bool Seen { get; set; }
+    }
+
+    private readonly Dictionary<ulong, Zapping> _beams = [];
+
+    /// <summary>For each picture, how far across its drawn pixels reach from its middle, worked out once.</summary>
+    private static readonly Dictionary<Texture2D, float> HalfWidths = [];
+
+    /// <summary>Her grapple beam's bolt and its lights, made the first time it is shown.</summary>
+    private BoltInDepth? _grappleBolt;
+    private readonly List<PointLight2D> _grappleLights = [];
     private static readonly Dictionary<Texture2D, Color> Coloured = [];
     private FlareInDepth? _flare;
 
@@ -146,11 +166,26 @@ public partial class ShotsInDepth : Node2D
 
         foreach (Solid solid in _shots.Values)
             solid.Seen = false;
+        foreach (Zapping zapping in _beams.Values)
+            zapping.Seen = false;
         foreach (Projectile shot in room.GetChildren().OfType<Projectile>())
         {
-            if (ReferenceEquals(shot.Launcher, samus) && shot.Hit.Kinds.Contains(Beam) && shot.GetChildren().OfType<ActorVisual>().FirstOrDefault() is { } visual)
+            if (shot.GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual)
+                continue;
+            if (ReferenceEquals(shot.Launcher, samus) && shot.Hit.Kinds.Contains(Beam))
                 Show(shot, visual);
+            else if (IsPirateBeam(visual.Picture))
+                Zap(shot, visual);
         }
+
+        foreach (ulong gone in _beams.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
+        {
+            _beams[gone].Bolt.Free();
+            _beams[gone].Light.QueueFree();
+            _beams.Remove(gone);
+        }
+
+        ShowGrapple();
 
         // The blasts her weapons leave (each beam's burst, the missiles', the bomb's, a shot's on what it cannot hurt) are
         // each a designed effect of their own, lighting the room as they burn.
@@ -199,6 +234,75 @@ public partial class ShotsInDepth : Node2D
 
         (_flare ??= new FlareInDepth(_shotsLayer.Scene, this)).Show(samus, InScene);
 
+        // A pirate's eye beam: a bolt across its picture's length, or the knot of its flare alone, and its light.
+        void Zap(Node2D thing, ActorVisual visual)
+        {
+            visual.Modulate = new Color(1, 1, 1, 0);
+            ulong id = thing.GetInstanceId();
+            if (!_beams.TryGetValue(id, out Zapping? zapping))
+                _beams[id] = zapping = new Zapping { Bolt = new BoltInDepth(_shotsLayer.Scene, (3.5f, 2.6f)), Light = MakeLight() };
+            zapping.Seen = true;
+            if (visual.ShownPicture is not { } picture)
+            {
+                zapping.Bolt.Hide();
+                zapping.Light.Enabled = false;
+                return;
+            }
+
+            string name = System.IO.Path.GetFileNameWithoutExtension(visual.Picture);
+            float half = HalfWidthOf(picture);
+            Color colour = MostColoured(picture);
+            float strength = name.EndsWith("_dim", StringComparison.Ordinal) ? 0.55f : 1f;
+            Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
+            Vector3 at = InScene(middle);
+            if (name.Contains("_flare_", StringComparison.Ordinal))
+                zapping.Bolt.Show(at, at, 0, colour, strength, half * 2.6f, (float)delta);
+            else
+                zapping.Bolt.Show(at - new Vector3(half, 0, 0), at + new Vector3(half, 0, 0), 5, colour, strength, 0, (float)delta);
+            zapping.Light.Enabled = true;
+            zapping.Light.GlobalPosition = middle;
+            zapping.Light.Color = colour;
+            zapping.Light.Energy = 2.2f * strength;
+            zapping.Light.TextureScale = 0.3f + half / 40f;
+        }
+
+        // Her grapple beam: a bolt from her cannon to the line's end, its pictures made clear, and lights along it.
+        void ShowGrapple()
+        {
+            if (samus.Grapple is not { } grapple)
+                return;
+            Texture2D? linkPicture = null;
+            foreach (ActorVisual part in grapple.GetChildren().OfType<ActorVisual>())
+            {
+                part.Modulate = new Color(1, 1, 1, 0);
+                linkPicture ??= part.Visible ? part.ShownPicture : null;
+            }
+
+            if (grapple.ShownLine is not { } line || linkPicture is null)
+            {
+                _grappleBolt?.Hide();
+                foreach (PointLight2D light in _grappleLights)
+                    light.Enabled = false;
+                return;
+            }
+
+            Vector2 from = room.ToGlobal(new Vector2(line.From.X.Whole, line.From.Y.Whole));
+            Vector2 to = room.ToGlobal(new Vector2(line.To.X.Whole, line.To.Y.Whole));
+            Color colour = MostColoured(linkPicture);
+            (_grappleBolt ??= new BoltInDepth(_blastsLayer.Scene)).Show(InScene(from), InScene(to), 7, colour, 1f, 10, (float)delta);
+            while (_grappleLights.Count < 3)
+                _grappleLights.Add(MakeLight());
+            for (int i = 0; i < _grappleLights.Count; i++)
+            {
+                PointLight2D light = _grappleLights[i];
+                light.Enabled = true;
+                light.GlobalPosition = from.Lerp(to, (i + 1) / 3f);
+                light.Color = colour;
+                light.Energy = 1.6f;
+                light.TextureScale = 0.45f;
+            }
+        }
+
         // A shot's or a blast's picture made clear, and its 3D body and its light in its place.
         void Show(Node2D thing, ActorVisual visual)
         {
@@ -228,6 +332,37 @@ public partial class ShotsInDepth : Node2D
         }
     }
 
+
+    /// <summary>Whether a picture is a space pirate's eye beam's (its flare's too): in a pirate's folder of its laser.</summary>
+    private static bool IsPirateBeam(string picture) =>
+        picture.Contains("_pirate_", StringComparison.Ordinal)
+        && (picture.Contains("/laser_left/", StringComparison.Ordinal) || picture.Contains("/laser_right/", StringComparison.Ordinal));
+
+    /// <summary>How far across a picture's drawn pixels reach from its middle, worked out once: an eye beam's half length.</summary>
+    private static float HalfWidthOf(Texture2D picture)
+    {
+        if (HalfWidths.TryGetValue(picture, out float known))
+            return known;
+        Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
+        Image image = own.GetImage();
+        if (image.IsCompressed())
+            image.Decompress();
+        image.Convert(Image.Format.Rgba8);
+        int width = image.GetWidth(), height = image.GetHeight(), left = width, right = -1;
+        byte[] data = image.GetData();
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                if (data[(y * width + x) * 4 + 3] < 128)
+                    continue;
+                left = Math.Min(left, x);
+                right = Math.Max(right, x);
+            }
+        }
+
+        return HalfWidths[picture] = right < left ? 0 : (right - left + 1) / 2f;
+    }
 
     /// <summary>A light in the room for a shot or a blast, showing in the air too.</summary>
     private PointLight2D MakeLight()

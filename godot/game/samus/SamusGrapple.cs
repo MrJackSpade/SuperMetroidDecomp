@@ -189,6 +189,12 @@ public partial class SamusGrapple : Node2D
     /// <summary>Where the line holds, when latched.</summary>
     public PixelPosition Anchor => _held?.LatchPoint ?? _tip;
 
+    /// <summary>
+    /// The line as it shows now, from where it leaves her to its end, in the room's pixels; null while none shows. What
+    /// draws it otherwise than by its pictures (a bolt of lightning, the experiment of #3999) lays itself along it.
+    /// </summary>
+    internal (PixelPosition From, PixelPosition To)? ShownLine { get; private set; }
+
     /// <summary>The line's length as it was counted when it took hold.</summary>
     public int Length => _length;
 
@@ -617,6 +623,7 @@ public partial class SamusGrapple : Node2D
         if (_line is not { } line)
             return;
         int links = 0;
+        ShownLine = null;
         bool shown = _phase is Phase.Firing or Phase.Latched;
         if (shown)
         {
@@ -649,6 +656,7 @@ public partial class SamusGrapple : Node2D
             }
 
             Place(samus, _end ??= NewPicture(samus, "End", line), line.End[_endPicture], end.X.Whole, end.Y.Whole);
+            ShownLine = (from, end);
         }
         else
         {

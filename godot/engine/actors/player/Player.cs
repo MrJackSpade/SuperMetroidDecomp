@@ -621,7 +621,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// The blocks the player is in, for what a block does to whoever is in it: those down the middle column of their
     /// body at their feet, their middle and their head, whichever of the three the game counts for a body lying as
     /// theirs does (<see cref="IBodyReadings"/>). A block beside that column, or one the body only lies against, is
-    /// not one they are in.
+    /// not one they are in; nor is a solid block, whatever of the body lies in it, as the cartridge's look at the
+    /// blocks Samus is in answers only blocks of air kinds: a solid one, a spike's included, acts on whoever meets it
+    /// (<see cref="BlocksMet"/>).
     /// </summary>
     private List<Block> BlocksStoodIn()
     {
@@ -633,7 +635,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         {
             foreach (Block block in Room.Terrain.BlocksIn(new PixelRect(x, y, 1, 1)))
             {
-                if (!blocks.Contains(block))
+                if (!block.Type.Solid && !blocks.Contains(block))
                     blocks.Add(block);
             }
         }

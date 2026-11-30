@@ -148,7 +148,7 @@ public partial class ShotsInDepth : Node2D
         _scene.AddChild(body);
         var light = new PointLight2D
         {
-            Texture = LightPictures.Round, Height = 40, Energy = 2.4f, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
+            Texture = LightPictures.Round, Height = 40, Energy = 2.4f, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1 | BlocksLight.Mask,
         };
         AddChild(light);
         return new Solid { Body = body, Light = light };

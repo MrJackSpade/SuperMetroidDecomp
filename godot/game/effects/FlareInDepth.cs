@@ -29,7 +29,7 @@ public sealed class FlareInDepth
     private readonly List<(MeshInstance3D Spark, MeshInstance3D Halo)> _sparks = [];
     private readonly PointLight2D _light = new()
     {
-        Texture = LightPictures.Round, Height = 40, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
+        Texture = LightPictures.Round, Height = 40, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1 | BlocksLight.Mask,
     };
 
     /// <summary>The flare's pieces, put into <paramref name="scene"/>, its light among <paramref name="lights"/>.</summary>

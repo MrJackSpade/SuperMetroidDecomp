@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -36,19 +37,19 @@ public partial class VisorLight : Node2D
     {
         Name = "Beam", TextureScale = 1.7f, Color = Visor, Energy = 1.8f, Height = 160,
         // Its shadows' edges are softened, so the skin of rock it lights fades into the dark.
-        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4,
+        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
     };
 
     private readonly PointLight2D _back = new()
     {
         Name = "Back", TextureScale = 0.3f, Color = Visor, Energy = 0.06f, Height = 160,
-        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4,
+        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
     };
 
     private readonly PointLight2D _front = new()
     {
         Name = "Front", Texture = LightPictures.Round, TextureScale = 0.3f, Color = Visor, Energy = 0.7f, Height = 160, Enabled = false,
-        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4,
+        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
     };
 
     public VisorLight()

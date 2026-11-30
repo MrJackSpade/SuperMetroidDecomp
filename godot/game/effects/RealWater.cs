@@ -24,6 +24,9 @@ public partial class RealWater : Node2D, IPlaced
         uniform vec4 deep : source_color;
         uniform float surface;
         uniform float daylight = 1.0;
+        // Whether its surface lies within the room, below its top row: water filling the room to its top goes on up
+        // past it, as deep as can be anywhere in sight.
+        uniform bool surfaced = true;
         varying vec2 world;
         // The water's colour where a light falls in it, handed from the fragment to the light.
         varying vec3 scattering;
@@ -56,7 +59,7 @@ public partial class RealWater : Node2D, IPlaced
             // The surface swells in a few long, slow waves and a little ripple.
             float wave = sin(world.x * 0.045 + TIME * 1.3) * 0.9 + sin(world.x * 0.11 - TIME * 1.9) * 0.4
                 + (noise(vec2(world.x * 0.09, TIME * 0.7)) - 0.5) * 0.7;
-            float below = world.y - surface - wave;
+            float below = surfaced ? world.y - surface - wave : 1000.0;
             if (below < 0.0) {
                 discard;
             }
@@ -69,9 +72,11 @@ public partial class RealWater : Node2D, IPlaced
             vec3 behind = texture(screen, SCREEN_UV + bend).rgb;
             // Water takes the colours it does not have out of the light through it, more the deeper it is, and
             // scatters a little of its own colour back.
-            vec3 tint = mix(shallow.rgb, deep.rgb, clamp(below / 160.0, 0.0, 1.0));
-            vec3 seen = behind * exp(-(vec3(1.0) - tint) * below * 0.009);
-            seen += tint * daylight * 0.1 * (1.0 - exp(-below * 0.02));
+            // Down to a depth, past which it is no darker.
+            float soaked = min(below, 90.0);
+            vec3 tint = mix(shallow.rgb, deep.rgb, soaked / 90.0);
+            vec3 seen = behind * exp(-(vec3(1.0) - tint) * soaked * 0.005);
+            seen += tint * daylight * 0.1 * (1.0 - exp(-soaked * 0.02));
             // Light gathered by the surface plays on what lies below it, fading with depth.
             float play = caustics(world / 150.0, TIME * 0.45);
             seen += mix(tint, vec3(1.0), 0.4) * play * 0.22 * daylight * exp(-below / 70.0);
@@ -92,7 +97,7 @@ public partial class RealWater : Node2D, IPlaced
         }
         // A light in the water lights the water itself, as a lamp's beam shows in it, stopped by what casts shadows.
         void light() {
-            LIGHT = vec4(LIGHT_COLOR.rgb * LIGHT_ENERGY * scattering * 0.3, LIGHT_COLOR.a);
+            LIGHT = vec4(LIGHT_COLOR.rgb * scattering * 0.1, LIGHT_COLOR.a);
         }
         """;
 
@@ -136,6 +141,9 @@ public partial class RealWater : Node2D, IPlaced
         }
 
         look.SetShaderParameter("surface", water.Surface.Whole);
+        // A surface within the room's top row of tiles is the cartridge's water filling the room to its top: it goes
+        // on up past it.
+        look.SetShaderParameter("surfaced", water.Surface.Whole > room.Terrain.TileSize);
         SelfModulate = room.Session.Light.Shining;
         look.SetShaderParameter("daylight", room.Session.Light.Left * 2.2f);
         QueueRedraw();

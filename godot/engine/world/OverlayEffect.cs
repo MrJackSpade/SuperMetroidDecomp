@@ -63,6 +63,9 @@ public partial class OverlayEffect : RoomEffect
 
         _followsRoom = look.Distance("follows_room").ToDisplay();
         Material = new CanvasItemMaterial { BlendMode = BlendOf(look, look.Text("blend")) };
+        // A picture laid over the view is the air's (haze, spores), not a surface: no light of the room falls on it (the
+        // experiment of #3999), as it lies over all, in front of what the light falls on.
+        LightMask = 0;
         ZIndex = look.Flag("behind") ? RoomDepth.BehindRoom : RoomDepth.Overlay;
     }
 

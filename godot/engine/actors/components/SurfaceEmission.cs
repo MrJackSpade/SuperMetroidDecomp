@@ -121,7 +121,8 @@ public partial class SurfaceEmission : Node2D
         // The light: the picture's shape softened outward, by boxes passed over it again and again.
         int down = height + 2 * Spread;
         for (int pass = 0; pass < 4; pass++)
-            alpha = Soften(alpha, across, down, Spread / 3);
+            // Four passes reach four times as far as one: within the margin, so the light never meets its picture's edge.
+            alpha = Soften(alpha, across, down, Spread / 5);
         float peak = alpha.Max();
         var light = Image.CreateEmpty(across, down, false, Image.Format.Rgba8);
         for (int y = 0; y < down; y++)

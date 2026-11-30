@@ -11,6 +11,14 @@ namespace Engine.Actors.Components;
 /// </summary>
 public partial class BlocksLight : LightOccluder2D
 {
+    /// <summary>
+    /// The occluder mask it casts for: every light of the room stops at it (each lists it among the occluders it takes
+    /// shadows from) but its own thing's glow, which lies within it and would light nothing but the door itself.
+    /// </summary>
+    public const int Mask = 8;
+
+    public BlocksLight() => OccluderLightMask = Mask;
+
     /// <summary>The collider whose rectangle blocks the light, from the thing.</summary>
     [Export]
     public NodePath Blocking { get; set; } = "../Solid";

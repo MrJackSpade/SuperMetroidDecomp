@@ -288,6 +288,7 @@ public partial class MorphBallEye : RoomObject
         beam.Energy = _light * FullLight * LightStrength;
         beam.Height = 160;
         beam.ShadowEnabled = true;
+        beam.ShadowItemCullMask = 1 | BlocksLight.Mask;
         beam.ShadowFilter = Light2D.ShadowFilterEnum.Pcf13;
         beam.RangeItemCullMask = 1 | AirLight.Mask;
     }

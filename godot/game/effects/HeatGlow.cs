@@ -9,16 +9,18 @@ namespace Game.Effects;
 /// The glow of a hot room's rock (the experiment of #3999): the rock's glowing colours, which the room's heat colour
 /// effects pulse, give off light. Each of those effects shows its colours on this as on the room's tiles
 /// (<see cref="GlowsWith"/>). What glows of the room's tiles in an effect's colours, and the light it gives, the asset
-/// extractor works out once and writes beside the room's layout ("&lt;layout&gt;.&lt;effect&gt;.glow.png" and
-/// ".light.png"); this loads the two. The glow is drawn again over the tiles, added on and unshaded, so it shines
-/// whatever the world's dark; the light falls on the rock about it and on Samus, and shows in the room's air. Each
+/// extractor works out once and writes beside the room's layout ("&lt;layout&gt;.&lt;effect&gt;.glow.png" for what
+/// lies in parts of tiles drawn behind the room's things, ".glow_front.png" for what lies in parts drawn in front, and
+/// ".light.png"); this loads them. The glow is drawn again over the tiles, added on and unshaded, each part at its own
+/// depth (behind what stands in the room, or in front of it with the tiles' front parts), so it shines whatever the
+/// world's dark; the light falls on the rock about it and on Samus, and shows in the room's air. Each
 /// effect's glow pulses with how bright its step shows its colours against the pictures' own. Presentation alone:
 /// nothing of play reads it.
 /// </summary>
 public partial class HeatGlow : Node2D, IPlaced, IRecoloured
 {
     /// <summary>How strongly its light falls on what is about it.</summary>
-    private const float Strength = 1.7f;
+    private const float Strength = 2.2f;
 
     /// <summary>How strongly a glowing pixel shines on itself, added over the tile it is.</summary>
     private const float Glow = 0.55f;
@@ -37,8 +39,11 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     /// <summary>The name of each effect it glows with, by the name the effect shows its colours under.</summary>
     private readonly Dictionary<string, string> _effectOf = [];
 
-    /// <summary>Each effect's glow, by the name it shows its colours under: what shines, its light, and how bright its step shows its colours.</summary>
-    private readonly Dictionary<string, (Sprite2D Shine, PointLight2D Light, float Brightness)> _glows = [];
+    /// <summary>
+    /// Each effect's glow, by the name it shows its colours under: what shines behind the room's things and in front of
+    /// them, its light, and how bright its step shows its colours.
+    /// </summary>
+    private readonly Dictionary<string, (Sprite2D Shine, Sprite2D FrontShine, PointLight2D Light, float Brightness)> _glows = [];
 
     /// <inheritdoc/>
     public override void _Ready()
@@ -79,9 +84,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         }
 
         // Drawn unshaded, the world's dark does not reach it.
-        foreach ((Sprite2D shine, PointLight2D light, float brightness) in _glows.Values)
+        foreach ((Sprite2D shine, Sprite2D frontShine, PointLight2D light, float brightness) in _glows.Values)
         {
-            shine.SelfModulate = new Color(Glow * brightness, Glow * brightness, Glow * brightness);
+            shine.SelfModulate = frontShine.SelfModulate = new Color(Glow * brightness, Glow * brightness, Glow * brightness);
             light.Energy = Strength * brightness;
         }
     }
@@ -96,16 +101,17 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         // Its colours taken back, the effect's glow goes out.
         if (swaps.Count == 0)
         {
-            if (_glows.Remove(source, out (Sprite2D Shine, PointLight2D Light, float) gone))
+            if (_glows.Remove(source, out (Sprite2D Shine, Sprite2D FrontShine, PointLight2D Light, float) gone))
             {
                 gone.Shine.QueueFree();
+                gone.FrontShine.QueueFree();
                 gone.Light.QueueFree();
             }
 
             return;
         }
 
-        if (!_glows.TryGetValue(source, out (Sprite2D Shine, PointLight2D Light, float Brightness) glow))
+        if (!_glows.TryGetValue(source, out (Sprite2D Shine, Sprite2D FrontShine, PointLight2D Light, float Brightness) glow))
         {
             string effect = _effectOf.TryGetValue(source, out string? named)
                 ? named
@@ -117,6 +123,12 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             {
                 Name = $"{source}Shine", Texture = room.Session.Content.LoadPlainTexture($"{written}.glow.png"), Centered = false, UseParentMaterial = true,
             };
+            // What glows of the tiles' parts drawn in front of the room's things shines in front of them too.
+            var frontShine = new Sprite2D
+            {
+                Name = $"{source}FrontShine", Texture = room.Session.Content.LoadPlainTexture($"{written}.glow_front.png"), Centered = false,
+                UseParentMaterial = true, ZIndex = RoomDepth.TilesInFront, ZAsRelative = false,
+            };
             var lamp = new PointLight2D
             {
                 Name = $"{source}Light", Texture = light, Position = light.GetSize() / 2, Height = 30,
@@ -125,8 +137,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             };
             AirLight.ShowIn(lamp);
             AddChild(shine);
+            AddChild(frontShine);
             AddChild(lamp);
-            glow = (shine, lamp, 0);
+            glow = (shine, frontShine, lamp, 0);
         }
 
         _glows[source] = glow with { Brightness = BrightnessOf(swaps) };

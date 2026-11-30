@@ -162,6 +162,36 @@ internal sealed partial class EngineLayouts
         return regions;
     }
 
+    /// <summary>
+    /// Which pixels of a state of a room's blocks, laid together as <see cref="RoomPixels"/> lays them, lie in a part
+    /// of a block drawn in front of the room's things: the pieces the game draws again in front (a tile's front part).
+    /// </summary>
+    internal bool[] RoomFront(RoomStateSettings state)
+    {
+        InstalledRoomLevel level = _levels.Get(state.Level);
+        string tileset = state.GraphicsSet.ToString();
+        int width = level.Size.X * Block;
+        var front = new bool[width * level.Size.Y * Block];
+        for (int y = 0; y < level.Size.Y; y++)
+        {
+            for (int x = 0; x < level.Size.X; x++)
+            {
+                RoomBlockAppearance shown = level.Foreground[y * level.Size.X + x].Appearance;
+                if (shown.Shows != RoomBlockShown.Block
+                    || EngineRoomObjects.NamedBlockFrontPixels(_sheets, tileset, EngineRoomObjects.BlockFrame(shown.Block),
+                        shown.Mirroring.HasFlag(BlockMirroring.Horizontal), shown.Mirroring.HasFlag(BlockMirroring.Vertical)) is not { } tile)
+                    continue;
+                for (int row = 0; row < Block; row++)
+                {
+                    for (int column = 0; column < Block; column++)
+                        front[(y * Block + row) * width + x * Block + column] = tile[row * Block + column].A != 0;
+                }
+            }
+        }
+
+        return front;
+    }
+
     /// <summary>Builds the layout of every state of every room.</summary>
     internal void BuildAll()
     {

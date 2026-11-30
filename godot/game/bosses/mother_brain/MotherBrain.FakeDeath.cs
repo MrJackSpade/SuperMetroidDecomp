@@ -209,7 +209,7 @@ public partial class MotherBrain
         foreach (PixelPosition dust in _sealedWallDust)
             Leave(DustEffect, dust);
         foreach (string patch in _sealedWallPatches)
-            Room.Terrain.ApplyPatch(patch);
+            Room.Play(PatchSequence.Applying(patch));
         _stage = Stage.Descent;
         _descent = Descent.InitialPause;
     }
@@ -268,7 +268,7 @@ public partial class MotherBrain
                 (_nextTube, _tubeFallen, _tubeWait) = (0, false, 1);
                 _pipePlaces.Clear();
                 (_greyStep, _greyWait) = (0, 1);
-                Room.Terrain.ApplyPatch(_ceilingPatch);
+                Room.Play(PatchSequence.Applying(_ceilingPatch));
                 _descent = Descent.FadeToGrey;
                 break;
 
@@ -348,7 +348,7 @@ public partial class MotherBrain
             return;
         }
 
-        Room.Terrain.ApplyPatch(drop.Patch);
+        Room.Play(PatchSequence.Applying(drop.Patch));
         _tubeWait = drop.Wait;
         _tubeFallen = false;
         _nextTube++;
@@ -463,9 +463,10 @@ public partial class MotherBrain
         switch (_ascent)
         {
             case Ascent.DrawMural:
-                // The wall behind her shows through, two rows an update.
+                // The wall behind her shows through, two rows an update. Each is a room object of hers on the
+                // cartridge, which changes the room once Samus has moved: here, at the terrain's own turn.
                 for (int row = 0; row < 2 && _nextMural < _muralPatches.Count; row++)
-                    Room.Terrain.ApplyPatch(_muralPatches[_nextMural++]);
+                    Room.Play(PatchSequence.Applying(_muralPatches[_nextMural++]));
                 if (_nextMural >= _muralPatches.Count)
                     _ascent = Ascent.SetUpBody;
                 break;

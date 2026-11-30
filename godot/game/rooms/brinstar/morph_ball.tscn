@@ -4,15 +4,15 @@
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="3"]
 [ext_resource type="Script" path="res://engine/world/Terrain.cs" id="4"]
-[ext_resource type="Script" path="res://engine/world/objects/hidden_area/HiddenArea.cs" id="5"]
-[ext_resource type="Script" path="res://game/rooms/doors/Door.cs" id="6"]
-[ext_resource type="PackedScene" path="res://game/objects/morph_ball_eye/morph_ball_eye.tscn" id="7"]
-[ext_resource type="PackedScene" path="res://game/objects/elevator/elevator.tscn" id="8"]
-[ext_resource type="PackedScene" path="res://game/enemies/face_block/face_block.tscn" id="9"]
-[ext_resource type="PackedScene" path="res://game/objects/item/item.tscn" id="10"]
-[ext_resource type="PackedScene" path="res://game/objects/door_cap/door_cap.tscn" id="11"]
-[ext_resource type="Script" path="res://engine/world/CameraZone.cs" id="12"]
-[ext_resource type="Script" path="res://engine/world/Trigger.cs" id="13"]
+[ext_resource type="Script" path="res://engine/world/ViewStop.cs" id="5"]
+[ext_resource type="Script" path="res://engine/world/Trigger.cs" id="6"]
+[ext_resource type="Script" path="res://game/rooms/doors/Door.cs" id="7"]
+[ext_resource type="PackedScene" path="res://game/objects/morph_ball_eye/morph_ball_eye.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://game/objects/elevator/elevator.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://game/enemies/face_block/face_block.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://game/objects/item/item.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://game/objects/door_cap/door_cap.tscn" id="12"]
+[ext_resource type="Script" path="res://engine/world/CameraZone.cs" id="13"]
 [ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="14"]
 [ext_resource type="Script" path="res://game/rooms/brinstar/SamusEaters.cs" id="15"]
 [ext_resource type="PackedScene" path="res://game/enemies/hopper/hopper.tscn" id="16"]
@@ -69,14 +69,20 @@ ViewAboveOtherwise = 112
 script = ExtResource("4")
 LayoutFile = "rooms/brinstar/morph_ball_in_green_blue_brinstar.json"
 
-[node name="HiddenPowerBombs" type="Node2D" parent="."]
+[node name="PowerBombWall" type="Node2D" parent="."]
 script = ExtResource("5")
-RememberedAs = "morph_ball_hidden_power_bombs"
-Hides = Array[Rect2i]([Rect2i(512, 512, 304, 256)])
-Reveals = Array[Rect2i]([Rect2i(496, 688, 48, 16), Rect2i(816, 640, 208, 64), Rect2i(512, 512, 304, 256)])
+position = Vector2(1008, 0)
+Side = 1
+
+[node name="PowerBombWallEntered" type="Node2D" parent="."]
+script = ExtResource("6")
+position = Vector2(1008, 640)
+Size = Vector2i(16, 64)
+Target = NodePath("../PowerBombWall")
+What = "release"
 
 [node name="ToConstructionZone" type="Node2D" parent="."]
-script = ExtResource("6")
+script = ExtResource("7")
 position = Vector2(2032, 608)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/brinstar/construction_zone.tscn"
@@ -87,7 +93,7 @@ ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 
 [node name="ToElevatorToBlueBrinstar" type="Node2D" parent="."]
-script = ExtResource("6")
+script = ExtResource("7")
 position = Vector2(1392, 0)
 Size = Vector2i(32, 16)
 LeadsToRoom = "res://game/rooms/crateria/elevator_to_blue_brinstar.tscn"
@@ -98,7 +104,7 @@ ToScreen = Vector2i(0, 0)
 SamusStep = 0.0
 
 [node name="ToGreenHillZone" type="Node2D" parent="."]
-script = ExtResource("6")
+script = ExtResource("7")
 position = Vector2(0, 608)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/brinstar/green_hill_zone.tscn"
@@ -108,7 +114,7 @@ Travel = 1
 ToScreen = Vector2i(1, 0)
 SamusStep = 0.78125
 
-[node name="MorphBallEye" parent="." instance=ExtResource("7")]
+[node name="MorphBallEye" parent="." instance=ExtResource("8")]
 position = Vector2(1032, 584)
 Faces = 0
 MountedOn = 0
@@ -116,140 +122,140 @@ Look = "morph_ball_default"
 TurnsWithEnemies = true
 PresentWhen = SubResource("r6")
 
-[node name="Elevator" parent="." instance=ExtResource("8")]
+[node name="Elevator" parent="." instance=ExtResource("9")]
 position = Vector2(1408, 706)
 GoesDown = false
 ArrivesAtY = 24
 TurnsWithEnemies = true
 RestsOn = Rect2i(1392, 704, 32, 16)
 
-[node name="FaceBlock" parent="." instance=ExtResource("9")]
+[node name="FaceBlock" parent="." instance=ExtResource("10")]
 position = Vector2(1352, 576)
 TriggerDistance = 64
 StartsFacing = 1
 Look = "climb_default"
 PresentWhen = SubResource("r6")
 
-[node name="FaceBlock2" parent="." instance=ExtResource("9")]
+[node name="FaceBlock2" parent="." instance=ExtResource("10")]
 position = Vector2(1464, 576)
 TriggerDistance = 64
 StartsFacing = 0
 Look = "climb_default"
 PresentWhen = SubResource("r6")
 
-[node name="FaceBlock3" parent="." instance=ExtResource("9")]
+[node name="FaceBlock3" parent="." instance=ExtResource("10")]
 position = Vector2(1160, 696)
 TriggerDistance = 64
 StartsFacing = 0
 Look = "climb_default"
 PresentWhen = SubResource("r6")
 
-[node name="FaceBlock4" parent="." instance=ExtResource("9")]
+[node name="FaceBlock4" parent="." instance=ExtResource("10")]
 position = Vector2(1064, 696)
 TriggerDistance = 64
 StartsFacing = 1
 Look = "climb_default"
 PresentWhen = SubResource("r6")
 
-[node name="MorphBall" parent="." instance=ExtResource("10")]
+[node name="MorphBall" parent="." instance=ExtResource("11")]
 position = Vector2(1112, 664)
 TypeFile = "items/morph_ball.json"
 RememberedAs = "morph_ball_exposed_morph_ball"
 PresentWhen = SubResource("r6")
 
-[node name="BlueCap" parent="." instance=ExtResource("11")]
+[node name="BlueCap" parent="." instance=ExtResource("12")]
 position = Vector2(16, 608)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToGreenHillZone"
 PresentWhen = SubResource("r6")
 
-[node name="BlueCap2" parent="." instance=ExtResource("11")]
+[node name="BlueCap2" parent="." instance=ExtResource("12")]
 position = Vector2(2016, 608)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToConstructionZone"
 
 [node name="Screen0x0" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(0, 0)
 OpensTo = 1
 
 [node name="Screen1x0" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(256, 0)
 OpensTo = 1
 
 [node name="Screen2x0" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(512, 0)
 OpensTo = 1
 
 [node name="Screen3x0" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(768, 0)
 OpensTo = 1
 
 [node name="Screen4x0" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(1024, 0)
 OpensTo = 1
 
 [node name="Screen6x0" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(1536, 0)
 OpensTo = 1
 
 [node name="Screen7x0" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(1792, 0)
 OpensTo = 1
 
 [node name="Screen0x1" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(0, 256)
 OpensTo = 1
 
 [node name="Screen1x1" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(256, 256)
 OpensTo = 1
 
 [node name="Screen2x1" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(512, 256)
 OpensTo = 1
 
 [node name="Screen3x1" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(768, 256)
 OpensTo = 1
 
 [node name="Screen4x1" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(1024, 256)
 OpensTo = 1
 
 [node name="Screen5x1" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(1280, 256)
 OpensTo = 1
 
 [node name="Screen6x1" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(1536, 256)
 OpensTo = 1
 
 [node name="Screen7x1" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(1792, 256)
 OpensTo = 1
 
 [node name="Screen2x2" type="Node2D" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 position = Vector2(512, 512)
 OpensTo = 2
 
 [node name="Scroll" type="Node2D" parent="."]
-script = ExtResource("13")
+script = ExtResource("6")
 position = Vector2(496, 688)
 Size = Vector2i(16, 16)
 What = "open_to_top"
@@ -257,7 +263,7 @@ WhileTouched = true
 Target = NodePath("../Screen2x2")
 
 [node name="Scroll2" type="Node2D" parent="."]
-script = ExtResource("13")
+script = ExtResource("6")
 position = Vector2(128, 560)
 Size = Vector2i(16, 144)
 What = "close"
@@ -265,7 +271,7 @@ WhileTouched = true
 Target = NodePath("../Screen2x2")
 
 [node name="Scroll3" type="Node2D" parent="."]
-script = ExtResource("13")
+script = ExtResource("6")
 position = Vector2(1392, 528)
 Size = Vector2i(32, 16)
 What = "open_fully"
@@ -273,7 +279,7 @@ WhileTouched = true
 Target = NodePath("../Screen5x1")
 
 [node name="Scroll4" type="Node2D" parent="."]
-script = ExtResource("13")
+script = ExtResource("6")
 position = Vector2(1392, 160)
 Size = Vector2i(32, 16)
 What = "open_fully"
@@ -281,7 +287,7 @@ WhileTouched = true
 Target = NodePath("../Screen5x1")
 
 [node name="Scroll5" type="Node2D" parent="."]
-script = ExtResource("13")
+script = ExtResource("6")
 position = Vector2(1392, 608)
 Size = Vector2i(32, 16)
 What = "close"
@@ -317,35 +323,35 @@ DataFile = "enemies/sidehopper_large.json"
 OnCeiling = true
 PresentWhen = SubResource("r1")
 
-[node name="FaceBlock5" parent="." instance=ExtResource("9")]
+[node name="FaceBlock5" parent="." instance=ExtResource("10")]
 position = Vector2(1352, 576)
 TriggerDistance = 0
 StartsFacing = 0
 Look = "climb_default"
 PresentWhen = SubResource("r1")
 
-[node name="FaceBlock6" parent="." instance=ExtResource("9")]
+[node name="FaceBlock6" parent="." instance=ExtResource("10")]
 position = Vector2(1464, 576)
 TriggerDistance = 0
 StartsFacing = 0
 Look = "climb_default"
 PresentWhen = SubResource("r1")
 
-[node name="FaceBlock7" parent="." instance=ExtResource("9")]
+[node name="FaceBlock7" parent="." instance=ExtResource("10")]
 position = Vector2(1160, 696)
 TriggerDistance = 0
 StartsFacing = 0
 Look = "climb_default"
 PresentWhen = SubResource("r1")
 
-[node name="FaceBlock8" parent="." instance=ExtResource("9")]
+[node name="FaceBlock8" parent="." instance=ExtResource("10")]
 position = Vector2(1064, 696)
 TriggerDistance = 0
 StartsFacing = 0
 Look = "climb_default"
 PresentWhen = SubResource("r1")
 
-[node name="GreyCap" parent="." instance=ExtResource("11")]
+[node name="GreyCap" parent="." instance=ExtResource("12")]
 position = Vector2(16, 608)
 DataFile = "objects/door_cap_grey_right.json"
 HeldShutBy = SubResource("r5")
@@ -361,7 +367,7 @@ Until = SubResource("r5")
 Records = PackedStringArray("zebes_awake")
 PresentWhen = SubResource("r1")
 
-[node name="PowerBombTank" parent="." instance=ExtResource("10")]
+[node name="PowerBombTank" parent="." instance=ExtResource("11")]
 position = Vector2(648, 680)
 TypeFile = "items/power_bomb_tank.json"
 RememberedAs = "morph_ball_exposed_power_bomb_tank"

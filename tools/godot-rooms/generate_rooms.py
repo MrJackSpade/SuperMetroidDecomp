@@ -262,9 +262,14 @@ HIDDEN_AREAS = {
     ],
     # The power bomb's pocket behind the wall, up to the power-bomb blocks the cartridge shows from the right: revealed
     # in the morph tunnel through its wall, where the cartridge opens its screen, or once those blocks are broken.
-    'MorphBall': [
-        ('HiddenPowerBombs', [(512, 512, 304, 256)], [(496, 688, 48, 16), (816, 640, 208, 64), (512, 512, 304, 256)]),
-    ],
+}
+
+# Not the cartridge's: where the view is kept from scrolling past the edge of a wall that hides something until the
+# player is in the wall's first tile, as a scroll block would keep it. By room: the stop's name, the line the view's left
+# is kept at or right of, and the region whose entering releases it (x, y, width, height). The Morph Ball room's power
+# bomb wall shows one tile deep until it is blown open and she steps into that tile.
+VIEW_STOPS_LEFT = {
+    'MorphBall': [('PowerBombWall', 1008, (1008, 640, 16, 64))],
 }
 
 
@@ -560,7 +565,7 @@ class Generator:
             extras.append(enemies.Placed(boss.scene, 'SporeSpawnHusk', {'Husk': 'true'}, at=boss.at, only_when=defeated))
             # Until it dies the view is kept from rising above its chamber: the old code's lowest place for the view's top.
             lowest = int(re.search(r'LowestCameraY = (\d+);', legacy.read('Bosses', 'SporeSpawn', 'SporeSpawnArenaDefinitions.cs')).group(1))
-            above = enemies.Placed('res://engine/world/ViewFloor.cs', 'AboveSporeSpawn', {}, at=(0, lowest), enemy=False,
+            above = enemies.Placed('res://engine/world/ViewStop.cs', 'AboveSporeSpawn', {}, at=(0, lowest), enemy=False,
                                    only_when=ctx.none_of([defeated]))
             links[id(boss)]['ArenaView'] = above
             extras.append(above)
@@ -995,6 +1000,13 @@ class Generator:
                 'Hides': rects(hides),
                 'Reveals': rects(reveals),
             }, script='res://engine/world/objects/hidden_area/HiddenArea.cs')
+
+        for name, line, (x, y, width, height) in VIEW_STOPS_LEFT.get(room.name, []):
+            scene.node(name, '.', {'position': f'Vector2({line}, 0)', 'Side': '1'}, script='res://engine/world/ViewStop.cs')
+            scene.node(f'{name}Entered', '.', {
+                'position': f'Vector2({x}, {y})', 'Size': f'Vector2i({width}, {height})', 'Target': f'NodePath("../{name}")',
+                'What': quoted('release'),
+            }, script='res://engine/world/Trigger.cs')
 
         entries: list[tuple[str, int, int]] = []
         for name, (x, y, width, height) in self.room_doors[key].items():

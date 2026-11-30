@@ -149,9 +149,11 @@ public sealed class ShownView
 
     /// <summary>
     /// Places the display for this update, from where the camera stands, showing no more across or down than
-    /// <paramref name="reach"/> allows, where there is one: what the camera could show from where the player can get.
+    /// <paramref name="reach"/> allows, where there is one: what the camera could show from where the player can get;
+    /// and nothing left of <paramref name="leftmost"/> or above <paramref name="topmost"/>, where the room holds the view
+    /// from past a line (<see cref="ViewStop"/>).
     /// </summary>
-    public void Follow(Camera camera, ViewReach? reach)
+    public void Follow(Camera camera, ViewReach? reach, int? leftmost = null, int? topmost = null)
     {
         ArgumentNullException.ThrowIfNull(camera);
         PixelRect view = camera.View;
@@ -161,6 +163,10 @@ public sealed class ShownView
             across = Within(across, reachedAcross, view.Left, view.Left + view.Width);
         if (reach?.Down(view) is { } reachedDown)
             down = Within(down, reachedDown, view.Top, view.Top + view.Height);
+        if (leftmost is { } left)
+            across = Within(across, (left, int.MaxValue), view.Left, view.Left + view.Width);
+        if (topmost is { } top)
+            down = Within(down, (top, int.MaxValue), view.Top, view.Top + view.Height);
         if (_held is { } held)
         {
             Shift = held;

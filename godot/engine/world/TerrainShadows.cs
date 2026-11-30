@@ -5,8 +5,9 @@ namespace Engine.World;
 /// <summary>
 /// The shadows a room's solid terrain casts (the experiment of #3999). Every solid tile on the terrain's surface (one
 /// beside a tile that is not solid) is covered by an occluder, set back <see cref="Reach"/> pixels from each of its
-/// sides that face the open, so a light falling on the surface lights only a thin skin of it, softened by the light's
-/// own filtering, and the ground behind stays dark; every block throws its shadow behind it. The occluders of tiles
+/// sides that face the open, so a light falling on the surface reaches only a skin of it, over which the light on the
+/// rock fades (<see cref="Depth"/>, <see cref="TerrainLight"/>), and the ground behind stays dark; every block throws
+/// its shadow behind it. The occluders of tiles
 /// side by side are joined into one, along a row and then down rows of the same span, so a floor, a ceiling or a wall
 /// is a few long occluders rather than one a tile: each light draws every occluder near it into its shadows every
 /// update. Its terrain makes it and has it follow its tiles; it is built again only when which tiles cast shadows
@@ -14,8 +15,17 @@ namespace Engine.World;
 /// </summary>
 public partial class TerrainShadows : Node2D
 {
-    /// <summary>How deep into a lit surface the light reaches before the shadow, in pixels.</summary>
-    public const int Reach = 3;
+    /// <summary>
+    /// How deep into rock light reaches, in pixels: the occluders stand this far back from open faces, and the light
+    /// on the rock (<see cref="TerrainLight"/>) fades to nothing over it.
+    /// </summary>
+    public const int Reach = 8;
+
+    /// <summary>
+    /// How deep into rock each of the room's pixels lies, as a share of <see cref="Reach"/> (none in the open, all of
+    /// it from <see cref="Reach"/> in), one texel a pixel; built with the occluders.
+    /// </summary>
+    public ImageTexture? Depth { get; private set; }
 
     /// <summary>The terrain whose solid tiles cast the shadows.</summary>
     internal Terrain? Of { get; set; }
@@ -45,6 +55,55 @@ public partial class TerrainShadows : Node2D
 
         foreach (Rect2I covered in Joined(tiles, casts))
             Cast(covered);
+        Depth = DepthOf(tiles, casts);
+    }
+
+    /// <summary>
+    /// How deep into rock each pixel lies: none in an open tile, all of it in a solid tile with no open tile beside it,
+    /// and in a solid tile on the surface its nearness to the open tiles about it, corners included.
+    /// </summary>
+    private static ImageTexture DepthOf(Terrain tiles, bool[] casts)
+    {
+        int size = tiles.TileSize, width = tiles.Columns * size, height = tiles.Rows * size;
+        bool Solid(int r, int c) => r < 0 || c < 0 || r >= tiles.Rows || c >= tiles.Columns || casts[r * tiles.Columns + c];
+        var depth = new byte[width * height];
+        var open = new List<Rect2>();
+        for (int row = 0; row < tiles.Rows; row++)
+        {
+            for (int column = 0; column < tiles.Columns; column++)
+            {
+                if (!Solid(row, column))
+                    continue;
+                open.Clear();
+                for (int dr = -1; dr <= 1; dr++)
+                {
+                    for (int dc = -1; dc <= 1; dc++)
+                    {
+                        if (!Solid(row + dr, column + dc))
+                            open.Add(new Rect2((column + dc) * size, (row + dr) * size, size, size));
+                    }
+                }
+
+                for (int y = row * size; y < (row + 1) * size; y++)
+                {
+                    for (int x = column * size; x < (column + 1) * size; x++)
+                    {
+                        float nearest = Reach;
+                        var middle = new Vector2(x + 0.5f, y + 0.5f);
+                        foreach (Rect2 rect in open)
+                        {
+                            float across = Math.Max(0, Math.Max(rect.Position.X - middle.X, middle.X - rect.End.X));
+                            float down = Math.Max(0, Math.Max(rect.Position.Y - middle.Y, middle.Y - rect.End.Y));
+                            nearest = Math.Min(nearest, new Vector2(across, down).Length());
+                        }
+
+                        depth[y * width + x] = (byte)Math.Round(nearest / Reach * 255);
+                    }
+                }
+            }
+        }
+
+        return ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, depth));
     }
 
     /// <summary>
@@ -74,10 +133,14 @@ public partial class TerrainShadows : Node2D
                     continue;
                 }
 
-                int left = column * size + (Solid(row, column - 1) ? 0 : Reach);
-                int right = (column + 1) * size - (Solid(row, column + 1) ? 0 : Reach);
-                int top = row * size + (Solid(row - 1, column) ? 0 : Reach);
-                int bottom = (row + 1) * size - (Solid(row + 1, column) ? 0 : Reach);
+                // Set back from each open side; a tile open on both opposite sides keeps a sliver at its middle, so a wall
+                // a tile thick still stops light.
+                int across = Solid(row, column - 1) || Solid(row, column + 1) ? Reach : Math.Min(Reach, size / 2 - 1);
+                int down = Solid(row - 1, column) || Solid(row + 1, column) ? Reach : Math.Min(Reach, size / 2 - 1);
+                int left = column * size + (Solid(row, column - 1) ? 0 : across);
+                int right = (column + 1) * size - (Solid(row, column + 1) ? 0 : across);
+                int top = row * size + (Solid(row - 1, column) ? 0 : down);
+                int bottom = (row + 1) * size - (Solid(row + 1, column) ? 0 : down);
                 var tile = new Rect2I(left, top, right - left, bottom - top);
                 if (running is { } run && run.End.X == tile.Position.X && run.Position.Y == tile.Position.Y && run.End.Y == tile.End.Y)
                     running = new Rect2I(run.Position, tile.End.X - run.Position.X, run.Size.Y);

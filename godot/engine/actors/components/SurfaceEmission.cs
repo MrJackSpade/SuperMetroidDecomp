@@ -6,7 +6,8 @@ namespace Engine.Actors.Components;
 /// A thing whose surface gives off light (the experiment of #3999): its picture, as its visual shows it now, drawn
 /// again over itself unlit and added on, so it glows whatever the dark; and a light cast from all of it, shaped as the
 /// picture spread out and softened, in the picture's own colour. It follows its visual from picture to picture and
-/// goes dark while the visual shows nothing. No other light falls on the picture. Presentation alone: nothing of play
+/// goes dark while the visual shows nothing, or while its thing is dark (<see cref="IDarkened"/>). No other light
+/// falls on the picture. Presentation alone: nothing of play
 /// reads it.
 /// </summary>
 public partial class SurfaceEmission : Node2D
@@ -55,11 +56,14 @@ public partial class SurfaceEmission : Node2D
     public override void _Process(double delta)
     {
         QueueRedraw();
-        if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture)
+        if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || GetParent() is IDarkened { IsDark: true })
         {
             _light.Enabled = false;
+            Visible = false;
             return;
         }
+
+        Visible = true;
 
         (ImageTexture light, Color colour) = LightOf(picture);
         _light.Texture = light;

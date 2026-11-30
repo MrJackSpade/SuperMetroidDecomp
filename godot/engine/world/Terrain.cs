@@ -809,8 +809,12 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <inheritdoc/>
     public override void _Draw() => DrawTiles(this);
 
-    /// <summary>The shadows its solid tiles cast, made as it first enters play on the main canvas; none in the editor.</summary>
+    /// <summary>
+    /// The shadows its solid tiles cast and the light on its tiles and on the solid part in front, made as it first
+    /// enters play on the main canvas; none in the editor. While they are, the tiles themselves take no light.
+    /// </summary>
     private TerrainShadows? _shadows;
+    private TerrainLight? _light, _frontLight;
 
     /// <inheritdoc/>
     public override void _EnterTree()
@@ -820,8 +824,38 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             return;
         _shadows = new TerrainShadows { Name = "Shadows", Of = this };
         AddChild(_shadows, forceReadableName: false, InternalMode.Back);
+        LightMask = 0;
+        _light = new TerrainLight { Name = "Light", Of = this };
+        AddChild(_light, forceReadableName: false, InternalMode.Back);
+        LightFront();
         if (_layout is not null)
-            _shadows.Follow();
+            FollowLight();
+    }
+
+    /// <summary>
+    /// Lit, the solid part in front takes its light as the tiles do, faded into the rock: once both the light and the
+    /// part in front are made, whichever is made first (a layout is loaded before the terrain enters play).
+    /// </summary>
+    private void LightFront()
+    {
+        if (_shadows is null || _front is null || _frontLight is not null)
+            return;
+        _front.LightMask = 0;
+        _frontLight = new TerrainLight { Name = "FrontLight", Of = this, Front = true, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront };
+        AddChild(_frontLight, forceReadableName: false, InternalMode.Back);
+    }
+
+    /// <summary>Has the shadows and the light on its tiles follow the tiles as they are now.</summary>
+    private void FollowLight()
+    {
+        if (_shadows is null)
+            return;
+        _shadows.Follow();
+        if (_shadows.Depth is not { } depth)
+            return;
+        var size = new Vector2(Columns * TileSize, Rows * TileSize);
+        _light?.Follow(depth, size);
+        _frontLight?.Follow(depth, size);
     }
 
     /// <summary>How many rows of tiles the layout has.</summary>
@@ -856,9 +890,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
     /// <summary>
     /// Draws, on <paramref name="front"/>, the part of every tile's picture that lies in front of the things standing
-    /// in the room, for the tiles whose picture has such a part beside it.
+    /// in the room, for the tiles whose picture has such a part beside it: those that cast shadows (that are solid) or
+    /// those that do not, as <paramref name="solid"/> says.
     /// </summary>
-    internal void DrawFront(CanvasItem front)
+    internal void DrawFront(CanvasItem front, bool solid)
     {
         if (_layout is null || _content is null)
             return;
@@ -867,6 +902,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         {
             for (int column = 0; column < _tiles[row].Length; column++)
             {
+                if (CastsShadow(row, column) != solid)
+                    continue;
                 string picture = PictureShownAt(row, column);
                 if (picture.Length > 0 && _content.LoadFrontOf(picture) is { } part)
                     front.DrawTexture(part, new Vector2(column * size, row * size));
@@ -891,8 +928,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         return picture;
     }
 
-    /// <summary>The part of its tiles in front of the room's things, made the first time a layout is loaded.</summary>
-    private TerrainFront? _front;
+    /// <summary>The part of its tiles in front of the room's things, solid and open, made the first time a layout is loaded.</summary>
+    private TerrainFront? _front, _frontOpen;
 
     /// <summary>Has the tiles drawn again, both the part behind the room's things and the part in front of them.</summary>
     private void Redraw()
@@ -900,13 +937,19 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         QueueRedraw();
         if (_front is null)
         {
-            // What lies in front of the room's things is nearer than every light in the room: none falls on its face.
-            _front = new TerrainFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, UseParentMaterial = true, LightMask = 0 };
+            _front = new TerrainFront { Name = "Front", Of = this, OfSolid = true, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, UseParentMaterial = true };
             AddChild(_front, forceReadableName: false, InternalMode.Back);
+            // The open tiles in front of the room's things are nearer than every light in the room: none falls on them.
+            _frontOpen = new TerrainFront { Name = "FrontOpen", Of = this, OfSolid = false, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, UseParentMaterial = true, LightMask = 0 };
+            AddChild(_frontOpen, forceReadableName: false, InternalMode.Back);
+            LightFront();
         }
 
         _front.QueueRedraw();
-        _shadows?.Follow();
+        _frontOpen?.QueueRedraw();
+        _light?.QueueRedraw();
+        _frontLight?.QueueRedraw();
+        FollowLight();
         ShowBackdropColour();
     }
 

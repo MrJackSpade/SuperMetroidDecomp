@@ -1106,11 +1106,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         }
     }
 
-    /// <summary>
-    /// The picture the tile at a row and column shows now; empty for one that shows nothing. Read also by what is
-    /// drawn from the room's tiles beside the terrain's own layers (a hot room's glow).
-    /// </summary>
-    internal string PictureShownAt(int row, int column)
+    /// <summary>The picture the tile at a row and column shows now; empty for one that shows nothing.</summary>
+    private string PictureShownAt(int row, int column)
     {
         TileDefinition tile = _tiles[row][column];
         string picture = tile.SeenPicture is { } seen && _seenTiles.ContainsKey((row, column)) ? seen : tile.PictureAt(_updates);

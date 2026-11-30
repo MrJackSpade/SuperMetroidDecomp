@@ -134,6 +134,34 @@ internal sealed partial class EngineLayouts
         return (pixels, width, height, bare);
     }
 
+    /// <summary>
+    /// The region of each pixel of a state of a room's blocks laid together as <see cref="RoomPixels"/> lays them, as
+    /// the set's blocks' maps of regions number them: none (0) where a block shows nothing, and for a set whose sheet
+    /// tells no regions apart, as a picture without a map of regions is read.
+    /// </summary>
+    internal int[] RoomRegions(RoomStateSettings state)
+    {
+        InstalledRoomLevel level = _levels.Get(state.Level);
+        string tileset = state.GraphicsSet.ToString();
+        int width = level.Size.X * Block;
+        var regions = new int[width * level.Size.Y * Block];
+        for (int y = 0; y < level.Size.Y; y++)
+        {
+            for (int x = 0; x < level.Size.X; x++)
+            {
+                RoomBlockAppearance shown = level.Foreground[y * level.Size.X + x].Appearance;
+                if (shown.Shows != RoomBlockShown.Block
+                    || EngineRoomObjects.NamedBlockRegions(_sheets, tileset, EngineRoomObjects.BlockFrame(shown.Block),
+                        shown.Mirroring.HasFlag(BlockMirroring.Horizontal), shown.Mirroring.HasFlag(BlockMirroring.Vertical)) is not { } tile)
+                    continue;
+                for (int row = 0; row < Block; row++)
+                    tile.AsSpan(row * Block, Block).CopyTo(regions.AsSpan((y * Block + row) * width + x * Block, Block));
+            }
+        }
+
+        return regions;
+    }
+
     /// <summary>Builds the layout of every state of every room.</summary>
     internal void BuildAll()
     {

@@ -140,6 +140,13 @@ public sealed class ContentLibrary
     }
 
     /// <summary>
+    /// The picture at <paramref name="path"/>, as a plain texture with nothing beside it: for a picture that is light
+    /// itself rather than something light falls on (a hot room's glow), which needs no map of how its surface faces.
+    /// Loaded each time it is asked for; whoever asks keeps it.
+    /// </summary>
+    public ImageTexture LoadPlainTexture(string path) => ImageTexture.CreateFromImage(ReadImage(ForSet(path)));
+
+    /// <summary>
     /// What the front part of a picture of a room's tiles, or of what lies behind a room, is named: the picture's
     /// own name with this in place of its ending.
     /// </summary>

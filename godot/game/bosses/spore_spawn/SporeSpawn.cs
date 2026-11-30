@@ -341,7 +341,7 @@ public partial class SporeSpawn : Enemy
         // The fight is won from this moment, though what is left of it stays where it is.
         Room.MarkGone(Name);
         if (!ArenaView.IsEmpty)
-            GetNode<ViewStop>(ArenaView).Triggered("release");
+            GetNode<ViewFloor>(ArenaView).Triggered("release");
         if (_ceilingCrumble is { } crumble)
             Room.Play(crumble.FromStart());
         return false;

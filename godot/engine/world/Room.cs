@@ -105,7 +105,7 @@ public partial class Room : Node2D
     private readonly List<(Node2D Node, List<Node> After, int Updates)> _arriving = [];
     private readonly List<RoomObject> _objects = [];
     private readonly List<RoomExit> _exits = [];
-    private readonly List<ViewStop> _viewStops = [];
+    private readonly List<ViewFloor> _viewFloors = [];
     private Vector2I _playerInView;
     private PixelPosition _playerAtUpdateStart;
     private readonly List<Trigger> _triggers = [];
@@ -368,9 +368,9 @@ public partial class Room : Node2D
                 case CameraZone zone:
                     zone.Setup(this);
                     break;
-                case ViewStop stop:
-                    stop.Setup();
-                    _viewStops.Add(stop);
+                case ViewFloor floor:
+                    floor.Setup();
+                    _viewFloors.Add(floor);
                     break;
                 case Trigger trigger:
                     trigger.Setup();
@@ -1555,7 +1555,7 @@ public partial class Room : Node2D
     /// <summary>Keeps the player elsewhere in the view until the room is next set up or this is called again: what a boss that fills the view asks for.</summary>
     public void KeepPlayerInViewAt(int facingRight, int facingLeft) => _playerInView = new Vector2I(facingRight, facingLeft);
 
-    /// <summary>Moves the view to follow the player, as far as the room's screens let it, and brings it back to any line that holds it (<see cref="ViewStop"/>).</summary>
+    /// <summary>Moves the view to follow the player, as far as the room's screens let it, and brings it down to any floor that holds it.</summary>
     private void Follow(bool frozen)
     {
         if (ViewHeld)
@@ -1580,8 +1580,11 @@ public partial class Room : Node2D
             Session.Camera.Track(_playerAtUpdateStart, Player.Position, tracking, frozen);
         }
 
-        foreach (ViewStop stop in _viewStops)
-            stop.Keep(Session.Camera);
+        foreach (ViewFloor floor in _viewFloors)
+        {
+            if (floor.IsHolding)
+                Session.Camera.KeepAtOrBelow(floor.LowestTop);
+        }
     }
 
     /// <summary>
@@ -1615,11 +1618,7 @@ public partial class Room : Node2D
         // the room, is checked against nothing.
         if (!shown.IsHeld && !ViewHeld)
             reach.Check(camera.View);
-        // The display shows nothing past a line the view is kept from.
-        ViewStop[] holding = [.. _viewStops.Where(stop => stop.IsHolding)];
-        int? leftmost = holding.Where(stop => stop.Side == ViewStop.Way.Left).Select(stop => (int?)stop.Line).Max();
-        int? topmost = holding.Where(stop => stop.Side == ViewStop.Way.Above).Select(stop => (int?)stop.Line).Max();
-        shown.Follow(camera, reach, leftmost, topmost);
+        shown.Follow(camera, reach);
 
         // What lies behind the room, its liquid and what is laid over it are drawn only within the room's area: of the
         // display, only the part the room covers.

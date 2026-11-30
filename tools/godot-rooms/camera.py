@@ -26,6 +26,14 @@ TRIGGER = 'res://engine/world/Trigger.cs'
 # The way each run of extension blocks goes on from a trigger's block.
 RUNS = {'Rightwards': (1, 0), 'Leftwards': (-1, 0), 'Downwards': (0, 1), 'Upwards': (0, -1)}
 
+# Not the cartridge's: screens that start closed and the blocks whose touch opens each again to its own state, as the
+# cartridge's own scroll triggers do (Parlor's top left). By room: the screen (column, row) and the region of blocks
+# (x, y, width, height). The Morph Ball room's power-bomb wall: its screen is closed until Samus is in the wall's first
+# tile from the right, once she has blown it open.
+CLOSED_UNTIL_TOUCHED = {
+    'MorphBall': [((3, 2), (63, 40, 1, 4))],
+}
+
 
 class Camera:
     """The camera zones and scroll triggers of one version of a room."""
@@ -47,6 +55,9 @@ class Camera:
 
         # Every change this version can make: (where it is made from, the screens it sets).
         regions: list[tuple[tuple[int, int, int, int], list]] = []
+        for screen, region in CLOSED_UNTIL_TOUCHED.get(room.name, []):
+            regions.append((region, [(screen, initial[screen])]))
+            initial[screen] = 'Closed'
         for entry in entries:
             placement = legacy.object_placement(entry)
             if placement is not None and placement.setup_type == 'ScrollTriggerSetup':
@@ -118,4 +129,7 @@ def screens_of(layouts, room: legacy.Room, state: legacy.State) -> tuple[list[in
         return [STATES.index(layout if y == height - 1 else 'Open') for y in range(height) for x in range(width)], ''
     if len(layout) != width * height:
         raise ValueError(f'The scroll layout {state.scroll} has {len(layout)} screens; the room {room.name} has {width * height}.')
-    return [STATES.index(name) for name in layout], state.scroll
+    states = [STATES.index(name) for name in layout]
+    for (x, y), _ in CLOSED_UNTIL_TOUCHED.get(room.name, []):
+        states[y * width + x] = STATES.index('Closed')
+    return states, state.scroll

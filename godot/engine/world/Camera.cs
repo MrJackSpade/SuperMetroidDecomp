@@ -230,13 +230,6 @@ public sealed class Camera
             SetTop(lowestTop);
     }
 
-    /// <summary>Brings the view's left to <paramref name="leftmost"/> if it stands further left.</summary>
-    public void KeepAtOrRightOf(int leftmost)
-    {
-        if (leftmost > Left)
-            SetLeft(leftmost);
-    }
-
     private static int TowardMiddle(int view, int player, int nearEdge, int farEdge, int step)
     {
         if (player < view)

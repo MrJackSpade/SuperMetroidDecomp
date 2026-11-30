@@ -2000,7 +2000,9 @@ and the room asks it of each of its exits. The rest of the way:
 - A solid that stands as part of the room, as a wall does (`Collider.StandsAsTerrain`), is met as terrain is and
   not as a thing in the way: by the leading edge alone, the body resting against it at the end of its pixel. This
   game's door caps, gates, gate switches, item shells, stations and Draygon's wall cannons stand so, having been
-  blocks of the cartridge's rooms; what was an enemy there, frozen or solid, does not.
+  blocks of the cartridge's rooms; what was an enemy there, frozen or solid, does not. Where such a thing's own
+  blocks change in play, as a broken one of Draygon's cannons becomes the spikes it is on the cartridge, the
+  change is a patch of the room's terrain (`Terrain.ApplyPatch`), which the player meets as any terrain.
 - Sloped ground that holds things up by their middle stops no move across. A move across may be tried as going
   further than it goes (`triedAs`), as one the ground lets only a share of through is. Once it has moved, or tried
   to, the body is put where such a slope's surface is under its middle, however far (`MoveResult.PutOnSlope`): up

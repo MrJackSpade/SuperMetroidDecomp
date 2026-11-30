@@ -339,7 +339,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `rooms/maridia/crab_hole_in_sandless_maridia.json` |  |
 | `rooms/maridia/crab_shaft_in_sandless_maridia.json` |  |
 | `rooms/maridia/crab_tunnel_in_sandless_maridia.json` |  |
-| `rooms/maridia/draygon_in_draygon.json` |  |
+| `rooms/maridia/draygon_in_draygon.json` | draygon_cannon_lower_left_broken, draygon_cannon_lower_right_broken, draygon_cannon_upper_left_broken, draygon_cannon_upper_right_broken |
 | `rooms/maridia/east_aqueduct_quicksand_in_sandy_maridia.json` |  |
 | `rooms/maridia/east_cactus_alley_in_sandy_maridia.json` |  |
 | `rooms/maridia/east_pants_in_sandy_maridia.json` |  |

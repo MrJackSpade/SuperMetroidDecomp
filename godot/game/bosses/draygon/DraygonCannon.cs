@@ -15,9 +15,11 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>
 /// It plays "shield_left" or "shield_right", by the way it faces, "hit_flash_left" or "hit_flash_right", whose cue
-/// "shield" puts its shield back, and "sparks_left" or "sparks_right". Broken, it hurts whoever stands on it or
-/// presses against it. Its data gives under "picture_offsets" where the corner of its pictures lies from its place
-/// when it faces "left" and when it faces "right". Its shot is "shot".
+/// "shield" puts its shield back, and "sparks_left" or "sparks_right". Broken, its two blocks become the spikes they
+/// are on the cartridge, by the room's patch it names (<see cref="BrokenPatch"/>): they hurt whoever a move of theirs
+/// brings up against them, as spikes do, and no one who only lies beside them. Its data gives under
+/// "picture_offsets" where the corner of its pictures lies from its place when it faces "left" and when it faces
+/// "right". Its shot is "shot".
 /// </remarks>
 public partial class DraygonCannon : Enemy, ILatchable
 {
@@ -36,6 +38,10 @@ public partial class DraygonCannon : Enemy, ILatchable
     /// <summary>How much energy it drains each update from Samus while her grapple beam holds it, in hundredths.</summary>
     [Export, DataValue("grapple_drain")]
     public int GrappleDrain { get; set; } = 100;
+
+    /// <summary>The room's patch that makes its two blocks the spikes they are once it is broken.</summary>
+    [Export]
+    public string BrokenPatch { get; set; } = "";
 
     private readonly Dictionary<Facing, Vector2I> _pictureOffsets = [];
     private bool _latched;
@@ -129,26 +135,18 @@ public partial class DraygonCannon : Enemy, ILatchable
     }
 
     /// <inheritdoc/>
-    protected override void Touch(Collider part)
-    {
-        if (IsBroken)
-            base.Touch(part);
-    }
-
-    /// <inheritdoc/>
     protected override void Behave()
     {
-        if (IsBroken && PlayerRestsAgainstIt() && Solid is { } sparking)
-            Touch(sparking);
         if (_latched)
             Room.Player.AddOngoingDamage("draygon_cannon", GrappleDrain);
     }
 
-    /// <summary>Breaks it: its shield is gone for good and it spits sparks.</summary>
+    /// <summary>Breaks it: its shield is gone for good, it spits sparks, and its blocks become spikes.</summary>
     private void Break()
     {
         IsBroken = true;
         PlayFacing("sparks");
+        Room.Terrain.ApplyPatch(BrokenPatch);
     }
 
     /// <summary>Starts the timeline of a name for the way it faces.</summary>

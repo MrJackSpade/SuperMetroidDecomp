@@ -19,6 +19,7 @@ using SuperMetroid.Core.Samus;
 using SuperMetroid.Core.Samus.Abilities;
 using SuperMetroid.Core.Samus.Projectiles;
 using SuperMetroid.Core.Spatial;
+using SuperMetroid.Core.World.RoomStates;
 
 namespace SuperMetroid.AssetExtraction.Engine;
 
@@ -343,6 +344,41 @@ public sealed partial class EngineAssetWriter
         draygon.ProjectileData("bosses/draygon_cannon_shot.json", "DraygonCannonShot", ("chamber_size", DraygonArenaDefinitions.ArenaSize));
         draygon.Write();
         WriteDraygonCannon(cannonShot);
+        WriteDraygonCannonPatches();
+    }
+
+    /// <summary>
+    /// The patch of the room's terrain that makes the two blocks of a cannon of Draygon's chamber spikes once it is
+    /// broken, by the name its scene gives (the room generator's <c>draygon_cannon_broken_patch</c>).
+    /// </summary>
+    private static string DraygonCannonBrokenPatch(DraygonWallCannon cannon) => $"draygon_cannon_{EngineSheets.FileName(cannon.ToString())}_broken";
+
+    /// <summary>
+    /// Gives every state of a room with a cannon of Draygon's chamber the patch each of its cannons applies as it
+    /// breaks: its block and the one below become the destroyed cannon's spikes, with the pictures they had, as the
+    /// old cannon writes their collision and behaviour and nothing they show.
+    /// </summary>
+    private void WriteDraygonCannonPatches()
+    {
+        DraygonCannonTerrain broken = DraygonCannonDefinitions.DestroyedCannon;
+        bool any = false;
+        foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States())
+        {
+            foreach (RoomObjectPlacement placement in state.ObjectPopulation.Placements.Span)
+            {
+                if (placement.Setup is not DraygonWallCannonSetup cannon)
+                    continue;
+                any = true;
+                Layouts.Patch(room, state, DraygonCannonBrokenPatch(cannon.Cannon), placement.Block,
+                [
+                    new EngineLayouts.PatchCell(0, 0, broken.Type, null, BlockMirroring.None, broken.Behavior, KeepsPicture: true),
+                    new EngineLayouts.PatchCell(0, 1, broken.Type, null, BlockMirroring.None, broken.Behavior, KeepsPicture: true),
+                ]);
+            }
+        }
+
+        if (!any)
+            throw new InvalidDataException("No room has a cannon of Draygon's chamber to give its broken patch.");
     }
 
     /// <summary>
@@ -407,7 +443,6 @@ public sealed partial class EngineAssetWriter
 
         EngineObjectFile cannon = new EngineObjectFile(_tree, file, "DraygonCannon")
             .Value("health", DraygonCannonDefinitions.HitsToDestroy * missile.Value)
-            .Value("contact_damage", SpikeHazardDefinitions.LightSpikeDamage)
             .Value("grapple_drain", drain.WholeEnergy * 100)
             .Group("reactions", reactions)
             .Group("picture_offsets", new JsonObject { ["left"] = Corner(DraygonCannonDraw.LeftShield), ["right"] = Corner(DraygonCannonDraw.RightShield) })

@@ -147,7 +147,7 @@ public static class ShotModel
         };
         return new CpuParticles3D
         {
-            Mesh = puff, Amount = 480, Lifetime = 0.12, Preprocess = 0.12, LocalCoords = true,
+            Mesh = puff, Amount = 960, Lifetime = 0.12, Preprocess = 0.12, LocalCoords = true,
             Transform = Pointing(jet.Back, new Vector3(jet.At.X, jet.At.Y, 0)),
             EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = jet.Radius * 0.6f,
             Direction = Vector3.Up, Spread = 60, Gravity = Vector3.Zero, InitialVelocityMin = 40, InitialVelocityMax = 70,
@@ -410,7 +410,7 @@ public static class ShotModel
     /// <summary>
     /// A propelled shot: a bullet, its body as wide as the picture's brighter half (the pixels at least halfway from its
     /// darkest to its brightest) and running from that half's back to its front, a flat back and a long round nose;
-    /// coloured from the picture. Its jet burns from the middle of its back, in the picture's own colours: its
+    /// coloured from the picture. Its jet burns from a little inside its back, in the picture's own colours: its
     /// brightest, its most coloured and its darkest.
     /// </summary>
     private static void Bullet(ArrayMesh mesh, List<Jet> jets, List<Vector2> pixels, List<Color> colours, Vector2 middle, Vector2 nose,
@@ -430,7 +430,8 @@ public static class ShotModel
         // A whole sphere, stretched: its back half lies inside the body.
         Add(mesh, new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 20, Rings = 12 }, nosePlace, look);
         Color hot = colours.MaxBy(Brightness), cool = colours.MinBy(Brightness), most = colours.MaxBy(c => c.S * c.V);
-        jets.Add(new Jet(rear, -nose, radius, hot, most, cool));
+        // The spray starts a little inside the body, toward the nose, so it bursts from around the back rather than behind it.
+        jets.Add(new Jet(rear + nose * (radius * 0.6f), -nose, radius, hot, most, cool));
     }
 
     /// <summary>

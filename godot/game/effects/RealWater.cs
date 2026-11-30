@@ -6,8 +6,9 @@ namespace Game.Effects;
 
 /// <summary>
 /// The look of a room's water (the experiment of #3999, in place of the cartridge's tiled water pictures): what lies
-/// behind the water seen through it, bent by its moving, tinted by it more the deeper it lies, with light playing
-/// on it under the surface, and a surface that rolls in small waves with a pale edge of foam. It takes its colours
+/// behind the water seen through it, bent by its moving, losing the colours the water has not more the deeper it lies,
+/// with a net of light gathered by the surface playing on it near the top, what lies above mirrored faintly just under
+/// the surface, and a surface that swells in slow waves, drawn as a fine bright line. It takes its colours
 /// from the water's own picture and draws from the water's surface to the bottom of the display. The water itself (the
 /// liquid placed beside it with its own number),
 /// its level and its rising and falling, stays the room's liquid's, which it hides and follows. Presentation alone:
@@ -27,28 +28,63 @@ public partial class RealWater : Node2D, IPlaced
         void vertex() {
             world = VERTEX;
         }
+        float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+        }
+        // Light gathered by the rippling surface onto what lies below: a net of thin bright lines, wandering.
+        float caustics(vec2 at, float time) {
+            vec2 p = mod(at * 6.28318, 6.28318) - 250.0;
+            vec2 i = p;
+            float c = 1.0;
+            for (int n = 0; n < 4; n++) {
+                float t = time * (1.0 - 3.5 / float(n + 1));
+                i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
+                c += 1.0 / length(vec2(p.x / (sin(i.x + t) / 0.005), p.y / (cos(i.y + t) / 0.005)));
+            }
+            c = 1.17 - pow(c / 4.0, 1.4);
+            return pow(abs(c), 8.0);
+        }
         void fragment() {
-            float wave = sin(world.x * 0.08 + TIME * 2.0) * 1.2 + sin(world.x * 0.21 - TIME * 3.1) * 0.6;
+            // The surface swells in a few long, slow waves and a little ripple.
+            float wave = sin(world.x * 0.045 + TIME * 1.3) * 0.9 + sin(world.x * 0.11 - TIME * 1.9) * 0.4
+                + (noise(vec2(world.x * 0.09, TIME * 0.7)) - 0.5) * 0.7;
             float below = world.y - surface - wave;
             if (below < 0.0) {
                 discard;
             }
-            float depth = clamp(below / 140.0, 0.0, 1.0);
-            vec2 bend = vec2(sin(world.y * 0.09 + TIME * 2.2) + sin(world.x * 0.05 + TIME * 1.3),
-                cos(world.x * 0.07 - TIME * 1.7)) * 0.0016;
+            // How many of the room's pixels one of the display's spans, to measure on the display.
+            float pixel = max(abs(dFdy(world.y)), 0.0001);
+            // What lies behind, bent by the water's moving, less so right at the surface.
+            vec2 drift = vec2(noise(world * 0.07 + vec2(TIME * 0.35, TIME * 0.2)),
+                noise(world * 0.07 + vec2(17.0 - TIME * 0.25, TIME * 0.4))) - 0.5;
+            vec2 bend = drift * SCREEN_PIXEL_SIZE * 7.0 * smoothstep(0.0, 4.0, below);
             vec3 behind = texture(screen, SCREEN_UV + bend).rgb;
-            vec3 tint = mix(shallow.rgb, deep.rgb, depth);
-            // What is behind shows through, filtered by the water more the deeper it lies, with a little of the
-            // water's own colour scattered back.
-            vec3 seen = behind * mix(vec3(1.0), tint * 1.35, 0.35 + 0.4 * depth) + tint * light * (0.06 + 0.1 * depth);
-            float play = pow(abs(sin(world.x * 0.11 + sin(world.y * 0.07 + TIME * 1.5) * 2.0 + TIME * 0.8)
-                * sin(world.y * 0.13 - TIME)), 6.0);
-            seen += tint * play * 0.3 * (1.0 - depth) * light;
-            float foam = smoothstep(2.5, 0.0, below);
-            seen = mix(seen, vec3(0.82, 0.94, 1.0) * max(light, 0.4), foam * 0.65);
+            // Water takes the colours it does not have out of the light through it, more the deeper it is, and
+            // scatters a little of its own colour back.
+            vec3 tint = mix(shallow.rgb, deep.rgb, clamp(below / 160.0, 0.0, 1.0));
+            vec3 seen = behind * exp(-(vec3(1.0) - tint) * below * 0.014);
+            seen += tint * light * 0.1 * (1.0 - exp(-below * 0.02));
+            // Light gathered by the surface plays on what lies below it, fading with depth.
+            float play = caustics(world / 150.0, TIME * 0.45);
+            seen += mix(tint, vec3(1.0), 0.4) * play * 0.22 * light * exp(-below / 70.0);
+            // Just under the surface, what lies above shows in it, mirrored, and soon gone.
+            vec2 above = SCREEN_UV - vec2(0.0, 2.0 * below / pixel * SCREEN_PIXEL_SIZE.y) + bend * 0.5;
+            seen = mix(seen, texture(screen, above).rgb, 0.3 * exp(-below / 5.0));
+            // The surface itself: a fine bright line, as thin as the display draws.
+            float line = 1.0 - smoothstep(0.0, pixel * 1.5, below);
+            seen = mix(seen, mix(tint, vec3(1.0), 0.65) * max(light, 0.5), line * 0.6);
             COLOR = vec4(seen, 1.0);
         }
         """;
+
+    /// <summary>The look, compiled once for every water.</summary>
+    private static readonly Shader Look = new() { Code = Code };
 
     /// <inheritdoc/>
     [Export]
@@ -65,7 +101,7 @@ public partial class RealWater : Node2D, IPlaced
         string number = Name.ToString()["WaterLook".Length..];
         _water = GetParent().GetNode<Liquid>($"Liquid{number}");
         _room = GetParent() as Room;
-        _look = new ShaderMaterial { Shader = new Shader { Code = Code } };
+        _look = new ShaderMaterial { Shader = Look };
         Material = _look;
         ZIndex = RoomDepth.Liquid;
         ZAsRelative = false;

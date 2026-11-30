@@ -147,8 +147,11 @@ public sealed class Inventory
         _amounts[amount] = Math.Max(0, Amount(amount) - quantity);
     }
 
-    /// <summary>Puts an amount back to a saved value, within its capacity.</summary>
-    public void Restore(string amount, int quantity) => _amounts[amount] = Math.Clamp(quantity, 0, Capacity(amount));
+    /// <summary>
+    /// Puts an amount back to a saved value, up to its capacity. A count saved run below nought
+    /// (<see cref="TakeOneRunningBelowZero"/>) comes back as it was saved.
+    /// </summary>
+    public void Restore(string amount, int quantity) => _amounts[amount] = Math.Min(quantity, Capacity(amount));
 
     /// <summary>
     /// Takes everything <paramref name="other"/> holds in place of what this one held: what is owned and what is

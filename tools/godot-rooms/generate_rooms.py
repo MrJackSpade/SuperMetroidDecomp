@@ -240,6 +240,10 @@ FROZEN_UPDATES = {'Norfair': 300}
 # something in a screen's rows the view rests short of. Elsewhere the display shows those rows.
 HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'Pit', 'CeresRidley'}
 
+# Not the cartridge's: a room's shaft, where the display stands centred, the display never entering a closed screen in a
+# row whose open screens leave it room not to (Room.ShaftCentredIn): x, y, width, height. Parlor's way down to Climb.
+SHAFTS = {'Parlor': (256, 512, 256, 768)}
+
 
 def rects(rectangles: list[tuple[int, int, int, int]]) -> str:
     """Rectangles as a scene writes a typed array of them."""
@@ -988,6 +992,8 @@ class Generator:
             room_settings['StatusUpdates'] = 'Dictionary[String, int]({"frozen": %d})' % FROZEN_UPDATES[room.area]
         if room.name in HIDES_BELOW_VIEW_REST:
             room_settings['HidesBelowViewRest'] = 'true'
+        if room.name in SHAFTS:
+            room_settings['ShaftCentredIn'] = 'Rect2i({}, {}, {}, {})'.format(*SHAFTS[room.name])
         scene.node(room.name, None, room_settings, script='res://engine/world/Room.cs')
         terrain = {'LayoutFile': quoted(layout_of(room, base))}
         statues = fx.lit_through(GODOT, sorted({layout_of(room, self.states[name]) for _, name in conditional} | {layout_of(room, base)}))

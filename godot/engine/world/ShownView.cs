@@ -31,6 +31,28 @@ public sealed class ShownView
     /// <summary>Whether the room shows nothing lower than the camera's own view can reach.</summary>
     private bool _hidesBelowViewRest;
 
+    /// <summary>The room's shaft, where the display stands centred on it (<see cref="EnterRoom"/>); none of no size.</summary>
+    private Rect2I _shaft;
+
+    /// <summary>How the display stood across on the last update, about the room's shaft.</summary>
+    private ShaftPlace _lastShaftPlace;
+
+    /// <summary>Where the camera's view is about the room's shaft.</summary>
+    private enum ShaftPlace
+    {
+        /// <summary>Elsewhere, or a room with none.</summary>
+        Away,
+
+        /// <summary>
+        /// The display wholly within its rows, far enough below its top for the display to glide back before it reaches
+        /// it: the display stands centred on it.
+        /// </summary>
+        In,
+
+        /// <summary>The display over its columns and reaching above its rows, or near: the shaft stands at the display's left.</summary>
+        Above,
+    }
+
     /// <summary>Whether it has been placed since it was last told of a room or of a new size, and may glide.</summary>
     private bool _placed;
 
@@ -116,14 +138,19 @@ public sealed class ShownView
     /// Takes up a room as the camera does: its screens, and what says how each lets the view in. A room that is
     /// <paramref name="viewOnly"/> is a framed shot: the camera's view is always shown in the display's middle, wherever
     /// the room's edges are; whoever frames it covers what lies beside it. A room that
-    /// <paramref name="hidesBelowViewRest"/> shows nothing lower than the camera's own view can reach.
+    /// <paramref name="hidesBelowViewRest"/> shows nothing lower than the camera's own view can reach. A room with a
+    /// <paramref name="shaft"/> (Parlor's way down to Climb) has the display stand centred across on it while the
+    /// display is well within its rows, however the view came there, keep the shaft at its left while the display
+    /// reaches above them, gliding between the two, and never pass the shaft's left while it reaches above them, so
+    /// the closed screens beside the shaft's top are never shown; every other room, and elsewhere in that one, the
+    /// display holds where it stood in a stretch narrower than it.
     /// </summary>
-    public void EnterRoom(IScrollCells cells, int columns, int rows, bool viewOnly, bool hidesBelowViewRest)
+    public void EnterRoom(IScrollCells cells, int columns, int rows, bool viewOnly, bool hidesBelowViewRest, Rect2I shaft = default)
     {
         ArgumentNullException.ThrowIfNull(cells);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
-        (_cells, _columns, _rows, _viewOnly, _hidesBelowViewRest) = (cells, columns, rows, viewOnly, hidesBelowViewRest);
+        (_cells, _columns, _rows, _viewOnly, _hidesBelowViewRest, _shaft) = (cells, columns, rows, viewOnly, hidesBelowViewRest, shaft);
         _placed = false;
     }
 
@@ -159,6 +186,7 @@ public sealed class ShownView
         PixelRect view = camera.View;
         var at = new Vector2I(view.Left, view.Top);
         (Stretch across, Stretch down) = Stretches(view, camera.LowerRest);
+        ShaftPlace shaftPlace = PlaceAboutShaft(view, Shift.Y);
         if (reach?.Across(view) is { } reachedAcross)
             across = Within(across, reachedAcross, view.Left, view.Left + view.Width);
         if (reach?.Down(view) is { } reachedDown)
@@ -173,17 +201,25 @@ public sealed class ShownView
         }
         else if (!_placed)
         {
-            (Shift, _glide) = (Clamp(Settled(view, across, down)), Vector2I.Zero);
+            (Shift, _glide) = (Clamp(Settled(view, across, down, fromX: null, fromY: null)), Vector2I.Zero);
         }
         else
         {
-            Vector2I target = Settled(view, across, down);
+            // About the room's shaft the display stands as the shaft says, not where it stood: centred within it, the
+            // shaft at its left above it.
+            int? fromX = shaftPlace switch
+            {
+                ShaftPlace.In => null,
+                ShaftPlace.Above => _shaft.Position.X + Margin.X,
+                _ => _lastCorner.X,
+            };
+            Vector2I target = Settled(view, across, down, fromX, fromY: _lastCorner.Y);
 
             // Let go, it glides from where it was held. Where what it may show has changed it goes on from where it stood,
             // and glides to where it should now stand.
             if (_letGo)
                 _glide = Shift - target;
-            if (!_letGo && across != _lastStretches.Across)
+            if (!_letGo && (across != _lastStretches.Across || shaftPlace != _lastShaftPlace))
                 _glide = _glide with { X = _lastCorner.X - at.X - target.X };
             if (!_letGo && down != _lastStretches.Down)
                 _glide = _glide with { Y = _lastCorner.Y - at.Y - target.Y };
@@ -191,8 +227,44 @@ public sealed class ShownView
             Shift = Clamp(target + _glide);
         }
 
-        (_lastCorner, _lastStretches, _letGo, _placed) = (at + Shift, (across, down), false, true);
+        // In a room with a shaft, while the display reaches above the shaft's rows over its columns, its left never
+        // passes the shaft's left, whatever it is gliding to: the closed screens beside the shaft's top are never shown.
+        if (_held is null && _shaft.Size.X > 0 && OverShaftColumns(view) && view.Top + Shift.Y - Margin.Y < _shaft.Position.Y)
+        {
+            int least = _shaft.Position.X - view.Left + Margin.X;
+            if (Shift.X < least)
+            {
+                _glide = _glide with { X = _glide.X + least - Shift.X };
+                Shift = Shift with { X = least };
+            }
+        }
+
+        (_lastCorner, _lastStretches, _letGo, _placed, _lastShaftPlace) = (at + Shift, (across, down), false, true, shaftPlace);
     }
+
+    /// <summary>
+    /// Where the camera's view at <paramref name="view"/>, with the display standing <paramref name="shiftDown"/> about
+    /// it down, is about the room's shaft: the display wholly within its rows and at least <see cref="ShaftGlideRoom"/>
+    /// below its top, so that coming up it glides back before it reaches the top, or reaching above that.
+    /// </summary>
+    private ShaftPlace PlaceAboutShaft(PixelRect view, int shiftDown)
+    {
+        if (_shaft.Size.X <= 0 || !OverShaftColumns(view))
+            return ShaftPlace.Away;
+        int top = view.Top + shiftDown - Margin.Y;
+        if (top >= _shaft.Position.Y + ShaftGlideRoom && top + Size.Y <= _shaft.End.Y)
+            return ShaftPlace.In;
+        return top < _shaft.Position.Y + ShaftGlideRoom ? ShaftPlace.Above : ShaftPlace.Away;
+    }
+
+    /// <summary>Whether the camera's view at <paramref name="view"/> is over the room's shaft's columns.</summary>
+    private bool OverShaftColumns(PixelRect view) => view.Left < _shaft.End.X && view.Right > _shaft.Position.X;
+
+    /// <summary>
+    /// How far below the shaft's top the display must be for it to stand centred: as far as a view climbing quickly
+    /// goes while the display glides from centred back to the shaft's left.
+    /// </summary>
+    private int ShaftGlideRoom => (Size.X - Standard.X) / 2 / GlideStep * 5;
 
     /// <summary>
     /// The shift that shows the most of the room about a camera's view at <paramref name="view"/>, as a room's first
@@ -201,7 +273,7 @@ public sealed class ShownView
     public Vector2I ShiftFor(PixelRect view, int lowerRest)
     {
         (Stretch across, Stretch down) = Stretches(view, lowerRest);
-        return Clamp(Settled(view, across, down));
+        return Clamp(Settled(view, across, down, fromX: null, fromY: null));
     }
 
     /// <summary>A stretch kept within what the reach allows, the view always within it; cut by the reach, it no longer reaches the room's edge there.</summary>
@@ -212,17 +284,18 @@ public sealed class ShownView
     }
 
     /// <summary>
-    /// Where it should stand about a camera's view at <paramref name="view"/>: as <see cref="Along"/> says each way; in
-    /// a stretch narrower than the display, about the stretch's middle, however it came there, so a shaft the view has
-    /// gone down past a closed screen into stands in the display's middle as it does coming up into it.
+    /// Where it should stand about a camera's view at <paramref name="view"/>: as <see cref="Along"/> says each way, or,
+    /// in a stretch narrower than the display, where it stood (<paramref name="fromX"/> and <paramref name="fromY"/>, its
+    /// corner then), so that it does not move toward the closed screens beside the stretch. With nowhere it stood, it
+    /// stands about the stretch's middle.
     /// </summary>
-    private Vector2I Settled(PixelRect view, Stretch across, Stretch down)
+    private Vector2I Settled(PixelRect view, Stretch across, Stretch down, int? fromX, int? fromY)
     {
         if (_viewOnly)
             return Vector2I.Zero;
         return new Vector2I(
-            Along(view.Left, view.Width, Size.X, Margin.X, across, pastRoomEdge: false),
-            Along(view.Top, view.Height, Size.Y, Margin.Y, down, pastRoomEdge: _hidesBelowViewRest));
+            Along(view.Left, view.Width, Size.X, Margin.X, across, fromX, pastRoomEdge: false),
+            Along(view.Top, view.Height, Size.Y, Margin.Y, down, fromY, pastRoomEdge: _hidesBelowViewRest));
     }
 
     /// <summary>
@@ -290,14 +363,15 @@ public sealed class ShownView
 
     /// <summary>
     /// The shift one way. The display stands with the view in its middle, moved to keep within the stretch it may show.
-    /// In a stretch narrower than the display it stands about the stretch's middle; but where <paramref name="pastRoomEdge"/>, as down in a
+    /// In a stretch narrower than the display it stands where it stood (<paramref name="from"/>, the standard screen's
+    /// corner then), or with none, about the stretch's middle; but where <paramref name="pastRoomEdge"/>, as down in a
     /// room that hides what lies below the camera's rest, what such a stretch leaves over goes past the room's own edge
     /// where there is nothing of the room: past its start where the stretch reaches it, its end kept to where the view
     /// can reach, even where the stretch reaches both (a room one screen tall, as Ridley's on Ceres); past its end
     /// where the stretch reaches only that. Never so far that the view
     /// is off it.
     /// </summary>
-    private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, bool pastRoomEdge)
+    private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, int? from, bool pastRoomEdge)
     {
         int start = viewStart - margin;
         if (stretch.Length >= shownLength)
@@ -307,7 +381,7 @@ public sealed class ShownView
         else if (pastRoomEdge && stretch.AtRoomEnd && !stretch.AtRoomStart)
             start = stretch.Start;
         else
-            start = stretch.Start - (shownLength - stretch.Length) / 2;
+            start = from is { } stood ? stood - margin : stretch.Start - (shownLength - stretch.Length) / 2;
         start = Math.Clamp(start, viewStart + viewLength - shownLength, viewStart);
         return start - viewStart + margin;
     }

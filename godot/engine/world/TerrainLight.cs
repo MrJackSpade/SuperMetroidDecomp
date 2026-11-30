@@ -7,8 +7,8 @@ namespace Engine.World;
 /// none: the tiles drawn again, black, and added on, so that only the light on them shows, faded the
 /// deeper into rock it falls, from all of it at the surface to none <see cref="TerrainShadows.Reach"/> pixels in, so a
 /// lit face shows a soft skin of light rather than a lit block. How deep each pixel lies comes from the terrain's
-/// shadows (<see cref="TerrainShadows.Depth"/>). A terrain has two: one for its tiles that hold rock (the rest are lit
-/// about their outline, <see cref="EdgeLight"/>), one at their own depth for the
+/// shadows (<see cref="TerrainShadows.Depth"/>): an open tile's picture, a wall she walks in front of, lies in none,
+/// and takes all the light on it. A terrain has two: one for its tiles, one at their own depth for the
 /// part of its solid tiles in front of the room's things; a turning floor that is the room's picture has one too
 /// (<see cref="TurningFloor"/>), lighting only what of its picture lies in rock, and finding how deep in rock a pixel
 /// of it lies by where the pixel lies with the floor level (<see cref="Unturn"/>). Presentation alone: nothing of play
@@ -127,6 +127,6 @@ public partial class TerrainLight : Node2D
         if (Front)
             tiles.DrawFront(this, solid: true);
         else
-            tiles.DrawTiles(this, rock: true);
+            tiles.DrawTiles(this);
     }
 }

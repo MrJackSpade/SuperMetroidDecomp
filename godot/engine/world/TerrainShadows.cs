@@ -198,7 +198,10 @@ public partial class TerrainShadows : Node2D
     /// </summary>
     private void Cast(Vector2[] points, bool closed, OccluderPolygon2D.CullModeEnum cull)
     {
-        using var polygon = new OccluderPolygon2D { Polygon = points, Closed = closed, CullMode = cull };
+        // A loop is cast as a line that comes back to its first corner: this renderer casts a closed polygon's edges
+        // otherwise than a line's, and a closed loop of the rock's outline shadowed the very faces it should light.
+        Vector2[] line = closed ? [.. points, points[0]] : points;
+        using var polygon = new OccluderPolygon2D { Polygon = line, Closed = false, CullMode = cull };
         AddChild(new LightOccluder2D { Occluder = polygon });
     }
 

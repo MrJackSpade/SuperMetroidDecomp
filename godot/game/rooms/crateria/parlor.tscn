@@ -101,6 +101,7 @@ Versions = Array[ExtResource("2")]([SubResource("r2"), SubResource("r4"), SubRes
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160
 ViewAboveOtherwise = 112
+ShaftCentredIn = Rect2i(256, 512, 256, 768)
 
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("4")

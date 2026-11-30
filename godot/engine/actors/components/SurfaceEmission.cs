@@ -4,8 +4,9 @@ namespace Engine.Actors.Components;
 
 /// <summary>
 /// A thing whose surface gives off light (the experiment of #3999): its picture, as its visual shows it now, drawn
-/// again over itself unlit and added on, so it glows whatever the dark; and a light cast from all of it, shaped as the
-/// picture spread out and softened, in the picture's own colour. It follows its visual from picture to picture and
+/// again over itself unlit and added on, at the picture's own depth, so it glows whatever the dark; and a light cast
+/// from all of it, shaped as the picture spread out and softened, in the picture's own colour, that shows in the room's
+/// air about it too. It follows its visual from picture to picture and
 /// goes dark while the visual shows nothing, or while its thing is dark (<see cref="IDarkened"/>). No other light
 /// falls on the picture. Presentation alone: nothing of play
 /// reads it.
@@ -28,7 +29,7 @@ public partial class SurfaceEmission : Node2D
 
     /// <summary>How strongly its light falls on what is around it.</summary>
     [Export]
-    public float Strength { get; set; } = 1.3f;
+    public float Strength { get; set; } = 2.6f;
 
     private ActorVisual? _of;
     private readonly PointLight2D _light = new()
@@ -46,6 +47,8 @@ public partial class SurfaceEmission : Node2D
             LightMode = CanvasItemMaterial.LightModeEnum.Unshaded,
         };
         SelfModulate = new Color(Glow, Glow, Glow);
+        // Its light shows in the room's air about it, as a lamp's does.
+        World.AirLight.ShowIn(_light);
         AddChild(_light);
     }
 
@@ -65,11 +68,15 @@ public partial class SurfaceEmission : Node2D
         }
 
         Visible = true;
+        // Its glow is drawn at its picture's own depth, over the picture: behind it, an opaque picture hides it.
+        (ZIndex, ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
 
         (ImageTexture light, Color colour) = LightOf(picture);
         _light.Texture = light;
         _light.Color = colour;
         _light.Energy = Strength;
+        // The softened shape spread twice as far again, so the light reaches well past the picture.
+        _light.TextureScale = 2;
         _light.Enabled = true;
         _light.Position = visual.Position + visual.ShownMiddle;
     }

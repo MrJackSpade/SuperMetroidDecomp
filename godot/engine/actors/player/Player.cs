@@ -892,6 +892,19 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
+    /// Begins an update the player does not play, as one a room's sequence holds them through: what their body reaches
+    /// and meets is counted afresh, as on any update, for whatever moves them on it.
+    /// </summary>
+    public void BeginUnplayedUpdate() => CountMovesAfresh();
+
+    /// <summary>Starts the update's count of what the player's body has reached and met: nothing yet.</summary>
+    private void CountMovesAfresh()
+    {
+        _reached.Clear();
+        _met.Clear();
+    }
+
+    /// <summary>
     /// Plays the first part of an update, which comes before the room's enemies act: weapons fire from the state, the
     /// place and the aim the last update left the player in, and then the input is asked what it wants of that state.
     /// </summary>
@@ -906,8 +919,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         if (_interruption is not null)
             _interruptionWaited++;
         _medium = null;
-        _reached.Clear();
-        _met.Clear();
+        CountMovesAfresh();
         ThrowRanOut = false;
         _restedByLanding = null;
         _invincible = _invincible.Stepped();

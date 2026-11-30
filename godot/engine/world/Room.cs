@@ -448,6 +448,11 @@ public partial class Room : Node2D
             // update: what was played before the player was asked has been played.
             stopped |= Player.StopsAsAsked;
         }
+        else
+        {
+            // Held, the player plays nothing; what moves them on this update is counted afresh all the same.
+            Player.BeginUnplayedUpdate();
+        }
 
         // Played or held still, the player has now read what they read of the update before: this one's input is seen.
         Player.SeeInput(input);

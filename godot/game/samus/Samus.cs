@@ -2373,7 +2373,17 @@ public partial class Samus : Player
     /// movement ends, before a hurt is counted, so it is counted on once on this same update, as the cartridge's is:
     /// its knockback is set up before it draws her, and the hurt's count moves on as she is drawn.
     /// </summary>
-    protected override void OnThrown() => _hurt = 1;
+    /// <remarks>
+    /// The knockback ends her body's being an attack at once, as the cartridge's knockback setup cancels her screw
+    /// attack's, shinespark's or boost's contact before it moves her: what touches her before her next movement finds
+    /// her body no attack, and so leaves the safety the hit gave her alone.
+    /// </remarks>
+    protected override void OnThrown()
+    {
+        _hurt = 1;
+        foreach (BodyPower power in BodyPowers)
+            power.IsActive = false;
+    }
 
     /// <inheritdoc/>
     protected override void OnMomentumBegan()

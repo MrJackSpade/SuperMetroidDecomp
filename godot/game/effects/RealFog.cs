@@ -55,7 +55,8 @@ public partial class RealFog : RoomEffect
     {
         _room = room;
         Material = new ShaderMaterial { Shader = new Shader { Code = Code } };
-        ZIndex = RoomDepth.Overlay;
+        // Over what a room keeps hidden, too: fog reveals nothing of what lies behind the dark that hides it.
+        ZIndex = RoomDepth.Hidden + 1;
         ZAsRelative = false;
     }
 

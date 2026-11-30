@@ -33,7 +33,7 @@ public partial class ParticleRain : RoomEffect
     }
 
     /// <summary>How many drops of each sheet fall at once.</summary>
-    private const int NearDrops = 900, FarDrops = 650;
+    private const int NearDrops = 600, FarDrops = 450;
 
     /// <summary>How far the steady wind carries a drop across for each pixel it falls.</summary>
     private const float SteadyWind = 0.16f;
@@ -121,7 +121,10 @@ public partial class ParticleRain : RoomEffect
 
             if (IsActive && HitsGround(room, drop.At, next) is { } ground)
             {
-                Splash(ground, drop.Near);
+                // Only a drop falling within the room splashes: one blown in from past its side, into the wall there,
+                // starts again unseen.
+                if (InRoom(room, drop.At))
+                    Splash(ground, drop.Near);
                 drop = NewDrop(shown, drop.Near, anywhere: false);
                 continue;
             }
@@ -178,6 +181,10 @@ public partial class ParticleRain : RoomEffect
         float through = _gust == 0 ? 0 : Mathf.Sin(Mathf.Pi * Math.Clamp(_gustGone / _gustLasts, 0f, 1f));
         _wind = SteadyWind + _gust * through;
     }
+
+    /// <summary>Whether a place lies within the room's pixels.</summary>
+    private static bool InRoom(Room room, Vector2 at) =>
+        at.X >= 0 && at.Y >= 0 && at.X < room.Terrain.WidthInPixels && at.Y < room.Terrain.HeightInPixels;
 
     /// <summary>Whether a place in the room is in solid ground; outside the room nothing is.</summary>
     private static bool IsSolidAt(Room room, Vector2 at)

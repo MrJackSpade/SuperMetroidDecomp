@@ -16,6 +16,9 @@ namespace Game.Effects;
 /// cools to purple as it fades.</item>
 /// <item>A bomb's: a green plasma charge flashing white, popping into a pulse of green energy with a dark heart, a fast
 /// ring of green energy going out from it scattering sparkles.</item>
+/// <item>An enemy's death is fire too: a small one's, and a small explosion's, the missile's fireball; an enemy's usual
+/// death the fireball with its ring; one Samus's touch kills, a cluster of fireballs bursting apart into four that fly
+/// outward, shrinking and cooling to smoke, throwing embers.</item>
 /// </list>
 /// Which blast it is comes from its first picture; how far through its life, from how long it has burned against how
 /// long the blast's pictures last. It lies in a scene drawn a unit to a game pixel (<see cref="ShotsInDepth"/>).
@@ -37,6 +40,9 @@ public sealed class BlastInDepth
 
         /// <summary>A bomb's explosion.</summary>
         Bomb,
+
+        /// <summary>A cluster of fireballs bursting apart into four that fly outward: an enemy killed by Samus's touch.</summary>
+        Cluster,
     }
 
     private const string Noise = """
@@ -155,6 +161,9 @@ public sealed class BlastInDepth
     private readonly ShaderMaterial _waveLook = new() { Shader = Wave };
     private readonly CpuParticles3D _sparks;
     private readonly CpuParticles3D? _smoke;
+
+    /// <summary>A cluster's four fireballs, each of its own flame.</summary>
+    private readonly (MeshInstance3D Body, ShaderMaterial Look)[] _parts = [];
     private readonly float _seed = GD.Randf() * 50;
 
     /// <summary>Which blast it is.</summary>
@@ -196,10 +205,10 @@ public sealed class BlastInDepth
         _root.AddChild(_wave);
 
         // Sparks (a burst, a bomb) or embers (a missile): thrown out in the flash, slowing, dying in their colour.
-        bool fire = kind is Kind.Missile or Kind.SuperMissile;
+        bool fire = kind is Kind.Missile or Kind.SuperMissile or Kind.Cluster;
         _sparks = Particles(
-            amount: kind switch { Kind.Energy => 20, Kind.Bomb => 22, Kind.Missile => 26, _ => 34 },
-            life: seconds * 1.1f, speed: kind switch { Kind.Energy => 120f, Kind.Bomb => 140f, Kind.Missile => 80f, _ => 100f },
+            amount: kind switch { Kind.Energy => 20, Kind.Bomb => 22, Kind.Missile => 26, Kind.Cluster => 36, _ => 34 },
+            life: seconds * 1.1f, speed: kind switch { Kind.Energy => 120f, Kind.Bomb => 140f, Kind.Missile => 80f, Kind.Cluster => 90f, _ => 100f },
             size: fire ? 1.5f : 1.3f,
             ramp: fire ? [new Color(1, 1, 0.85f), new Color(1, 0.6f, 0.1f), new Color(0.7f, 0.15f, 0.25f), new Color(0.3f, 0.05f, 0.3f, 0)]
                        : [new Color(1, 1, 1), Lighter(colour), colour, new Color(colour.R, colour.G, colour.B, 0)]);
@@ -211,6 +220,19 @@ public sealed class BlastInDepth
             _smoke = Particles(amount: kind == Kind.SuperMissile ? 18 : 12, life: seconds * 1.3f, speed: 18f, size: 3.2f,
                 ramp: [new Color(0.45f, 0.12f, 0.35f, 0), new Color(0.4f, 0.1f, 0.45f, 0.55f), new Color(0.2f, 0.05f, 0.3f, 0)]);
             _root.AddChild(_smoke);
+        }
+
+        // A cluster's four fireballs start as one burst and fly apart.
+        if (kind == Kind.Cluster)
+        {
+            _parts = [.. Enumerable.Range(0, 4).Select(_ =>
+            {
+                var look = new ShaderMaterial { Shader = Fire };
+                look.SetShaderParameter("seed", GD.Randf() * 50);
+                var body = new MeshInstance3D { Mesh = _body.Mesh, MaterialOverride = look };
+                _root.AddChild(body);
+                return (body, look);
+            })];
         }
 
         scene.AddChild(_root);
@@ -225,6 +247,12 @@ public sealed class BlastInDepth
         string name = Path.GetFileNameWithoutExtension(picture);
         (Kind Kind, float Updates)? begun =
             picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal) ? (Kind.Energy, 24)
+            // An enemy's death: a fireball (a small one's, a small explosion's), a fireball with its ring (an enemy's
+            // usual death), or a cluster flying apart (one Samus's touch kills).
+            : picture.StartsWith("effects/enemy_death_small/", StringComparison.Ordinal) ? (Kind.Missile, 32)
+            : picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal) ? (Kind.Missile, 31)
+            : picture.StartsWith("effects/enemy_death_normal/", StringComparison.Ordinal) ? (Kind.SuperMissile, 31)
+            : picture.StartsWith("effects/enemy_death_samus_contact/", StringComparison.Ordinal) ? (Kind.Cluster, 33)
             : name.StartsWith("beam_explosion_", StringComparison.Ordinal) ? (Kind.Energy, 18)
             : name.StartsWith("bomb_explosion_", StringComparison.Ordinal) ? (Kind.Bomb, 10)
             : name == "missile_explosion_spark" ? (Kind.Missile, 18)
@@ -236,7 +264,11 @@ public sealed class BlastInDepth
     /// <summary>Whether a picture is one of a blast's.</summary>
     public static bool IsBlast(string picture) =>
         (picture.StartsWith("samus/shots/", StringComparison.Ordinal) && picture.Contains("_explosion_", StringComparison.Ordinal))
-        || picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal);
+        || picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal)
+        || picture.StartsWith("effects/enemy_death_small/", StringComparison.Ordinal)
+        || picture.StartsWith("effects/enemy_death_normal/", StringComparison.Ordinal)
+        || picture.StartsWith("effects/enemy_death_samus_contact/", StringComparison.Ordinal)
+        || picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal);
 
     /// <summary>Moves it on by <paramref name="delta"/> seconds, standing at <paramref name="at"/> in the scene.</summary>
     public void Show(Vector3 at, float delta)
@@ -264,6 +296,9 @@ public sealed class BlastInDepth
                 break;
             case Kind.Bomb:
                 ShowBomb(life);
+                break;
+            case Kind.Cluster:
+                ShowCluster(life);
                 break;
         }
     }
@@ -327,6 +362,36 @@ public sealed class BlastInDepth
         ((TorusMesh)_wave.Mesh).InnerRadius = 1 - Mathf.Lerp(0.25f, 0.1f, out_);
         Set(_waveLook, ("hot", Lighter(Colour)), ("cool", Colour), ("cooled", out_), ("glow", 1.5f * (1 - out_ * 0.7f)));
         (Reach, Brightness) = (Math.Max(radius, ring), Mathf.Lerp(1.3f, 0.2f, life));
+    }
+
+    /// <summary>
+    /// The cluster bursts as one white-hot fireball, then flings four small fireballs out on the diagonals, far, arcing
+    /// down as they fall, shrinking and cooling to embers and then to ash.
+    /// </summary>
+    private void ShowCluster(float life)
+    {
+        // The one fireball, before it bursts apart.
+        float burst = Mathf.Clamp(1 - life / 0.18f, 0, 1);
+        _body.Visible = burst > 0;
+        _body.Scale = Vector3.One * Mathf.Lerp(4, 8, Mathf.Min(life / 0.12f, 1));
+        Set(_bodyLook, ("heat", 1.1f), ("smoke", 0f), ("glow", 1.3f * burst));
+
+        float flung = Mathf.Clamp((life - 0.1f) / 0.9f, 0, 1);
+        float out_ = (1 - Mathf.Pow(1 - flung, 2)) * 24;
+        float fall = flung * flung * 12;
+        float radius = Mathf.Lerp(4.5f, 0.8f, Mathf.Pow(flung, 0.6f));
+        float heat = Mathf.Lerp(1.05f, 0.15f, flung);
+        float glow = flung < 0.85f ? 1.25f : Mathf.Lerp(1.25f, 0, (flung - 0.85f) / 0.15f);
+        for (int i = 0; i < _parts.Length; i++)
+        {
+            float angle = Mathf.Pi / 4 + i * Mathf.Pi / 2;
+            _parts[i].Body.Visible = flung > 0;
+            _parts[i].Body.Position = new Vector3(Mathf.Cos(angle) * out_, Mathf.Sin(angle) * out_ * 0.7f - fall, 0);
+            _parts[i].Body.Scale = Vector3.One * radius;
+            Set(_parts[i].Look, ("heat", heat), ("smoke", Mathf.SmoothStep(0.55f, 0.95f, flung)), ("glow", glow));
+        }
+
+        (Reach, Brightness) = (Math.Max(out_ + radius, 8 * burst), Mathf.Clamp(Math.Max(heat * glow * 0.8f, 1.3f * burst), 0, 1.3f));
     }
 
     private static void Set(ShaderMaterial look, params (string Name, Variant Value)[] values)

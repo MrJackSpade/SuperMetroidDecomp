@@ -390,6 +390,8 @@ class Generator:
         # A door whose blocks lie in more than one group apart from each other: the rectangles of the groups other
         # than the one at the room's edge, each an exit of its own that leads the same way.
         self.further_door_groups: dict[str, dict[str, list[tuple[int, int, int, int]]]] = {}
+        # The doors a room's level has no blocks for, which something of the room makes later, by room.
+        self.doors_made_later: dict[str, set[str]] = {}
         for key, room in self.rooms.items():
             levels = self.door_blocks.get(room.name, {})
             default_level = self.states[self.choices[key][0]].level
@@ -417,6 +419,7 @@ class Generator:
         door_blocks = len(re.findall(r'new\(new\(0, \d+\)', door_setup.group(1)))
         escape_door = re.search(r'EscapeDoor = TourianDoorDefinitions\.(\w+);', death).group(1)
         self.room_doors[self.by_name['MotherBrain']][escape_door] = (door_x * BLOCK, door_y * BLOCK, BLOCK, door_blocks * BLOCK)
+        self.doors_made_later.setdefault(self.by_name['MotherBrain'], set()).add(escape_door)
 
     def nearby_music_set(self, key: str) -> str:
         """The set of music the nearest room that names one uses, going outward from `key` through its doors."""
@@ -620,8 +623,11 @@ class Generator:
                             raise ValueError(f'{key}: the cap at {door.object_block} closes behind two ways in, and a cap names one.')
                         # The cartridge makes a closing door only as Samus comes in by its way in. Where the old door
                         # data puts it on another screen than the one she arrives on, it is no door of the room at
-                        # all: the cap is there only in a room entered that way.
-                        if (door.object_block[0] * BLOCK // SCREEN, door.object_block[1] * BLOCK // SCREEN) != door.to_screen:
+                        # all: the cap is there only in a room entered that way. So too where the room's own blocks
+                        # hold no door there, one something of the room makes later: Mother Brain's way out has no
+                        # shell of its own, and the blocks her death writes are the open door.
+                        made_later = any(self.exit_name(room, name) == entered for name in self.doors_made_later.get(key, ()))
+                        if made_later or (door.object_block[0] * BLOCK // SCREEN, door.object_block[1] * BLOCK // SCREEN) != door.to_screen:
                             thing.only_when = ctx.entered_at(entered)
             things.extend(placed_objects.placed)
             for boss in [thing for thing in things if thing.boss == 'phantoon']:

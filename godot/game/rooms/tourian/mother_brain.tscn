@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -71,28 +71,33 @@ Parts = Array[ExtResource("1")]([SubResource("r3"), SubResource("r1")])
 
 [sub_resource type="Resource" id="r8"]
 script = ExtResource("1")
-Kind = 4
-Parts = Array[ExtResource("1")]([])
+Kind = 9
+About = "ToTourianEscape1"
 
 [sub_resource type="Resource" id="r9"]
 script = ExtResource("1")
 Kind = 4
-Parts = Array[ExtResource("1")]([SubResource("r3"), SubResource("r6")])
+Parts = Array[ExtResource("1")]([])
 
 [sub_resource type="Resource" id="r10"]
+script = ExtResource("1")
+Kind = 4
+Parts = Array[ExtResource("1")]([SubResource("r3"), SubResource("r6")])
+
+[sub_resource type="Resource" id="r11"]
 script = ExtResource("1")
 Kind = 6
 Parts = Array[ExtResource("1")]([SubResource("r1"), SubResource("r3")])
 
-[sub_resource type="Resource" id="r11"]
-script = ExtResource("1")
-Kind = 5
-Parts = Array[ExtResource("1")]([SubResource("r9"), SubResource("r10")])
-
 [sub_resource type="Resource" id="r12"]
 script = ExtResource("1")
+Kind = 5
+Parts = Array[ExtResource("1")]([SubResource("r10"), SubResource("r11")])
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("1")
 Kind = 4
-Parts = Array[ExtResource("1")]([SubResource("r11"), SubResource("r6")])
+Parts = Array[ExtResource("1")]([SubResource("r12"), SubResource("r6")])
 
 [node name="MotherBrain" type="Node2D"]
 script = ExtResource("3")
@@ -136,7 +141,7 @@ AlwaysActive = true
 EscapeMusic = "escape"
 ToldWhenLocked = Array[NodePath]([NodePath("../MotherBrainScreen1x0")])
 ToldWhenEscapeBegins = Array[NodePath]([NodePath("../EscapeWarning")])
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Encounter" type="Node2D" parent="."]
 script = ExtResource("7")
@@ -144,12 +149,12 @@ position = Vector2(0, 0)
 Size = Vector2i(1024, 256)
 RememberedAs = "mother_brain_defeated"
 Boss = NodePath("../MotherBrain")
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r12")
 
 [node name="Zebetite" parent="." instance=ExtResource("8")]
 position = Vector2(0, 0)
 AlwaysActive = true
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r12")
 
 [node name="RinkaSource" parent="." instance=ExtResource("10")]
 position = Vector2(823, 54)
@@ -158,7 +163,7 @@ IntervalUpdates = 1
 Places = Array[Vector2i]([Vector2i(999, 38), Vector2i(999, 166), Vector2i(823, 54), Vector2i(823, 166), Vector2i(631, 28), Vector2i(631, 182), Vector2i(439, 54), Vector2i(439, 166), Vector2i(247, 28), Vector2i(247, 182), Vector2i(128, 168)])
 OwnPlace = 2
 TurnsWithEnemies = true
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r12")
 
 [node name="RinkaSource2" parent="." instance=ExtResource("10")]
 position = Vector2(823, 166)
@@ -167,7 +172,7 @@ IntervalUpdates = 1
 Places = Array[Vector2i]([Vector2i(999, 38), Vector2i(999, 166), Vector2i(823, 54), Vector2i(823, 166), Vector2i(631, 28), Vector2i(631, 182), Vector2i(439, 54), Vector2i(439, 166), Vector2i(247, 28), Vector2i(247, 182), Vector2i(128, 168)])
 OwnPlace = 3
 TurnsWithEnemies = true
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r12")
 
 [node name="RinkaSource3" parent="." instance=ExtResource("10")]
 position = Vector2(631, 28)
@@ -176,7 +181,7 @@ IntervalUpdates = 1
 Places = Array[Vector2i]([Vector2i(999, 38), Vector2i(999, 166), Vector2i(823, 54), Vector2i(823, 166), Vector2i(631, 28), Vector2i(631, 182), Vector2i(439, 54), Vector2i(439, 166), Vector2i(247, 28), Vector2i(247, 182), Vector2i(128, 168)])
 OwnPlace = 4
 TurnsWithEnemies = true
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r12")
 
 [node name="MotherBrainGlass" parent="." instance=ExtResource("11")]
 position = Vector2(144, 80)
@@ -193,6 +198,7 @@ ClosesBehindEntry = "ToRinkaShaft"
 position = Vector2(16, 96)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToTourianEscape1"
+PresentWhen = SubResource("r8")
 
 [node name="Liquid" type="Node2D" parent="."]
 script = ExtResource("13")
@@ -200,116 +206,116 @@ position = Vector2(0, 0)
 TypeFile = "liquids/acid_lava.json"
 LowSurface = 232
 HighSurface = 232
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r12")
 
 [node name="TourianGlowingArkanoidBlocksAndRedOrbs" type="Node2D" parent="."]
 script = ExtResource("14")
 position = Vector2(0, 0)
 EffectName = "tourian_glowing_arkanoid_blocks_and_red_orbs"
 StepsFile = "colours/{graphics}/tourian_glowing_arkanoid_blocks_and_red_orbs.json"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r12")
 
 [node name="LiquidQuake" type="Node" parent="."]
 script = ExtResource("15")
-StartsWhen = SubResource("r8")
+StartsWhen = SubResource("r9")
 Sound = "enemy_lavaquake"
 Silent = true
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r12")
 
 [node name="Turret1" parent="." instance=ExtResource("16")]
 position = Vector2(920, 48)
 StartsPointing = 3
 Sweep = Vector2i(1, 3)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret2" parent="." instance=ExtResource("16")]
 position = Vector2(840, 64)
 StartsPointing = 4
 Sweep = Vector2i(2, 4)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret3" parent="." instance=ExtResource("16")]
 position = Vector2(808, 64)
 StartsPointing = 2
 Sweep = Vector2i(0, 2)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret4" parent="." instance=ExtResource("16")]
 position = Vector2(728, 48)
 StartsPointing = 3
 Sweep = Vector2i(1, 3)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret5" parent="." instance=ExtResource("16")]
 position = Vector2(648, 64)
 StartsPointing = 4
 Sweep = Vector2i(1, 4)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret6" parent="." instance=ExtResource("16")]
 position = Vector2(616, 64)
 StartsPointing = 2
 Sweep = Vector2i(0, 3)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret7" parent="." instance=ExtResource("16")]
 position = Vector2(536, 48)
 StartsPointing = 3
 Sweep = Vector2i(1, 3)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret8" parent="." instance=ExtResource("16")]
 position = Vector2(456, 64)
 StartsPointing = 4
 Sweep = Vector2i(2, 4)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret9" parent="." instance=ExtResource("16")]
 position = Vector2(424, 64)
 StartsPointing = 2
 Sweep = Vector2i(0, 2)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret10" parent="." instance=ExtResource("16")]
 position = Vector2(344, 48)
 StartsPointing = 3
 Sweep = Vector2i(1, 3)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret11" parent="." instance=ExtResource("16")]
 position = Vector2(264, 64)
 StartsPointing = 4
 Sweep = Vector2i(1, 4)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="Turret12" parent="." instance=ExtResource("16")]
 position = Vector2(232, 64)
 StartsPointing = 1
 Sweep = Vector2i(0, 3)
 AlwaysActive = true
-PresentWhen = SubResource("r12")
+PresentWhen = SubResource("r13")
 
 [node name="MotherBrainScreen1x0" type="Node2D" parent="."]
 script = ExtResource("17")
 position = Vector2(256, 0)
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r12")
 
 [node name="EscapeWarning" type="Node" parent="."]
 script = ExtResource("18")
 Message = "zebes_time_bomb_warning"
 Subtitle = "zebes_time_bomb_subtitle"
-PresentWhen = SubResource("r11")
+PresentWhen = SubResource("r12")
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("19")

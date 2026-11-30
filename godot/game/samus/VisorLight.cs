@@ -1,3 +1,4 @@
+using Engine.Actors;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -16,6 +17,9 @@ public partial class VisorLight : Node2D
 {
     /// <summary>The visor's colour.</summary>
     private static readonly Color Visor = new(0.55f, 1f, 0.7f);
+
+    /// <summary>How wide her visor's cones are, in degrees.</summary>
+    private const float Across = 104;
 
     /// <summary>How far below the top of her body, and how far toward the way she faces, her visor is, in pixels.</summary>
     private const int Below = 4, Toward = 3;
@@ -49,16 +53,12 @@ public partial class VisorLight : Node2D
 
     public VisorLight()
     {
-        // Her light, unlike a shot's, also falls on the room's back wall (its backdrop), and casts the terrain's
-        // shadows on it.
-        foreach (PointLight2D lamp in new[] { _beam, _back, _front })
-        {
-            lamp.RangeItemCullMask = 1 | Backdrop.FarLightMask;
-            lamp.ShadowItemCullMask = 1 | Backdrop.FarLightMask;
-        }
+        // Her light shows in the room's air, as a lamp's beam does, where nothing stands for it to light.
+        foreach (PointLight2D lamp in new[] { _beam, _front })
+            lamp.RangeItemCullMask = 1 | AirLight.Mask;
 
-        _beam.Texture = LightPictures.Cone;
-        _back.Texture = LightPictures.Cone;
+        _beam.Texture = LightPictures.Cone(Across);
+        _back.Texture = LightPictures.Cone(Across);
         AddChild(_front);
         AddChild(_point);
         AddChild(_beam);
@@ -75,14 +75,17 @@ public partial class VisorLight : Node2D
             return;
         }
 
-        Visible = samus.Visible;
+        // Curled into the ball she has no visor to see out of.
+        Visible = samus.Visible && samus.Form != Player.Crawling;
         PixelRect body = samus.BodyRect;
         int facing = samus.ViewFacing == Facing.Left ? -1 : 1;
         var visor = new Vector2(body.Left + body.Width / 2f + facing * Toward, body.Top + Below);
         GlobalPosition = room.ToGlobal(visor);
         // Each cone's light stands at the visor, with the cone's picture for the way it is thrown. Facing the screen,
         // she throws her light out toward whoever looks on, not across the room: a soft glow about the glass instead.
-        bool facesScreen = samus.Form == Samus.FacingForward;
+        // Facing the screen (on an elevator, saving, in her gunship, appearing) her aim is left as it was: the look
+        // says so, as her form does while she is given a suit.
+        bool facesScreen = SamusLooks.FacesOut(samus) || samus.Form == Samus.FacingForward;
         _beam.Enabled = !facesScreen;
         _back.Enabled = !facesScreen;
         _front.Enabled = facesScreen;

@@ -827,14 +827,16 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         LightMask = 0;
         _light = new TerrainLight { Name = "Light", Of = this };
         AddChild(_light, forceReadableName: false, InternalMode.Back);
+        AddChild(new AirLight { Name = "Air", Of = this }, forceReadableName: false, InternalMode.Back);
         LightFront();
         if (_layout is not null)
             FollowLight();
     }
 
     /// <summary>
-    /// Lit, the solid part in front takes its light as the tiles do, faded into the rock: once both the light and the
-    /// part in front are made, whichever is made first (a layout is loaded before the terrain enters play).
+    /// Lit, the solid part in front takes its light as the tiles do, faded into the rock, and the open part in front
+    /// (grass, a machine she passes behind) about its outline only (<see cref="EdgeLight"/>): once both the light and
+    /// the parts in front are made, whichever is made first (a layout is loaded before the terrain enters play).
     /// </summary>
     private void LightFront()
     {
@@ -843,7 +845,16 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _front.LightMask = 0;
         _frontLight = new TerrainLight { Name = "FrontLight", Of = this, Front = true, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront };
         AddChild(_frontLight, forceReadableName: false, InternalMode.Back);
+        // A tile's picture goes on into the next tile's: its edge is no outline.
+        _frontOpenLight = new EdgeLight
+        {
+            Name = "FrontOpenLight", Draws = on => DrawFront(on, solid: false), PastEdgeCovered = true,
+            ZAsRelative = false, ZIndex = RoomDepth.TilesInFront,
+        };
+        AddChild(_frontOpenLight, forceReadableName: false, InternalMode.Back);
     }
+
+    private EdgeLight? _frontOpenLight;
 
     /// <summary>Has the shadows and the light on its tiles follow the tiles as they are now.</summary>
     private void FollowLight()
@@ -865,12 +876,21 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     internal int Columns => Layout.Columns;
 
     /// <summary>
-    /// The room's solid pixels as the terrain is now, row by row (the experiment of #3999): each tile's own solid shape,
-    /// a slope solid on its own side of its line, a block as solid as it is now, a solid tile all through. A slope's
-    /// shape is worked out once for each kind of slope.
+    /// The tile pictures light falls on through and through, as on a thing standing in the room rather than on rock
+    /// (the experiment of #3999): the Chozo statues built of tiles. Each is as the room's layouts name it.
+    /// </summary>
+    [Export]
+    public string[] LitThrough { get; set; } = [];
+
+    /// <summary>
+    /// The room's solid pixels as the terrain is now, row by row, as light meets them (the experiment of #3999): each
+    /// tile's own solid shape, a slope solid on its own side of its line, a block as solid as it is now, a solid tile all
+    /// through; none of a tile light falls through (<see cref="LitThrough"/>). A slope's shape is worked out once for
+    /// each kind of slope.
     /// </summary>
     internal bool[] SolidPixels()
     {
+        var litThrough = LitThrough.ToHashSet();
         int size = TileSize, width = WidthInPixels;
         var solid = new bool[width * HeightInPixels];
         var shapes = new Dictionary<TileDefinition, bool[]>();
@@ -883,6 +903,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 bool whole = false;
                 if (_blockAt[row][column] is { } block)
                     whole = block.IsSolid;
+                else if (litThrough.Contains(tile.Picture))
+                    continue;
                 else if (tile.Kind == TileKind.Solid)
                     whole = true;
                 else if (tile.Kind == TileKind.Slope && !shapes.TryGetValue(tile, out shape))
@@ -994,6 +1016,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
         _front.QueueRedraw();
         _frontOpen?.QueueRedraw();
+        _frontOpenLight?.QueueRedraw();
         _light?.QueueRedraw();
         _frontLight?.QueueRedraw();
         FollowLight();

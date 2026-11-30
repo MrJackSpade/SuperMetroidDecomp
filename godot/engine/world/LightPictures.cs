@@ -10,7 +10,7 @@ namespace Engine.World;
 public static class LightPictures
 {
     private static ImageTexture? _round;
-    private static ImageTexture? _cone;
+    private static readonly Dictionary<float, ImageTexture> Cones = [];
 
     /// <summary>A round glow 256 pixels across, brightest at its middle.</summary>
     public static ImageTexture Round => _round ??= Make(256, 256, (x, y) =>
@@ -20,19 +20,25 @@ public static class LightPictures
     });
 
     /// <summary>
-    /// A cone 256 pixels long thrown rightward from the picture's middle, 104 degrees across, brightest along its middle
-    /// and near its point; the picture's left half is empty. Its point is the middle, so a light casting it stands where
-    /// the cone starts, and casts its shadows from there; a light turned turns it about its point.
+    /// A cone 256 pixels long thrown rightward from the picture's middle, <paramref name="across"/> degrees wide,
+    /// brightest along its middle and near its point; the picture's left half is empty. Its point is the middle, so a
+    /// light casting it stands where the cone starts, and casts its shadows from there; a light turned turns it about
+    /// its point. One is made for each width asked for, and kept.
     /// </summary>
-    public static ImageTexture Cone => _cone ??= Make(512, 512, (x, y) => ConeAt(x - 255.5f, y - 255.5f));
+    public static ImageTexture Cone(float across)
+    {
+        if (!Cones.TryGetValue(across, out ImageTexture? cone))
+            Cones[across] = cone = Make(512, 512, (x, y) => ConeAt(x - 255.5f, y - 255.5f, Mathf.DegToRad(across / 2)));
+        return cone;
+    }
 
-    /// <summary>The cone's strength at a place ahead of its point and across from its middle line.</summary>
-    private static float ConeAt(float ahead, float aside)
+    /// <summary>A cone's strength at a place ahead of its point and across from its middle line, for a cone <paramref name="half"/> to each side.</summary>
+    private static float ConeAt(float ahead, float aside, float half)
     {
         if (ahead <= 0)
             return 0;
         float along = new Vector2(ahead, aside).Length() / 256f;
-        float across = Mathf.Abs(Mathf.Atan2(aside, ahead)) / Mathf.DegToRad(52f);
+        float across = Mathf.Abs(Mathf.Atan2(aside, ahead)) / half;
         return across >= 1 ? 0 : Falloff(along) * Falloff(across);
     }
 

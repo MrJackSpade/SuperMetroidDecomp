@@ -144,10 +144,23 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     {
         if (Godot.Engine.IsEditorHint())
             return;
-        // The room's lights fall on the picture unless it gives off its own, or is drawn in front of the room's things
-        // (in front of the player), nearer than every light in the room.
-        LightMask = !GivesOwnLight && Depth() < World.RoomDepth.InFrontOfThings ? 1 : 0;
+        // The room's lights fall on the picture unless it gives off its own. Drawn in front of the room's things (in
+        // front of the player), nearer than every light in the room, it is lit about its outline only.
+        bool inFront = Depth() >= World.RoomDepth.InFrontOfThings;
+        LightMask = !GivesOwnLight && !inFront ? 1 : 0;
+        bool edged = !GivesOwnLight && inFront;
+        if (edged && _edges is null)
+        {
+            _edges = new World.EdgeLight { Name = "Edges", Draws = on => DrawPicture(on, _texture), RedrawsEveryUpdate = true };
+            AddChild(_edges, forceReadableName: false, InternalMode.Back);
+        }
+
+        if (_edges is not null)
+            _edges.Visible = edged;
     }
+
+    /// <summary>The light about its outline, made the first time it is drawn in front of the room's things.</summary>
+    private World.EdgeLight? _edges;
 
     /// <summary>The depth it is drawn at among the room's, its own and those above it that it is drawn relative to.</summary>
     private int Depth()

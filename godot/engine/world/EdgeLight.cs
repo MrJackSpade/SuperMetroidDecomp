@@ -1,0 +1,77 @@
+using Godot;
+
+namespace Engine.World;
+
+/// <summary>
+/// The light on what stands in front of the room's lights (the experiment of #3999): a thing drawn in front of the
+/// player, the part of a picture drawn in front of the room's things, grass and machines she passes behind. Every light
+/// in the room lies behind it, so it is lit only about its outline, as a wall is about its face: what it draws is
+/// drawn again, black, and added on, with a light function that adds the light falling on it faded by how far inside
+/// its picture's outline the pixel lies, from all of it at the outline to none <see cref="TerrainShadows.Reach"/>
+/// pixels in. The outline is read from the picture's own clear pixels about it. Whatever it lights takes no light
+/// itself. Presentation alone: nothing of play reads it.
+/// </summary>
+public partial class EdgeLight : Node2D
+{
+    private const string Code = """
+        shader_type canvas_item;
+        render_mode blend_add;
+        // Whether past its picture's edge counts as covered (a tile's picture goes on into the next) or clear.
+        uniform bool past_edge_covered = false;
+        uniform float reach = 8.0;
+        void fragment() {
+            // Nothing of its own colour is added: only the light on it.
+            COLOR = vec4(0.0, 0.0, 0.0, COLOR.a);
+        }
+        void light() {
+            // How near the outline: the nearest clear pixel among those about it, eight ways, out to how far light reaches.
+            float nearest = reach;
+            for (int way = 0; way < 8; way++) {
+                float turn = float(way) * 0.7853982;
+                vec2 step = vec2(cos(turn), sin(turn)) * TEXTURE_PIXEL_SIZE;
+                for (float apart = 1.0; apart <= reach; apart += 1.0) {
+                    vec2 at = UV + step * apart;
+                    bool beyond = at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0;
+                    bool clear = beyond ? !past_edge_covered : texture(TEXTURE, at).a < 0.5;
+                    if (apart < nearest && clear) {
+                        nearest = apart;
+                    }
+                }
+            }
+            float left = 1.0 - clamp((nearest - 0.5) / reach, 0.0, 1.0);
+            float facing = clamp(dot(normalize(NORMAL), normalize(LIGHT_DIRECTION)), 0.0, 1.0);
+            vec3 own = texture(TEXTURE, UV).rgb;
+            LIGHT = vec4(own * LIGHT_COLOR.rgb * facing * left * left, LIGHT_COLOR.a);
+        }
+        """;
+
+    private static readonly Shader Look = new() { Code = Code };
+
+    /// <summary>What it lights, drawn again on it: the thing's own drawing.</summary>
+    internal Action<CanvasItem>? Draws { get; init; }
+
+    /// <summary>Whether past its picture's edge counts as covered (a tile's picture goes on into the next) or clear.</summary>
+    internal bool PastEdgeCovered { get; init; }
+
+    /// <summary>Whether it draws a whole every update, as a thing that moves and changes does; a terrain's is redrawn when its tiles are.</summary>
+    internal bool RedrawsEveryUpdate { get; init; }
+
+    /// <inheritdoc/>
+    public override void _EnterTree()
+    {
+        var look = new ShaderMaterial { Shader = Look };
+        look.SetShaderParameter("past_edge_covered", PastEdgeCovered);
+        look.SetShaderParameter("reach", (float)TerrainShadows.Reach);
+        Material = look;
+    }
+
+    /// <inheritdoc/>
+    public override void _Process(double delta)
+    {
+        if (RedrawsEveryUpdate && Visible)
+            QueueRedraw();
+    }
+
+    /// <inheritdoc/>
+    public override void _Draw() => Draws?.Invoke(this);
+}

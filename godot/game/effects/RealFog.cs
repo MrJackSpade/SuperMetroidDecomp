@@ -7,8 +7,8 @@ namespace Game.Effects;
 /// <summary>
 /// Fog filling a room (the experiment of #3999, in place of the cartridge's tiled fog picture): banks of mist of a
 /// changing thickness, two layers of soft noise drifting slowly past each other, anchored in the room so they stay where
-/// they are as the view moves. It is lit like anything else in the room: dark in the dark, glowing where a light passes
-/// through it. Presentation alone: nothing of play reads it.
+/// they are as the view moves. It lies over everything, what a room keeps hidden too, and takes none of the room's
+/// lights, whose shadows would show in it. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class RealFog : RoomEffect
 {
@@ -57,6 +57,9 @@ public partial class RealFog : RoomEffect
         Material = new ShaderMaterial { Shader = new Shader { Code = Code } };
         // Over what a room keeps hidden, too: fog reveals nothing of what lies behind the dark that hides it.
         ZIndex = RoomDepth.Hidden + 1;
+        // It takes no light of the room's: a light's shadows fall on all it lights, so a closed door's would show in it
+        // as a dark box.
+        LightMask = 0;
         ZAsRelative = false;
     }
 

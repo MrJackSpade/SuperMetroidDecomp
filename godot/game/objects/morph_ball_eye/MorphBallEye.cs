@@ -18,7 +18,7 @@ namespace Game.Objects;
 /// closing one plays to its end, the eye shut, however soon the eye is ready to open again. Its data also names
 /// "aims", the pictures of it looking each way round from the right, clockwise, and "mounts": for each side its
 /// socket can be on ("left", "right", "above", "below"), the socket's "picture" and how far "x" across and "y" down
-/// from the eye it sits. Its visual "Mount" shows the socket; its "Beam" is a polygon drawn as its light.
+/// from the eye it sits. Its visual "Mount" shows the socket; its "Beam" is the light it casts.
 /// </remarks>
 public partial class MorphBallEye : RoomObject
 {
@@ -266,28 +266,34 @@ public partial class MorphBallEye : RoomObject
     /// <summary>How much red and green the light adds at its brightest: level 16 of the cartridge's 31.</summary>
     private const float FullLight = 16f / 31f;
 
-    /// <summary>Shows its light as a wedge from it toward Samus.</summary>
+    /// <summary>
+    /// Shows its light as a lamp's cone from it toward Samus (the experiment of #3999), as wide as the beam is now and as
+    /// bright: a light of the room, as her visor's is, stopped by the terrain, fading into rock and showing in the
+    /// room's air.
+    /// </summary>
     private void ShowBeam()
     {
-        if (GetNodeOrNull<Polygon2D>("Beam") is not { } beam)
+        if (GetNodeOrNull<PointLight2D>("Beam") is not { } beam)
             return;
-        beam.Visible = _beam != Beam.Off;
-        if (!beam.Visible)
+        beam.Enabled = _beam != Beam.Off && _halfWidth > 0;
+        if (!beam.Enabled)
             return;
-
-        // The light is added to everything already drawn, the room's front tiles and Samus too, from a line above
-        // the eye.
-        beam.ZAsRelative = false;
-        beam.ZIndex = RoomDepth.Overlay;
         beam.Position = new Vector2(0, -1);
-        beam.Material ??= new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
-        int half = _halfWidth >> 8;
-        // Each edge leaves the eye the way the cartridge's fine sine points it, 512 pixels out.
-        const float reach = 512f / 32767f;
-        Vector2 Edge(int angle) => new Vector2(CartridgeAngles.FineSignedSine(angle + Turns.PerTurn / 4), CartridgeAngles.FineSignedSine(angle)) * reach;
-        beam.Polygon = [Vector2.Zero, Edge(_angle - half), Edge(_angle + half)];
-        beam.Color = new Color(_light * FullLight, _light * FullLight, 0f);
+        // Its angles are 256 to a turn, clockwise from the right, as a turn of the light is; each step to a side is
+        // 360/256 of a degree. It reaches 512 pixels out.
+        beam.Texture = LightPictures.Cone(Math.Max(1, _halfWidth >> 8) * 2 * 360f / Turns.PerTurn);
+        beam.Rotation = _angle * Mathf.Tau / Turns.PerTurn;
+        beam.TextureScale = 2f;
+        beam.Color = new Color(1f, 1f, 0f);
+        beam.Energy = _light * FullLight * LightStrength;
+        beam.Height = 160;
+        beam.ShadowEnabled = true;
+        beam.ShadowFilter = Light2D.ShadowFilterEnum.Pcf13;
+        beam.RangeItemCullMask = 1 | AirLight.Mask;
     }
+
+    /// <summary>How strong its cone is at its brightest, against the cartridge's level of added light.</summary>
+    private const float LightStrength = 3.5f;
 
     /// <summary>Starts the timeline of that name for the way it faces.</summary>
     private void Play(string name)

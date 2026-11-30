@@ -9,9 +9,9 @@ namespace Game.Effects;
 /// <summary>
 /// Samus's beam shots and her charge drawn in three dimensions (the experiment of #3999). A scene of its own, drawn at
 /// the window's size and added onto the room at the depth of what is launched, holds each of her beam shots modelled
-/// from its picture (<see cref="ShotModel"/>): smooth forms (spheres, stars of cones, capsules, tubes along a wave,
-/// comets) as large as the picture's pieces and lying as they lie, glowing from the picture's brightest colour at their
-/// middle to its darkest at their silhouette. It stands where the shot's picture stands and turns as the picture is
+/// from its picture (<see cref="ShotModel"/>): smooth forms (spheres, stars of cones, cylinders, tori, bars of energy
+/// with a bolt over them, a bullet trailing a jet of flame) as large as the picture's pieces and lying as they lie,
+/// coloured from the picture. It stands where the shot's picture stands and turns as the picture is
 /// mirrored, and casts the picture's most coloured colour into the room as a light. While she charges, the flare at
 /// her cannon is built from its own pictures too (<see cref="FlareInDepth"/>). The shots' and the flare's own pictures
 /// are made clear, not hidden, so everything of play goes on reading them as before. Presentation alone: nothing of
@@ -28,7 +28,7 @@ public partial class ShotsInDepth : Node2D
     }
 
     /// <summary>A picture's 3D body, its own colour for its light (its most coloured pixel's), and how far it reaches from its middle.</summary>
-    private sealed record Made(ArrayMesh Mesh, Color Colour, float Reach);
+    private sealed record Made(ShotModel.Form Form, Color Colour, float Reach);
 
     private static readonly HitKind Beam = new("beam");
     private static readonly Dictionary<Texture2D, Made> Solids = [];
@@ -121,7 +121,7 @@ public partial class ShotsInDepth : Node2D
             Made made = SolidOf(picture);
             Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
             solid.Body.Visible = true;
-            solid.Body.Mesh = made.Mesh;
+            ShotModel.Dress(solid.Body, made.Form);
             solid.Body.Position = InScene(middle);
             solid.Body.Scale = new Vector3(visual.ShownMirrored ? -1 : 1, 1, 1);
             solid.Light.Enabled = true;

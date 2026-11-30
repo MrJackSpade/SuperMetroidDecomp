@@ -6,7 +6,10 @@ namespace Game.Effects;
 /// A shot of Samus's modelled in three dimensions from its picture (the experiment of #3999): the picture is the
 /// reference, not the geometry. Each separate piece of it (each of a spazer's bars, each of a wave shot's orbs) is
 /// measured and given a smooth form of its own kind: a bar a cylinder lying along it, square at its ends as the
-/// picture's are; a star (arms reaching well past the notches between them) a sphere with a cone along each arm; a
+/// picture's are, and one whose colours repeat every few pixels along it (a zigzag across it) two tubes, a thin bright
+/// one inside a dimmer one, with a bolt of energy zigzagging over the outer one's face; a piece whose brightness climbs
+/// steadily to one end is propelled, a bullet with its nose at the bright end and a jet of flame from its back; a star
+/// (arms reaching well past the notches between them) a sphere with a cone along each arm; a
 /// ring (a piece closed about an empty middle) a torus, with whatever lies inside it modelled on its own; anything
 /// else a sphere. Each is as large as the piece and lies as it lies. Every form is coloured from the picture itself,
 /// smoothed: the picture's colours, spread into its empty pixels and enlarged smoothly, are laid onto the form from
@@ -42,18 +45,113 @@ public static class ShotModel
         }
         """;
 
-    private static readonly Shader Look = new() { Code = Code };
+    /// <summary>The outer tube of a bar of energy: a dim glow, brighter facing out, and a bolt zigzagging over it.</summary>
+    private const string BoltCode = """
+        shader_type spatial;
+        render_mode unshaded, cull_disabled;
+        uniform vec4 rim : source_color;
+        uniform vec4 shell : source_color;
+        uniform vec4 core : source_color;
+        uniform vec4 energy : source_color;
+        uniform float inner;
+        uniform vec2 origin;
+        uniform vec2 axis;
+        uniform vec2 side;
+        uniform float period;
+        uniform float width;
+        varying float along;
+        varying float across;
+        varying vec3 seen;
+        void vertex() {
+            along = dot(VERTEX.xy - origin, axis);
+            across = dot(NORMAL.xy, side);
+            seen = (MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+        }
+        void fragment() {
+            float facing = normalize(seen).z;
+            // Only the near face: the bolt runs over the side seen.
+            if (facing <= 0.0) {
+                discard;
+            }
+            // The outer tube glows in the bar's own colour, going to its rim colour over its outer part, as the picture's bands do.
+            vec3 colour = mix(shell.rgb, rim.rgb, smoothstep(0.45, 1.0, abs(across)));
+            // The inner tube, seen through the outer: where the line of sight crosses it, brighter the more of it the
+            // line passes through. (The point seen across the face is at the tube's radius times its across.)
+            float through = sqrt(max(0.0, 1.0 - pow(across / inner, 2.0)));
+            colour = mix(colour, core.rgb, 0.85 * through);
+            // A zigzag a period long, from one side of the face to the other and back, crawling along the tube: a hot
+            // line in a softer glow.
+            float zig = abs(fract(along / period + TIME * 2.0) * 2.0 - 1.0) * 2.0 - 1.0;
+            float off = abs(across - zig * 0.75);
+            float line = smoothstep(width, width * 0.3, off);
+            float glow = smoothstep(width * 3.0, 0.0, off) * 0.6;
+            float bolt = max(line, glow);
+            ALBEDO = mix(colour, energy.rgb, bolt);
+        }
+        """;
 
-    /// <summary>The picture modelled: a mesh of a surface for each form, from the picture's middle with up as up.</summary>
-    public static ArrayMesh Build(Image picture)
+    private static readonly Shader Look = new() { Code = Code };
+    private static readonly Shader Bolt = new() { Code = BoltCode };
+
+    /// <summary>A shot's form: its mesh, from the picture's middle with up as up, and the jets it trails.</summary>
+    public sealed record Form(ArrayMesh Mesh, IReadOnlyList<Jet> Jets);
+
+    /// <summary>A jet of flame from a propelled shot's back: where, which way out, how wide, and its colours, hottest first.</summary>
+    public sealed record Jet(Vector2 At, Vector2 Back, float Radius, Color Hot, Color Body, Color Cool);
+
+    /// <summary>The picture modelled.</summary>
+    public static Form Build(Image picture)
     {
         var look = new ShaderMaterial { Shader = Look };
         look.SetShaderParameter("colours", ImageTexture.CreateFromImage(Smoothed(picture)));
         look.SetShaderParameter("size", new Vector2(picture.GetWidth(), picture.GetHeight()));
         var mesh = new ArrayMesh();
+        var jets = new List<Jet>();
         foreach (List<Vector2I> piece in PiecesOf(picture))
-            Model(mesh, picture, piece, look);
-        return mesh;
+            Model(mesh, jets, picture, piece, look);
+        return new Form(mesh, jets);
+    }
+
+    /// <summary>Gives <paramref name="body"/> the form: its mesh, and a burning jet for each of its jets in place of any before.</summary>
+    public static void Dress(MeshInstance3D body, Form form)
+    {
+        if (body.Mesh == form.Mesh)
+            return;
+        body.Mesh = form.Mesh;
+        foreach (CpuParticles3D old in body.GetChildren().OfType<CpuParticles3D>())
+            old.QueueFree();
+        foreach (Jet jet in form.Jets)
+            body.AddChild(Burning(jet));
+    }
+
+    /// <summary>
+    /// A jet's flame: glowing puffs streaming out of the back, hottest colour first, swelling as they cool and fade.
+    /// They are left where they were let go, so a moving shot draws its flame out behind it.
+    /// </summary>
+    private static CpuParticles3D Burning(Jet jet)
+    {
+        var colours = new Gradient();
+        colours.SetColor(0, jet.Hot);
+        colours.SetColor(1, Colors.Black);
+        colours.AddPoint(0.25f, jet.Body);
+        colours.AddPoint(0.6f, jet.Cool);
+        var swell = new Curve();
+        swell.AddPoint(new Vector2(0, 0.6f));
+        swell.AddPoint(new Vector2(1, 1.3f));
+        var puff = new SphereMesh { Radius = 1, Height = 2, RadialSegments = 8, Rings = 4 };
+        puff.Material = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true,
+            BlendMode = BaseMaterial3D.BlendModeEnum.Add, DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
+        };
+        return new CpuParticles3D
+        {
+            Mesh = puff, Amount = 64, Lifetime = 0.15, Preprocess = 0.15, LocalCoords = false,
+            Transform = Pointing(jet.Back, new Vector3(jet.At.X, jet.At.Y, 0)),
+            EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = jet.Radius * 0.4f,
+            Direction = Vector3.Up, Spread = 10, Gravity = Vector3.Zero, InitialVelocityMin = 40, InitialVelocityMax = 70,
+            ScaleAmountMin = jet.Radius * 0.45f, ScaleAmountMax = jet.Radius * 0.7f, ScaleAmountCurve = swell, ColorRamp = colours,
+        };
     }
 
     private static bool Opaque(Image picture, int x, int y) =>
@@ -193,8 +291,12 @@ public static class ShotModel
     private static Vector2 Place(Image picture, Vector2I pixel) =>
         new(pixel.X + 0.5f - picture.GetWidth() / 2f, picture.GetHeight() / 2f - pixel.Y - 0.5f);
 
+    /// <summary>How bright a colour looks to the eye.</summary>
+    private static float Brightness(Color colour) => 0.299f * colour.R + 0.587f * colour.G + 0.114f * colour.B;
+
     /// <summary>Gives one piece its form, by what its pixels make.</summary>
-    private static void Model(ArrayMesh mesh, Image picture, List<Vector2I> piece, Material look)
+    /// <remarks>A piece <paramref name="inside"/> a ring is part of the ring's shot, never propelled itself.</remarks>
+    private static void Model(ArrayMesh mesh, List<Jet> jets, Image picture, List<Vector2I> piece, Material look, bool inside = false)
     {
         if (RingOf(piece) is { } ring)
         {
@@ -207,7 +309,7 @@ public static class ShotModel
             Add(mesh, torus, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2), new Vector3(centre.X, centre.Y, 0)), look);
             var within = piece.Where(p => !ring.Contains(p)).ToList();
             foreach (List<Vector2I> part in Connected(within))
-                Model(mesh, picture, part, look);
+                Model(mesh, jets, picture, part, look, inside: true);
             return;
         }
 
@@ -233,8 +335,27 @@ public static class ShotModel
         int spanned = (piece.Max(p => p.X) - piece.Min(p => p.X) + 1) * (piece.Max(p => p.Y) - piece.Min(p => p.Y) + 1);
         if (length >= thickness * 2.5f || (length >= thickness * 1.1f && piece.Count >= spanned * 0.92f))
         {
+            if (RepeatOf(picture, piece, along, across) is { } period)
+            {
+                EnergyBar(mesh, picture, piece, middle, along, across, length, thickness, period);
+                return;
+            }
+
             var bar = new CylinderMesh { TopRadius = thickness / 2, BottomRadius = thickness / 2, Height = length, RadialSegments = 20, Rings = 1 };
             Add(mesh, bar, Pointing(along, new Vector3(middle.X, middle.Y, 0)), look);
+            return;
+        }
+
+        // Propelled: its brightness climbs steadily toward one end, its nose; the rest of it trails as flame.
+        List<Color> colours = piece.Select(p => picture.GetPixel(p.X, p.Y)).ToList();
+        float top = colours.Max(Brightness), bottom = colours.Min(Brightness);
+        var hottest = pixels.Where((_, i) => Brightness(colours[i]) >= top - 0.08f).ToList();
+        Vector2 toward = hottest.Aggregate(Vector2.Zero, (sum, p) => sum + p) / hottest.Count - middle;
+        if (!inside && toward.Length() > 0.25f && Climb(pixels, colours, middle, toward.Normalized()) >= 0.6f)
+        {
+            // Its nose points the nearest of the eight ways shots fly.
+            Vector2 nose = Vector2.Right.Rotated(Mathf.Round(toward.Angle() / (Mathf.Pi / 4)) * (Mathf.Pi / 4));
+            Bullet(mesh, jets, pixels, colours, middle, nose, (top + bottom) / 2, look);
             return;
         }
 
@@ -265,6 +386,106 @@ public static class ShotModel
         // Anything else: a sphere as large as the piece.
         float radius = Math.Max(length, thickness) / 2;
         Add(mesh, new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 24, Rings = 12 }, Transform3D.Identity.Translated(new Vector3(middle.X, middle.Y, 0)), look);
+    }
+
+    /// <summary>How steadily brightness climbs along <paramref name="way"/>: the correlation of the two, from -1 to 1.</summary>
+    private static float Climb(List<Vector2> pixels, List<Color> colours, Vector2 middle, Vector2 way)
+    {
+        var along = pixels.Select(p => (p - middle).Dot(way)).ToList();
+        var bright = colours.Select(Brightness).ToList();
+        float meanAlong = along.Average(), meanBright = bright.Average();
+        float together = 0, alongSpread = 0, brightSpread = 0;
+        for (int i = 0; i < along.Count; i++)
+        {
+            together += (along[i] - meanAlong) * (bright[i] - meanBright);
+            alongSpread += (along[i] - meanAlong) * (along[i] - meanAlong);
+            brightSpread += (bright[i] - meanBright) * (bright[i] - meanBright);
+        }
+
+        return alongSpread * brightSpread == 0 ? 0 : together / Mathf.Sqrt(alongSpread * brightSpread);
+    }
+
+    /// <summary>
+    /// A propelled shot: a bullet, its body as wide as the picture's brighter half (the pixels at least halfway from its
+    /// darkest to its brightest) and running from that half's back to its front, a flat back and a long round nose;
+    /// coloured from the picture. Its jet burns from the middle of its back, in the picture's own colours: its
+    /// brightest, its most coloured and its darkest.
+    /// </summary>
+    private static void Bullet(ArrayMesh mesh, List<Jet> jets, List<Vector2> pixels, List<Color> colours, Vector2 middle, Vector2 nose,
+        float halfway, Material look)
+    {
+        var bright = pixels.Where((_, i) => Brightness(colours[i]) >= halfway).ToList();
+        Vector2 side = nose.Orthogonal();
+        float back = bright.Min(p => (p - middle).Dot(nose)) - 0.5f, front = bright.Max(p => (p - middle).Dot(nose)) + 0.5f;
+        float radius = (bright.Max(p => (p - middle).Dot(side)) - bright.Min(p => (p - middle).Dot(side)) + 1) / 2;
+        float point = radius * 1.4f, body = Math.Max(0.5f, front - back - point);
+        Vector2 rear = middle + nose * back;
+        Vector2 bodyMiddle = rear + nose * (body / 2);
+        Add(mesh, new CylinderMesh { TopRadius = radius, BottomRadius = radius, Height = body, RadialSegments = 20, Rings = 1, CapTop = false },
+            Pointing(nose, new Vector3(bodyMiddle.X, bodyMiddle.Y, 0)), look);
+        Vector2 shoulder = rear + nose * body;
+        Transform3D nosePlace = Pointing(nose, new Vector3(shoulder.X, shoulder.Y, 0)) * new Transform3D(Basis.FromScale(new Vector3(1, 1.4f, 1)), Vector3.Zero);
+        // A whole sphere, stretched: its back half lies inside the body.
+        Add(mesh, new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 20, Rings = 12 }, nosePlace, look);
+        Color hot = colours.MaxBy(Brightness), cool = colours.MinBy(Brightness), most = colours.MaxBy(c => c.S * c.V);
+        jets.Add(new Jet(rear, -nose, radius, hot, most, cool));
+    }
+
+    /// <summary>
+    /// How many pixels a bar's colours take to repeat along it, read along each of its lines: the longest of the lines'
+    /// own repeats, when it is a few pixels (a zigzag); null when some line repeats less often or never.
+    /// </summary>
+    private static int? RepeatOf(Image picture, List<Vector2I> piece, Vector2 along, Vector2 across)
+    {
+        // A step of one pixel along the bar's main way, in the picture's own pixels (down as down).
+        var step = new Vector2(along.X, -along.Y) / Math.Max(Mathf.Abs(along.X), Mathf.Abs(along.Y));
+        var stepI = new Vector2I(Mathf.RoundToInt(step.X), Mathf.RoundToInt(step.Y));
+        var inPiece = piece.ToHashSet();
+        int longest = 1;
+        // Each line starts at a pixel with no pixel of the piece behind it.
+        foreach (Vector2I start in piece.Where(p => !inPiece.Contains(p - stepI)))
+        {
+            var line = new List<Color>();
+            for (Vector2I at = start; inPiece.Contains(at); at += stepI)
+                line.Add(picture.GetPixel(at.X, at.Y));
+            if (line.Count < 8)
+                continue;
+            int? own = Enumerable.Range(1, 6).Cast<int?>()
+                .FirstOrDefault(p => Enumerable.Range(0, line.Count - p!.Value).All(i => line[i].IsEqualApprox(line[i + p!.Value])));
+            if (own is not { } repeat)
+                return null;
+            longest = Math.Max(longest, repeat);
+        }
+
+        return longest >= 2 ? longest : null;
+    }
+
+    /// <summary>
+    /// A bar of energy: a tube as thick as the bar glowing in its most coloured colour, going to its darkest at its
+    /// edges, with a thin tube of its brightest colour inside it, seen through it as a bright line along its middle
+    /// (worked out in the outer tube's look, from where the line of sight crosses the inner one); and over its face a
+    /// bolt, a lighter shade of its colour, zigzagging a zig and a zag for each repeat of the picture's colours along
+    /// it, and crawling along it.
+    /// </summary>
+    private static void EnergyBar(ArrayMesh mesh, Image picture, List<Vector2I> piece, Vector2 middle, Vector2 along, Vector2 across,
+        float length, float thickness, int period)
+    {
+        List<Color> colours = piece.Select(p => picture.GetPixel(p.X, p.Y)).ToList();
+        Color core = colours.MaxBy(Brightness), energy = colours.MaxBy(c => c.S * c.V), rim = colours.MinBy(Brightness);
+        float innerRadius = Math.Max(0.45f, thickness * 0.17f);
+        var outer = new ShaderMaterial { Shader = Bolt };
+        outer.SetShaderParameter("rim", rim);
+        outer.SetShaderParameter("shell", energy);
+        outer.SetShaderParameter("core", core);
+        outer.SetShaderParameter("inner", innerRadius / (thickness / 2));
+        outer.SetShaderParameter("energy", energy.Lerp(Colors.White, 0.8f));
+        outer.SetShaderParameter("origin", middle);
+        outer.SetShaderParameter("axis", along);
+        outer.SetShaderParameter("side", across);
+        outer.SetShaderParameter("period", (float)period);
+        outer.SetShaderParameter("width", 1.5f / thickness);
+        Transform3D placed = Pointing(along, new Vector3(middle.X, middle.Y, 0));
+        Add(mesh, new CylinderMesh { TopRadius = thickness / 2, BottomRadius = thickness / 2, Height = length, RadialSegments = 24, Rings = 1 }, placed, outer);
     }
 
     /// <summary>The pixels gathered into pieces that touch, corners included.</summary>

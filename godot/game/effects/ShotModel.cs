@@ -37,14 +37,14 @@ public static class ShotModel
             at = vec2(VERTEX.x / size.x + 0.5, 0.5 - VERTEX.y / size.y);
             place = VERTEX;
             // Its surface pushed a little in and out by moving noise: its own shape, not quite smooth about its outside.
-            VERTEX += NORMAL * churn(VERTEX * 0.6, 0.0) * 1.0;
+            VERTEX += NORMAL * churn(VERTEX * 0.6, 0.0) * 3.0;
         }
         void fragment() {
             // Its colours stir a little with the noise, and its edge is a little ragged: frayed where the noise is low.
             float n = churn(place * 0.8, 3.1);
-            vec3 colour = texture(colours, at).rgb * (0.9 + 0.25 * (n + 0.5));
+            vec3 colour = texture(colours, at).rgb * (0.7 + 0.75 * (n + 0.5));
             vec3 seenFrom = FRONT_FACING ? NORMAL : -NORMAL;
-            if (clamp(dot(seenFrom, VIEW), 0.0, 1.0) < 0.13 + n * 0.28) {
+            if (clamp(dot(seenFrom, VIEW), 0.0, 1.0) < 0.39 + n * 0.84) {
                 discard;
             }
             vec3 normal = FRONT_FACING ? NORMAL : -NORMAL;
@@ -81,7 +81,7 @@ public static class ShotModel
             across = dot(NORMAL.xy, side);
             seen = (MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
             // Its tube pushed a little in and out by moving noise, as every form of a shot is.
-            VERTEX += NORMAL * churn(VERTEX * 0.6, 1.7) * 0.85;
+            VERTEX += NORMAL * churn(VERTEX * 0.6, 1.7) * 2.55;
         }
         void fragment() {
             float facing = normalize(seen).z;

@@ -40,6 +40,24 @@ if (args.Length is 2 or 3 && args[0].Equals("engine-assets", StringComparison.Or
     return 0;
 }
 
+// The Godot game's assets made from a ROM as the Android game makes them on the device (RebirthAssets.Make), timed:
+// the ROM and the folder.
+if (args.Length == 3 && args[0].Equals("rebirth-assets", StringComparison.OrdinalIgnoreCase))
+{
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    string last = "";
+    SuperMetroid.AssetExtraction.Engine.RebirthAssets.Make(args[1], args[2], new Progress<SuperMetroid.AssetExtraction.Engine.RebirthAssetsProgress>(step =>
+    {
+        if (step.Doing != last)
+        {
+            Console.WriteLine($"{watch.Elapsed.TotalSeconds,7:0.0} s  {step.Doing}");
+            last = step.Doing;
+        }
+    }));
+    Console.WriteLine($"{watch.Elapsed.TotalSeconds,7:0.0} s  made {Path.GetFullPath(args[2])}");
+    return 0;
+}
+
 // Developer review by picture tag (#1639): previews of every installed sheet, each picture boxed and tagged, and what a
 // tag resolves to. Both read an installation's content directory and never write into it.
 if (args.Length == 3 && args[0].Equals("picture-preview", StringComparison.OrdinalIgnoreCase))

@@ -323,7 +323,10 @@ it is remembered.
 - Gameplay asks `SoundRequests` by name; the session's `ISoundFlow` decides whether each request is let in and on
   which update it starts; the `AudioDirector`, a child of the game loop that runs after it, takes what started
   each update and plays `<sound folder>/<name>.wav`, and follows the music playing. A name with no file is an
-  error, not silence.
+  error, not silence. A sound with layers numbered beside it (`<name>.1.wav`, `<name>.2.wav`, ...) is played as all of
+  them together, each looping on its own (`ContentLibrary.LoadSound`, an `AudioStreamSynchronized`): a sound of the
+  cartridge's that goes on and on is its channels, each with its own loop, never one run through every channel's loop at
+  once, which lasts minutes and took the most of making the assets on a handheld.
 - What waits to be heard is game state where the game reads it. This game's flow is the cartridge's
   (`CartridgeSounds`, in the compatibility layer): an update opens with the music's turn, the mode plays it, and it
   closes with the sounds' turns and the sound program's clock. The flow is the game's (`GameDefinition.CreateSoundFlow`); the engine has none of its own.

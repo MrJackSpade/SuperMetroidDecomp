@@ -8,8 +8,11 @@ namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
 /// The game's sounds and music. The Godot game plays one file for each name it asks for: a sound's is the old
-/// sound's name after the library it is in, and a piece of music's the old track's name. A request that only stops
-/// sounds has a name too, and its file is of nothing: played where its library sounds, it ends what was sounding.
+/// sound's name after the library it is in, and a piece of music's the old track's name. A sound that goes on and on
+/// is the old game's channels, each looping on its own: its first channel's file is the sound's, and each other one's
+/// lies beside it with its number before the ending (<c>name.1.wav</c>), which the game plays together with it. A
+/// request that only stops sounds has a name too, and its file is of nothing: played where its library sounds, it ends
+/// what was sounding.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -87,8 +90,13 @@ public sealed partial class EngineAssetWriter
                     WriteSound(file, new short[PcmSampleFormat.StereoChannelCount], null);
                     break;
                 case InstalledLoopingSoundEffect looping:
-                    (short[] mixed, long loopStart) = Looped(sound, [.. looping.Layers.Select(layer => (Samples(layer.Clip), layer.LoopStart))]);
-                    WriteSound(file, mixed, loopStart);
+                    // Each channel loops on its own, as the old game plays it: never mixed into one run through every
+                    // channel's loop at once, which lasts minutes.
+                    for (int layer = 0; layer < looping.Layers.Count; layer++)
+                    {
+                        string layerFile = layer == 0 ? file : $"{file[..^4]}.{layer}.wav";
+                        WriteSound(layerFile, Samples(looping.Layers[layer].Clip), looping.Layers[layer].LoopStart);
+                    }
                     break;
                 default:
                     throw new InvalidDataException($"The sound {sound} is of a shape this does not know.");
@@ -188,53 +196,5 @@ public sealed partial class EngineAssetWriter
             yield return stop;
         foreach (RoomSoundStop stop in Enum.GetValues<RoomSoundStop>())
             yield return stop;
-    }
-
-    /// <summary>
-    /// A sound that goes on and on, as one run of samples that loops. The old game plays such a sound as layers, each
-    /// played through once and then round its own loop for good. Together they repeat once every layer has come
-    /// round to where it was, so they are mixed up to the latest loop start and on through the least stretch that is
-    /// a whole number of every layer's loops, and the mix loops from that start.
-    /// </summary>
-    private static (short[] Samples, long LoopStart) Looped(SoundEffectId sound, IReadOnlyList<(short[] Samples, long LoopStart)> layers)
-    {
-        const int channels = PcmSampleFormat.StereoChannelCount;
-        long start = layers.Max(layer => layer.LoopStart);
-        long loop = 1;
-        foreach ((short[] samples, long loopStart) in layers)
-        {
-            long length = samples.Length / channels - loopStart;
-            if (length <= 0)
-                throw new InvalidDataException($"A layer of the sound {sound} loops from its end.");
-            loop = checked(loop / Gcd(loop, length) * length);
-        }
-
-        long frames = checked(start + loop);
-        var mixed = new short[checked(frames * channels)];
-        for (long frame = 0; frame < frames; frame++)
-        {
-            for (int channel = 0; channel < channels; channel++)
-            {
-                int sum = 0;
-                foreach ((short[] samples, long loopStart) in layers)
-                {
-                    long length = samples.Length / channels;
-                    long at = frame < length ? frame : loopStart + (frame - loopStart) % (length - loopStart);
-                    sum += samples[at * channels + channel];
-                }
-
-                // Voices sounding together add, and what is too loud to hold is held at the loudest there is.
-                mixed[frame * channels + channel] = (short)Math.Clamp(sum, short.MinValue, short.MaxValue);
-            }
-        }
-
-        return (mixed, start);
-
-        static long Gcd(long a, long b)
-        {
-            while (b != 0)
-                (a, b) = (b, a % b);
-            return a;
-        }
     }
 }

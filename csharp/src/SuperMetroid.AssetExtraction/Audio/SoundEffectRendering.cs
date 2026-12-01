@@ -9,7 +9,9 @@ namespace SuperMetroid.AssetExtraction.Audio;
 /// upload and the bank context's upload on frame 0, the request written on frame 1, and PCM
 /// collected from the poll that accepts it. A one-shot effect renders as one layer; a
 /// never-ending effect renders one looping layer per channel, each with only its own voice in the
-/// mix, because the channels loop independently and their joint period can run for minutes.
+/// mix, because the channels loop independently and their joint period can run for minutes. At a
+/// rate other than the S-DSP's own a channel's loop is no whole number of frames, so each is
+/// retimed to the nearest whole number (<see cref="RetimedLayer"/>): never off by a frame a loop.
 /// </summary>
 internal static partial class SoundEffectRendering
 {
@@ -151,7 +153,7 @@ internal static partial class SoundEffectRendering
         }
 
         if (!rate.IsNative)
-            return [RenderTogether(catalog, context, library, command, loops, rate)];
+            return [.. loops.Select(loop => RetimedLayer(catalog, context, library, command, loop, rate))];
 
         var layers = new List<LoopingLayer>(loops.Count);
         foreach ((long first, long second, int voice) in loops)
@@ -162,31 +164,62 @@ internal static partial class SoundEffectRendering
         return layers;
     }
 
+    /// <summary>How far past what it needs a retimed channel is rendered, in native samples, for the reads about its end.</summary>
+    private const int RetimeMargin = 64;
+
     /// <summary>
-    /// At a rate other than the S-DSP's own, the effect's channels as one layer: each channel's loop has a whole number
-    /// of native samples, but not of frames at the rate, so the channels are not looped apart and mixed. They play
-    /// together, as the game plays them, from the start until every channel is in its loop and through one cycle of them
-    /// all (the least common multiple of their loops), which repeats from there; that span is rendered in one run and cut
-    /// at the rate.
+    /// At a rate other than the S-DSP's own, one channel's voice as a layer of its own: rendered at the rate from its
+    /// start through two rounds of its loop, kept as rendered up to the frame its loop first comes round on, then its
+    /// second round, where what lies about either end is the loop itself, read band-limited into the nearest whole
+    /// number of frames to the round's length at the rate. The layer loops from the frame its loop comes round on; each
+    /// round lasts that whole number of frames, less than a frame from the cartridge's.
     /// </summary>
-    private static LoopingLayer RenderTogether(
+    private static LoopingLayer RetimedLayer(
         ExtractedAudioAssetCatalog catalog,
         AudioBank? context,
         SoundEffectLibrary library,
         int command,
-        IReadOnlyList<ChannelLoop> loops,
+        ChannelLoop loop,
         ClipRate rate)
     {
-        long loopStart = loops.Max(loop => loop.First);
-        long cycle = 1;
-        foreach (ChannelLoop loop in loops)
+        long round = loop.Second - loop.First;
+        (short[] clip, long start) = RenderSpan(catalog, context, library, command, loop.Voice, checked(loop.Second + round + RetimeMargin), rate);
+        long loopsFrom = rate.Frame(start + loop.First) - rate.Frame(start);
+        // The second round, in the rendered clip's frames: where it starts, and how long it lasts.
+        double perNative = rate.FramesPerUpdate / (double)ManagedSnesDsp.NativeStereoFramesPerVideoFrame;
+        double from = (start + loop.Second) * perNative - rate.Frame(start);
+        double length = round * perNative;
+        int frames = checked((int)Math.Round(length));
+        if (frames <= 0)
+            throw new InvalidDataException($"{library} ${command:X2} loops a channel round in {round} native samples, which is no frame at {rate.SampleRate} a second.");
+        double step = length / frames;
+        var layer = new short[checked((loopsFrom + frames) * 2)];
+        clip.AsSpan(0, checked((int)loopsFrom * 2)).CopyTo(layer);
+        for (int channel = 0; channel < 2; channel++)
         {
-            long length = loop.Second - loop.First;
-            cycle = checked(cycle / (long)System.Numerics.BigInteger.GreatestCommonDivisor(cycle, length) * length);
+            var source = new ClipChannel(clip, channel);
+            for (int frame = 0; frame < frames; frame++)
+            {
+                double value = BandLimitedRead.At(source, from + frame * step, step);
+                layer[(loopsFrom + frame) * 2 + channel] = (short)Math.Clamp(Math.Round(value), short.MinValue, short.MaxValue);
+            }
         }
-        int voices = loops.Aggregate(0, (mask, loop) => mask | loop.Voice);
-        (short[] clip, long start) = RenderSpan(catalog, context, library, command, voices, checked(loopStart + cycle), rate);
-        return new LoopingLayer(clip, rate.Frame(start + loopStart) - rate.Frame(start));
+
+        return new LoopingLayer(layer, loopsFrom);
+    }
+
+    /// <summary>One channel of interleaved stereo frames, silent outside them.</summary>
+    private readonly partial struct ClipChannel(short[] clip, int channel) : IFrameSource
+    {
+        /// <inheritdoc />
+        public void Read(int first, Span<double> into)
+        {
+            for (int at = 0; at < into.Length; at++)
+            {
+                int index = first + at;
+                into[at] = index < 0 || index * 2 + channel >= clip.Length ? 0 : clip[index * 2 + channel];
+            }
+        }
     }
 
     /// <summary>

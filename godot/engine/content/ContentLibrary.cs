@@ -250,8 +250,27 @@ public sealed class ContentLibrary
     public string Named(string path) => ForSet(path);
 
     /// <summary>The sound at <paramref name="path"/>.</summary>
-    public AudioStream LoadSound(string path) =>
-        AudioStreamWav.LoadFromFile(RequireFile(path)) ?? throw new ContentException(path, "is not a sound the game can read.");
+    public AudioStream LoadSound(string path)
+    {
+        AudioStream Read(string file) => AudioStreamWav.LoadFromFile(RequireFile(file)) ?? throw new ContentException(file, "is not a sound the game can read.");
+        AudioStream first = Read(path);
+        // A sound of several layers, each looping on its own (an old game's channels), has the rest beside it numbered
+        // before its ending; they are played together.
+        var layers = new List<AudioStream> { first };
+        string stem = Path.ChangeExtension(path, null);
+        for (int layer = 1; Has($"{stem}.{layer}{Path.GetExtension(path)}"); layer++)
+            layers.Add(Read($"{stem}.{layer}{Path.GetExtension(path)}"));
+        if (layers.Count == 1)
+            return first;
+        var together = new AudioStreamSynchronized { StreamCount = layers.Count };
+        for (int layer = 0; layer < layers.Count; layer++)
+        {
+            together.SetSyncStream(layer, layers[layer]);
+            together.SetSyncStreamVolume(layer, 0);
+        }
+
+        return together;
+    }
 
     /// <summary>The file at <paramref name="path"/>, which must exist.</summary>
     private string RequireFile(string path)

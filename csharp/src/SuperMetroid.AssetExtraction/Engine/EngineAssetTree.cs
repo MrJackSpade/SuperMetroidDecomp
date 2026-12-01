@@ -18,6 +18,9 @@ internal sealed partial class EngineAssetTree
     /// <summary>The paths written so far, so that writing one twice with different contents is caught.</summary>
     private readonly Dictionary<string, int> _written = new(StringComparer.Ordinal);
 
+    /// <summary>Taken around <see cref="_written"/>: the sounds and the music are written alongside the rest.</summary>
+    private readonly Lock _writtenGate = new();
+
     /// <summary>Told how many files have been written, after each; null when nobody watches.</summary>
     private readonly Action<int>? _onWritten;
 
@@ -36,10 +39,21 @@ internal sealed partial class EngineAssetTree
     internal string Root { get; }
 
     /// <summary>Whether a file has been written at <paramref name="path"/>.</summary>
-    internal bool Holds(string path) => _written.ContainsKey(path);
+    internal bool Holds(string path)
+    {
+        lock (_writtenGate)
+            return _written.ContainsKey(path);
+    }
 
     /// <summary>The path of every file written so far, for a part that writes beside what others wrote (the glowing enemies' emission maps).</summary>
-    internal IEnumerable<string> WrittenPaths => _written.Keys;
+    internal IReadOnlyList<string> WrittenPaths
+    {
+        get
+        {
+            lock (_writtenGate)
+                return [.. _written.Keys];
+        }
+    }
 
     /// <summary>Writes a picture of <paramref name="width"/> by <paramref name="height"/> pixels, given row by row.</summary>
     /// <exception cref="InvalidOperationException">A different picture was already written at the path.</exception>
@@ -125,17 +139,23 @@ internal sealed partial class EngineAssetTree
         int sum = 17;
         foreach (byte value in bytes)
             sum = unchecked(sum * 31 + value);
-        if (_written.TryGetValue(path, out int before))
+        int count;
+        lock (_writtenGate)
         {
-            if (before != sum)
-                throw new InvalidOperationException($"Two different files were written as the asset {path}.");
-            return;
+            if (_written.TryGetValue(path, out int before))
+            {
+                if (before != sum)
+                    throw new InvalidOperationException($"Two different files were written as the asset {path}.");
+                return;
+            }
+
+            _written[path] = sum;
+            count = _written.Count;
         }
 
-        _written[path] = sum;
         string full = Path.Combine(Root, path.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         File.WriteAllBytes(full, bytes);
-        _onWritten?.Invoke(_written.Count);
+        _onWritten?.Invoke(count);
     }
 }

@@ -109,6 +109,14 @@ internal sealed partial class RateVoiceRender : IDspVoiceTap
     private readonly partial struct NativeChannel(List<short> side, int channel) : IFrameSource
     {
         /// <inheritdoc />
-        public double At(int index) => index < 0 || index * 2 + channel >= side.Count ? 0 : side[index * 2 + channel];
+        public void Read(int first, Span<double> into)
+        {
+            ReadOnlySpan<short> frames = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(side);
+            for (int at = 0; at < into.Length; at++)
+            {
+                int index = first + at;
+                into[at] = index < 0 || index * 2 + channel >= frames.Length ? 0 : frames[index * 2 + channel];
+            }
+        }
     }
 }

@@ -29,13 +29,29 @@ internal readonly partial struct PlayedSamples : IFrameSource
     }
 
     /// <inheritdoc />
-    public double At(int index)
+    public void Read(int first, Span<double> into)
     {
-        if (index < 0 || start is null)
-            return 0;
-        if (index < start.Length)
-            return start[index];
-        return loop![loopStart + (int)((index - (long)start.Length) % period)];
+        if (start is null)
+        {
+            into.Clear();
+            return;
+        }
+
+        // Before the sample, nothing; then the keyed sample's frames; then round and round the loop.
+        int at = 0;
+        for (; at < into.Length && first + at < 0; at++)
+            into[at] = 0;
+        for (; at < into.Length && first + at < start.Length; at++)
+            into[at] = start[first + at];
+        if (at == into.Length)
+            return;
+        int inLoop = loopStart + (int)((first + at - (long)start.Length) % period);
+        for (; at < into.Length; at++)
+        {
+            into[at] = loop![inLoop];
+            if (++inLoop == loop.Length)
+                inLoop = loopStart;
+        }
     }
 
     /// <summary>The sample's frames as the array that holds them.</summary>

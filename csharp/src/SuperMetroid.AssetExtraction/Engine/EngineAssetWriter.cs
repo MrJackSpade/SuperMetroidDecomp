@@ -78,7 +78,8 @@ public sealed partial class EngineAssetWriter
         ("the pause screen", writer => writer.WritePause()),
         ("the choice of saved game", writer => writer.WriteFileSelect()),
         ("the options", writer => writer.WriteOptions()),
-        ("the sounds and the music", writer => writer.WriteAudio()),
+        // The sounds and the music, begun with the writing (Write): this part waits for them.
+        ("the sounds and the music", writer => writer._audio!.GetAwaiter().GetResult()),
         ("the save map", writer => writer.WriteSaveMap()),
         ("the rooms' scrolling", writer => writer.WriteScrollLayouts()),
         ("the music sets", writer => writer.WriteMusicSets()),
@@ -111,12 +112,40 @@ public sealed partial class EngineAssetWriter
         ArgumentException.ThrowIfNullOrWhiteSpace(installationRoot);
         ArgumentException.ThrowIfNullOrWhiteSpace(assets);
         var writer = new EngineAssetWriter(new GameInstallation(installationRoot), assets, written);
-        foreach ((string writing, Action<EngineAssetWriter> write) in Parts)
+        // The sounds and the music read the cartridge alone and nothing else reads them, and they render on every core:
+        // they are written alongside every other part, which mostly runs on one, rather than after them.
+        writer._audio = Task.Run(writer.WriteAudio);
+        Exception? failed = null;
+        try
         {
-            progress?.Report($"Writing {writing}…");
-            write(writer);
+            foreach ((string writing, Action<EngineAssetWriter> write) in Parts)
+            {
+                progress?.Report($"Writing {writing}…");
+                write(writer);
+            }
         }
+        catch (Exception exception)
+        {
+            failed = exception;
+        }
+
+        // Whatever happened to the rest, the sounds and the music are done before the writing is: never left writing
+        // into a folder about to be removed. Both failures are told when both fail.
+        try
+        {
+            writer._audio.GetAwaiter().GetResult();
+        }
+        catch (Exception audioFailed) when (failed is not null && audioFailed != failed)
+        {
+            throw new AggregateException(failed, audioFailed);
+        }
+
+        if (failed is not null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed).Throw();
     }
+
+    /// <summary>The writing of the sounds and the music, begun with the writing; null before it is.</summary>
+    private Task? _audio;
 
     /// <summary>Reads the rooms' layouts, which say which sets of graphics there are, and readies the pictures of what is drawn with them.</summary>
     private void BuildLayouts()

@@ -28,7 +28,7 @@ namespace Game.Enemies;
 /// the effect "plug_crumble".
 /// <code>"footstep_scatter": { "width": 16, "height": 16, "middle_x": 0, "middle_y": 3 }, "hand_plug": { "x": 64, "y": 160 }</code>
 /// </remarks>
-public partial class ChozoStatue : Enemy
+public partial class ChozoStatue : Enemy, IClosingStep
 {
     /// <summary>What must be true for it to wake when Samus drops into its hand; null when nothing need be.</summary>
     [Export]
@@ -233,6 +233,21 @@ public partial class ChozoStatue : Enemy
         Play("activated", restart: true);
     }
 
+    /// <summary>
+    /// As the update ends, a ball her movement has brought into its hand is hers no more: the cartridge takes her
+    /// controls within the movement that brings her into it, so nothing she presses on the next update is read. The
+    /// hand notices her on its next turn, as before.
+    /// </summary>
+    public void StepClosing(Room room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        if (_awake || _handPressed || _hand is not { Enabled: true } hand)
+            return;
+        Player samus = room.Player;
+        if (samus.State is not HeldState && SamusIsInHand(samus, hand.RoomRect))
+            samus.HoldAsTheyAre();
+    }
+
     /// <summary>Whether Samus has come down onto its hand as a ball, with everything it waits for done.</summary>
     private bool SamusIsInHand(Player samus, PixelRect hand)
     {
@@ -241,7 +256,9 @@ public partial class ChozoStatue : Enemy
         // The original notices only a plain ball at rest, not one rolling, and not one still curling up into the ball
         // (the cartridge's hand takes only the ball's own poses, not the curl's), and not one that faces left; one with
         // the spring ball it notices either way it faces, at rest too.
-        if (samus.State is not CrawlingState { IsRolling: false } || samus.Velocity.Y.IsNegative || !samus.State.InControl)
+        // A ball the update's end has already taken the controls of (StepClosing) is held as it was.
+        PlayerState ball = samus.State is HeldState held ? held.Was : samus.State;
+        if (ball is not CrawlingState { IsRolling: false } || samus.Velocity.Y.IsNegative || !ball.InControl)
             return false;
         if (samus.Facing == Facing.Left && !samus.Inventory.Owns(Equipment.SpringBall))
             return false;

@@ -109,7 +109,11 @@ public partial class SurfaceEmission : Node2D
                 strongest = followed_brightest;
             }
             float added = strongest > 0.0 ? clamp(1.0 / strongest - 1.0 / shining, 0.0, glow) : 0.0;
-            COLOR = vec4(seen.rgb * added * shining, seen.a);
+            // The glow itself is not darkened by the world's dark: what is added on is what shows. Over a surface that
+            // follows its colours, the dark leaves 1 / shining of each shade, so this much more brings each to its own
+            // colour shown at full, the brightest at full and the rest as pictured (the gunship's visor's lines,
+            // measured in the game: drawn back up by the shining too, every shade clipped flat).
+            COLOR = vec4(seen.rgb * added * (follows ? 1.0 : shining), seen.a);
         }
         """;
 

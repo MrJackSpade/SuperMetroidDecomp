@@ -122,6 +122,72 @@ public sealed class MovementChecks
         }
     }
 
+    /// <summary>
+    /// Running, with the dash held or not, on flat ground dry, under water and under water with the Gravity Suit,
+    /// either way, then letting go and stopping as eight patterns of up and the aiming buttons have her: her place, to
+    /// its parts of a pixel, matches the original CPU's every update of 160: Classic's Stop on a Dime (#453, its
+    /// native capture <c>stop-on-dime-453.zip</c>, 96 cases). The room is the probe's, 144 blocks by 80 with a floor
+    /// along row 16.
+    /// </summary>
+    [Check]
+    public void StoppingOnADimeMatchesTheCartridge()
+    {
+        // left,dash,medium,pattern,frame,input,x,y,(pose,movement,anim,timer,base,extra,accel,facing,yspeed,ydir,charge)
+        string[] lines;
+        using (ZipArchive zip = ZipFile.OpenRead(Fixture("stop-on-dime-453.zip")))
+        using (var reader = new StreamReader(zip.GetEntry("stop-on-dime-453-v1.csv")!.Open()))
+            lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[1..];
+        var cases = lines.Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(4))).ToList();
+        Expect.Equal(96, cases.Count);
+
+        foreach (var group in cases)
+        {
+            int[] key = [.. group.Key.Split(',').Select(int.Parse)];
+            (bool left, bool dash, int medium, int pattern) = (key[0] == 1, key[1] == 1, key[2], key[3]);
+            GlitchRoom room = GlitchRoom.Open($"dime_{medium}", 144, 80, (_, row) => row == 16) with
+            {
+                Liquid = medium > 0 ? ("liquids/water.json", 8) : null,
+            };
+
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(1024, 235), left ? Facing.Left : Facing.Right);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            if (medium == 2)
+                samus.Inventory.Grant(Equipment.GravitySuit);
+
+            GameAction way = left ? GameAction.Left : GameAction.Right;
+            foreach (string[] fields in group)
+            {
+                int frame = int.Parse(fields[4], System.Globalization.CultureInfo.InvariantCulture);
+                var held = new List<GameAction>();
+                if (dash && frame < 80)
+                    held.Add(Actions.Run);
+                if (frame < 80 || pattern == 5)
+                    held.Add(way);
+                if (frame >= 80 && pattern is >= 1 and <= 5)
+                {
+                    switch (pattern)
+                    {
+                        case 1: held.Add(GameAction.Up); break;
+                        case 2 or 5: held.Add(Actions.AngleUp); break;
+                        case 3: held.Add(Actions.AngleDown); break;
+                        default: held.AddRange([Actions.AngleUp, Actions.AngleDown]); break;
+                    }
+                }
+
+                if ((pattern == 6 && frame >= 81) || (pattern == 7 && frame >= 79))
+                    held.Add(Actions.AngleUp);
+                play.Step([.. held]);
+
+                PixelPosition at = samus.Position;
+                string actual = $"{Hex(at.X.Whole)}{Hex(at.X.Fraction)},{Hex(at.Y.Whole)}{Hex(at.Y.Fraction)}";
+                string expected = $"{fields[6]},{fields[7]}";
+                if (actual != expected)
+                    throw new CheckFailedException($"{group.Key} frame {frame}: x,y expected {expected}, got {actual}.");
+            }
+        }
+    }
+
     /// <summary>A word as the trace writes it.</summary>
     private static string Hex(int word) => (word & 0xFFFF).ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
 }

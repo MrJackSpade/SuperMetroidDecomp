@@ -32,6 +32,9 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
     /// <summary>How each screen lets the view in, row by row (<see cref="RoomVersion.Screens"/>); every screen open when empty.</summary>
     public int[] Screens { get; init; } = [];
 
+    /// <summary>Its liquid, by the data file of its type, standing still with its surface at a room's pixel row; none when null.</summary>
+    public (string TypeFile, int Surface)? Liquid { get; init; }
+
     /// <summary>A room <paramref name="columns"/> blocks wide and <paramref name="rows"/> high, open, with <paramref name="solid"/> solid.</summary>
     public static GlitchRoom Open(string name, int columns, int rows, Func<int, int, bool> solid)
     {
@@ -56,6 +59,8 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
             ViewAboveOtherwise = ViewAboveOtherwise,
         };
         room.AddChild(new Terrain { Name = "Terrain", LayoutFile = layoutFile });
+        if (Liquid is { } liquid)
+            room.AddChild(new Liquid { Name = "Liquid", TypeFile = liquid.TypeFile, LowSurface = liquid.Surface, HighSurface = liquid.Surface });
         return room;
     }
 }

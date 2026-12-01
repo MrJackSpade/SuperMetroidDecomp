@@ -645,6 +645,42 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Running at 1.25 with a dash of nought, two or four toward a gap of one to four blocks, with down taken while
+    /// running for 0, 1, 4 or 12 updates at 25 delays: her place matches the original CPU's every update of 112:
+    /// Classic's down-aim gap skips (#460, its native capture <c>gap-skip-460.zip</c>, 2,400 cases). The room is the
+    /// probe's, 144 blocks by 80 with a floor along row 48 and one along row 32 with the gap in it. The start is the
+    /// game's run with the probe's speeds, the run and the way held into it.
+    /// </summary>
+    [Check]
+    public void GapSkipsMatchTheCartridge()
+    {
+        RunPositionMatrix("gap-skip-460.zip", "gap-skip-460-v1.csv", 2400, 5, (key, _) =>
+        {
+            (bool left, int speed, int width, int delay, int hold) = (key[0] == 1, key[1], key[2], key[3], key[4]);
+            GlitchRoom room = GlitchRoom.Open($"gap_skip_{left}_{width}", 144, 80, (column, row) =>
+                row == 48 || (row == 32 && !(left ? column <= 61 && column > 61 - width : column >= 66 && column < 66 + width)));
+            GameAction forward = left ? GameAction.Left : GameAction.Right;
+            int duration = hold switch { 1 => 1, 2 => 4, 3 => 12, _ => 0 };
+            return (room, PixelPosition.FromWhole(1024, 491), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                samus.ChangeState(new RunningState());
+                samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+                samus.BeGivenDash(Pixels.FromWhole(speed * 2));
+                play.HoldAlready(Actions.Run, forward);
+            }, (play, frame) =>
+            {
+                if (frame >= 80)
+                    return [];
+                if (frame >= delay && frame < delay + duration)
+                    return [Actions.Run, GameAction.Down];
+                return [Actions.Run, forward];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

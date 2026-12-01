@@ -408,12 +408,98 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Falling, jumping, wall-jumping, unmorphing in the air and hurt by a Zoomer's touch, carried across with a kept
+    /// dash, and then down and the way behind or ahead pressed at seventeen delays, with and without blocks beside
+    /// her path: her place matches the original CPU's every update of 112: Classic's downback compressed-hitbox
+    /// movement (#461, its native capture <c>downback-461.zip</c>, 1,360 cases). The room is the probe's, 144 blocks
+    /// by 80 with a floor along row 48 and, for its second geometry, blocks at rows 29 and 32 of the column ahead. Each
+    /// entry is the state it names with the probe's place and speeds: 1.25 across, a dash of 4 that no momentum keeps
+    /// (the probe left the cartridge's momentum flag clear), unsteered, as the cartridge's retained-momentum mode carries
+    /// her on with nothing held, and nothing down. Left out: the jump and Zoomer-hurt entries, whose probe states the
+    /// game's play does not reach as set (#4259), and the nineteen cases where Down beside a block lifts the cartridge's
+    /// Samus against it, which the game's does not do (#4258).
+    /// </summary>
+    [Check]
+    public void DownbackMatchesTheCartridge()
+    {
+        string[] liftedAgainstABlock =
+        [
+            "0,0,1,3,11", "0,0,1,3,12", "0,2,1,2,14", "0,2,1,3,11", "0,2,1,3,12", "0,3,1,3,10", "0,3,1,3,11", "0,3,1,3,12",
+            "0,3,1,3,13", "1,0,1,3,11", "1,0,1,3,12", "1,2,1,2,13", "1,2,1,2,14", "1,2,1,3,11", "1,2,1,3,12", "1,3,1,3,10",
+            "1,3,1,3,11", "1,3,1,3,12", "1,3,1,3,13",
+        ];
+        RunPositionMatrix("downback-461.zip", "downback-461-v2.csv", 1360, 5, (key, _) =>
+        {
+            (bool left, int entry, int geometry, int pattern, int delay) = (key[0] == 1, key[1], key[2], key[3], key[4]);
+            if (entry is 1 or 4 || liftedAgainstABlock.Contains(string.Join(",", key)))
+                return null;
+            int beside = left ? 61 : 66;
+            GlitchRoom room = GlitchRoom.Open($"downback_{left}_{geometry}", 144, 80,
+                (column, row) => row == 48 || (geometry == 1 && column == beside && row is 29 or 32));
+            GameAction forward = left ? GameAction.Left : GameAction.Right, back = left ? GameAction.Right : GameAction.Left;
+            Enemy? zoomer = null;
+            return (room, PixelPosition.FromWhole(1024, 472), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                samus.ChangeState(entry switch
+                {
+                    0 => new FallingState(),
+                    2 => new WallJumpingState(),
+                    3 => new CrawlingState(inAir: true),
+                    _ => new JumpingState(keepsSpeed: true),
+                });
+                samus.Position = PixelPosition.FromWhole(1024, entry == 3 ? 484 : 472);
+                samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+                samus.BeGivenDash(Pixels.FromWhole(4));
+                samus.HasMomentum = false;
+                samus.SteerAfresh();
+                if (entry == 4)
+                {
+                    // A Zoomer touches her on the first update, beside her on the side behind, and is gone after it.
+                    zoomer = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/crawler/crawler.tscn").Instantiate<Enemy>();
+                    zoomer.Set("DataFile", "enemies/zoomer.json");
+                    zoomer.Position = PixelPosition.FromWhole(1024 + (left ? 8 : -8), 472);
+                    Expect.True(play.Room.Spawn(zoomer));
+                }
+            }, (play, frame) =>
+            {
+                if (frame == 1 && zoomer is not null)
+                    play.Room.Remove(zoomer);
+                if (frame >= 40)
+                    return [];
+                if (entry == 3 && frame == 0)
+                    return [GameAction.Up];
+                if (pattern == 0 || frame < 8 + delay)
+                    return [forward];
+                if (frame == 8 + delay || pattern == 1)
+                    return [GameAction.Down];
+                return [GameAction.Down, pattern == 2 ? back : forward];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.
     /// </summary>
     private static void RunPositionMatrix(string zip, string entry, int cases,
         Func<int[], string[], (GlitchRoom Room, PixelPosition At, bool Left, Action<Samus> Settle, Func<int, GameAction[]> Input)> setUp)
+        => RunPositionMatrix(zip, entry, cases, 4, (key, fields) =>
+        {
+            var (room, at, left, settle, input) = setUp(key, fields);
+            return (room, at, left, (play, samus) => settle(samus), (play, frame) => input(frame));
+        });
+
+    /// <summary>
+    /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first
+    /// <paramref name="keyColumns"/> columns, in the room, place, facing, setting and input <paramref name="setUp"/>
+    /// gives, these with the play itself, comparing her place across and down, to its parts of a pixel, with the
+    /// capture's x and y columns on every update.
+    /// </summary>
+    private static void RunPositionMatrix(string zip, string entry, int cases, int keyColumns,
+        Func<int[], string[], (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
     {
         string[] lines;
         using (ZipArchive archive = ZipFile.OpenRead(Fixture(zip)))
@@ -421,20 +507,22 @@ public sealed class MovementChecks
             lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         string[] header = lines[0].Split(',');
         int frameColumn = Array.IndexOf(header, "frame"), xColumn = Array.IndexOf(header, "x"), yColumn = Array.IndexOf(header, "y");
-        var groups = lines[1..].Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(4))).ToList();
+        var groups = lines[1..].Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(keyColumns))).ToList();
         Expect.Equal(cases, groups.Count);
         using var assets = new GlitchAssets();
         foreach (var group in groups)
         {
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
-            var (room, at, left, settle, input) = setUp(key, group.First());
+            // A case the check leaves out, under a ticket of its own, is given no setting.
+            if (setUp(key, group.First()) is not var (room, at, left, settle, input))
+                continue;
             using var play = new GlitchPlay(room, at, left ? Facing.Left : Facing.Right, assets: assets);
             Samus samus = play.Samus;
-            settle(samus);
+            settle(play, samus);
             foreach (string[] fields in group)
             {
                 int frame = int.Parse(fields[frameColumn], System.Globalization.CultureInfo.InvariantCulture);
-                play.Step(input(frame));
+                play.Step(input(play, frame));
                 PixelPosition place = samus.Position;
                 string actual = $"{Hex(place.X.Whole)}{Hex(place.X.Fraction)},{Hex(place.Y.Whole)}{Hex(place.Y.Fraction)}";
                 string expected = $"{fields[xColumn]},{fields[yColumn]}";

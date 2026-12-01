@@ -84,9 +84,21 @@ public partial class EdgeLight : Node2D
     /// <summary>
     /// Where the pictures it lights lie in the texture they are drawn from, for pictures packed together
     /// (<see cref="TileAtlas"/>): each picture's size, how far in from its cell's edge it lies, and the cell's size, in
-    /// pixels. None for a texture that is one picture.
+    /// pixels. None for a texture that is one picture. It may be told once it is known: a terrain's atlas is made as
+    /// its layout loads, which may be after its lights are.
     /// </summary>
-    internal (int Picture, int Inset, int Cell)? Cells { get; init; }
+    internal (int Picture, int Inset, int Cell)? Cells
+    {
+        get => _cells;
+        set
+        {
+            _cells = value;
+            if (Material is ShaderMaterial look)
+                ShowCells(look);
+        }
+    }
+
+    private (int Picture, int Inset, int Cell)? _cells;
 
     /// <inheritdoc/>
     public override void _EnterTree()
@@ -94,13 +106,18 @@ public partial class EdgeLight : Node2D
         var look = new ShaderMaterial { Shader = Look };
         look.SetShaderParameter("past_edge_covered", PastEdgeCovered);
         look.SetShaderParameter("reach", (float)TerrainShadows.Reach);
-        if (Cells is { } cells)
-        {
-            look.SetShaderParameter("cell", (float)cells.Cell);
-            look.SetShaderParameter("cell_inset", (float)cells.Inset);
-            look.SetShaderParameter("picture_size", (float)cells.Picture);
-        }
+        ShowCells(look);
         Material = look;
+    }
+
+    /// <summary>Hands its look where its pictures lie, where it has been told.</summary>
+    private void ShowCells(ShaderMaterial look)
+    {
+        if (_cells is not { } cells)
+            return;
+        look.SetShaderParameter("cell", (float)cells.Cell);
+        look.SetShaderParameter("cell_inset", (float)cells.Inset);
+        look.SetShaderParameter("picture_size", (float)cells.Picture);
     }
 
     /// <inheritdoc/>

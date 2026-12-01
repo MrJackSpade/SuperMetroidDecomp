@@ -150,6 +150,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _content = content.DrawnWith(_layout.Graphics);
         _atlas = new TileAtlas(_content, _layout.TileSize);
         _drawnPicture = [];
+        ShowCells();
         _seenTiles.Clear();
         _updates = 0;
         _tiles = _layout.Tiles.Select(row => row.ToArray()).ToArray();
@@ -990,9 +991,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _frontOpenLight = new EdgeLight
         {
             Name = "FrontOpenLight", PastEdgeCovered = true, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront,
-            Cells = (Layout.TileSize, TileAtlas.Inset, _atlas!.Cell),
         };
         AddChild(_frontOpenLight, forceReadableName: false, InternalMode.Back);
+        ShowCells();
         TileChunks.DrawFor(this, _frontOpenLight, (on, tiles) => DrawFront(on, solid: false, tiles));
         // The tiles' pieces drawn in front (a slope's and a block's, eight pixels square) hold some of the cave wall's
         // open pixels beside the rock: the air glows over them as over the wall beside them, and nowhere in rock.
@@ -1002,6 +1003,16 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     }
 
     private EdgeLight? _frontOpenLight;
+
+    /// <summary>
+    /// Tells the light on the open part in front where its pictures lie in the atlas, once both are made, whichever is
+    /// made first: a terrain may enter play before its layout loads, and its atlas is made as the layout loads.
+    /// </summary>
+    private void ShowCells()
+    {
+        if (_frontOpenLight is not null && _atlas is not null && _layout is not null)
+            _frontOpenLight.Cells = (_layout.TileSize, TileAtlas.Inset, _atlas.Cell);
+    }
 
     /// <summary>Has the shadows and the light on its tiles follow the tiles as they are now.</summary>
     private void FollowLight()

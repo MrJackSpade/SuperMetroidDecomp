@@ -42,6 +42,21 @@ public sealed class Recording
     /// <summary>Where the recording's time went, for the summary it prints once it is done.</summary>
     private readonly Stopwatch _clock = Stopwatch.StartNew(), _readingBack = new(), _waitingOnEncoder = new(), _mixing = new(), _updating = new();
 
+    /// <summary>What reads the frames back from the graphics card, a few frames behind the drawing.</summary>
+    private readonly GlFrameReader _reader;
+
+    /// <summary>Arrays of a frame's size the encoder is done with, used again for the frames that follow.</summary>
+    private readonly ConcurrentBag<byte[]> _spare = [];
+
+    /// <summary>
+    /// The first frame as Godot itself reads it back, kept until the reader gives the same frame: the two must be the
+    /// same bytes, or the reader reads the wrong thing (another texture, upside down, another format).
+    /// </summary>
+    private byte[]? _firstAsGodotReadsIt;
+
+    /// <summary>Frames handed to the encoder.</summary>
+    private long _framesEncoded;
+
     /// <summary>
     /// Begins a recording of what <paramref name="viewport"/> draws, which must be <paramref name="size"/>: its video
     /// encoded by the ffmpeg at <paramref name="ffmpeg"/> into <paramref name="video"/>, and its sound written to
@@ -55,6 +70,7 @@ public sealed class Recording
         ArgumentException.ThrowIfNullOrWhiteSpace(sound);
         _viewport = viewport;
         _size = size;
+        _reader = new GlFrameReader(viewport, size);
         RenderingServer.ViewportSetMeasureRenderTime(viewport.GetViewportRid(), true);
         Sound = new MixedSoundOutput();
 
@@ -62,7 +78,7 @@ public sealed class Recording
         foreach (string argument in new[]
         {
             "-hide_banner", "-loglevel", "error", "-y",
-            "-f", "rawvideo", "-pix_fmt", "rgba", "-s", $"{size.X}x{size.Y}", "-framerate", $"{FramesPerSecond}", "-i", "-",
+            "-f", "rawvideo", "-pix_fmt", "x2bgr10le", "-s", $"{size.X}x{size.Y}", "-framerate", $"{FramesPerSecond}", "-i", "-",
             "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", video,
         })
         {
@@ -111,14 +127,50 @@ public sealed class Recording
     {
         _drawingCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(_viewport.GetViewportRid()) + RenderingServer.GetFrameSetupTimeCpu();
         _drawingGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(_viewport.GetViewportRid());
+        if (_framesRecorded == 0)
+        {
+            Image first = _viewport.GetTexture().GetImage();
+            if (first.GetSize() != _size)
+                throw new InvalidDataException($"The window drew a frame of {first.GetSize()}, not the recording's {_size}; is the screen too small for it?");
+            if (first.GetFormat() != Image.Format.Rgba8)
+                first.Convert(Image.Format.Rgba8);
+            _firstAsGodotReadsIt = first.GetData();
+        }
+
         _readingBack.Start();
-        Image frame = _viewport.GetTexture().GetImage();
-        if (frame.GetSize() != _size)
-            throw new InvalidDataException($"The window drew a frame of {frame.GetSize()}, not the recording's {_size}; is the screen too small for it?");
-        if (frame.GetFormat() != Image.Format.Rgba8)
-            frame.Convert(Image.Format.Rgba8);
-        byte[] pixels = frame.GetData();
+        byte[] pixels = Spare();
+        bool gave = _reader.Read(pixels);
         _readingBack.Stop();
+        if (gave)
+            Encode(pixels);
+        else
+            _spare.Add(pixels);
+        _framesRecorded++;
+    }
+
+    /// <summary>An array of a frame's size, one the encoder is done with or a new one.</summary>
+    private byte[] Spare() => _spare.TryTake(out byte[]? spare) ? spare : new byte[_size.X * _size.Y * 4];
+
+    /// <summary>Hands a frame read back to the encoder, waiting while the encoder is that far behind.</summary>
+    /// <exception cref="InvalidDataException">The first frame read back is not what Godot reads back for it.</exception>
+    private void Encode(byte[] pixels)
+    {
+        if (_firstAsGodotReadsIt is { } godots)
+        {
+            // Godot reads it as a byte a colour; the reader gives ten bits a colour, red lowest: the same colours to within
+            // the rounding of ten bits to eight.
+            for (int pixel = 0; pixel < godots.Length / 4; pixel++)
+            {
+                uint word = BinaryPrimitives.ReadUInt32LittleEndian(pixels.AsSpan(pixel * 4));
+                for (int colour = 0; colour < 3; colour++)
+                {
+                    int eight = (int)((((word >> (colour * 10)) & 0x3FF) * 255 + 511) / 1023);
+                    if (Math.Abs(eight - godots[pixel * 4 + colour]) > 1)
+                        throw new InvalidDataException($"The first frame read back is not the frame Godot reads back for it (pixel {pixel}): the recording would be wrong.");
+                }
+            }
+            _firstAsGodotReadsIt = null;
+        }
 
         _waitingOnEncoder.Start();
         try
@@ -131,7 +183,7 @@ public sealed class Recording
         }
 
         _waitingOnEncoder.Stop();
-        _framesRecorded++;
+        _framesEncoded++;
     }
 
     /// <summary>
@@ -141,6 +193,21 @@ public sealed class Recording
     /// <exception cref="InvalidDataException">The video and the sound are not of the same number of updates.</exception>
     public string Finish()
     {
+        // The last frames, still being read back.
+        _readingBack.Start();
+        while (true)
+        {
+            byte[] pixels = Spare();
+            if (!_reader.Finish(pixels))
+                break;
+            _readingBack.Stop();
+            Encode(pixels);
+            _readingBack.Start();
+        }
+
+        _readingBack.Stop();
+        if (_framesEncoded != _framesRecorded)
+            throw new InvalidDataException($"{_framesRecorded} frames were drawn and {_framesEncoded} read back.");
         _frames.CompleteAdding();
         _waitingOnEncoder.Start();
         _writer.Join();
@@ -174,7 +241,8 @@ public sealed class Recording
 
         double seconds = _clock.Elapsed.TotalSeconds, played = _framesRecorded / (double)FramesPerSecond;
         return $"Recorded {_framesRecorded} frames ({played:F1} s) in {seconds:F1} s, {played / seconds:F2}x real time. " +
-            $"Reading frames back {_readingBack.Elapsed.TotalSeconds:F1} s, waiting on the encoder {_waitingOnEncoder.Elapsed.TotalSeconds:F1} s, " +
+            $"Reading frames back {_readingBack.Elapsed.TotalSeconds:F1} s (asking {_reader.Asking.Elapsed.TotalSeconds:F1} s, mapping {_reader.Mapping.Elapsed.TotalSeconds:F1} s, " +
+            $"copying out {_reader.CopyingOut.Elapsed.TotalSeconds:F1} s), waiting on the encoder {_waitingOnEncoder.Elapsed.TotalSeconds:F1} s, " +
             $"mixing the sound {_mixing.Elapsed.TotalSeconds:F1} s, the game's updates {_updating.Elapsed.TotalSeconds:F1} s; the rest, " +
             $"{(seconds - _readingBack.Elapsed.TotalSeconds - _waitingOnEncoder.Elapsed.TotalSeconds - _mixing.Elapsed.TotalSeconds - _updating.Elapsed.TotalSeconds):F1} s, " +
             $"is drawing the frames and Godot's own work between them, of which Godot measured drawing at {_drawingCpu / 1000:F1} s on the processor " +
@@ -189,7 +257,10 @@ public sealed class Recording
         {
             Stream input = _encoder.StandardInput.BaseStream;
             foreach (byte[] frame in _frames.GetConsumingEnumerable())
+            {
                 input.Write(frame);
+                _spare.Add(frame);
+            }
             input.Dispose();
         }
         catch (Exception exception)

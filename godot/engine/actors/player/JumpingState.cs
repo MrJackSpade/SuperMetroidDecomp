@@ -199,8 +199,7 @@ public sealed class JumpingState : PlayerState
             // Ended by what is held, the gathering has still this update's movement: a dash carries her, and what
             // she is given up or down, nothing else.
             owner.MoveAcross(byDashAlone: true);
-            owner.MoveByGiven(out _);
-            return null;
+            return MoveGatheringByGiven(owner);
         }
 
         if (_gathering.IsRunning)
@@ -209,14 +208,30 @@ public sealed class JumpingState : PlayerState
             // given to move by up or down moves them, a pixel further downward, their speed of the jump kept.
             owner.Steering = Steering.Steered;
             owner.MoveAcross(byDashAlone: true);
-            owner.MoveByGiven(out _);
+            PlayerState? met = MoveGatheringByGiven(owner);
             CountGathering(owner);
-            return null;
+            return met;
         }
 
         CutShort(owner);
         owner.SteerAndMoveInAir(owner.Moves(JumpingMoves));
         return AirStance.FallAndLand(owner, this);
+    }
+
+    /// <summary>
+    /// Moves the gathering player by what they are given up or down, and answers what that move meets, as the
+    /// cartridge's jump transition pose acts on that move alone: stopped going down they land, as from any fall;
+    /// stopped going up, a ceiling keeps them as they are, outranking what the input asked on this update. Null when it
+    /// met nothing.
+    /// </summary>
+    private PlayerState? MoveGatheringByGiven(Player owner)
+    {
+        if (owner.MoveByGiven(out bool downward) is not { Blocked: true })
+            return null;
+        if (!downward)
+            return this;
+        owner.Land(owner.Velocity.Y);
+        return new StandingState(PictureCount.Begin(owner, owner.SettlingPicturesAfter(this)));
     }
 
     /// <summary>A throw carries the player in place of the jump's own movement, and its gathering goes on counting.</summary>

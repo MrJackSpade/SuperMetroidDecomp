@@ -104,6 +104,18 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IHasVal
     /// <summary>Plays one update of the object.</summary>
     internal void Step() => OnStep();
 
+    /// <summary>
+    /// Finds what the player has done to the object on this update, as the room's objects are about to take their
+    /// turns, whether or not they are held still (<see cref="Stopped.Objects"/>): a touch the cartridge finds in
+    /// her movement at once, though what follows from it waits for the object's own turn.
+    /// </summary>
+    internal void MeetPlayer() => OnMeetPlayer();
+
+    /// <summary>What this object finds of the player on this update (<see cref="MeetPlayer"/>): nothing, unless a kind says so.</summary>
+    protected virtual void OnMeetPlayer()
+    {
+    }
+
     /// <summary>This object's own behaviour for one update.</summary>
     protected virtual void OnStep()
     {

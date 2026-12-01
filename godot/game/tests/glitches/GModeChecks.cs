@@ -3,6 +3,7 @@ using Engine.Input;
 using Engine.Shared;
 using Engine.Tests;
 using Engine.World;
+using Engine.World.Objects;
 using Game.Data;
 
 namespace Game.Tests.Glitches;
@@ -27,7 +28,7 @@ public sealed class GModeChecks
     [Check]
     public void TheScopeLetGoThroughARefillIsStrandedOpenAndTheRoomStaysSuspended()
     {
-        using GlitchPlay play = ScopeTakenUpAsEnergyRunsOut();
+        using GlitchPlay play = ScopeTakenUpAsEnergyRunsOut(KronicBoost, 140, firstRow: 20, Facing.Left);
         Samus samus = play.Samus;
         SamusXray xray = samus.Xray ?? throw new CheckFailedException("Samus has no X-ray scope.");
 
@@ -56,7 +57,7 @@ public sealed class GModeChecks
     [Check]
     public void TheRunStillHeldAsTheRefillEndsFinishesTheBeam()
     {
-        using GlitchPlay play = ScopeTakenUpAsEnergyRunsOut();
+        using GlitchPlay play = ScopeTakenUpAsEnergyRunsOut(KronicBoost, 140, firstRow: 20, Facing.Left);
         Samus samus = play.Samus;
         SamusXray xray = samus.Xray ?? throw new CheckFailedException("Samus has no X-ray scope.");
 
@@ -72,7 +73,7 @@ public sealed class GModeChecks
     [Check]
     public void ADoorLeavesTheRoomSuspendedWithoutTheBeamUntilTheScopeIsPutAway()
     {
-        using GlitchPlay play = ScopeTakenUpAsEnergyRunsOut();
+        using GlitchPlay play = ScopeTakenUpAsEnergyRunsOut(KronicBoost, 140, firstRow: 20, Facing.Left);
         Samus samus = play.Samus;
         SamusXray xray = samus.Xray ?? throw new CheckFailedException("Samus has no X-ray scope.");
         StepUntil(play, () => xray.IsStranded, []);
@@ -93,13 +94,69 @@ public sealed class GModeChecks
     }
 
     /// <summary>
-    /// Samus standing in Kronic Boost, with the scope chosen, her reserve tanks holding <see cref="Reserves"/>, and
-    /// her energy run out on the update she takes the scope up: the refill covers the scope as that update ends.
+    /// An item she touches while the room's objects are suspended is not collected then; it is collected as they
+    /// are restored, though she has gone from it, as the cartridge's item, its touch recorded, is awarded on its
+    /// own update: Classic's <c>VerifyGModeRemoteItemAcquisition</c> (#4109).
     /// </summary>
-    private static GlitchPlay ScopeTakenUpAsEnergyRunsOut()
+    [Check]
+    public void AnItemTouchedInGModeIsCollectedAsTheRoomIsRestoredFromAfar()
     {
-        var play = new GlitchPlay(KronicBoost, PixelPosition.FromWhole(140, 360), Facing.Left);
-        play.Restart(PixelPosition.FromWhole(140, play.RestingY(140, firstRow: 20)), Facing.Left);
+        using GlitchPlay play = ScopeTakenUpAsEnergyRunsOut("res://game/rooms/brinstar/hopper_energy_tank.tscn", 210, firstRow: 10, Facing.Left);
+        Samus samus = play.Samus;
+        SamusXray xray = samus.Xray ?? throw new CheckFailedException("Samus has no X-ray scope.");
+        StepUntil(play, () => xray.IsStranded, []);
+        var tank = play.Room.GetNode<Item>("EnergyTank");
+        int capacity = samus.Inventory.Capacity(Amounts.Energy);
+
+        // She runs left into its pedestal, reaching into it as the pedestal stops her (Player.Reaches), and then
+        // goes back away from it: it is touched, and not collected.
+        StepUntil(play, () => samus.State is WallStoppedState, [GameAction.Left]);
+        for (int update = 0; update < 3; update++)
+            play.Step([GameAction.Left]);
+        StepUntil(play, () => samus.BodyRect.Left > tank.Area.Right + 16, [GameAction.Right]);
+        play.Step();
+        Expect.Equal(capacity, samus.Inventory.Capacity(Amounts.Energy));
+
+        // Taking the scope up again ends G-Mode; the room's objects take their turns, and the tank is hers.
+        play.Step([Actions.Run]);
+        play.Step();
+        Expect.True(samus.Inventory.Capacity(Amounts.Energy) > capacity);
+    }
+
+    /// <summary>
+    /// A station she runs against while the room's objects are suspended takes hold of her at once, and its work
+    /// never begins: she stays held, unrefilled, as the cartridge's access station locks her in its setup while its
+    /// own update waits: Classic's <c>VerifyGModeStationSoftlock</c> (#4109).
+    /// </summary>
+    [Check]
+    public void AStationRunAgainstInGModeHoldsHerAndNeverWorks()
+    {
+        using GlitchPlay play = ScopeTakenUpAsEnergyRunsOut("res://game/rooms/brinstar/dachora_energy_refill.tscn", 130, firstRow: 10, Facing.Left);
+        Samus samus = play.Samus;
+        SamusXray xray = samus.Xray ?? throw new CheckFailedException("Samus has no X-ray scope.");
+        StepUntil(play, () => xray.IsStranded, []);
+        int energy = samus.Inventory.Amount(Amounts.Energy);
+        Expect.True(energy < samus.Inventory.Capacity(Amounts.Energy));
+
+        StepUntil(play, () => samus.State is UsingStationState, [GameAction.Left]);
+        for (int update = 0; update < 200; update++)
+            play.Step();
+        Expect.True(samus.State is UsingStationState);
+        Expect.Equal(energy, samus.Inventory.Amount(Amounts.Energy));
+    }
+
+    /// <summary>
+    /// Samus standing in <paramref name="room"/> at <paramref name="x"/>, on the first floor from
+    /// <paramref name="firstRow"/> down, its enemies gone, with the scope chosen, her reserve tanks holding
+    /// <see cref="Reserves"/>, and her energy run out on the update she takes the scope up: the refill covers the
+    /// scope as that update ends.
+    /// </summary>
+    private static GlitchPlay ScopeTakenUpAsEnergyRunsOut(string room, int x, int firstRow, Facing facing)
+    {
+        var play = new GlitchPlay(room, PixelPosition.FromWhole(x, 0), facing);
+        play.Restart(PixelPosition.FromWhole(x, play.RestingY(x, firstRow)), facing);
+        foreach (Enemy enemy in play.Room.Enemies.ToList())
+            play.Room.Remove(enemy);
         Samus samus = play.Samus;
         samus.Inventory.Grant(Equipment.XrayScope);
         samus.Inventory.Grant(Equipment.ReserveTank);
@@ -117,8 +174,12 @@ public sealed class GModeChecks
         return play;
     }
 
-    /// <summary>Plays updates with <paramref name="held"/> held until <paramref name="done"/> holds, failing past a hundred.</summary>
-    private static void StepUntil(GlitchPlay play, Func<bool> done, GameAction[] held)
+    /// <summary>
+    /// Plays updates with <paramref name="held"/> held until <paramref name="done"/> holds, failing past a hundred
+    /// with what was waited for and where Samus then was.
+    /// </summary>
+    private static void StepUntil(GlitchPlay play, Func<bool> done, GameAction[] held,
+        [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(done))] string waitedFor = "")
     {
         for (int update = 0; update < 100; update++)
         {
@@ -127,6 +188,7 @@ public sealed class GModeChecks
             play.Step(held);
         }
 
-        throw new CheckFailedException("What was waited for did not come within a hundred updates.");
+        throw new CheckFailedException(
+            $"{waitedFor} did not come within a hundred updates; Samus is {play.Samus.State.GetType().Name} at {play.Samus.BodyRect}.");
     }
 }

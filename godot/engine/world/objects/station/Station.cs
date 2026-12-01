@@ -162,6 +162,12 @@ public partial class Station : RoomObject
     /// touched by their movement and taken by the station on its next update.
     /// </summary>
     private bool _stoodInLastUpdate;
+
+    /// <summary>
+    /// The side of a station run against that took hold of the player as their run met it, asking nothing first;
+    /// its work begins on its own turn (<see cref="OnStep"/>). Null while it holds no one so.
+    /// </summary>
+    private Facing? _heldAt;
     private TimelinePlayer? _timeline;
 
     /// <summary>Whether its first update in the room is still to come: what it showed as the room was set up stands through that one.</summary>
@@ -260,7 +266,10 @@ public partial class Station : RoomObject
         }
         else
         {
-            if (SideRunAgainst(player) is not { } side)
+            // One that asks nothing first took hold of the player as their run met it (OnMeetPlayer).
+            Facing? met = AsksFirst.Length > 0 ? SideRunAgainst(player) : _heldAt;
+            _heldAt = null;
+            if (met is not { } side)
                 return;
             effect = side == Facing.Right && WorkingEffectOnRight.Length > 0 ? WorkingEffectOnRight : WorkingEffect;
         }
@@ -285,8 +294,25 @@ public partial class Station : RoomObject
             return;
         }
 
-        Hold(player);
+        if (HowUsed == Use.StandingIn)
+            Hold(player);
         BeginWork(effect);
+    }
+
+    /// <summary>
+    /// A station run against that asks nothing first takes hold of the player as their run meets it, as the
+    /// cartridge's access station locks her in its setup, at once; its work waits for its own turn, and while the
+    /// room's objects are held still that never comes, and she stays held.
+    /// </summary>
+    protected override void OnMeetPlayer()
+    {
+        if (HowUsed != Use.RunningAgainst || AsksFirst.Length > 0 || _heldAt is not null || _busy || _asking || _resting.Stepped().IsRunning)
+            return;
+        Player player = Room.Player;
+        if (!CanBeUsed(player) || SideRunAgainst(player) is not { } side)
+            return;
+        Hold(player);
+        _heldAt = side;
     }
 
     /// <summary>

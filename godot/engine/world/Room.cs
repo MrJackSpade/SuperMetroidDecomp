@@ -502,7 +502,15 @@ public partial class Room : Node2D
         if (!stopped.HasFlag(Stopped.Launched))
             StepWhatEnemiesLaunched();
 
-        // The room's objects and the terrain's changes, then its animations: each group unless it is held still.
+        // What the player has done to the room's objects is found first, held still or not: the touch is found at
+        // once, and what follows from it waits for the object's turn. Then the room's objects and the terrain's
+        // changes, then its animations: each group unless it is held still.
+        foreach (RoomObject roomObject in _objects.ToList())
+        {
+            if (!roomObject.ActsWithEnemies && !_leaving.Contains(roomObject))
+                roomObject.MeetPlayer();
+        }
+
         if (!stopped.HasFlag(Stopped.Objects))
         {
             StepObjects();

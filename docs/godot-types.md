@@ -751,6 +751,12 @@ for a kind any game would use, `game/objects/<name>/` for one only this game has
   an enemy of the cartridge's own, placed after the one that shapes it, as this game's Hibashi, whose flame's
   eruption sets the unseen part's box on the update that part then touches with it.
 
+What the player does to an object is found as the room's objects are about to take their turns, whether or not
+they are held still (`RoomObject.MeetPlayer`, `OnMeetPlayer`), as the cartridge's blocks find her touch in her
+movement at once; what follows waits for the object's own turn. An item touched is collected on its next turn,
+wherever she is by then; a station run against that asks nothing first takes hold of her as her run meets it, and
+begins its work on its turn: under G-Mode, its turns never come, and she stays held.
+
 | Kind | Manages | Settings |
 | --- | --- | --- |
 | `Barrier` | A solid object with health that only certain damage wears down, or that opens when told to. | Below. |

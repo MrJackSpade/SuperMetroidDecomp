@@ -32,6 +32,12 @@ public partial class Item : RoomObject, IFinishesAfterMessages
 
     private Stage _stage;
 
+    /// <summary>
+    /// Whether the player has touched it, uncovered, as it lay: it is collected on its next turn, wherever she is
+    /// by then, as the cartridge's item records the touch and awards it on its own update.
+    /// </summary>
+    private bool _touched;
+
     /// <summary>Something of the room told as its pickup ends; nothing when it names nothing.</summary>
     [Export]
     public NodePath Tells { get; set; } = new();
@@ -99,6 +105,13 @@ public partial class Item : RoomObject, IFinishesAfterMessages
     }
 
     /// <inheritdoc/>
+    protected override void OnMeetPlayer()
+    {
+        if (_stage == Stage.Lying && !IsCovered && Room.Player.Reaches(Area))
+            _touched = true;
+    }
+
+    /// <inheritdoc/>
     protected override void OnStep()
     {
         // The update after its pickup ended it leaves, and gives up its place in the room with that.
@@ -125,8 +138,9 @@ public partial class Item : RoomObject, IFinishesAfterMessages
                 visual.Show(_timeline.Shown);
         }
 
-        if (covered || !Room.Player.Reaches(Area))
+        if (covered || !_touched)
             return;
+        _touched = false;
 
         Inventory inventory = Room.Player.Inventory;
         if (Type.GrantsEquipment.Length > 0)

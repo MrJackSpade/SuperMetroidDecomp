@@ -945,6 +945,33 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A charge built, a run and jump into a wall and a wall jump off it, the shot let go at 17 updates: her place,
+    /// whether she strikes with the charged spin (the cartridge's pseudo screw contact), and her charge match the
+    /// original CPU's every update of 140: Classic's Pseudo Screw Attack through a wall jump (#421, its native capture
+    /// <c>pseudo-walljump-421.zip</c>, 34 cases). The room is the probe's, 144 blocks by 80 with a floor along row 16
+    /// and a wall up from it at column 66 (61 to the left).
+    /// </summary>
+    [Check]
+    public void PseudoScrewWallJumpsMatchTheCartridge()
+    {
+        RunPositionMatrix("pseudo-walljump-421.zip", "pseudo-walljump-421-v1.csv", 34, ["left", "release"], (key, recorded) =>
+        {
+            bool left = key[0] == 1;
+            int wall = left ? 61 : 66;
+            GlitchRoom room = GlitchRoom.Open($"pseudo_walljump_{left}", 144, 80,
+                (column, row) => row <= 16 && (row == 16 || column == wall));
+            return (room, PixelPosition.FromWhole(left ? 1047 : 1000, 235), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.Inventory.Grant(Equipment.ChargeBeam);
+            }, (play, frame) => recorded.Held(frame));
+        },
+        ("contact", samus => samus.Power(HitKinds.ChargedSpin) is { IsActive: true } ? "0004" : "0000"),
+        ("charge", samus => Hex(samus.Weapons.ChargedFor)));
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.
@@ -965,19 +992,25 @@ public sealed class MovementChecks
     /// </summary>
     private static void RunPositionMatrix(string zip, string entry, int cases, int keyColumns,
         Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
-        => RunPositionMatrix(zip, entry, cases, header => [.. Enumerable.Range(0, keyColumns)], setUp);
+        => RunPositionMatrix(zip, entry, cases, header => [.. Enumerable.Range(0, keyColumns)], setUp, []);
 
     /// <summary>
     /// Plays each case of a native capture, keyed by the columns <paramref name="keyColumns"/> names (in the order it
     /// names them), as <see cref="RunPositionMatrix(string, string, int, int, Func{int[], CaptureCase, ValueTuple{GlitchRoom, PixelPosition, bool, Action{GlitchPlay, Samus}, Func{GlitchPlay, int, GameAction[]}}?})"/> does.
     /// </summary>
     private static void RunPositionMatrix(string zip, string entry, int cases, string[] keyColumns,
-        Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
+        Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp,
+        params (string Column, Func<Samus, string> Actual)[] also)
         => RunPositionMatrix(zip, entry, cases, header => [.. keyColumns.Select(name => Array.IndexOf(header, name) is var column and >= 0
-            ? column : throw new InvalidOperationException($"The capture {entry} has no column \"{name}\"."))], setUp);
+            ? column : throw new InvalidOperationException($"The capture {entry} has no column \"{name}\"."))], setUp, also);
 
+    /// <param name="also">
+    /// Further columns compared on every update with her place, each with what of her the check reads for it, written
+    /// as the capture writes the column.
+    /// </param>
     private static void RunPositionMatrix(string zip, string entry, int cases, Func<string[], int[]> keyColumnsOf,
-        Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
+        Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp,
+        params (string Column, Func<Samus, string> Actual)[] also)
     {
         string[] lines;
         using (ZipArchive archive = ZipFile.OpenRead(Fixture(zip)))
@@ -986,6 +1019,8 @@ public sealed class MovementChecks
         string[] header = lines[0].Split(',');
         int frameColumn = Array.IndexOf(header, "frame"), xColumn = Array.IndexOf(header, "x"), yColumn = Array.IndexOf(header, "y");
         int[] keyColumns = keyColumnsOf(header);
+        int[] alsoColumns = [.. also.Select(column => Array.IndexOf(header, column.Column) is var index and >= 0
+            ? index : throw new InvalidOperationException($"The capture {entry} has no column \"{column.Column}\"."))];
         var groups = lines[1..].Select(line => line.Split(',')).GroupBy(fields => string.Join(",", keyColumns.Select(column => fields[column]))).ToList();
         Expect.Equal(cases, groups.Count);
         using var assets = new GlitchAssets();
@@ -1003,10 +1038,10 @@ public sealed class MovementChecks
                 int frame = int.Parse(fields[frameColumn], System.Globalization.CultureInfo.InvariantCulture);
                 play.Step(input(play, frame));
                 PixelPosition place = samus.Position;
-                string actual = $"{Hex(place.X.Whole)}{Hex(place.X.Fraction)},{Hex(place.Y.Whole)}{Hex(place.Y.Fraction)}";
-                string expected = $"{fields[xColumn]},{fields[yColumn]}";
+                string actual = string.Join(",", [$"{Hex(place.X.Whole)}{Hex(place.X.Fraction)}", $"{Hex(place.Y.Whole)}{Hex(place.Y.Fraction)}", .. also.Select(column => column.Actual(samus))]);
+                string expected = string.Join(",", [fields[xColumn], fields[yColumn], .. alsoColumns.Select(column => fields[column])]);
                 if (actual != expected)
-                    throw new CheckFailedException($"{zip} case {group.Key} frame {frame}: x,y expected {expected}, got {actual}.");
+                    throw new CheckFailedException($"{zip} case {group.Key} frame {frame}: {string.Join(",", ["x", "y", .. also.Select(column => column.Column)])} expected {expected}, got {actual}.");
             }
         }
     }

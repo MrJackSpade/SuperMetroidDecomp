@@ -77,6 +77,22 @@ public partial class Samus
     };
 
     /// <summary>
+    /// A wall jump's body is an attack once its spin is shown, from the update after its launch has run out: the
+    /// screw attack's where it went into that spin, else the charged spin's where her charge has reached it, whether
+    /// it went into the plain spin or the space jump's. Its launch is harmless, charged or not. The cartridge's wall
+    /// jump says so as its movement begins, by how far its pictures have got (Classic: <c>StepWallJump</c>).
+    /// </summary>
+    private void StrikeInWallJump()
+    {
+        if (State is not WallJumpingState || _wallJumpSpin == WallJumpSpin.None)
+            return;
+        if (_wallJumpSpin == WallJumpSpin.Screw && Power(HitKinds.ScrewAttack) is { } screw)
+            screw.IsActive = true;
+        else if (_wallJumpSpin != WallJumpSpin.Screw && ChargeReaches(ChargedSpinUpdates) && Power(HitKinds.ChargedSpin) is { } charged)
+            charged.IsActive = true;
+    }
+
+    /// <summary>
     /// Counts her spin on by one update, as her update ends. A wall jump's count runs on through the spin it lets go
     /// into. As its launch runs out the spin it goes into is chosen, once: the plain one with her head under a liquid
     /// and no gravity suit, else the screw attack's, else the space jump's, by what is switched on.

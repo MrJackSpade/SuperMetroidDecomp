@@ -1592,6 +1592,7 @@ public partial class Samus : Player
             (power.IsActive, power.ClearsWay) = (false, false);
         if (IsBoosting && State is not ShinesparkState && Power(HitKinds.SpeedBoost) is { } boost)
             boost.ClearsWay = true;
+        StrikeInWallJump();
     }
 
     /// <summary>

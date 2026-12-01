@@ -427,7 +427,10 @@ public partial class MotherBrainBaby : Enemy
             case Phase.PrepareSamus:
                 if (--_timer > 0)
                     return false;
-                PutSamus(samus, DrainedState.Pose.Frozen);
+                // Only a drained Samus is frozen as she takes in the hyper beam: the cartridge sets no pose here, only
+                // the picture of her drained animation, so one who got away from the drain is left as she is.
+                if (samus.State is DrainedState heldDrained)
+                    heldDrained.Put(DrainedState.Pose.Frozen);
                 _samusGlow = SamusGlow.WhenItHasFallenToHer;
                 _phase = Phase.DeathSequence;
                 return false;

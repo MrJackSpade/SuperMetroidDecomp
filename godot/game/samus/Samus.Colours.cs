@@ -217,7 +217,7 @@ public partial class Samus
         if (State is CollectingSuitState)
         {
             Colours.ShowSuit(suit);
-            BodyGlowShade = null;
+            (BodyGlowShade, BodyShines) = (null, false);
             return;
         }
 
@@ -234,8 +234,11 @@ public partial class Samus
         string shown = appearing ?? drained ?? drain ?? hurt ?? shine ?? (dulled ? null : screw ?? speed) ?? shot ?? pulse ?? suit;
         Colours.ShowSuit(shown);
         bool pseudoScrew = pulse is not null && Power(HitKinds.ChargedSpin) is { IsActive: true };
-        BodyGlowShade = (speed is not null && shown == speed) || (pseudoScrew && shown == pulse) ? shown : null;
         StepCrystalFlashColouring();
+        BodyShines = State is ShinesparkState or CrystalFlashState;
+        BodyGlowShade = State is CrystalFlashState ? _flashBubble?.Shown ?? _flashBody?.Shown
+            : (speed is not null && shown == speed) || (pseudoScrew && shown == pulse) || (shine is not null && shown == shine && State is ShinesparkState) ? shown
+            : null;
     }
 
     /// <summary>
@@ -300,10 +303,18 @@ public partial class Samus
     }
 
     /// <summary>
-    /// The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's or the
-    /// pseudo screw attack's, while that is what she shows; null otherwise. Presentation alone: nothing of play reads it.
+    /// The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the pseudo
+    /// screw attack's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal
+    /// flash; null otherwise. Presentation alone: nothing of play reads it.
     /// </summary>
     internal string? BodyGlowShade { get; private set; }
+
+    /// <summary>
+    /// Whether her body shines as a lamp does now (the experiment of #3999): through a shinespark and a crystal flash,
+    /// when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark.
+    /// Presentation alone: nothing of play reads it.
+    /// </summary>
+    internal bool BodyShines { get; private set; }
 
     /// <summary>The speed booster's glow: at full boost its colourings in turn, each for its updates, resting on the last.</summary>
     private string? SpeedGlowShade()

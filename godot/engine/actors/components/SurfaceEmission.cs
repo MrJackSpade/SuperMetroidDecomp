@@ -45,6 +45,31 @@ public partial class SurfaceEmission : Node2D
     public bool GlowsByMap { get; set; }
 
     private ActorVisual? _of;
+
+    /// <summary>
+    /// How the glow is added: as much of each pixel's own colour as the glow asks, but no more than brings its strongest
+    /// channel to full over what the world's dark leaves of it, so each colour shines at its own hue, as bright as it can
+    /// be, and keeps its detail rather than clipping flat (a power bomb door's yellows); drawn back up by the world's
+    /// shining, as the world's dark is laid over it as over everything.
+    /// </summary>
+    private const string GlowCode = """
+        shader_type canvas_item;
+        render_mode blend_add, unshaded;
+        uniform float glow = 0.9;
+        uniform float shining = 1.0;
+        void fragment() {
+            vec4 seen = texture(TEXTURE, UV);
+            float strongest = max(seen.r, max(seen.g, seen.b));
+            float added = strongest > 0.0 ? clamp(1.0 / strongest - 1.0 / shining, 0.0, glow) : 0.0;
+            COLOR = vec4(seen.rgb * added * shining, seen.a);
+        }
+        """;
+
+    /// <summary>The glow's shader, compiled once.</summary>
+    private static readonly Shader GlowShader = new() { Code = GlowCode };
+
+    /// <summary>Its own glow's settings.</summary>
+    private readonly ShaderMaterial _look = new() { Shader = GlowShader };
     private readonly PointLight2D _light = new()
     {
         Name = "Light", Height = 60, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
@@ -54,12 +79,8 @@ public partial class SurfaceEmission : Node2D
     public override void _Ready()
     {
         _of = GetNode<ActorVisual>(Visual);
-        Material = new CanvasItemMaterial
-        {
-            BlendMode = CanvasItemMaterial.BlendModeEnum.Add,
-            LightMode = CanvasItemMaterial.LightModeEnum.Unshaded,
-        };
-        SelfModulate = new Color(Glow, Glow, Glow);
+        Material = _look;
+        _look.SetShaderParameter("glow", Glow);
         // Its light shows in the room's air about it, as a lamp's does.
         World.AirLight.ShowIn(_light);
         AddChild(_light);
@@ -79,7 +100,8 @@ public partial class SurfaceEmission : Node2D
         QueueRedraw();
         // Dark (a door held shut, or showing a picture with nothing on it that glows), it gives off nothing and takes the
         // room's lights as anything does.
-        bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownEmission is null);
+        // A visual made clear (its picture drawn another way, as a blast in three dimensions) has nothing to glow.
+        bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownEmission is null) || _of is { Modulate.A: <= 0 };
         if (_of is { } of)
             of.GivesOwnLight = !dark;
         if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || dark)
@@ -93,7 +115,7 @@ public partial class SurfaceEmission : Node2D
         // The world's dark is drawn over the glow as over everything: undone for it, the picture shines at its full
         // brightness and more, as a lamp's does, whatever the dark.
         float shining = FindRoom()?.Session.Light.Shining.R ?? 1f;
-        SelfModulate = new Color(Glow * shining, Glow * shining, Glow * shining);
+        _look.SetShaderParameter("shining", shining);
 
         // The part of the picture drawn in front of the room's things glows too, at its own depth over it.
         if (visual.HasFront && _frontGlow is null)
@@ -105,7 +127,6 @@ public partial class SurfaceEmission : Node2D
         if (_frontGlow is not null)
         {
             _frontGlow.Visible = visual.HasFront;
-            _frontGlow.SelfModulate = SelfModulate;
             _frontGlow.QueueRedraw();
         }
         // Its glow is drawn at its picture's own depth, over the picture: behind it, an opaque picture hides it.

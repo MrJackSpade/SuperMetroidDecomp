@@ -24,6 +24,17 @@ public partial class Bomb : Projectile
     /// <summary>A bomb strikes no shot of the enemies'.</summary>
     protected override bool MeetsShots => false;
 
+    /// <inheritdoc/>
+    /// <remarks>
+    /// It shines and lights what is about it while it lies ticking (the experiment of #3999), as a face block
+    /// glows; its burst is a blast drawn in three dimensions, which its glow gives way to. Presentation alone.
+    /// </remarks>
+    protected override void OnLaunched(Room room)
+    {
+        base.OnLaunched(room);
+        AddChild(new Engine.Actors.Components.SurfaceEmission { Name = "Glow", Glow = 0.8f, Strength = 1f });
+    }
+
     private bool _thrown;
     private PixelVelocity _flight;
     private Pixels _throwDown;

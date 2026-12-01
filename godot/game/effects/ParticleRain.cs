@@ -281,7 +281,8 @@ public partial class ParticleRain : RoomEffect
         foreach (Droplet droplet in _droplets)
         {
             float fade = Math.Clamp(droplet.Left / DropletLife * 1.6f, 0f, 1f);
-            DrawRect(new Rect2(droplet.At - at - new Vector2(0.5f, 0.5f), new Vector2(1, 1)), NearColour with { A = NearColour.A * fade });
+            // Half a pixel of the game across: a droplet, smaller than the drops it splashed from.
+            DrawRect(new Rect2(droplet.At - at - new Vector2(0.25f, 0.25f), new Vector2(0.5f, 0.5f)), NearColour with { A = NearColour.A * fade });
         }
     }
 }

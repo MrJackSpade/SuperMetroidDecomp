@@ -36,6 +36,20 @@ public sealed partial class EngineAssetWriter
     /// <summary>The colours of a fireflea's light, the glowing ball of its body, dim to bright.</summary>
     private static readonly int[] FirefleaLight = [0x8c0000, 0xd62900, 0xde4200, 0xff6b00, 0xffbd00, 0xd6d6ff];
 
+    /// <summary>
+    /// The colours of the red ripper's jet of flame, its yellow heart to its dark red edge: its shell's highlight and its
+    /// body share them, so where the flame lies in each picture is kept (<see cref="JetRipperFlameAt"/>).
+    /// </summary>
+    private static readonly int[] JetRipperFlame = [0xf7ef29, 0xffa531, 0x9c1018, 0x5a1010];
+
+    /// <summary>Where the red ripper's flame lies in each picture of it flying, found once by looking at them; frozen, it has none.</summary>
+    private static readonly (string Picture, int Left, int Top, int Right, int Bottom)[] JetRipperFlameAt =
+    [
+        ("grapple_ripper_flying_left_flame_long", 43, 7, 55, 14), ("grapple_ripper_flying_left_flame_medium", 40, 8, 50, 13),
+        ("grapple_ripper_flying_left_flame_short", 40, 9, 47, 11), ("grapple_ripper_flying_right_flame_long", 0, 7, 12, 14),
+        ("grapple_ripper_flying_right_flame_medium", 5, 8, 15, 13), ("grapple_ripper_flying_right_flame_short", 8, 9, 15, 11),
+    ];
+
     /// <summary>The colours of Kraid's eyes, which are those of his maw too, and the white of the glints in them.</summary>
     private static readonly int[] KraidEyeColours = [0x6b0021, 0xb50031, 0xef63ad, 0xffffff];
 
@@ -53,9 +67,9 @@ public sealed partial class EngineAssetWriter
         new("enemies/multiviola", null), new("enemies/viola", null), new("enemies/sova", null),
         // The hand of lava and the lava horse: lava all through.
         new("enemies/magdollite", null), new("enemies/dragon_crocomire_escape", null), new("enemies/dragon_main_hall", null),
-        // The rippers with a jet: the flame of the jet alone, the red one's yellow and the green one's blue (its body's
-        // blue eye is the other's colours, so each has its own).
-        new("enemies/jet_ripper", [0xffa531, 0xf7ef29, 0xef8400]),
+        // The rippers with a jet: the flame of the jet alone, the red one's where its flame lies, to its dark edge, and the
+        // green one's blue (its body's blue eye is the other's colours, so each has its own).
+        new("enemies/jet_ripper", JetRipperFlame, Only: JetRipperFlameAt, Graded: false),
         new("enemies/grapple_ripper", [0x0039ad, 0x007bde, 0x00b5ff, 0xd6d6ff]),
         // The space pirates: their yellow eyes alone, the same colours in every pirate.
         new("enemies/walking_pirate_gold", PirateEyes), new("enemies/walking_pirate_green", PirateEyes), new("enemies/walking_pirate_grey", PirateEyes),

@@ -6,7 +6,9 @@ namespace Game.Effects;
 
 /// <summary>
 /// What an enemy spits, drawn in flight as a designed 3D effect (the experiment of #3999), built from what its pictures
-/// mean and not from their pixels:
+/// mean and not from their pixels. The Fune's fireball is, in the owner's words, an example of a perfect "reimagining"
+/// (2026-11-30): a sprite's meaning, a ball of blue fire spat across the room, designed anew in three dimensions, not a
+/// copy of its pixels; the way every effect of the experiment is to be made.
 /// <list type="bullet">
 /// <item>A Fune's or a Namihe's fireball: a white-hot core of blue fire in a blue shell, a tail of blue flame streaming
 /// behind it the way it flies, licking and flickering (a flame shader of its own), a soft glow about it.</item>

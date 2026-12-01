@@ -11,9 +11,12 @@ namespace Game;
 /// its glass: a long, bright cone thrown the way she looks, which is the way she aims (ahead, up, down or slanting),
 /// strong enough to see by, and a glint on the glass itself, nothing out behind her; facing the screen, a soft glow
 /// about the glass. Spinning in a jump (a wall jump, the space jump and the screw attack too) she looks nowhere for long:
-/// her cone is out, the glint on the glass alone kept. Where the room is shown turned it stands where the turn shows her. All but the glint cast the terrain's shadows. It stands at her helmet, worked
-/// out from her body's box as it is now: near its top, a little toward the way she faces. Presentation alone: nothing
-/// of play reads it.
+/// her cone is out, the glint on the glass alone kept. All but the glint cast the terrain's shadows. It stands at her
+/// visor as the picture she shows now has it, in every pose (hanging from the grapple, sparking, curled in a jump): its
+/// bright green, found once a picture, where the picture shows it (and so where any turn of the room shows her). A
+/// picture that shows no visor (she has turned from us) keeps the light where her visor was last seen, as far from her
+/// as it was then; before any has been seen, near the top of her body's box, a little toward the way she faces, where
+/// a standing figure's helmet is. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class VisorLight : Node2D
 {
@@ -23,8 +26,17 @@ public partial class VisorLight : Node2D
     /// <summary>How wide her visor's cones are, in degrees.</summary>
     private const float Across = 104;
 
-    /// <summary>How far below the top of her body, and how far toward the way she faces, her visor is, in pixels.</summary>
+    /// <summary>How far below the top of her body, and how far toward the way she faces, a standing figure's visor is, in pixels.</summary>
     private const int Below = 4, Toward = 3;
+
+    /// <summary>The bright green of her visor in her pictures, the colour it is pictured in whatever suit she wears.</summary>
+    private static readonly Color VisorGreen = Color.Color8(0x00, 0xff, 0x73);
+
+    /// <summary>For each of her pictures, where her visor is in it from its middle; null for one that shows none. Found once a picture.</summary>
+    private static readonly Dictionary<Texture2D, Vector2?> Visors = [];
+
+    /// <summary>Where her visor was last seen, from where she is shown; null before it has been.</summary>
+    private Vector2? _seenFromHer;
 
     /// <summary>The Samus whose visor it is.</summary>
     internal Samus? Of { get; set; }
@@ -71,18 +83,8 @@ public partial class VisorLight : Node2D
 
         // Curled into the ball she has no visor to see out of.
         Visible = samus.Visible && samus.Form != Player.Crawling;
-        PixelRect body = samus.BodyRect;
         int facing = samus.ViewFacing == Facing.Left ? -1 : 1;
-        var visor = new Vector2(body.Left + body.Width / 2f + facing * Toward, body.Top + Below);
-        // Where the room is shown turned (the Ceres shaft tilting), she is shown where the turn puts her, and her visor
-        // with her.
-        if (room.ShownTurn is { } turn)
-        {
-            PixelPosition shown = turn.Turned(samus.Position);
-            visor += new Vector2(shown.X.Whole - samus.Position.X.Whole, shown.Y.Whole - samus.Position.Y.Whole);
-        }
-
-        GlobalPosition = room.ToGlobal(visor);
+        GlobalPosition = VisorOf(samus, room, facing);
         // Each cone's light stands at the visor, with the cone's picture for the way it is thrown. Facing the screen,
         // she throws her light out toward whoever looks on, not across the room: a soft glow about the glass instead.
         // Facing the screen (on an elevator, saving, in her gunship, appearing) her aim is left as it was: the look
@@ -100,5 +102,64 @@ public partial class VisorLight : Node2D
         int across = samus.Aim is Aim.Up or Aim.Down ? 0 : facing;
         float looking = new Vector2(across, down).Angle();
         _beam.Rotation = looking;
+    }
+
+    /// <summary>
+    /// Where her visor is shown now: where the picture she shows has it; where it was last seen, as far from her as
+    /// then, while her picture shows none; and, before any has been seen, where a standing figure's is in her body's box.
+    /// </summary>
+    private Vector2 VisorOf(Samus samus, Room room, int facing)
+    {
+        ActorVisual picture = samus.GetNode<ActorVisual>("Visual/Picture");
+        if (picture.IsVisibleInTree() && picture.ShownPicture is { } shown && VisorIn(shown) is { } at)
+        {
+            Vector2 visor = picture.ToGlobal(picture.ShownMiddle + (picture.ShownMirrored ? new Vector2(-at.X, at.Y) : at));
+            _seenFromHer = visor - samus.GlobalPosition;
+            return visor;
+        }
+
+        if (_seenFromHer is { } seen)
+            return samus.GlobalPosition + seen;
+        PixelRect body = samus.BodyRect;
+        var standing = new Vector2(body.Left + body.Width / 2f + facing * Toward, body.Top + Below);
+        // Where the room is shown turned (the Ceres shaft tilting), she is shown where the turn puts her, and her visor
+        // with her.
+        if (room.ShownTurn is { } turn)
+        {
+            PixelPosition turned = turn.Turned(samus.Position);
+            standing += new Vector2(turned.X.Whole - samus.Position.X.Whole, turned.Y.Whole - samus.Position.Y.Whole);
+        }
+
+        return room.ToGlobal(standing);
+    }
+
+    /// <summary>Where her visor is in <paramref name="picture"/>, from its middle: the middle of its bright green; null where it shows none.</summary>
+    private static Vector2? VisorIn(Texture2D picture)
+    {
+        if (Visors.TryGetValue(picture, out Vector2? known))
+            return known;
+        Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
+        Image image = own.GetImage();
+        if (image.IsCompressed())
+            image.Decompress();
+        image.Convert(Image.Format.Rgba8);
+        int width = image.GetWidth(), height = image.GetHeight();
+        byte[] data = image.GetData();
+        Vector2 sum = Vector2.Zero;
+        int count = 0;
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int i = (y * width + x) * 4;
+                if (data[i + 3] >= 128 && data[i] == VisorGreen.R8 && data[i + 1] == VisorGreen.G8 && data[i + 2] == VisorGreen.B8)
+                {
+                    sum += new Vector2(x + 0.5f, y + 0.5f);
+                    count++;
+                }
+            }
+        }
+
+        return Visors[picture] = count > 0 ? sum / count - new Vector2(width / 2f, height / 2f) : null;
     }
 }

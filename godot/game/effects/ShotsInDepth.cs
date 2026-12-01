@@ -20,8 +20,9 @@ namespace Game.Effects;
 /// light at its end and lights along it, and the charge flare's starburst at her cannon in the line's colour, the burst
 /// it leaves from; and a space pirate's eye beam is one too, laid across its picture's length in its
 /// colour, flickering as its picture goes bright and dim, the flare at the pirate's eye before it a knot of light alone
-/// (<see cref="BoltInDepth"/>). What an enemy spits in flight is built there too (<see cref="SpitInDepth"/>: a Fune's
-/// or a Namihe's fireball, an eye door's spit), its bursts blasts. The shots', the flare's, the line's, the beams' and the
+/// (<see cref="BoltInDepth"/>). What an enemy spits in flight is built in a scene of its own behind all the room's
+/// things, so it comes out of its spitter's mouth (<see cref="SpitInDepth"/>: a Fune's or a Namihe's fireball, an eye
+/// door's spit), its bursts blasts. The shots', the flare's, the line's, the beams' and the
 /// spits' own pictures are made clear, not
 /// hidden, so everything of play goes on reading them as before. Presentation alone: nothing of play reads it.
 /// </summary>
@@ -98,6 +99,7 @@ public partial class ShotsInDepth : Node2D
 
     private readonly Layer _shotsLayer;
     private readonly Layer _blastsLayer;
+    private readonly Layer _spitsLayer;
     private readonly Dictionary<ulong, Solid> _shots = [];
 
     /// <summary>A blast burning in the scene, and its light in the room.</summary>
@@ -146,6 +148,10 @@ public partial class ShotsInDepth : Node2D
         // shell, the near side of a pipe): it bursts where the shot meets them.
         _blastsLayer = new Layer(this, "Blasts");
         _blastsLayer.Shown.ZIndex = RoomDepth.InFrontOfRoom;
+        // What an enemy spits lies behind all the room's things, as launched things that they are drawn over: a
+        // fireball comes out of its spitter's mouth, not over its face.
+        _spitsLayer = new Layer(this, "Spits");
+        _spitsLayer.Shown.ZIndex = RoomDepth.BehindAllThings;
     }
 
     /// <inheritdoc/>
@@ -162,6 +168,7 @@ public partial class ShotsInDepth : Node2D
         {
             _shotsLayer.Shown.Visible = false;
             _blastsLayer.Shown.Visible = false;
+            _spitsLayer.Shown.Visible = false;
             return;
         }
 
@@ -170,6 +177,7 @@ public partial class ShotsInDepth : Node2D
         Vector2I window = GetWindow().Size;
         _shotsLayer.Cover(room, shown, window);
         _blastsLayer.Cover(room, shown, window);
+        _spitsLayer.Cover(room, shown, window);
 
         Vector3 InScene(Vector2 global)
         {
@@ -187,7 +195,8 @@ public partial class ShotsInDepth : Node2D
         {
             if (shot.GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual)
                 continue;
-            if (ReferenceEquals(shot.Launcher, samus) && shot.Hit.Kinds.Contains(Beam))
+            // Her beam shots, by their pictures: a shinespark's echoes hit as a beam does, and repeat her body's picture.
+            if (ReferenceEquals(shot.Launcher, samus) && shot.Hit.Kinds.Contains(Beam) && visual.Picture.StartsWith("samus/shots/", StringComparison.Ordinal))
                 Show(shot, visual);
             else if (IsPirateBeam(visual.Picture))
                 Zap(shot, visual);
@@ -295,7 +304,7 @@ public partial class ShotsInDepth : Node2D
             visual.Modulate = new Color(1, 1, 1, 0);
             ulong id = thing.GetInstanceId();
             if (!_spits.TryGetValue(id, out Spitting? spitting))
-                _spits[id] = spitting = new Spitting { Spit = new SpitInDepth(_shotsLayer.Scene, this, kind) };
+                _spits[id] = spitting = new Spitting { Spit = new SpitInDepth(_spitsLayer.Scene, this, kind) };
             spitting.Seen = true;
             if (visual.ShownPicture is not { } picture)
             {

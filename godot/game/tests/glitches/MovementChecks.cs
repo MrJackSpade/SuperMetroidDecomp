@@ -681,6 +681,42 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Running at 1.25 with a dash of nought, two or four off a ledge, the way reversed or not at 25 delays and the
+    /// jump held 40 updates at nine more: her place matches the original CPU's every update of 112: Classic's Corner /
+    /// Flatley Jump (#457, its native capture <c>corner-jump-457.zip</c>, 2,700 cases). The room is the probe's, 144
+    /// blocks by 80 with a floor along row 48 and one along row 32 ending at the ledge. The start is the game's run with
+    /// the probe's speeds, the run and the way held into it.
+    /// </summary>
+    [Check]
+    public void CornerJumpsMatchTheCartridge()
+    {
+        RunPositionMatrix("corner-jump-457.zip", "corner-jump-457-v1.csv", 2700, 5, (key, _) =>
+        {
+            (bool left, int speed, bool reverse, int delay, int jumpDelay) = (key[0] == 1, key[1], key[2] == 1, key[3], key[4]);
+            GlitchRoom room = GlitchRoom.Open($"corner_jump_{left}", 144, 80, (column, row) =>
+                row == 48 || (row == 32 && !(left ? column <= 61 : column >= 66)));
+            GameAction forward = left ? GameAction.Left : GameAction.Right, back = left ? GameAction.Right : GameAction.Left;
+            return (room, PixelPosition.FromWhole(1024, 491), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                samus.ChangeState(new RunningState());
+                samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+                samus.BeGivenDash(Pixels.FromWhole(speed * 2));
+                play.HoldAlready(Actions.Run, forward);
+            }, (play, frame) =>
+            {
+                if (frame >= 80)
+                    return [];
+                var held = new List<GameAction> { Actions.Run, reverse && frame >= delay ? back : forward };
+                if (frame >= delay + jumpDelay && frame < delay + jumpDelay + 40)
+                    held.Add(GameAction.Jump);
+                return [.. held];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

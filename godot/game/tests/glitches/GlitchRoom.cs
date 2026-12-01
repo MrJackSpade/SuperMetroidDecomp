@@ -35,6 +35,25 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
     /// <summary>Its liquid, by the data file of its type, standing still with its surface at a room's pixel row; none when null.</summary>
     public (string TypeFile, int Surface)? Liquid { get; init; }
 
+    /// <summary>Tiles of its own beside "#" and ".", by the character its rows write them with, as a layout writes a tile.</summary>
+    public IReadOnlyDictionary<char, Dictionary<string, object>> Tiles { get; init; } = new Dictionary<char, Dictionary<string, object>>();
+
+    /// <summary>
+    /// A slope's tile as the extractor writes one from the cartridge's shape (EngineLayouts.Tile): under each column as
+    /// many solid pixels as the shape's height there leaves of the block, the shape mirrored for one that slopes the
+    /// other way, held up by its middle, and the share of a move along it in 256ths.
+    /// </summary>
+    /// <param name="heights">The shape's height under each of its sixteen columns, as the cartridge's catalog gives it.</param>
+    /// <param name="share">The share of a grounded move that crosses it, in 256ths.</param>
+    /// <param name="mirrored">Whether the shape is mirrored across.</param>
+    public static Dictionary<string, object> Slope(IReadOnlyList<int> heights, int share, bool mirrored) => new()
+    {
+        ["kind"] = "slope",
+        ["solid"] = Enumerable.Range(0, 16).Select(column => 16 - Math.Max(heights[mirrored ? 15 - column : column], 0)).ToArray(),
+        ["holds"] = "middle",
+        ["share"] = share,
+    };
+
     /// <summary>A room <paramref name="columns"/> blocks wide and <paramref name="rows"/> high, open, with <paramref name="solid"/> solid.</summary>
     public static GlitchRoom Open(string name, int columns, int rows, Func<int, int, bool> solid)
     {

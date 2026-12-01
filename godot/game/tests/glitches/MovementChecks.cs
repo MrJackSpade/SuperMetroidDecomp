@@ -188,6 +188,81 @@ public sealed class MovementChecks
         }
     }
 
+    /// <summary>
+    /// Standing, then walking, with the Charge Beam's shot held or not, the aiming buttons and the shot pumped in five
+    /// patterns from update 60: on flat ground, jumping on update 55, up a slope rising a pixel a column and one rising
+    /// two, and against a wall. Her place, to its parts of a pixel, matches the original CPU's every update of 120:
+    /// Classic's Arm Pumping (#452, its native capture <c>arm-pump-452.zip</c>, 120 cases). The room is the probe's,
+    /// 144 blocks by 80 with a floor along row 16, its slopes the cartridge's shapes $12 and $1B.
+    /// </summary>
+    [Check]
+    public void ArmPumpingMatchesTheCartridge()
+    {
+        // left,charge,terrain,pattern,frame,input,x,y,(pose,movement,anim,timer,base,extra,accel,facing,yspeed,ydir,charge)
+        string[] lines;
+        using (ZipArchive zip = ZipFile.OpenRead(Fixture("arm-pump-452.zip")))
+        using (var reader = new StreamReader(zip.GetEntry("arm-pump-452-v2.csv")!.Open()))
+            lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[1..];
+        var cases = lines.Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(4))).ToList();
+        Expect.Equal(120, cases.Count);
+
+        // The cartridge's slope shapes $12 (a pixel a column) and $1B (two, its lower block), from its catalog.
+        int[] unitRise = [16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+        int[] doubleRiseLower = [20, 20, 20, 20, 20, 20, 20, 20, 16, 14, 12, 10, 8, 6, 4, 2];
+        foreach (var group in cases)
+        {
+            int[] key = [.. group.Key.Split(',').Select(int.Parse)];
+            (bool left, bool charge, int terrain, int pattern) = (key[0] == 1, key[1] == 1, key[2], key[3]);
+            bool Slope(int column) => terrain is 2 or 3 && (left ? column < 61 : column > 66);
+            GlitchRoom room = new GlitchRoom($"arm_{left}_{terrain}", Enumerable.Range(0, 80).Select(row => string.Concat(Enumerable.Range(0, 144).Select(column =>
+                row == 16 ? (Slope(column) ? 's' : '#')
+                : terrain == 4 && row < 16 && column == (left ? 57 : 70) ? '#'
+                : '.'))).ToList())
+            {
+                Tiles = new Dictionary<char, Dictionary<string, object>>
+                {
+                    ['s'] = GlitchRoom.Slope(terrain == 2 ? unitRise : doubleRiseLower, terrain == 2 ? 192 : 128, mirrored: left),
+                },
+            };
+
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(1024, 235), left ? Facing.Left : Facing.Right);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+
+            foreach (string[] fields in group)
+            {
+                int frame = int.Parse(fields[4], System.Globalization.CultureInfo.InvariantCulture);
+                var held = new HashSet<GameAction>();
+                if (charge)
+                    held.Add(GameAction.Attack);
+                if (frame >= 40)
+                    held.Add(left ? GameAction.Left : GameAction.Right);
+                if (terrain == 1 && frame >= 55)
+                    held.Add(GameAction.Jump);
+                if (frame >= 60)
+                {
+                    bool firstHalf = (frame - 60) % 8 < 4;
+                    switch (pattern)
+                    {
+                        case 1 when firstHalf: held.Add(Actions.AngleUp); break;
+                        case 2 when firstHalf: held.Add(Actions.AngleDown); break;
+                        case 3: held.Add(firstHalf ? Actions.AngleUp : Actions.AngleDown); break;
+                        case 4 when firstHalf: held.Add(GameAction.Attack); break;
+                        case 5 when firstHalf: held.UnionWith([Actions.AngleUp, Actions.AngleDown]); break;
+                    }
+                }
+
+                play.Step([.. held]);
+                PixelPosition at = samus.Position;
+                string actual = $"{Hex(at.X.Whole)}{Hex(at.X.Fraction)},{Hex(at.Y.Whole)}{Hex(at.Y.Fraction)}";
+                string expected = $"{fields[6]},{fields[7]}";
+                if (actual != expected)
+                    throw new CheckFailedException($"{group.Key} frame {frame}: x,y expected {expected}, got {actual}.");
+            }
+        }
+    }
+
     /// <summary>A word as the trace writes it.</summary>
     private static string Hex(int word) => (word & 0xFFFF).ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
 }

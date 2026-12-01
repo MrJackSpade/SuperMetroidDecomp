@@ -55,7 +55,7 @@ public sealed class GlitchAssets : IDisposable
             {
                 ["."] = new Dictionary<string, string> { ["kind"] = "empty" },
                 ["#"] = new Dictionary<string, string> { ["kind"] = "solid" },
-            },
+            }.Concat(room.Tiles.Select(tile => KeyValuePair.Create(tile.Key.ToString(), (object)tile.Value))).ToDictionary(),
             ["rows"] = room.Rows,
             ["backdrop"] = "000000",
         };

@@ -263,6 +263,110 @@ public sealed class MovementChecks
         }
     }
 
+    /// <summary>
+    /// The ball meeting the floor at eight speeds down, carried across at eight speeds, with the jump and the way held
+    /// or not: its bounces and its roll match the original CPU's every update of 96: Classic's Morph Ball bounce
+    /// momentum (#449, its native capture <c>morph-bounce-449.zip</c>, 256 cases). The room is the probe's, 16 blocks
+    /// by 32 with a floor along row 16 and walls at its ends.
+    /// </summary>
+    [Check]
+    public void TheBallsBouncesMatchTheCartridge()
+    {
+        // left,speed,carry,inputMode,frame,input,x,y,...
+        uint[] speeds = [0, 0x1FFFF, 0x2C7FF, 0x2E3FF, 0x2E400, 0x2FFFF, 0x30000, 0x50000];
+        uint[] carries = [0, 0x14000, 0x30000, 0x50000, 0x4000, 0xC000, 0x14000, 0x20000];
+        GlitchRoom room = GlitchRoom.Open("bounce", 16, 32, (column, row) => row == 16 || (row <= 16 && (column == 0 || column == 15)));
+        RunPositionMatrix("morph-bounce-449.zip", "morph-bounce-449-v3.csv", 256, (key, fields) =>
+        {
+            (bool left, int speed, int carry, bool held) = (key[0] == 1, key[1], key[2], key[3] == 1);
+            return (room, PixelPosition.FromWhole(128, 235), left, samus =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.ChangeState(new CrawlingState(inAir: true));
+                Expect.Equal(249, samus.Position.Y.Whole);
+                uint across = carry < 4 ? carries[carry] : 0x14000;
+                samus.Velocity = new PixelVelocity(Signed(Parts(across), left), Parts(speeds[speed]));
+                if (carry >= 4)
+                    samus.BeGivenDash(Parts(carries[carry]));
+            }, frame => held ? [GameAction.Jump, left ? GameAction.Left : GameAction.Right] : []);
+        });
+    }
+
+    /// <summary>
+    /// A run, a jump with the jump held or tapped, and the ball taken in the air at 21 timings after four lengths of
+    /// run, carried on through a tunnel: her place matches the original CPU's every update of 200: Classic's Mockball
+    /// soft morph and speed carry (#469, its native capture <c>mockball-469.zip</c>, 336 cases). The room is the
+    /// probe's, 144 blocks by 80 with a floor along row 16, walls at its ends and a ceiling at row 14 outside its middle.
+    /// </summary>
+    [Check]
+    public void MockballMatchesTheCartridge()
+    {
+        int[] runFrames = [8, 16, 24, 40];
+        GlitchRoom room = GlitchRoom.Open("mockball", 144, 80,
+            (column, row) => row == 16 || (row <= 16 && (column == 0 || column == 143)) || (row == 14 && (column < 16 || column >= 112)));
+        RunPositionMatrix("mockball-469.zip", "mockball-469-v2.csv", 336, (key, _) =>
+        {
+            (bool left, int speed, int carry, bool held) = (key[0] == 1, key[1], key[2], key[3] == 1);
+            int launch = runFrames[carry], firstDown = launch + (held ? 40 : 10), secondDown = launch + (held ? 78 : 20) + speed;
+            GameAction forward = left ? GameAction.Left : GameAction.Right;
+            return (room, PixelPosition.FromWhole(1024, 235), left, samus => samus.Inventory.Grant(Equipment.MorphBall), frame =>
+            {
+                if (frame < launch)
+                    return [Actions.Run, forward];
+                var held2 = new List<GameAction>();
+                if (held || frame != launch + 8)
+                    held2.Add(GameAction.Jump);
+                if (frame == firstDown || frame == secondDown)
+                    held2.Add(GameAction.Down);
+                if (frame < firstDown || frame > secondDown)
+                    held2.Add(forward);
+                return [.. held2];
+            });
+        });
+    }
+
+    /// <summary>
+    /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
+    /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
+    /// to its parts of a pixel, with the capture's x and y columns on every update.
+    /// </summary>
+    private static void RunPositionMatrix(string zip, string entry, int cases,
+        Func<int[], string[], (GlitchRoom Room, PixelPosition At, bool Left, Action<Samus> Settle, Func<int, GameAction[]> Input)> setUp)
+    {
+        string[] lines;
+        using (ZipArchive archive = ZipFile.OpenRead(Fixture(zip)))
+        using (var reader = new StreamReader(archive.GetEntry(entry)!.Open()))
+            lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        string[] header = lines[0].Split(',');
+        int frameColumn = Array.IndexOf(header, "frame"), xColumn = Array.IndexOf(header, "x"), yColumn = Array.IndexOf(header, "y");
+        var groups = lines[1..].Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(4))).ToList();
+        Expect.Equal(cases, groups.Count);
+        foreach (var group in groups)
+        {
+            int[] key = [.. group.Key.Split(',').Select(int.Parse)];
+            var (room, at, left, settle, input) = setUp(key, group.First());
+            using var play = new GlitchPlay(room, at, left ? Facing.Left : Facing.Right);
+            Samus samus = play.Samus;
+            settle(samus);
+            foreach (string[] fields in group)
+            {
+                int frame = int.Parse(fields[frameColumn], System.Globalization.CultureInfo.InvariantCulture);
+                play.Step(input(frame));
+                PixelPosition place = samus.Position;
+                string actual = $"{Hex(place.X.Whole)}{Hex(place.X.Fraction)},{Hex(place.Y.Whole)}{Hex(place.Y.Fraction)}";
+                string expected = $"{fields[xColumn]},{fields[yColumn]}";
+                if (actual != expected)
+                    throw new CheckFailedException($"{zip} case {group.Key} frame {frame}: x,y expected {expected}, got {actual}.");
+            }
+        }
+    }
+
+    /// <summary>A 16.16 word pair as pixels.</summary>
+    private static Pixels Parts(uint value) => Pixels.FromParts((int)(value >> 16), (int)(value & 0xFFFF));
+
+    /// <summary>A speed across, leftward when <paramref name="left"/>.</summary>
+    private static Pixels Signed(Pixels speed, bool left) => left ? -speed : speed;
+
     /// <summary>A word as the trace writes it.</summary>
     private static string Hex(int word) => (word & 0xFFFF).ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
 }

@@ -27,8 +27,11 @@ public sealed partial class EngineAssetWriter
     /// false, when it keeps the picture's own colours for the game to colour as the enemy's are shown: Kraid's eyes,
     /// whose colours his fight changes.
     /// </summary>
+    /// <param name="InRegions">Colours that glow only in one region of a picture, as its map of regions numbers it: the
+    /// gunship's band of lights is pictured black in its own region, the hull's outline black in another.</param>
     private sealed partial record GlowingEnemy(
-        string Folder, int[]? Colours, bool InSets = false, (string Picture, int Left, int Top, int Right, int Bottom)[]? Only = null, bool Graded = true);
+        string Folder, int[]? Colours, bool InSets = false, (string Picture, int Left, int Top, int Right, int Bottom)[]? Only = null, bool Graded = true,
+        (int Colour, int Region)[]? InRegions = null);
 
     /// <summary>The colours of an eye door's eye, the same in every set that draws it.</summary>
     private static readonly int[] EyeDoorEye = [0x632900, 0xbd7300, 0xffb500, 0xffffff];
@@ -79,6 +82,9 @@ public sealed partial class EngineAssetWriter
         // An eye door's eye, in each set that draws it; a fireflea's glowing body; Kraid's eyes.
         new("enemies/eye_door_eye", EyeDoorEye, InSets: true), new("enemies/fireflea", FirefleaLight),
         new("bosses/kraid/body", KraidEyeColours, Only: KraidEyesAt, Graded: false),
+        // The gunship: its visor's greens, and its band of lights, pictured black in their own region, which its glow
+        // turns red; kept as pictured, for the game to show each as its visual's colours have it.
+        new("objects/gunship", [0x00ff73, 0x00a54a, 0x006329], Graded: false, InRegions: [(0x000000, 1)]),
     ];
 
     /// <summary>Writes the emission map beside every picture of the enemies that glow.</summary>
@@ -86,7 +92,7 @@ public sealed partial class EngineAssetWriter
     private void WriteEnemyGlows()
     {
         string[] written = [.. _tree.WrittenPaths];
-        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded) in GlowingEnemies)
+        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded, var inRegions) in GlowingEnemies)
         {
             static string? Folder(string? path) => Path.GetDirectoryName(path)?.Replace('\\', '/');
             string[] pictures = [.. written.Where(path => (inSets ? Folder(Folder(path)) : Folder(path)) == folder
@@ -114,6 +120,14 @@ public sealed partial class EngineAssetWriter
                     pixels = RgbaPng.Read(input, out size);
                 var emission = new RgbaPixel[pixels.Length];
                 var part = only?.Single(each => each.Picture == Path.GetFileNameWithoutExtension(picture));
+                // The region each pixel lies in, by the picture's map of regions; the first for a picture with none.
+                int[]? regions = null;
+                string regionMap = EngineAssetTree.RegionMapPath(picture);
+                if (inRegions is not null && File.Exists(Path.Combine(_tree.Root, regionMap)))
+                {
+                    using FileStream map = File.OpenRead(Path.Combine(_tree.Root, regionMap));
+                    regions = [.. RgbaPng.Read(map, out _).Select(grey => EngineAssetTree.MostRegions - 1 - grey.R)];
+                }
                 for (int i = 0; i < pixels.Length; i++)
                 {
                     RgbaPixel pixel = pixels[i];
@@ -121,7 +135,13 @@ public sealed partial class EngineAssetWriter
                         continue;
                     if (part is { } within && (i % size.X < within.Left || i % size.X > within.Right || i / size.X < within.Top || i / size.X > within.Bottom))
                         continue;
-                    if (glowing is null)
+                    int colourOf = (pixel.R << 16) | (pixel.G << 8) | pixel.B;
+                    if (inRegions is not null && inRegions.Contains((colourOf, regions?[i] ?? 0)))
+                    {
+                        emission[i] = pixel;
+                        any = true;
+                    }
+                    else if (glowing is null)
                     {
                         emission[i] = pixel;
                         any = true;

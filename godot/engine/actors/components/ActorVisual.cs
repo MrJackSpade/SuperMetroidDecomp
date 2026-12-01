@@ -229,6 +229,9 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// </summary>
     internal void DrawOverPicture(CanvasItem on, Texture2D texture) => DrawPicture(on, texture);
 
+    /// <summary>The colour <paramref name="pictured"/>, drawn in <paramref name="region"/> of its pictures, is shown as now, its changes of colours applied.</summary>
+    internal Color ShownAs(Color pictured, int region) => _recolouring?.ShownAs(pictured, region) ?? pictured;
+
     /// <summary>Draws one of its picture's textures where the picture lies, mirrored and row by row as the picture is.</summary>
     private void DrawPicture(CanvasItem on, Texture2D? texture)
     {

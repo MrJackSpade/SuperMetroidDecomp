@@ -44,6 +44,21 @@ public partial class SurfaceEmission : Node2D
     [Export]
     public bool GlowsByMap { get; set; }
 
+    /// <summary>
+    /// Whether its maps hold its pictures' own colours as they are pictured, each to shine in the colour its visual
+    /// shows it as now, its changes of colours applied (read by the picture's map of regions where it has one): a
+    /// gunship's band of lights, pictured black and pulsing red as its glow turns, shines in the red it shows. Its
+    /// light takes the brightest of them, and is as strong as that is bright.
+    /// </summary>
+    [Export]
+    public bool FollowsColours { get; set; }
+
+    /// <summary>The most colours a map that follows its visual's colours may hold.</summary>
+    private const int MostFollowed = 16;
+
+    /// <summary>For each map, the colours in it with the region each lies in, found once.</summary>
+    private static readonly Dictionary<Texture2D, (Color Colour, int Region)[]> Followed = [];
+
     private ActorVisual? _of;
 
     /// <summary>
@@ -57,8 +72,24 @@ public partial class SurfaceEmission : Node2D
         render_mode blend_add, unshaded;
         uniform float glow = 0.9;
         uniform float shining = 1.0;
+        uniform bool follows = false;
+        uniform int followed = 0;
+        uniform vec3 pictured[16];
+        uniform int pictured_region[16];
+        uniform vec3 shown[16];
+        uniform bool has_regions = false;
+        uniform sampler2D regions : filter_nearest;
         void fragment() {
             vec4 seen = texture(TEXTURE, UV);
+            if (follows) {
+                int region = has_regions ? int(round((1.0 - texture(regions, UV).r) * 255.0)) : 0;
+                for (int i = 0; i < followed; i++) {
+                    if (distance(seen.rgb, pictured[i]) < 0.004 && pictured_region[i] == region) {
+                        seen.rgb = shown[i];
+                        break;
+                    }
+                }
+            }
             float strongest = max(seen.r, max(seen.g, seen.b));
             float added = strongest > 0.0 ? clamp(1.0 / strongest - 1.0 / shining, 0.0, glow) : 0.0;
             COLOR = vec4(seen.rgb * added * shining, seen.a);
@@ -67,6 +98,69 @@ public partial class SurfaceEmission : Node2D
 
     /// <summary>The glow's shader, compiled once.</summary>
     private static readonly Shader GlowShader = new() { Code = GlowCode };
+
+    /// <summary>
+    /// Hands its shader the colours of <paramref name="map"/> as <paramref name="visual"/> shows them now, read by the
+    /// map of regions of <paramref name="picture"/> where it has one; the colour of its light, the brightest of them at
+    /// full, and its strength, as strong as that is bright.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The map holds more colours than the glow can follow.</exception>
+    private (Color Colour, float Strength) Follow(ActorVisual visual, Texture2D map, Texture2D picture)
+    {
+        Texture2D? regions = picture is CanvasTexture { SpecularTexture: { } held } ? held : null;
+        (Color Colour, int Region)[] colours = FollowedIn(map, regions);
+        var pictured = new Vector3[MostFollowed];
+        var pictuedRegions = new int[MostFollowed];
+        var shown = new Vector3[MostFollowed];
+        Color brightest = Colors.Black;
+        for (int i = 0; i < colours.Length; i++)
+        {
+            Color now = visual.ShownAs(colours[i].Colour, colours[i].Region);
+            pictured[i] = new Vector3(colours[i].Colour.R, colours[i].Colour.G, colours[i].Colour.B);
+            pictuedRegions[i] = colours[i].Region;
+            shown[i] = new Vector3(now.R, now.G, now.B);
+            if (Math.Max(now.R, Math.Max(now.G, now.B)) > Math.Max(brightest.R, Math.Max(brightest.G, brightest.B)))
+                brightest = now;
+        }
+
+        _look.SetShaderParameter("follows", true);
+        _look.SetShaderParameter("followed", colours.Length);
+        _look.SetShaderParameter("pictured", pictured);
+        _look.SetShaderParameter("pictured_region", pictuedRegions);
+        _look.SetShaderParameter("shown", shown);
+        _look.SetShaderParameter("has_regions", regions is not null);
+        if (regions is not null)
+            _look.SetShaderParameter("regions", regions);
+        float level = Math.Max(brightest.R, Math.Max(brightest.G, brightest.B));
+        return level > 0 ? (new Color(brightest.R / level, brightest.G / level, brightest.B / level), Strength * level) : (Colors.Black, 0);
+    }
+
+    /// <summary>The colours of <paramref name="map"/>, each with the region it lies in by <paramref name="regions"/> (all in the first without one), found once a map.</summary>
+    private static (Color Colour, int Region)[] FollowedIn(Texture2D map, Texture2D? regions)
+    {
+        if (Followed.TryGetValue(map, out (Color, int)[]? known))
+            return known;
+        Image image = (map is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : map).GetImage();
+        image.Convert(Image.Format.Rgba8);
+        Image? regionImage = regions?.GetImage();
+        regionImage?.Convert(Image.Format.Rgba8);
+        var found = new HashSet<(Color, int)>();
+        for (int y = 0; y < image.GetHeight(); y++)
+        {
+            for (int x = 0; x < image.GetWidth(); x++)
+            {
+                Color pixel = image.GetPixel(x, y);
+                if (pixel.A <= 0)
+                    continue;
+                int region = regionImage is null ? 0 : (int)Math.Round((1 - regionImage.GetPixel(x, y).R) * 255);
+                found.Add((Color.Color8((byte)pixel.R8, (byte)pixel.G8, (byte)pixel.B8), region));
+            }
+        }
+
+        if (found.Count > MostFollowed)
+            throw new InvalidOperationException($"A glow's map holds {found.Count} colours to follow; it follows {MostFollowed} at most.");
+        return Followed[map] = [.. found];
+    }
 
     /// <summary>Its own glow's settings.</summary>
     private readonly ShaderMaterial _look = new() { Shader = GlowShader };
@@ -136,12 +230,15 @@ public partial class SurfaceEmission : Node2D
         // band behind it); one without, from all of it.
         Texture2D surface = visual.ShownEmission ?? picture;
         (ImageTexture light, Color colour, Vector2 drawn) = LightOf(surface);
+        float strength = Strength;
+        if (FollowsColours)
+            (colour, strength) = Follow(visual, surface, picture);
         _light.Texture = light;
         _light.Color = colour;
-        _light.Energy = Strength;
+        _light.Energy = strength;
         // The softened shape spread twice as far again, so the light reaches well past the picture.
         _light.TextureScale = LightReach;
-        _light.Enabled = Strength > 0;
+        _light.Enabled = strength > 0;
         Vector2 middle = visual.Position + visual.ShownMiddle;
         _light.Position = middle;
         _light.Offset = Vector2.Zero;

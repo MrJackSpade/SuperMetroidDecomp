@@ -203,6 +203,25 @@ public sealed class Recolouring
         Show();
     }
 
+    /// <summary>
+    /// The colour <paramref name="pictured"/>, drawn in <paramref name="region"/> of its picture, is shown as now: the
+    /// change asked last that holds for it, as the shader shows it; the colour itself where none does.
+    /// </summary>
+    public Color ShownAs(Color pictured, int region)
+    {
+        foreach ((string _, IReadOnlyList<ColourSwap> swaps) in _asked)
+        {
+            foreach (ColourSwap swap in swaps)
+            {
+                if ((swap.Region == ColourSwap.Everywhere || swap.Region == region)
+                    && swap.From.R8 == pictured.R8 && swap.From.G8 == pictured.G8 && swap.From.B8 == pictured.B8)
+                    return swap.To;
+            }
+        }
+
+        return pictured;
+    }
+
     /// <summary>Hands the shader every colour changed, or takes the shader away when nothing is asked.</summary>
     private void Show()
     {

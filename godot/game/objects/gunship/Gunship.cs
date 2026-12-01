@@ -24,9 +24,28 @@ namespace Game.Objects;
 /// there: its data names the steps of that change of colours ("glow"), which it adds to the room's effects as it is
 /// set up and shows on its three visuals. The hull she stands on is the room's own
 /// terrain; where the gunship stands is the place of its top half at rest.
+/// <para>
+/// Lit (the experiment of #3999): its visor and its band of lights shine on its halves ("BottomGlow", "TopGlow", which
+/// throw no light), the band in the red its glow shows; and the band throws its light down, a cone pointed down from
+/// under each of its three lamps, in that red and as strong as it is bright, so it pulses with the glow. Presentation
+/// alone: nothing of play reads it.
+/// </para>
 /// </remarks>
 public partial class Gunship : RoomObject, ITriggerTarget
 {
+    /// <summary>Where the band's three lamps are on its bottom half's picture, from its middle, in pixels: found once by looking at it.</summary>
+    private static readonly Vector2[] Lamps = [new(-52, 22), new(0, 23), new(51, 22)];
+
+    /// <summary>The colour its band of lights is pictured in, and the region of its bottom half's picture it lies in.</summary>
+    private static readonly Color BandPictured = Colors.Black;
+    private const int BandRegion = 1;
+
+    /// <summary>How strongly the band's light falls at its brightest, how wide its cones are in degrees, and how far they reach.</summary>
+    private const float BandStrength = 2.4f, BandAcross = 110, BandReach = 0.55f;
+
+    /// <summary>The band's lights, one down from under each lamp, made once.</summary>
+    private readonly List<PointLight2D> _bandLights = [];
+
     /// <summary>What is told to "start" once it has left the planet: the departure that follows it.</summary>
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenAway { get; set; } = [];
@@ -179,6 +198,40 @@ public partial class Gunship : RoomObject, ITriggerTarget
         Room.AddEffect(glow);
         foreach (ActorVisual piece in GetChildren().OfType<ActorVisual>())
             glow.ShowOn(piece);
+    }
+
+    /// <inheritdoc/>
+    public override void _Process(double delta)
+    {
+        base._Process(delta);
+        if (GetNodeOrNull<ActorVisual>("Bottom") is not { } bottom)
+            return;
+        while (_bandLights.Count < Lamps.Length)
+        {
+            var lamp = new PointLight2D
+            {
+                Name = $"BandLight{_bandLights.Count}", Texture = LightPictures.Cone(BandAcross), TextureScale = BandReach, Rotation = Mathf.Pi / 2,
+                Height = 40, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1,
+            };
+            AirLight.ShowIn(lamp);
+            AddChild(lamp);
+            _bandLights.Add(lamp);
+        }
+
+        // The band's red as its glow shows it now, its light as strong as that is bright.
+        Color red = bottom.ShownAs(BandPictured, BandRegion);
+        float level = Math.Max(red.R, Math.Max(red.G, red.B));
+        bool lit = bottom.IsVisibleInTree() && bottom.ShownPicture is not null && level > 0;
+        for (int i = 0; i < _bandLights.Count; i++)
+        {
+            PointLight2D lamp = _bandLights[i];
+            lamp.Enabled = lit;
+            if (!lit)
+                continue;
+            lamp.Color = new Color(red.R / level, red.G / level, red.B / level);
+            lamp.Energy = BandStrength * level;
+            lamp.GlobalPosition = bottom.ToGlobal(bottom.ShownMiddle + Lamps[i]);
+        }
     }
 
     /// <inheritdoc/>

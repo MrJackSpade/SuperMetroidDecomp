@@ -121,23 +121,40 @@ public sealed class ContentLibrary
         path = ForSet(path);
         if (_textures.TryGetValue(path, out Texture2D? loaded))
             return loaded;
-        Image image = ReadImage(path);
-        string regions = Path.ChangeExtension(path, null) + RegionMapEnding;
-        bool hasRegions = !path.EndsWith(RegionMapEnding, StringComparison.Ordinal) && Has(regions);
+        PictureSurfaces read = ReadSurfaces(path);
 
-        // Every picture carries a map of how its surface faces, worked out from its own shape and shading, so that a
-        // light falling on it picks out its edges and bevels (the experiment of #3999). The specular texture stays the
-        // map of regions, read by whatever changes a picture's colours region by region; it gives no shine.
+        // The specular texture is the map of regions, read by whatever changes a picture's colours region by region; it
+        // gives no shine.
         Texture2D texture = new CanvasTexture
         {
-            DiffuseTexture = ImageTexture.CreateFromImage(image),
-            NormalTexture = ImageTexture.CreateFromImage(SurfaceOf(image)),
-            SpecularTexture = hasRegions ? ImageTexture.CreateFromImage(ReadImage(regions)) : null,
+            DiffuseTexture = ImageTexture.CreateFromImage(read.Picture),
+            NormalTexture = ImageTexture.CreateFromImage(read.Surface),
+            SpecularTexture = read.Regions is { } regions ? ImageTexture.CreateFromImage(regions) : null,
             SpecularColor = Colors.Black,
         };
         _textures[path] = texture;
         return texture;
     }
+
+    /// <summary>
+    /// A picture as images, read each time it is asked for, whoever asks keeping them: the picture, the map of how its
+    /// surface faces, and its map of regions where it has one beside it, as <see cref="LoadTexture"/> makes a texture of
+    /// them. For whatever packs many pictures into one texture (<see cref="World.TileAtlas"/>).
+    /// </summary>
+    public PictureSurfaces ReadSurfaces(string path)
+    {
+        path = ForSet(path);
+        Image image = ReadImage(path);
+        string regions = Path.ChangeExtension(path, null) + RegionMapEnding;
+        bool hasRegions = !path.EndsWith(RegionMapEnding, StringComparison.Ordinal) && Has(regions);
+
+        // Every picture carries a map of how its surface faces, worked out from its own shape and shading, so that a
+        // light falling on it picks out its edges and bevels (the experiment of #3999).
+        return new PictureSurfaces(image, SurfaceOf(image), hasRegions ? ReadImage(regions) : null);
+    }
+
+    /// <summary>A picture as images: the picture, the map of how its surface faces, and its map of regions or none.</summary>
+    public sealed record PictureSurfaces(Image Picture, Image Surface, Image? Regions);
 
     /// <summary>
     /// The picture at <paramref name="path"/>, read as a plain image with nothing beside it, four bytes a pixel: for a
@@ -194,8 +211,22 @@ public sealed class ContentLibrary
         path = ForSet(path);
         if (_fronts.TryGetValue(path, out Texture2D? known))
             return known;
+        return _fronts[path] = FrontOf(path) is { } front ? LoadTexture(front) : null;
+    }
+
+    private readonly Dictionary<string, string?> _frontPaths = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The path of the part of the picture at <paramref name="path"/> that lies in front of the things standing in a
+    /// room (<see cref="LoadFrontOf"/>), or null for a picture with none. Looked for once.
+    /// </summary>
+    public string? FrontOf(string path)
+    {
+        path = ForSet(path);
+        if (_frontPaths.TryGetValue(path, out string? known))
+            return known;
         string front = Path.ChangeExtension(path, null) + FrontEnding;
-        return _fronts[path] = !path.EndsWith(FrontEnding, StringComparison.Ordinal) && Has(front) ? LoadTexture(front) : null;
+        return _frontPaths[path] = !path.EndsWith(FrontEnding, StringComparison.Ordinal) && Has(front) ? front : null;
     }
 
     /// <summary>The picture file at <paramref name="path"/>, read as an image.</summary>

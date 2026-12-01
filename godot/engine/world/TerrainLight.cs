@@ -53,13 +53,7 @@ public partial class TerrainLight : Node2D
 
     private readonly ShaderMaterial _look = new() { Shader = Look };
 
-    /// <summary>The terrain whose tiles it lights.</summary>
-    internal Terrain? Of { get; init; }
-
-    /// <summary>Whether it lights the part of the solid tiles in front of the room's things, or the tiles.</summary>
-    internal bool Front { get; init; }
-
-    /// <summary>What it lights, drawn on it, for one that lights no terrain's tiles.</summary>
+    /// <summary>What it lights, drawn on it, for one that lights no terrain's tiles; a terrain draws its tiles in pieces beneath it (<see cref="TileChunks"/>).</summary>
     internal Action<CanvasItem>? Draws { get; init; }
 
     /// <summary>What lies at the room's first pixel, for one that does not itself: by default, itself.</summary>
@@ -114,19 +108,5 @@ public partial class TerrainLight : Node2D
     }
 
     /// <inheritdoc/>
-    public override void _Draw()
-    {
-        if (Draws is not null)
-        {
-            Draws(this);
-            return;
-        }
-
-        if (Of is not { } tiles)
-            return;
-        if (Front)
-            tiles.DrawFront(this, solid: true);
-        else
-            tiles.DrawTiles(this, TerrainLayer.Kind.Wall);
-    }
+    public override void _Draw() => Draws?.Invoke(this);
 }

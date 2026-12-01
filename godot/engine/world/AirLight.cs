@@ -9,7 +9,7 @@ namespace Engine.World;
 /// backdrop, so a beam crossing open space shows where nothing in the room stands for it to light. Only the lights
 /// that reach it show in it (<see cref="Mask"/>: Samus's visor and lamps like hers), and the terrain's shadows stop
 /// them as they stop all light. It covers the room's terrain; its terrain makes it, and makes a second over the
-/// tiles' pieces drawn in front of the room's things (<see cref="Draws"/>), whose pictures hold some of the cave
+/// tiles' pieces drawn in front of the room's things (drawn in pieces beneath it, <see cref="TileChunks"/>), whose pictures hold some of the cave
 /// wall's open pixels beside the rock: there the air glows as it does over the wall beside them. Presentation alone:
 /// nothing of play reads it.
 /// </summary>
@@ -62,11 +62,6 @@ public partial class AirLight : Node2D
     /// <summary>The terrain whose room it fills.</summary>
     internal Terrain? Of { get; init; }
 
-    /// <summary>
-    /// Draws the pictures it glows over, for air over only some of the room (the tiles' pieces in front); null for air
-    /// over the whole of the terrain's room.
-    /// </summary>
-    internal Action<CanvasItem>? Draws { get; init; }
 
     private readonly ShaderMaterial _look = new() { Shader = Look };
 
@@ -98,9 +93,9 @@ public partial class AirLight : Node2D
     /// <inheritdoc/>
     public override void _Draw()
     {
-        if (Draws is not null)
-            Draws(this);
-        else if (Of is { } tiles)
+        // Air over the whole of the terrain's room; air over only some of it (the tiles' pieces in front) is drawn in
+        // pieces beneath it (TileChunks), and is of no terrain.
+        if (Of is { } tiles)
             DrawRect(new Rect2(0, 0, tiles.WidthInPixels, tiles.HeightInPixels), Colors.White);
     }
 }

@@ -9,7 +9,7 @@ namespace Engine.World;
 /// and the foreground, the part of a tile's picture drawn in front of what stands in the room, grass she walks behind,
 /// the near side of a pipe (<see cref="RoomDepth.TilesInFront"/>). In front of the mid-ground and the wall lies the room's
 /// air, where a lamp's beam shows (<see cref="AirLight"/>), glowing only where there is no rock. Its terrain makes the three, draws its tiles on each as they
-/// are now, colours them as it is coloured, and makes the lights that fall on them.
+/// are now, in pieces beneath it (<see cref="TileChunks"/>), colours them as it is coloured, and makes the lights that fall on them.
 /// </summary>
 [Tool]
 public partial class TerrainLayer : Node2D
@@ -27,12 +27,6 @@ public partial class TerrainLayer : Node2D
         Foreground,
     }
 
-    /// <summary>The terrain whose tiles it shows.</summary>
-    internal Terrain? Of { get; init; }
-
     /// <summary>Which layer it is.</summary>
     internal Kind Is { get; init; }
-
-    /// <inheritdoc/>
-    public override void _Draw() => Of?.DrawLayer(this, Is);
 }

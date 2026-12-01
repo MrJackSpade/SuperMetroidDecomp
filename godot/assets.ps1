@@ -57,11 +57,19 @@ try {
 
     $log = Join-Path $PSScriptRoot '.godot\assets.log'
     New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
-    & $runner assets engine-assets $installation $assets *> $log
+    # Made whole beside the assets and put in their place, so the folder holds what this extractor writes and nothing
+    # an earlier one wrote that this one does not. Godot is told to leave the folder alone (.gdignore): the game reads
+    # it as files, never as imported resources.
+    $making = "$assets.making"
+    if (Test-Path $making) { Remove-Item -Recurse -Force $making }
+    & $runner assets engine-assets $installation $making *> $log
     if ($LASTEXITCODE -ne 0) {
         Get-Content $log | Write-Output
         throw "The extractor failed (exit $LASTEXITCODE). Full output: $log"
     }
+    New-Item -ItemType File -Path (Join-Path $making '.gdignore') | Out-Null
+    if (Test-Path $assets) { Remove-Item -Recurse -Force $assets }
+    Move-Item $making $assets
 
     Set-Content -Path $record -Value $sources
     Write-Output 'Assets made.'

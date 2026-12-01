@@ -1,22 +1,30 @@
 # Renders the attract sequence as a video (#4071): the title's opening, then every set of the title's demos straight
-# through, one after another with no return to the title between them, stopping at the end of the last demo. It is
-# recorded at 1920x1080 with the game's sound as heard in game, by Godot's movie maker (every frame, sixty a second),
-# and made an MP4 (H.264 and AAC) with ffmpeg. The movie maker records the window at the size the project gives it,
-# which for a movie (the "movie" feature, project.godot's window overrides marked .movie) is 1920x1080.
-# Usage: pwsh -File godot/attract-movie.ps1 [-Out <file.mp4>] [-Demos N] [-NoBuild]
+# through, one after another with no return to the title between them, stopping at the end of the last demo. The game
+# records itself (game/tools/attract_movie, Recording): every frame at 1920x1080, as fast as the machine draws them,
+# encoded by ffmpeg's x264 on every core as it goes, and its sound mixed an update at a time. The two are then put
+# together as an MP4 (H.264 and AAC).
+# Usage: pwsh -File godot/attract-movie.ps1 [-Out <file.mp4>] [-Demos N] [-Clean] [-NoBuild]
 #   -Out is where the video is written; attract.mp4 in the current folder unless given.
 #   -Demos N stops after the first N demos (a short one).
+#   -Clean leaves out the line over the picture that gives each frame's number, the game's update and the room in play,
+#   and the timeline written beside the video (<out>.timeline.csv) of how long the frames took and the lights drawn.
+#   -RenderingDriver names the driver Godot draws with (opengl3, opengl3_angle), in place of the one it picks itself.
 #   -NoBuild renders the project as it was last built.
 # It ends with 0 when the video is written, and 2 on an error.
 param(
     [string]$Out = (Join-Path (Get-Location) 'attract.mp4'),
     [int]$Demos = 0,
+    [switch]$Clean,
+    [string]$RenderingDriver = '',
     [switch]$NoBuild
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 try {
+    # The assets as the extractor makes them now, made again only where its sources changed since they were made.
+    & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'assets.ps1') -IfStale
+    if ($LASTEXITCODE -ne 0) { exit 2 }
     if (-not $NoBuild) {
         & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'build.ps1')
         if ($LASTEXITCODE -ne 0) { exit 2 }
@@ -31,25 +39,34 @@ try {
     $Out = [IO.Path]::GetFullPath($Out)
     $folder = Split-Path $Out -Parent
     New-Item -ItemType Directory -Force $folder | Out-Null
-    # The movie maker's own recording, made an MP4 once it is whole.
-    $recording = [IO.Path]::ChangeExtension($Out, '.avi')
+    # The game's own recording, its pictures and its sound apart, put together once both are whole.
+    $video = [IO.Path]::ChangeExtension($Out, '.video.mp4')
+    $sound = [IO.Path]::ChangeExtension($Out, '.sound.wav')
     $log = [IO.Path]::ChangeExtension($Out, '.log')
     $errors = [IO.Path]::ChangeExtension($Out, '.err.log')
+    $timeline = [IO.Path]::ChangeExtension($Out, '.timeline.csv')
 
-    $arguments = @('--path', "`"$PSScriptRoot`"", 'res://game/tools/attract_movie/attract_movie.tscn',
-        '--write-movie', "`"$recording`"", '--fixed-fps', '60')
-    if ($Demos -gt 0) { $arguments += @('--', '--demos', "$Demos") }
+    # A fixed sixtieth of a second a frame, however long each takes to draw: the game runs one update a frame, and the
+    # recording keeps its pictures and sound in step. The window is the recording's size.
+    $arguments = @('--path', "`"$PSScriptRoot`"", '--resolution', '1920x1080', '--fixed-fps', '60', '--disable-vsync',
+        'res://game/tools/attract_movie/attract_movie.tscn')
+    if ($RenderingDriver) { $arguments += @('--rendering-driver', $RenderingDriver) }
+    $arguments += @('--', '--ffmpeg', "`"$ffmpeg`"", '--video', "`"$video`"", '--sound', "`"$sound`"", '--overlay', "$(-not $Clean)".ToLowerInvariant())
+    if ($Demos -gt 0) { $arguments += @('--demos', "$Demos") }
+    if (-not $Clean) { $arguments += @('--timeline', "`"$timeline`"") }
     $process = Start-Process -FilePath $godot -ArgumentList $arguments -Wait -PassThru `
         -RedirectStandardOutput $log -RedirectStandardError $errors
     if ($process.ExitCode -ne 0) {
         Get-Content $errors | ForEach-Object { [Console]::Error.WriteLine($_) }
-        throw "The renderer ended with $($process.ExitCode); its output is in $log and $errors."
+        throw "The recording ended with $($process.ExitCode); its output is in $log and $errors."
     }
-    if (-not (Test-Path $recording)) { throw "The renderer wrote no recording at $recording." }
+    if (-not (Test-Path $video)) { throw "The recording wrote no video at $video." }
+    if (-not (Test-Path $sound)) { throw "The recording wrote no sound at $sound." }
+    Get-Content $log | Where-Object { $_ -like 'Recorded *' } | ForEach-Object { Write-Output $_ }
 
-    & $ffmpeg -hide_banner -loglevel error -y -i $recording -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart $Out
-    if ($LASTEXITCODE -ne 0) { throw "ffmpeg ended with $LASTEXITCODE making $Out from $recording." }
-    Remove-Item $recording
+    & $ffmpeg -hide_banner -loglevel error -y -i $video -i $sound -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -movflags +faststart $Out
+    if ($LASTEXITCODE -ne 0) { throw "ffmpeg ended with $LASTEXITCODE putting $video and $sound together as $Out." }
+    Remove-Item $video, $sound
     Write-Output "Written $Out"
     exit 0
 }

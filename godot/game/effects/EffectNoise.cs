@@ -31,6 +31,22 @@ public static class EffectNoise
         """;
 
     /// <summary>
+    /// How a liquid bends what lies behind it as it moves, for a canvas shader that has a 2D value noise
+    /// <c>noise(vec2)</c>: <c>liquid_bend(world, time, below, screen_pixel)</c> is how far to move where the screen is
+    /// read, for a point at <c>world</c> in the room's pixels, <c>below</c> its surface, the screen's pixel
+    /// <c>screen_pixel</c> in size. Less so right at the surface. It warbles quickly enough to be seen as the liquid
+    /// moving, not as what lies in it being misshapen (the owner's, 2026-11-30): water and lava alike.
+    /// </summary>
+    public const string LiquidBendCode = """
+        vec2 liquid_bend(vec2 world, float time, float below, vec2 screen_pixel) {
+            float t = time * 3.0;
+            vec2 drift = vec2(noise(world * 0.07 + vec2(t * 0.35, t * 0.2)),
+                noise(world * 0.07 + vec2(17.0 - t * 0.25, t * 0.4))) - 0.5;
+            return drift * screen_pixel * 7.0 * smoothstep(0.0, 4.0, below);
+        }
+        """;
+
+    /// <summary>
     /// A flame's shader, on a strip its head (along 0) at what burns and its tip (along 1) behind it: round at its head,
     /// narrowing to its tip, its edge licked ragged by two layers of noise that move along it, breaking up toward the
     /// tip, its colour a heat from <c>deep</c> at its edge through <c>mid</c> to <c>hot</c> near its head. The Fune's

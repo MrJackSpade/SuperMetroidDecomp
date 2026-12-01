@@ -42,6 +42,7 @@ public partial class RealWater : Node2D, IPlaced
             vec2 u = f * f * (3.0 - 2.0 * f);
             return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
         }
+        """ + EffectNoise.LiquidBendCode + """
         // Light gathered by the rippling surface onto what lies below: a net of thin bright lines, wandering.
         float caustics(vec2 at, float time) {
             vec2 p = mod(at * 6.28318, 6.28318) - 250.0;
@@ -66,9 +67,7 @@ public partial class RealWater : Node2D, IPlaced
             // How many of the room's pixels one of the display's spans, to measure on the display.
             float pixel = max(abs(dFdy(world.y)), 0.0001);
             // What lies behind, bent by the water's moving, less so right at the surface.
-            vec2 drift = vec2(noise(world * 0.07 + vec2(TIME * 0.35, TIME * 0.2)),
-                noise(world * 0.07 + vec2(17.0 - TIME * 0.25, TIME * 0.4))) - 0.5;
-            vec2 bend = drift * SCREEN_PIXEL_SIZE * 7.0 * smoothstep(0.0, 4.0, below);
+            vec2 bend = liquid_bend(world, TIME, below, SCREEN_PIXEL_SIZE);
             vec3 behind = texture(screen, SCREEN_UV + bend).rgb;
             // Water takes the colours it does not have out of the light through it, more the deeper it is, and
             // scatters a little of its own colour back.

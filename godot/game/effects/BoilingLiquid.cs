@@ -50,6 +50,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
             vec2 u = f * f * (3.0 - 2.0 * f);
             return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
         }
+        """ + EffectNoise.LiquidBendCode + """
         // Lava's bubbles: along the surface, a bubble in each stretch swells into a dome and bursts on its own beat.
         // Returns the dome's height over the surface at x, and whether a droplet it flung lies at the point.
         const float STRETCH = 12.0;
@@ -150,9 +151,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
                     // The melt: the original overlay's own colour, plain, added over what lies behind it as the
                     // original layer is, so what is under its surface shows through it (Samus wading in it); bent by
                     // the liquid's moving as water bends it, less so right at the surface.
-                    vec2 drift = vec2(noise(world * 0.07 + vec2(time * 0.35, time * 0.2)),
-                        noise(world * 0.07 + vec2(17.0 - time * 0.25, time * 0.4))) - 0.5;
-                    vec2 bend = drift * SCREEN_PIXEL_SIZE * 7.0 * smoothstep(0.0, 4.0, below);
+                    vec2 bend = liquid_bend(world, time, below, SCREEN_PIXEL_SIZE);
                     vec3 molten = texture(screen, SCREEN_UV + bend).rgb + body.rgb;
                     // Bubbles rising through the top of it, hot and bright.
                     float bubble = rising(world, level, time);

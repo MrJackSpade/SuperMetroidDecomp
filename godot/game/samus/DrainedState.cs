@@ -75,19 +75,22 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <summary>A drained Samus in the given pose.</summary>
     /// <param name="pose">How she starts.</param>
     /// <param name="canStand">Whether she has the strength to get up when Up is pressed.</param>
-    /// <param name="keepsSpeedDown">
-    /// Whether she keeps the speed she was falling or rising at: as a drain that only sets her pose leaves her, as the
-    /// giant Metroid's does, so that she goes on falling as she was. Otherwise she is taken from rest.
+    /// <param name="movesAs">
+    /// What she was doing, where the drain only sets her look over it, as the giant Metroid's does: it goes on moving
+    /// her beneath the drained look, at the speeds she had and by what she presses, as the cartridge's drained pose,
+    /// set without its movement, leaves her moving by the movement of the pose before. When that movement puts her in
+    /// a state of its own, a wall jump's, she is in it and the drain is over. With none, she is taken from rest and
+    /// moved as the drained are.
     /// </param>
-    public DrainedState(Pose pose, bool canStand, bool keepsSpeedDown = false)
+    public DrainedState(Pose pose, bool canStand, PlayerState? movesAs = null)
     {
         Posed = pose;
         CanStand = canStand;
-        _keepsSpeedDown = keepsSpeedDown;
+        _movesAs = movesAs;
     }
 
-    /// <summary>Whether she keeps the speed she was falling or rising at as she is drained.</summary>
-    private readonly bool _keepsSpeedDown;
+    /// <summary>What she was doing, which goes on moving her beneath the drained look; none where the drain moves her itself.</summary>
+    private readonly PlayerState? _movesAs;
 
     /// <summary>How she is.</summary>
     public Pose Posed { get; private set; }
@@ -120,8 +123,11 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override bool CanAttack => false;
 
-    /// <inheritdoc/>
-    public override bool InControl => false;
+    /// <summary>
+    /// She is not her own while drained; where what she was doing goes on moving her, she is as much in control as that
+    /// leaves her, as the cartridge's control goes by the movement of the pose before the drained one.
+    /// </summary>
+    public override bool InControl => _movesAs?.InControl ?? false;
 
     /// <summary>
     /// Pinned in the beam she cannot ask for the pause; let go of it she can, drained as she is: the cartridge
@@ -132,8 +138,12 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <summary>Pinned in a beam she is in its hands; on her knees or trying to rise she is in her own.</summary>
     public override bool InAnothersHands => Posed == Pose.Pinned;
 
-    /// <summary>A knockback waits while she is in this state, as the cartridge refuses it here and tries again each update of its time.</summary>
-    public override bool HoldsOffInterruptions => true;
+    /// <summary>
+    /// A knockback waits while she is in this state, as the cartridge refuses it here and tries again each update of its
+    /// time; where what she was doing goes on moving her, it is that movement's to hold off or not, as the cartridge's
+    /// knockback goes by the movement of the pose before the drained one.
+    /// </summary>
+    public override bool HoldsOffInterruptions => _movesAs?.HoldsOffInterruptions ?? true;
 
     /// <summary>Puts her in a pose.</summary>
     public void Put(Pose pose)
@@ -184,11 +194,15 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
+        owner.TrySetForm(Player.Standing);
+
+        // What goes on moving her beneath the drained look keeps her speeds and her momentum as they were.
+        if (_movesAs is not null)
+            return;
         owner.StopAcross();
         // Her charge is kept as it stands, as the cartridge keeps it: the drain only takes her control.
         owner.LoseMomentum();
-        owner.TrySetForm(Player.Standing);
-        owner.Velocity = _keepsSpeedDown ? owner.Velocity.WithX(Pixels.Zero) : PixelVelocity.Zero;
+        owner.Velocity = PixelVelocity.Zero;
         if (Posed == Pose.Pinned)
             owner.Facing = Facing.Left;
     }
@@ -224,6 +238,10 @@ public sealed class DrainedState : PlayerState, ISamusLook
         {
             Put(CanStand ? Pose.GettingUp : Pose.Struggling);
         }
+
+        // What she was doing goes on moving her, until it puts her in a state of its own.
+        if (_movesAs is { } beneath && _collapseLeft == 0 && Posed is not (Pose.Pinned or Pose.Frozen))
+            return beneath.Move(owner);
 
         owner.Velocity = owner.Velocity.WithX(Pixels.Zero);
         if (_collapseLeft > 0 || Posed is Pose.Pinned or Pose.Frozen)

@@ -16,7 +16,8 @@
 #   and the timeline written beside the video (<out>.timeline.csv) of how long the frames took and the lights drawn.
 #   -RenderingDriver names the driver Godot draws with (opengl3, opengl3_angle), in place of the one it picks itself.
 #   -NoBuild renders the project as it was last built.
-# It ends with 0 when the video is written, and 2 on an error.
+# It ends with 0 when the video is written, Godot failing as it shuts down after the recording is whole told of and
+# the video written all the same, and 2 on an error.
 param(
     [string]$Movie = '',
     [int]$Until = 0,
@@ -78,9 +79,17 @@ try {
     if (-not $Clean) { $arguments += @('--timeline', "`"$timeline`"") }
     $process = Start-Process -FilePath $godot -ArgumentList $arguments -Wait -PassThru `
         -RedirectStandardOutput $log -RedirectStandardError $errors
-    if ($process.ExitCode -ne 0) {
+    # The recording is whole once the game has said what it recorded, which it says only after the encoder has taken
+    # every frame and the sound's header is written, and has written the index after it. Godot can still fail after
+    # that, as it shuts down (a long recording has crashed it there): the recording is put together all the same, and
+    # the failure told of. Any failure before that is the recording's own.
+    $finished = (Test-Path $index) -and [bool](Get-Content $log | Where-Object { $_ -like 'Recorded *' })
+    if ($process.ExitCode -ne 0 -and -not $finished) {
         Get-Content $errors | ForEach-Object { [Console]::Error.WriteLine($_) }
-        throw "The recording ended with $($process.ExitCode); its output is in $log and $errors."
+        throw "The recording ended with $($process.ExitCode) before it was whole; its output is in $log and $errors."
+    }
+    if ($process.ExitCode -ne 0) {
+        [Console]::Error.WriteLine("Godot ended with $($process.ExitCode) after the recording was whole, as it shut down; its errors are in $errors.")
     }
     if (-not (Test-Path $video)) { throw "The recording wrote no video at $video." }
     if (-not (Test-Path $sound)) { throw "The recording wrote no sound at $sound." }

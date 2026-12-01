@@ -35,6 +35,17 @@ public sealed class PatchSequence
     /// <summary>The same change, ready to be played from its start: for one played more than once, or kept until it is wanted.</summary>
     public PatchSequence FromStart() => new(_steps, _delay);
 
+    /// <summary>
+    /// A change of one step that applies <paramref name="patch"/> at the terrain's own turn of the update it is played
+    /// on, after the player has moved: for what sets a change off in an earlier part of the update, as the cartridge's
+    /// room objects make theirs once Samus has moved.
+    /// </summary>
+    public static PatchSequence Applying(string patch)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(patch);
+        return new PatchSequence([(patch, "", 0, "")], 0);
+    }
+
     /// <summary>Whether every patch has been applied.</summary>
     public bool IsOver => _next >= _steps.Count;
 

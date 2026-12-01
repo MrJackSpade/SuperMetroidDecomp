@@ -259,7 +259,9 @@ public sealed partial class EngineAssetWriter
                 projectile["drops"] = drops;
         });
         mother.ProjectileData("bosses/mother_brain_bomb.json", "MotherBrainBomb",
-            ("flare", flare), ("dust_effect", DustFile(DustExplosionAnimation.SmallDustCloud)),
+            // The old game gives each flame of the fire the harm of Ridley's fire in the room's area, which is hers.
+            ("flare", flare), ("flame_damage", RidleyProjectileDamage.ForArea(SuperMetroid.Core.Progression.AreaId.Tourian)),
+            ("dust_effect", DustFile(DustExplosionAnimation.SmallDustCloud)),
             ("explosion_effect", DustFile(DustExplosionAnimation.SmallExplosion)), ("explosion_sound", burstSound),
             ("floor", MotherBrainBombBounceDefinitions.FloorY), ("right_wall", MotherBrainBombBounceDefinitions.RightWallX));
 

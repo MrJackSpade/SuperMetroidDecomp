@@ -248,6 +248,15 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
     /// <summary>Whether its motion has begun: its first move since it was set up, which does nothing else, is behind it.</summary>
     private bool _begun;
 
+    /// <summary>Where its surface lies with no tide, in pixels down from the room's top: what a rise or fall moves.</summary>
+    internal Pixels Level => _level;
+
+    /// <summary>How far its tide has turned, in 256ths of a 256th of a turn.</summary>
+    internal int TidePhase => _tidePhase;
+
+    /// <summary>How far its tide lifts its surface (negative) or lets it fall (positive).</summary>
+    internal Pixels Tide => _tide;
+
     /// <summary>
     /// Plays one update of the surface's rise or fall, and turns its tide, and returns whether it did: its first move
     /// after it is set up only begins its motion, with no stage of a rise or fall and no turn of the tide. A rise or

@@ -222,6 +222,12 @@ public abstract class PlayerState : State<Player>
     public virtual bool TakesPlayerUnmoved => false;
 
     /// <summary>
+    /// Whether the player is held still in this state, by whatever holds them: a throw carrying them moves them no
+    /// further, though its time runs on (<see cref="Throw.CountHeld"/>).
+    /// </summary>
+    public virtual bool HoldsStill => false;
+
+    /// <summary>
     /// Whether the state, asked for from outside (<see cref="Player.Interrupt"/>) and not entered because the form
     /// it is entered in did not fit, goes on waiting to interrupt: it is tried again each time the player has next
     /// moved, asked each time whether it still interrupts (<see cref="StillInterrupts"/>), until it is entered, says
@@ -311,7 +317,7 @@ public abstract class PlayerState : State<Player>
         // A state that moves the player before the enemies act has moved them already, or was entered too late to.
         // A state asked for that takes the player as they stand has them unmoved on this update.
         bool unmoved = asked is { TakesPlayerUnmoved: true } && !ReferenceEquals(asked, this);
-        PlayerState? met = owner.Thrown is { } thrown ? thrown.Carry(owner, this)
+        PlayerState? met = owner.Thrown is { } thrown ? (HoldsStill ? thrown.CountHeld() : thrown.Carry(owner, this))
             : unmoved ? null
             : MovesBeforeEnemies ? owner.TakeEarlyMove(this)
             : Move(owner);

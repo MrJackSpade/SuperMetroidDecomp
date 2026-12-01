@@ -107,7 +107,7 @@ public partial class MotherBrain : Enemy, IClosingStep
     public string BigDustEffect { get; set; } = "";
 
     /// <summary>The forms she takes in turn.</summary>
-    private enum Form
+    internal enum Form
     {
         Glass,
         FakeDeath,
@@ -117,7 +117,7 @@ public partial class MotherBrain : Enemy, IClosingStep
     }
 
     /// <summary>The stages of her fight up to its last part.</summary>
-    private enum Stage
+    internal enum Stage
     {
         Glass,
         Descent,
@@ -127,7 +127,7 @@ public partial class MotherBrain : Enemy, IClosingStep
     }
 
     /// <summary>How her body stands.</summary>
-    private enum Pose
+    internal enum Pose
     {
         Standing,
         Walking,
@@ -138,7 +138,7 @@ public partial class MotherBrain : Enemy, IClosingStep
     }
 
     /// <summary>What a joint of her neck is doing.</summary>
-    private enum NeckMove
+    internal enum NeckMove
     {
         None,
         BobDown,
@@ -160,23 +160,32 @@ public partial class MotherBrain : Enemy, IClosingStep
     private readonly PixelPosition[] _neck = new PixelPosition[5];
     private ColliderPoses? _shapes;
     private PixelRect _brainRect;
-    private Form _form;
-    private Stage _stage;
-    private Pose _pose;
-    private int _headHealth;
-    private PixelPosition _head;
+    /// <summary>The form she is in.</summary>
+    internal Form CurrentForm { get; set; }
+    /// <summary>The stage of her fight up to its last part.</summary>
+    internal Stage CurrentStage { get; set; }
+    /// <summary>How her body stands.</summary>
+    internal Pose CurrentPose { get; set; }
+    /// <summary>What is left of her brain's health.</summary>
+    internal int HeadHealth { get; set; }
     private TimelinePlayer? _headTimeline;
     private string _headPlaying = "";
 
     /// <summary>Whether her brain is playing its part of the update's end, where a timeline it starts goes straight on.</summary>
     private bool _brainPlaying;
     private bool _headShown = true;
-    private bool _onNeck;
-    private bool _bodyTouches;
-    private bool _brainTouches = true;
-    private bool _neckTouches;
-    private int _timer;
-    private int _brainShake;
+    /// <summary>Whether her brain is shown on her neck.</summary>
+    internal bool BrainOnNeck { get; set; }
+    /// <summary>Whether her body pushes Samus away.</summary>
+    internal bool BodyTouches { get; set; }
+    /// <summary>Whether her brain pushes Samus away.</summary>
+    internal bool BrainTouches { get; set; } = true;
+    /// <summary>Whether her neck pushes Samus away.</summary>
+    internal bool NeckTouches { get; set; }
+    /// <summary>The count of the phase she is in.</summary>
+    internal int PhaseTimer { get; set; }
+    /// <summary>For how many more updates her brain shakes.</summary>
+    internal int BrainShake { get; set; }
 
     /// <summary>For how many more updates her head is safe from hits, counted down as each ends, the one it was hit on among them.</summary>
     private int _headSafeUpdates;
@@ -190,15 +199,24 @@ public partial class MotherBrain : Enemy, IClosingStep
         if (_headSafeUpdates > 0)
             _headSafeUpdates--;
     }
-    private int _lowerNeck;
-    private int _upperNeck;
-    private int _neckTurn = NeckSteady;
-    private bool _neckMoves;
-    private NeckMove _lowerMove;
-    private NeckMove _upperMove;
-    private int _walkCredit;
-    private bool _drools;
-    private bool _breathes;
+    /// <summary>The angle of the lower part of her neck, in 256ths of a step of angle.</summary>
+    internal int LowerNeck { get; set; }
+    /// <summary>The angle of the upper part of her neck, in 256ths of a step of angle.</summary>
+    internal int UpperNeck { get; set; }
+    /// <summary>How fast her neck turns, in 256ths of a step of angle an update.</summary>
+    internal int NeckTurn { get; set; } = NeckSteady;
+    /// <summary>Whether her neck moves.</summary>
+    internal bool NeckMoves { get; set; }
+    /// <summary>What the lower part of her neck is doing.</summary>
+    internal NeckMove LowerNeckMove { get; set; }
+    /// <summary>What the upper part of her neck is doing.</summary>
+    internal NeckMove UpperNeckMove { get; set; }
+    /// <summary>What her walking has counted toward her next step.</summary>
+    internal int WalkCredit { get; set; }
+    /// <summary>Whether she drools.</summary>
+    internal bool Drools { get; set; }
+    /// <summary>Whether she breathes out her small purple breath.</summary>
+    internal bool Breathes { get; set; }
     private Color _tint = Colors.White;
 
     /// <summary>The colours her brain shows in her hurt flash.</summary>
@@ -211,7 +229,7 @@ public partial class MotherBrain : Enemy, IClosingStep
     protected override bool ShowsHurtFlash => false;
 
     /// <summary>Where her head is.</summary>
-    public PixelPosition HeadPosition => _head;
+    public PixelPosition HeadPosition { get; internal set; }
 
     /// <inheritdoc/>
     protected override Color RestingTint => _tint;
@@ -247,10 +265,10 @@ public partial class MotherBrain : Enemy, IClosingStep
     protected override void OnEnterRoom()
     {
         AlwaysActive = true;
-        _form = Form.Glass;
-        _stage = Stage.Glass;
-        _headHealth = FirstPhaseHealth;
-        _head = Position;
+        CurrentForm = Form.Glass;
+        CurrentStage = Stage.Glass;
+        HeadHealth = FirstPhaseHealth;
+        HeadPosition = Position;
         Visual?.SetShown(false);
         // Until her body rises nothing of it is there to stop a shot.
         Shapes.TakeNone();
@@ -280,7 +298,7 @@ public partial class MotherBrain : Enemy, IClosingStep
             return HitResult.Ignored;
 
         bool missile = hit.CarriesAny([new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
-        if (_form == Form.Glass)
+        if (CurrentForm == Form.Glass)
         {
             // In the tank only missiles tell, and each one that reaches her counts against the glass too.
             if (!missile)
@@ -290,7 +308,7 @@ public partial class MotherBrain : Enemy, IClosingStep
         else
         {
             OnLaterHeadHit(hit, missile);
-            if (_form == Form.FakeDeath)
+            if (CurrentForm == Form.FakeDeath)
                 return LeaveDud(hit);
         }
 
@@ -300,7 +318,7 @@ public partial class MotherBrain : Enemy, IClosingStep
             return LeaveDud(hit);
         Sound(HurtSound);
         FlashFor(13);
-        _headHealth = Math.Max(0, _headHealth - damage);
+        HeadHealth = Math.Max(0, HeadHealth - damage);
 
         // A hit whose reaction says so (the plasma beam's) leaves her head alone safe from hits for that many of her
         // turns after this one, as the cartridge's head, an enemy of its own there, is; her body still meets shots.
@@ -312,14 +330,14 @@ public partial class MotherBrain : Enemy, IClosingStep
     /// <summary>What a hit on her head does to her walking, once she is out of the tank.</summary>
     private void OnLaterHeadHit(Hit hit, bool missile)
     {
-        if (_stage == Stage.LateFight)
+        if (CurrentStage == Stage.LateFight)
         {
             OnLateFightHeadHit(hit, missile);
             return;
         }
 
         // A missile stops her advance dead; anything else takes a step's worth off it.
-        _walkCredit = missile ? 0 : Math.Max(0, _walkCredit - 256);
+        WalkCredit = missile ? 0 : Math.Max(0, WalkCredit - 256);
     }
 
     /// <inheritdoc/>
@@ -335,7 +353,7 @@ public partial class MotherBrain : Enemy, IClosingStep
         switch (parts[0])
         {
             case "pose":
-                _pose = parts[1] switch
+                CurrentPose = parts[1] switch
                 {
                     "standing" => Pose.Standing,
                     "walking" => Pose.Walking,
@@ -349,7 +367,7 @@ public partial class MotherBrain : Enemy, IClosingStep
 
             case "step":
                 Room.Shake(1, 4, ShakeWay.Down, ShakeReach.Tiles);
-                if (_form == Form.Drained)
+                if (CurrentForm == Form.Drained)
                     Sound(FootstepSound);
                 Position += PixelOffset.FromWhole(Number(parts[1]), Number(parts[2]));
                 break;
@@ -364,7 +382,7 @@ public partial class MotherBrain : Enemy, IClosingStep
 
             case "shape":
                 // Once she is dying nothing of her stops a shot any more.
-                if (_stage != Stage.LateFight || _late != Late.Dying)
+                if (CurrentStage != Stage.LateFight || LateStage != Late.Dying)
                     Shapes.Take(parts[1]);
                 break;
 
@@ -386,7 +404,7 @@ public partial class MotherBrain : Enemy, IClosingStep
     protected override void Behave()
     {
         Player samus = Room.Player;
-        switch (_stage)
+        switch (CurrentStage)
         {
             case Stage.Glass:
                 StepGlass(samus);
@@ -404,12 +422,12 @@ public partial class MotherBrain : Enemy, IClosingStep
                 StepLateFight(samus);
                 break;
             default:
-                throw new InvalidOperationException($"Mother Brain has no stage {_stage}.");
+                throw new InvalidOperationException($"Mother Brain has no stage {CurrentStage}.");
         }
 
         if (IsDead)
             return;
-        PushSamusAway(samus);
+        PushSamusAway((Samus)samus);
         StepFallingTubes();
         _headToPlace = true;
     }
@@ -447,15 +465,15 @@ public partial class MotherBrain : Enemy, IClosingStep
         bool glassGone = !Room.Enemies.OfType<MotherBrainGlass>().Any(glass => !glass.IsDead);
         if (!glassGone)
             return;
-        if (Room.ShakeStrength > 0 && _brainShake == 0)
-            _brainShake = 1;
-        if (samus.Position.X.Whole >= 236 || _headHealth != 0)
+        if (Room.ShakeStrength > 0 && BrainShake == 0)
+            BrainShake = 1;
+        if (samus.Position.X.Whole >= 236 || HeadHealth != 0)
             return;
         foreach (MotherBrainTurret turret in Room.Enemies.OfType<MotherBrainTurret>().ToList())
             turret.PutOut();
         foreach (RinkaSpawner source in Room.GetChildren().OfType<RinkaSpawner>())
             source.Triggered("stop");
-        _form = Form.FakeDeath;
+        CurrentForm = Form.FakeDeath;
         Room.Session.Sounds.RequestMusic(Music.SilentSong);
         BeginDescent();
     }
@@ -466,12 +484,12 @@ public partial class MotherBrain : Enemy, IClosingStep
     /// </summary>
     private void PlaceHead(Player samus)
     {
-        if (_onNeck)
+        if (BrainOnNeck)
         {
-            if (_neckMoves)
+            if (NeckMoves)
                 StepNeckAngles(samus);
             PlaceNeck();
-            _head = _neck[4] + PixelOffset.FromWhole(0, -21);
+            HeadPosition = _neck[4] + PixelOffset.FromWhole(0, -21);
         }
 
         PlaceBrainShape();
@@ -482,7 +500,7 @@ public partial class MotherBrain : Enemy, IClosingStep
     {
         if (GetNodeOrNull<Collider>("Brain") is { } brain)
         {
-            PixelOffset fromBody = _head - Position;
+            PixelOffset fromBody = HeadPosition - Position;
             brain.Rect = new PixelRect(fromBody.X.Whole + _brainRect.Left, fromBody.Y.Whole + _brainRect.Top, _brainRect.Width, _brainRect.Height);
         }
     }
@@ -503,8 +521,8 @@ public partial class MotherBrain : Enemy, IClosingStep
         // She breathes out a little, as often as not, whenever her last breath has gone; a breath the room has no
         // place for is not breathed, and she tries again.
         bool breathOut = _smallBreath is { } last && IsInstanceValid(last) && !Room.IsLeaving(last);
-        if (_breathes && !breathOut && SmallBreathEffect.Length > 0 && Random.Last.Part(15, 1) == 0)
-            _smallBreath = LeaveHoldingPlace(SmallBreathEffect, _head + PixelOffset.FromWhole(6, 16));
+        if (Breathes && !breathOut && SmallBreathEffect.Length > 0 && Random.Last.Part(15, 1) == 0)
+            _smallBreath = LeaveHoldingPlace(SmallBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
 
         TimelineStep? shown = PlayBrain(samus);
 
@@ -514,11 +532,11 @@ public partial class MotherBrain : Enemy, IClosingStep
         int flashLeft = HurtFlashLeft;
         PixelOffset hurtShake = IsFlashing ? ShakeOffsets[flashLeft / 2 % 4] : PixelOffset.FromWhole(0, 0);
         PixelOffset shake = PixelOffset.FromWhole(0, 0);
-        if (_brainShake > 0)
-            shake = ShakeOffsets[_brainShake-- / 2 % 4];
+        if (BrainShake > 0)
+            shake = ShakeOffsets[BrainShake-- / 2 % 4];
         else if (IsFlashing)
             shake = hurtShake;
-        PixelOffset fromBody = _head + shake - Position;
+        PixelOffset fromBody = HeadPosition + shake - Position;
         if (GetNodeOrNull<ActorVisual>("Head") is { } head)
         {
             head.Position = new Vector2(fromBody.X.Whole, fromBody.Y.Whole);
@@ -537,7 +555,7 @@ public partial class MotherBrain : Enemy, IClosingStep
                 continue;
             PixelOffset from = _neck[joint] + hurtShake - Position;
             visual.Position = new Vector2(from.X.Whole, from.Y.Whole);
-            visual.SetShown(_onNeck && Visual is { Visible: true });
+            visual.SetShown(BrainOnNeck && Visual is { Visible: true });
             visual.Tint(_tint);
         }
     }
@@ -591,75 +609,75 @@ public partial class MotherBrain : Enemy, IClosingStep
     private void StepNeckAngles(Player samus)
     {
         const int Step = 256;
-        int turn = _neckTurn;
-        switch (_lowerMove)
+        int turn = NeckTurn;
+        switch (LowerNeckMove)
         {
             case NeckMove.BobDown:
-                _lowerNeck -= turn;
-                if (_lowerNeck < 40 * Step)
-                    (_lowerNeck, _lowerMove) = (40 * Step, NeckMove.BobUp);
+                LowerNeck -= turn;
+                if (LowerNeck < 40 * Step)
+                    (LowerNeck, LowerNeckMove) = (40 * Step, NeckMove.BobUp);
                 break;
             case NeckMove.BobUp:
-                if (_head.Y.Whole < 60)
+                if (HeadPosition.Y.Whole < 60)
                 {
-                    _lowerMove = NeckMove.BobDown;
+                    LowerNeckMove = NeckMove.BobDown;
                     break;
                 }
 
-                _lowerNeck += turn;
-                if (_lowerNeck >= 144 * Step)
-                    (_lowerNeck, _lowerMove) = (144 * Step, NeckMove.BobDown);
+                LowerNeck += turn;
+                if (LowerNeck >= 144 * Step)
+                    (LowerNeck, LowerNeckMove) = (144 * Step, NeckMove.BobDown);
                 break;
             case NeckMove.Lower:
-                _lowerNeck -= turn;
-                if (_lowerNeck < 48 * Step)
-                    (_lowerNeck, _lowerMove) = (48 * Step, NeckMove.None);
+                LowerNeck -= turn;
+                if (LowerNeck < 48 * Step)
+                    (LowerNeck, LowerNeckMove) = (48 * Step, NeckMove.None);
                 break;
             case NeckMove.Raise:
-                _lowerNeck += turn;
-                if (_lowerNeck >= 144 * Step)
-                    (_lowerNeck, _lowerMove) = (144 * Step, NeckMove.None);
+                LowerNeck += turn;
+                if (LowerNeck >= 144 * Step)
+                    (LowerNeck, LowerNeckMove) = (144 * Step, NeckMove.None);
                 break;
             case NeckMove.None:
                 break;
             default:
-                throw new InvalidOperationException($"Mother Brain's neck has no movement {_lowerMove}.");
+                throw new InvalidOperationException($"Mother Brain's neck has no movement {LowerNeckMove}.");
         }
 
         // The upper part never turns past a little beyond the lower.
-        int lead = _lowerNeck + 8 * Step;
-        switch (_upperMove)
+        int lead = LowerNeck + 8 * Step;
+        switch (UpperNeckMove)
         {
             case NeckMove.BobDown:
-                if (_head.Y.Whole + 4 >= samus.Position.Y.Whole)
+                if (HeadPosition.Y.Whole + 4 >= samus.Position.Y.Whole)
                 {
-                    (_lowerMove, _upperMove) = (NeckMove.BobUp, NeckMove.BobUp);
+                    (LowerNeckMove, UpperNeckMove) = (NeckMove.BobUp, NeckMove.BobUp);
                     break;
                 }
 
-                _upperNeck -= turn;
-                if (_upperNeck < 32 * Step)
-                    (_upperNeck, _upperMove) = (32 * Step, NeckMove.BobUp);
+                UpperNeck -= turn;
+                if (UpperNeck < 32 * Step)
+                    (UpperNeck, UpperNeckMove) = (32 * Step, NeckMove.BobUp);
                 break;
             case NeckMove.BobUp:
-                _upperNeck += turn;
-                if (_upperNeck >= lead)
-                    (_upperNeck, _upperMove) = (lead, NeckMove.BobDown);
+                UpperNeck += turn;
+                if (UpperNeck >= lead)
+                    (UpperNeck, UpperNeckMove) = (lead, NeckMove.BobDown);
                 break;
             case NeckMove.Lower:
-                _upperNeck -= turn;
-                if (_upperNeck < 32 * Step)
-                    (_upperNeck, _upperMove) = (32 * Step, NeckMove.None);
+                UpperNeck -= turn;
+                if (UpperNeck < 32 * Step)
+                    (UpperNeck, UpperNeckMove) = (32 * Step, NeckMove.None);
                 break;
             case NeckMove.Raise:
-                _upperNeck += turn;
-                if (_upperNeck >= lead)
-                    (_upperNeck, _upperMove) = (lead, NeckMove.None);
+                UpperNeck += turn;
+                if (UpperNeck >= lead)
+                    (UpperNeck, UpperNeckMove) = (lead, NeckMove.None);
                 break;
             case NeckMove.None:
                 break;
             default:
-                throw new InvalidOperationException($"Mother Brain's neck has no movement {_upperMove}.");
+                throw new InvalidOperationException($"Mother Brain's neck has no movement {UpperNeckMove}.");
         }
     }
 
@@ -667,7 +685,7 @@ public partial class MotherBrain : Enemy, IClosingStep
     private void PlaceNeck()
     {
         PixelPosition root = Position + PixelOffset.FromWhole(32, -50);
-        int lower = Turns.Wrap(_lowerNeck >> 8), upper = Turns.Wrap(_upperNeck >> 8);
+        int lower = Turns.Wrap(LowerNeck >> 8), upper = Turns.Wrap(UpperNeck >> 8);
         for (int joint = 0; joint < 3; joint++)
             _neck[joint] = root + Along(lower, NeckLowerLengths[joint]);
         for (int joint = 0; joint < 2; joint++)
@@ -679,13 +697,13 @@ public partial class MotherBrain : Enemy, IClosingStep
     }
 
     /// <summary>Pushes Samus away from whichever part of her she has walked into, and hurts her if she is past the body's front.</summary>
-    private void PushSamusAway(Player samus)
+    private void PushSamusAway(Samus samus)
     {
-        if (_bodyTouches && Pushes(samus, "body", Position))
+        if (BodyTouches && Pushes(samus, "body", Position))
             return;
-        if (_brainTouches && Pushes(samus, "brain", _head))
+        if (BrainTouches && Pushes(samus, "brain", HeadPosition))
             return;
-        if (!_neckTouches)
+        if (!NeckTouches)
             return;
         foreach (int joint in new[] { 1, 2, 3 })
         {
@@ -694,7 +712,7 @@ public partial class MotherBrain : Enemy, IClosingStep
         }
     }
 
-    private bool Pushes(Player samus, string part, PixelPosition origin)
+    private bool Pushes(Samus samus, string part, PixelPosition origin)
     {
         if (!_contacts.TryGetValue(part, out List<Contact>? rects))
             throw new InvalidOperationException($"Mother Brain's data gives no contact for her {part}.");
@@ -709,9 +727,11 @@ public partial class MotherBrain : Enemy, IClosingStep
             ShiftPlayer(PixelOffset.FromWhole(Math.Max(acrossOverlap, 4), 4));
             if (samus.Position.Y.Whole < 192 && samus.Velocity.Y.IsNegative)
                 samus.Velocity = samus.Velocity.WithY(-samus.Velocity.Y);
-            // Past the front of her body the push hurts as well.
-            int damage = Position.X.Whole + 24 < samus.Position.X.Whole ? ContactDamage : 0;
-            HitResult landed = samus.TakeHit(new Hit(damage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this }, samus.Hurtbox);
+            // Past the front of her body the push hurts as well, whether or not a hit a moment ago has made her safe:
+            // the cartridge tests for her here itself and takes the energy without asking.
+            bool hurts = Position.X.Whole + 24 < samus.Position.X.Whole;
+            var hit = new Hit(hurts ? ContactDamage : 0, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this };
+            HitResult landed = hurts ? samus.TakeHitRegardless(hit) : samus.TakeHit(hit, samus.Hurtbox);
 
             // A push she is unhittable against still knocks her back afresh and makes her unhittable again, as the
             // cartridge's push asks for its knockback outright on every touch.

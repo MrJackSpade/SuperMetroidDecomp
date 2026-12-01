@@ -917,8 +917,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
     /// <summary>
     /// Lands the hit of a shot of the player's on the things standing as part of the room that lie in
-    /// <paramref name="squares"/>, each once: a door's cap or a gate's switch is shot so. What such a thing answers
-    /// does not end the shot; the squares it lies in do, as blocks do.
+    /// <paramref name="squares"/>, each once, but for one that only refused it: a door's cap or a gate's switch is shot
+    /// so. What such a thing answers does not end the shot; the squares it lies in do, as blocks do.
     /// </summary>
     private void HitStandingThings(Room room, PixelRect squares)
     {
@@ -937,7 +937,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                 shake.Start(room);
             }
 
-            _alreadyHurt.Add(target);
+            // One that only refused the hit, as a door held shut does, is met again on a later update while the shot
+            // lies in its squares, as the cartridge's door blocks are on every update a shot lies in them.
+            if (result != HitResult.Absorbed)
+                _alreadyHurt.Add(target);
         }
     }
 
@@ -1410,10 +1413,13 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     public event Action<Node>? LeftOnEnding;
 
     /// <summary>
-    /// Puts <paramref name="next"/> in the room as what this projectile goes on into, as its burst is: the update that
-    /// ends the one is the first the other plays, in the same turn, as the cartridge goes on with whatever now holds
-    /// the place it is playing. <paramref name="first"/> is told of it once it is in the room and before it plays.
-    /// Returns whether it was put in the room: with no place free it is not.
+    /// Puts <paramref name="next"/> in the room as what this projectile goes on into, as its burst is. Where it is
+    /// given the very place whose turn is under way, or holds no place at all, as the player's shots do not, the update
+    /// that ends the one is the first the other plays, in the same turn, as the cartridge goes on with whatever now
+    /// holds the place it is playing. Given another place, it plays in that place's turn: later in this update for a
+    /// place whose turn is still to come, and from the next for one whose turn has passed, as the cartridge's first
+    /// free place, taken from the top, may be. <paramref name="first"/> is told of it once it is in the room and
+    /// before it plays. Returns whether it was put in the room: with no place free it is not.
     /// </summary>
     protected bool GoOnInto(Room room, Projectile next, Action<Node>? first = null)
     {
@@ -1422,7 +1428,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         if (!room.Spawn(next))
             return false;
         first?.Invoke(next);
-        next.Step();
+        if (room.PlaceOf(next) is null || room.TakesOverPlace(next))
+            next.Step();
         return true;
     }
 

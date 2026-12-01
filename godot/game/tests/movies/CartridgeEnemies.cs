@@ -26,6 +26,10 @@ public static class CartridgeEnemies
     /// </summary>
     public sealed record Kind(string? GameType, string PlayedBy = "");
 
+    /// <summary>Whether <paramref name="enemy"/> is of a type of the game's that plays a kind of the cartridge's list.</summary>
+    public static bool IsListed(Engine.Actors.Enemy enemy) =>
+        Kinds.Values.Any(kind => kind.GameType == enemy.GetType().Name);
+
     /// <summary>The kinds decided so far, by the address of the kind's header.</summary>
     public static IReadOnlyDictionary<int, Kind> Kinds { get; } = new Dictionary<int, Kind>
     {
@@ -79,5 +83,12 @@ public static class CartridgeEnemies
 
         // Botwoon. The segments of his body are things he launches, not enemies of the cartridge's list.
         [0xF293] = new(nameof(Game.Enemies.Botwoon)),
+
+        // Mother Brain: her body, which the game's Mother Brain is, and her head, which she plays herself.
+        [0xEC7F] = new(nameof(Game.Enemies.MotherBrain)),
+        [0xEC3F] = new(null, "Mother Brain's own head"),
+
+        // The Zebetite standing, and the lower stub of a pair, which the standing one makes on its first turn.
+        [0xE27F] = new(nameof(Game.Enemies.Zebetite)),
     };
 }

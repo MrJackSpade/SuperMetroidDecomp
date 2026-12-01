@@ -188,6 +188,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>Whether the layout has a patch of a name.</summary>
     public bool HasPatch(string name) => Layout.Patches.ContainsKey(name);
 
+    /// <summary>The layout's patches by name, for play begun in a room under way, which applies those it finds applied.</summary>
+    internal IReadOnlyDictionary<string, TerrainPatch> Patches => Layout.Patches;
+
     /// <summary>Whether a named patch is in place.</summary>
     public bool IsPatchApplied(string name) => _replacedBy.ContainsKey(name);
 
@@ -650,15 +653,15 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     }
 
     /// <summary>
-    /// Whether the tile at a point of the room draws a picture as the layout has it: scenery, as against open space.
-    /// A point outside the room's tiles has none.
+    /// Whether the tile at a point of the room draws a picture now: scenery, as against open space. A block broken
+    /// away shows none where it lay, as the cartridge's level data shows nothing there. A point outside the room's
+    /// tiles has none.
     /// </summary>
     public bool ShowsTileAt(int x, int y)
     {
         if (x < 0 || y < 0 || x >= WidthInPixels || y >= HeightInPixels)
             return false;
-        TileDefinition tile = _tiles[y / TileSize][x / TileSize];
-        return tile.Picture.Length > 0 || tile.Frames.Count > 0;
+        return PictureShownAt(y / TileSize, x / TileSize).Length > 0;
     }
 
     /// <summary>

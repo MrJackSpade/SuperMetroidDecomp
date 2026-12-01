@@ -199,6 +199,22 @@ public sealed class CartridgeSounds : ISoundFlow
     /// <summary>Music is never turned away.</summary>
     public void AskMusic(string music, int wait) => _music.AskMusic(music, wait);
 
+    /// <summary>
+    /// Has the music stand as it does once <paramref name="set"/> has been loaded and its theme has played for a while
+    /// in <paramref name="room"/>: nothing waiting, and the room taken as the last asked about. For play begun in a
+    /// room already under way, whose music was asked for long before: the saved game it is begun from asked for its own.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The room has no version, or the set is none of the game's.</exception>
+    internal void TakeThemeAsPlaying(string set, Room room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        RoomVersion version = room.Version ?? throw new InvalidOperationException($"The room \"{room.Name}\" has no version to take as asked about.");
+        _music.Reset(set, ThemeOf(set));
+        _setNamed = set;
+        _lastRoomAsked = $"{room.SceneFilePath}#{room.Versions.IndexOf(version)}";
+        SavedGameAppears = false;
+    }
+
     /// <summary>How many of the music's turns a fanfare is given before silence is asked for behind it.</summary>
     private const int FanfareTurns = 360;
 

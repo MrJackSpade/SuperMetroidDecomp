@@ -347,9 +347,10 @@ public sealed class GameSession
     /// <summary>
     /// How many passes the rooms' enemies have had since the game was last begun: one for each update of a room, and
     /// one for each update of a passage between rooms on which the enemies take their turns. It is kept from room to
-    /// room, and read by what is timed by the enemies' passes and not by the clock.
+    /// room, and read by what is timed by the enemies' passes and not by the clock. Play begun where another left off
+    /// takes up its count.
     /// </summary>
-    public long EnemyPasses { get; private set; }
+    public long EnemyPasses { get; internal set; }
 
     /// <summary>
     /// What the room last left had in each of its places for what the enemies launch and leave, for the next room's

@@ -146,7 +146,7 @@ public sealed partial class EngineAssetWriter
                 ["health"] = shown.MinimumHealth,
                 ["picture"] = zebetite.Picture(shown.Picture),
             }));
-        EngineEnemy zebetite = Enemy("enemies/zebetite.json", "Zebetite", EnemyDefinitionId.Zebetite).BodyColliders("Hurtbox", "Hurtbox2", "Solid", "Solid2")
+        EngineEnemy zebetite = Enemy("enemies/zebetite.json", "Zebetite", EnemyDefinitionId.Zebetite).BodyColliders("Hurtbox", "Solid")
             .Value("pair_offset", ZebetiteDefinitions.SplitHalfOffset)
             .Value("shot_sound", EngineNames.Sound(ZebetiteDefinitions.ShotSound))
             // Each column goes with the small explosion of an enemy's death.

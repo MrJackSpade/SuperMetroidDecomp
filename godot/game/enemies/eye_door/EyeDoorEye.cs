@@ -171,8 +171,6 @@ public partial class EyeDoorEye : Enemy
         }
 
         _takesShots = false;
-        if (DestroyedFact.Length > 0)
-            Room.Session.Progress.Record(DestroyedFact);
         LeavePuff();
         LeavePuff();
         LeaveSmoke();
@@ -275,7 +273,9 @@ public partial class EyeDoorEye : Enemy
                 break;
 
             case Doing.Destroyed:
-                // It was part of the door, not something killed: it is simply gone.
+                // It was part of the door, not something killed: it is simply gone, and its door is a blue cap.
+                if (DestroyedFact.Length > 0)
+                    Room.Session.Progress.Record(DestroyedFact);
                 Vanish();
                 break;
 

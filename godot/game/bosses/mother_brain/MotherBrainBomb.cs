@@ -15,8 +15,8 @@ namespace Game.Enemies;
 /// ways. Only the burst of one of Samus's bombs destroys it, and then it may leave something behind.
 /// </summary>
 /// <remarks>
-/// Its data names the shot of its "flare", the fire it leaves, and the effects of its "dust_effect" and
-/// "explosion_effect". Its settings say what it may leave when destroyed.
+/// Its data names the shot of its "flare", the fire it leaves, the "flame_damage" that fire's flames deal, and the
+/// effects of its "dust_effect" and "explosion_effect". Its settings say what it may leave when destroyed.
 /// </remarks>
 public partial class MotherBrainBomb : Projectile, IHasValues
 {
@@ -27,6 +27,10 @@ public partial class MotherBrainBomb : Projectile, IHasValues
     /// <summary>The data file of the shot of the fire it leaves.</summary>
     [Export, DataValue("flare")]
     public string Flare { get; set; } = "";
+
+    /// <summary>The damage the flames of the fire it leaves deal: that of the fire of its room's area.</summary>
+    [Export, DataValue("flame_damage")]
+    public int FlameDamage { get; set; }
 
     /// <summary>The effect it leaves when one of Samus's bombs destroys it.</summary>
     [Export, DataValue("dust_effect")]
@@ -141,7 +145,7 @@ public partial class MotherBrainBomb : Projectile, IHasValues
         if (Flare.Length > 0)
         {
             var fire = (RidleyFireball)ShotType.Read(room.Content.ReadData(Flare), room.Content).Launch(Position, PixelVelocity.Zero, Side, Launcher, Hit.Source);
-            (fire.Afterburns, fire.RunsAcross) = (Flames, true);
+            (fire.Afterburns, fire.RunsAcross, fire.FlameDamage) = (Flames, true, FlameDamage);
             GoOnInto(room, fire);
         }
 

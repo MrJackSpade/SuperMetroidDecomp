@@ -35,6 +35,15 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <summary>The updates of her collapse still to come as she is let fall (<see cref="LetFall"/>), through which she is held still.</summary>
     private int _collapseLeft;
 
+    /// <summary>
+    /// How many counts her landing on her knees holds for, the update she lands on counting the first: Up is taken only
+    /// once they have run out, as the cartridge's drained crouch takes it only from its held kneel, after its landing.
+    /// </summary>
+    private const int LandingCounts = 8;
+
+    /// <summary>The counts of her landing still to run, once she has landed on her knees; none before she has.</summary>
+    private int _landingLeft;
+
     /// <summary>How she is.</summary>
     public enum Pose
     {
@@ -66,11 +75,19 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <summary>A drained Samus in the given pose.</summary>
     /// <param name="pose">How she starts.</param>
     /// <param name="canStand">Whether she has the strength to get up when Up is pressed.</param>
-    public DrainedState(Pose pose, bool canStand)
+    /// <param name="keepsSpeedDown">
+    /// Whether she keeps the speed she was falling or rising at: as a drain that only sets her pose leaves her, as the
+    /// giant Metroid's does, so that she goes on falling as she was. Otherwise she is taken from rest.
+    /// </param>
+    public DrainedState(Pose pose, bool canStand, bool keepsSpeedDown = false)
     {
         Posed = pose;
         CanStand = canStand;
+        _keepsSpeedDown = keepsSpeedDown;
     }
+
+    /// <summary>Whether she keeps the speed she was falling or rising at as she is drained.</summary>
+    private readonly bool _keepsSpeedDown;
 
     /// <summary>How she is.</summary>
     public Pose Posed { get; private set; }
@@ -171,7 +188,7 @@ public sealed class DrainedState : PlayerState, ISamusLook
         // Her charge is kept as it stands, as the cartridge keeps it: the drain only takes her control.
         owner.LoseMomentum();
         owner.TrySetForm(Player.Standing);
-        owner.Velocity = PixelVelocity.Zero;
+        owner.Velocity = _keepsSpeedDown ? owner.Velocity.WithX(Pixels.Zero) : PixelVelocity.Zero;
         if (Posed == Pose.Pinned)
             owner.Facing = Facing.Left;
     }
@@ -199,6 +216,10 @@ public sealed class DrainedState : PlayerState, ISamusLook
                 Put(Pose.Kneeling);
             }
         }
+        else if (_landingLeft > 0 && --_landingLeft > 0)
+        {
+            // Her landing is still playing: Up does not get her up.
+        }
         else if (Posed == Pose.Kneeling && owner.Input.WasPressed(GameAction.Up) && owner.IsOnGround)
         {
             Put(CanStand ? Pose.GettingUp : Pose.Struggling);
@@ -213,8 +234,13 @@ public sealed class DrainedState : PlayerState, ISamusLook
             return null;
         }
 
+        bool wasOnGround = owner.IsOnGround;
         owner.MoveDown();
         owner.Fall();
+
+        // Landing on her knees, she plays her landing first; its first count is this update's.
+        if (Posed == Pose.Kneeling && !wasOnGround && owner.IsOnGround)
+            _landingLeft = LandingCounts - 1;
         return null;
     }
 

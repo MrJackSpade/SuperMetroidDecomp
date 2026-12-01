@@ -187,6 +187,9 @@ public sealed class ObjectsChecks
         world.Setup();
         world.Player.Inventory.Lose(Inventory.Energy, 50);
 
+        // It takes one who stands in it on the update after the first they stood there.
+        world.Step(1);
+        Expect.False(world.Player.State is UsingStationState);
         world.Step(1);
         Expect.True(world.Player.State is UsingStationState);
         world.Step(5, GameAction.Right);

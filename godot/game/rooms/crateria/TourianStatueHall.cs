@@ -209,7 +209,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         // it is the base's decoration that sees this, so without it the hall never settles.
         if (!_settled && elapsed >= SettleUpdates && _firstGlow.Count == 0 && _releases == Releases.None && _decorationHolds["Base"] is not null)
             Settle(room);
-        Place(room);
+        SinkBackdrop();
         return false;
     }
 
@@ -570,17 +570,25 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     }
 
     /// <summary>Leaves an effect the data names, if it names one, and returns it.</summary>
-    /// <summary>
-    /// Puts the statue and its backdrop where they are this update. The backdrop stays with the view as it moves up and
-    /// down, and so does what is part of it; what stands in the room does not.
-    /// </summary>
-    private void Place(Room room)
-    {
-        int view = room.Session.Camera.Top;
-        StatueNode().Position = _statueHome + new Vector2(0, SunkBy + view);
+    /// <summary>Sinks the backdrop the statue is part of as far as the statue has sunk this update.</summary>
+    private void SinkBackdrop() =>
         (GetNode(Backdrop) as Backdrop
             ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is given \"{Backdrop}\" as its backdrop, which is none."))
             .LiesAt = new Vector2I(0, SunkBy);
+
+    /// <summary>
+    /// Lays the statue's pictures on the display as it stands now. The backdrop stays with the display's corner as it
+    /// moves up and down, and so does what is part of it; what stands in the room does not. On a display taller than
+    /// the camera's view that corner is the camera's moved by the display's shift (<see cref="ShownView.CornerOf"/>),
+    /// so going by the camera alone would part the guardians' pictures from the statue drawn in the backdrop.
+    /// Presentation alone.
+    /// </summary>
+    public override void _Process(double delta)
+    {
+        if (!_begun)
+            return;
+        int view = Room.Session.Shown.CornerOf(Room.Session.Camera).Y;
+        StatueNode().Position = _statueHome + new Vector2(0, SunkBy + view);
         Visual("Base").Position = new Vector2(0, -view);
         foreach (Guardian guardian in _guardians)
         {

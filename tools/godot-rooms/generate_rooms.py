@@ -237,8 +237,9 @@ class Scene:
 FROZEN_UPDATES = {'Norfair': 300}
 
 # Rooms where a display taller than the camera's view shows nothing below what the view itself can reach: each hides
-# something in a screen's rows the view rests short of. Elsewhere the display shows those rows.
-HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley'}
+# something in a screen's rows the view rests short of. Elsewhere the display shows those rows. Kraid's room hides
+# his body below its floor until he rises.
+HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley', 'Kraid'}
 
 # Not the cartridge's: closed screens whose closing wins over another's on a display wider than the camera's view
 # (Room.PriorityScreens): where an open stretch is narrower than the display, it shows the closed side without these.

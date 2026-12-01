@@ -19,6 +19,9 @@ internal sealed partial class RateVoiceRender : IDspVoiceTap
     private readonly List<float> dry = [];
     /// <summary>The DSP's echo and noise-voice output, interleaved stereo at the native rate, from frame 0.</summary>
     private readonly List<short> side = [];
+    /// <summary>How many frames at the rate one thread of a cut reads together.</summary>
+    private const int CutBlock = 1 << 14;
+
     /// <summary>Native cycles run.</summary>
     private long cycle;
     /// <summary>The next frame at the rate to render.</summary>
@@ -75,15 +78,19 @@ internal sealed partial class RateVoiceRender : IDspVoiceTap
             throw new InvalidOperationException($"Native samples {start} to {end} reach past the {side.Count / 2} rendered.");
         double framesPerOutput = (double)ManagedSnesDsp.NativeStereoFramesPerVideoFrame / rate.FramesPerUpdate;
         var output = new short[checked((last - first) * 2)];
-        for (int channel = 0; channel < 2; channel++)
+        // Each frame is read on its own, so blocks of them are read on every core at once.
+        long blocks = (last - first + CutBlock - 1) / CutBlock;
+        Parallel.For(0L, blocks * 2, piece =>
         {
+            int channel = (int)(piece % 2);
             var native = new NativeChannel(side, channel);
-            for (long at = first; at < last; at++)
+            long from = first + piece / 2 * CutBlock, to = Math.Min(last, from + CutBlock);
+            for (long at = from; at < to; at++)
             {
                 double value = dry[(int)(at * 2 + channel)] + BandLimitedRead.At(native, rate.NativeAt(at), framesPerOutput);
                 output[(at - first) * 2 + channel] = (short)Math.Clamp(Math.Round(value), short.MinValue, short.MaxValue);
             }
-        }
+        });
         return output;
     }
 

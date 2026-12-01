@@ -111,11 +111,16 @@ internal static partial class AudioClipExporter
         var files = new ConcurrentDictionary<string, Lazy<AudioClipFile>>();
         Dictionary<string, SoundEffectProgramScan> scans = catalog.SoundPrograms.ToDictionary(program => program.Id, SoundEffectProgramScan.Scan);
 
+        // Songs and sounds in one pool, so no core waits on the longest song before the sounds begin.
         var music = new MusicClipEntry[tracks.Count];
-        InstallationWork.For(0, tracks.Count, index => music[index] = ExportTrack(catalog, root, files, tracks[index], rate));
-
         var soundEffects = new InstalledSoundEffectClip[effects.Count];
-        InstallationWork.For(0, effects.Count, index => soundEffects[index] = ExportSoundEffect(catalog, root, files, scans, effects[index], rate));
+        InstallationWork.For(0, tracks.Count + effects.Count, index =>
+        {
+            if (index < tracks.Count)
+                music[index] = ExportTrack(catalog, root, files, tracks[index], rate);
+            else
+                soundEffects[index - tracks.Count] = ExportSoundEffect(catalog, root, files, scans, effects[index - tracks.Count], rate);
+        });
 
         return new AudioClipManifest(
             AudioClipManifest.CurrentFormatVersion,
@@ -248,8 +253,9 @@ internal static partial class AudioClipExporter
     /// <paramref name="context"/> (#2645, #2648, #2650, #2652): each data set redefines instruments past the shared sounds',
     /// and the game plays a sound with the instruments the loaded set holds, so a set that changes an instrument record the
     /// effect keys, or the sample it plays, plays the effect with its own. Each such set's render is kept where it differs.
+    /// The banks are rendered at once: a long looping sound (Mother Brain's rainbow beam) is rendered in many of them.
     /// </summary>
-    private static IEnumerable<InstalledSoundEffectSetShape> DataSetShapes(
+    private static List<InstalledSoundEffectSetShape> DataSetShapes(
         ExtractedAudioAssetCatalog catalog,
         string root,
         ConcurrentDictionary<string, Lazy<AudioClipFile>> files,
@@ -262,22 +268,19 @@ internal static partial class AudioClipExporter
     {
         AudioBank home = context ?? AudioAssetCatalogDefinitions.Common.AudioSet;
         int[] records = [.. effect.ChannelPrograms.SelectMany(program => scans[program].Records()).Distinct()];
-        var byBank = new Dictionary<AudioBank, InstalledSoundEffectShape?>();
-        foreach (MusicDataSet set in Enum.GetValues<MusicDataSet>())
+        AudioBank[] differing = [.. Enum.GetValues<MusicDataSet>().Select(set => AudioAssetCatalogDefinitions.BankOf(set)).Distinct()
+            .Where(bank => bank != home && InstrumentsDiffer(catalog, records, home, bank) && PlaysAll(catalog, scans, effect, bank))];
+        var rendered = new InstalledSoundEffectShape?[differing.Length];
+        InstallationWork.For(0, differing.Length, index =>
         {
-            AudioBank bank = AudioAssetCatalogDefinitions.BankOf(set);
-            if (!byBank.TryGetValue(bank, out InstalledSoundEffectShape? inSet))
-            {
-                inSet = bank != home && InstrumentsDiffer(catalog, records, home, bank) && PlaysAll(catalog, scans, effect, bank)
-                    ? RenderShape(catalog, root, files, scans, effect, key, bank, rate)
-                    : null;
-                if (inSet is not null && SameShape(inSet, shape))
-                    inSet = null;
-                byBank[bank] = inSet;
-            }
-            if (inSet is not null)
-                yield return new InstalledSoundEffectSetShape(set, inSet);
-        }
+            InstalledSoundEffectShape inSet = RenderShape(catalog, root, files, scans, effect, key, differing[index], rate);
+            rendered[index] = SameShape(inSet, shape) ? null : inSet;
+        });
+        Dictionary<AudioBank, InstalledSoundEffectShape?> byBank = differing.Zip(rendered).ToDictionary(pair => pair.First, pair => pair.Second);
+        return [.. Enum.GetValues<MusicDataSet>()
+            .Select(set => (Set: set, Shape: byBank.GetValueOrDefault(AudioAssetCatalogDefinitions.BankOf(set))))
+            .Where(each => each.Shape is not null)
+            .Select(each => new InstalledSoundEffectSetShape(each.Set, each.Shape!))];
     }
 
     /// <summary>

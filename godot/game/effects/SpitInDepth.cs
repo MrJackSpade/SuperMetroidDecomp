@@ -53,44 +53,6 @@ public sealed class SpitInDepth
     /// </summary>
     private const float CoreShows = 0.5f, ShellShows = 0.25f, HaloShows = 0.3f;
 
-    private const string FlameCode = """
-        shader_type spatial;
-        render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
-        uniform vec4 hot : source_color;
-        uniform vec4 mid : source_color;
-        uniform vec4 deep : source_color;
-        uniform float seed;
-        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        float noise(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            vec2 u = f * f * (3.0 - 2.0 * f);
-            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-        }
-        void fragment() {
-            // Along it from its head (0) to its tip (1), and across it from its middle.
-            float along = UV.x;
-            float across = (UV.y - 0.5) * 2.0;
-            float t = TIME * 7.0 + seed;
-            float n = noise(vec2(along * 5.0 + t, across * 2.5 + seed)) * 0.6 + noise(vec2(along * 11.0 + t * 1.6, across * 6.0 - t * 0.4)) * 0.4;
-            // The flame is round at its head, about the core, and narrows to its tip, its edge licked ragged by the
-            // noise, breaking up toward the tip.
-            float cap = 0.22;
-            float envelope = along < cap ? sqrt(max(0.0, 1.0 - pow((cap - along) / cap, 2.0)))
-                : mix(1.0, 0.05, pow((along - cap) / (1.0 - cap), 0.7));
-            float width = 0.95 * envelope;
-            float body = 1.0 - smoothstep(width * 0.55, width, abs(across) + (n - 0.5) * 0.45);
-            body *= 1.0 - smoothstep(0.45, 1.0, along + (n - 0.5) * 0.5);
-            float heat = body * (1.0 - along * 0.9) * (0.75 + 0.5 * n);
-            vec3 colour = mix(deep.rgb, mid.rgb, smoothstep(0.05, 0.45, heat));
-            colour = mix(colour, hot.rgb, smoothstep(0.55, 0.95, heat));
-            // The scene is brightened as it is laid over the room (the world's dark undone), so it is drawn at half.
-            ALBEDO = colour * body * 0.5;
-        }
-        """;
-
-    private static readonly Shader Flame = new() { Code = FlameCode };
-
     private readonly Kind _kind;
     private readonly Node3D _root = new() { Name = "Spit" };
     private readonly MeshInstance3D _core = Solid();
@@ -98,7 +60,7 @@ public sealed class SpitInDepth
     private readonly MeshInstance3D _ring = Glowing();
     private readonly MeshInstance3D _halo = Halo();
     private readonly MeshInstance3D _flame;
-    private readonly ShaderMaterial _flameLook = new() { Shader = Flame };
+    private readonly ShaderMaterial _flameLook = new() { Shader = EffectNoise.Flame };
     private readonly RandomNumberGenerator _random = new();
     private float _age;
 

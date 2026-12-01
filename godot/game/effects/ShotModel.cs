@@ -14,8 +14,10 @@ namespace Game.Effects;
 /// else a sphere. Each is as large as the piece and lies as it lies. Every form is coloured from the picture itself,
 /// smoothed: the picture's colours, spread into its empty pixels and enlarged smoothly, are laid onto the form from
 /// the front, so a comet's white head, orange body and dark tail, an orb's bright middle and dark rim and a spazer's
-/// twist fall where the picture has them, without a pixel's step; the form is then shaded as round, with a shine.
-/// Presentation alone: nothing of play reads it.
+/// twist fall where the picture has them, without a pixel's step; the form is then shaded as round, with a shine. Each
+/// form is made organic, as the Fune's fireball is (<see cref="EffectNoise"/>): its surface pushed in and out by noise
+/// that moves with time, so its outline is amorphous and alive, its colours churning with it, and its edge ragged,
+/// broken where the noise is low. Presentation alone: nothing of play reads it.
 /// </summary>
 public static class ShotModel
 {
@@ -28,12 +30,23 @@ public static class ShotModel
         uniform sampler2D colours : source_color, filter_linear, repeat_disable;
         uniform vec2 size;
         varying vec2 at;
+        varying vec3 place;
+        """ + EffectNoise.Code + """
         void vertex() {
             // The picture's own place under this point, the form being built in the picture's pixels with up as up.
             at = vec2(VERTEX.x / size.x + 0.5, 0.5 - VERTEX.y / size.y);
+            place = VERTEX;
+            // Its surface pushed in and out by moving noise: an amorphous outline, alive.
+            VERTEX += NORMAL * churn(VERTEX * 0.45, 0.0) * 1.8;
         }
         void fragment() {
-            vec3 colour = texture(colours, at).rgb;
+            // Its colours churn with the noise, and its edge is ragged: broken away where the noise is low.
+            float n = churn(place * 0.6, 3.1);
+            vec3 colour = texture(colours, at).rgb * (0.82 + 0.55 * (n + 0.5));
+            vec3 seenFrom = FRONT_FACING ? NORMAL : -NORMAL;
+            if (clamp(dot(seenFrom, VIEW), 0.0, 1.0) < 0.22 + n * 0.45) {
+                discard;
+            }
             vec3 normal = FRONT_FACING ? NORMAL : -NORMAL;
             vec3 light = normalize(vec3(-0.35, 0.55, 0.75));
             float lit = max(dot(normal, light), 0.0);
@@ -62,10 +75,13 @@ public static class ShotModel
         varying float along;
         varying float across;
         varying vec3 seen;
+        """ + EffectNoise.Code + """
         void vertex() {
             along = dot(VERTEX.xy - origin, axis);
             across = dot(NORMAL.xy, side);
             seen = (MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+            // Its tube pushed in and out by moving noise, as every form of a shot is.
+            VERTEX += NORMAL * churn(VERTEX * 0.45, 1.7) * 1.4;
         }
         void fragment() {
             float facing = normalize(seen).z;
@@ -93,8 +109,11 @@ public static class ShotModel
     private static readonly Shader Look = new() { Code = Code };
     private static readonly Shader Bolt = new() { Code = BoltCode };
 
-    /// <summary>A shot's form: its mesh, from the picture's middle with up as up, and the jets it trails.</summary>
-    public sealed record Form(ArrayMesh Mesh, IReadOnlyList<Jet> Jets);
+    /// <summary>
+    /// A shot's form: its mesh, from the picture's middle with up as up; the jets it trails; and each of its pieces'
+    /// middle and size, as the mesh lies, what burns with a flame of its own.
+    /// </summary>
+    public sealed record Form(ArrayMesh Mesh, IReadOnlyList<Jet> Jets, IReadOnlyList<(Vector2 Middle, Vector2 Size)> Pieces);
 
     /// <summary>A jet of flame from a propelled shot's back: where, which way out, how wide, and its colours, hottest first.</summary>
     public sealed record Jet(Vector2 At, Vector2 Back, float Radius, Color Hot, Color Body, Color Cool);
@@ -107,9 +126,16 @@ public static class ShotModel
         look.SetShaderParameter("size", new Vector2(picture.GetWidth(), picture.GetHeight()));
         var mesh = new ArrayMesh();
         var jets = new List<Jet>();
+        var pieces = new List<(Vector2 Middle, Vector2 Size)>();
+        foreach (List<Vector2I> piece in PiecesOf(picture))
+        {
+            int left = piece.Min(at => at.X), right = piece.Max(at => at.X) + 1, top = piece.Min(at => at.Y), bottom = piece.Max(at => at.Y) + 1;
+            pieces.Add((new Vector2((left + right) / 2f - picture.GetWidth() / 2f, picture.GetHeight() / 2f - (top + bottom) / 2f), new Vector2(right - left, bottom - top)));
+        }
+
         foreach (List<Vector2I> piece in PiecesOf(picture))
             Model(mesh, jets, picture, piece, look);
-        return new Form(mesh, jets);
+        return new Form(mesh, jets, pieces);
     }
 
     /// <summary>Gives <paramref name="body"/> the form: its mesh, and a burning jet for each of its jets in place of any before.</summary>
@@ -364,7 +390,7 @@ public static class ShotModel
                 return;
             }
 
-            var bar = new CylinderMesh { TopRadius = thickness / 2, BottomRadius = thickness / 2, Height = length, RadialSegments = 20, Rings = 1 };
+            var bar = new CylinderMesh { TopRadius = thickness / 2, BottomRadius = thickness / 2, Height = length, RadialSegments = 20, Rings = RingsAlong(length) };
             Add(mesh, bar, Pointing(along, new Vector3(middle.X, middle.Y, 0)), look);
             return;
         }
@@ -398,7 +424,7 @@ public static class ShotModel
             foreach ((Vector2 way, float reach) in arms)
             {
                 float stretch = reach - heart * 0.6f;
-                var cone = new CylinderMesh { TopRadius = 0, BottomRadius = heart * 0.45f, Height = stretch, RadialSegments = 12, Rings = 1 };
+                var cone = new CylinderMesh { TopRadius = 0, BottomRadius = heart * 0.45f, Height = stretch, RadialSegments = 12, Rings = RingsAlong(stretch) };
                 Vector2 at = middle + way * (heart * 0.6f + stretch / 2);
                 Add(mesh, cone, Pointing(way, new Vector3(at.X, at.Y, 0)), look);
             }
@@ -444,7 +470,7 @@ public static class ShotModel
         float point = radius * 1.4f, body = Math.Max(0.5f, front - back - point);
         Vector2 rear = middle + nose * back;
         Vector2 bodyMiddle = rear + nose * (body / 2);
-        Add(mesh, new CylinderMesh { TopRadius = radius, BottomRadius = radius, Height = body, RadialSegments = 20, Rings = 1, CapTop = false },
+        Add(mesh, new CylinderMesh { TopRadius = radius, BottomRadius = radius, Height = body, RadialSegments = 20, Rings = RingsAlong(body), CapTop = false },
             Pointing(nose, new Vector3(bodyMiddle.X, bodyMiddle.Y, 0)), look);
         Vector2 shoulder = rear + nose * body;
         Transform3D nosePlace = Pointing(nose, new Vector3(shoulder.X, shoulder.Y, 0)) * new Transform3D(Basis.FromScale(new Vector3(1, 1.4f, 1)), Vector3.Zero);
@@ -509,7 +535,7 @@ public static class ShotModel
         outer.SetShaderParameter("period", (float)period);
         outer.SetShaderParameter("width", 1.5f / thickness);
         Transform3D placed = Pointing(along, new Vector3(middle.X, middle.Y, 0));
-        Add(mesh, new CylinderMesh { TopRadius = thickness / 2, BottomRadius = thickness / 2, Height = length, RadialSegments = 24, Rings = 1 }, placed, outer);
+        Add(mesh, new CylinderMesh { TopRadius = thickness / 2, BottomRadius = thickness / 2, Height = length, RadialSegments = 24, Rings = RingsAlong(length) }, placed, outer);
     }
 
     /// <summary>The pixels gathered into pieces that touch, corners included.</summary>
@@ -546,6 +572,12 @@ public static class ShotModel
     }
 
     /// <summary>Adds a ready-made form to the mesh, placed, as a surface of its own with its look.</summary>
+    /// <summary>
+    /// How many rings a form so long is cut into along its length: one every pixel and a half, so the noise that pushes
+    /// its surface in and out (<see cref="EffectNoise"/>) bends it along its whole length, not at its ends alone.
+    /// </summary>
+    private static int RingsAlong(float length) => Math.Max(1, (int)MathF.Ceiling(length / 1.5f));
+
     private static void Add(ArrayMesh mesh, PrimitiveMesh form, Transform3D placed, Material look)
     {
         Godot.Collections.Array arrays = form.GetMeshArrays();

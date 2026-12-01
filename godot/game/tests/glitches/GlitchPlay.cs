@@ -19,8 +19,11 @@ public sealed class GlitchPlay : IDisposable
     private readonly string _saves;
     private readonly string _room;
 
-    /// <summary>The assets of a synthetic room's play, the project's and its layout; none for a scene of the game's.</summary>
-    private readonly GlitchAssets? _assets;
+    /// <summary>The game's definition the play made, let go as it ends.</summary>
+    private readonly GlitchGame _definition;
+
+    /// <summary>The assets of a synthetic room's play that it made and takes away; none for a scene of the game's, or shared ones.</summary>
+    private readonly GlitchAssets? _ownAssets;
 
     /// <summary>What was held on the update last played, from which the next update's presses are told.</summary>
     private HashSet<GameAction> _held = [];
@@ -38,24 +41,28 @@ public sealed class GlitchPlay : IDisposable
     /// Begins play in <paramref name="room"/>, a room no scene has, with Samus at <paramref name="at"/> facing
     /// <paramref name="facing"/>, and the view's top-left corner at <paramref name="viewAt"/>, or about her with none.
     /// </summary>
-    public GlitchPlay(GlitchRoom room, PixelPosition at, Facing facing, (int X, int Y)? viewAt = null)
-        : this(GlitchRoom.ScenePath, room, at, facing, viewAt)
+    /// <param name="assets">
+    /// Assets to write the room's layout into and play from, which the check that gives them takes away itself, so
+    /// that its many plays share one folder; with none, the play makes its own.
+    /// </param>
+    public GlitchPlay(GlitchRoom room, PixelPosition at, Facing facing, (int X, int Y)? viewAt = null, GlitchAssets? assets = null)
+        : this(GlitchRoom.ScenePath, room, at, facing, viewAt, assets)
     {
     }
 
-    private GlitchPlay(string scene, GlitchRoom? synthetic, PixelPosition at, Facing facing, (int X, int Y)? viewAt)
+    private GlitchPlay(string scene, GlitchRoom? synthetic, PixelPosition at, Facing facing, (int X, int Y)? viewAt, GlitchAssets? shared = null)
     {
         _room = scene;
         Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
         (GlitchRoom Room, string Layout)? built = null;
         if (synthetic is not null)
         {
-            _assets = new GlitchAssets();
-            content = _assets.Library;
-            built = (synthetic, _assets.WriteLayout(synthetic));
+            GlitchAssets assets = shared ?? (_ownAssets = new GlitchAssets());
+            content = assets.Library;
+            built = (synthetic, assets.WriteLayout(synthetic));
         }
 
-        var definition = GlitchGame.Of(ResourceLoader.Load<GameDefinition>("res://game/game_definition.tres"), scene, Arrival(at, facing, viewAt), built);
+        var definition = _definition = GlitchGame.Of(ResourceLoader.Load<GameDefinition>("res://game/game_definition.tres"), scene, Arrival(at, facing, viewAt), built);
         _saves = Path.Combine(Path.GetTempPath(), "glitch-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_saves);
         Options options = Options.Load(Path.Combine(_saves, "options.json"), definition.StandardBindings);
@@ -127,7 +134,15 @@ public sealed class GlitchPlay : IDisposable
         TestRunner.Stage.RemoveChild(_loop);
         _loop.Free();
         Directory.Delete(_saves, recursive: true);
-        _assets?.Dispose();
+        _ownAssets?.Dispose();
+
+        // What the play made of the engine's counted objects, its definition first, is let go here, and whatever is
+        // left of them for the collector is finalized now, while nothing else calls into the engine: left to the
+        // finalizer's own thread, it runs at any moment of the next play, and the engine finds the handle of an
+        // object it has already let go (a fatal "gchandle.is_released"), as a check of hundreds of plays did.
+        _definition.Dispose();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
     }
 
     /// <summary>A check gives each update's input itself: the loop's own source gives nothing.</summary>

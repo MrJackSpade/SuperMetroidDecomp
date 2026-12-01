@@ -40,12 +40,13 @@ public sealed class MovementChecks
         Expect.Equal(74, cases.Count);
 
         Pixels[] fallSpeeds = [Pixels.FromParts(4, 0xFFFF), Pixels.FromWhole(5), Pixels.FromParts(5, 1), Pixels.FromWhole(6)];
+        using var assets = new GlitchAssets();
 
         // The cartridge's probe kept her standing radius, 21, through the air, which play never gives her there; her
         // medium turns as her lowest pixel crosses the surface. The surface is put lower by as much as her jumping
         // body is shorter, so that it is crossed at the height the probe's was.
         int jumpingHalf;
-        using (var measure = new GlitchPlay(GlitchRoom.Open("vertical_measure", 16, 16, (_, _) => false), PixelPosition.FromWhole(128, 128), Facing.Right))
+        using (var measure = new GlitchPlay(GlitchRoom.Open("vertical_measure", 16, 16, (_, _) => false), PixelPosition.FromWhole(128, 128), Facing.Right, assets: assets))
             jumpingHalf = measure.Samus.HalfHeightOf(Player.Jumping);
         const int probeHalf = 21;
         foreach (var group in cases)
@@ -58,7 +59,7 @@ public sealed class MovementChecks
                 Liquid = medium switch { 1 => ("liquids/water.json", surface), 2 => ("liquids/lava.json", surface), _ => null },
             };
 
-            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 2048), Facing.Right);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 2048), Facing.Right, assets: assets);
             Samus samus = play.Samus;
             // She is given the energy to last the trace in lava, whose burn the cartridge's mover alone never took.
             samus.Inventory.SetCapacity(Amounts.Energy, 1499);
@@ -139,6 +140,7 @@ public sealed class MovementChecks
             lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[1..];
         var cases = lines.Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(4))).ToList();
         Expect.Equal(96, cases.Count);
+        using var assets = new GlitchAssets();
 
         foreach (var group in cases)
         {
@@ -149,7 +151,7 @@ public sealed class MovementChecks
                 Liquid = medium > 0 ? ("liquids/water.json", 8) : null,
             };
 
-            using var play = new GlitchPlay(room, PixelPosition.FromWhole(1024, 235), left ? Facing.Left : Facing.Right);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(1024, 235), left ? Facing.Left : Facing.Right, assets: assets);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.MorphBall);
             if (medium == 2)
@@ -205,6 +207,7 @@ public sealed class MovementChecks
             lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[1..];
         var cases = lines.Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(4))).ToList();
         Expect.Equal(120, cases.Count);
+        using var assets = new GlitchAssets();
 
         // The cartridge's slope shapes $12 (a pixel a column) and $1B (two, its lower block), from its catalog.
         int[] unitRise = [16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
@@ -225,7 +228,7 @@ public sealed class MovementChecks
                 },
             };
 
-            using var play = new GlitchPlay(room, PixelPosition.FromWhole(1024, 235), left ? Facing.Left : Facing.Right);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(1024, 235), left ? Facing.Left : Facing.Right, assets: assets);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.MorphBall);
             samus.Inventory.Grant(Equipment.ChargeBeam);
@@ -326,6 +329,48 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A run off a ledge, a jump with one update of it let go, and the ball taken in the air at nine timings, falling
+    /// into water, lava or acid with the Speed Booster: her place matches the original CPU's every update of 300:
+    /// Classic's waterball and liquid-entry mockball (#450, its native capture <c>waterball-450.zip</c>, 108 cases).
+    /// The room is the probe's, 144 blocks by 80 with a floor along row 40, a ledge along row 32 on the side she starts,
+    /// walls at its ends, and the liquid's surface at 560.
+    /// </summary>
+    [Check]
+    public void WaterballMatchesTheCartridge()
+    {
+        RunPositionMatrix("waterball-450.zip", "waterball-450-v1.csv", 108, (key, _) =>
+        {
+            (bool left, int medium, bool run, int timing) = (key[0] == 1, key[1], key[2] == 1, key[3]);
+            GlitchRoom room = GlitchRoom.Open($"waterball_{left}_{medium}", 144, 80,
+                (column, row) => row == 40 || (row == 32 && (left ? column >= 88 : column < 56)) || column == 0 || column == 143) with
+            {
+                Liquid = (medium switch { 0 => "liquids/water.json", 1 => "liquids/lava.json", _ => "liquids/acid.json" }, 560),
+            };
+            int launch = run ? 96 : 64, first = launch + 10, second = launch + 20 + timing * 2;
+            GameAction forward = left ? GameAction.Left : GameAction.Right;
+            return (room, PixelPosition.FromWhole(left ? 2176 : 128, 491), left, samus =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                samus.Inventory.SetCapacity(Amounts.Energy, 1499);
+                samus.Inventory.Fill(Amounts.Energy);
+            }, frame =>
+            {
+                if (frame < launch)
+                    return [Actions.Run, forward];
+                var held = new List<GameAction>();
+                if (frame != launch + 8)
+                    held.Add(GameAction.Jump);
+                if (frame == first || frame == second)
+                    held.Add(GameAction.Down);
+                if (frame < first || frame > second)
+                    held.Add(forward);
+                return [.. held];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.
@@ -341,11 +386,12 @@ public sealed class MovementChecks
         int frameColumn = Array.IndexOf(header, "frame"), xColumn = Array.IndexOf(header, "x"), yColumn = Array.IndexOf(header, "y");
         var groups = lines[1..].Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(4))).ToList();
         Expect.Equal(cases, groups.Count);
+        using var assets = new GlitchAssets();
         foreach (var group in groups)
         {
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
             var (room, at, left, settle, input) = setUp(key, group.First());
-            using var play = new GlitchPlay(room, at, left ? Facing.Left : Facing.Right);
+            using var play = new GlitchPlay(room, at, left ? Facing.Left : Facing.Right, assets: assets);
             Samus samus = play.Samus;
             settle(samus);
             foreach (string[] fields in group)

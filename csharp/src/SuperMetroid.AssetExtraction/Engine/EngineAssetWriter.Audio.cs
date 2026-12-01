@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Audio;
+using SuperMetroid.AssetExtraction.Audio.Synthesis;
+using SuperMetroid.AssetExtraction.Cartridge;
 using SuperMetroid.Core.Audio;
 
 namespace SuperMetroid.AssetExtraction.Engine;
@@ -23,12 +25,43 @@ public sealed partial class EngineAssetWriter
     /// <summary>The data file of the tracks a set of music keeps differently: for each, the sets that have a file of it of their own.</summary>
     private const string MusicVersionsFile = "audio/music_versions.json";
 
-    /// <summary>Writes every sound, every stop of sounds, and every piece of music.</summary>
+    /// <summary>The folder beside the installation's content the Godot game's own clips are rendered into, then removed.</summary>
+    private const string RebirthAudioFolder = "rebirth-audio";
+
+    /// <summary>
+    /// Writes every sound, every stop of sounds, and every piece of music, from clips rendered for the Godot game at its
+    /// own rate (<see cref="ClipRate.Rebirth"/>): the installed clips are at the S-DSP's rate the classic game's sound
+    /// clock is built on, while the Godot game plays its files through a mixer tied to no clock. The clips are rendered
+    /// from the audio data of the installation's cartridge copy, extracted again for them.
+    /// </summary>
     private void WriteAudio()
     {
-        InstalledClipAudioLibrary audio = _installation.LoadAudioClips();
-        AudioClipManifest manifest = audio.Manifest;
-        string root = _installation.AudioDirectory;
+        string scratch = Path.Combine(_installation.Root, RebirthAudioFolder);
+        if (Directory.Exists(scratch))
+            Directory.Delete(scratch, recursive: true);
+        try
+        {
+            byte[] rom;
+            using (Stream source = File.OpenRead(_installation.RomPath))
+                rom = SupportedCartridge.Read(source);
+            string importData = Path.Combine(scratch, "import"), clips = Path.Combine(scratch, "clips");
+            SpcAudioAssetExtractor.Extract(new CartridgeImportAddressSpace(rom), importData);
+            ExtractedAudioAssetCatalog catalog = ExtractedAudioAssetCatalog.Load(importData);
+            AudioClipManifest manifest = AudioClipExporter.Render(
+                catalog, clips, AudioClipExporter.AllTracks(catalog), AudioClipExporter.AllSoundEffects(catalog), ClipRate.Rebirth);
+            WriteAudio(manifest, clips);
+        }
+        finally
+        {
+            // The clips are rendered only to be written into the game's files.
+            if (Directory.Exists(scratch))
+                Directory.Delete(scratch, recursive: true);
+        }
+    }
+
+    /// <summary>Writes every sound, every stop of sounds, and every piece of music from the clips <paramref name="manifest"/> indexes under <paramref name="root"/>.</summary>
+    private void WriteAudio(AudioClipManifest manifest, string root)
+    {
         short[] Samples(AudioClipFile clip)
         {
             string path = Path.Combine(root, clip.Path);
@@ -40,12 +73,7 @@ public sealed partial class EngineAssetWriter
             return read.Samples;
         }
 
-        // Every file at the Godot game's rate (EngineAudioResampling), its loop start carried with it.
-        void WriteSound(string file, short[] samples, long? loopStart)
-        {
-            (short[] resampled, long? resampledLoop) = EngineAudioResampling.Resample(samples, manifest.SampleRate, loopStart);
-            _tree.WriteSound(file, EngineAudioResampling.SampleRate, resampled, resampledLoop);
-        }
+        void WriteSound(string file, short[] samples, long? loopStart) => _tree.WriteSound(file, manifest.SampleRate, samples, loopStart);
 
         void WriteShape(string file, SoundEffectId sound, InstalledSoundEffectShape shape)
         {

@@ -39,7 +39,7 @@ internal static class AudioClipInventory
             MusicTrackAnalysis track = MusicTrackAnalysis.Analyze(catalog, key.Bank, key.Track);
             if (track.Shape == MusicTrackShape.NoPeriodFound)
                 return new MusicRow(key.Bank, key.Track, track.Shape, 0, null, null, null, "");
-            short[] clip = MusicTrackRendering.RenderClip(catalog, track);
+            short[] clip = MusicTrackRendering.RenderClip(catalog, track, ClipRate.Native);
             bool loops = track.Period is MusicTrackPeriod.Loop;
             return new MusicRow(
                 key.Bank, key.Track, track.Shape, clip.Length / 2,
@@ -65,11 +65,11 @@ internal static class AudioClipInventory
             if (effect.ChannelPrograms.Any(program => exportScans[program].RepeatsForever))
             {
                 IReadOnlyList<SoundEffectRendering.LoopingLayer> layers = SoundEffectRendering.RenderLoopingLayers(
-                    catalog, context, key.Library, key.Command, effect.ChannelPrograms.Count);
+                    catalog, context, key.Library, key.Command, effect.ChannelPrograms.Count, ClipRate.Native);
                 return new SoundEffectRow(context, key.Library, key.Command, null,
                     [.. layers.Select(layer => layer.Clip.Length / 2L)], [.. layers.Select(layer => Hash(layer.Clip))], []);
             }
-            SoundEffectRendering.OneShot shot = SoundEffectRendering.RenderOneShot(catalog, context, key.Library, key.Command);
+            SoundEffectRendering.OneShot shot = SoundEffectRendering.RenderOneShot(catalog, context, key.Library, key.Command, ClipRate.Native);
             return new SoundEffectRow(context, key.Library, key.Command, shot.ActiveFrames,
                 shot.Clip.Length == 0 ? [] : [shot.Clip.Length / 2L], shot.Clip.Length == 0 ? [] : [Hash(shot.Clip)], []);
         });

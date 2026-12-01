@@ -34,8 +34,7 @@ public static class EffectNoise
     /// A flame's shader, on a strip its head (along 0) at what burns and its tip (along 1) behind it: round at its head,
     /// narrowing to its tip, its edge licked ragged by two layers of noise that move along it, breaking up toward the
     /// tip, its colour a heat from <c>deep</c> at its edge through <c>mid</c> to <c>hot</c> near its head. The Fune's
-    /// fireball's (<see cref="SpitInDepth"/>), which the owner took for a perfect reimagining, and every beam shot's of
-    /// Samus's (<see cref="ShotsInDepth"/>).
+    /// fireball's (<see cref="SpitInDepth"/>), which the owner took for a perfect reimagining.
     /// </summary>
     public const string FlameCode = """
         shader_type spatial;
@@ -44,7 +43,6 @@ public static class EffectNoise
         uniform vec4 mid : source_color;
         uniform vec4 deep : source_color;
         uniform float seed;
-        uniform float strength = 1.0;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float noise(vec2 p) {
             vec2 i = floor(p);
@@ -70,7 +68,7 @@ public static class EffectNoise
             vec3 colour = mix(deep.rgb, mid.rgb, smoothstep(0.05, 0.45, heat));
             colour = mix(colour, hot.rgb, smoothstep(0.55, 0.95, heat));
             // The scene is brightened as it is laid over the room (the world's dark undone), so it is drawn at half.
-            ALBEDO = colour * body * 0.5 * strength;
+            ALBEDO = colour * body * 0.5;
         }
         """;
 

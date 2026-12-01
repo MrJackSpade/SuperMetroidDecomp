@@ -28,11 +28,10 @@ namespace Game.Effects;
 /// </summary>
 public partial class ShotsInDepth : Node2D
 {
-    /// <summary>One shot in the scene: its picture made solid, the flame it burns with, and its light in the room.</summary>
+    /// <summary>One shot in the scene: its picture made solid, and its light in the room.</summary>
     private sealed class Solid
     {
         public required MeshInstance3D Body { get; init; }
-        public List<MeshInstance3D> Flames { get; } = [];
         public required PointLight2D Light { get; init; }
         public bool Seen { get; set; }
     }
@@ -261,8 +260,6 @@ public partial class ShotsInDepth : Node2D
         foreach (ulong gone in _shots.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
         {
             _shots[gone].Body.QueueFree();
-            foreach (MeshInstance3D flame in _shots[gone].Flames)
-                flame.QueueFree();
             _shots[gone].Light.QueueFree();
             _shots.Remove(gone);
         }
@@ -370,8 +367,6 @@ public partial class ShotsInDepth : Node2D
             if (visual.ShownPicture is not { } picture)
             {
                 solid.Body.Visible = false;
-                foreach (MeshInstance3D hidden in solid.Flames)
-                    hidden.Visible = false;
                 solid.Light.Enabled = false;
                 return;
             }
@@ -382,37 +377,6 @@ public partial class ShotsInDepth : Node2D
             ShotModel.Dress(solid.Body, made.Form);
             solid.Body.Position = InScene(middle);
             solid.Body.Scale = new Vector3(visual.ShownMirrored ? -1 : 1, 1, 1);
-
-            // Each of its pieces burns as the Fune's fireball does: a flame of its own colours about it, its round head
-            // at the piece's front and its tip trailing behind the way it flies (behind the way it faces, at rest), as
-            // long as the piece is along the way it flies and more, as wide as it is across and more, licked ragged by
-            // moving noise.
-            Vector2 flying = thing is Projectile shot ? new Vector2(shot.Velocity.X.ToDisplay(), shot.Velocity.Y.ToDisplay()) : Vector2.Zero;
-            if (flying.IsZeroApprox())
-                flying = new Vector2(visual.ShownMirrored ? -1 : 1, 0);
-            var behind = new Vector3(-flying.X, flying.Y, 0).Normalized();
-            while (solid.Flames.Count < made.Form.Pieces.Count)
-                solid.Flames.Add(MakeFlame());
-            float mirrored = visual.ShownMirrored ? -1 : 1;
-            for (int i = 0; i < solid.Flames.Count; i++)
-            {
-                MeshInstance3D flame = solid.Flames[i];
-                flame.Visible = i < made.Form.Pieces.Count;
-                if (!flame.Visible)
-                    continue;
-                (Vector2 pieceMiddle, Vector2 size) = made.Form.Pieces[i];
-                float lengthwise = Math.Abs(behind.X) * size.X + Math.Abs(behind.Y) * size.Y;
-                float crosswise = Math.Abs(behind.Y) * size.X + Math.Abs(behind.X) * size.Y;
-                float length = lengthwise * 1.3f + 10, height = crosswise * 1.9f + 4;
-                Vector3 front = InScene(middle) + new Vector3(pieceMiddle.X * mirrored, pieceMiddle.Y, 0) - behind * (lengthwise / 2);
-                flame.Scale = new Vector3(length, height, 1);
-                flame.Rotation = new Vector3(0, 0, Mathf.Atan2(behind.Y, behind.X));
-                flame.Position = front + behind * (length / 2 - length * 0.22f) + new Vector3(0, 0, -1);
-                var flameLook = (ShaderMaterial)flame.MaterialOverride;
-                flameLook.SetShaderParameter("hot", made.Colour.Lerp(Colors.White, 0.5f));
-                flameLook.SetShaderParameter("mid", made.Colour);
-                flameLook.SetShaderParameter("deep", new Color(made.Colour.R * 0.35f, made.Colour.G * 0.35f, made.Colour.B * 0.35f));
-            }
             solid.Light.Enabled = true;
             solid.Light.GlobalPosition = middle;
             solid.Light.Color = made.Colour;
@@ -488,17 +452,6 @@ public partial class ShotsInDepth : Node2D
         }
 
         return Coloured[picture] = coloured;
-    }
-
-    /// <summary>A flame for a piece of a shot (<see cref="EffectNoise.Flame"/>), at a little more than half the fireball's strength: a shot is small and bright.</summary>
-    private MeshInstance3D MakeFlame()
-    {
-        var look = new ShaderMaterial { Shader = EffectNoise.Flame };
-        look.SetShaderParameter("seed", (float)GD.RandRange(0.0, 100.0));
-        look.SetShaderParameter("strength", 0.6f);
-        var flame = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = look };
-        _shotsLayer.Scene.AddChild(flame);
-        return flame;
     }
 
     private Solid MakeSolid()

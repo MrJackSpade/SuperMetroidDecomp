@@ -55,10 +55,10 @@ public partial class SurfaceEmission : Node2D
     /// <summary>
     /// Whether its maps hold its pictures' own colours as they are pictured, each to shine in the colour its visual
     /// shows it as now, its changes of colours applied (read by the picture's map of regions where it has one): a
-    /// gunship's band of lights, pictured black and pulsing red as its glow turns, shines in the red it shows. All its
-    /// shades are brought up alike, by what brings the brightest shown to full, so a surface of several shades (the
-    /// gunship's visor) keeps each shade's brightness against the others and the lines drawn across it. Its light takes
-    /// the brightest of them, and is as strong as that is bright.
+    /// gunship's band of lights, pictured black and pulsing red as its glow turns, shines in the red it shows. Each shade
+    /// is shown as it is pictured, the world's dark undone for it, so a surface of several shades (the gunship's visor)
+    /// keeps the lines drawn across it and one pictured dimmer in one look (a power bomb's pulse) stays dimmer. Its light
+    /// takes the brightest of them, and is as strong as that is bright.
     /// </summary>
     [Export]
     public bool FollowsColours { get; set; }
@@ -103,16 +103,16 @@ public partial class SurfaceEmission : Node2D
                         break;
                     }
                 }
-                // The whole surface is brought up alike, by what brings the brightest it shows to full: each shade keeps
-                // its brightness against the others as pictured, so the lines drawn across it (the gunship's visor's)
-                // stay as they are drawn.
-                strongest = followed_brightest;
+                // Each shade is shown as it is pictured, the world's dark undone for it, its brightness against the
+                // others kept: the lines drawn across a surface (the gunship's visor's) stay as they are drawn, and a
+                // surface pictured dimmer in one look than another (a power bomb's pulse) stays so.
+                strongest = 1.0;
             }
             float added = strongest > 0.0 ? clamp(1.0 / strongest - 1.0 / shining, 0.0, glow) : 0.0;
             // The glow itself is not darkened by the world's dark: what is added on is what shows. Over a surface that
-            // follows its colours, the dark leaves 1 / shining of each shade, so this much more brings each to its own
-            // colour shown at full, the brightest at full and the rest as pictured (the gunship's visor's lines,
-            // measured in the game: drawn back up by the shining too, every shade clipped flat).
+            // follows its colours, the dark leaves 1 / shining of each shade, so this much more brings each back to its
+            // own colour as pictured (the gunship's visor's lines, measured in the game: drawn back up by the shining
+            // too, every shade clipped flat).
             COLOR = vec4(seen.rgb * added * (follows ? 1.0 : shining), seen.a);
         }
         """;

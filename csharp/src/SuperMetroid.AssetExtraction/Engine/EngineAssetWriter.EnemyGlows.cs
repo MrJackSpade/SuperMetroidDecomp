@@ -37,9 +37,12 @@ public sealed partial class EngineAssetWriter
     /// <param name="AlsoColours">More colours that glow, graded against the brightest of their own rather than of
     /// <paramref name="Colours"/>: a part shown in one set of colours or another, as a beetom's gem, green as it hops and
     /// red as it drains, each as bright in its own colours.</param>
+    /// <param name="Below">Whether its pictures are any beneath its folder, however deep, rather than those in the folder
+    /// itself: a power bomb, pictured in the folder of every set of beams.</param>
+    /// <param name="Named">How the names of its pictures begin, where its folder holds others' pictures too; null for any.</param>
     private sealed partial record GlowingEnemy(
         string Folder, int[]? Colours, bool InSets = false, (string Picture, int Left, int Top, int Right, int Bottom)[]? Only = null, bool Graded = true,
-        (int Colour, int Region)[]? InRegions = null, string Map = "emission", int[]? AlsoColours = null);
+        (int Colour, int Region)[]? InRegions = null, string Map = "emission", int[]? AlsoColours = null, bool Below = false, string? Named = null);
 
     /// <summary>The colours of an eye door's eye, the same in every set that draws it.</summary>
     private static readonly int[] EyeDoorEye = [0x632900, 0xbd7300, 0xffb500, 0xffffff];
@@ -74,6 +77,12 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static readonly int[] BeetomGemGreen = [0x008c52, 0x00ce73, 0x00ff9c], BeetomGemRed = [0x730808, 0xbd2121, 0xff3139];
 
+    /// <summary>
+    /// A power bomb's purple, pulsing bright, dimming and dark, one in each picture: no other part of it is in these
+    /// colours. It glows as pictured, lighting nothing (the owner's, 2026-11-30).
+    /// </summary>
+    private static readonly int[] PowerBombPurple = [0xef00ff, 0xa500b5, 0x520063];
+
     /// <summary>The colours of Kraid's eyes, which are those of his maw too, and the white of the glints in them.</summary>
     private static readonly int[] KraidEyeColours = [0x6b0021, 0xb50031, 0xef63ad, 0xffffff];
 
@@ -97,6 +106,8 @@ public sealed partial class EngineAssetWriter
         new("enemies/jet_ripper", JetRipperEye, Map: "eye"),
         // A beetom's gem, in both its colours.
         new("enemies/beetom", BeetomGemGreen, Graded: false, AlsoColours: BeetomGemRed),
+        // Samus's power bomb, in the pictures of each set of beams: its purple.
+        new("samus/shots", PowerBombPurple, Graded: false, Below: true, Named: "power_bomb_"),
         new("enemies/grapple_ripper", [0x0039ad, 0x007bde, 0x00b5ff, 0xd6d6ff]),
         // The space pirates: their yellow eyes alone, the same colours in every pirate.
         new("enemies/mellow", MellowEyes),
@@ -117,10 +128,12 @@ public sealed partial class EngineAssetWriter
     private void WriteEnemyGlows()
     {
         string[] written = [.. _tree.WrittenPaths];
-        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded, var inRegions, string map, int[]? alsoColours) in GlowingEnemies)
+        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded, var inRegions, string map, int[]? alsoColours, bool below, string? named) in GlowingEnemies)
         {
             static string? Folder(string? path) => Path.GetDirectoryName(path)?.Replace('\\', '/');
-            string[] pictures = [.. written.Where(path => (inSets ? Folder(Folder(path)) : Folder(path)) == folder
+            string[] pictures = [.. written.Where(path => (below ? path.Replace('\\', '/').StartsWith(folder + "/", StringComparison.Ordinal)
+                    : (inSets ? Folder(Folder(path)) : Folder(path)) == folder)
+                && (named is null || Path.GetFileName(path).StartsWith(named, StringComparison.Ordinal))
                 && path.EndsWith(".png", StringComparison.Ordinal) && Path.GetFileName(path).Count(c => c == '.') == 1
                 && (only is null || only.Any(part => part.Picture == Path.GetFileNameWithoutExtension(path))))];
             if (pictures.Length == 0)

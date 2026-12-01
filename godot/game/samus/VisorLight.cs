@@ -81,8 +81,9 @@ public partial class VisorLight : Node2D
             return;
         }
 
-        // Curled into the ball she has no visor to see out of.
-        Visible = samus.Visible && samus.Form != Player.Crawling;
+        // Curled into the ball she has no visor to see out of; through a crystal flash her body is the light (the owner's,
+        // 2026-11-30).
+        Visible = samus.Visible && samus.Form != Player.Crawling && samus.State is not CrystalFlashState;
         int facing = samus.ViewFacing == Facing.Left ? -1 : 1;
         GlobalPosition = VisorOf(samus, room, facing);
         // Each cone's light stands at the visor, with the cone's picture for the way it is thrown. Facing the screen,

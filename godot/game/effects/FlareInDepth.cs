@@ -10,8 +10,11 @@ namespace Game.Effects;
 /// ember, a small sphere in the beam's colour; the glow, a little larger and lighter with a small cross of points; the
 /// white ball, a white sphere in a shell of the beam's colour; the starburst, a white core in a shell with eight
 /// points, as far as the picture's arms reach or as short as its shorter ones, coming out a new random way each update
-/// and flickering: a ball of energy spiking out all ways, not a still cross. Each spark of
-/// the rings closing in is a small glowing sphere where its pixel is in the rings' picture, in its colour. Sizes and
+/// and flickering: a ball of energy spiking out all ways, not a still cross. The sparks of the rings closing in are motes
+/// in the room (<see cref="Mote"/>): each time a ring begins again from its widest, a small glowing sphere is born where
+/// each of its pixels is, in its colour, and from then on lives in the room, not on her arm: drawn toward the cannon
+/// where it is now, strongly close by and not at all from afar, so standing she gathers them in and running she leaves
+/// them behind to fade (the owner's, 2026-11-30). Sizes and
 /// colours come from the pictures; which stage shows is the flare's own picture's name. Its starburst is shown in a
 /// colour asked for too (<see cref="ShowBurst"/>): the burst at her cannon as her grapple beam leaves it, in the beam's
 /// colour. Its spheres, points and shell are not smooth about their outsides: pushed in and out by the moving noise as
@@ -77,6 +80,50 @@ public sealed class FlareInDepth
     private readonly MeshInstance3D _halo = Halo();
     private readonly MeshInstance3D[] _points = [.. Enumerable.Range(0, 8).Select(_ => Solid())];
     private readonly List<(MeshInstance3D Spark, MeshInstance3D Halo)> _sparks = [];
+
+    /// <summary>
+    /// A spark of the charge, in the room: where it is in the room's pixels, how far it goes an update, its colour, and
+    /// the updates it has lived.
+    /// </summary>
+    private sealed class Mote(Vector2 at, Color colour)
+    {
+        public Vector2 At = at;
+        public Vector2 Speed;
+        public readonly Color Colour = colour;
+        public int Age;
+    }
+
+    /// <summary>How far from the cannon, in pixels, a mote is drawn toward it at all.</summary>
+    private const float MoteReach = 48;
+
+    /// <summary>How much a mote at the cannon is drawn toward it an update, in pixels an update; less the farther it is, none at its reach.</summary>
+    private const float MotePull = 0.6f;
+
+    /// <summary>How much of its speed a mote keeps from one update to the next.</summary>
+    private const float MoteKeeps = 0.85f;
+
+    /// <summary>How near the cannon, in pixels, a mote is taken in.</summary>
+    private const float MoteTakenIn = 2;
+
+    /// <summary>The updates a mote lives at most, and the last of them it shrinks away over.</summary>
+    private const int MoteLife = 36, MoteFades = 10;
+
+    /// <summary>
+    /// How far from the cannon, in pixels, a mote left behind begins to shrink away, and how far it is gone: running, she
+    /// leaves only a short trail (the owner's, 2026-11-30).
+    /// </summary>
+    private const float MoteFadesFrom = 12, MoteGoneAt = 28;
+
+    /// <summary>The cannon's place in the room as last seen, which the motes are drawn toward and fade away from.</summary>
+    private Vector2? _cannonAt;
+
+    private readonly List<Mote> _motes = [];
+
+    /// <summary>The picture each ring showed when last looked at, to tell when it begins again.</summary>
+    private readonly Dictionary<string, Texture2D> _ringShown = [];
+
+    /// <summary>The update the motes were last moved on; -1 while none have been.</summary>
+    private long _movedOn = -1;
     private readonly RandomNumberGenerator _random = new();
     private readonly PointLight2D _light = new()
     {
@@ -118,36 +165,110 @@ public sealed class FlareInDepth
     {
         Hide();
         if (samus.Flare is not { } flare)
-            return;
-        flare.Modulate = new Color(1, 1, 1, 0);
-        int sparks = 0;
-        foreach (string ring in new[] { "SlowSparks", "FastSparks" })
         {
-            if (flare.GetNodeOrNull<ActorVisual>(ring) is not { Visible: true, ShownPicture: { } picture } visual)
-                continue;
-            foreach ((Vector2 at, Color colour) in ColoursOf(picture).Pixels)
-            {
-                Vector2 place = visual.ToGlobal(visual.ShownMiddle + (visual.ShownMirrored ? new Vector2(-at.X, at.Y) : at));
-                (MeshInstance3D spark, MeshInstance3D sparkHalo) = Spark(sparks++);
-                spark.Position = inScene(place) - _root.Position;
-                Shape(spark, Sphere(0.75f), 0.75f);
-                Paint(spark, colour, colour);
-                sparkHalo.Position = spark.Position + new Vector3(0, 0, -2);
-                sparkHalo.Scale = new Vector3(5, 5, 1);
-                Tint(sparkHalo, colour with { A = 0.7f });
-            }
+            _motes.Clear();
+            _ringShown.Clear();
+            _movedOn = -1;
+            HideSparksFrom(0);
+            return;
+        }
+
+        flare.Modulate = new Color(1, 1, 1, 0);
+        Room room = samus.Room;
+        ActorVisual? glow = flare.GetNodeOrNull<ActorVisual>("Glow") is { Visible: true, ShownPicture: not null } shownGlow ? shownGlow : null;
+        Vector2? cannon = glow is null ? null : room.ToLocal(glow.ToGlobal(glow.ShownMiddle));
+        if (glow is { ShownPicture: { } shown })
+        {
+            Vector2 middle = glow.ToGlobal(glow.ShownMiddle);
+            Lay(middle, inScene(middle), Path.GetFileNameWithoutExtension(glow.Picture), ColoursOf(shown));
+        }
+
+        _cannonAt = cannon;
+        // Once an update: rings begun again give their motes, and every mote moves.
+        long update = room.Session.UpdateNumber;
+        if (update != _movedOn)
+        {
+            _movedOn = update;
+            BeginMotes(flare, room);
+            MoveMotes(cannon);
+        }
+
+        int sparks = 0;
+        foreach (Mote mote in _motes)
+        {
+            float left = Math.Min(Math.Clamp((MoteLife - mote.Age) / (float)MoteFades, 0, 1), Near(mote));
+            (MeshInstance3D spark, MeshInstance3D sparkHalo) = Spark(sparks++);
+            spark.Position = inScene(room.ToGlobal(mote.At)) - _root.Position;
+            Shape(spark, Sphere(0.75f * left), 0.75f * left);
+            Paint(spark, mote.Colour, mote.Colour);
+            sparkHalo.Position = spark.Position + new Vector3(0, 0, -2);
+            sparkHalo.Scale = new Vector3(5 * left, 5 * left, 1);
+            Tint(sparkHalo, mote.Colour with { A = 0.7f * left });
         }
 
         HideSparksFrom(sparks);
-        if (flare.GetNodeOrNull<ActorVisual>("Glow") is not { Visible: true, ShownPicture: { } shown } glow)
+        _root.Visible = glow is not null || sparks > 0;
+    }
+
+    /// <summary>
+    /// Each ring that has begun again from its widest, its picture now further out than the one it showed before, gives
+    /// a mote where each of its pixels is in the room.
+    /// </summary>
+    private void BeginMotes(Node2D flare, Room room)
+    {
+        foreach (string ring in new[] { "SlowSparks", "FastSparks" })
         {
-            _root.Visible = sparks > 0;
-            return;
+            if (flare.GetNodeOrNull<ActorVisual>(ring) is not { Visible: true, ShownPicture: { } picture } visual)
+            {
+                _ringShown.Remove(ring);
+                continue;
+            }
+
+            Colours now = ColoursOf(picture);
+            bool begun = !_ringShown.TryGetValue(ring, out Texture2D? before)
+                || (before != picture && Spread(now) > Spread(ColoursOf(before)));
+            _ringShown[ring] = picture;
+            if (!begun)
+                continue;
+            foreach ((Vector2 at, Color colour) in now.Pixels)
+            {
+                Vector2 place = visual.ToGlobal(visual.ShownMiddle + (visual.ShownMirrored ? new Vector2(-at.X, at.Y) : at));
+                _motes.Add(new Mote(room.ToLocal(place), colour));
+            }
         }
 
-        Vector2 middle = glow.ToGlobal(glow.ShownMiddle);
-        Lay(middle, inScene(middle), Path.GetFileNameWithoutExtension(glow.Picture), ColoursOf(shown));
+        // How far a picture's pixels lie from its middle, on the whole.
+        static float Spread(Colours colours) => colours.Pixels.Length == 0 ? 0 : colours.Pixels.Average(pixel => pixel.At.Length());
     }
+
+    /// <summary>
+    /// Moves every mote an update: drawn toward the cannon at <paramref name="cannon"/> (none while no glow shows), as
+    /// strongly as it is near, slowed a little; taken in once at the cannon, and gone once it has lived its life.
+    /// </summary>
+    private void MoveMotes(Vector2? cannon)
+    {
+        foreach (Mote mote in _motes)
+        {
+            if (cannon is { } to)
+            {
+                Vector2 toward = to - mote.At;
+                float apart = toward.Length();
+                if (apart > 0 && apart < MoteReach)
+                    mote.Speed += toward / apart * MotePull * (1 - apart / MoteReach);
+            }
+
+            mote.Speed *= MoteKeeps;
+            mote.At += mote.Speed;
+            mote.Age++;
+        }
+
+        _motes.RemoveAll(mote => mote.Age >= MoteLife || Near(mote) <= 0 || (cannon is { } at && mote.At.DistanceTo(at) < MoteTakenIn));
+    }
+
+    /// <summary>How much of a mote is left by its distance from the cannon: all of it near, none past its reach.</summary>
+    private float Near(Mote mote) => _cannonAt is { } at
+        ? Math.Clamp((MoteGoneAt - mote.At.DistanceTo(at)) / (MoteGoneAt - MoteFadesFrom), 0, 1)
+        : 1;
 
     /// <summary>Hides the sparks from the one numbered <paramref name="first"/> on.</summary>
     private void HideSparksFrom(int first)

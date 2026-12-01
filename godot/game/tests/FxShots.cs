@@ -30,6 +30,24 @@ public sealed class TapsInput(Dictionary<int, GameAction> taps) : IInputSource
     public IReadOnlyList<string> TakeButtonsPressed() => [];
 }
 
+/// <summary>Input for a spin jump to the right: right held from the fifth update, jump held from the sixtieth, once she has landed and is running.</summary>
+public sealed class SpinInput : IInputSource
+{
+    private int _calls;
+
+    public IReadOnlySet<GameAction> TakeActionsDown()
+    {
+        var down = new HashSet<GameAction>();
+        if (++_calls >= 5)
+            down.Add(GameAction.Right);
+        if (_calls >= 60)
+            down.Add(GameAction.Jump);
+        return down;
+    }
+
+    public IReadOnlyList<string> TakeButtonsPressed() => [];
+}
+
 /// <summary>Input for a shot: nothing, or the weapon held down to charge.</summary>
 public sealed class FxInput(bool charge, GameAction? hold = null, bool fires = false) : IInputSource
 {
@@ -77,10 +95,9 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        ("kraid_330", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 330),
-        ("kraid_420", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 420),
-        ("kraid_520", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 520),
-        ("kraid_900", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 900),
+        ("spin_equip_56", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 56),
+        ("spin_equip_60", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
+        ("spin_equip_64", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 64),
     ];
 
     private int _index = -1;
@@ -151,8 +168,8 @@ public partial class FxShots : Node
         options.AddMissingControls(probe.StandardControls);
         options.ApplyBindings(probe.AllActions);
         _loop = new GameLoop { Name = "Loop" };
-        GameAction? hold = room.Name.Contains("_right", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_left", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("walk_right", StringComparison.Ordinal) ? GameAction.Right : room.Name.StartsWith("walk_left", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("ride", StringComparison.Ordinal) ? GameAction.Down : room.Name.StartsWith("aim_up", StringComparison.Ordinal) ? GameAction.Up : room.Name.StartsWith("aim_angle", StringComparison.Ordinal) || room.Name.StartsWith("grapple", StringComparison.Ordinal) ? Game.Data.Actions.AngleUp : null;
-        _loop.Start(probe, room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal)), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
+        GameAction? hold = room.Name.Contains("_right", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_left", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("walk_right", StringComparison.Ordinal) ? GameAction.Right : room.Name.StartsWith("walk_left", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("ride", StringComparison.Ordinal) ? GameAction.Down : room.Name.StartsWith("aim_up", StringComparison.Ordinal) ? GameAction.Up : room.Name.StartsWith("aim_angle", StringComparison.Ordinal) || room.Name.StartsWith("grapple", StringComparison.Ordinal) || room.Name.Contains("_angle", StringComparison.Ordinal) ? Game.Data.Actions.AngleUp : null;
+        _loop.Start(probe, room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal)), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
         AddChild(_loop);
         if (room.Name.StartsWith("blastlog", StringComparison.Ordinal))
         {
@@ -392,6 +409,14 @@ public partial class FxShots : Node
                 GD.Print($"[crystal] f{_frames} shade {flashing.BodyGlowShade} shines {flashing.BodyShines} tint {(flashing.BodyGlowShade is { } sh ? flashing.Colours.Tint(sh)?.ToHtml(false) : "-")} light {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().Enabled} at {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().GlobalPosition} samus {flashing.GlobalPosition} energy {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().Energy} scale {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().TextureScale}");
             }
 
+            if (name.StartsWith("spin", StringComparison.Ordinal) && _frames % 4 == 0)
+            {
+                Game.Samus spinner = Everything(_loop).OfType<Game.Samus>().First();
+                GD.Print($"[spin] f{_frames} state {spinner.State.GetType().Name} inControl {spinner.State.InControl} screw {spinner.Inventory.IsOn(Game.Data.Equipment.ScrewAttack)} at {spinner.Position.X.Whole},{spinner.Position.Y.Whole}");
+            }
+
+            if (name.StartsWith("bomb_power", StringComparison.Ordinal) && _frames == 6)
+                Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.PowerBombs);
             if (name.StartsWith("blast_missile", StringComparison.Ordinal) && _frames == 6)
                 Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.Missiles);
 

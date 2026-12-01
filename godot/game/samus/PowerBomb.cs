@@ -140,6 +140,9 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
+        // Its purple glows as it pulses, lighting nothing (the experiment of #3999): the extractor's map of its pictures
+        // holds that purple alone, as pictured. Presentation alone.
+        AddChild(new Engine.Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true, FollowsColours = true, Strength = 0 });
         DataValues.Fill(this, room.Content);
 
         // The blast's oval adds its colour to what lies beneath it, over everything of the room.

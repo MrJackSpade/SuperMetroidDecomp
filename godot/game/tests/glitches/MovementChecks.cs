@@ -279,7 +279,7 @@ public sealed class MovementChecks
         uint[] speeds = [0, 0x1FFFF, 0x2C7FF, 0x2E3FF, 0x2E400, 0x2FFFF, 0x30000, 0x50000];
         uint[] carries = [0, 0x14000, 0x30000, 0x50000, 0x4000, 0xC000, 0x14000, 0x20000];
         GlitchRoom room = GlitchRoom.Open("bounce", 16, 32, (column, row) => row == 16 || (row <= 16 && (column == 0 || column == 15)));
-        RunPositionMatrix("morph-bounce-449.zip", "morph-bounce-449-v3.csv", 256, (key, fields) =>
+        RunPositionMatrix("morph-bounce-449.zip", "morph-bounce-449-v3.csv", 256, (key, _) =>
         {
             (bool left, int speed, int carry, bool held) = (key[0] == 1, key[1], key[2], key[3] == 1);
             return (room, PixelPosition.FromWhole(128, 235), left, samus =>
@@ -892,15 +892,43 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A charge built and a run and held jump, then the game paused with down held on one of 31 updates, down held
+    /// while the screen darkens, the menu left with Start, and down and the way held as the screen brightens, with
+    /// and without the Speed Booster: her place matches the original CPU's every update, through the pause, of a
+    /// soft morph carried across it: Classic's pause-separated charged soft morph (#471, its native capture
+    /// <c>pause-charge-471.zip</c>, 124 cases). The probe ran the cartridge's whole game-state dispatch, the pause's
+    /// fades and menu included, and chose its input by the game's state; the check plays the input it recorded, so
+    /// the pause must take the cartridge's updates for her to be where it was. The room is the probe's, 144 blocks by
+    /// 80 with a floor along row 16.
+    /// </summary>
+    [Check]
+    public void ChargeCarriedAcrossAPauseMatchesTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("pause_charge", 144, 80, (column, row) => row == 16);
+        RunPositionMatrix("pause-charge-471.zip", "pause-charge-471-v2.csv", 124, ["pauseAt", "left", "booster"], (key, recorded) =>
+        {
+            (bool left, bool booster) = (key[1] == 1, key[2] == 1);
+            return (room, PixelPosition.FromWhole(1000, 235), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.Inventory.Grant(Equipment.ChargeBeam);
+                if (booster)
+                    samus.Inventory.Grant(Equipment.SpeedBooster);
+            }, (play, frame) => recorded.Held(frame));
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.
     /// </summary>
     private static void RunPositionMatrix(string zip, string entry, int cases,
-        Func<int[], string[], (GlitchRoom Room, PixelPosition At, bool Left, Action<Samus> Settle, Func<int, GameAction[]> Input)> setUp)
-        => RunPositionMatrix(zip, entry, cases, 4, (key, fields) =>
+        Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<Samus> Settle, Func<int, GameAction[]> Input)> setUp)
+        => RunPositionMatrix(zip, entry, cases, 4, (key, recorded) =>
         {
-            var (room, at, left, settle, input) = setUp(key, fields);
+            var (room, at, left, settle, input) = setUp(key, recorded);
             return (room, at, left, (play, samus) => settle(samus), (play, frame) => input(frame));
         });
 
@@ -911,20 +939,20 @@ public sealed class MovementChecks
     /// capture's x and y columns on every update.
     /// </summary>
     private static void RunPositionMatrix(string zip, string entry, int cases, int keyColumns,
-        Func<int[], string[], (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
+        Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
         => RunPositionMatrix(zip, entry, cases, header => [.. Enumerable.Range(0, keyColumns)], setUp);
 
     /// <summary>
     /// Plays each case of a native capture, keyed by the columns <paramref name="keyColumns"/> names (in the order it
-    /// names them), as <see cref="RunPositionMatrix(string, string, int, int, Func{int[], string[], ValueTuple{GlitchRoom, PixelPosition, bool, Action{GlitchPlay, Samus}, Func{GlitchPlay, int, GameAction[]}}?})"/> does.
+    /// names them), as <see cref="RunPositionMatrix(string, string, int, int, Func{int[], CaptureCase, ValueTuple{GlitchRoom, PixelPosition, bool, Action{GlitchPlay, Samus}, Func{GlitchPlay, int, GameAction[]}}?})"/> does.
     /// </summary>
     private static void RunPositionMatrix(string zip, string entry, int cases, string[] keyColumns,
-        Func<int[], string[], (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
+        Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
         => RunPositionMatrix(zip, entry, cases, header => [.. keyColumns.Select(name => Array.IndexOf(header, name) is var column and >= 0
             ? column : throw new InvalidOperationException($"The capture {entry} has no column \"{name}\"."))], setUp);
 
     private static void RunPositionMatrix(string zip, string entry, int cases, Func<string[], int[]> keyColumnsOf,
-        Func<int[], string[], (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
+        Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
     {
         string[] lines;
         using (ZipArchive archive = ZipFile.OpenRead(Fixture(zip)))
@@ -940,7 +968,7 @@ public sealed class MovementChecks
         {
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
             // A case the check leaves out, under a ticket of its own, is given no setting.
-            if (setUp(key, group.First()) is not var (room, at, left, settle, input))
+            if (setUp(key, new CaptureCase(header, [.. group])) is not var (room, at, left, settle, input))
                 continue;
             using var play = new GlitchPlay(room, at, left ? Facing.Left : Facing.Right, assets: assets);
             Samus samus = play.Samus;
@@ -955,6 +983,32 @@ public sealed class MovementChecks
                 if (actual != expected)
                     throw new CheckFailedException($"{zip} case {group.Key} frame {frame}: x,y expected {expected}, got {actual}.");
             }
+        }
+    }
+
+    /// <summary>One case of a native capture: its header and its rows, an update to a row.</summary>
+    private sealed record CaptureCase(string[] Header, IReadOnlyList<string[]> Rows)
+    {
+        /// <summary>
+        /// What the probe's controller held on <paramref name="frame"/>, from its recorded input word, under the
+        /// button setup every probe gave: B runs, A jumps, X shoots, Y cancels the item, Select selects one, R and L
+        /// angle up and down, and Start pauses.
+        /// </summary>
+        public GameAction[] Held(int frame)
+        {
+            int frameColumn = Array.IndexOf(Header, "frame"), inputColumn = Array.IndexOf(Header, "input");
+            string[] row = Rows.Single(fields => int.Parse(fields[frameColumn], System.Globalization.CultureInfo.InvariantCulture) == frame);
+            int word = Convert.ToInt32(row[inputColumn], 16);
+            (int Bit, GameAction Action)[] buttons =
+            [
+                (0x8000, Actions.Run), (0x4000, Actions.ItemCancel), (0x2000, Actions.ItemSelect), (0x1000, GameAction.Pause),
+                (0x0800, GameAction.Up), (0x0400, GameAction.Down), (0x0200, GameAction.Left), (0x0100, GameAction.Right),
+                (0x0080, GameAction.Jump), (0x0040, GameAction.Attack), (0x0020, Actions.AngleDown), (0x0010, Actions.AngleUp),
+            ];
+            int unknown = buttons.Aggregate(word, (rest, button) => rest & ~button.Bit);
+            if (unknown != 0)
+                throw new InvalidOperationException($"The input word {row[inputColumn]} of update {frame} holds buttons {unknown:X4} no probe set up.");
+            return [.. buttons.Where(button => (word & button.Bit) != 0).Select(button => button.Action)];
         }
     }
 

@@ -114,6 +114,12 @@ public sealed class GlitchPlay : IDisposable
     }
 
     /// <summary>
+    /// Has <paramref name="held"/> held already as the next update begins, as a state set up mid-way was being held
+    /// into: none of it is pressed afresh on that update.
+    /// </summary>
+    public void HoldAlready(params GameAction[] held) => _held = [.. held];
+
+    /// <summary>
     /// Plays one update with <paramref name="held"/> held: each one not held on the update before is pressed on this
     /// one, as a controller's buttons are.
     /// </summary>

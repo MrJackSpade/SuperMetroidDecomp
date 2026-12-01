@@ -600,6 +600,51 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Falling aiming down, or spinning, just under a ledge at three speeds down and nine gaps below it, the way ahead
+    /// taken for four updates (aiming down) or an angle up taken (spinning) at six delays or none: her place matches
+    /// the original CPU's every update of 96: Classic's edge and corner boosts from hitbox expansion (#464, its native
+    /// capture <c>edge-boost-464.zip</c>, 1,296 cases). The room is the probe's, 144 blocks by 80 with a floor along row
+    /// 48 and the ledge's block at row 31 of column 64 (63 to the left). Each start is the state the probe seeded: the
+    /// fall aiming down with down held, or a spin jump falling with the jump held, with the probe's speed down.
+    /// </summary>
+    [Check]
+    public void EdgeBoostsMatchTheCartridge()
+    {
+        RunPositionMatrix("edge-boost-464.zip", "edge-boost-464-v2.csv", 1296, 6, (key, _) =>
+        {
+            (bool left, bool spin, int speed, bool ledge, int gap, int delay) = (key[0] == 1, key[1] == 1, key[2], key[3] == 1, key[4], key[5]);
+            GlitchRoom room = GlitchRoom.Open($"edge_boost_{left}_{ledge}", 144, 80,
+                (column, row) => row == 48 || (ledge && row == 31 && column == (left ? 63 : 64)));
+            return (room, PixelPosition.FromWhole(left ? 1028 : 1020, 400), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                if (spin)
+                {
+                    samus.ChangeState(new SpinJumpingState(SpinJumpingState.Start.FromGround));
+                }
+                else
+                {
+                    samus.Aim = Aim.Down;
+                    samus.ChangeState(new FallingState());
+                    Expect.True(samus.TrySetForm(Player.AimingDown));
+                }
+
+                samus.Position = PixelPosition.FromWhole(left ? 1028 : 1020, 512 + samus.HalfHeight + gap);
+                samus.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromWhole(speed == 2 ? 5 : speed));
+                // What set the start up is held into it, as the probe kept it: a fresh down would ask for the ball.
+                play.HoldAlready(spin ? GameAction.Jump : GameAction.Down);
+            }, (play, frame) =>
+            {
+                if (delay < 0 || frame < delay)
+                    return spin ? [GameAction.Jump] : [GameAction.Down];
+                if (spin)
+                    return [GameAction.Jump, Actions.AngleUp];
+                return frame < delay + 4 ? [left ? GameAction.Left : GameAction.Right] : [];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

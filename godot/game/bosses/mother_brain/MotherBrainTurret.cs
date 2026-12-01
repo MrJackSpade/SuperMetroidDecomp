@@ -85,12 +85,19 @@ public partial class MotherBrainTurret : Enemy
     {
         if (!_puttingOut || IsDead)
             return;
+        GoOut(withSmoke: IsWatched());
+    }
 
-        // It gives its place back first, and the smoke, one of the enemies' shots as well, takes the highest free.
+    /// <summary>
+    /// Goes, giving its place back first; with smoke, one of the enemies' shots as well, which then takes the highest
+    /// place free. Silently, as one out of view goes, and as play begun long after it went finds it gone.
+    /// </summary>
+    internal void GoOut(bool withSmoke)
+    {
         if (_place is { } place)
             Room.Remove(place);
         _place = null;
-        if (IsWatched() && SmokeEffect.Length > 0)
+        if (withSmoke && SmokeEffect.Length > 0)
             Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(SmokeEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         Vanish();
     }

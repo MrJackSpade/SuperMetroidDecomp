@@ -368,7 +368,7 @@ public static class MovieStart
         if (word(Cartridge.MotherBrainTurretsDeleted) != 0)
         {
             foreach (MotherBrainTurret turret in room.Enemies.OfType<MotherBrainTurret>().ToList())
-                room.Remove(turret);
+                turret.GoOut(withSmoke: false);
 
             // Their Rinkas are gone with them, not ended: one ended would die on its next turn, with its drop.
             foreach (Rinka rinka in room.Enemies.OfType<Rinka>().ToList())

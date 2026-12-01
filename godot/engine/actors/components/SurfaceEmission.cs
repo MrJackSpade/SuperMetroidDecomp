@@ -55,10 +55,10 @@ public partial class SurfaceEmission : Node2D
     /// <summary>
     /// Whether its maps hold its pictures' own colours as they are pictured, each to shine in the colour its visual
     /// shows it as now, its changes of colours applied (read by the picture's map of regions where it has one): a
-    /// gunship's band of lights, pictured black and pulsing red as its glow turns, shines in the red it shows. Each
-    /// shade glows as bright as it is against the brightest shown, squared, so a surface of several shades (the gunship's
-    /// visor) keeps its detail and does not clip flat. Its light takes the brightest of them, and is as strong as that is
-    /// bright.
+    /// gunship's band of lights, pictured black and pulsing red as its glow turns, shines in the red it shows. All its
+    /// shades are brought up alike, by what brings the brightest shown to full, so a surface of several shades (the
+    /// gunship's visor) keeps each shade's brightness against the others and the lines drawn across it. Its light takes
+    /// the brightest of them, and is as strong as that is bright.
     /// </summary>
     [Export]
     public bool FollowsColours { get; set; }
@@ -92,7 +92,9 @@ public partial class SurfaceEmission : Node2D
         uniform sampler2D regions : filter_nearest;
         void fragment() {
             vec4 seen = texture(TEXTURE, UV);
-            float graded = 1.0;
+            // The colour whose strongest channel is brought to full: each pixel's own, or for a surface that follows its
+            // colours, the brightest it shows.
+            float strongest = max(seen.r, max(seen.g, seen.b));
             if (follows) {
                 int region = has_regions ? int(round((1.0 - texture(regions, UV).r) * 255.0)) : 0;
                 for (int i = 0; i < followed; i++) {
@@ -101,13 +103,12 @@ public partial class SurfaceEmission : Node2D
                         break;
                     }
                 }
-                // Each shade glows as bright as it is against the brightest it shows, squared, so its darker shades
-                // stay darker and keep their detail, as a space pirate's eye's do.
-                float strongestShown = max(seen.r, max(seen.g, seen.b));
-                graded = followed_brightest > 0.0 ? pow(strongestShown / followed_brightest, 2.0) : 0.0;
+                // The whole surface is brought up alike, by what brings the brightest it shows to full: each shade keeps
+                // its brightness against the others as pictured, so the lines drawn across it (the gunship's visor's)
+                // stay as they are drawn.
+                strongest = followed_brightest;
             }
-            float strongest = max(seen.r, max(seen.g, seen.b));
-            float added = strongest > 0.0 ? clamp(1.0 / strongest - 1.0 / shining, 0.0, glow) * graded : 0.0;
+            float added = strongest > 0.0 ? clamp(1.0 / strongest - 1.0 / shining, 0.0, glow) : 0.0;
             COLOR = vec4(seen.rgb * added * shining, seen.a);
         }
         """;

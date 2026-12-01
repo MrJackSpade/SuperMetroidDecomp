@@ -34,9 +34,12 @@ public sealed partial class EngineAssetWriter
     /// gunship's band of lights is pictured black in its own region, the hull's outline black in another.</param>
     /// <param name="Map">The map written (<see cref="EngineAssetTree.MapPath"/>): the emission map, or one of its own for
     /// a part glowing apart from another, as a jet ripper's eye, which lights nothing, beside its flame, which does.</param>
+    /// <param name="AlsoColours">More colours that glow, graded against the brightest of their own rather than of
+    /// <paramref name="Colours"/>: a part shown in one set of colours or another, as a beetom's gem, green as it hops and
+    /// red as it drains, each as bright in its own colours.</param>
     private sealed partial record GlowingEnemy(
         string Folder, int[]? Colours, bool InSets = false, (string Picture, int Left, int Top, int Right, int Bottom)[]? Only = null, bool Graded = true,
-        (int Colour, int Region)[]? InRegions = null, string Map = "emission");
+        (int Colour, int Region)[]? InRegions = null, string Map = "emission", int[]? AlsoColours = null);
 
     /// <summary>The colours of an eye door's eye, the same in every set that draws it.</summary>
     private static readonly int[] EyeDoorEye = [0x632900, 0xbd7300, 0xffb500, 0xffffff];
@@ -64,6 +67,13 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static readonly int[] JetRipperEye = [0x0039ad, 0x007bde];
 
+    /// <summary>
+    /// A beetom's gem, its eye, dark to bright: green as it hops and crawls, red while it holds Samus and drains her. No
+    /// other part of it is in these colours. Each glows as a space pirate's eyes do, lighting nothing (the owner's,
+    /// 2026-11-30).
+    /// </summary>
+    private static readonly int[] BeetomGemGreen = [0x008c52, 0x00ce73, 0x00ff9c], BeetomGemRed = [0x730808, 0xbd2121, 0xff3139];
+
     /// <summary>The colours of Kraid's eyes, which are those of his maw too, and the white of the glints in them.</summary>
     private static readonly int[] KraidEyeColours = [0x6b0021, 0xb50031, 0xef63ad, 0xffffff];
 
@@ -85,6 +95,8 @@ public sealed partial class EngineAssetWriter
         // green one's blue (its body's blue eye is the other's colours, so each has its own).
         new("enemies/jet_ripper", JetRipperFlame, Only: JetRipperFlameAt, Graded: false),
         new("enemies/jet_ripper", JetRipperEye, Map: "eye"),
+        // A beetom's gem, in both its colours.
+        new("enemies/beetom", BeetomGemGreen, AlsoColours: BeetomGemRed),
         new("enemies/grapple_ripper", [0x0039ad, 0x007bde, 0x00b5ff, 0xd6d6ff]),
         // The space pirates: their yellow eyes alone, the same colours in every pirate.
         new("enemies/mellow", MellowEyes),
@@ -105,7 +117,7 @@ public sealed partial class EngineAssetWriter
     private void WriteEnemyGlows()
     {
         string[] written = [.. _tree.WrittenPaths];
-        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded, var inRegions, string map) in GlowingEnemies)
+        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded, var inRegions, string map, int[]? alsoColours) in GlowingEnemies)
         {
             static string? Folder(string? path) => Path.GetDirectoryName(path)?.Replace('\\', '/');
             string[] pictures = [.. written.Where(path => (inSets ? Folder(Folder(path)) : Folder(path)) == folder
@@ -115,13 +127,18 @@ public sealed partial class EngineAssetWriter
                 throw new InvalidDataException($"The glowing enemy's folder {folder} has no pictures.");
             if (only?.FirstOrDefault(part => !pictures.Any(path => Path.GetFileNameWithoutExtension(path) == part.Picture)) is { Picture: { } missing })
                 throw new InvalidDataException($"The glowing enemy's folder {folder} has no picture {missing}.");
-            // Each colour that glows, with how strongly: as bright as it is against the brightest, squared.
+            // Each colour that glows, with how strongly: as bright as it is against the brightest of its set, squared.
             Dictionary<int, float>? glowing = null;
             if (colours is not null)
             {
                 static float Brightness(int colour) => (0.2126f * (colour >> 16 & 0xff) + 0.7152f * (colour >> 8 & 0xff) + 0.0722f * (colour & 0xff)) / 255f;
-                float brightest = colours.Max(Brightness);
-                glowing = colours.ToDictionary(colour => colour, colour => graded ? MathF.Pow(Brightness(colour) / brightest, 2) : 1f);
+                glowing = [];
+                foreach (int[] set in alsoColours is null ? [colours] : new[] { colours, alsoColours })
+                {
+                    float brightest = set.Max(Brightness);
+                    foreach (int colour in set)
+                        glowing.Add(colour, graded ? MathF.Pow(Brightness(colour) / brightest, 2) : 1f);
+                }
             }
 
             bool any = false;

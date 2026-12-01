@@ -480,6 +480,50 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A jump from standing or from a crouch, held 156 updates, with no aim, an angle up, an angle down or both taken
+    /// up at five offsets about the jump, dry, under water and under water with the Gravity Suit, with and without
+    /// the Hi-Jump Boots, either way: her place matches the original CPU's every update of 240: Classic's crouch-jump
+    /// height and angle exceptions (#462, its native capture <c>crouch-jump-462.zip</c>, 480 cases). The room is the
+    /// probe's, 144 blocks by 80 with a floor along row 48.
+    /// </summary>
+    [Check]
+    public void CrouchJumpsMatchTheCartridge()
+    {
+        RunPositionMatrix("crouch-jump-462.zip", "crouch-jump-462-v2.csv", 480, 6, (key, _) =>
+        {
+            (int medium, bool high, bool left, bool crouch, int angle, int offset) = (key[0], key[1] == 1, key[2] == 1, key[3] == 1, key[4], key[5]);
+            GlitchRoom room = GlitchRoom.Open($"crouch_jump_{medium}", 144, 80, (_, row) => row == 48) with
+            {
+                Liquid = medium > 0 ? ("liquids/water.json", 8) : null,
+            };
+            return (room, PixelPosition.FromWhole(1024, 747), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                if (high)
+                    samus.Inventory.Grant(Equipment.HiJumpBoots);
+                if (medium == 2)
+                    samus.Inventory.Grant(Equipment.GravitySuit);
+            }, (play, frame) =>
+            {
+                var held = new List<GameAction>();
+                if (crouch && frame == 2)
+                    held.Add(GameAction.Down);
+                if (frame is >= 24 and < 180)
+                    held.Add(GameAction.Jump);
+                if (frame >= 24 + offset && frame < 180)
+                {
+                    if ((angle & 1) != 0)
+                        held.Add(Actions.AngleUp);
+                    if ((angle & 2) != 0)
+                        held.Add(Actions.AngleDown);
+                }
+
+                return [.. held];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

@@ -246,6 +246,16 @@ HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley', 'Kraid'}
 # By room, each (column, row). Parlor's hidden screen at its top left, closed beside its shaft's top.
 PRIORITY_SCREENS = {'Parlor': [(0, 0)]}
 
+# Not the cartridge's: screens closed to the display alone (ScreenClosedToDisplay) until the player is in a place that
+# opens them, the camera and play going by the room's own screens: for what the cartridge never shows before the player
+# reaches it, which a wider display would. By room, each the node's name, the screen (column, row) and the place that
+# opens it (x, y, width, height) in the room's pixels. The Morph Ball room's power-bomb wall: its screen, with the
+# pocket behind the wall, is kept off the display until Samus is in the wall's first tile from the right, once she
+# has blown it open.
+SCREENS_CLOSED_TO_DISPLAY = {
+    'MorphBall': [('PowerBombWall', (3, 2), (1008, 640, 16, 64))],
+}
+
 
 def rects(rectangles: list[tuple[int, int, int, int]]) -> str:
     """Rectangles as a scene writes a typed array of them."""
@@ -1026,6 +1036,12 @@ class Generator:
         if statues:
             terrain['LitThrough'] = 'PackedStringArray(' + ', '.join(quoted(picture) for picture in statues) + ')'
         scene.node('Terrain', '.', terrain, script='res://engine/world/Terrain.cs')
+        for name, (column, row), (x, y, width, height) in SCREENS_CLOSED_TO_DISPLAY.get(room.name, []):
+            scene.node(name, '.', {'position': f'Vector2({column * 256}, {row * 256})'}, script='res://engine/world/ScreenClosedToDisplay.cs')
+            scene.node(f'{name}Reached', '.', {
+                'position': f'Vector2({x}, {y})', 'Size': f'Vector2i({width}, {height})', 'Target': f'NodePath("../{name}")',
+                'What': quoted('open'),
+            }, script='res://engine/world/Trigger.cs')
         for name, hides, reveals in HIDDEN_AREAS.get(room.name, []):
             scene.node(name, '.', {
                 'RememberedAs': quoted(f'{snake(room.name)}_{snake(name)}'),

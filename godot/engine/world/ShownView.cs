@@ -34,6 +34,9 @@ public sealed class ShownView
     /// <summary>The room's screens whose closing wins over another's (<see cref="EnterRoom"/>), by column and row.</summary>
     private HashSet<Vector2I> _priority = [];
 
+    /// <summary>The room's screens closed to the display alone (<see cref="CloseToDisplay"/>), by column and row.</summary>
+    private readonly HashSet<Vector2I> _closedToDisplay = [];
+
     /// <summary>Whether it has been placed since it was last told of a room or of a new size, and may glide.</summary>
     private bool _placed;
 
@@ -130,8 +133,20 @@ public sealed class ShownView
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
         (_cells, _columns, _rows, _viewOnly, _hidesBelowViewRest) = (cells, columns, rows, viewOnly, hidesBelowViewRest);
         _priority = [.. priority];
+        _closedToDisplay.Clear();
         _placed = false;
     }
+
+    /// <summary>
+    /// Closes the room's screen at <paramref name="screen"/> (column and row) to the display alone, until it is opened
+    /// to it again: the display keeps out of it as out of a screen closed to the view, while the camera, and play, go by
+    /// the room's own screens. For what the cartridge never shows, which a wider display would; the camera's own view
+    /// in it is shown, as the cartridge shows it. A room entered has none.
+    /// </summary>
+    public void CloseToDisplay(Vector2I screen) => _closedToDisplay.Add(screen);
+
+    /// <summary>Opens a screen closed to the display alone (<see cref="CloseToDisplay"/>) to it again: it glides to show it, as when a screen opens.</summary>
+    public void OpenToDisplay(Vector2I screen) => _closedToDisplay.Remove(screen);
 
     /// <summary>
     /// Holds the room shown so far from where the camera alone puts it, whatever the room and the camera say, until let
@@ -268,9 +283,13 @@ public sealed class ShownView
         return false;
     }
 
-    /// <summary>Whether the room's screen at <paramref name="column"/> and <paramref name="row"/> lies in the room and is open to the view.</summary>
+    /// <summary>
+    /// Whether the room's screen at <paramref name="column"/> and <paramref name="row"/> lies in the room and is open to
+    /// the display: open to the view, and not closed to the display alone.
+    /// </summary>
     private bool IsOpen(int column, int row) =>
-        column >= 0 && row >= 0 && column < _columns && row < _rows && Cells.Read(column, row) != ScreenScroll.Closed;
+        column >= 0 && row >= 0 && column < _columns && row < _rows && Cells.Read(column, row) != ScreenScroll.Closed
+        && !_closedToDisplay.Contains(new Vector2I(column, row));
 
     private IScrollCells Cells => _cells ?? throw new InvalidOperationException("The shown view has been given no room's screens.");
 

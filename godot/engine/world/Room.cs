@@ -372,6 +372,9 @@ public partial class Room : Node2D
                 case CameraZone zone:
                     zone.Setup(this);
                     break;
+                case ScreenClosedToDisplay closed:
+                    closed.Setup(this);
+                    break;
                 case ViewFloor floor:
                     floor.Setup();
                     _viewFloors.Add(floor);

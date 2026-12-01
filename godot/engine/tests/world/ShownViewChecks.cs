@@ -85,6 +85,53 @@ public sealed class ShownViewChecks
     }
 
     [Check]
+    public void AScreenClosedToTheDisplayAloneKeepsTheDisplayOutAndNotTheCamera()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, RoomScrollCells cells) = Room(assets.Library, 3, 1, left: 254);
+        shown.CloseToDisplay(new Vector2I(0, 0));
+
+        shown.Follow(camera, null);
+
+        // The camera's own view, two pixels into the screen, is shown; nothing of the screen beyond it.
+        Expect.Equal(254, camera.Left);
+        Expect.Equal(ScreenScroll.Open, cells.Read(0, 0));
+        Expect.Equal(new PixelRect(254, 0, 400, 224), shown.RectOf(camera));
+    }
+
+    [Check]
+    public void AScreenOpenedToTheDisplayIsGlidedOnto()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 3, 1, left: 254);
+        shown.CloseToDisplay(new Vector2I(0, 0));
+        shown.Follow(camera, null);
+        Expect.Equal(new Vector2I(72, 0), shown.Shift);
+
+        shown.OpenToDisplay(new Vector2I(0, 0));
+        shown.Follow(camera, null);
+        Expect.Equal(new Vector2I(72 - shown.GlideStep, 0), shown.Shift);
+
+        for (int update = 0; update < 72; update++)
+            shown.Follow(camera, null);
+        Expect.Equal(Vector2I.Zero, shown.Shift);
+    }
+
+    [Check]
+    public void ARoomEnteredHasNoScreenClosedToTheDisplay()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, RoomScrollCells cells) = Room(assets.Library, 3, 1, left: 254);
+        shown.CloseToDisplay(new Vector2I(0, 0));
+        shown.Follow(camera, null);
+
+        shown.EnterRoom(cells, 3, 1, viewOnly: false, hidesBelowViewRest: false, priority: []);
+        shown.Follow(camera, null);
+
+        Expect.Equal(Vector2I.Zero, shown.Shift);
+    }
+
+    [Check]
     public void ARoomEnteredIsShownAtOnceWhereItShouldBe()
     {
         using var assets = new TempAssets();

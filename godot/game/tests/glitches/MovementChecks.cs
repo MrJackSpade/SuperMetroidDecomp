@@ -758,6 +758,50 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The charged wall jump of <see cref="ChargedWallJumpsMatchTheCartridge"/> with a fixed soft morph, the Bombs
+    /// switched off in the equipment screen before update 150 and on again before 260, and down held from 260 for
+    /// eight lengths: her place matches the original CPU's every update of 500: Classic's charge carried around the
+    /// equipment screen (#471, its native capture <c>charge-equipment-471.zip</c>, 16 cases). The probe ran the
+    /// screen's own input with no update passing, as switching the equipment between two updates does. The room is the
+    /// probe's, 144 blocks by 80 with a floor along row 16, walls at columns 1 and 142 and one at column 66 (61 to the
+    /// left).
+    /// </summary>
+    [Check]
+    public void ChargeCarriedAroundTheEquipmentScreenMatchesTheCartridge()
+    {
+        RunPositionMatrix("charge-equipment-471.zip", "charge-equipment-471-v3.csv", 16, ["left", "delay"], (key, _) =>
+        {
+            (bool left, int delay) = (key[0] == 1, key[1]);
+            int wall = left ? 61 : 66;
+            GlitchRoom room = GlitchRoom.Open($"charge_equipment_{left}", 144, 80,
+                (column, row) => row <= 16 && (row == 16 || column == 1 || column == 142 || column == wall));
+            GameAction forward = left ? GameAction.Left : GameAction.Right, back = left ? GameAction.Right : GameAction.Left;
+            return (room, PixelPosition.FromWhole(left ? 1047 : 1000, 235), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.Inventory.Grant(Equipment.ChargeBeam);
+            }, (play, frame) =>
+            {
+                if (frame is 150 or 260)
+                    play.Samus.Inventory.Switch(Equipment.Bombs, frame == 260);
+                var held = new HashSet<GameAction>();
+                if (frame < 80 || frame >= 195)
+                    held.Add(GameAction.Attack);
+                if (frame >= 60)
+                    held.Add(frame < 92 ? forward : back);
+                if (frame is >= 60 and < 73)
+                    held.Add(Actions.Run);
+                if ((frame >= 70 && frame < 92) || frame >= 94)
+                    held.Add(GameAction.Jump);
+                if ((frame >= 195 && frame < 200) || (frame >= 260 && frame < 260 + delay))
+                    held.Add(GameAction.Down);
+                return [.. held];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

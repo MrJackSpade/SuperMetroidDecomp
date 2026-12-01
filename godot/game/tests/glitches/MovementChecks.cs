@@ -558,6 +558,48 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A charged run toward a platform, a jump held with its release taken once or not, and wall jumps off the platform
+    /// and the walls, then the shot and down from 21 updates for a soft morph: her place matches the original CPU's
+    /// every update of 320: Classic's Continuous Wall Jump momentum retention (#445, its native capture
+    /// <c>continuous-walljump-445.zip</c>, 420 cases). The room is the probe's, 144 blocks by 80 with a floor along row
+    /// 16, walls at columns 1 and 142 and a platform rising from row 11 of the column ahead.
+    /// </summary>
+    [Check]
+    public void ContinuousWallJumpsMatchTheCartridge()
+    {
+        RunPositionMatrix("continuous-walljump-445.zip", "continuous-walljump-471-v3.csv", 420, ["left", "downFrame", "jump", "skipRelease"], (key, _) =>
+        {
+            (bool left, int downFrame, int jump, bool skipRelease) = (key[0] == 1, key[1], key[2], key[3] == 1);
+            int platform = left ? 56 : 87;
+            GlitchRoom room = GlitchRoom.Open($"continuous_walljump_{left}", 144, 80,
+                (column, row) => row <= 16 && (row == 16 || column == 1 || column == 142 || (column == platform && row >= 11)));
+            GameAction forward = left ? GameAction.Left : GameAction.Right;
+            return (room, PixelPosition.FromWhole(left ? 1281 : 1024, 235), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.Inventory.Grant(Equipment.ChargeBeam);
+            }, (play, frame) =>
+            {
+                var held = new HashSet<GameAction>();
+                if (frame <= 70)
+                    held.Add(GameAction.Attack);
+                if (frame >= 30 && (skipRelease || frame != jump - 2))
+                    held.Add(forward);
+                if (frame is >= 30 and < 70)
+                    held.Add(Actions.Run);
+                if ((frame >= 70 && frame < jump - 1) || frame >= jump)
+                    held.Add(GameAction.Jump);
+                if (frame >= downFrame)
+                    held.UnionWith([GameAction.Attack, GameAction.Down]);
+                if (frame >= 300)
+                    held.Remove(GameAction.Down);
+                return [.. held];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.
@@ -578,6 +620,19 @@ public sealed class MovementChecks
     /// </summary>
     private static void RunPositionMatrix(string zip, string entry, int cases, int keyColumns,
         Func<int[], string[], (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
+        => RunPositionMatrix(zip, entry, cases, header => [.. Enumerable.Range(0, keyColumns)], setUp);
+
+    /// <summary>
+    /// Plays each case of a native capture, keyed by the columns <paramref name="keyColumns"/> names (in the order it
+    /// names them), as <see cref="RunPositionMatrix(string, string, int, int, Func{int[], string[], ValueTuple{GlitchRoom, PixelPosition, bool, Action{GlitchPlay, Samus}, Func{GlitchPlay, int, GameAction[]}}?})"/> does.
+    /// </summary>
+    private static void RunPositionMatrix(string zip, string entry, int cases, string[] keyColumns,
+        Func<int[], string[], (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
+        => RunPositionMatrix(zip, entry, cases, header => [.. keyColumns.Select(name => Array.IndexOf(header, name) is var column and >= 0
+            ? column : throw new InvalidOperationException($"The capture {entry} has no column \"{name}\"."))], setUp);
+
+    private static void RunPositionMatrix(string zip, string entry, int cases, Func<string[], int[]> keyColumnsOf,
+        Func<int[], string[], (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
     {
         string[] lines;
         using (ZipArchive archive = ZipFile.OpenRead(Fixture(zip)))
@@ -585,7 +640,8 @@ public sealed class MovementChecks
             lines = reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         string[] header = lines[0].Split(',');
         int frameColumn = Array.IndexOf(header, "frame"), xColumn = Array.IndexOf(header, "x"), yColumn = Array.IndexOf(header, "y");
-        var groups = lines[1..].Select(line => line.Split(',')).GroupBy(fields => string.Join(",", fields.Take(keyColumns))).ToList();
+        int[] keyColumns = keyColumnsOf(header);
+        var groups = lines[1..].Select(line => line.Split(',')).GroupBy(fields => string.Join(",", keyColumns.Select(column => fields[column]))).ToList();
         Expect.Equal(cases, groups.Count);
         using var assets = new GlitchAssets();
         foreach (var group in groups)

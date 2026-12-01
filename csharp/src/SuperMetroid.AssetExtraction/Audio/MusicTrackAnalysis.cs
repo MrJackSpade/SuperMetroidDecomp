@@ -60,7 +60,7 @@ internal sealed partial record MusicTrackAnalysis(
     /// <exception cref="InvalidDataException">The track never starts.</exception>
     internal static MusicTrackAnalysis Analyze(ExtractedAudioAssetCatalog catalog, AudioBank bank, int track)
     {
-        var renderer = new SpcAudioClipRenderer(catalog);
+        var renderer = new SpcAudioClipRenderer(catalog, ClipRate.Native);
         var observer = new LoopObserver(renderer);
         renderer.Observe(observer);
         QueueBanks(renderer, bank);

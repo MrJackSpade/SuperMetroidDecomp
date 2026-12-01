@@ -95,9 +95,9 @@ internal static partial class SoundEffectRendering
     /// </summary>
     /// <exception cref="InvalidDataException">The effect never ends, or never starts.</exception>
     internal static OneShot RenderOneShot(
-        ExtractedAudioAssetCatalog catalog, AudioBank? context, SoundEffectLibrary library, int command)
+        ExtractedAudioAssetCatalog catalog, AudioBank? context, SoundEffectLibrary library, int command, ClipRate rate)
     {
-        var renderer = new SpcAudioClipRenderer(catalog);
+        var renderer = new SpcAudioClipRenderer(catalog, rate);
         var observer = new SoundEffectObserver(renderer, library, command);
         Start(renderer, context, library, command, observer, synthesize: true);
         bool silentAfterEnd = false;
@@ -114,7 +114,11 @@ internal static partial class SoundEffectRendering
         int frames = pcm.Count / 2;
         while (frames > 0 && pcm[frames * 2 - 1] == 0 && pcm[frames * 2 - 2] == 0)
             frames--;
-        return new OneShot(CollectionsMarshal.AsSpan(pcm)[..(frames * 2)].ToArray(), lifetime.EndSample - lifetime.StartSample);
+        short[] native = CollectionsMarshal.AsSpan(pcm)[..(frames * 2)].ToArray();
+        long start = observer.StartSample ?? throw new InvalidDataException($"{library} ${command:X2} ended without starting.");
+        return new OneShot(
+            frames == 0 ? native : renderer.Cut(native, start, start + frames),
+            rate.Frame(lifetime.EndSample) - rate.Frame(lifetime.StartSample));
     }
 
     /// <summary>
@@ -127,9 +131,10 @@ internal static partial class SoundEffectRendering
         AudioBank? context,
         SoundEffectLibrary library,
         int command,
-        int allocatedChannels)
+        int allocatedChannels,
+        ClipRate rate)
     {
-        var sequencer = new SpcAudioClipRenderer(catalog);
+        var sequencer = new SpcAudioClipRenderer(catalog, ClipRate.Native);
         var finder = new SoundEffectObserver(sequencer, library, command);
         Start(sequencer, context, library, command, finder, synthesize: false);
         while (!finder.AllChannelLoopsFound)
@@ -145,19 +150,67 @@ internal static partial class SoundEffectRendering
                 $"Never-ending {library} ${command:X2} loops {loops.Count} of its {allocatedChannels} channels; a channel ended.");
         }
 
+        if (!rate.IsNative)
+            return [RenderTogether(catalog, context, library, command, loops, rate)];
+
         var layers = new List<LoopingLayer>(loops.Count);
         foreach ((long first, long second, int voice) in loops)
         {
-            var renderer = new SpcAudioClipRenderer(catalog);
-            var observer = new SoundEffectObserver(renderer, library, command);
-            Start(renderer, context, library, command, observer, synthesize: true);
-            renderer.Player.dsp.OutputVoices = voice;
-            // The last frame overshoots E2 by less than a frame, so the buffer never regrows.
-            int length = checked((int)(second * 2));
-            var pcm = new List<short>(length + SpcAudioClipRenderer.NativeSamplesPerFrame);
-            RenderFromStart(renderer, observer, pcm, _ => pcm.Count >= length);
-            layers.Add(new LoopingLayer(CollectionsMarshal.AsSpan(pcm)[..length].ToArray(), first));
+            (short[] native, _) = RenderSpan(catalog, context, library, command, voice, second, rate);
+            layers.Add(new LoopingLayer(native, first));
         }
         return layers;
+    }
+
+    /// <summary>
+    /// At a rate other than the S-DSP's own, the effect's channels as one layer: each channel's loop has a whole number
+    /// of native samples, but not of frames at the rate, so the channels are not looped apart and mixed. They play
+    /// together, as the game plays them, from the start until every channel is in its loop and through one cycle of them
+    /// all (the least common multiple of their loops), which repeats from there; that span is rendered in one run and cut
+    /// at the rate.
+    /// </summary>
+    private static LoopingLayer RenderTogether(
+        ExtractedAudioAssetCatalog catalog,
+        AudioBank? context,
+        SoundEffectLibrary library,
+        int command,
+        IReadOnlyList<ChannelLoop> loops,
+        ClipRate rate)
+    {
+        long loopStart = loops.Max(loop => loop.First);
+        long cycle = 1;
+        foreach (ChannelLoop loop in loops)
+        {
+            long length = loop.Second - loop.First;
+            cycle = checked(cycle / (long)System.Numerics.BigInteger.GreatestCommonDivisor(cycle, length) * length);
+        }
+        int voices = loops.Aggregate(0, (mask, loop) => mask | loop.Voice);
+        (short[] clip, long start) = RenderSpan(catalog, context, library, command, voices, checked(loopStart + cycle), rate);
+        return new LoopingLayer(clip, rate.Frame(start + loopStart) - rate.Frame(start));
+    }
+
+    /// <summary>
+    /// The effect's <paramref name="voices"/> from its start for <paramref name="span"/> native samples, cut at
+    /// <paramref name="rate"/>, and the native sample it started on.
+    /// </summary>
+    private static (short[] Clip, long Start) RenderSpan(
+        ExtractedAudioAssetCatalog catalog,
+        AudioBank? context,
+        SoundEffectLibrary library,
+        int command,
+        int voices,
+        long span,
+        ClipRate rate)
+    {
+        var renderer = new SpcAudioClipRenderer(catalog, rate);
+        var observer = new SoundEffectObserver(renderer, library, command);
+        Start(renderer, context, library, command, observer, synthesize: true);
+        renderer.Player.dsp.OutputVoices = voices;
+        // The last frame overshoots the span by less than a frame, so the buffer never regrows.
+        int length = checked((int)(span * 2));
+        var pcm = new List<short>(length + SpcAudioClipRenderer.NativeSamplesPerFrame);
+        RenderFromStart(renderer, observer, pcm, _ => pcm.Count >= length);
+        long start = observer.StartSample ?? throw new InvalidDataException($"{library} ${command:X2} rendered without starting.");
+        return (renderer.Cut(CollectionsMarshal.AsSpan(pcm)[..length].ToArray(), start, start + span), start);
     }
 }

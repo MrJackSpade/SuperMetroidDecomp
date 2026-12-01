@@ -14,18 +14,18 @@ internal static partial class MusicTrackRendering
     /// E2 for a looping track, whose loop is [E1, E2), or to the tick that ended it. Every music
     /// loop that repeats its tempo phase repeats [E1, E2) sample-exactly.
     /// </summary>
-    /// <returns>Interleaved native stereo PCM whose frame zero is the start tick.</returns>
-    internal static short[] RenderClip(ExtractedAudioAssetCatalog catalog, MusicTrackAnalysis track) =>
-        Render(catalog, track, track.StartSample, track.ClipEndSample);
+    /// <returns>Interleaved stereo PCM at <paramref name="rate"/> whose frame zero is the start tick.</returns>
+    internal static short[] RenderClip(ExtractedAudioAssetCatalog catalog, MusicTrackAnalysis track, ClipRate rate) =>
+        Render(catalog, track, track.StartSample, track.ClipEndSample, rate);
 
     /// <summary>
     /// Renders whole frames from frame 0 until stereo frame <paramref name="end"/> exists, keeping
     /// stereo frames [<paramref name="start"/>, <paramref name="end"/>) in a buffer sized once.
     /// </summary>
-    /// <returns>Interleaved native stereo PCM whose frame zero is native stereo frame <paramref name="start"/>.</returns>
-    internal static short[] Render(ExtractedAudioAssetCatalog catalog, MusicTrackAnalysis track, long start, long end)
+    /// <returns>Interleaved stereo PCM at <paramref name="rate"/> whose frame zero is native stereo frame <paramref name="start"/>.</returns>
+    internal static short[] Render(ExtractedAudioAssetCatalog catalog, MusicTrackAnalysis track, long start, long end, ClipRate rate)
     {
-        var renderer = new SpcAudioClipRenderer(catalog);
+        var renderer = new SpcAudioClipRenderer(catalog, rate);
         MusicTrackAnalysis.QueueBanks(renderer, track.Bank);
         short[] clip = new short[checked((int)((end - start) * 2))];
         short[] frame = new short[SpcAudioClipRenderer.NativeSamplesPerFrame];
@@ -37,7 +37,7 @@ internal static partial class MusicTrackRendering
             renderer.RenderFrame(frame);
             rendered = Keep(frame, rendered, clip, start * 2);
         }
-        return clip;
+        return renderer.Cut(clip, start, end);
     }
 
     /// <summary>

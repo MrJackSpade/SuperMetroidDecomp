@@ -802,6 +802,49 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A run and a held jump, the X-ray Scope selected on update 75 and a charge built after it, then Run held across
+    /// the landing (or not) with the way let go about a down taken at 15 updates for a soft morph: her place matches
+    /// the original CPU's every update of 250: Classic's charge carried with the X-ray Scope selected (#471, its native
+    /// capture <c>xray-charge-471.zip</c>, 90 cases). The room is the probe's, 144 blocks by 80 with a floor along row
+    /// 16 and walls at columns 1 and 142.
+    /// </summary>
+    [Check]
+    public void ChargeCarriedWithTheXrayScopeSelectedMatchesTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("xray_charge", 144, 80,
+            (column, row) => row <= 16 && (row == 16 || column == 1 || column == 142));
+        RunPositionMatrix("xray-charge-471.zip", "xray-charge-471-v3.csv", 90, ["mode", "left", "downFrame"], (key, _) =>
+        {
+            (int mode, bool left, int downFrame) = (key[0], key[1] == 1, key[2]);
+            GameAction forward = left ? GameAction.Left : GameAction.Right;
+            int chargeEnd = mode == 1 ? 135 : 137;
+            return (room, PixelPosition.FromWhole(1024, 235), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.Inventory.Grant(Equipment.XrayScope);
+                samus.Inventory.Grant(Equipment.ChargeBeam);
+            }, (play, frame) =>
+            {
+                var held = new HashSet<GameAction>();
+                if (frame >= 30 && (frame < downFrame - 2 || frame > downFrame))
+                    held.Add(forward);
+                if ((frame >= 30 && frame < 70) || (mode != 2 && frame > chargeEnd && frame <= downFrame + 1))
+                    held.Add(Actions.Run);
+                if (frame >= 70)
+                    held.Add(GameAction.Jump);
+                if (frame == 75)
+                    held.Add(Actions.ItemSelect);
+                if ((frame >= 76 && frame <= chargeEnd) || frame >= downFrame + 1)
+                    held.Add(GameAction.Attack);
+                if (frame == downFrame - 2 || (frame >= downFrame && frame < 220))
+                    held.Add(GameAction.Down);
+                return [.. held];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

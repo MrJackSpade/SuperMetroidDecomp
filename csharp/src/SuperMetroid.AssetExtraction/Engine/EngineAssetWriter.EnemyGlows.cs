@@ -17,6 +17,9 @@ public sealed partial class EngineAssetWriter
     /// <summary>The colours of a space pirate's eye, its rim to its middle. Set before the table that names it, which is made in order.</summary>
     private static readonly int[] PirateEyes = [0x9c4200, 0xb58400, 0xdece00];
 
+    /// <summary>A mellow's eyes: its three reds, glowing as a space pirate's eyes do (the owner's, 2026-11-30).</summary>
+    private static readonly int[] MellowEyes = [0x520010, 0xa50021, 0xff0831];
+
     /// <summary>
     /// A glowing enemy: its folder of pictures, and the colours of its pictures that glow (null for all of it). Its
     /// pictures are those in the folder itself, not those of what it throws (a folder within it); or, for one drawn in
@@ -75,6 +78,7 @@ public sealed partial class EngineAssetWriter
         new("enemies/jet_ripper", JetRipperFlame, Only: JetRipperFlameAt, Graded: false),
         new("enemies/grapple_ripper", [0x0039ad, 0x007bde, 0x00b5ff, 0xd6d6ff]),
         // The space pirates: their yellow eyes alone, the same colours in every pirate.
+        new("enemies/mellow", MellowEyes),
         new("enemies/walking_pirate_gold", PirateEyes), new("enemies/walking_pirate_green", PirateEyes), new("enemies/walking_pirate_grey", PirateEyes),
         new("enemies/walking_pirate_magenta", PirateEyes), new("enemies/walking_pirate_red", PirateEyes), new("enemies/walking_pirate_silver", PirateEyes),
         new("enemies/wall_pirate_gold", PirateEyes), new("enemies/wall_pirate_grey", PirateEyes), new("enemies/wall_pirate_magenta", PirateEyes),

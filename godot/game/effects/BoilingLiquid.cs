@@ -148,8 +148,12 @@ public partial class BoilingLiquid : Node2D, IPlaced
                     alpha = drop;
                 } else {
                     // The melt: the original overlay's own colour, plain, added over what lies behind it as the
-                    // original layer is, so what is under its surface shows through it (Samus wading in it).
-                    vec3 molten = texture(screen, SCREEN_UV).rgb + body.rgb;
+                    // original layer is, so what is under its surface shows through it (Samus wading in it); bent by
+                    // the liquid's moving as water bends it, less so right at the surface.
+                    vec2 drift = vec2(noise(world * 0.07 + vec2(time * 0.35, time * 0.2)),
+                        noise(world * 0.07 + vec2(17.0 - time * 0.25, time * 0.4))) - 0.5;
+                    vec2 bend = drift * SCREEN_PIXEL_SIZE * 7.0 * smoothstep(0.0, 4.0, below);
+                    vec3 molten = texture(screen, SCREEN_UV + bend).rgb + body.rgb;
                     // Bubbles rising through the top of it, hot and bright.
                     float bubble = rising(world, level, time);
                     molten = mix(molten, vec3(1.0, 0.8, 0.35), bubble * 0.8);

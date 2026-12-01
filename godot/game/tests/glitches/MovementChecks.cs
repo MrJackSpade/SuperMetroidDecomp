@@ -920,6 +920,31 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The charged run and held jump of <see cref="ContinuousWallJumpsMatchTheCartridge"/> with the way ahead held
+    /// throughout, from 13 places and with the jump's release at five updates, under a ceiling at row 7 or none: her
+    /// place matches the original CPU's every update of 180: Classic's ceiling-bonk Continuous Wall Jump (#445, its
+    /// native capture <c>ceiling-walljump-445.zip</c>, 260 cases). The room is the probe's, 144 blocks by 80 with a
+    /// floor along row 16, walls at columns 1 and 142 and a platform rising from row 13 of column 85 (58 to the left).
+    /// </summary>
+    [Check]
+    public void CeilingBonkWallJumpsMatchTheCartridge()
+    {
+        RunPositionMatrix("ceiling-walljump-445.zip", "445-ceiling-capture.csv", 260, ["ceiling", "left", "jump", "shift"], (key, recorded) =>
+        {
+            (bool ceiling, bool left, int shift) = (key[0] == 1, key[1] == 1, key[3]);
+            int platform = left ? 58 : 85;
+            GlitchRoom room = GlitchRoom.Open($"ceiling_walljump_{left}_{ceiling}", 144, 80, (column, row) => row <= 16
+                && (row == 16 || column == 1 || column == 142 || (column == platform && row >= 13) || (ceiling && row == 7)));
+            return (room, PixelPosition.FromWhole((left ? 1279 : 1024) + shift, 235), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.Inventory.Grant(Equipment.ChargeBeam);
+            }, (play, frame) => recorded.Held(frame));
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

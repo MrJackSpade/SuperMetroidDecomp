@@ -29,8 +29,19 @@ internal sealed partial class SpcAudioClipRenderer
 
     /// <summary>Creates a renderer over <paramref name="catalog"/> from the driver's power-on state.</summary>
     /// <param name="catalog">Extracted uploads, definitions and samples installed by bank loads.</param>
-    internal SpcAudioClipRenderer(ExtractedAudioAssetCatalog catalog) =>
+    /// <summary>How every installed clip's voices read their samples (see the constructor).</summary>
+    internal const VoiceInterpolation ClipInterpolation = VoiceInterpolation.BandLimited;
+
+    /// <remarks>
+    /// Clips read the cartridge's samples band-limited (<see cref="VoiceInterpolation.BandLimited"/>) rather than through
+    /// the hardware's Gaussian filter: the installed sound is the cartridge's without that filter's dulling, with every
+    /// note, envelope, echo and sample position as the hardware has them.
+    /// </remarks>
+    internal SpcAudioClipRenderer(ExtractedAudioAssetCatalog catalog)
+    {
         backend = new ManagedSpcAudioBackend(Ensure.NotNull(catalog));
+        backend.Player.dsp.Interpolation = ClipInterpolation;
+    }
 
     /// <summary>
     /// Sends the driver's tick, phrase and key events to <paramref name="observer"/>, which is built over this renderer

@@ -546,13 +546,16 @@ public partial class MotherBrainBaby : Enemy
         return ++_fadeStep > 6;
     }
 
-    /// <summary>Puts a drained Samus in a pose; one who had got up is drained again.</summary>
+    /// <summary>
+    /// Puts a drained Samus in a pose; one who had got up is drained again, the cartridge setting only her pose: she
+    /// keeps the speed she was falling or rising at.
+    /// </summary>
     private static void PutSamus(Player samus, DrainedState.Pose pose)
     {
         if (samus.State is DrainedState drained)
             drained.Put(pose);
         else
-            samus.ChangeState(new DrainedState(pose, canStand: false));
+            samus.ChangeState(new DrainedState(pose, canStand: false, keepsSpeedDown: true));
     }
 
     /// <summary>Draws it toward a place.</summary>

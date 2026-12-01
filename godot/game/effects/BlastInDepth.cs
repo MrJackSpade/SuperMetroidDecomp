@@ -133,6 +133,13 @@ public sealed class BlastInDepth
             uniform vec3 cool : source_color;
             uniform float cooled;
             uniform float glow;
+            uniform float size = 1.0;
+            """ + Noise + """
+            void vertex() {
+                // Not smooth about its outside: pushed in and out by the moving noise, as far as half a shot's full
+                // roughness (1.5 pixels), the noise as fine as a shot's, whatever the ring's size.
+                VERTEX += NORMAL * churn(VERTEX * size * 0.6, 2.3) * 1.5 / size;
+            }
             void fragment() {
                 float facing = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
                 ALBEDO = mix(hot, cool, cooled) * (0.35 + 0.65 * facing) * glow;
@@ -356,6 +363,7 @@ public sealed class BlastInDepth
             _wave.Visible = out_ > 0;
             float ring = Mathf.Lerp(11, 23, 1 - Mathf.Pow(1 - out_, 2));
             _wave.Scale = Vector3.One * ring;
+            _waveLook.SetShaderParameter("size", ring);
             ((TorusMesh)_wave.Mesh).InnerRadius = 1 - Mathf.Lerp(0.32f, 0.08f, out_);
             Set(_waveLook, ("hot", new Color(1, 1, 0.9f)), ("cool", new Color(0.55f, 0.1f, 0.6f)), ("cooled", out_), ("glow", 1.3f * (1 - out_ * out_)));
             reach = Math.Max(reach, ring);

@@ -76,6 +76,14 @@ public sealed class SpitInDepth
     {
         _kind = kind;
         _random.Randomize();
+        if (kind == Kind.EnergyBall)
+        {
+            // The eye door's spit is not smooth about its outside: its ring at half a shot's full roughness, its orb in
+            // full (the owner's, 2026-11-30). The Fune's fireball is left as the owner took it, untouched.
+            _core.MaterialOverride = Rough(OrbRough);
+            _shell.MaterialOverride = Rough(OrbRough);
+            _ring.MaterialOverride = Rough(RingRough);
+        }
         _flame = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(FlameLength, FlameHeight) }, MaterialOverride = _flameLook, Visible = kind == Kind.Fireball };
         _flameLook.SetShaderParameter("seed", _random.RandfRange(0, 100));
         _ring.Mesh = new TorusMesh { InnerRadius = 4, OuterRadius = 5.6f, Rings = 32, RingSegments = 12 };
@@ -187,6 +195,18 @@ public sealed class SpitInDepth
         return light;
     }
 
+    /// <summary>How rough the eye door's spit's orb and ring are, in game pixels: a shot's full, and half of it.</summary>
+    private const float OrbRough = 3f, RingRough = 1.5f;
+
+    /// <summary>A rough glow (<see cref="EffectNoise.RoughGlow"/>) as rough as <paramref name="pixels"/>.</summary>
+    private ShaderMaterial Rough(float pixels)
+    {
+        var look = new ShaderMaterial { Shader = EffectNoise.RoughGlow };
+        look.SetShaderParameter("rough_px", pixels);
+        look.SetShaderParameter("drift", _random.RandfRange(0, 100));
+        return look;
+    }
+
     /// <summary>The spheres it is made of, made once for each size and kept.</summary>
     private static readonly Dictionary<float, SphereMesh> Spheres = [];
 
@@ -229,9 +249,16 @@ public sealed class SpitInDepth
     /// <summary>A colour at so much of its strength.</summary>
     private static Color Shown(Color colour, float by) => new(colour.R * by, colour.G * by, colour.B * by);
 
-    private static void Paint(MeshInstance3D piece, Color colour) => ((StandardMaterial3D)piece.MaterialOverride).AlbedoColor = colour;
+    private static void Paint(MeshInstance3D piece, Color colour) => Tint(piece, colour);
 
-    private static void Tint(MeshInstance3D piece, Color colour) => ((StandardMaterial3D)piece.MaterialOverride).AlbedoColor = colour;
+    /// <summary>Gives a piece its colour: a rough glow's by its setting, any other's as its albedo.</summary>
+    private static void Tint(MeshInstance3D piece, Color colour)
+    {
+        if (piece.MaterialOverride is ShaderMaterial rough)
+            rough.SetShaderParameter("colour", colour);
+        else
+            ((StandardMaterial3D)piece.MaterialOverride).AlbedoColor = colour;
+    }
 
     /// <summary>A picture's colours, worked out once.</summary>
     private static Colours ColoursOf(Texture2D picture)

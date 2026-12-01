@@ -72,6 +72,29 @@ public static class EffectNoise
         }
         """;
 
+    /// <summary>
+    /// A form glowing in one colour, added on (<c>colour</c>, its alpha how much of it), its surface pushed in and out by
+    /// the moving noise as far as <c>rough_px</c> game pixels, the noise as fine as a shot's: the eye door's spit's ring
+    /// and orb.
+    /// </summary>
+    public const string RoughGlowCode = """
+        shader_type spatial;
+        render_mode unshaded, blend_add, depth_draw_never, cull_back;
+        uniform vec4 colour : source_color;
+        uniform float rough_px = 0.0;
+        uniform float drift = 0.0;
+        """ + Code + """
+        void vertex() {
+            VERTEX += NORMAL * churn(VERTEX * 0.6, drift) * rough_px;
+        }
+        void fragment() {
+            ALBEDO = colour.rgb * colour.a;
+        }
+        """;
+
+    /// <summary>The rough glow's shader, compiled once.</summary>
+    public static readonly Shader RoughGlow = new() { Code = RoughGlowCode };
+
     /// <summary>The flame's shader, compiled once.</summary>
     public static readonly Shader Flame = new() { Code = FlameCode };
 }

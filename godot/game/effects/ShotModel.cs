@@ -15,9 +15,10 @@ namespace Game.Effects;
 /// smoothed: the picture's colours, spread into its empty pixels and enlarged smoothly, are laid onto the form from
 /// the front, so a comet's white head, orange body and dark tail, an orb's bright middle and dark rim and a spazer's
 /// twist fall where the picture has them, without a pixel's step; the form is then shaded as round, with a shine. Each
-/// form keeps its shape but is not quite smooth about its outside (<see cref="EffectNoise"/>): its surface pushed a
-/// little in and out by noise that moves with time, its edge a little ragged where the noise is low, its colours
-/// stirring slightly. Presentation alone: nothing of play reads it.
+/// form keeps its shape but is not smooth about its outside (<see cref="EffectNoise"/>): its surface pushed in and out
+/// by noise that moves with time, its edge ragged where the noise is low, its colours stirring, each form by as much as
+/// the owner tuned it (2026-11-30): an orb, a ring and a bullet, and a thin bar, at half; a thick bar and a star in full.
+/// Presentation alone: nothing of play reads it.
 /// </summary>
 public static class ShotModel
 {
@@ -29,6 +30,7 @@ public static class ShotModel
         render_mode unshaded, cull_disabled;
         uniform sampler2D colours : source_color, filter_linear, repeat_disable;
         uniform vec2 size;
+        uniform float rough = 1.0;
         varying vec2 at;
         varying vec3 place;
         """ + EffectNoise.Code + """
@@ -37,14 +39,14 @@ public static class ShotModel
             at = vec2(VERTEX.x / size.x + 0.5, 0.5 - VERTEX.y / size.y);
             place = VERTEX;
             // Its surface pushed a little in and out by moving noise: its own shape, not quite smooth about its outside.
-            VERTEX += NORMAL * churn(VERTEX * 0.6, 0.0) * 3.0;
+            VERTEX += NORMAL * churn(VERTEX * 0.6, 0.0) * 3.0 * rough;
         }
         void fragment() {
             // Its colours stir a little with the noise, and its edge is a little ragged: frayed where the noise is low.
             float n = churn(place * 0.8, 3.1);
-            vec3 colour = texture(colours, at).rgb * (0.7 + 0.75 * (n + 0.5));
+            vec3 colour = texture(colours, at).rgb * (1.0 - 0.3 * rough + 0.75 * rough * (n + 0.5));
             vec3 seenFrom = FRONT_FACING ? NORMAL : -NORMAL;
-            if (clamp(dot(seenFrom, VIEW), 0.0, 1.0) < 0.39 + n * 0.84) {
+            if (clamp(dot(seenFrom, VIEW), 0.0, 1.0) < (0.39 + n * 0.84) * rough) {
                 discard;
             }
             vec3 normal = FRONT_FACING ? NORMAL : -NORMAL;
@@ -72,6 +74,7 @@ public static class ShotModel
         uniform vec2 side;
         uniform float period;
         uniform float width;
+        uniform float rough = 1.0;
         varying float along;
         varying float across;
         varying vec3 seen;
@@ -81,7 +84,7 @@ public static class ShotModel
             across = dot(NORMAL.xy, side);
             seen = (MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
             // Its tube pushed a little in and out by moving noise, as every form of a shot is.
-            VERTEX += NORMAL * churn(VERTEX * 0.6, 1.7) * 2.55;
+            VERTEX += NORMAL * churn(VERTEX * 0.6, 1.7) * 2.55 * rough;
         }
         void fragment() {
             float facing = normalize(seen).z;
@@ -121,10 +124,13 @@ public static class ShotModel
         var look = new ShaderMaterial { Shader = Look };
         look.SetShaderParameter("colours", ImageTexture.CreateFromImage(Smoothed(picture)));
         look.SetShaderParameter("size", new Vector2(picture.GetWidth(), picture.GetHeight()));
+        var calmer = (ShaderMaterial)look.Duplicate();
+        calmer.SetShaderParameter("rough", Calmer);
+        var looks = new Looks(look, calmer);
         var mesh = new ArrayMesh();
         var jets = new List<Jet>();
         foreach (List<Vector2I> piece in PiecesOf(picture))
-            Model(mesh, jets, picture, piece, look);
+            Model(mesh, jets, picture, piece, looks);
         return new Form(mesh, jets);
     }
 
@@ -335,7 +341,7 @@ public static class ShotModel
 
     /// <summary>Gives one piece its form, by what its pixels make.</summary>
     /// <remarks>A piece <paramref name="inside"/> a ring is part of the ring's shot, never propelled itself.</remarks>
-    private static void Model(ArrayMesh mesh, List<Jet> jets, Image picture, List<Vector2I> piece, Material look, bool inside = false)
+    private static void Model(ArrayMesh mesh, List<Jet> jets, Image picture, List<Vector2I> piece, Looks looks, bool inside = false)
     {
         if (RingOf(piece) is { } ring)
         {
@@ -345,10 +351,10 @@ public static class ShotModel
             float inner = round.Min(p => (p - centre).Length()) - 0.5f;
             var torus = new TorusMesh { InnerRadius = inner, OuterRadius = outer, Rings = 32, RingSegments = 12 };
             // A torus is made lying flat, about its up; stood up, it faces the camera.
-            Add(mesh, torus, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2), new Vector3(centre.X, centre.Y, 0)), look);
+            Add(mesh, torus, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2), new Vector3(centre.X, centre.Y, 0)), looks.Calmer);
             var within = piece.Where(p => !ring.Contains(p)).ToList();
             foreach (List<Vector2I> part in Connected(within))
-                Model(mesh, jets, picture, part, look, inside: true);
+                Model(mesh, jets, picture, part, looks, inside: true);
             return;
         }
 
@@ -376,12 +382,12 @@ public static class ShotModel
         {
             if (RepeatOf(picture, piece, along, across) is { } period)
             {
-                EnergyBar(mesh, picture, piece, middle, along, across, length, thickness, period);
+                EnergyBar(mesh, picture, piece, middle, along, across, length, thickness, period, IsThin(thickness) ? Calmer : 1);
                 return;
             }
 
             var bar = new CylinderMesh { TopRadius = thickness / 2, BottomRadius = thickness / 2, Height = length, RadialSegments = 20, Rings = RingsAlong(length) };
-            Add(mesh, bar, Pointing(along, new Vector3(middle.X, middle.Y, 0)), look);
+            Add(mesh, bar, Pointing(along, new Vector3(middle.X, middle.Y, 0)), IsThin(thickness) ? looks.Calmer : looks.Full);
             return;
         }
 
@@ -394,7 +400,7 @@ public static class ShotModel
         {
             // Its nose points the nearest of the eight ways shots fly.
             Vector2 nose = Vector2.Right.Rotated(Mathf.Round(toward.Angle() / (Mathf.Pi / 4)) * (Mathf.Pi / 4));
-            Bullet(mesh, jets, pixels, colours, middle, nose, (top + bottom) / 2, look);
+            Bullet(mesh, jets, pixels, colours, middle, nose, (top + bottom) / 2, looks.Calmer);
             return;
         }
 
@@ -410,13 +416,13 @@ public static class ShotModel
         if (arms.Count >= 3)
         {
             // A star: a sphere for its heart, a cone along each arm.
-            Add(mesh, new SphereMesh { Radius = heart, Height = heart * 2, RadialSegments = 24, Rings = 12 }, Transform3D.Identity.Translated(new Vector3(middle.X, middle.Y, 0)), look);
+            Add(mesh, new SphereMesh { Radius = heart, Height = heart * 2, RadialSegments = 24, Rings = 12 }, Transform3D.Identity.Translated(new Vector3(middle.X, middle.Y, 0)), looks.Full);
             foreach ((Vector2 way, float reach) in arms)
             {
                 float stretch = reach - heart * 0.6f;
                 var cone = new CylinderMesh { TopRadius = 0, BottomRadius = heart * 0.45f, Height = stretch, RadialSegments = 12, Rings = RingsAlong(stretch) };
                 Vector2 at = middle + way * (heart * 0.6f + stretch / 2);
-                Add(mesh, cone, Pointing(way, new Vector3(at.X, at.Y, 0)), look);
+                Add(mesh, cone, Pointing(way, new Vector3(at.X, at.Y, 0)), looks.Full);
             }
 
             return;
@@ -424,7 +430,7 @@ public static class ShotModel
 
         // Anything else: a sphere as large as the piece.
         float radius = Math.Max(length, thickness) / 2;
-        Add(mesh, new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 24, Rings = 12 }, Transform3D.Identity.Translated(new Vector3(middle.X, middle.Y, 0)), look);
+        Add(mesh, new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 24, Rings = 12 }, Transform3D.Identity.Translated(new Vector3(middle.X, middle.Y, 0)), looks.Calmer);
     }
 
     /// <summary>How steadily brightness climbs along <paramref name="way"/>: the correlation of the two, from -1 to 1.</summary>
@@ -508,7 +514,7 @@ public static class ShotModel
     /// it, and crawling along it.
     /// </summary>
     private static void EnergyBar(ArrayMesh mesh, Image picture, List<Vector2I> piece, Vector2 middle, Vector2 along, Vector2 across,
-        float length, float thickness, int period)
+        float length, float thickness, int period, float rough)
     {
         List<Color> colours = piece.Select(p => picture.GetPixel(p.X, p.Y)).ToList();
         Color core = colours.MaxBy(Brightness), energy = colours.MaxBy(c => c.S * c.V), rim = colours.MinBy(Brightness);
@@ -524,6 +530,7 @@ public static class ShotModel
         outer.SetShaderParameter("side", across);
         outer.SetShaderParameter("period", (float)period);
         outer.SetShaderParameter("width", 1.5f / thickness);
+        outer.SetShaderParameter("rough", rough);
         Transform3D placed = Pointing(along, new Vector3(middle.X, middle.Y, 0));
         Add(mesh, new CylinderMesh { TopRadius = thickness / 2, BottomRadius = thickness / 2, Height = length, RadialSegments = 24, Rings = RingsAlong(length) }, placed, outer);
     }
@@ -562,6 +569,17 @@ public static class ShotModel
     }
 
     /// <summary>Adds a ready-made form to the mesh, placed, as a surface of its own with its look.</summary>
+    /// <summary>How rough a calmer form is against a full one: an orb, a ring, a bullet and a thin bar (the owner's, 2026-11-30).</summary>
+    private const float Calmer = 0.5f;
+
+    /// <summary>A bar thinner than this, in pixels, is a thin one, roughened at half; a thicker one in full (a charged spazer's).</summary>
+    private const float ThinBar = 3.5f;
+
+    private static bool IsThin(float thickness) => thickness < ThinBar;
+
+    /// <summary>A shot's looks: its forms' in full, and its calmer forms'.</summary>
+    private sealed record Looks(Material Full, Material Calmer);
+
     /// <summary>
     /// How many rings a form so long is cut into along its length: one every pixel and a half, so the noise that pushes
     /// its surface in and out (<see cref="EffectNoise"/>) bends it along its whole length, not at its ends alone.

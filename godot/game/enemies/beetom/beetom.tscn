@@ -24,4 +24,5 @@ Role = 1
 script = ExtResource("4")
 Visual = NodePath("../Visual")
 GlowsByMap = true
+FollowsColours = true
 Strength = 0.0

@@ -69,8 +69,8 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// A beetom's gem, its eye, dark to bright: green as it hops and crawls, red while it holds Samus and drains her. No
-    /// other part of it is in these colours. Each glows as a space pirate's eyes do, lighting nothing (the owner's,
-    /// 2026-11-30).
+    /// other part of it is in these colours. Each glows lighting nothing, kept as pictured for its glow to show in the
+    /// colours the beetom shows them in, his own (the owner's, 2026-11-30).
     /// </summary>
     private static readonly int[] BeetomGemGreen = [0x008c52, 0x00ce73, 0x00ff9c], BeetomGemRed = [0x730808, 0xbd2121, 0xff3139];
 
@@ -96,7 +96,7 @@ public sealed partial class EngineAssetWriter
         new("enemies/jet_ripper", JetRipperFlame, Only: JetRipperFlameAt, Graded: false),
         new("enemies/jet_ripper", JetRipperEye, Map: "eye"),
         // A beetom's gem, in both its colours.
-        new("enemies/beetom", BeetomGemGreen, AlsoColours: BeetomGemRed),
+        new("enemies/beetom", BeetomGemGreen, Graded: false, AlsoColours: BeetomGemRed),
         new("enemies/grapple_ripper", [0x0039ad, 0x007bde, 0x00b5ff, 0xd6d6ff]),
         // The space pirates: their yellow eyes alone, the same colours in every pirate.
         new("enemies/mellow", MellowEyes),

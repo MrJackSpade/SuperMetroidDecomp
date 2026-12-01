@@ -1,0 +1,263 @@
+using Engine.Actors;
+using Engine.Input;
+using Engine.Shared;
+using Engine.Tests;
+using Engine.World.Objects;
+using Game.Data;
+using Game.Objects;
+
+namespace Game.Tests.Glitches;
+
+/// <summary>
+/// The downward gates' switches set off as the cartridge sets them off, glitches included: Classic's gate-glitch
+/// verifications, each against the records its fixture keeps of the original CPU.
+/// </summary>
+public sealed class GateGlitchChecks
+{
+    /// <summary>The Classic fixtures of the original CPU's records, from the repository's root.</summary>
+    private static string Fixture(string name) =>
+        Path.Combine(Godot.ProjectSettings.GlobalizePath("res://"), "..", "csharp", "test-fixtures", "movement-release", name);
+
+    /// <summary>
+    /// A Super fired rightward, from where the gate's blue switch faces away, sets the switch off from ten places only,
+    /// on the update the original CPU did and with the shot where it was: Classic's Pink Brinstar right-facing gate
+    /// glitch (#404). Every other place about them is a control the switch ignores.
+    /// </summary>
+    [Check]
+    public void PinkBrinstarsRightFacingSwitchIsSetOffFromTheLeftOnlyWhereTheCartridgeIs()
+    {
+        string[] expected = File.ReadLines(Fixture("right-gate-404-native.csv")).Skip(1).ToArray();
+        Expect.Equal(10, expected.Length);
+
+        // The ten places and every place about them, row by row within each column, as the fixture lists its records.
+        var actual = new List<string>();
+        using var play = new GlitchPlay("res://game/rooms/brinstar/pink_brinstar_hoppers.tscn", PixelPosition.FromWhole(85, 80), Facing.Right);
+        for (int x = 85; x <= 126; x++)
+        {
+            for (int y = 80; y <= 86; y++)
+            {
+                play.Restart(PixelPosition.FromWhole(x, y), Facing.Right);
+                Samus samus = play.Samus;
+                samus.Inventory.SetCapacity(Amounts.SuperMissiles, 10);
+                samus.Inventory.Fill(Amounts.SuperMissiles);
+                samus.Select(Amounts.SuperMissiles);
+                // The switch never opens: it tells its gate, which it toggles.
+                var gate = play.Room.GetNode<Gate>("Gate");
+                bool wasOpen = gate.IsOpen;
+
+                Projectile? shot = null;
+                for (int update = 0; update < 30; update++)
+                {
+                    play.Step(update == 0 ? [GameAction.Attack] : []);
+                    shot ??= play.Room.Projectiles.SingleOrDefault(projectile => projectile.Side == HitSide.Player);
+                    if (gate.IsOpen == wasOpen)
+                        continue;
+                    // The shot is gone from the room as the update that set the switch off ends; where it struck is
+                    // where it stood then.
+                    Projectile struck = shot ?? throw new CheckFailedException($"The switch was set off from ({x}, {y}) with no shot fired.");
+                    actual.Add($"{x},{y},{update},{struck.Position.X.Whole},{struck.Position.Y.Whole}");
+                    break;
+                }
+            }
+        }
+
+        Expect.Equal(string.Join("\n", expected), string.Join("\n", actual));
+    }
+
+    /// <summary>
+    /// Running right, then jumping with a Super fired a few updates in, over a frozen Boyon, sets East Tunnel's green
+    /// switch off from the one Boyon place and update the original CPU did, and from none of the eight about it; and
+    /// Samus ends each where it left her: Classic's East Tunnel frozen-enemy gate glitch (#404). The cartridge's pose
+    /// number has no counterpart here, so the records are compared without it.
+    /// </summary>
+    [Check]
+    public void EastTunnelsSwitchIsSetOffOverAFrozenBoyonOnlyWhereTheCartridgeIs()
+    {
+        // enemyX,shootFrame,opened,openFrame,samusX,samusSubX,samusY,(pose),shotX,shotY
+        string[] expected = [.. File.ReadLines(Fixture("east-gate-404-native.csv")).Skip(1)
+            .Select(line => line.Split(','))
+            .Select(fields => string.Join(",", fields.Take(7).Concat(fields.Skip(8))))];
+        Expect.Equal(9, expected.Length);
+
+        var start = new PixelPosition(Pixels.FromParts(238, 8191), Pixels.FromWhole(139));
+        (int, int) view = (128, 0);
+        var actual = new List<string>();
+        foreach (string record in expected)
+        {
+            string[] fields = record.Split(',');
+            int enemyX = int.Parse(fields[0], System.Globalization.CultureInfo.InvariantCulture);
+            int shootFrame = int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture);
+
+            // Each from a game begun afresh, as the cartridge's records were: what an update does turns on how many
+            // there have been.
+            using var play = new GlitchPlay("res://game/rooms/maridia/east_tunnel.tscn", start, Facing.Right, view);
+            Samus samus = play.Samus;
+            foreach (string equipment in new[] { Equipment.HiJumpBoots, Equipment.IceBeam, Equipment.WaveBeam })
+                samus.Inventory.Grant(equipment);
+            samus.Inventory.SetCapacity(Amounts.SuperMissiles, 10);
+            samus.Inventory.Fill(Amounts.SuperMissiles);
+            samus.Select(Amounts.SuperMissiles);
+
+            // Every enemy but the first Boyon leaves the room; that one is frozen where the record puts it.
+            Enemy boyon = play.Room.Enemies.First(enemy => enemy.Name == "Boyon");
+            foreach (Enemy other in play.Room.Enemies.Where(enemy => enemy != boyon).ToList())
+                play.Room.Remove(other);
+            boyon.Position = PixelPosition.FromWhole(enemyX, 139);
+            boyon.BeginStatus(Enemy.Frozen, 1000);
+            var gate = play.Room.GetNode<Gate>("Gate");
+            bool wasOpen = gate.IsOpen;
+
+            // She runs right for 31 updates; then jumps, running and aiming up, and fires on the update the record says.
+            for (int update = 0; update < 31; update++)
+                play.Step(GameAction.Right, Actions.Run);
+            int openFrame = -1;
+            Projectile? shot = null;
+            for (int update = 0; update < 40; update++)
+            {
+                play.Step(update == shootFrame
+                    ? [GameAction.Jump, Actions.Run, Actions.AngleUp, GameAction.Attack]
+                    : [GameAction.Jump, Actions.Run, Actions.AngleUp]);
+                shot ??= play.Room.Projectiles.SingleOrDefault(projectile => projectile.Side == HitSide.Player);
+                if (gate.IsOpen != wasOpen)
+                {
+                    openFrame = update;
+                    break;
+                }
+            }
+
+            PixelPosition at = samus.Position;
+            PixelPosition struck = openFrame >= 0
+                ? (shot ?? throw new CheckFailedException($"East Tunnel's switch was set off with no shot fired ({enemyX}, {shootFrame}).")).Position
+                : PixelPosition.FromWhole(0, 0);
+            actual.Add(string.Join(",", enemyX, shootFrame, openFrame >= 0 ? 1 : 0, openFrame,
+                at.X.Whole, at.X.Fraction, at.Y.Whole, struck.X.Whole, struck.Y.Whole));
+        }
+
+        Expect.Equal(string.Join("\n", expected), string.Join("\n", actual));
+    }
+
+    /// <summary>
+    /// Running left at full boost and jumping, the Grapple fired from the next update on, sets Green Hill's blue switch
+    /// off from the two places and speeds the original CPU did and from none of the three about them; Samus and the
+    /// grapple end each where it left them: Classic's Green Hill grapple and Speed Booster gate glitch (#405). The
+    /// cartridge's pose number has no counterpart here, so the records are compared without it; the grapple's
+    /// routine is compared as whether it is still firing.
+    /// </summary>
+    [Check]
+    public void GreenHillsSwitchIsSetOffByTheGrappleAtFullBoostOnlyWhereTheCartridgeIs()
+    {
+        // startX,baseSpeed,opened,openFrame,samusX,samusSubX,samusY,(pose),grappleX,grappleY,grappleFunction
+        string[] expected = [.. File.ReadLines(Fixture("green-gate-405-native.csv")).Skip(1)
+            .Select(line => line.Split(','))
+            .Select(fields => string.Join(",", fields.Take(7).Concat(fields.Skip(8).Take(2)).Append(fields[10] == "C703" ? "firing" : "not firing")))];
+        Expect.Equal(5, expected.Length);
+
+        const string room = "res://game/rooms/brinstar/green_hill_zone.tscn";
+        var actual = new List<string>();
+        foreach (string record in expected)
+        {
+            string[] fields = record.Split(',');
+            int startX = int.Parse(fields[0], System.Globalization.CultureInfo.InvariantCulture);
+            int baseSpeed = int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture);
+
+            // She stands on the first floor in her column from block row 60 down, the view 96 pixels left of her and
+            // with her 171 pixels down it, each from a game begun afresh, as the cartridge's records were.
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(startX, 0), Facing.Left);
+            Samus samus = play.Samus;
+            int restingY = RestingY(play, startX, firstRow: 60);
+            play.Restart(PixelPosition.FromWhole(startX, restingY), Facing.Left, (Math.Max(0, startX - 0x60), Math.Max(0, restingY - 171)));
+
+            foreach (string equipment in new[] { Equipment.GrappleBeam, Equipment.SpeedBooster })
+                samus.Inventory.Grant(equipment);
+            samus.Select(Equipment.GrappleBeam);
+            samus.ChangeState(new RunningState());
+            samus.Velocity = new PixelVelocity(Pixels.FromWhole(-baseSpeed), Pixels.Zero);
+            samus.BeGivenDash(Pixels.FromWhole(4));
+            samus.HasMomentum = true;
+            samus.BoostFully();
+            var gate = play.Room.GetNode<Gate>("Gate");
+            bool wasOpen = gate.IsOpen;
+
+            int openFrame = -1;
+            for (int update = 0; update < 21; update++)
+            {
+                play.Step(update >= 1 ? [GameAction.Left, GameAction.Jump, GameAction.Attack] : [GameAction.Left, GameAction.Jump]);
+                if (gate.IsOpen != wasOpen)
+                {
+                    openFrame = update;
+                    break;
+                }
+            }
+
+            SamusGrapple grapple = samus.Grapple ?? throw new CheckFailedException("Samus has no grapple beam.");
+            actual.Add(string.Join(",", startX, baseSpeed, openFrame >= 0 ? 1 : 0, openFrame,
+                samus.Position.X.Whole, samus.Position.X.Fraction, samus.Position.Y.Whole,
+                grapple.Anchor.X.Whole, grapple.Anchor.Y.Whole, grapple.IsOut && !grapple.IsLatched ? "firing" : "not firing"));
+        }
+
+        Expect.Equal(string.Join("\n", expected), string.Join("\n", actual));
+    }
+
+    /// <summary>
+    /// Standing Samus moved right into a frozen Zero beside Caterpillar's gate is put where the Zero stops her, inside
+    /// the gate's column, from the one distance and place the original CPU did, and the gate wakes for her there; a
+    /// pixel less, the Zero a pixel further, or the Zero not frozen, the gate stops her outside it: Classic's
+    /// Caterpillar frozen-enemy gate clip (#407). The gate's raw words in the records are left out: what they come to
+    /// is whether it woke.
+    /// </summary>
+    [Check]
+    public void CaterpillarsGateIsClippedIntoByAFrozenZeroOnlyWhereTheCartridgeIs()
+    {
+        // distance,enemyX,frozen,collided(65535 where an enemy stopped her),finalX,gateWoke,(gatePre),(gateList)
+        string[] expected = [.. File.ReadLines(Fixture("frozen-gate-407-native.csv")).Skip(1)
+            .Select(line => line.Split(','))
+            .Select(fields => string.Join(",", fields[0], fields[1], fields[2], fields[3] == "65535" ? 1 : 0, fields[4], fields[5]))];
+        Expect.Equal(4, expected.Length);
+
+        var start = PixelPosition.FromWhole(602, 860);
+        var actual = new List<string>();
+        foreach (string record in expected)
+        {
+            string[] fields = record.Split(',');
+            int distance = int.Parse(fields[0], System.Globalization.CultureInfo.InvariantCulture);
+            int enemyX = int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture);
+            bool frozen = fields[2] == "1";
+
+            using var play = new GlitchPlay("res://game/rooms/brinstar/caterpillar.tscn", start, Facing.Right, (512, 768));
+            Samus samus = play.Samus;
+            var gate = play.Room.GetNode<Gate>("Gate");
+            Expect.False(gate.IsOpen);
+            Enemy zero = play.Room.Enemies.First(enemy => enemy.Name.ToString().StartsWith("Zero", StringComparison.Ordinal));
+            zero.Position = PixelPosition.FromWhole(enemyX, 860);
+            if (frozen)
+                zero.BeginStatus(Enemy.Frozen, 1000);
+
+            Engine.Collision.MoveResult moved = samus.MoveAcrossBy(Pixels.FromWhole(distance));
+            Expect.True(moved.Blocked);
+            bool byEnemy = moved.BlockedBy?.CollisionOwner is Enemy;
+            int finalX = samus.Position.X.Whole;
+            play.Step();
+            actual.Add(string.Join(",", distance, enemyX, frozen ? 1 : 0, byEnemy ? 1 : 0, finalX, gate.IsOpen ? 1 : 0));
+        }
+
+        Expect.Equal(string.Join("\n", expected), string.Join("\n", actual));
+    }
+
+    /// <summary>
+    /// Where Samus stands at rest on the first floor in <paramref name="x"/>'s column from <paramref name="firstRow"/>
+    /// down: a whole block's top, her standing half height above it.
+    /// </summary>
+    private static int RestingY(GlitchPlay play, int x, int firstRow)
+    {
+        Engine.World.Terrain terrain = play.Room.Terrain;
+        int size = terrain.TileSize, column = x / size;
+        for (int row = firstRow; row * size < terrain.HeightInPixels; row++)
+        {
+            // A whole block: what is solid with its slopes taken away. A slope's floor is none the records stand on.
+            if (terrain.IsSolidIn(new PixelRect(column * size, row * size, size, size), Engine.Collision.SlopeTreatment.Ignore))
+                return row * size - play.Samus.HalfHeightOf(Player.Standing);
+        }
+
+        throw new CheckFailedException($"No floor stands in the column of {x} from block row {firstRow} down.");
+    }
+}

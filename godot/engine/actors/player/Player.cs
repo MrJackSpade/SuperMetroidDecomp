@@ -448,7 +448,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public Pixels DashSpeed { get; private set; }
 
     /// <summary>Whether the player has built momentum by dashing, which keeps their dash speed until it is lost.</summary>
-    public bool HasMomentum { get; private set; }
+    public bool HasMomentum { get; internal set; }
 
     /// <summary>The way the player faces.</summary>
     public Facing Facing { get; set; } = Facing.Right;

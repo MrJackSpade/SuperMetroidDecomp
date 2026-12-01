@@ -1,0 +1,95 @@
+using Engine.Actors;
+using Engine.Core;
+using Engine.Input;
+using Engine.Shared;
+using Engine.Tests;
+using Engine.World;
+using Godot;
+
+namespace Game.Tests.Glitches;
+
+/// <summary>
+/// Play of the game begun straight in a room, for a check that sets up what one of Classic's glitch verifications sets
+/// up and plays it on, update by update, with the input it gives. It runs under the checks' stage, on a folder of
+/// saves of its own, which it takes away again when it is done with.
+/// </summary>
+public sealed class GlitchPlay : IDisposable
+{
+    private readonly GameLoop _loop;
+    private readonly string _saves;
+    private readonly string _room;
+
+    /// <summary>What was held on the update last played, from which the next update's presses are told.</summary>
+    private HashSet<GameAction> _held = [];
+
+    /// <summary>
+    /// Begins play in <paramref name="room"/>, a scene of the game's, with Samus at <paramref name="at"/> facing
+    /// <paramref name="facing"/>, and the view's top-left corner at <paramref name="viewAt"/>, or about her with none.
+    /// </summary>
+    public GlitchPlay(string room, PixelPosition at, Facing facing, (int X, int Y)? viewAt = null)
+    {
+        _room = room;
+        var definition = GlitchGame.Of(ResourceLoader.Load<GameDefinition>("res://game/game_definition.tres"), room, Arrival(at, facing, viewAt));
+        _saves = Path.Combine(Path.GetTempPath(), "glitch-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_saves);
+        Options options = Options.Load(Path.Combine(_saves, "options.json"), definition.StandardBindings);
+        options.AddMissingControls(definition.StandardControls);
+        _loop = new GameLoop { Name = "GlitchLoop" };
+        _loop.Start(definition, new NoInput(), Engine.Content.ContentLibrary.ForProject(), new SaveFile(_saves, definition.SaveSlots), options);
+        TestRunner.Stage.AddChild(_loop);
+        _loop.SetPhysicsProcess(false);
+    }
+
+    /// <summary>The game being played.</summary>
+    public GameSession Session => _loop.Session;
+
+    /// <summary>The room being played.</summary>
+    public Room Room => (Session.Mode as PlayingMode ?? throw new InvalidOperationException("The game is not in play.")).Room;
+
+    /// <summary>Samus.</summary>
+    public Samus Samus => (Samus)Session.Player;
+
+    /// <summary>
+    /// Sets the room up afresh, as entering it does, with Samus arriving at <paramref name="at"/> facing
+    /// <paramref name="facing"/>, standing at rest, and the view as <paramref name="viewAt"/> puts it: for a check that
+    /// tries one room from many places, or with many inputs.
+    /// </summary>
+    public void Restart(PixelPosition at, Facing facing, (int X, int Y)? viewAt = null)
+    {
+        PlayingMode playing = Session.Mode as PlayingMode ?? throw new InvalidOperationException("The game is not in play.");
+        Samus.ChangeState(new StandingState());
+        playing.ChangeRoom(_room, Arrival(at, facing, viewAt));
+        _held = [];
+    }
+
+    /// <summary>
+    /// Plays one update with <paramref name="held"/> held: each one not held on the update before is pressed on this
+    /// one, as a controller's buttons are.
+    /// </summary>
+    public void Step(params GameAction[] held)
+    {
+        var now = new HashSet<GameAction>(held);
+        Session.Step(new GameInput(now, now.Where(action => !_held.Contains(action))));
+        _held = now;
+    }
+
+    /// <summary>An arrival at a place given, with the view where given or about her.</summary>
+    private static RoomEntry Arrival(PixelPosition at, Facing facing, (int X, int Y)? viewAt) =>
+        new("", PixelVelocity.Zero, facing) { At = at, ViewAt = viewAt };
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        TestRunner.Stage.RemoveChild(_loop);
+        _loop.Free();
+        Directory.Delete(_saves, recursive: true);
+    }
+
+    /// <summary>A check gives each update's input itself: the loop's own source gives nothing.</summary>
+    private sealed class NoInput : IInputSource
+    {
+        public IReadOnlySet<GameAction> TakeActionsDown() => new HashSet<GameAction>();
+
+        public IReadOnlyList<string> TakeButtonsPressed() => [];
+    }
+}

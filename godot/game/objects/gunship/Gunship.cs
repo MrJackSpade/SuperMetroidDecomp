@@ -26,7 +26,7 @@ namespace Game.Objects;
 /// terrain; where the gunship stands is the place of its top half at rest.
 /// <para>
 /// Lit (the experiment of #3999): its visor and its band of lights shine on its halves ("BottomGlow", "TopGlow", which
-/// throw no light), the band in the red its glow shows; and the band throws its light down, in that red and as strong
+/// throw no light), the band in the red its glow shows; and the band throws its light down, in that red warmed (less pink) and as strong
 /// as it is bright, so it pulses with the glow: from every pixel of the band light falls downward, widening as it goes
 /// and fading with distance, so the light spreads down from the band's whole length as a soft fan below the hull (a
 /// picture of it made once from the band's pixels in its glow's map). Presentation alone: nothing of play reads it.
@@ -37,6 +37,10 @@ public partial class Gunship : RoomObject, ITriggerTarget
     /// <summary>The colour its band of lights is pictured in, and the region of its bottom half's picture it lies in.</summary>
     private static readonly Color BandPictured = Colors.Black;
     private const int BandRegion = 1;
+
+    /// <summary>The red the band's light is drawn toward, and how far: the owner found it too pink in the band's own colour.</summary>
+    private static readonly Color WarmRed = new(1f, 0.08f, 0.04f);
+    private const float BandWarmed = 0.6f;
 
     /// <summary>How strongly the band's light falls at its brightest.</summary>
     private const float BandStrength = 4f;
@@ -227,7 +231,8 @@ public partial class Gunship : RoomObject, ITriggerTarget
         if (!_bandLight.Enabled || bottom.ShownEmission is not { } map)
             return;
         _bandLight.Texture = BandFan(map);
-        _bandLight.Color = new Color(red.R / level, red.G / level, red.B / level);
+        // The band's reds lean to pink (their blue); the light thrown down is a warmer red than they are.
+        _bandLight.Color = new Color(red.R / level, red.G / level, red.B / level).Lerp(WarmRed, BandWarmed);
         _bandLight.Energy = BandStrength * level;
         _bandLight.GlobalPosition = bottom.ToGlobal(bottom.ShownMiddle);
     }

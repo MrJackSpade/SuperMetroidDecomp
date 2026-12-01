@@ -957,7 +957,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         // room still, the blocks do nothing to them.
         _stoodIn = BlocksStoodIn();
         _blockMove = default;
-        if (!State.Stops.HasFlag(World.Stopped.Room))
+        if (!Stops.HasFlag(World.Stopped.Surroundings))
         {
             NoteBlocksStoodIn();
             TakeHitOfBlocksStoodIn();
@@ -1113,7 +1113,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
         // While the player's state holds the room still, the room does nothing to them either: its blocks do not
         // carry or pull them, and whatever damage the update gathered for them is let go, not taken.
-        bool roomHeldStill = State.Stops.HasFlag(World.Stopped.Room);
+        bool roomHeldStill = Stops.HasFlag(World.Stopped.Surroundings);
         if (!roomHeldStill && State.MovedFromOutside)
             MoveByWhatBlocksLeft();
         Splash();
@@ -1273,6 +1273,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// update's first part has been played.
     /// </summary>
     internal World.Stopped StopsAsAsked => _asked?.StopsAsItIsAsked ?? World.Stopped.Nothing;
+
+    /// <summary>
+    /// What the player holds still in the room: what the state they are in does (<see cref="PlayerState.Stops"/>),
+    /// and whatever a game's player holds still besides, through whatever state they are in.
+    /// </summary>
+    public virtual World.Stopped Stops => State.Stops;
 
     /// <summary>
     /// Lets the state the player is in play its part as an update of play begins
@@ -2839,7 +2845,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         int hundredths = _addedOngoing;
         _addedOngoing = 0;
         int fromRoom = 0;
-        foreach ((string source, int amount) in Room.OngoingDamageAt(Feet))
+        foreach ((string source, int amount) in Room.OngoingDamageAt(Feet, Stops))
         {
             if (Room.Liquid is { } liquid && source == liquid.Type.Name &&
                 (!State.HarmedByLiquid || Inventory.IsAnyOn(liquid.Type.DamageCancelledBy)))

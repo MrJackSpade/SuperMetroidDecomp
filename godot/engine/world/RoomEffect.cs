@@ -22,6 +22,19 @@ public abstract partial class RoomEffect : Node2D, IPlaced, ITriggerTarget
     [Export]
     public bool StartsActive { get; set; } = true;
 
+    /// <summary>
+    /// Whether it runs among the room's colour effects though it is not one: held still with their colours, as the
+    /// cartridge's heat, whose burn is one of its colour effects, is.
+    /// </summary>
+    [Export]
+    public bool AmongColours { get; set; }
+
+    /// <summary>
+    /// The group of the room that holds it still (<see cref="Stopped"/>): its colours for a colour effect and one
+    /// among them, the rest of the room otherwise. Held still, it neither steps nor does its ongoing damage.
+    /// </summary>
+    public virtual Stopped HeldBy => AmongColours ? Stopped.Colours : Stopped.Surroundings;
+
     /// <inheritdoc/>
     [Export]
     public Condition? PresentWhen { get; set; }

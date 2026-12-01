@@ -669,11 +669,18 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         return true;
     }
 
-    /// <summary>
-    /// Moves every block's timers on by one update: blocks being stood on give way, and broken ones regrow when their
-    /// time is up, whatever stands in their space.
-    /// </summary>
+    /// <summary>Plays one update of the terrain: its animations (<see cref="StepAnimations"/>) and its changes (<see cref="StepChanges"/>).</summary>
     public void Step()
+    {
+        StepAnimations();
+        StepChanges();
+    }
+
+    /// <summary>
+    /// Moves the terrain's moving tiles on by one update, and lets a tile sight showed on the update before look as
+    /// it always does again.
+    /// </summary>
+    public void StepAnimations()
     {
         _updates++;
         bool changed = _hasMovingTiles;
@@ -688,6 +695,17 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             }
         }
 
+        if (changed)
+            Redraw();
+    }
+
+    /// <summary>
+    /// Moves every block's timers on by one update: blocks being stood on give way, and broken ones regrow when their
+    /// time is up, whatever stands in their space.
+    /// </summary>
+    public void StepChanges()
+    {
+        bool changed = false;
         foreach (Block block in _blocks)
         {
             bool stood = !block.Broken;

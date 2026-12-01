@@ -422,23 +422,21 @@ public partial class Room : Node2D
         _playerAtUpdateStart = Player.Position;
         // A projectile's part in the opening is played whatever is held still: what it does there is no shot's flight,
         // and goes on through held time as a blast already loosed goes on growing.
-        OpenUpdate(movesLiquid: !opensStill && !stopped.HasFlag(Stopped.Room), opensProjectiles: true);
+        OpenUpdate(movesLiquid: !opensStill && !stopped.HasFlag(Stopped.Surroundings), opensProjectiles: true);
 
         SettleWhoTakesTurns();
 
-        // The room's conditions play on before anyone acts, and then the liquid's pictures: one that is started or
-        // told something during an update first shows it in the next. A kind that says it steps as the update ends
-        // waits until then.
-        if (!stopped.HasFlag(Stopped.Room))
+        // The room's conditions play on before anyone acts, each unless its group is held still, and then the
+        // liquid's pictures: one that is started or told something during an update first shows it in the next. A
+        // kind that says it steps as the update ends waits until then.
+        foreach (RoomEffect effect in _roomEffects)
         {
-            foreach (RoomEffect effect in _roomEffects)
-            {
-                if (!effect.StepsAsUpdateEnds)
-                    effect.Step(this);
-            }
-
-            Liquid?.Step();
+            if (!effect.StepsAsUpdateEnds && !stopped.HasFlag(effect.HeldBy))
+                effect.Step(this);
         }
+
+        if (!stopped.HasFlag(Stopped.Surroundings))
+            Liquid?.Step();
 
         if (!stopped.HasFlag(Stopped.Player))
         {
@@ -504,17 +502,27 @@ public partial class Room : Node2D
         if (!stopped.HasFlag(Stopped.Launched))
             StepWhatEnemiesLaunched();
 
-        if (!stopped.HasFlag(Stopped.Room))
+        // The room's objects and the terrain's changes, then its animations: each group unless it is held still.
+        if (!stopped.HasFlag(Stopped.Objects))
         {
             StepObjects();
             foreach (PatchSequence change in _terrainChanges.ToList())
                 change.Step(this);
             _terrainChanges.RemoveAll(change => change.IsOver);
-            Terrain.Step();
+        }
+
+        if (!stopped.HasFlag(Stopped.Animations))
+            Terrain.StepAnimations();
+        if (!stopped.HasFlag(Stopped.Objects))
+            Terrain.StepChanges();
+        if (!stopped.HasFlag(Stopped.Animations))
+        {
             foreach (Backdrop backdrop in _backdrops)
                 backdrop.Step();
-            TakeWhatBroke();
         }
+
+        if (!stopped.HasFlag(Stopped.Objects))
+            TakeWhatBroke();
 
         // A message asked for by now is shown before the update goes on: the rest of the update waits for it.
         if (Session.HasMessageWaiting)
@@ -599,8 +607,9 @@ public partial class Room : Node2D
     {
         // The enemies' shots are tried against the player only now, each once where it stands: all have moved, and
         // the room's objects have played. The player says first whether any is tried at all.
-        // While the enemies themselves are held still, what they launched strikes no one, though it may go on moving.
-        if ((stopped & (Stopped.Launched | Stopped.Enemies)) == 0 && Player.BeginEnemyShots())
+        // While the enemies themselves are held still, what they launched strikes no one, though it may go on moving;
+        // held still itself, it still strikes where it stands.
+        if (!stopped.HasFlag(Stopped.Enemies) && Player.BeginEnemyShots())
         {
             foreach (Projectile projectile in EnemyShotsInTurn())
             {
@@ -613,7 +622,7 @@ public partial class Room : Node2D
 
         // Then the player's shots against the enemies' shots, each of the enemies' in turn against each of the
         // player's, whether or not any was tried against the player.
-        if ((stopped & (Stopped.Projectiles | Stopped.Enemies)) == 0 && !Player.IsDying)
+        if ((stopped & (Stopped.PlayerShots | Stopped.Enemies)) == 0 && !Player.IsDying)
         {
             List<Projectile> shots = PlayerShotsInPlaceOrder();
             foreach (Projectile enemyShot in EnemyShotsInTurn())
@@ -645,7 +654,7 @@ public partial class Room : Node2D
         // The view follows the player before the room's sequences play, so they see where it now is; the shaking
         // comes after them, once all that may start it has run.
         // A sequence that moves the player for the view to follow plays first.
-        if (!stopped.HasFlag(Stopped.Room))
+        if (!stopped.HasFlag(Stopped.Surroundings))
         {
             foreach (RoomSequence sequence in _sequences)
             {
@@ -654,14 +663,14 @@ public partial class Room : Node2D
             }
         }
 
-        Follow(frozen: stopped.HasFlag(Stopped.Room));
+        Follow(frozen: stopped.HasFlag(Stopped.Surroundings));
 
         // Play's own part of the update that comes here: whatever lasts beyond the room plays its update.
         _play?.AfterView(this);
         foreach (RoomSequence sequence in _sequences)
         {
             // Held still, the room's sequences do not move on; each plays only what it keeps going through that.
-            if (stopped.HasFlag(Stopped.Room))
+            if (stopped.HasFlag(Stopped.Surroundings))
                 sequence.StepHeld(this);
             else if (!sequence.PlaysBeforeView)
                 sequence.Step(this);
@@ -676,13 +685,13 @@ public partial class Room : Node2D
         if (EnergySettled == EmptyEnergy.Saved)
             ExitEntered = null;
         // Held still, the room is shown still: a shake neither counts on nor throws anything on such an update.
-        _shownStill = stopped.HasFlag(Stopped.Room);
+        _shownStill = stopped.HasFlag(Stopped.Surroundings);
         bool shakesEnemies = false;
-        if (!stopped.HasFlag(Stopped.Room) && !energyGone)
+        if (!energyGone)
         {
             foreach (RoomEffect effect in _roomEffects)
             {
-                if (!effect.StepsAsUpdateEnds)
+                if (!effect.StepsAsUpdateEnds || stopped.HasFlag(effect.HeldBy))
                     continue;
 
                 // A shake with updates left throws the room on this step of it.
@@ -694,6 +703,7 @@ public partial class Room : Node2D
         RemoveLeaving();
         CountArriving(counts: !stopped.HasFlag(Stopped.Launched));
         MarkExplored();
+        _launchedHidden = stopped.HasFlag(Stopped.Launched);
         ShowAll();
 
         // A shake that reaches what the enemies have launched does not throw the enemies: it starts the own shake of
@@ -1136,17 +1146,20 @@ public partial class Room : Node2D
         _terrainChanges.Add(change);
     }
 
-    /// <summary>The ongoing damage the room does at <paramref name="point"/> this update, each amount with its source's name.</summary>
-    public IEnumerable<(string Source, int Hundredths)> OngoingDamageAt(PixelPosition point)
+    /// <summary>
+    /// The ongoing damage the room does at <paramref name="point"/> this update, each amount with its source's name:
+    /// none from what <paramref name="held"/> holds still.
+    /// </summary>
+    public IEnumerable<(string Source, int Hundredths)> OngoingDamageAt(PixelPosition point, Stopped held)
     {
         // The room's effects first, which take their turn before anything in the room acts, and then its liquid.
         foreach (RoomEffect effect in _roomEffects)
         {
-            if (effect.IsActive && effect.DamageHundredths > 0)
+            if (effect.IsActive && effect.DamageHundredths > 0 && !held.HasFlag(effect.HeldBy))
                 yield return (effect.EffectName, effect.DamageHundredths);
         }
 
-        if (Liquid is not null && Liquid.Type.DamageHundredths > 0 && Liquid.IsSubmerged(point))
+        if (Liquid is not null && Liquid.Type.DamageHundredths > 0 && !held.HasFlag(Stopped.Surroundings) && Liquid.IsSubmerged(point))
             yield return (Liquid.Type.Name, Liquid.Type.DamageHundredths);
     }
 
@@ -1540,6 +1553,34 @@ public partial class Room : Node2D
     /// <summary>Whether the update last played held the room still, so that it is shown with nothing thrown by a shake.</summary>
     private bool _shownStill;
 
+    /// <summary>Whether what the enemies have launched and left was held still on the update last played, and so is not shown.</summary>
+    private bool _launchedHidden;
+
+    /// <summary>What was hidden for being held still when the room was last shown, which is shown again once it is not.</summary>
+    private readonly HashSet<Node2D> _hiddenLaunched = [];
+
+    /// <summary>
+    /// Shows what holds one of the room's places, or hides it while it is held still (<see cref="Stopped.Launched"/>):
+    /// what was hidden and is no longer held still, or no longer holds a place, is shown again.
+    /// </summary>
+    private void ShowLaunched()
+    {
+        foreach (Node2D shown in _hiddenLaunched)
+        {
+            if (IsInstanceValid(shown))
+                shown.Visible = true;
+        }
+
+        _hiddenLaunched.Clear();
+        if (!_launchedHidden)
+            return;
+        foreach (Node2D held in _places.Held().OfType<Node2D>())
+        {
+            held.Visible = false;
+            _hiddenLaunched.Add(held);
+        }
+    }
+
     private void ShowAll()
     {
         var viewTopLeft = new Vector2I(Session.Camera.Left, Session.Camera.Top);
@@ -1575,12 +1616,14 @@ public partial class Room : Node2D
             remains.ShowPosition();
 
         // What the enemies have launched and left, each of which holds one of the room's places, is shown thrown by a
-        // shake that reaches it.
+        // shake that reaches it; and while it is held still it is not shown at all.
         if (quake is { ThrowsThings: true })
         {
             foreach (Node2D held in _places.Held().OfType<Node2D>())
                 held.Position += thrown;
         }
+
+        ShowLaunched();
         foreach (RoomObject roomObject in _objects)
         {
             roomObject.ShowPosition();

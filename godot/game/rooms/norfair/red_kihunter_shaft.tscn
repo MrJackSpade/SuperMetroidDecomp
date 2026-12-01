@@ -326,6 +326,7 @@ script = ExtResource("11")
 position = Vector2(0, 0)
 EffectName = "heat"
 DamageHundredths = 25
+AmongColours = true
 
 [node name="NorfairForegroundAndHeatPhase" type="Node2D" parent="."]
 script = ExtResource("12")

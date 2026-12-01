@@ -9,11 +9,13 @@ namespace Game.Effects;
 /// experiment of #3999). Its glow goes through the flare's stages as the pictures do, each its picture made solid: the
 /// ember, a small sphere in the beam's colour; the glow, a little larger and lighter with a small cross of points; the
 /// white ball, a white sphere in a shell of the beam's colour; the starburst, a white core in a shell with eight
-/// points, the four straight ones reaching as far as the picture's arms and the four between them shorter. Each spark of
+/// points, as far as the picture's arms reach or as short as its shorter ones, coming out a new random way each update
+/// and flickering: a ball of energy spiking out all ways, not a still cross. Each spark of
 /// the rings closing in is a small glowing sphere where its pixel is in the rings' picture, in its colour. Sizes and
 /// colours come from the pictures; which stage shows is the flare's own picture's name. Its starburst is shown in a
 /// colour asked for too (<see cref="ShowBurst"/>): the burst at her cannon as her grapple beam leaves it, in the beam's
-/// colour. Presentation alone: nothing of play reads it.
+/// colour. Its spheres, points and shell are not smooth about their outsides: pushed in and out by the moving noise as
+/// a blast's orb is, as strongly for their size (the owner's, 2026-11-30). Presentation alone: nothing of play reads it.
 /// </summary>
 public sealed class FlareInDepth
 {
@@ -22,12 +24,60 @@ public sealed class FlareInDepth
 
     private static readonly Dictionary<Texture2D, Colours> Known = [];
 
+    /// <summary>
+    /// How a piece's surface is pushed in and out, as a blast's orb's is (<see cref="BlastInDepth"/>): the moving noise
+    /// sampled over the piece at its own size (<c>size</c>, a sphere's radius or a point's width), pushing it as far as
+    /// 0.38 of that size.
+    /// </summary>
+    private const string RoughCode = """
+        uniform float size = 1.0;
+        uniform float seed;
+        """ + EffectNoise.Code + """
+        void vertex() {
+            VERTEX += NORMAL * churn(VERTEX / size * 2.4, seed) * 0.38 * size;
+        }
+        """;
+
+    /// <summary>A solid piece, shaded, that glows with its own colour too; rough about its outside.</summary>
+    private static readonly Shader SolidLook = new()
+    {
+        Code = """
+            shader_type spatial;
+            uniform vec3 colour : source_color;
+            uniform vec3 glow : source_color;
+            """ + RoughCode + """
+            void fragment() {
+                ALBEDO = colour;
+                EMISSION = glow * 0.9;
+                ROUGHNESS = 0.25;
+                RIM = 0.8;
+                RIM_TINT = 0.3;
+            }
+            """,
+    };
+
+    /// <summary>A see-through shell, added on; rough about its outside.</summary>
+    private static readonly Shader ShellLook = new()
+    {
+        Code = """
+            shader_type spatial;
+            render_mode unshaded, blend_add, depth_draw_never;
+            uniform vec4 colour : source_color;
+            """ + RoughCode + """
+            void fragment() {
+                ALBEDO = colour.rgb;
+                ALPHA = colour.a;
+            }
+            """,
+    };
+
     private readonly Node3D _root = new() { Name = "Flare" };
     private readonly MeshInstance3D _core = Solid();
     private readonly MeshInstance3D _shell = Glowing();
     private readonly MeshInstance3D _halo = Halo();
     private readonly MeshInstance3D[] _points = [.. Enumerable.Range(0, 8).Select(_ => Solid())];
     private readonly List<(MeshInstance3D Spark, MeshInstance3D Halo)> _sparks = [];
+    private readonly RandomNumberGenerator _random = new();
     private readonly PointLight2D _light = new()
     {
         Texture = LightPictures.Round, Height = 40, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1 | BlocksLight.Mask,
@@ -80,7 +130,7 @@ public sealed class FlareInDepth
                 Vector2 place = visual.ToGlobal(visual.ShownMiddle + (visual.ShownMirrored ? new Vector2(-at.X, at.Y) : at));
                 (MeshInstance3D spark, MeshInstance3D sparkHalo) = Spark(sparks++);
                 spark.Position = inScene(place) - _root.Position;
-                spark.Mesh = Sphere(0.75f);
+                Shape(spark, Sphere(0.75f), 0.75f);
                 Paint(spark, colour, colour);
                 sparkHalo.Position = spark.Position + new Vector3(0, 0, -2);
                 sparkHalo.Scale = new Vector3(5, 5, 1);
@@ -123,28 +173,33 @@ public sealed class FlareInDepth
             _ => throw new InvalidOperationException($"The flare shows a picture of no stage it is built for: \"{stage}\"."),
         };
 
-        _core.Mesh = Sphere(core);
+        Shape(_core, Sphere(core), core);
         Paint(_core, centre, centre.Lerp(colours.Light, 0.3f));
         _shell.Visible = shell > 0;
-        _shell.Mesh = Sphere(shell);
+        Shape(_shell, Sphere(shell), shell);
         Tint(_shell, (stage == "flare_main_starburst" ? colours.Light : colours.Beam) with { A = 0.6f });
         _halo.Scale = new Vector3(halo, halo, 1);
         Tint(_halo, colours.Beam with { A = 0.8f });
 
-        // The points: four straight out, and between them four shorter, each from inside the core to its reach.
+        // The spikes: a ball of energy spiking out all ways (the owner's, 2026-11-30). As many as the picture has
+        // points (four at the glow, eight at the starburst), each update every one comes out a new random way, mostly
+        // across the picture and some toward or away from the eye, as long as the picture's points reach or as short as
+        // its shorter ones, from inside the core; and each now and then goes out for an update, so they flicker.
+        int spikes = slanted > 0 ? _points.Length : straight > 0 ? _points.Length / 2 : 0;
+        float shortest = slanted > 0 ? slanted : straight * 0.5f;
         for (int i = 0; i < _points.Length; i++)
         {
-            bool straightOut = i % 2 == 0;
-            float reach = straightOut ? straight : slanted;
             MeshInstance3D point = _points[i];
-            point.Visible = reach > 0;
-            if (reach <= 0)
+            point.Visible = i < spikes && _random.Randf() < 0.8f;
+            if (!point.Visible)
                 continue;
-            float angle = i * Mathf.Pi / 4;
-            float length = reach + core * 0.6f;
-            point.Mesh = Point(straightOut ? core * 0.45f : core * 0.32f, length);
-            point.Rotation = new Vector3(0, 0, angle);
-            point.Position = new Vector3(-Mathf.Sin(angle), Mathf.Cos(angle), 0) * (length / 2 + core * 0.35f);
+            float length = _random.RandfRange(shortest, straight) + core * 0.6f;
+            float width = core * _random.RandfRange(0.3f, 0.45f);
+            float angle = _random.RandfRange(0, Mathf.Tau);
+            var way = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), _random.RandfRange(-0.6f, 0.6f)).Normalized();
+            Shape(point, Point(width, length), width);
+            point.Basis = Pointing(way);
+            point.Position = way * (length / 2 + core * 0.35f);
             Paint(point, colours.Beam, colours.Beam);
         }
 
@@ -188,28 +243,37 @@ public sealed class FlareInDepth
     private static CylinderMesh Point(float width, float length)
     {
         if (!Points.TryGetValue((width, length), out CylinderMesh? point))
-            Points[(width, length)] = point = new CylinderMesh { TopRadius = 0, BottomRadius = width, Height = length, RadialSegments = 8, Rings = 1 };
+            Points[(width, length)] = point = new CylinderMesh { TopRadius = 0, BottomRadius = width, Height = length, RadialSegments = 12, Rings = 8 };
         return point;
     }
 
-    /// <summary>A solid, shaded piece that glows with its own colour too.</summary>
-    private static MeshInstance3D Solid() => new()
+    /// <summary>A turn that stands a point (made along its up) pointing <paramref name="way"/>.</summary>
+    private static Basis Pointing(Vector3 way)
     {
-        MaterialOverride = new StandardMaterial3D
-        {
-            EmissionEnabled = true, EmissionEnergyMultiplier = 0.9f, Roughness = 0.25f, RimEnabled = true, Rim = 0.8f, RimTint = 0.3f,
-        },
-    };
+        Vector3 side = way.Cross(Mathf.Abs(way.Z) < 0.9f ? Vector3.Back : Vector3.Right).Normalized();
+        return new Basis(side, way, side.Cross(way).Normalized());
+    }
+
+    /// <summary>A solid, shaded piece that glows with its own colour too.</summary>
+    private static MeshInstance3D Solid() => new() { MaterialOverride = Rough(SolidLook) };
 
     /// <summary>A see-through shell, added on.</summary>
-    private static MeshInstance3D Glowing() => new()
+    private static MeshInstance3D Glowing() => new() { MaterialOverride = Rough(ShellLook) };
+
+    /// <summary>A rough look of its own, its noise begun at a place of its own so no two pieces move alike.</summary>
+    private static ShaderMaterial Rough(Shader look)
     {
-        MaterialOverride = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            BlendMode = BaseMaterial3D.BlendModeEnum.Add,
-        },
-    };
+        var made = new ShaderMaterial { Shader = look };
+        made.SetShaderParameter("seed", GD.Randf() * 100);
+        return made;
+    }
+
+    /// <summary>Gives a rough piece its form, and the size its noise is reckoned at.</summary>
+    private static void Shape(MeshInstance3D piece, Mesh mesh, float size)
+    {
+        piece.Mesh = mesh;
+        ((ShaderMaterial)piece.MaterialOverride).SetShaderParameter("size", size);
+    }
 
     /// <summary>A soft round glow facing the camera, added on.</summary>
     private static MeshInstance3D Halo() => new()
@@ -225,12 +289,19 @@ public sealed class FlareInDepth
 
     private static void Paint(MeshInstance3D piece, Color colour, Color glow)
     {
-        var look = (StandardMaterial3D)piece.MaterialOverride;
-        look.AlbedoColor = colour;
-        look.Emission = glow;
+        var look = (ShaderMaterial)piece.MaterialOverride;
+        look.SetShaderParameter("colour", colour);
+        look.SetShaderParameter("glow", glow);
     }
 
-    private static void Tint(MeshInstance3D piece, Color colour) => ((StandardMaterial3D)piece.MaterialOverride).AlbedoColor = colour;
+    /// <summary>Gives a shell or a halo its colour, its alpha how much of it is added.</summary>
+    private static void Tint(MeshInstance3D piece, Color colour)
+    {
+        if (piece.MaterialOverride is ShaderMaterial shell)
+            shell.SetShaderParameter("colour", colour);
+        else
+            ((StandardMaterial3D)piece.MaterialOverride).AlbedoColor = colour;
+    }
 
     /// <summary>A picture's colours and opaque pixels, worked out once.</summary>
     private static Colours ColoursOf(Texture2D picture)

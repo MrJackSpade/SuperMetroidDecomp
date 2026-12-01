@@ -93,13 +93,17 @@ internal static partial class SoundEffectRendering
     }
 
     /// <summary>
-    /// Renders a one-shot effect through its logical end and the silent frame after its release.
+    /// Renders a one-shot effect through its logical end and the silent frame after its release, keeping what the
+    /// render reads of the state its loads leave in <paramref name="footprint"/>.
     /// </summary>
     /// <exception cref="InvalidDataException">The effect never ends, or never starts.</exception>
     internal static OneShot RenderOneShot(
-        ExtractedAudioAssetCatalog catalog, AudioBank? context, SoundEffectLibrary library, int command, ClipRate rate)
+        ExtractedAudioAssetCatalog catalog, AudioBank? context, SoundEffectLibrary library, int command, ClipRate rate,
+        RenderFootprint? footprint = null)
     {
         var renderer = new SpcAudioClipRenderer(catalog, rate);
+        if (footprint is not null)
+            renderer.KeepFootprint(footprint);
         var observer = new SoundEffectObserver(renderer, library, command);
         Start(renderer, context, library, command, observer, synthesize: true);
         bool silentAfterEnd = false;
@@ -124,17 +128,16 @@ internal static partial class SoundEffectRendering
     }
 
     /// <summary>
-    /// Finds each channel's first repeated state with the sequencer alone, then renders each
-    /// channel's voice by itself from the start to its E2.
+    /// Each channel's first repeated state of a never-ending effect, found with the sequencer alone: a layer of the
+    /// effect for each, rendered by <see cref="RenderLayer"/>.
     /// </summary>
     /// <exception cref="InvalidDataException">The effect ends, or a channel the effect allocated ends instead of looping.</exception>
-    internal static IReadOnlyList<LoopingLayer> RenderLoopingLayers(
+    internal static IReadOnlyList<ChannelLoop> FindChannelLoops(
         ExtractedAudioAssetCatalog catalog,
         AudioBank? context,
         SoundEffectLibrary library,
         int command,
-        int allocatedChannels,
-        ClipRate rate)
+        int allocatedChannels)
     {
         var sequencer = new SpcAudioClipRenderer(catalog, ClipRate.Native);
         var finder = new SoundEffectObserver(sequencer, library, command);
@@ -152,16 +155,38 @@ internal static partial class SoundEffectRendering
                 $"Never-ending {library} ${command:X2} loops {loops.Count} of its {allocatedChannels} channels; a channel ended.");
         }
 
-        if (!rate.IsNative)
-            return [.. loops.Select(loop => RetimedLayer(catalog, context, library, command, loop, rate))];
+        return loops;
+    }
 
-        var layers = new List<LoopingLayer>(loops.Count);
-        foreach ((long first, long second, int voice) in loops)
-        {
-            (short[] native, _) = RenderSpan(catalog, context, library, command, voice, second, rate);
-            layers.Add(new LoopingLayer(native, first));
-        }
-        return layers;
+    /// <summary>Every channel of a never-ending effect as a layer of its own (<see cref="FindChannelLoops"/>, <see cref="RenderLayer"/>).</summary>
+    /// <exception cref="InvalidDataException">The effect ends, or a channel the effect allocated ends instead of looping.</exception>
+    internal static IReadOnlyList<LoopingLayer> RenderLoopingLayers(
+        ExtractedAudioAssetCatalog catalog,
+        AudioBank? context,
+        SoundEffectLibrary library,
+        int command,
+        int allocatedChannels,
+        ClipRate rate) =>
+        [.. FindChannelLoops(catalog, context, library, command, allocatedChannels).Select(loop => RenderLayer(catalog, context, library, command, loop, rate))];
+
+    /// <summary>
+    /// One channel of a never-ending effect, <paramref name="loop"/>, as a layer of its own: its voice by itself from the
+    /// start to its E2, retimed at a rate other than the S-DSP's own (<see cref="RetimedLayer"/>). What the render reads
+    /// of the state its loads leave is kept in <paramref name="footprint"/>; null keeps none.
+    /// </summary>
+    internal static LoopingLayer RenderLayer(
+        ExtractedAudioAssetCatalog catalog,
+        AudioBank? context,
+        SoundEffectLibrary library,
+        int command,
+        ChannelLoop loop,
+        ClipRate rate,
+        RenderFootprint? footprint = null)
+    {
+        if (!rate.IsNative)
+            return RetimedLayer(catalog, context, library, command, loop, rate, footprint);
+        (short[] native, _) = RenderSpan(catalog, context, library, command, loop.Voice, loop.Second, rate, footprint);
+        return new LoopingLayer(native, loop.First);
     }
 
     /// <summary>How far past what it needs a retimed channel is rendered, in native samples, for the reads about its end.</summary>
@@ -180,10 +205,11 @@ internal static partial class SoundEffectRendering
         SoundEffectLibrary library,
         int command,
         ChannelLoop loop,
-        ClipRate rate)
+        ClipRate rate,
+        RenderFootprint? footprint)
     {
         long round = loop.Second - loop.First;
-        (short[] clip, long start) = RenderSpan(catalog, context, library, command, loop.Voice, checked(loop.Second + round + RetimeMargin), rate);
+        (short[] clip, long start) = RenderSpan(catalog, context, library, command, loop.Voice, checked(loop.Second + round + RetimeMargin), rate, footprint);
         long loopsFrom = rate.Frame(start + loop.First) - rate.Frame(start);
         // The second round, in the rendered clip's frames: where it starts, and how long it lasts.
         double perNative = rate.FramesPerUpdate / (double)ManagedSnesDsp.NativeStereoFramesPerVideoFrame;
@@ -224,7 +250,8 @@ internal static partial class SoundEffectRendering
 
     /// <summary>
     /// The effect's <paramref name="voices"/> from its start for <paramref name="span"/> native samples, cut at
-    /// <paramref name="rate"/>, and the native sample it started on.
+    /// <paramref name="rate"/>, and the native sample it started on; what the render reads of the state its loads leave
+    /// is kept in <paramref name="footprint"/>.
     /// </summary>
     private static (short[] Clip, long Start) RenderSpan(
         ExtractedAudioAssetCatalog catalog,
@@ -233,9 +260,12 @@ internal static partial class SoundEffectRendering
         int command,
         int voices,
         long span,
-        ClipRate rate)
+        ClipRate rate,
+        RenderFootprint? footprint)
     {
         var renderer = new SpcAudioClipRenderer(catalog, rate);
+        if (footprint is not null)
+            renderer.KeepFootprint(footprint);
         var observer = new SoundEffectObserver(renderer, library, command);
         Start(renderer, context, library, command, observer, synthesize: true);
         renderer.Player.dsp.OutputVoices = voices;

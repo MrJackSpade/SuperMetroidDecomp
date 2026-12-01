@@ -326,7 +326,9 @@ it is remembered.
   no file is an error, not silence. A sound with layers numbered beside it (`<name>.1.ogg`, `<name>.2.ogg`, ...) is played as all of
   them together, each looping on its own (`ContentLibrary.LoadSound`, an `AudioStreamSynchronized`): a sound of the
   cartridge's that goes on and on is its channels, each with its own loop, never one run through every channel's loop at
-  once, which lasts minutes and took the most of making the assets on a handheld.
+  once, which lasts minutes and took the most of making the assets on a handheld. A sound that shares layers with
+  another is a list of its layers' files in place of its own file (`<name>.layers.json`), so a layer several sounds
+  play is kept once: this game's versions of a sound for a set of music list the layers the set leaves as they were.
 - What waits to be heard is game state where the game reads it. This game's flow is the cartridge's
   (`CartridgeSounds`, in the compatibility layer): an update opens with the music's turn, the mode plays it, and it
   closes with the sounds' turns and the sound program's clock. The flow is the game's (`GameDefinition.CreateSoundFlow`); the engine has none of its own.

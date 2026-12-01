@@ -35,6 +35,44 @@ public sealed class LayeredSoundChecks
     }
 
     [Check]
+    public void ASoundGivenAsAListOfLayersIsThemAllTogether()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("sounds/hum.ogg", Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("sounds/hum.1.ogg", Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("sounds/caves/hum.0.ogg", Fixture("tone.ogg"))
+            .With("sounds/caves/hum.layers.json", """{ "layers": ["sounds/caves/hum.0.ogg", "sounds/hum.1.ogg"] }""");
+
+        AudioStream sound = assets.Library.LoadSound("sounds/caves/hum.ogg");
+
+        Expect.True(sound is AudioStreamSynchronized);
+        var together = (AudioStreamSynchronized)sound;
+        Expect.Equal(2, together.StreamCount);
+        Expect.True(together.GetSyncStream(0) is AudioStreamOggVorbis { Loop: false });
+        Expect.True(together.GetSyncStream(1) is AudioStreamOggVorbis { Loop: true });
+    }
+
+    [Check]
+    public void ASoundListedAsOneLayerIsThatLayer()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("sounds/beep.ogg", Fixture("tone.ogg"))
+            .With("sounds/caves/beep.layers.json", """{ "layers": ["sounds/beep.ogg"] }""");
+
+        Expect.True(assets.Library.LoadSound("sounds/caves/beep.ogg") is AudioStreamOggVorbis);
+    }
+
+    [Check]
+    public void ASoundThatIsBothAFileAndAListIsAnError()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("sounds/beep.ogg", Fixture("tone.ogg"))
+            .With("sounds/beep.layers.json", """{ "layers": ["sounds/beep.ogg"] }""");
+
+        Expect.Throws<ContentException>(() => assets.Library.LoadSound("sounds/beep.ogg"));
+    }
+
+    [Check]
     public void ASoundWithNoLayersBesideItIsItself()
     {
         using var assets = new TempAssets().WithBytes("sounds/beep.ogg", Fixture("tone.ogg"));

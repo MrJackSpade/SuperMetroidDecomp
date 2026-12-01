@@ -11,6 +11,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// sound's name after the library it is in, and a piece of music's the old track's name. A sound that goes on and on
 /// is the old game's channels, each looping on its own: its first channel's file is the sound's, and each other one's
 /// lies beside it with its number before the ending (<c>name.1.ogg</c>), which the game plays together with it. A
+/// set's version of a sound that plays some layer as another version already does is a list of its layers' files
+/// instead (<c>name.layers.json</c>), so each layer is written once however many versions play it. A
 /// request that only stops sounds has a name too, and its file is of nothing: played where its library sounds, it ends
 /// what was sounding.
 /// </summary>
@@ -90,38 +92,36 @@ public sealed partial class EngineAssetWriter
         void WriteSilence(string file) =>
             sounds.Add(new SoundFile(file, 1, () => new short[PcmSampleFormat.StereoChannelCount], null));
 
-        void WriteShape(string file, SoundEffectId sound, InstalledSoundEffectShape shape)
+        // The layers a shape plays, each the clip and where it loops: a one-shot is one layer, of nothing where the old
+        // game plays it with nothing to hear; a never-ending sound is a layer for each channel, each looping on its own,
+        // as the old game plays it, never mixed into one run through every channel's loop at once, which lasts minutes.
+        // The installation names a clip by what is in it, so equal layers are equal sounds.
+        static SoundLayer[] LayersOf(SoundEffectId sound, InstalledSoundEffectShape shape) => shape switch
         {
-            switch (shape)
-            {
-                case InstalledOneShotSoundEffect { Clip: { } clip }:
-                    WriteSound(file, clip, null);
-                    break;
-                case InstalledOneShotSoundEffect:
-                    // A sound the old game plays with nothing to hear.
-                    WriteSilence(file);
-                    break;
-                case InstalledLoopingSoundEffect looping:
-                    // Each channel loops on its own, as the old game plays it: never mixed into one run through every
-                    // channel's loop at once, which lasts minutes.
-                    for (int layer = 0; layer < looping.Layers.Count; layer++)
-                    {
-                        string layerFile = layer == 0 ? file : $"{file[..^4]}.{layer}.ogg";
-                        WriteSound(layerFile, looping.Layers[layer].Clip, looping.Layers[layer].LoopStart);
-                    }
-                    break;
-                default:
-                    throw new InvalidDataException($"The sound {sound} is of a shape this does not know.");
-            }
+            InstalledOneShotSoundEffect { Clip: { } clip } => [new SoundLayer(clip, null)],
+            InstalledOneShotSoundEffect => [new SoundLayer(null, null)],
+            InstalledLoopingSoundEffect looping => [.. looping.Layers.Select(layer => new SoundLayer(layer.Clip, layer.LoopStart))],
+            _ => throw new InvalidDataException($"The sound {sound} is of a shape this does not know."),
+        };
+
+        void WriteLayer(string file, SoundLayer layer)
+        {
+            if (layer.Clip is { } clip)
+                WriteSound(file, clip, layer.LoopStart);
+            else
+                WriteSilence(file);
         }
 
-        // The clips a shape plays, which tell one shape from another: the installation names a clip by what is in it.
-        static string ClipsOf(InstalledSoundEffectShape shape) => shape switch
+        // Writes a sound's layers as the sound at file: its first layer there, and each other numbered beside it.
+        void WriteLayers(string file, SoundLayer[] layers, Dictionary<SoundLayer, string> placed)
         {
-            InstalledOneShotSoundEffect oneShot => oneShot.Clip?.Path ?? "",
-            InstalledLoopingSoundEffect looping => string.Join('|', looping.Layers.Select(layer => $"{layer.Clip.Path}@{layer.LoopStart}")),
-            _ => throw new InvalidDataException("A sound is of a shape this does not know."),
-        };
+            for (int layer = 0; layer < layers.Length; layer++)
+            {
+                string layerFile = layer == 0 ? file : $"{file[..^4]}.{layer}.ogg";
+                WriteLayer(layerFile, layers[layer]);
+                placed.TryAdd(layers[layer], layerFile);
+            }
+        }
 
         // One file for each sound, as the old game plays it where the set of music loaded changes nothing of it; and,
         // for a sound some set plays differently because it redefines an instrument the sound plays, one more for
@@ -135,13 +135,41 @@ public sealed partial class EngineAssetWriter
                 continue;
             if (!written.Add(name))
                 throw new InvalidDataException($"The installation keeps the sound {entry.Sound} twice.");
-            WriteShape($"{SoundFolder}/{name}.ogg", entry.Sound, entry.Shape);
+            // Where each layer written of this sound is, so another version that plays it names that file.
+            var placed = new Dictionary<SoundLayer, string>();
+            SoundLayer[] own = LayersOf(entry.Sound, entry.Shape);
+            WriteLayers($"{SoundFolder}/{name}.ogg", own, placed);
             var sets = new JsonArray();
             foreach (InstalledSoundEffectSetShape set in entry.ByDataSet)
             {
-                if (ClipsOf(set.Shape) == ClipsOf(entry.Shape))
+                SoundLayer[] layers = LayersOf(entry.Sound, set.Shape);
+                if (layers.SequenceEqual(own))
                     continue;
-                WriteShape($"{SoundFolder}/{MusicSetName(set.DataSet)}/{name}.ogg", entry.Sound, set.Shape);
+                string folder = $"{SoundFolder}/{MusicSetName(set.DataSet)}";
+                if (!layers.Any(placed.ContainsKey))
+                {
+                    WriteLayers($"{folder}/{name}.ogg", layers, placed);
+                }
+                else
+                {
+                    // Some layer another version already plays: the set's version is the list of its layers' files,
+                    // each layer no version has yet written in the set's folder, numbered as it lies in the sound.
+                    var files = new JsonArray();
+                    for (int layer = 0; layer < layers.Length; layer++)
+                    {
+                        if (!placed.TryGetValue(layers[layer], out string? file))
+                        {
+                            file = $"{folder}/{name}.{layer}.ogg";
+                            WriteLayer(file, layers[layer]);
+                            placed.Add(layers[layer], file);
+                        }
+
+                        files.Add(file);
+                    }
+
+                    _tree.WriteData($"{folder}/{name}.layers.json", new JsonObject { ["layers"] = files });
+                }
+
                 sets.Add(MusicSetName(set.DataSet));
             }
 
@@ -194,6 +222,9 @@ public sealed partial class EngineAssetWriter
             _tree.WriteSound(sound.Path, manifest.SampleRate, sound.Samples(), sound.LoopStart);
         });
     }
+
+    /// <summary>One layer of a sound: its clip, or none for a moment of nothing, and the frame it loops from, or none for a layer played once.</summary>
+    private readonly partial record struct SoundLayer(AudioClipFile? Clip, long? LoopStart);
 
     /// <summary>A sound file to write: its path in the tree, how many frames long it is, its samples, read when it is written, and where it loops.</summary>
     private sealed partial record SoundFile(string Path, long Frames, Func<short[]> Samples, long? LoopStart);

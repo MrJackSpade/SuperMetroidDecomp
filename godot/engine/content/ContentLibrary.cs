@@ -249,9 +249,16 @@ public sealed class ContentLibrary
     /// <summary>A path as this library reads it: with its set of graphics put where the path leaves the set to be named.</summary>
     public string Named(string path) => ForSet(path);
 
+    /// <summary>What a list of a sound's layers' files is named: the sound's own name with this in place of its ending.</summary>
+    public const string SoundLayersEnding = ".layers.json";
+
     /// <summary>
     /// The sound at <paramref name="path"/>, an Ogg Vorbis file. One that says in its comments where it loops from
-    /// (<see cref="OggVorbisHeaders.LoopStart"/>) plays to its end and goes on from there, over and over.
+    /// (<see cref="OggVorbisHeaders.LoopStart"/>) plays to its end and goes on from there, over and over. A sound of
+    /// several layers, each looping on its own (an old game's channels), is played as all of them together: its first
+    /// layer is the file at the path and the rest lie beside it numbered before its ending, or, where the sound shares
+    /// layers with another, it is a list of its layers' files in place of the file (<see cref="SoundLayersEnding"/>),
+    /// so that each layer is kept once however many sounds play it.
     /// </summary>
     public AudioStream LoadSound(string path)
     {
@@ -285,15 +292,28 @@ public sealed class ContentLibrary
             return sound;
         }
 
-        AudioStream first = Read(path);
-        // A sound of several layers, each looping on its own (an old game's channels), has the rest beside it numbered
-        // before its ending; they are played together.
-        var layers = new List<AudioStream> { first };
         string stem = Path.ChangeExtension(path, null);
-        for (int layer = 1; Has($"{stem}.{layer}{Path.GetExtension(path)}"); layer++)
-            layers.Add(Read($"{stem}.{layer}{Path.GetExtension(path)}"));
+        string list = stem + SoundLayersEnding;
+        var layers = new List<AudioStream>();
+        if (Has(list))
+        {
+            if (Has(path))
+                throw new ContentException(path, $"is both a sound and the list of layers {list}; a sound is one or the other.");
+            IReadOnlyList<DataNode> files = ReadData(list).List("layers");
+            if (files.Count == 0)
+                throw new ContentException(list, "lists no layers.");
+            foreach (DataNode file in files)
+                layers.Add(Read(file.AsText()));
+        }
+        else
+        {
+            layers.Add(Read(path));
+            for (int layer = 1; Has($"{stem}.{layer}{Path.GetExtension(path)}"); layer++)
+                layers.Add(Read($"{stem}.{layer}{Path.GetExtension(path)}"));
+        }
+
         if (layers.Count == 1)
-            return first;
+            return layers[0];
         var together = new AudioStreamSynchronized { StreamCount = layers.Count };
         for (int layer = 0; layer < layers.Count; layer++)
         {

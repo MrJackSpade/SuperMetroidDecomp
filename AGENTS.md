@@ -230,7 +230,7 @@ reproducing a reported bug.
 ## Screenshots of visual fixes
 
 - The owner's rule, 2026-11-30: every visual fix is screenshotted in the real game, and looked at, before any render
-  of the attract sequence (`godot/attract-movie.ps1`) is run and before the fix is handed back. "It built" and shader
+  of the attract sequence (`godot/record.ps1`) is run and before the fix is handed back. "It built" and shader
   arithmetic are not evidence a look changed. Give the owner the absolute path of each screenshot.
 - Screenshots are taken with the capture scene `godot/game/tests/fx_shots.tscn` (`FxShots.cs`), run through the
   **Bash** tool with the Godot binary from `GODOT4_BIN`, from `godot/`:

@@ -1,42 +1,35 @@
-using Engine.Audio;
-using Engine.Content;
 using Engine.Core;
-using Engine.Input;
 using Godot;
 
 namespace Game.Tools;
 
 /// <summary>
-/// Records the attract sequence (#4071): the scene <c>godot/attract-movie.ps1</c> runs, which records every frame and
-/// the game's sound as fast as the machine draws them (<see cref="Recording"/>). The game begins as it does when
-/// switched on, on an empty folder of saves, and nothing is pressed: the title's opening plays to the title at rest,
-/// which, left alone, shows its demos; they go straight through, every set one after another, those of a completed
-/// game too, with no return to the title between them (<see cref="AttractMovieGame"/>). On the first black update after
-/// the last demo it stops, before the title begins again. It plays the game one update a frame, and its sound after
-/// each update, as the game's own start does.
+/// Records the game as it plays, the scene <c>godot/record.ps1</c> runs: the attract sequence (#4071,
+/// <see cref="AttractPlay"/>) or a recorded movie (<see cref="MoviePlay"/>), every frame and the game's sound as fast
+/// as the machine draws them (<see cref="Recording"/>). It plays the game one update a frame, and its sound after each
+/// update, as the game's own start does, and stops after the last update to record.
 /// </summary>
 /// <remarks>
 /// Arguments, after Godot's <c>--</c>: <c>--ffmpeg</c> the ffmpeg to encode with, <c>--video</c> the video file to
-/// write, <c>--sound</c> the WAV file to write its sound to, optionally <c>--demos N</c> to stop after the first N
-/// demos (a short one), and <c>--overlay true</c> to show over the picture, to find a moment of the video by, its
-/// frame, the game's update and the room in play (or, where there is none, the mode in control), and optionally
-/// <c>--timeline</c> a CSV file to write a row to once a second of how long the frames took and the lights in the scene
-/// (<see cref="LightCensus"/>). The window must be the recording's size, 1920 by 1080 (Godot's <c>--resolution</c>), and the
-/// game run a fixed sixtieth of a second a frame (Godot's <c>--fixed-fps 60</c>). It ends with 0 once the recording is
-/// written, and 1 on an error, which it prints in full.
+/// write, <c>--sound</c> the WAV file to write its sound to; <c>--movie</c> the folder of a movie's trace to record that
+/// movie, optionally with <c>--until N</c> to stop after its update N, or else optionally <c>--demos N</c> to stop the
+/// attract sequence after its first N demos; <c>--overlay true</c> to show over the picture, to find a moment of the
+/// video by, its frame, the game's update, where in the movie it is and the room in play (or, where there is none, the
+/// mode in control); and optionally <c>--timeline</c> a CSV file to write a row to once a second of how long the frames
+/// took and the lights in the scene (<see cref="LightCensus"/>). The window must be the recording's size, 1920 by 1080
+/// (Godot's <c>--resolution</c>), and the game run a fixed sixtieth of a second a frame (Godot's <c>--fixed-fps 60</c>).
+/// It ends with 0 once the recording is written, and 1 on an error, which it prints in full.
 /// </remarks>
-public partial class AttractMovie : Node
+public partial class Recorder : Node
 {
     /// <summary>The size of the recording, and of the window it is drawn in.</summary>
     private static readonly Vector2I Size = new(1920, 1080);
 
-    private GameLoop? _loop;
-    private AudioDirector? _director;
-    private Menus.DemoSchedule? _schedule;
+    private IRecordedPlay? _play;
     private Recording? _recording;
     private Label? _overlay;
     private LightCensus? _census;
-    private bool _shownAll;
+    private bool _playedAll;
 
     /// <inheritdoc/>
     public override void _Ready()
@@ -44,32 +37,14 @@ public partial class AttractMovie : Node
         try
         {
             Arguments arguments = Arguments.Read(OS.GetCmdlineUserArgs());
-            AttractMovieGame definition = AttractMovieGame.Of(
-                ResourceLoader.Load<GameDefinition>(ProjectSettings.GetSetting(GameLoop.GameDefinitionSetting).AsString())
-                    ?? throw new InvalidOperationException($"The project setting \"{GameLoop.GameDefinitionSetting}\" names no game definition."),
-                arguments.Demos);
 
             // Drawn as fast as it can be: never held to the display's refresh.
             DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
 
-            // A game as switched on for the first time: an empty folder of saves, and the game's standard buttons.
-            string saves = Path.Combine(Path.GetTempPath(), "attract-movie-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(saves);
-            Options options = Options.Load(Path.Combine(saves, "options.json"), definition.StandardBindings);
-            options.AddMissingControls(definition.StandardControls);
-            options.ApplyBindings(definition.AllActions);
-
             _recording = new Recording(GetViewport(), Size, arguments.Ffmpeg, arguments.Video, arguments.Sound);
-            _loop = new GameLoop { Name = "AttractLoop" };
-            _loop.Start(definition, new NothingPressed(), ContentLibrary.ForProject(), new SaveFile(saves, definition.SaveSlots), options);
-            AddChild(_loop);
-            // It plays the game and its sound itself, so that it stops on the very update the last demo ends.
-            _loop.SetPhysicsProcess(false);
-            _director = new AudioDirector(_loop.Session, _recording.Sound);
-            _loop.AddChild(_director);
-            _director.SetPhysicsProcess(false);
-            _loop.FitToWindow();
-            _schedule = _loop.Session.Service<Menus.DemoSchedule>();
+            _play = arguments.Movie is { } movie
+                ? new MoviePlay(this, _recording.Sound, movie, arguments.Until)
+                : new AttractPlay(this, _recording.Sound, arguments.Demos);
             if (arguments.Overlay)
                 _overlay = AddOverlay();
             if (arguments.Timeline is { } timeline)
@@ -85,20 +60,17 @@ public partial class AttractMovie : Node
     /// <inheritdoc/>
     public override void _PhysicsProcess(double delta)
     {
-        if (_loop is null || _director is null || _schedule is null || _recording is null || _shownAll)
+        if (_play is null || _recording is null || _playedAll)
             return;
         try
         {
-            _recording.Update(() =>
-            {
-                _loop.Step();
-                _director.Step();
-            });
+            IRecordedPlay play = _play;
+            _recording.Update(() => _playedAll = play.Step());
             _recording.Updated();
-            _shownAll = _schedule.HasShownAll;
             if (_overlay is not null)
-                _overlay.Text = $"frame {_recording.UpdatesRecorded - 1}  update {_loop.Session.UpdateNumber}  {Where(_loop.Session)}";
-            _census?.Frame(_loop.Session, Where(_loop.Session));
+                _overlay.Text = $"frame {_recording.UpdatesRecorded - 1}  update {play.Session.UpdateNumber}  " +
+                    (play.Place.Length > 0 ? play.Place + "  " : "") + Where(play.Session);
+            _census?.Frame(play.Session, Where(play.Session));
         }
         catch (Exception exception)
         {
@@ -109,17 +81,21 @@ public partial class AttractMovie : Node
     /// <summary>Records the frame just drawn; after the last update's, ends the recording and the program.</summary>
     private void Drawn()
     {
-        if (_recording is null)
+        if (_recording is null || _play is null)
             return;
         try
         {
             _recording.Drawn();
-            if (!_shownAll)
+            if (!_playedAll)
                 return;
             RenderingServer.FramePostDraw -= Drawn;
             GD.Print(_recording.Finish());
+            if (_play.Account.Length > 0)
+                GD.Print(_play.Account);
             _census?.Close();
             _recording = null;
+            _play.Dispose();
+            _play = null;
             GetTree().Quit(0);
         }
         catch (Exception exception)
@@ -158,15 +134,14 @@ public partial class AttractMovie : Node
     }
 
     /// <summary>What it was asked to record, read from its arguments.</summary>
-    private sealed record Arguments(string Ffmpeg, string Video, string Sound, int Demos, bool Overlay, string? Timeline)
+    private sealed record Arguments(string Ffmpeg, string Video, string Sound, string? Movie, int Until, int Demos, bool Overlay, string? Timeline)
     {
         /// <exception cref="ArgumentException">An argument is not known, lacks its value, or one it needs is not given.</exception>
         public static Arguments Read(string[] arguments)
         {
-            string? ffmpeg = null, video = null, sound = null;
-            int demos = int.MaxValue;
-            bool overlay = false;
-            string? timeline = null;
+            string? ffmpeg = null, video = null, sound = null, movie = null, timeline = null;
+            int until = int.MaxValue, demos = int.MaxValue;
+            bool overlay = false, untilGiven = false, demosGiven = false;
             for (int index = 0; index < arguments.Length; index++)
             {
                 string name = arguments[index];
@@ -178,28 +153,28 @@ public partial class AttractMovie : Node
                     case "--ffmpeg": ffmpeg = value; break;
                     case "--video": video = value; break;
                     case "--sound": sound = value; break;
-                    case "--demos": demos = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture); break;
+                    case "--movie": movie = value; break;
+                    case "--until": until = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture); untilGiven = true; break;
+                    case "--demos": demos = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture); demosGiven = true; break;
                     case "--overlay": overlay = bool.Parse(value); break;
                     case "--timeline": timeline = value; break;
                     default: throw new ArgumentException($"The argument \"{name}\" is not known.");
                 }
             }
 
+            if (movie is null && untilGiven)
+                throw new ArgumentException("--until is a movie's update; it is given with --movie.");
+            if (movie is not null && demosGiven)
+                throw new ArgumentException("--demos is the attract sequence's; a movie is recorded without it.");
             return new Arguments(
                 ffmpeg ?? throw new ArgumentException("No --ffmpeg was given."),
                 video ?? throw new ArgumentException("No --video was given."),
                 sound ?? throw new ArgumentException("No --sound was given."),
+                movie,
+                until,
                 demos,
                 overlay,
                 timeline);
         }
-    }
-
-    /// <summary>Input from no one: nothing is ever pressed, so the title is left alone and its demos play out.</summary>
-    private sealed class NothingPressed : IInputSource
-    {
-        public IReadOnlySet<GameAction> TakeActionsDown() => new HashSet<GameAction>();
-
-        public IReadOnlyList<string> TakeButtonsPressed() => [];
     }
 }

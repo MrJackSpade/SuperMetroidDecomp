@@ -11,7 +11,8 @@ namespace Game.Tools;
 /// </summary>
 /// <remarks>
 /// Arguments, after Godot's <c>--</c>: <c>--ffmpeg</c> the ffmpeg to encode with, <c>--video</c> the video file to
-/// write, <c>--sound</c> the WAV file to write its sound to; <c>--movie</c> the folder of a movie's trace to record that
+/// write, <c>--sound</c> the WAV file to write its sound to, <c>--index</c> the JSON file to write the index of its
+/// rooms to (<see cref="RoomIndex"/>); <c>--movie</c> the folder of a movie's trace to record that
 /// movie, optionally with <c>--until N</c> to stop after its update N, or else optionally <c>--demos N</c> to stop the
 /// attract sequence after its first N demos; <c>--overlay true</c> to show over the picture, to find a moment of the
 /// video by, its frame, the game's update, where in the movie it is and the room in play (or, where there is none, the
@@ -29,6 +30,8 @@ public partial class Recorder : Node
     private Recording? _recording;
     private Label? _overlay;
     private LightCensus? _census;
+    private readonly RoomIndex _index = new();
+    private string? _indexFile;
     private bool _playedAll;
 
     /// <inheritdoc/>
@@ -37,6 +40,7 @@ public partial class Recorder : Node
         try
         {
             Arguments arguments = Arguments.Read(OS.GetCmdlineUserArgs());
+            _indexFile = arguments.Index;
 
             // Drawn as fast as it can be: never held to the display's refresh.
             DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
@@ -67,6 +71,7 @@ public partial class Recorder : Node
             IRecordedPlay play = _play;
             _recording.Update(() => _playedAll = play.Step());
             _recording.Updated();
+            _index.Note(_recording.UpdatesRecorded - 1, play.Session);
             if (_overlay is not null)
                 _overlay.Text = $"frame {_recording.UpdatesRecorded - 1}  update {play.Session.UpdateNumber}  " +
                     (play.Place.Length > 0 ? play.Place + "  " : "") + Where(play.Session);
@@ -90,6 +95,7 @@ public partial class Recorder : Node
                 return;
             RenderingServer.FramePostDraw -= Drawn;
             GD.Print(_recording.Finish());
+            _index.Write(_indexFile ?? throw new InvalidOperationException("No index file was given."));
             if (_play.Account.Length > 0)
                 GD.Print(_play.Account);
             _census?.Close();
@@ -134,12 +140,12 @@ public partial class Recorder : Node
     }
 
     /// <summary>What it was asked to record, read from its arguments.</summary>
-    private sealed record Arguments(string Ffmpeg, string Video, string Sound, string? Movie, int Until, int Demos, bool Overlay, string? Timeline)
+    private sealed record Arguments(string Ffmpeg, string Video, string Sound, string Index, string? Movie, int Until, int Demos, bool Overlay, string? Timeline)
     {
         /// <exception cref="ArgumentException">An argument is not known, lacks its value, or one it needs is not given.</exception>
         public static Arguments Read(string[] arguments)
         {
-            string? ffmpeg = null, video = null, sound = null, movie = null, timeline = null;
+            string? ffmpeg = null, video = null, sound = null, indexFile = null, movie = null, timeline = null;
             int until = int.MaxValue, demos = int.MaxValue;
             bool overlay = false, untilGiven = false, demosGiven = false;
             for (int index = 0; index < arguments.Length; index++)
@@ -153,6 +159,7 @@ public partial class Recorder : Node
                     case "--ffmpeg": ffmpeg = value; break;
                     case "--video": video = value; break;
                     case "--sound": sound = value; break;
+                    case "--index": indexFile = value; break;
                     case "--movie": movie = value; break;
                     case "--until": until = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture); untilGiven = true; break;
                     case "--demos": demos = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture); demosGiven = true; break;
@@ -170,6 +177,7 @@ public partial class Recorder : Node
                 ffmpeg ?? throw new ArgumentException("No --ffmpeg was given."),
                 video ?? throw new ArgumentException("No --video was given."),
                 sound ?? throw new ArgumentException("No --sound was given."),
+                indexFile ?? throw new ArgumentException("No --index was given."),
                 movie,
                 until,
                 demos,

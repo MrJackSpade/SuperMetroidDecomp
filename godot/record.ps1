@@ -7,7 +7,9 @@
 # Usage: pwsh -File godot/record.ps1 [-Movie <movie> [-Until N] | -Demos N] [-Out <file.mp4>] [-Clean] [-NoBuild]
 #   -Movie records that movie, a folder under csharp/test-fixtures/replay-traces (full-100-percent, ...) or a path, in
 #   place of the attract sequence; -Until N stops after its update N.
-#   -Out is where the video is written; <movie>.mp4, or attract.mp4, in the current folder unless given.
+#   -Out is where the video is written; <movie>.mp4, or attract.mp4, in the current folder unless given. Beside it the
+#   index of its rooms is written (<out>.rooms.json): each stretch of frames spent in one room, in order, with its
+#   frames and seconds, to find and cut out a room's part of the video by.
 #   -Demos N stops the attract sequence after its first N demos (a short one).
 #   -Clean leaves out the line over the picture that gives each frame's number, the game's update, the movie's update
 #   and the room in play,
@@ -62,13 +64,14 @@ try {
     $log = [IO.Path]::ChangeExtension($Out, '.log')
     $errors = [IO.Path]::ChangeExtension($Out, '.err.log')
     $timeline = [IO.Path]::ChangeExtension($Out, '.timeline.csv')
+    $index = [IO.Path]::ChangeExtension($Out, '.rooms.json')
 
     # A fixed sixtieth of a second a frame, however long each takes to draw: the game runs one update a frame, and the
     # recording keeps its pictures and sound in step. The window is the recording's size.
     $arguments = @('--path', "`"$PSScriptRoot`"", '--resolution', '1920x1080', '--fixed-fps', '60', '--disable-vsync',
         'res://game/tools/recorder/recorder.tscn')
     if ($RenderingDriver) { $arguments += @('--rendering-driver', $RenderingDriver) }
-    $arguments += @('--', '--ffmpeg', "`"$ffmpeg`"", '--video', "`"$video`"", '--sound', "`"$sound`"", '--overlay', "$(-not $Clean)".ToLowerInvariant())
+    $arguments += @('--', '--ffmpeg', "`"$ffmpeg`"", '--video', "`"$video`"", '--sound', "`"$sound`"", '--index', "`"$index`"", '--overlay', "$(-not $Clean)".ToLowerInvariant())
     if ($trace) { $arguments += @('--movie', "`"$trace`"") }
     if ($Until -gt 0) { $arguments += @('--until', "$Until") }
     if ($Demos -gt 0) { $arguments += @('--demos', "$Demos") }
@@ -81,12 +84,13 @@ try {
     }
     if (-not (Test-Path $video)) { throw "The recording wrote no video at $video." }
     if (-not (Test-Path $sound)) { throw "The recording wrote no sound at $sound." }
+    if (-not (Test-Path $index)) { throw "The recording wrote no index of its rooms at $index." }
     Get-Content $log | Where-Object { $_ -like 'Recorded *' -or $_ -like 'The movie *' } | ForEach-Object { Write-Output $_ }
 
     & $ffmpeg -hide_banner -loglevel error -y -i $video -i $sound -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -movflags +faststart $Out
     if ($LASTEXITCODE -ne 0) { throw "ffmpeg ended with $LASTEXITCODE putting $video and $sound together as $Out." }
     Remove-Item $video, $sound
-    Write-Output "Written $Out"
+    Write-Output "Written $Out, its rooms indexed in $index"
     exit 0
 }
 catch {

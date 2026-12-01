@@ -10,5 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../SuperMetroid.Core/SuperMetroid.Core.csproj" />
+    <!-- Encodes the Godot game's sounds and music as Ogg Vorbis (#4081). -->
+    <ProjectReference Include="../OggVorbisEncoder/OggVorbisEncoder.csproj" />
   </ItemGroup>
 </Project>

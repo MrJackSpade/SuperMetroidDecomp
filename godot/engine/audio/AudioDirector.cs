@@ -39,7 +39,7 @@ public partial class AudioDirector : Node
         foreach (AcceptedSound accepted in _session.Sounds.TakeAccepted())
         {
             AudioStreamPlayer player = ChannelPlayer(accepted.Channel);
-            player.Stream = Load($"{_session.Definition.SoundFolder}/{accepted.Sound}.wav");
+            player.Stream = Load($"{_session.Definition.SoundFolder}/{accepted.Sound}.ogg");
             player.Play();
         }
 
@@ -51,7 +51,7 @@ public partial class AudioDirector : Node
         _music.Stop();
         if (music.Length == 0)
             return;
-        _music.Stream = Load($"{_session.Definition.MusicFolder}/{music}.wav");
+        _music.Stream = Load($"{_session.Definition.MusicFolder}/{music}.ogg");
         _music.Play();
     }
 

@@ -2,6 +2,7 @@
   <Folder Name="/Libraries/">
     <Project Path="src/SuperMetroid.Core/SuperMetroid.Core.csproj" />
     <Project Path="src/SuperMetroid.AssetExtraction/SuperMetroid.AssetExtraction.csproj" />
+    <Project Path="src/OggVorbisEncoder/OggVorbisEncoder.csproj" />
     <Project Path="src/SuperMetroid.Diagnostics/SuperMetroid.Diagnostics.csproj" />
     <Project Path="src/SuperMetroid.Rendering.Direct3D11/SuperMetroid.Rendering.Direct3D11.csproj" />
     <Project Path="src/SuperMetroid.Desktop/SuperMetroid.Desktop.csproj" />

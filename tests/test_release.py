@@ -78,7 +78,7 @@ class ReleaseTests(unittest.TestCase):
                 release.version(tag)
 
     def test_private_payloads_are_rejected_in_both_archives(self):
-        for name in ["assets/game/SuperMetroid.smc", "assets/audio/samples/a.wav", "debug.keystore",
+        for name in ["assets/game/SuperMetroid.smc", "assets/audio/samples/a.wav", "assets/music/theme.ogg", "debug.keystore",
                      "nested/audio-manifest.json", "x/../a", "SuperMetroid.save.json", "state.smstate",
                      "logs/SuperMetroid-session.zip", "logs/SuperMetroid-session.log"]:
             with tempfile.TemporaryDirectory() as root:

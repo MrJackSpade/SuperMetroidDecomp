@@ -1,77 +1,122 @@
-using System.Buffers.Binary;
+using System.Globalization;
+using OggVorbisEncoder;
 
 namespace SuperMetroid.AssetExtraction.Engine;
 
-/// <summary>The tree's sounds and music: each a WAV file of sixteen-bit stereo samples, which says where it loops when it does.</summary>
+/// <summary>
+/// The tree's sounds and music: each an Ogg Vorbis file, of one channel where both of the sound's are the same and of
+/// two where they differ, which says where it loops when it does (#4081).
+/// </summary>
 internal sealed partial class EngineAssetTree
 {
+    /// <summary>
+    /// The comment of a looping sound's file that holds the frame it loops back to from its end, counted from its
+    /// start. The game reads it where it loads the sound (<c>ContentLibrary.LoadSound</c>).
+    /// </summary>
+    internal const string LoopStartComment = "LOOPSTART";
+
+    /// <summary>
+    /// The quality the sounds are encoded at, on libvorbis's scale from -0.1 to 1. At 0.8, about 256 kbit/s for the
+    /// game's music, nobody is expected to hear it from the samples it was made from; the whole of the game's audio
+    /// comes to about a ninth of its uncompressed size.
+    /// </summary>
+    private const float Quality = 0.8f;
+
+    /// <summary>The frames handed to the encoder at a time.</summary>
+    private const int EncodeBlockFrames = 4096;
+
     /// <summary>
     /// Writes a sound. One that goes on and on says so in the file itself: from <paramref name="loopStart"/>, a
     /// count of frames from its start, to its end it is played over and over.
     /// </summary>
     /// <remarks>
-    /// A looping sound's file holds one frame more than the sound: the loop's first frame again, after its last, and
-    /// the loop is written as ending on that frame. Godot's player (4.7.2, <c>AudioStreamPlaybackWAV::_mix_internal</c>)
-    /// plays up to and including the end it is given and then goes on from the frame after the loop's start, or, when
-    /// the buffer it is filling ends just before the end, leaves the end out and goes on from the loop's start itself.
-    /// Either way one frame of the two is left out, so with the end on the sound's own last frame each turn of the loop
-    /// would be a frame short. With the first frame written again as the end, either way plays every frame of the loop
-    /// once a turn.
+    /// An Ogg Vorbis file holds exactly its frames: its last page's granule position is their count, which the decoder
+    /// cuts the last block to, and the first frame decoded is the first one encoded. Godot's player (4.7.2,
+    /// <c>AudioStreamPlaybackOggVorbis::_mix_internal</c>) plays to the end of the stream and then seeks to the loop's
+    /// start, counting frames from the granule positions, so the loop is played frame for frame. A sound whose left and
+    /// right are the same in every frame, as most of the old game's are, is written with that one channel, which Godot's
+    /// player plays on both sides: the same sound in nearly half the bytes and half the encoding.
     /// </remarks>
-    /// <param name="path">The sound's path within the tree.</param>
+    /// <param name="path">The sound's path within the tree, ending in <c>.ogg</c>.</param>
     /// <param name="sampleRate">How many frames of it are played a second.</param>
     /// <param name="samples">Its samples, left then right for each frame.</param>
     /// <param name="loopStart">The frame it loops back to from its end, or null for a sound played once.</param>
-    /// <exception cref="ArgumentException">The samples are not whole frames, there are none, or the loop starts outside them.</exception>
+    /// <exception cref="ArgumentException">The path is not an Ogg file's, the samples are not whole frames, there are none, or the loop starts outside them.</exception>
     internal void WriteSound(string path, int sampleRate, ReadOnlySpan<short> samples, long? loopStart)
     {
-        const int channels = 2, bytesPerSample = sizeof(short), headerBytes = 44, loopBytes = 8 + 36 + 24;
-        if (samples.Length == 0 || samples.Length % channels != 0)
+        const int given = 2;
+        if (!path.EndsWith(".ogg", StringComparison.Ordinal))
+            throw new ArgumentException($"A sound is written as an Ogg Vorbis file, which {path} is not named as.", nameof(path));
+        if (samples.Length == 0 || samples.Length % given != 0)
             throw new ArgumentException($"The sound {path} has {samples.Length} samples, which is no whole number of stereo frames.", nameof(samples));
-        int frames = samples.Length / channels;
+        int frames = samples.Length / given;
         if (loopStart is { } start && (start < 0 || start >= frames))
             throw new ArgumentException($"The sound {path} loops from frame {start} of {frames}.", nameof(loopStart));
-        int writtenFrames = frames + (loopStart is null ? 0 : 1);
-        int dataBytes = writtenFrames * channels * bytesPerSample;
-        byte[] file = new byte[headerBytes + dataBytes + (loopStart is null ? 0 : loopBytes)];
-        Span<byte> bytes = file;
-        "RIFF"u8.CopyTo(bytes);
-        BinaryPrimitives.WriteInt32LittleEndian(bytes[4..], file.Length - 8);
-        "WAVE"u8.CopyTo(bytes[8..]);
-        "fmt "u8.CopyTo(bytes[12..]);
-        BinaryPrimitives.WriteInt32LittleEndian(bytes[16..], 16);
-        BinaryPrimitives.WriteInt16LittleEndian(bytes[20..], 1);
-        BinaryPrimitives.WriteInt16LittleEndian(bytes[22..], channels);
-        BinaryPrimitives.WriteInt32LittleEndian(bytes[24..], sampleRate);
-        BinaryPrimitives.WriteInt32LittleEndian(bytes[28..], sampleRate * channels * bytesPerSample);
-        BinaryPrimitives.WriteInt16LittleEndian(bytes[32..], channels * bytesPerSample);
-        BinaryPrimitives.WriteInt16LittleEndian(bytes[34..], bytesPerSample * 8);
-        "data"u8.CopyTo(bytes[36..]);
-        BinaryPrimitives.WriteInt32LittleEndian(bytes[40..], dataBytes);
-        for (int sample = 0; sample < samples.Length; sample++)
-            BinaryPrimitives.WriteInt16LittleEndian(bytes[(headerBytes + sample * bytesPerSample)..], samples[sample]);
+        int channels = SameOnBothSides(samples) ? 1 : 2;
 
+        VorbisInfo info = VorbisInfo.InitVariableBitRate(channels, sampleRate, Quality);
+        var comments = new Comments();
         if (loopStart is { } loopsFrom)
-        {
-            // The loop's first frame again, after the sound's last.
-            for (int channel = 0; channel < channels; channel++)
-            {
-                BinaryPrimitives.WriteInt16LittleEndian(
-                    bytes[(headerBytes + (frames * channels + channel) * bytesPerSample)..], samples[(int)loopsFrom * channels + channel]);
-            }
+            comments.AddTag(LoopStartComment, loopsFrom.ToString(CultureInfo.InvariantCulture));
+        var stream = new OggStream(1);
+        using var file = new MemoryStream();
 
-            // The sampler chunk: nine numbers about the sample, of which only the count of loops matters here, and
-            // one loop, played forward, from its first frame to that frame written again.
-            Span<byte> loop = bytes[(headerBytes + dataBytes)..];
-            "smpl"u8.CopyTo(loop);
-            BinaryPrimitives.WriteInt32LittleEndian(loop[4..], 36 + 24);
-            BinaryPrimitives.WriteInt32LittleEndian(loop[16..], 1_000_000_000 / sampleRate);
-            BinaryPrimitives.WriteInt32LittleEndian(loop[20..], 60);
-            BinaryPrimitives.WriteInt32LittleEndian(loop[36..], 1);
-            BinaryPrimitives.WriteInt32LittleEndian(loop[52..], (int)loopsFrom);
-            BinaryPrimitives.WriteInt32LittleEndian(loop[56..], frames);
+        void Pages(bool flush)
+        {
+            while (stream.PageOut(out OggPage page, flush))
+            {
+                file.Write(page.Header, 0, page.Header.Length);
+                file.Write(page.Body, 0, page.Body.Length);
+            }
         }
 
-        Write(path, file);
+        void Packets(ProcessingState state)
+        {
+            while (state.PacketOut(out OggPacket packet))
+            {
+                stream.PacketIn(packet);
+                Pages(flush: false);
+            }
+        }
+
+        // The three headers on pages of their own, so the first page of sound is where its first frame is.
+        stream.PacketIn(HeaderPacketBuilder.BuildInfoPacket(info));
+        stream.PacketIn(HeaderPacketBuilder.BuildCommentsPacket(comments));
+        stream.PacketIn(HeaderPacketBuilder.BuildBooksPacket(info));
+        Pages(flush: true);
+
+        var encoding = ProcessingState.Create(info);
+        float[][] block = new float[channels][];
+        for (int channel = 0; channel < channels; channel++)
+            block[channel] = new float[EncodeBlockFrames];
+        for (int at = 0; at < frames; at += EncodeBlockFrames)
+        {
+            int count = Math.Min(EncodeBlockFrames, frames - at);
+            for (int channel = 0; channel < channels; channel++)
+            {
+                for (int frame = 0; frame < count; frame++)
+                    block[channel][frame] = samples[(at + frame) * given + channel] / 32768f;
+            }
+
+            encoding.WriteData(block, count);
+            Packets(encoding);
+        }
+
+        encoding.WriteEndOfStream();
+        Packets(encoding);
+        Pages(flush: true);
+        Write(path, file.ToArray());
+    }
+
+    /// <summary>Whether every frame of <paramref name="samples"/>, left then right, has its left the same as its right.</summary>
+    private static bool SameOnBothSides(ReadOnlySpan<short> samples)
+    {
+        for (int sample = 0; sample < samples.Length; sample += 2)
+        {
+            if (samples[sample] != samples[sample + 1])
+                return false;
+        }
+
+        return true;
     }
 }

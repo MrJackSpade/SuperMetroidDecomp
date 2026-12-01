@@ -249,10 +249,42 @@ public sealed class ContentLibrary
     /// <summary>A path as this library reads it: with its set of graphics put where the path leaves the set to be named.</summary>
     public string Named(string path) => ForSet(path);
 
-    /// <summary>The sound at <paramref name="path"/>.</summary>
+    /// <summary>
+    /// The sound at <paramref name="path"/>, an Ogg Vorbis file. One that says in its comments where it loops from
+    /// (<see cref="OggVorbisHeaders.LoopStart"/>) plays to its end and goes on from there, over and over.
+    /// </summary>
     public AudioStream LoadSound(string path)
     {
-        AudioStream Read(string file) => AudioStreamWav.LoadFromFile(RequireFile(file)) ?? throw new ContentException(file, "is not a sound the game can read.");
+        AudioStream Read(string file)
+        {
+            byte[] bytes = File.ReadAllBytes(RequireFile(file));
+            AudioStreamOggVorbis sound = AudioStreamOggVorbis.LoadFromBuffer(bytes)
+                ?? throw new ContentException(file, "is not a sound the game can read.");
+            OggVorbisHeaders headers;
+            long? loopStart;
+            try
+            {
+                headers = OggVorbisHeaders.Read(bytes);
+                loopStart = headers.LoopStart;
+            }
+            catch (InvalidDataException problem)
+            {
+                throw new ContentException(file, problem.Message);
+            }
+
+            if (loopStart is { } frame)
+            {
+                if (frame >= (long)Math.Round(sound.GetLength() * headers.SampleRate))
+                    throw new ContentException(file, $"loops from frame {frame}, past its end.");
+                sound.Loop = true;
+                // Godot's player takes the loop's start in seconds and goes back to the frame that many seconds make,
+                // rounded down: half a frame on, it is that frame whatever the rounding of the division.
+                sound.LoopOffset = (frame + 0.5) / headers.SampleRate;
+            }
+
+            return sound;
+        }
+
         AudioStream first = Read(path);
         // A sound of several layers, each looping on its own (an old game's channels), has the rest beside it numbered
         // before its ending; they are played together.

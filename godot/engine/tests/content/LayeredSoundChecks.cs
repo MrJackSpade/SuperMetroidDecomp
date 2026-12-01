@@ -1,58 +1,88 @@
+using Engine.Content;
 using Godot;
 
 namespace Engine.Tests.Content;
 
 /// <summary>
-/// Checks of sounds made of layers: a sound with others numbered beside it is played as all of them together, each
-/// looping on its own (an old game's channels); one with none beside it is played as itself.
+/// Checks of the sounds a library loads: Ogg Vorbis files, one that says where it loops going on from there over and
+/// over; and a sound with others numbered beside it played as all of them together, each looping on its own (an old
+/// game's channels), one with none beside it played as itself.
 /// </summary>
 public sealed class LayeredSoundChecks
 {
-    /// <summary>A WAV file of <paramref name="frames"/> silent 16-bit stereo frames at 48 kHz.</summary>
-    private static byte[] Silence(int frames)
-    {
-        const int channels = 2, bytesPerSample = 2, rate = 48000;
-        int data = frames * channels * bytesPerSample;
-        byte[] file = new byte[44 + data];
-        "RIFF"u8.CopyTo(file);
-        BitConverter.TryWriteBytes(file.AsSpan(4), file.Length - 8);
-        "WAVEfmt "u8.CopyTo(file.AsSpan(8));
-        BitConverter.TryWriteBytes(file.AsSpan(16), 16);
-        BitConverter.TryWriteBytes(file.AsSpan(20), (short)1);
-        BitConverter.TryWriteBytes(file.AsSpan(22), (short)channels);
-        BitConverter.TryWriteBytes(file.AsSpan(24), rate);
-        BitConverter.TryWriteBytes(file.AsSpan(28), rate * channels * bytesPerSample);
-        BitConverter.TryWriteBytes(file.AsSpan(32), (short)(channels * bytesPerSample));
-        BitConverter.TryWriteBytes(file.AsSpan(34), (short)(bytesPerSample * 8));
-        "data"u8.CopyTo(file.AsSpan(36));
-        BitConverter.TryWriteBytes(file.AsSpan(40), data);
-        return file;
-    }
+    /// <summary>
+    /// A sound of the fixtures folder: 100 frames of a tone at 48 kHz, as the asset extractor encodes a sound (#4081),
+    /// <c>tone.ogg</c> played once and <c>tone-loops-from-40.ogg</c> saying in its comments that it loops from frame 40.
+    /// </summary>
+    public static byte[] Fixture(string name) =>
+        File.ReadAllBytes(ProjectSettings.GlobalizePath($"res://engine/tests/content/fixtures/{name}"));
 
     [Check]
     public void ASoundWithLayersBesideItIsThemAllTogether()
     {
         using var assets = new TempAssets()
-            .WithBytes("sounds/hum.wav", Silence(100))
-            .WithBytes("sounds/hum.1.wav", Silence(70))
-            .WithBytes("sounds/hum.2.wav", Silence(30));
+            .WithBytes("sounds/hum.ogg", Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("sounds/hum.1.ogg", Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("sounds/hum.2.ogg", Fixture("tone-loops-from-40.ogg"));
 
-        AudioStream sound = assets.Library.LoadSound("sounds/hum.wav");
+        AudioStream sound = assets.Library.LoadSound("sounds/hum.ogg");
 
         Expect.True(sound is AudioStreamSynchronized);
         var together = (AudioStreamSynchronized)sound;
         Expect.Equal(3, together.StreamCount);
         for (int layer = 0; layer < 3; layer++)
-            Expect.True(together.GetSyncStream(layer) is AudioStreamWav);
+            Expect.True(together.GetSyncStream(layer) is AudioStreamOggVorbis { Loop: true });
     }
 
     [Check]
     public void ASoundWithNoLayersBesideItIsItself()
     {
-        using var assets = new TempAssets().WithBytes("sounds/beep.wav", Silence(50));
+        using var assets = new TempAssets().WithBytes("sounds/beep.ogg", Fixture("tone.ogg"));
 
-        AudioStream sound = assets.Library.LoadSound("sounds/beep.wav");
+        AudioStream sound = assets.Library.LoadSound("sounds/beep.ogg");
 
-        Expect.True(sound is AudioStreamWav);
+        Expect.True(sound is AudioStreamOggVorbis);
+    }
+
+    [Check]
+    public void ASoundThatSaysNothingOfALoopIsPlayedOnce()
+    {
+        using var assets = new TempAssets().WithBytes("sounds/beep.ogg", Fixture("tone.ogg"));
+
+        var sound = (AudioStreamOggVorbis)assets.Library.LoadSound("sounds/beep.ogg");
+
+        Expect.False(sound.Loop);
+        Expect.Equal(100, (int)Math.Round(sound.GetLength() * 48000));
+    }
+
+    [Check]
+    public void ASoundThatSaysWhereItLoopsGoesBackToThatFrame()
+    {
+        using var assets = new TempAssets().WithBytes("sounds/hum.ogg", Fixture("tone-loops-from-40.ogg"));
+
+        var sound = (AudioStreamOggVorbis)assets.Library.LoadSound("sounds/hum.ogg");
+
+        Expect.True(sound.Loop);
+        // Godot's player goes back to the frame the offset's seconds make, rounded down.
+        Expect.Equal(40L, (long)(sound.LoopOffset * 48000));
+    }
+
+    [Check]
+    public void TheHeadersGiveTheRateAndTheLoop()
+    {
+        OggVorbisHeaders looping = OggVorbisHeaders.Read(Fixture("tone-loops-from-40.ogg"));
+        OggVorbisHeaders once = OggVorbisHeaders.Read(Fixture("tone.ogg"));
+
+        Expect.Equal(48000, looping.SampleRate);
+        Expect.Equal(40L, looping.LoopStart);
+        Expect.Equal(null, once.LoopStart);
+    }
+
+    [Check]
+    public void AFileThatIsNoOggVorbisSoundIsAnError()
+    {
+        using var assets = new TempAssets().WithBytes("sounds/beep.ogg", "RIFF...."u8.ToArray());
+
+        Expect.Throws<ContentException>(() => assets.Library.LoadSound("sounds/beep.ogg"));
     }
 }

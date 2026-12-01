@@ -65,6 +65,9 @@ public static class Cartridge
     /// <summary>Within an enemy's place: the first of the six words its kind keeps of its own, A to F.</summary>
     public const int EnemyWords = 0x30;
 
+    /// <summary>Within an enemy's place: how many turns it has taken.</summary>
+    public const int EnemyTurns = 0x2c;
+
     /// <summary>
     /// The music: where its queue's first waiting entry is and where its next will go, each as twice its number (the
     /// queue is empty when the two agree); and the piece of the loaded set that plays, the set's theme being 5.

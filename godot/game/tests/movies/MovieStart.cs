@@ -290,6 +290,7 @@ public static class MovieStart
                 Pixels.FromParts(word(at + Cartridge.EnemyX), word(at + Cartridge.EnemyXPart)),
                 Pixels.FromParts(word(at + Cartridge.EnemyY), word(at + Cartridge.EnemyYPart)));
             enemy.Health.Take(enemy.Health.Current - word(at + Cartridge.EnemyHealth));
+            enemy.Updates = word(at + Cartridge.EnemyTurns);
             int[] words = [.. Enumerable.Range(0, 6).Select(index => word(at + Cartridge.EnemyWords + index * 2))];
             switch (enemy)
             {

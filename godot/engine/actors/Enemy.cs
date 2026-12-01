@@ -144,9 +144,9 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// <summary>
     /// How many turns it has taken while awake before the one it is taking: its first turn reads none. The count moves
     /// on once the turn's behaviour has been played, a hurt's or a frozen turn too, and before its timeline moves on,
-    /// so a cue reads the turn counted.
+    /// so a cue reads the turn counted. Play begun where another left off takes up its count.
     /// </summary>
-    public int Updates { get; private set; }
+    public int Updates { get; internal set; }
 
     /// <summary>Whether it was hurt in this update.</summary>
     public bool WasJustHurt { get; private set; }

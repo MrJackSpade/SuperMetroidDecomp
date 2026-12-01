@@ -524,6 +524,40 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The way behind her held from 25 offsets about a crouch from standing, or a stand from the ball, on update 16,
+    /// let go for one update or not: her place matches the original CPU's every update of 96: Classic's native crouch
+    /// lock input behaviour (#451, its native capture <c>crouch-lock-451.zip</c>, 200 cases). The room is the probe's,
+    /// 144 blocks by 80 with a floor along row 16.
+    /// </summary>
+    [Check]
+    public void CrouchLockMatchesTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("crouch_lock", 144, 80, (_, row) => row == 16);
+        RunPositionMatrix("crouch-lock-451.zip", "crouch-lock-451.csv", 200, (key, _) =>
+        {
+            (bool left, bool ball, int offset, bool repress) = (key[0] == 1, key[1] == 1, key[2], key[3] == 1);
+            GameAction behind = left ? GameAction.Right : GameAction.Left;
+            return (room, PixelPosition.FromWhole(1024, 235), left, samus =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                if (ball)
+                {
+                    samus.ChangeState(new CrawlingState());
+                    Expect.Equal(249, samus.Position.Y.Whole);
+                }
+            }, frame =>
+            {
+                var held = new List<GameAction>();
+                if (frame >= 16 + offset && !(repress && frame == 48))
+                    held.Add(behind);
+                if (frame == 16)
+                    held.Add(ball ? GameAction.Up : GameAction.Down);
+                return [.. held];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

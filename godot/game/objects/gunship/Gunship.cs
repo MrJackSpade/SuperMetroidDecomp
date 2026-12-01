@@ -34,6 +34,20 @@ namespace Game.Objects;
 /// </remarks>
 public partial class Gunship : RoomObject, ITriggerTarget
 {
+    /// <summary>The name its visor's colours are changed under.</summary>
+    private const string VisorColours = "GunshipVisor";
+
+    /// <summary>
+    /// Its visor's greens, shown greener: the cartridge's lean to teal (much blue in them), and the owner found the visor
+    /// too teal (2026-11-30). Each keeps its brightness; its blue is mostly taken out.
+    /// </summary>
+    private static readonly ColourSwap[] VisorGreener =
+    [
+        new(Color.Color8(0x00, 0xff, 0x73), Color.Color8(0x1a, 0xff, 0x3a)),
+        new(Color.Color8(0x00, 0xa5, 0x4a), Color.Color8(0x10, 0xa5, 0x2a)),
+        new(Color.Color8(0x00, 0x63, 0x29), Color.Color8(0x00, 0x63, 0x18)),
+    ];
+
     /// <summary>The colour its band of lights is pictured in, and the region of its bottom half's picture it lies in.</summary>
     private static readonly Color BandPictured = Colors.Black;
     private const int BandRegion = 1;
@@ -208,7 +222,11 @@ public partial class Gunship : RoomObject, ITriggerTarget
         var glow = new ColourEffect { Name = "GunshipGlow", StepsFile = GlowFile, OnTerrain = false, OnBackdrops = false };
         Room.AddEffect(glow);
         foreach (ActorVisual piece in GetChildren().OfType<ActorVisual>())
+        {
             glow.ShowOn(piece);
+            // Its visor greener than the cartridge's, which leans to teal (the owner's, 2026-11-30, #3999).
+            piece.Recolour(VisorColours, VisorGreener);
+        }
     }
 
     /// <inheritdoc/>

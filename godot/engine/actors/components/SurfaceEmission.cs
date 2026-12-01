@@ -47,8 +47,10 @@ public partial class SurfaceEmission : Node2D
     /// <summary>
     /// Whether its maps hold its pictures' own colours as they are pictured, each to shine in the colour its visual
     /// shows it as now, its changes of colours applied (read by the picture's map of regions where it has one): a
-    /// gunship's band of lights, pictured black and pulsing red as its glow turns, shines in the red it shows. Its
-    /// light takes the brightest of them, and is as strong as that is bright.
+    /// gunship's band of lights, pictured black and pulsing red as its glow turns, shines in the red it shows. Each
+    /// shade glows as bright as it is against the brightest shown, squared, so a surface of several shades (the gunship's
+    /// visor) keeps its detail and does not clip flat. Its light takes the brightest of them, and is as strong as that is
+    /// bright.
     /// </summary>
     [Export]
     public bool FollowsColours { get; set; }
@@ -78,9 +80,11 @@ public partial class SurfaceEmission : Node2D
         uniform int pictured_region[16];
         uniform vec3 shown[16];
         uniform bool has_regions = false;
+        uniform float followed_brightest = 1.0;
         uniform sampler2D regions : filter_nearest;
         void fragment() {
             vec4 seen = texture(TEXTURE, UV);
+            float graded = 1.0;
             if (follows) {
                 int region = has_regions ? int(round((1.0 - texture(regions, UV).r) * 255.0)) : 0;
                 for (int i = 0; i < followed; i++) {
@@ -89,9 +93,13 @@ public partial class SurfaceEmission : Node2D
                         break;
                     }
                 }
+                // Each shade glows as bright as it is against the brightest it shows, squared, so its darker shades
+                // stay darker and keep their detail, as a space pirate's eye's do.
+                float strongestShown = max(seen.r, max(seen.g, seen.b));
+                graded = followed_brightest > 0.0 ? pow(strongestShown / followed_brightest, 2.0) : 0.0;
             }
             float strongest = max(seen.r, max(seen.g, seen.b));
-            float added = strongest > 0.0 ? clamp(1.0 / strongest - 1.0 / shining, 0.0, glow) : 0.0;
+            float added = strongest > 0.0 ? clamp(1.0 / strongest - 1.0 / shining, 0.0, glow) * graded : 0.0;
             COLOR = vec4(seen.rgb * added * shining, seen.a);
         }
         """;
@@ -132,6 +140,7 @@ public partial class SurfaceEmission : Node2D
         if (regions is not null)
             _look.SetShaderParameter("regions", regions);
         float level = Math.Max(brightest.R, Math.Max(brightest.G, brightest.B));
+        _look.SetShaderParameter("followed_brightest", level);
         return level > 0 ? (new Color(brightest.R / level, brightest.G / level, brightest.B / level), Strength * level) : (Colors.Black, 0);
     }
 

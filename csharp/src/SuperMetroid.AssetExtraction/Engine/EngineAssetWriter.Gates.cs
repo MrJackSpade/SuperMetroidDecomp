@@ -164,6 +164,10 @@ public sealed partial class EngineAssetWriter
                     setOffBy[kind] = 1;
             }
 
+            // The grapple's touch lands on the switch's block as the cartridge's shots do, as a beam.
+            if (rules.SetOffBy.Accepts(BlockStrike.GrappleTouch.Instance.Family))
+                setOffBy["grapple"] = 1;
+
             EngineObjectFile file = new EngineObjectFile(_tree, $"objects/gate_switch_{colour}_{side}.json", "Barrier")
                 .Value("health", 1)
                 .Value("any_hit", 0)

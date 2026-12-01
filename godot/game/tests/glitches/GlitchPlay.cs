@@ -19,6 +19,9 @@ public sealed class GlitchPlay : IDisposable
     private readonly string _saves;
     private readonly string _room;
 
+    /// <summary>The assets of a synthetic room's play, the project's and its layout; none for a scene of the game's.</summary>
+    private readonly GlitchAssets? _assets;
+
     /// <summary>What was held on the update last played, from which the next update's presses are told.</summary>
     private HashSet<GameAction> _held = [];
 
@@ -27,15 +30,38 @@ public sealed class GlitchPlay : IDisposable
     /// <paramref name="facing"/>, and the view's top-left corner at <paramref name="viewAt"/>, or about her with none.
     /// </summary>
     public GlitchPlay(string room, PixelPosition at, Facing facing, (int X, int Y)? viewAt = null)
+        : this(room, null, at, facing, viewAt)
     {
-        _room = room;
-        var definition = GlitchGame.Of(ResourceLoader.Load<GameDefinition>("res://game/game_definition.tres"), room, Arrival(at, facing, viewAt));
+    }
+
+    /// <summary>
+    /// Begins play in <paramref name="room"/>, a room no scene has, with Samus at <paramref name="at"/> facing
+    /// <paramref name="facing"/>, and the view's top-left corner at <paramref name="viewAt"/>, or about her with none.
+    /// </summary>
+    public GlitchPlay(GlitchRoom room, PixelPosition at, Facing facing, (int X, int Y)? viewAt = null)
+        : this(GlitchRoom.ScenePath, room, at, facing, viewAt)
+    {
+    }
+
+    private GlitchPlay(string scene, GlitchRoom? synthetic, PixelPosition at, Facing facing, (int X, int Y)? viewAt)
+    {
+        _room = scene;
+        Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
+        (GlitchRoom Room, string Layout)? built = null;
+        if (synthetic is not null)
+        {
+            _assets = new GlitchAssets();
+            content = _assets.Library;
+            built = (synthetic, _assets.WriteLayout(synthetic));
+        }
+
+        var definition = GlitchGame.Of(ResourceLoader.Load<GameDefinition>("res://game/game_definition.tres"), scene, Arrival(at, facing, viewAt), built);
         _saves = Path.Combine(Path.GetTempPath(), "glitch-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_saves);
         Options options = Options.Load(Path.Combine(_saves, "options.json"), definition.StandardBindings);
         options.AddMissingControls(definition.StandardControls);
         _loop = new GameLoop { Name = "GlitchLoop" };
-        _loop.Start(definition, new NoInput(), Engine.Content.ContentLibrary.ForProject(), new SaveFile(_saves, definition.SaveSlots), options);
+        _loop.Start(definition, new NoInput(), content, new SaveFile(_saves, definition.SaveSlots), options);
         TestRunner.Stage.AddChild(_loop);
         _loop.SetPhysicsProcess(false);
     }
@@ -101,6 +127,7 @@ public sealed class GlitchPlay : IDisposable
         TestRunner.Stage.RemoveChild(_loop);
         _loop.Free();
         Directory.Delete(_saves, recursive: true);
+        _assets?.Dispose();
     }
 
     /// <summary>A check gives each update's input itself: the loop's own source gives nothing.</summary>

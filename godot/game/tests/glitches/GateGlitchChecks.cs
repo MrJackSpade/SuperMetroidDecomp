@@ -65,6 +65,62 @@ public sealed class GateGlitchChecks
     }
 
     /// <summary>
+    /// A jump left from beside Kronic Boost's gate, a missile fired up and back over it at a set update, follows the
+    /// original CPU's 140 updates exactly, and sets the switch beyond off only where the cartridge does: with the
+    /// ordinary jump's shot on update 8, which alone carries her through the opened gate, and with the spin jump's,
+    /// Left let go, on update 5: Classic's wrong-side gate shots (#403, <c>--gate-jump-traces</c>). The cartridge's
+    /// pose numbers and the gate's raw instruction have no counterpart here; her place and the switch are compared.
+    /// </summary>
+    [Check]
+    public void KronicBoostsGateIsShotOpenFromTheWrongSideOnlyWhereTheCartridgeIs()
+    {
+        foreach ((int shoot, int aim, bool releaseLeft) in new[] { (7, 0, false), (8, 0, false), (9, 0, false), (16, 0, false), (8, 7, false), (4, 4, true), (5, 4, true), (6, 4, true) })
+        {
+            string suffix = releaseLeft ? $"spin-release-{shoot}" : aim == 0 ? shoot.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"spin-{shoot}-{aim}";
+            // frame,input,x,subx,y,(pose),triggered,(instruction). The cartridge's gate stays set off until it comes to
+            // rest, an update later than the gate here takes a telling again (#4194); what is compared is whether it
+            // has been set off by then.
+            bool setOffYet = false;
+            string[] expected = [.. File.ReadLines(Fixture($"gate-jump-403-{suffix}.csv")).Skip(1)
+                .Select(line => line.Split(','))
+                .Select(fields => string.Join(",", fields[0], fields[2], fields[3], fields[4], (setOffYet |= fields[6] == "1") ? 1 : 0))];
+            Expect.Equal(140, expected.Length);
+
+            using var play = new GlitchPlay("res://game/rooms/norfair/kronic_boost.tscn", PixelPosition.FromWhole(140, 379), Facing.Left, (0, 224));
+            Samus samus = play.Samus;
+            samus.Aim = Aim.DiagonalUp;
+            samus.Inventory.SetCapacity(Amounts.Missiles, 10);
+            samus.Inventory.Fill(Amounts.Missiles);
+            samus.Select(Amounts.Missiles);
+            var gate = play.Room.GetNode<Gate>("Gate");
+            bool wasOpen = gate.IsOpen, setOff = false;
+            var actual = new List<string>();
+            for (int frame = -60; frame < 80; frame++)
+            {
+                var held = new List<GameAction>();
+                if (frame >= 0)
+                    held.AddRange([GameAction.Jump, GameAction.Left]);
+                if (aim > 0 && frame == -1)
+                    held.Add(GameAction.Left);
+                if (frame >= 0 && frame >= aim)
+                    held.Add(Actions.AngleUp);
+                if (releaseLeft && frame >= aim)
+                    held.Remove(GameAction.Left);
+                if (frame == shoot)
+                    held.Add(GameAction.Attack);
+                play.Step([.. held]);
+                setOff |= gate.IsOpen != wasOpen;
+                actual.Add(string.Join(",", frame, samus.Position.X.Whole, samus.Position.X.Fraction, samus.Position.Y.Whole, setOff ? 1 : 0));
+            }
+
+            // The first update that differs, with the case it is of.
+            int first = Enumerable.Range(0, expected.Length).FirstOrDefault(index => expected[index] != actual[index], -1);
+            if (first >= 0)
+                throw new CheckFailedException($"gate-jump-403-{suffix}: frame,x,subx,y,triggered expected {expected[first]}, got {actual[first]}.");
+        }
+    }
+
+    /// <summary>
     /// Running right, then jumping with a Super fired a few updates in, over a frozen Boyon, sets East Tunnel's green
     /// switch off from the one Boyon place and update the original CPU did, and from none of the eight about it; and
     /// Samus ends each where it left her: Classic's East Tunnel frozen-enemy gate glitch (#404). The cartridge's pose

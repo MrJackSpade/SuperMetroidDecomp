@@ -159,23 +159,29 @@ public sealed class ContentLibrary
 
     private readonly Dictionary<string, Texture2D?> _fronts = new(StringComparer.Ordinal);
 
-    /// <summary>What a picture's emission map is named: the picture's own name with this in place of its ending.</summary>
-    public const string EmissionEnding = ".emission.png";
+    /// <summary>
+    /// The name of a picture's emission map, the map most glows go by (<see cref="LoadMapOf"/>): the picture's own pixels
+    /// where it gives off light of its own, clear elsewhere (a door cap's surface in its colour, not the metal band
+    /// behind it).
+    /// </summary>
+    public const string EmissionMap = "emission";
 
-    private readonly Dictionary<string, Texture2D?> _emissions = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Path, string Map), Texture2D?> _maps = [];
 
     /// <summary>
-    /// The emission map of the picture at <paramref name="path"/>, as a texture, or null for a picture with none: the
-    /// picture's own pixels where it gives off light of its own, clear elsewhere (a door cap's surface in its colour,
-    /// not the metal band behind it), beside it with <see cref="EmissionEnding"/> for its ending. Looked for once.
+    /// The map named <paramref name="map"/> of the picture at <paramref name="path"/>, as a texture, or null for a
+    /// picture with none: what of the picture glows by that map, beside it named as it is with the map's name before its
+    /// ending (<c>x.emission.png</c> beside <c>x.png</c>). A picture may have several, each for a glow of its own: a
+    /// jet ripper's flame, which lights what is about it, and its eye (<c>eye</c>), which lights nothing. Looked for once.
     /// </summary>
-    public Texture2D? LoadEmissionOf(string path)
+    public Texture2D? LoadMapOf(string path, string map)
     {
         path = ForSet(path);
-        if (_emissions.TryGetValue(path, out Texture2D? known))
+        if (_maps.TryGetValue((path, map), out Texture2D? known))
             return known;
-        string emission = Path.ChangeExtension(path, null) + EmissionEnding;
-        return _emissions[path] = !path.EndsWith(EmissionEnding, StringComparison.Ordinal) && Has(emission) ? LoadTexture(emission) : null;
+        string ending = $".{map}.png";
+        string beside = Path.ChangeExtension(path, null) + ending;
+        return _maps[(path, map)] = !path.EndsWith(ending, StringComparison.Ordinal) && Has(beside) ? LoadTexture(beside) : null;
     }
 
     /// <summary>

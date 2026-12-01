@@ -62,9 +62,16 @@ internal sealed partial class EngineAssetTree
     /// The path of the emission map that lies beside the picture at <paramref name="picture"/>: the picture's own pixels
     /// where it gives off light of its own, clear elsewhere (the experiment of #3999).
     /// </summary>
-    internal static string EmissionPath(string picture) => picture.EndsWith(".png", StringComparison.Ordinal)
-        ? picture[..^4] + ".emission.png"
-        : throw new ArgumentException($"An emission map lies beside a picture, which {picture} is not.", nameof(picture));
+    internal static string EmissionPath(string picture) => MapPath(picture, "emission");
+
+    /// <summary>
+    /// The path of the map named <paramref name="map"/> that lies beside the picture at <paramref name="picture"/>, as
+    /// the game's content library looks for it (<c>ContentLibrary.LoadMapOf</c>): its name before the picture's ending.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="picture"/> is not a picture.</exception>
+    internal static string MapPath(string picture, string map) => picture.EndsWith(".png", StringComparison.Ordinal)
+        ? picture[..^4] + $".{map}.png"
+        : throw new ArgumentException($"A map lies beside a picture, which {picture} is not.", nameof(picture));
 
     /// <summary>The most regions a picture's map of regions tells apart.</summary>
     internal const int MostRegions = 256;

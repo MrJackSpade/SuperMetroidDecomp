@@ -32,9 +32,11 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     /// <param name="InRegions">Colours that glow only in one region of a picture, as its map of regions numbers it: the
     /// gunship's band of lights is pictured black in its own region, the hull's outline black in another.</param>
+    /// <param name="Map">The map written (<see cref="EngineAssetTree.MapPath"/>): the emission map, or one of its own for
+    /// a part glowing apart from another, as a jet ripper's eye, which lights nothing, beside its flame, which does.</param>
     private sealed partial record GlowingEnemy(
         string Folder, int[]? Colours, bool InSets = false, (string Picture, int Left, int Top, int Right, int Bottom)[]? Only = null, bool Graded = true,
-        (int Colour, int Region)[]? InRegions = null);
+        (int Colour, int Region)[]? InRegions = null, string Map = "emission");
 
     /// <summary>The colours of an eye door's eye, the same in every set that draws it.</summary>
     private static readonly int[] EyeDoorEye = [0x632900, 0xbd7300, 0xffb500, 0xffffff];
@@ -56,6 +58,12 @@ public sealed partial class EngineAssetWriter
         ("grapple_ripper_flying_right_flame_medium", 5, 8, 15, 13), ("grapple_ripper_flying_right_flame_short", 8, 9, 15, 11),
     ];
 
+    /// <summary>
+    /// The red ripper's blue eye, dark to bright: no other part of it is in these colours. It glows as a space pirate's
+    /// eyes do, by a map of its own that lights nothing about it (the owner's, 2026-11-30), beside its flame's.
+    /// </summary>
+    private static readonly int[] JetRipperEye = [0x0039ad, 0x007bde];
+
     /// <summary>The colours of Kraid's eyes, which are those of his maw too, and the white of the glints in them.</summary>
     private static readonly int[] KraidEyeColours = [0x6b0021, 0xb50031, 0xef63ad, 0xffffff];
 
@@ -76,6 +84,7 @@ public sealed partial class EngineAssetWriter
         // The rippers with a jet: the flame of the jet alone, the red one's where its flame lies, to its dark edge, and the
         // green one's blue (its body's blue eye is the other's colours, so each has its own).
         new("enemies/jet_ripper", JetRipperFlame, Only: JetRipperFlameAt, Graded: false),
+        new("enemies/jet_ripper", JetRipperEye, Map: "eye"),
         new("enemies/grapple_ripper", [0x0039ad, 0x007bde, 0x00b5ff, 0xd6d6ff]),
         // The space pirates: their yellow eyes alone, the same colours in every pirate.
         new("enemies/mellow", MellowEyes),
@@ -96,7 +105,7 @@ public sealed partial class EngineAssetWriter
     private void WriteEnemyGlows()
     {
         string[] written = [.. _tree.WrittenPaths];
-        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded, var inRegions) in GlowingEnemies)
+        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded, var inRegions, string map) in GlowingEnemies)
         {
             static string? Folder(string? path) => Path.GetDirectoryName(path)?.Replace('\\', '/');
             string[] pictures = [.. written.Where(path => (inSets ? Folder(Folder(path)) : Folder(path)) == folder
@@ -129,8 +138,8 @@ public sealed partial class EngineAssetWriter
                 string regionMap = EngineAssetTree.RegionMapPath(picture);
                 if (inRegions is not null && File.Exists(Path.Combine(_tree.Root, regionMap)))
                 {
-                    using FileStream map = File.OpenRead(Path.Combine(_tree.Root, regionMap));
-                    regions = [.. RgbaPng.Read(map, out _).Select(grey => EngineAssetTree.MostRegions - 1 - grey.R)];
+                    using FileStream regionPixels = File.OpenRead(Path.Combine(_tree.Root, regionMap));
+                    regions = [.. RgbaPng.Read(regionPixels, out _).Select(grey => EngineAssetTree.MostRegions - 1 - grey.R)];
                 }
                 for (int i = 0; i < pixels.Length; i++)
                 {
@@ -158,7 +167,7 @@ public sealed partial class EngineAssetWriter
                     }
                 }
 
-                _tree.WritePicture(EngineAssetTree.EmissionPath(picture), size.X, size.Y, emission);
+                _tree.WritePicture(EngineAssetTree.MapPath(picture, map), size.X, size.Y, emission);
             }
 
             if (!any)

@@ -1,3 +1,4 @@
+using Engine.Content;
 using Engine.Shared;
 using Godot;
 
@@ -43,6 +44,13 @@ public partial class SurfaceEmission : Node2D
     /// </summary>
     [Export]
     public bool GlowsByMap { get; set; }
+
+    /// <summary>
+    /// The map of its pictures it glows by (<see cref="ContentLibrary.LoadMapOf"/>): their emission maps unless it names
+    /// another, as a jet ripper's eye, which shines by a map of its own beside its flame's and lights nothing.
+    /// </summary>
+    [Export]
+    public string Map { get; set; } = ContentLibrary.EmissionMap;
 
     /// <summary>
     /// Whether its maps hold its pictures' own colours as they are pictured, each to shine in the colour its visual
@@ -204,9 +212,8 @@ public partial class SurfaceEmission : Node2D
         // Dark (a door held shut, or showing a picture with nothing on it that glows), it gives off nothing and takes the
         // room's lights as anything does.
         // A visual made clear (its picture drawn another way, as a blast in three dimensions) has nothing to glow.
-        bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownEmission is null) || _of is { Modulate.A: <= 0 };
-        if (_of is { } of)
-            of.GivesOwnLight = !dark;
+        bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 };
+        _of?.GivesOwnLightBy(this, !dark);
         if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || dark)
         {
             _light.Enabled = false;
@@ -237,7 +244,7 @@ public partial class SurfaceEmission : Node2D
 
         // A picture with an emission map gives off light from what the map shows alone (a door's cap, not the metal
         // band behind it); one without, from all of it.
-        Texture2D surface = visual.ShownEmission ?? picture;
+        Texture2D surface = visual.ShownMap(Map) ?? picture;
         (ImageTexture light, Color colour, Vector2 drawn) = LightOf(surface);
         float strength = Strength;
         if (FollowsColours)
@@ -263,7 +270,7 @@ public partial class SurfaceEmission : Node2D
 
         // A thing that blocks light, as a closed door, lights only what lies before its surface: the light stands
         // just outside what it blocks, on its surface's side, and takes its shadow, so nothing behind it is lit.
-        if (GetParent().GetChildren().OfType<BlocksLight>().FirstOrDefault() is { } blocks && visual.ShownEmission is not null)
+        if (GetParent().GetChildren().OfType<BlocksLight>().FirstOrDefault() is { } blocks && visual.ShownMap(Map) is not null)
         {
             Vector2 surfaceMiddle = middle + (visual.ShownMirrored ? new Vector2(-drawn.X, drawn.Y) : drawn);
             PixelRect covers = blocks.Covers;
@@ -318,8 +325,8 @@ public partial class SurfaceEmission : Node2D
         if (_of is { } visual && visual.IsVisibleInTree())
         {
             on.DrawSetTransformMatrix(visual.Transform);
-            if (visual.ShownEmission is not null)
-                visual.DrawEmissionOn(on);
+            if (visual.ShownMap(Map) is { } map)
+                visual.DrawMapOn(on, map);
             else
                 visual.DrawFrontOn(on);
         }
@@ -342,11 +349,11 @@ public partial class SurfaceEmission : Node2D
     {
         // What glows: its emission map where it has one, else all of its picture; drawn where the picture is in front
         // of the room's things by FrontGlow, over that part, when it has one.
-        if (_of is { } visual && visual.IsVisibleInTree() && !(visual.HasFront && visual.ShownEmission is not null))
+        if (_of is { } visual && visual.IsVisibleInTree() && !(visual.HasFront && visual.ShownMap(Map) is not null))
         {
             DrawSetTransformMatrix(visual.Transform);
-            if (visual.ShownEmission is not null)
-                visual.DrawEmissionOn(this);
+            if (visual.ShownMap(Map) is { } map)
+                visual.DrawMapOn(this, map);
             else
                 visual.DrawShownOn(this);
         }

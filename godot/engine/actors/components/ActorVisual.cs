@@ -69,7 +69,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         bool shows = Picture.Length > 0 && _content is not null;
         _texture = shows ? _content!.LoadTexture(Picture) : null;
         _frontTexture = shows ? _content!.LoadFrontOf(Picture) : null;
-        _emissionTexture = shows ? _content!.LoadEmissionOf(Picture) : null;
+        _emissionTexture = shows ? _content!.LoadMapOf(Picture, ContentLibrary.EmissionMap) : null;
         if (_frontTexture is not null && _front is null)
         {
             _front = new VisualFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = World.RoomDepth.TilesInFront, UseParentMaterial = true };
@@ -136,9 +136,23 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
 
     /// <summary>
     /// Whether the thing gives off its own light now (<see cref="SurfaceEmission"/>): then no other light falls on its
-    /// picture, which would only pile onto its glow (the experiment of #3999).
+    /// picture, which would only pile onto its glow (the experiment of #3999). So while any of what glows of it says it
+    /// does (<see cref="GivesOwnLightBy"/>): a jet ripper's flame and eye each glow by a map of their own.
     /// </summary>
-    public bool GivesOwnLight { get; set; }
+    public bool GivesOwnLight => _givingLight.Count > 0;
+
+    /// <summary>What glows of it and says it gives off light now.</summary>
+    private readonly HashSet<object> _givingLight = [];
+
+    /// <summary>Says whether <paramref name="giver"/>, something that glows of it, gives off light now.</summary>
+    public void GivesOwnLightBy(object giver, bool gives)
+    {
+        ArgumentNullException.ThrowIfNull(giver);
+        if (gives)
+            _givingLight.Add(giver);
+        else
+            _givingLight.Remove(giver);
+    }
 
     /// <inheritdoc/>
     public override void _Process(double delta)
@@ -217,8 +231,12 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
 
     private Texture2D? _emissionTexture;
 
-    /// <summary>Draws its picture's emission map on <paramref name="on"/>, where the picture lies.</summary>
-    internal void DrawEmissionOn(CanvasItem on) => DrawPicture(on, _emissionTexture);
+    /// <summary>The map named <paramref name="map"/> of its picture now (<see cref="ContentLibrary.LoadMapOf"/>); none for a picture without one.</summary>
+    internal Texture2D? ShownMap(string map) => map == ContentLibrary.EmissionMap ? _emissionTexture
+        : Picture.Length > 0 && _content is not null ? _content.LoadMapOf(Picture, map) : null;
+
+    /// <summary>Draws <paramref name="map"/>, a map of its picture, on <paramref name="on"/>, where the picture lies.</summary>
+    internal void DrawMapOn(CanvasItem on, Texture2D map) => DrawPicture(on, map);
 
     /// <summary>Draws the part of its picture drawn in front of the room's things on <paramref name="on"/>, where that part lies.</summary>
     internal void DrawFrontOn(CanvasItem on) => DrawPicture(on, _frontTexture);

@@ -24,3 +24,10 @@ Role = 1
 script = ExtResource("4")
 Visual = NodePath("../Visual")
 GlowsByMap = true
+
+[node name="EyeGlow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Map = "eye"
+Strength = 0.0

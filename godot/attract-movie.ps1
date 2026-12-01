@@ -1,8 +1,8 @@
 # Renders the attract sequence as a video (#4071): the title's opening, then every set of the title's demos straight
 # through, one after another with no return to the title between them, stopping at the end of the last demo. The game
 # records itself (game/tools/attract_movie, Recording): every frame at 1920x1080, as fast as the machine draws them,
-# encoded by ffmpeg's x264 on every core as it goes, and its sound mixed an update at a time. The two are then put
-# together as an MP4 (H.264 and AAC).
+# encoded by ffmpeg on the graphics card's own HEVC encoder as it goes, and its sound mixed an update at a time. The two are then put
+# together as an MP4 (HEVC and AAC).
 # Usage: pwsh -File godot/attract-movie.ps1 [-Out <file.mp4>] [-Demos N] [-Clean] [-NoBuild]
 #   -Out is where the video is written; attract.mp4 in the current folder unless given.
 #   -Demos N stops after the first N demos (a short one).

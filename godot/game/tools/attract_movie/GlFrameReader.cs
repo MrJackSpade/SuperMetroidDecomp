@@ -4,49 +4,49 @@ using Godot;
 namespace Game.Tools;
 
 /// <summary>
-/// Reads a viewport's frames back from the graphics card without waiting for it (#4110), by OpenGL itself: Godot's own
+/// Reads a viewport's frames back from the graphics card without waiting for it (#4110), by OpenGL itself. Godot's own
 /// read (<c>Texture2D.GetImage</c>, 4.7.2 <c>TextureStorage::texture_2d_get</c>) asks for the texture with no buffer to
-/// read into, which waits until the card has drawn the whole frame and then copies it twice more on the way out. Here
-/// each frame is read from a framebuffer of its own, the viewport's texture attached to it, into a buffer on the card's
-/// side as soon as it is drawn (<c>glReadPixels</c>, which returns at once; asking for the texture itself into a buffer,
-/// <c>glGetTexImage</c>, still waited, measured on the RTX 3090's driver); the card fills it while the next frames are
-/// drawn, and it is read out <see cref="Ring"/> frames later, when it is long done.
+/// read into, which waits until the card has drawn the whole frame, and has the driver change every pixel to a byte a
+/// colour on the processor, 6.6 ms a frame on the RTX 3090. Here each frame is read from a framebuffer of its own, the
+/// viewport's texture attached to it, into a buffer of a ring, as Godot keeps its pixels (an opaque viewport is drawn in
+/// <c>GL_RGB10_A2</c>: ten bits of red, green and blue and two of alpha in each four bytes, red the lowest), which the
+/// card copies as they are while the next frames are drawn (<c>glReadPixels</c>, which returns at once). The buffers lie
+/// in the processor's own memory, each mapped for as long as the reader lasts; a frame is given out
+/// <see cref="Lag"/> frames after it was drawn, as where it lies, for whoever takes it to read straight from there (the
+/// recording's writer, on a thread of its own) and give back (<see cref="Release"/>) once done.
 /// </summary>
 /// <remarks>
 /// Only for Godot drawing with native OpenGL (its <c>opengl3</c> driver on Windows): it calls OpenGL in the context Godot
 /// draws in, which is current on the thread a frame is drawn on, and puts back every binding it changes. Frames come
-/// out in the order they were drawn, <see cref="Ring"/> behind; <see cref="Finish"/> gives the rest.
+/// out in the order they were drawn; <see cref="Finish"/> gives the last.
 /// </remarks>
 public sealed class GlFrameReader
 {
-    /// <summary>How many frames are being copied at once: each read out that many frames after it was drawn.</summary>
-    public const int Ring = 3;
+    /// <summary>How many frames after it was drawn a frame is given out: by then the card has long copied it.</summary>
+    public const int Lag = 3;
+
+    /// <summary>The buffers of the ring: enough for the frames being copied and those the writer has yet to take.</summary>
+    public const int Buffers = 12;
 
     private const int GlTexture2D = 0x0DE1, GlRgba = 0x1908, GlUnsignedInt2101010Rev = 0x8368, GlPixelPackBuffer = 0x88EB,
-        GlStreamRead = 0x88E1, GlMapReadBit = 0x0001, GlPackAlignment = 0x0D05, GlTextureBinding2D = 0x8069,
-        GlActiveTexture = 0x84E0, GlTexture0 = 0x84C0, GlPixelPackBufferBinding = 0x88ED, GlTextureWidth = 0x1000, GlTextureHeight = 0x1001, GlTextureInternalFormat = 0x1003, GlRgb10A2 = 0x8059,
-        GlReadFramebuffer = 0x8CA8, GlReadFramebufferBinding = 0x8CAA, GlColorAttachment0 = 0x8CE0, GlFramebufferComplete = 0x8CD5,
-        GlReadBuffer = 0x0C02;
+        GlMapReadBit = 0x0001, GlMapPersistentBit = 0x0040, GlMapCoherentBit = 0x0080, GlClientStorageBit = 0x0200,
+        GlPackAlignment = 0x0D05, GlTextureBinding2D = 0x8069, GlActiveTexture = 0x84E0, GlTexture0 = 0x84C0,
+        GlPixelPackBufferBinding = 0x88ED, GlTextureWidth = 0x1000, GlTextureHeight = 0x1001, GlTextureInternalFormat = 0x1003,
+        GlRgb10A2 = 0x8059, GlReadFramebuffer = 0x8CA8, GlReadFramebufferBinding = 0x8CAA, GlColorAttachment0 = 0x8CE0,
+        GlFramebufferComplete = 0x8CD5, GlSyncGpuCommandsComplete = 0x9117, GlAlreadySignaled = 0x911A,
+        GlConditionSatisfied = 0x911C;
 
     private readonly Viewport _viewport;
     private readonly Vector2I _size;
     private readonly int _bytes;
-    private readonly uint[] _buffers = new uint[Ring];
-    private readonly Queue<int> _pending = new();
-
-    /// <summary>The framebuffer it reads from, and the texture attached to it now (none yet).</summary>
+    private readonly uint[] _buffers = new uint[Buffers];
+    private readonly nint[] _mapped = new nint[Buffers];
+    private readonly nint[] _fences = new nint[Buffers];
+    private readonly System.Threading.SemaphoreSlim[] _free = new System.Threading.SemaphoreSlim[Buffers];
+    private readonly Queue<int> _copying = new();
     private readonly uint[] _framebuffer = new uint[1];
     private int _attached;
     private int _next;
-
-    /// <summary>Where its time went: asking for each copy, waiting for a buffer to be mapped, and copying frames out of it.</summary>
-    public System.Diagnostics.Stopwatch Asking { get; } = new();
-
-    /// <summary>Time spent waiting for a buffer to be mapped.</summary>
-    public System.Diagnostics.Stopwatch Mapping { get; } = new();
-
-    /// <summary>Time spent copying frames out of mapped buffers.</summary>
-    public System.Diagnostics.Stopwatch CopyingOut { get; } = new();
 
     private readonly GlBindTexture _bindTexture;
     private readonly GlActiveTextureCall _activeTexture;
@@ -61,16 +61,20 @@ public sealed class GlFrameReader
     private readonly GlReadPixels _readPixels;
     private readonly GlGenBuffers _genBuffers;
     private readonly GlBindBuffer _bindBuffer;
-    private readonly GlBufferData _bufferData;
+    private readonly GlBufferStorage _bufferStorage;
     private readonly GlMapBufferRange _mapBufferRange;
-    private readonly GlUnmapBuffer _unmapBuffer;
+    private readonly GlFenceSync _fenceSync;
+    private readonly GlClientWaitSync _clientWaitSync;
+    private readonly GlDeleteSync _deleteSync;
+    private readonly GlFinish _finish;
 
-    /// <summary>
-    /// A reader of the frames <paramref name="viewport"/> draws, each <paramref name="size"/>, a frame's pixels as Godot
-    /// keeps them, ten bits of red, green and blue and two of alpha in each four bytes, red the lowest (Godot's OpenGL
-    /// renderer draws an opaque viewport in <c>GL_RGB10_A2</c>): read so, the card copies them as they are, where asking
-    /// for bytes had the driver change every pixel itself, and wait to, 3 ms a frame on the RTX 3090.
-    /// </summary>
+    /// <summary>Time spent asking for each copy, and waiting for a buffer the writer had not yet given back.</summary>
+    public System.Diagnostics.Stopwatch Asking { get; } = new();
+
+    /// <summary>Time spent waiting for the card to finish copying a frame due to be given out.</summary>
+    public System.Diagnostics.Stopwatch Waiting { get; } = new();
+
+    /// <summary>A reader of the frames <paramref name="viewport"/> draws, each <paramref name="size"/>.</summary>
     /// <exception cref="InvalidOperationException">Godot is not drawing with native OpenGL.</exception>
     public GlFrameReader(Viewport viewport, Vector2I size)
     {
@@ -83,8 +87,7 @@ public sealed class GlFrameReader
         _bytes = size.X * size.Y * 4;
 
         nint library = NativeLibrary.Load("opengl32.dll");
-        nint wglGetProcAddress = NativeLibrary.GetExport(library, "wglGetProcAddress");
-        var lookUp = Marshal.GetDelegateForFunctionPointer<WglGetProcAddress>(wglGetProcAddress);
+        var lookUp = Marshal.GetDelegateForFunctionPointer<WglGetProcAddress>(NativeLibrary.GetExport(library, "wglGetProcAddress"));
         T Function<T>(string name) where T : Delegate
         {
             // OpenGL 1.1's own functions are the library's; the later ones are the driver's, found through it.
@@ -107,61 +110,95 @@ public sealed class GlFrameReader
         _readPixels = Function<GlReadPixels>("glReadPixels");
         _genBuffers = Function<GlGenBuffers>("glGenBuffers");
         _bindBuffer = Function<GlBindBuffer>("glBindBuffer");
-        _bufferData = Function<GlBufferData>("glBufferData");
+        _bufferStorage = Function<GlBufferStorage>("glBufferStorage");
         _mapBufferRange = Function<GlMapBufferRange>("glMapBufferRange");
-        _unmapBuffer = Function<GlUnmapBuffer>("glUnmapBuffer");
+        _fenceSync = Function<GlFenceSync>("glFenceSync");
+        _clientWaitSync = Function<GlClientWaitSync>("glClientWaitSync");
+        _deleteSync = Function<GlDeleteSync>("glDeleteSync");
+        _finish = Function<GlFinish>("glFinish");
 
         _genFramebuffers(1, _framebuffer);
-        _genBuffers(Ring, _buffers);
+        _genBuffers(Buffers, _buffers);
         int bound = GetInteger(GlPixelPackBufferBinding);
-        foreach (uint buffer in _buffers)
+        const int flags = GlMapReadBit | GlMapPersistentBit | GlMapCoherentBit;
+        for (int buffer = 0; buffer < Buffers; buffer++)
         {
-            _bindBuffer(GlPixelPackBuffer, buffer);
-            _bufferData(GlPixelPackBuffer, _bytes, 0, GlStreamRead);
+            _bindBuffer(GlPixelPackBuffer, _buffers[buffer]);
+            // In the processor's own memory, mapped for good: a frame is read from it at the memory's speed, by any thread.
+            _bufferStorage(GlPixelPackBuffer, _bytes, 0, flags | GlClientStorageBit);
+            _mapped[buffer] = _mapBufferRange(GlPixelPackBuffer, 0, _bytes, flags);
+            if (_mapped[buffer] == 0)
+                throw new InvalidOperationException("OpenGL could not map a buffer to read frames from.");
+            _free[buffer] = new System.Threading.SemaphoreSlim(1, 1);
         }
 
         _bindBuffer(GlPixelPackBuffer, (uint)bound);
     }
 
-    /// <summary>
-    /// Starts copying the frame just drawn into a buffer of its own; once <see cref="Ring"/> are being copied, first reads
-    /// out the oldest into <paramref name="into"/> and returns true. Called once a frame, after it is drawn.
-    /// </summary>
-    public bool Read(byte[] into)
-    {
-        bool gave = false;
-        if (_pending.Count == Ring)
-        {
-            ReadOut(_pending.Dequeue(), into);
-            gave = true;
-        }
+    /// <summary>The bytes of a frame.</summary>
+    public int FrameBytes => _bytes;
 
+    /// <summary>
+    /// Starts copying the frame just drawn into a free buffer of the ring, waiting for one while the writer holds every
+    /// buffer; then gives out, as where it lies and its buffer's number, the frame drawn <see cref="Lag"/> frames before,
+    /// once there is one. Called once a frame, after it is drawn, on the thread Godot draws on.
+    /// </summary>
+    public (nint Frame, int Buffer)? Read()
+    {
         Asking.Start();
+        int buffer = _next;
+        _next = (_next + 1) % Buffers;
+        _free[buffer].Wait();
+
         // The render target's own texture: the viewport's texture resource is a stand-in for it, with no handle of its own.
         int texture = (int)RenderingServer.TextureGetNativeHandle(RenderingServer.ViewportGetTexture(_viewport.GetViewportRid()));
         if (texture != _attached)
             Attach(texture);
         int boundFramebuffer = GetInteger(GlReadFramebufferBinding), boundBuffer = GetInteger(GlPixelPackBufferBinding);
-        int buffer = _next;
-        _next = (_next + 1) % Ring;
         _bindFramebuffer(GlReadFramebuffer, _framebuffer[0]);
         _readBuffer(GlColorAttachment0);
         _bindBuffer(GlPixelPackBuffer, _buffers[buffer]);
         _pixelStorei(GlPackAlignment, 1);
-        // With a buffer bound to read into, this returns at once: the card copies the frame into it as it can.
+        // With a buffer bound to read into, this returns at once: the card copies the frame into it as it can, and the
+        // fence after it tells when it has.
         _readPixels(0, 0, _size.X, _size.Y, GlRgba, GlUnsignedInt2101010Rev, 0);
+        _fences[buffer] = _fenceSync(GlSyncGpuCommandsComplete, 0);
         _bindBuffer(GlPixelPackBuffer, (uint)boundBuffer);
         _bindFramebuffer(GlReadFramebuffer, (uint)boundFramebuffer);
-        _pending.Enqueue(buffer);
+        _copying.Enqueue(buffer);
         Asking.Stop();
-        return gave;
+        return _copying.Count > Lag ? GiveOut() : null;
+    }
+
+    /// <summary>Gives out the next frame still being copied, as <see cref="Read"/> does; none once none is left.</summary>
+    public (nint Frame, int Buffer)? Finish() => _copying.Count > 0 ? GiveOut() : null;
+
+    /// <summary>Takes back a buffer whoever was given its frame is done with.</summary>
+    public void Release(int buffer) => _free[buffer].Release();
+
+    /// <summary>Gives out the oldest frame being copied, once the card has copied it.</summary>
+    private (nint Frame, int Buffer) GiveOut()
+    {
+        int buffer = _copying.Dequeue();
+        Waiting.Start();
+        int status = _clientWaitSync(_fences[buffer], 0, 0);
+        if (status is not (GlAlreadySignaled or GlConditionSatisfied))
+        {
+            // Not yet copied, though it was asked for frames ago: wait for the card to finish everything asked of it.
+            _finish();
+        }
+
+        _deleteSync(_fences[buffer]);
+        _fences[buffer] = 0;
+        Waiting.Stop();
+        return (_mapped[buffer], buffer);
     }
 
     /// <summary>
-    /// Attaches <paramref name="texture"/> to its framebuffer, once its size is checked: the viewport's texture, the
-    /// first time and whenever it is another.
+    /// Attaches <paramref name="texture"/> to its framebuffer, once its size and format are checked: the viewport's
+    /// texture, the first time and whenever it is another.
     /// </summary>
-    /// <exception cref="InvalidDataException">The texture is not the recording's size.</exception>
+    /// <exception cref="InvalidDataException">The texture is not the recording's size, or not kept as the frames are read.</exception>
     private void Attach(int texture)
     {
         int unit = GetInteger(GlActiveTexture);
@@ -170,9 +207,9 @@ public sealed class GlFrameReader
         _bindTexture(GlTexture2D, (uint)texture);
         var width = new int[1];
         var height = new int[1];
+        var format = new int[1];
         _getTexLevelParameteriv(GlTexture2D, 0, GlTextureWidth, width);
         _getTexLevelParameteriv(GlTexture2D, 0, GlTextureHeight, height);
-        var format = new int[1];
         _getTexLevelParameteriv(GlTexture2D, 0, GlTextureInternalFormat, format);
         _bindTexture(GlTexture2D, (uint)boundTexture);
         _activeTexture(unit);
@@ -189,35 +226,6 @@ public sealed class GlFrameReader
         if (status != GlFramebufferComplete)
             throw new InvalidOperationException($"The viewport's texture cannot be read through a framebuffer (status 0x{status:X}).");
         _attached = texture;
-    }
-
-    /// <summary>Reads out the next frame still being copied into <paramref name="into"/>; false once none is left.</summary>
-    public bool Finish(byte[] into)
-    {
-        if (_pending.Count == 0)
-            return false;
-        ReadOut(_pending.Dequeue(), into);
-        return true;
-    }
-
-    /// <summary>Reads one buffer's frame out into <paramref name="into"/>, waiting for the card only if it has not finished copying it.</summary>
-    private void ReadOut(int buffer, byte[] into)
-    {
-        if (into.Length != _bytes)
-            throw new ArgumentException($"A frame is {_bytes} bytes, not {into.Length}.", nameof(into));
-        int bound = GetInteger(GlPixelPackBufferBinding);
-        _bindBuffer(GlPixelPackBuffer, _buffers[buffer]);
-        Mapping.Start();
-        nint mapped = _mapBufferRange(GlPixelPackBuffer, 0, _bytes, GlMapReadBit);
-        Mapping.Stop();
-        if (mapped == 0)
-            throw new InvalidOperationException("OpenGL could not map a frame's buffer to read it.");
-        CopyingOut.Start();
-        Marshal.Copy(mapped, into, 0, _bytes);
-        CopyingOut.Stop();
-        if (_unmapBuffer(GlPixelPackBuffer) == 0)
-            throw new InvalidOperationException("A frame's buffer was lost while it was read; the frame cannot be trusted.");
-        _bindBuffer(GlPixelPackBuffer, (uint)bound);
     }
 
     private int GetInteger(int name)
@@ -240,10 +248,10 @@ public sealed class GlFrameReader
     private delegate void GlGetIntegerv(int name, int[] values);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
-    private delegate void GlPixelStorei(int name, int value);
+    private delegate void GlGetTexLevelParameteriv(int target, int level, int name, int[] values);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
-    private delegate void GlGetTexLevelParameteriv(int target, int level, int name, int[] values);
+    private delegate void GlPixelStorei(int name, int value);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate void GlGenFramebuffers(int count, uint[] framebuffers);
@@ -270,11 +278,20 @@ public sealed class GlFrameReader
     private delegate void GlBindBuffer(int target, uint buffer);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
-    private delegate void GlBufferData(int target, nint size, nint data, int usage);
+    private delegate void GlBufferStorage(int target, nint size, nint data, int flags);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate nint GlMapBufferRange(int target, nint offset, nint length, int access);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
-    private delegate byte GlUnmapBuffer(int target);
+    private delegate nint GlFenceSync(int condition, int flags);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate int GlClientWaitSync(nint sync, int flags, ulong timeout);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate void GlDeleteSync(nint sync);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate void GlFinish();
 }

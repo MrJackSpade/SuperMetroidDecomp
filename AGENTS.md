@@ -111,28 +111,6 @@
 - This does not open the recorded movies. They stay off limits until the owner opens testing
   (v1.0.0 manifesto, section 4); until then parity is reached by reading the old code.
 
-## Which model takes a ticket
-
-- The owner's standing rule: anything that requires architecture, design or new building, or
-  that affects many systems, is for the newest Fable only. Anything that is isolated and has
-  a clear fix may be taken by the newest Opus.
-- The concern is not whether a fix turns out right without testing. It is changes that could
-  poison the architecture: a quirk put in the engine, an engine member, format or order added
-  to make one thing work, a structure copied from the old code, a second way of doing
-  something the type system already does one way.
-- Every ticket carries one of two labels, `high` or `low`, and is given it when it is created.
-  An open ticket found with neither is given one before anything else is done with it.
-  - `low`: the whole fix lies inside one thing of the game (its own files, its writer in the
-    extractor, its place in the room generator), what the old game does there is stated or is
-    found by a short read, and nothing new is asked of the engine.
-  - `high`: everything else. That includes any ticket that needs an engine change however
-    small, a decision about where something belongs, something new built, a reading of
-    unknown size, or that waits on a `high` ticket. When in doubt, `high`.
-- A model that is not the newest Fable takes only `low` tickets. If a `low` ticket turns out
-  to need anything of the `high` kind, it stops there: it does not make that change, it says
-  on the ticket what it found, and the ticket is relabelled `high`.
-- The list of what the newest Opus may take is the open tickets labelled `low`.
-
 ## Rules come from the owner
 
 - Do not change a rule, weaken or reinterpret one, or add a rule of a new kind (a check, a
@@ -234,7 +212,8 @@ reproducing a reported bug.
   arithmetic are not evidence a look changed. Give the owner the absolute path of each screenshot.
 - Screenshots are taken with the capture scene `godot/game/tests/fx_shots.tscn` (`FxShots.cs`), run through the
   **Bash** tool with the Godot binary from `GODOT4_BIN`, from `godot/`:
-  `godot_bin=$(powershell.exe -NoProfile -Command "[Environment]::GetEnvironmentVariable('GODOT4_BIN','User')" | tr -d ''); "$godot_bin" --path . res://game/tests/fx_shots.tscn --resolution 1920x1080`
+  `godot_bin=$(powershell.exe -NoProfile -Command "[Environment]::GetEnvironmentVariable('GODOT4_BIN','User')" | tr -d '
+'); "$godot_bin" --path . res://game/tests/fx_shots.tscn --resolution 1920x1080`
   Each row of its `Rooms` table is one shot: a name, a room scene, the entry Samus arrives by, her place (`-1, -1` for
   the entry's own), her facing, whether she charges, and the frames to wait. The shots are written to
   `test-temp/fx/<name>.png` in the worktree. Set the rows to the fix in hand, build (`godot/build.ps1`), run it, and look.
@@ -342,27 +321,20 @@ reproducing a reported bug.
     coordination, the newest Opus doing a worthwhile piece of work as an agent costs less
     than the coordinator doing it. That is not a reason to fire off an agent for every edit:
     use discretion. An agent is given a real piece of work, never a single small change.
-    - Open `low` tickets that block nothing are batched, about five tickets to an agent, and
-      a batch goes to an Opus agent.
     - One ticket by itself goes to an agent only when it is a longer, more mechanical task:
-      the same change made across many files, say. A lone small `low` ticket is not worth an
-      agent; it waits for a batch, or the coordinator makes the change itself.
-    - Simple, low-effort boilerplate that has to be done to unblock `high` work may go to an
-      Opus agent, when it is more than a few files' worth of work and needs no decisions.
+      the same change made across many files, say.
+    - Simple, low-effort boilerplate may go to an Opus agent, when it is more than a few files'
+      worth of work and needs no decisions.
     - Bulk investigation goes to an Opus agent. The owner's words: "for bulk investigation work, [an] Opus
       agent should be used when the Coordinator is Fable, as investigations as to the root cause of issues is
       low risk work that doesn't require any actual design work. The Fable coordinator would still decide how
       to fix the issue."
     - An edit the coordinator comes to in the course of its own work, it makes itself.
-      "Low" describes who may safely make a change, not that every such change needs an agent.
-    The coordinator keeps the `high` work for itself. Told to carry on with no ticket named,
-    it first labels any open ticket that has no label, hands out the open `low` tickets that
-    are not awaiting validation in batches as above, and works `high` tickets itself.
   - **The newest Opus coordinating.** An agent costs what the coordinator would cost doing the
     work itself, and its start-up cost and the coordination come on top, so for small tasks
     agents cost more. Spawn them only for work that splits intelligently into independent,
     long-running pieces; never fire off short-lived agents repeatedly.
-- An agent never makes an architectural decision ("Which model takes a ticket"). Its prompt
+- An agent never makes an architectural decision. Its prompt
   says so, and says what that means for the work it is given: nothing under `godot/engine/`
   changes; no engine member, format or order of update is added; nothing is decided about
   where something belongs. A ticket that turns out to need any of that is stopped, its
@@ -382,8 +354,7 @@ reproducing a reported bug.
   focused verification and the text checks in `tools/godot-rooms/`, fixes integration breakage,
   commits, pushes and drains the Discord queue. It then brings the tickets up to date: on each
   one, what was done and what is left; `awaiting-player-validation` on one that is finished;
-  `high` in place of `low` on one that was stopped; and a new ticket, labelled, for each
-  difference an agent found.
+  and a new ticket for each difference an agent found.
 - That holds for agents that change code. While agents that only investigate are running (they change no file
   and commit nothing), the main session goes on developing on main. The owner's answer, 2026-11-25, to the
   question "May I keep fixing code on main ... while they read?", asked while three read-only investigation

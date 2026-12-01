@@ -8,7 +8,7 @@ unlikely ever to hold. It is justified when the owner says it is, and never with
 actual difference a player sees or hears. A ticket that is not exclusively presentation, or that is idiomatic, needs
 nothing further.
 
-    python tools/new-ticket.py --title "..." --body-file body.md --milestone v1.0.0 --label low
+    python tools/new-ticket.py --title "..." --body-file body.md --milestone v1.0.0 --label bug
         --presentation-only true|false [--idiomatic true|false]
         [--design-justification "..." --why-not-idiomatic "..."]
 

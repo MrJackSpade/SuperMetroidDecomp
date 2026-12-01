@@ -265,9 +265,8 @@ public static class MovieStart
             int at = Cartridge.Enemies + place * Cartridge.EnemyStride;
             int kind = word(at + Cartridge.EnemyKind);
 
-            // A kind the game plays as no enemy of the list holds a place of its own on the cartridge: a part an
-            // enemy plays itself, as Mother Brain's head, carried with the enemy it belongs to, or a thing the game
-            // places otherwise.
+            // A part an enemy plays itself, as Mother Brain's head, holds a place of its own on the cartridge: it is
+            // carried with the enemy it belongs to.
             if (kind != 0 && CartridgeEnemies.Kinds.TryGetValue(kind, out CartridgeEnemies.Kind? part) && part.GameType is null)
                 continue;
             if (next >= listed.Count)
@@ -302,6 +301,10 @@ public static class MovieStart
                     break;
                 case MotherBrain mother:
                     CarryMotherBrain(room, mother, word, at);
+                    break;
+                case Zebetite when kind == ZebetiteKind && word(at + Cartridge.EnemyWords) == ZebetiteActive:
+                    // Standing and active, it keeps no state of its own beside its place and health. A pair's lower
+                    // stub, which the cartridge makes on the upper's first turn, is not carried yet.
                     break;
                 default:
                     throw new NotSupportedException($"What the snapshot's {enemy.GetType().Name} \"{enemy.Name}\" was doing is not carried yet.");
@@ -434,6 +437,9 @@ public static class MovieStart
             _ => throw new NotSupportedException($"{index} is none of Mother Brain's neck's movements."),
         };
     }
+
+    /// <summary>The Zebetite's kind, and the routine it runs once active.</summary>
+    private const int ZebetiteKind = 0xe27f, ZebetiteActive = 0xfc67;
 
     /// <summary>The routines of a pipe bug that wait for its pipe to be seen, and then for Samus.</summary>
     private const int WaitingToBeSeen = 0x8880, WaitingForSamus = 0x8890;

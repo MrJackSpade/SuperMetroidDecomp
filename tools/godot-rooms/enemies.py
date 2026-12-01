@@ -821,8 +821,8 @@ def rinka(p, index, listed):
 
 @rule('Zebetite')
 def zebetite(p, index, listed):
-    # Its data says where each of the barriers stands.
-    return Placed(E + 'zebetite/zebetite.tscn', 'Zebetite', {'AlwaysActive': 'true'}, at=(0, 0))
+    # Its data says where each of the barriers stands. It takes its turns only within reach, as the cartridge's.
+    return Placed(E + 'zebetite/zebetite.tscn', 'Zebetite', {}, at=(0, 0))
 
 
 @rule('BabyMetroid')

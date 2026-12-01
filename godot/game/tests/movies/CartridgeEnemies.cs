@@ -88,9 +88,7 @@ public static class CartridgeEnemies
         [0xEC7F] = new(nameof(Game.Enemies.MotherBrain)),
         [0xEC3F] = new(null, "Mother Brain's own head"),
 
-        // The Zebetite standing, which the game's Zebetite plays, one standing in place of each in turn. The game holds
-        // a pair of stubs at the pair's middle, the cartridge at its upper half, each stub's hurtbox where the
-        // cartridge's is: its place is not compared.
-        [0xE27F] = new(null, "the game's Zebetite, which holds a pair of stubs at the pair's middle"),
+        // The Zebetite standing, and the lower stub of a pair, which the standing one makes on its first turn.
+        [0xE27F] = new(nameof(Game.Enemies.Zebetite)),
     };
 }

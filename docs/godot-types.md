@@ -2192,7 +2192,8 @@ One `Enemy` scene each unless noted. Names on one line are one scene with differ
   One a source made is not put out when killed: it hides with its puff and gives up its source's place, its hurt
   holds it still as any enemy's does (a death that plays out, `DiesAtOnce`), and after a short wait it forms again
   at that place (`RinkaSpawner.HoldPlaceAgain`), as the cartridge's waits out its respawn delay.
-- Zebetite (one node that stands again as each barrier in turn); Draygon's wall cannons; the eye of an eye door
+- Zebetite (one node that stands again as each barrier in turn; a pair's lower stub is a Zebetite of its own,
+  which the standing one makes on its first turn and which shares its health); Draygon's wall cannons; the eye of an eye door
   (`EyeDoorEye`, with the growth around its door as two visuals and its spit a `Projectile` of its own): an enemy
   each. An eye door's cap is a `Barrier` held shut by "the eye placed here is gone", and the eye is placed only
   while its destroyed fact is not recorded.

@@ -11,14 +11,7 @@ DataFile = "enemies/zebetite.json"
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("3")
 
-[node name="Visual2" type="Node2D" parent="."]
-script = ExtResource("3")
-
 [node name="Hurtbox" type="Node2D" parent="."]
-script = ExtResource("2")
-Role = 1
-
-[node name="Hurtbox2" type="Node2D" parent="."]
 script = ExtResource("2")
 Role = 1
 
@@ -26,6 +19,4 @@ Role = 1
 script = ExtResource("2")
 Role = 3
 
-[node name="Solid2" type="Node2D" parent="."]
-script = ExtResource("2")
-Role = 3
+

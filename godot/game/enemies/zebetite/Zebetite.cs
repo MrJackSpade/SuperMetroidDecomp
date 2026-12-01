@@ -11,15 +11,16 @@ namespace Game.Enemies;
 /// The Zebetites: the living barriers before Mother Brain. Only one stands at a time. It mends itself a little every
 /// update, so it falls only to a quick run of missiles. A hit that empties its health fells it, and it falls on its
 /// next turn of its own, which the hit's hurt holds off, standing as it is until then; then the next one along takes
-/// its place, and how many have fallen is remembered for good. Some are a single column, some a pair of stubs above and below that
-/// share their health.
+/// its place, and how many have fallen is remembered for good. Some are a single column, some a pair of stubs, one
+/// above and one below: the upper is the Zebetite, and it makes the lower on its first turn, as an enemy of its own,
+/// as the cartridge's makes its linked half. The two share their health: a hit on either leaves both at what it left
+/// the one struck, and both mend; the lower, emptied, simply falls, and the upper's fall brings on the next.
 /// </summary>
 /// <remarks>
 /// Its data lists its "barriers" in the order they stand, each with where its middle is ("x", "y"), half its height
-/// ("half_height") and whether it is a "pair", whose halves sit "pair_offset" pixels above and below the middle; and
-/// "health_pictures" for a single one and "pair_health_pictures" for a pair, each with the least "health" a "picture"
-/// is shown from, highest first. Its visuals are "Visual" and "Visual2", its hurtboxes "Hurtbox" and "Hurtbox2", and
-/// its solids "Solid" and "Solid2"; the second of each is the lower half of a pair.
+/// ("half_height") and whether it is a "pair", whose stubs sit "pair_offset" pixels above and below the middle; and
+/// "health_pictures" for a single one and "pair_health_pictures" for a stub of a pair, each with the least "health" a
+/// "picture" is shown from, highest first. Its visual is "Visual", its hurtbox "Hurtbox" and its solid "Solid".
 /// </remarks>
 public partial class Zebetite : Enemy
 {
@@ -27,7 +28,7 @@ public partial class Zebetite : Enemy
     [Export]
     public string FallenFact { get; set; } = "zebetite_destroyed_";
 
-    /// <summary>How far above and below the middle the halves of a pair sit, in pixels.</summary>
+    /// <summary>How far above and below the middle the stubs of a pair sit, in pixels.</summary>
     [Export, DataValue("pair_offset")]
     public int PairOffset { get; set; } = 40;
 
@@ -45,6 +46,15 @@ public partial class Zebetite : Enemy
     private readonly List<(int Health, string Picture)> _pictures = [];
     private readonly List<(int Health, string Picture)> _pairPictures = [];
     private int _standing;
+
+    /// <summary>The upper stub of the pair this is the lower stub of; none for the Zebetite itself.</summary>
+    private Zebetite? _upper;
+
+    /// <summary>The other stub of its pair, while both stand.</summary>
+    private Zebetite? _partner;
+
+    /// <summary>Whether the pair standing has yet to make its lower stub: on its first turn of its own.</summary>
+    private bool _makesLower;
 
     /// <inheritdoc/>
     public override void ReadValues(DataNode data)
@@ -64,14 +74,30 @@ public partial class Zebetite : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
+        if (_upper is { } upper)
+        {
+            // The lower stub stands under its upper one, as long as it is, with its health.
+            (_standing, _partner) = (upper._standing, upper);
+            Barrier barrier = _barriers[_standing];
+            Position = upper.Position + PixelOffset.FromWhole(0, PairOffset * 2);
+            Health.Take(Health.Current - upper.Health.Current);
+            Shape(barrier.HalfHeight);
+            ShowHealth();
+            return;
+        }
+
         _standing = 0;
         while (_standing < _barriers.Count && Room.Session.Progress.Has(FallenFact + _standing))
             _standing++;
         Stand();
     }
 
-    /// <inheritdoc/>
-    protected override void OnHurt(Hit hit, Collider part) => Sound(ShotSound);
+    /// <summary>A hit on one stub of a pair leaves the other at the health it left this one, and flashing as it does.</summary>
+    protected override void OnHurt(Hit hit, Collider part)
+    {
+        Sound(ShotSound);
+        ShareHealth();
+    }
 
     /// <inheritdoc/>
     /// <remarks>
@@ -81,12 +107,30 @@ public partial class Zebetite : Enemy
     protected override bool DiesAtOnce(Hit hit)
     {
         Sound(ShotSound);
+        ShareHealth();
         return false;
+    }
+
+    /// <summary>Gives the other stub of its pair the health it has, and its flash.</summary>
+    private void ShareHealth()
+    {
+        if (_partner is not { IsDead: false } partner || !IsInstanceValid(partner))
+            return;
+        partner.Health.Take(partner.Health.Current - Health.Current);
+        partner.FlashFor(HurtFlashLeft);
+        partner.ShowHealth();
     }
 
     /// <inheritdoc/>
     protected override void Behave()
     {
+        // The pair standing makes its lower stub on its first turn, in the room's next free place among its enemies.
+        if (_makesLower)
+        {
+            _makesLower = false;
+            MakeLower();
+        }
+
         if (Health.IsEmpty)
         {
             Fall();
@@ -97,10 +141,29 @@ public partial class Zebetite : Enemy
         ShowHealth();
     }
 
-    /// <summary>It falls, and the next one along stands in its place; with none left, it is gone.</summary>
+    /// <summary>Makes the lower stub of the pair standing, an enemy of its own of this same scene.</summary>
+    private void MakeLower()
+    {
+        var lower = GD.Load<PackedScene>(SceneFilePath).Instantiate<Zebetite>();
+        lower._upper = this;
+        if (Room.Spawn(lower))
+            _partner = lower;
+    }
+
+    /// <summary>
+    /// It falls. The lower stub of a pair is simply gone; the Zebetite is remembered fallen, and the next one along
+    /// stands in its place, or with none left it is gone.
+    /// </summary>
     private void Fall()
     {
-        LeaveFallEffects();
+        LeaveFallEffect();
+        _partner = null;
+        if (_upper is not null)
+        {
+            Die();
+            return;
+        }
+
         Room.Session.Progress.Record(FallenFact + _standing);
         _standing++;
         if (_standing >= _barriers.Count)
@@ -113,7 +176,10 @@ public partial class Zebetite : Enemy
         Stand();
     }
 
-    /// <summary>Stands the barrier whose turn it is where it belongs, or is gone if none is left.</summary>
+    /// <summary>
+    /// Stands the barrier whose turn it is where it belongs, or is gone if none is left: at its upper stub where it is a
+    /// pair, whose lower stub it makes on its first turn.
+    /// </summary>
     private void Stand()
     {
         if (_standing >= _barriers.Count)
@@ -123,28 +189,21 @@ public partial class Zebetite : Enemy
         }
 
         Barrier barrier = _barriers[_standing];
-        Position = PixelPosition.FromWhole(barrier.X, barrier.Y);
-        int offset = barrier.Pair ? PairOffset : 0;
-        Shape("Hurtbox", "Solid", "Visual", -offset, barrier.HalfHeight, true);
-        Shape("Hurtbox2", "Solid2", "Visual2", offset, barrier.HalfHeight, barrier.Pair);
+        Position = PixelPosition.FromWhole(barrier.X, barrier.Pair ? barrier.Y - PairOffset : barrier.Y);
+        _makesLower = barrier.Pair;
+        Shape(barrier.HalfHeight);
         ShowHealth();
     }
 
-    /// <summary>Sizes and places one column of the barrier, or puts it away.</summary>
-    private void Shape(string hurtbox, string solid, string visual, int offset, int halfHeight, bool used)
+    /// <summary>Sizes its column.</summary>
+    private void Shape(int halfHeight)
     {
-        foreach (string name in new[] { hurtbox, solid })
+        foreach (string name in new[] { "Hurtbox", "Solid" })
         {
             if (GetNodeOrNull<Collider>(name) is not { } collider)
                 continue;
-            collider.Enabled = used;
-            collider.Rect = new PixelRect(collider.Rect.Left, offset - halfHeight, collider.Rect.Width, halfHeight * 2);
+            collider.Rect = new PixelRect(collider.Rect.Left, -halfHeight, collider.Rect.Width, halfHeight * 2);
         }
-
-        if (GetNodeOrNull<ActorVisual>(visual) is not { } shown)
-            return;
-        shown.SetShown(used);
-        shown.Position = new Vector2(0, offset);
     }
 
     /// <summary>Shows the picture for its health.</summary>
@@ -163,22 +222,13 @@ public partial class Zebetite : Enemy
             }
         }
 
-        foreach (string visual in new[] { "Visual", "Visual2" })
-            GetNodeOrNull<ActorVisual>(visual)?.Show(picture);
+        GetNodeOrNull<ActorVisual>("Visual")?.Show(picture);
     }
 
-    /// <summary>Leaves the effect of its fall on each column.</summary>
-    private void LeaveFallEffects()
+    /// <summary>Leaves the effect of its fall where it stood.</summary>
+    private void LeaveFallEffect()
     {
-        if (FallEffect.Length == 0)
-            return;
-        if (!_barriers[_standing].Pair)
-        {
+        if (FallEffect.Length > 0)
             LeaveEffect(FallEffect, Position);
-            return;
-        }
-
-        LeaveEffect(FallEffect, Position - PixelOffset.FromWhole(0, PairOffset));
-        LeaveEffect(FallEffect, Position + PixelOffset.FromWhole(0, PairOffset));
     }
 }

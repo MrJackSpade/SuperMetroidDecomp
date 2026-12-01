@@ -717,6 +717,47 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A charge built, a run and jump into a wall, a wall jump off it, then the shot and down from 13 updates for a
+    /// charged soft morph: her place matches the original CPU's every update of 270: Classic's charged wall jump and
+    /// morph handoff (#471, its native capture <c>charged-walljump-471.zip</c>, 26 cases). The room is the probe's, 144
+    /// blocks by 80 with a floor along row 16 and a wall up from it at column 66 (61 to the left).
+    /// </summary>
+    [Check]
+    public void ChargedWallJumpsMatchTheCartridge()
+    {
+        RunPositionMatrix("charged-walljump-471.zip", "charged-walljump-471-v3.csv", 26, ["left", "downFrame"], (key, _) =>
+        {
+            (bool left, int downFrame) = (key[0] == 1, key[1]);
+            int wall = left ? 61 : 66;
+            GlitchRoom room = GlitchRoom.Open($"charged_walljump_{left}", 144, 80,
+                (column, row) => row <= 16 && (row == 16 || column == wall));
+            GameAction forward = left ? GameAction.Left : GameAction.Right, back = left ? GameAction.Right : GameAction.Left;
+            return (room, PixelPosition.FromWhole(left ? 1047 : 1000, 235), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.Inventory.Grant(Equipment.ChargeBeam);
+            }, (play, frame) =>
+            {
+                var held = new HashSet<GameAction>();
+                if (frame < 80)
+                    held.Add(GameAction.Attack);
+                if (frame >= 60)
+                    held.Add(frame < 92 ? forward : back);
+                if (frame is >= 60 and < 73)
+                    held.Add(Actions.Run);
+                if ((frame >= 70 && frame < 92) || frame >= 94)
+                    held.Add(GameAction.Jump);
+                if (frame >= downFrame)
+                    held.UnionWith([GameAction.Attack, GameAction.Down]);
+                if (frame >= 240)
+                    held.Remove(GameAction.Down);
+                return [.. held];
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

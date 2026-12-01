@@ -1,0 +1,583 @@
+using System.Reflection;
+using Engine.Content;
+using Engine.Core;
+using Engine.Input;
+using Engine.Shared;
+using Engine.World;
+using Godot;
+
+namespace Game.Tests;
+
+/// <summary>A one-off for #3999: screenshots of rooms with the lighting and effects. Not committed.</summary>
+public partial class FxShotsDefinition : SuperMetroid
+{
+    public Func<GameMode>? First { get; set; }
+
+    public override GameMode CreateFirstMode() => (First ?? throw new InvalidOperationException("No first mode."))();
+}
+
+/// <summary>Input that taps actions on given updates, each for two updates.</summary>
+public sealed class TapsInput(Dictionary<int, GameAction> taps) : IInputSource
+{
+    private int _calls;
+
+    public IReadOnlySet<GameAction> TakeActionsDown()
+    {
+        _calls++;
+        return taps.Where(tap => _calls >= tap.Key && _calls < tap.Key + 2).Select(tap => tap.Value).ToHashSet();
+    }
+
+    public IReadOnlyList<string> TakeButtonsPressed() => [];
+}
+
+/// <summary>Input for a shot: nothing, or the weapon held down to charge.</summary>
+public sealed class FxInput(bool charge, GameAction? hold = null, bool fires = false) : IInputSource
+{
+    private int _calls;
+
+    // Charging holds the weapon from the tenth update on; a capture about shots (fires) taps it every eight updates from
+    // the tenth; any other fires nothing, so no shot's light is in it.
+    // A held action is held from the fifth.
+    public IReadOnlySet<GameAction> TakeActionsDown()
+    {
+        var down = new HashSet<GameAction>();
+        if (++_calls >= 5 && hold is { } held)
+            down.Add(held);
+        if (_calls >= 10 && (charge || (fires && _calls % 8 < 2)))
+            down.Add(GameAction.Attack);
+        return down;
+    }
+
+    public IReadOnlyList<string> TakeButtonsPressed() => [];
+}
+
+/// <summary>For a probe: records a fact on its first update, then hands over to the mode it is given.</summary>
+public partial class FactThen(string fact, Func<GameMode> next) : GameMode
+{
+    public FactThen() : this("", () => throw new InvalidOperationException("No next mode.")) { }
+
+    public override GameMode Step(GameInput input)
+    {
+        Session.Progress.Record(fact);
+        if (fact == Game.Data.StoryEvents.CeresRidleyEscaped)
+        {
+            Session.Progress.Record(Game.Data.Bosses.Defeated(Game.Data.Bosses.CeresRidley));
+            Session.Progress.Record(Game.Data.StoryEvents.CeresSelfDestructStarted);
+            Session.Service<Game.Escape>().Begin(Game.Escape.CeresTime);
+        }
+
+        return next();
+    }
+}
+
+public partial class FxShots : Node
+{
+    private const string Assets = @"C:\Users\Service Account\SuperMetroidDecomp\.worktrees\widescreen\godot\assets";
+    private static readonly string Out = @"C:\Users\Service Account\SuperMetroidDecomp\.worktrees\widescreen\test-temp\fx";
+
+    private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
+    [
+        ("kraid_330", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 330),
+        ("kraid_420", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 420),
+        ("kraid_520", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 520),
+        ("acid_60", "res://game/rooms/norfair/spiky_acid_snakes_tunnel.tscn", "ToKronicBoost", -1, -1, Facing.Right, false, 60),
+        ("lava_40", "res://game/rooms/norfair/cathedral.tscn", "ToRisingTide", 728, 392, Facing.Left, false, 40),
+        ("water_60", "res://game/rooms/maridia/mt_everest.tscn", "ToCrabShaft", -1, -1, Facing.Right, false, 60),
+    ];
+
+    private int _index = -1;
+    private int _frames;
+    private GameLoop? _loop;
+
+    public override void _Ready()
+    {
+        try
+        {
+            Directory.CreateDirectory(Out);
+            Next();
+        }
+        catch (Exception exception)
+        {
+            Fail(exception);
+        }
+    }
+
+    private void Next()
+    {
+        if (_loop is not null)
+        {
+            RemoveChild(_loop);
+            _loop.QueueFree();
+            _loop = null;
+        }
+
+        _index++;
+        _frames = 0;
+        if (_index >= Rooms.Length)
+        {
+            GetTree().Quit(0);
+            return;
+        }
+
+        var room = Rooms[_index];
+        var real = ResourceLoader.Load<SuperMetroid>("res://game/game_definition.tres");
+        string entry = room.Entry;
+        if (entry == "-")
+        {
+            string text = Godot.FileAccess.GetFileAsString(room.Scene);
+            entry = System.Text.RegularExpressions.Regex.Match(text, "node name=\"(To[A-Za-z0-9]+)\"").Groups[1].Value;
+        }
+
+        var probe = new FxShotsDefinition
+        {
+            First = () =>
+            {
+                Func<GameMode> play = () => room.X == -2 ? new PlayingMode(room.Scene, new RoomEntry(entry, PixelVelocity.Zero, room.Facing))
+                    : room.X < 0 ? new PlayingMode(room.Scene, entry)
+                    : new PlayingMode(room.Scene, new RoomEntry(entry, PixelVelocity.Zero, room.Facing) { At = PixelPosition.FromWhole(room.X, room.Y) });
+                if (room.Name.StartsWith("title", StringComparison.Ordinal))
+                    return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
+                return room.Name.StartsWith("escape", StringComparison.Ordinal) ? new FactThen(Game.Data.StoryEvents.CeresRidleyEscaped, play) : play();
+            },
+        };
+        foreach (Godot.Collections.Dictionary property in real.GetPropertyList())
+        {
+            string name = (string)property["name"];
+            if (((PropertyUsageFlags)(int)property["usage"]).HasFlag(PropertyUsageFlags.Storage) && name != "script")
+                probe.Set(name, real.Get(name));
+        }
+
+        string temp = Path.Combine(Path.GetTempPath(), "fx-shots", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(temp, "saves"));
+        Options options = Options.Load(Path.Combine(temp, "options.json"), probe.StandardBindings);
+        options.AddMissingControls(probe.StandardControls);
+        options.ApplyBindings(probe.AllActions);
+        _loop = new GameLoop { Name = "Loop" };
+        GameAction? hold = room.Name.Contains("_right", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_left", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("walk_right", StringComparison.Ordinal) ? GameAction.Right : room.Name.StartsWith("walk_left", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("ride", StringComparison.Ordinal) ? GameAction.Down : room.Name.StartsWith("aim_up", StringComparison.Ordinal) ? GameAction.Up : room.Name.StartsWith("aim_angle", StringComparison.Ordinal) || room.Name.StartsWith("grapple", StringComparison.Ordinal) ? Game.Data.Actions.AngleUp : null;
+        _loop.Start(probe, room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal)), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
+        AddChild(_loop);
+        if (room.Name.StartsWith("blastlog", StringComparison.Ordinal))
+        {
+            RenderingServer.FramePreDraw += () =>
+            {
+                foreach (Engine.Actors.Components.ActorVisual seen in Everything(_loop).OfType<Engine.Actors.Components.ActorVisual>().Where(v => Game.Effects.BlastInDepth.IsBlast(v.Picture)))
+                    GD.Print($"[predraw] f{_frames} {System.IO.Path.GetFileName(seen.Picture)} alpha {seen.Modulate.A:0.0} picture {(seen.ShownPicture is null ? "none" : "shown")} visible {seen.IsVisibleInTree()}");
+            };
+        }
+        if (room.Name.StartsWith("charge", StringComparison.Ordinal) || room.Name.Contains("_equip", StringComparison.Ordinal))
+            Game.Assists.TesterAssists.GrantEquipment(_loop.Session);
+        typeof(GameLoop).GetMethod("FitScreen", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(_loop, null);
+    }
+
+    public override void _Process(double delta)
+    {
+        try
+        {
+            if (_loop is null)
+                return;
+            if (Rooms[_index].Name.StartsWith("parlor_hard", StringComparison.Ordinal))
+            {
+                foreach (PointLight2D lamp in Everything(_loop).OfType<PointLight2D>().Where(l => l.Name == "Beam"))
+                {
+                    (lamp.ShadowFilter, lamp.ShadowFilterSmooth) = (Light2D.ShadowFilterEnum.None, 0);
+                    if (_frames == 1)
+                    {
+                        Vector2 at = lamp.GlobalPosition;
+                        var test = new LightOccluder2D { Occluder = new OccluderPolygon2D { Polygon = [at + new Vector2(20, -6), at + new Vector2(24, -6), at + new Vector2(24, 2), at + new Vector2(20, 2)] } };
+                        lamp.GetParent().GetParent().AddChild(test);
+                        test.GlobalPosition = Vector2.Zero;
+                        var plain = new PointLight2D { Texture = Engine.World.LightPictures.Round, TextureScale = 0.3f, Energy = 3, Color = Colors.Red, ShadowEnabled = true };
+                        lamp.GetParent().GetParent().AddChild(plain);
+                        plain.GlobalPosition = at + new Vector2(0, 40);
+                        var test2 = new LightOccluder2D { Occluder = new OccluderPolygon2D { Polygon = [at + new Vector2(20, 34), at + new Vector2(24, 34), at + new Vector2(24, 46), at + new Vector2(20, 46)] } };
+                        lamp.GetParent().GetParent().AddChild(test2);
+                        test2.GlobalPosition = Vector2.Zero;
+                        GD.Print($"[test] occluder parent {test.GetParent().Name} lamp parent {lamp.GetParent().Name}/{lamp.GetParent().GetParent().Name}");
+                    }
+                }
+            }
+
+            if (Rooms[_index].Name == "floor_cut" && _frames > 2)
+            {
+                foreach (Engine.World.TurningFloor floor in Everything(_loop).OfType<Engine.World.TurningFloor>())
+                {
+                    floor.Visible = true;
+                    floor.ZIndex = Engine.World.RoomDepth.BehindThings;
+                    floor.Turn(0.6, 0.35, new Vector2(64, 64), Vector2.Zero);
+                }
+            }
+
+            if (Rooms[_index].Name.StartsWith("pit_door", StringComparison.Ordinal) && _frames == 5)
+                GD.Print($"[pit] samus {_loop.Session.Player.Position.X.Whole},{_loop.Session.Player.Position.Y.Whole}");
+
+            if (Rooms[_index].Name == "floor_cut" && _frames == 2)
+            {
+                foreach (Engine.World.TurningFloor floor in Everything(_loop).OfType<Engine.World.TurningFloor>())
+                {
+                    floor.Visible = true;
+                    floor.Turn(0.6, 0.35, new Vector2(64, 64), Vector2.Zero);
+                    GD.Print($"[floor] {floor.Name} visible {floor.IsVisibleInTree()} transform {floor.Transform} picture {floor.Picture}");
+                }
+            }
+
+            if (Rooms[_index].Name.StartsWith("eye", StringComparison.Ordinal))
+            {
+                foreach (Game.Objects.MorphBallEye eye in Everything(_loop).OfType<Game.Objects.MorphBallEye>())
+                {
+                    var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                    Type type = typeof(Game.Objects.MorphBallEye);
+                    type.GetField("_beam", flags)!.SetValue(eye, Enum.ToObject(type.GetNestedType("Beam", flags)!, 2));
+                    type.GetField("_halfWidth", flags)!.SetValue(eye, 4 * 256);
+                    type.GetField("_light", flags)!.SetValue(eye, 1f);
+                    type.GetField("_angle", flags)!.SetValue(eye, 20);
+                    type.GetMethod("ShowBeam", flags)!.Invoke(eye, null);
+                }
+            }
+
+            if (Rooms[_index].Name.EndsWith("log", StringComparison.Ordinal))
+            {
+                Engine.Core.GameSession session = _loop.Session;
+                string cells = string.Join(" ", Enumerable.Range(0, 5).Select(row => string.Concat(Enumerable.Range(0, 5).Select(column => (int)session.ScrollCells.Read(column, row)))));
+                GD.Print($"[cells] {Rooms[_index].Name} {_frames} {cells}");
+                GD.Print($"[fall] {Rooms[_index].Name} {_frames} upd {session.Clock.Updates} samus {session.Player.Position.X.Whole},{session.Player.Position.Y.Whole} view {session.Camera.Left},{session.Camera.Top} display {session.Shown.RectOf(session.Camera).Left},{session.Shown.RectOf(session.Camera).Top}");
+            }
+
+            // A capture named "_off" is the same without the visor's light, to tell what the light alone lights.
+            if (Rooms[_index].Name.EndsWith("_off", StringComparison.Ordinal))
+            {
+                foreach (Game.VisorLight visor in Everything(_loop).OfType<Game.VisorLight>())
+                {
+                    visor.ProcessMode = ProcessModeEnum.Disabled;
+                    visor.Visible = false;
+                }
+            }
+
+            // A capture named "_sN" softens the visor's shadows by N.
+            if (System.Text.RegularExpressions.Regex.Match(Rooms[_index].Name, "_s([0-9]+)") is { Success: true } soft)
+            {
+                foreach (PointLight2D lamp in Everything(_loop).OfType<Game.VisorLight>().SelectMany(v => v.GetChildren().OfType<PointLight2D>()))
+                    lamp.ShadowFilterSmooth = float.Parse(soft.Groups[1].Value);
+            }
+
+            string name = Rooms[_index].Name;
+            // A capture named "move_down" or "move_up" moves Samus down or up Parlor's shaft, four pixels an update.
+            if ((name.StartsWith("move_down", StringComparison.Ordinal) || name.StartsWith("move_up", StringComparison.Ordinal) || name.StartsWith("torizo_down", StringComparison.Ordinal)) && _frames >= 2)
+            {
+                Engine.Core.GameSession moving = _loop.Session;
+                int y = moving.Player.Position.Y.Whole + (name.StartsWith("move_up", StringComparison.Ordinal) ? -10 : 4);
+                moving.Player.Position = Engine.Shared.PixelPosition.FromWhole(name.StartsWith("torizo", StringComparison.Ordinal) ? 960 : 384, Math.Clamp(y, 150, name.StartsWith("torizo", StringComparison.Ordinal) ? 600 : 1180));
+            }
+
+            if (name.Contains("noglow"))
+            {
+                foreach (Engine.Actors.Components.SurfaceEmission glow in Everything(_loop).OfType<Engine.Actors.Components.SurfaceEmission>())
+                {
+                    glow.ProcessMode = ProcessModeEnum.Disabled;
+                    glow.Visible = false;
+                }
+            }
+
+            if (name.Contains("glowx"))
+            {
+                foreach (Game.Effects.HeatGlow glow in Everything(_loop).OfType<Game.Effects.HeatGlow>())
+                    foreach (Node child in glow.GetChildren())
+                    {
+                        if (child is Sprite2D shine) shine.Visible = false;
+                        if (child is PointLight2D lamp) { lamp.Energy = 40; lamp.Color = new Color(1, 1, 1); }
+                    }
+            }
+
+            foreach (CanvasItem hidden in Everything(_loop).OfType<CanvasItem>().Where(i =>
+                (name.Contains("nolight") && i is Engine.World.TerrainLight)
+                || (name.Contains("nohidden") && i is Engine.World.Objects.HiddenArea)
+                || (name.Contains("nosamus") && i is Game.Samus)
+                || (name.Contains("nobackdrop") && i is Engine.World.Backdrop)
+                || (name.Contains("noglow") && i is Engine.Actors.Components.SurfaceEmission)
+                || (name.Contains("hide-") && name[(name.IndexOf("hide-", StringComparison.Ordinal) + 5)..].Split('-').Contains(i.GetType().Name))
+                || (name.Contains("nofacelight") && i is PointLight2D lamp && lamp.Name == "GlowLight")
+                || (name.Contains("nolight_") && i is PointLight2D shotLight && shotLight.GetParent() is Game.Effects.ShotsInDepth)))
+                hidden.Visible = false;
+
+            if ((name.StartsWith("elev", StringComparison.Ordinal) || name.StartsWith("ride", StringComparison.Ordinal)) && _frames % 20 == 0)
+            {
+                foreach (Engine.Actors.Components.SurfaceEmission glow in Everything(_loop).OfType<Engine.Actors.Components.SurfaceEmission>().Where(g => g.GetParent().Name.ToString().StartsWith("Elevator", StringComparison.Ordinal)))
+                {
+                    var light = glow.GetChildren().OfType<PointLight2D>().First();
+                    var seen = glow.GetParent().GetChildren().OfType<Engine.Actors.Components.ActorVisual>().First();
+                    GD.Print($"[elev] {name} f{_frames} visible {glow.Visible} light {light.Enabled} e{light.Energy} picture {seen.Picture} shown {seen.IsVisibleInTree()} modulate {glow.SelfModulate} at {glow.GetParent<Node2D>().Position} screen {seen.GetGlobalTransformWithCanvas().Origin} vz {seen.ZIndex}/{seen.ZAsRelative} parentz {glow.GetParent<Node2D>().ZIndex} vmod {seen.Modulate}/{seen.SelfModulate} samus {_loop.Session.Player.Position.X.Whole},{_loop.Session.Player.Position.Y.Whole} samusScreen {Everything(_loop).OfType<Game.Samus>().First().GetGlobalTransformWithCanvas().Origin} mode {_loop.Session.Mode.GetType().Name}");
+                }
+            }
+
+            if (_frames == 30 && name.StartsWith("cathedral", StringComparison.Ordinal))
+            {
+                foreach (Game.Effects.HeatGlow glow in Everything(_loop).OfType<Game.Effects.HeatGlow>())
+                {
+                    GD.Print($"[glow] {glow.Name} visible {glow.IsVisibleInTree()} children {glow.GetChildCount()} z {glow.ZIndex}");
+                    foreach (Sprite2D shine in glow.GetChildren().OfType<Sprite2D>())
+                        GD.Print($"[glow]   shine {shine.Name} texture {shine.Texture?.GetSize()} global {shine.GetGlobalTransformWithCanvas().Origin} material {glow.Material} parentMat {shine.UseParentMaterial}");
+                    foreach (Node child in glow.GetChildren())
+                        GD.Print($"[glow]   {child.Name} {child.GetType().Name} {(child is CanvasItem c ? c.IsVisibleInTree() + " " + c.SelfModulate : "")} {(child is PointLight2D l ? l.Energy + " " + l.Enabled : "")}");
+                }
+                foreach (Engine.World.ColourEffect effect in Everything(_loop).OfType<Engine.World.ColourEffect>())
+                    GD.Print($"[glow] effect {effect.Name} active {effect.IsActive}");
+            }
+
+            if (_frames == 20)
+            {
+                foreach (Engine.World.AirLight air in Everything(_loop).OfType<Engine.World.AirLight>())
+                    GD.Print($"[air] {air.Name} visible {air.IsVisibleInTree()} z {air.ZIndex}/{air.ZAsRelative} mask {air.LightMask} parent {air.GetParent().Name} index {air.GetIndex(true)} canvas {air.GetGlobalTransformWithCanvas().Origin}");
+                foreach (PointLight2D lamp in Everything(_loop).OfType<PointLight2D>().Where(l => l.IsVisibleInTree()))
+                    GD.Print($"[lamp] {lamp.Name} of {lamp.GetParent().Name} range {lamp.RangeItemCullMask} shadow {lamp.ShadowItemCullMask} z {lamp.RangeZMin}..{lamp.RangeZMax} energy {lamp.Energy}");
+            }
+
+            if (name.StartsWith("grapple", StringComparison.Ordinal) && _frames == 4)
+            {
+                Game.Samus grappler = Everything(_loop).OfType<Game.Samus>().First();
+                grappler.Inventory.Grant(Game.Data.Equipment.GrappleBeam);
+                grappler.Inventory.Switch(Game.Data.Equipment.GrappleBeam, true);
+                grappler.Select(Game.Data.Equipment.GrappleBeam);
+            }
+
+            if (name.StartsWith("grapple", StringComparison.Ordinal) && _frames == 12)
+            {
+                Game.Samus grappler = Everything(_loop).OfType<Game.Samus>().First();
+                grappler.Grapple!.Fire(grappler);
+            }
+
+            if (name.StartsWith("grapple", StringComparison.Ordinal) && _frames % 3 == 0)
+            {
+                Game.Samus grappler = Everything(_loop).OfType<Game.Samus>().First();
+                GD.Print($"[grapple] f{_frames} selected {grappler.Selected} line {grappler.Grapple?.ShownLine} children {grappler.Grapple?.GetChildCount()}");
+            }
+
+            if (name.StartsWith("kraid_", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.Kraid>().FirstOrDefault() is { } kraid)
+            {
+                const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                if (name.Contains("red", StringComparison.Ordinal) && _frames == 300)
+                    kraid.Health.Take(850);
+                if (name.Contains("eyeglow", StringComparison.Ordinal) && _frames == 430)
+                {
+                    System.Reflection.FieldInfo fight = typeof(Game.Enemies.Kraid).GetField("_fight", Hidden)!;
+                    fight.SetValue(kraid, Enum.Parse(fight.FieldType, "BeginEyeGlow"));
+                }
+                if (name.Contains("hurt", StringComparison.Ordinal) && _frames == Rooms[_index].Frames - 3)
+                {
+                    typeof(Game.Enemies.Kraid).GetField("_flashStep", Hidden)!.SetValue(kraid, 0);
+                    typeof(Game.Enemies.Kraid).GetField("_flashLeft", Hidden)!.SetValue(kraid, 1);
+                }
+                if (_frames % 4 == 0 && _frames >= 420)
+                    GD.Print($"[kraid] f{_frames} eyes {string.Join(" ", kraid.EyesShown.Select(eye => eye.Now.ToHtml(false)))}");
+            }
+
+            if ((name.StartsWith("spit_", StringComparison.Ordinal) || name.StartsWith("bomb_", StringComparison.Ordinal)) && _frames % 3 == 0)
+            {
+                foreach (Engine.Actors.Projectile spat in Everything(_loop).OfType<Engine.Actors.Projectile>())
+                    GD.Print($"[spit] f{_frames} {spat.Name} at {spat.Position} picture {spat.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.Picture}");
+            }
+
+            if ((name.StartsWith("spark", StringComparison.Ordinal) || name.StartsWith("crystal_", StringComparison.Ordinal) || name.StartsWith("bomb_", StringComparison.Ordinal)) && _frames == 4)
+                Game.Assists.TesterAssists.GrantEquipment(_loop.Session);
+            if (name.StartsWith("spark", StringComparison.Ordinal) && _frames == 10)
+                Everything(_loop).OfType<Game.Samus>().First().ChangeState(new Game.ShinesparkState(lifted: false));
+            if (name.StartsWith("crystal_", StringComparison.Ordinal) && _frames == 10)
+                Everything(_loop).OfType<Game.Samus>().First().ChangeState(new Game.CrystalFlashState());
+
+            if (name.StartsWith("sparklog", StringComparison.Ordinal) && _frames >= 26 && _frames % 4 == 0)
+            {
+                foreach (Node2D thing in Everything(_loop).OfType<Node2D>().Where(n => n is Engine.Actors.Effect or Engine.Actors.Projectile or Engine.Actors.Remains))
+                    GD.Print($"[spark] f{_frames} {thing.GetType().Name} {thing.Name} picture {thing.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.Picture} blast {Game.Effects.BlastInDepth.IsBlast(thing.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.Picture ?? "")}");
+            }
+
+            if (name.StartsWith("crystal_", StringComparison.Ordinal) && _frames % 10 == 0)
+            {
+                Game.Samus flashing = Everything(_loop).OfType<Game.Samus>().First();
+                GD.Print($"[crystal] f{_frames} shade {flashing.BodyGlowShade} shines {flashing.BodyShines} tint {(flashing.BodyGlowShade is { } sh ? flashing.Colours.Tint(sh)?.ToHtml(false) : "-")} light {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().Enabled} at {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().GlobalPosition} samus {flashing.GlobalPosition} energy {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().Energy} scale {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().TextureScale}");
+            }
+
+            if (name.StartsWith("blast_missile", StringComparison.Ordinal) && _frames == 6)
+                Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.Missiles);
+
+            if (name.StartsWith("faceblock", StringComparison.Ordinal) && _frames == 2)
+                Everything(_loop).OfType<Game.Samus>().First().Inventory.Grant(Game.Data.Equipment.MorphBall);
+
+            if (name.Contains("solidmask", StringComparison.Ordinal) && _frames == 5)
+            {
+                Engine.World.Terrain terrain = Everything(_loop).OfType<Engine.World.Terrain>().First();
+                bool[] solid = terrain.SolidPixels();
+                var mask = Image.CreateEmpty(terrain.WidthInPixels, terrain.HeightInPixels, false, Image.Format.L8);
+                for (int y = 0; y < terrain.HeightInPixels; y++)
+                    for (int x = 0; x < terrain.WidthInPixels; x++)
+                        mask.SetPixel(x, y, solid[y * terrain.WidthInPixels + x] ? Colors.White : Colors.Black);
+                mask.SavePng(Path.Combine(Out, name + "_mask.png"));
+                var lines = new List<string>();
+                foreach (Engine.World.TerrainShadows shadows in Everything(_loop).OfType<Engine.World.TerrainShadows>())
+                    foreach (LightOccluder2D occluder in shadows.GetChildren().OfType<LightOccluder2D>())
+                        lines.Add($"{occluder.Occluder.CullMode} {shadows.Transform.Origin} " + string.Join(";", occluder.Occluder.Polygon.Select(v => $"{v.X},{v.Y}")));
+                File.WriteAllLines(Path.Combine(Out, name + "_occluders.txt"), lines);
+            }
+
+            if (name.Contains("steamlog", StringComparison.Ordinal))
+            {
+                foreach (Game.Effects.SteamJet steam in Everything(_loop).OfType<Game.Effects.SteamJet>())
+                {
+                    var jet = steam.GetChildren().OfType<CpuParticles2D>().First();
+                    var seen = steam.GetParent().GetChildren().OfType<Engine.Actors.Components.ActorVisual>().First();
+                    if (jet.Emitting)
+                        GD.Print($"[steam] f{_frames} upd {_loop.Session.Clock.Updates} {steam.GetParent().Name} picture {seen.Picture} screen {jet.GetGlobalTransformWithCanvas().Origin} dir {jet.Direction}");
+                }
+            }
+
+            if (name.StartsWith("walk_left_log", StringComparison.Ordinal))
+            {
+                var light = _loop.Session.Light;
+                string doors = string.Join(" | ", Everything(_loop).OfType<Engine.Actors.Components.SurfaceEmission>().Select(g =>
+                {
+                    var seen = g.GetParent().GetChildren().OfType<Engine.Actors.Components.ActorVisual>().First();
+                    return $"{g.GetParent().Name} vis {g.Visible} mod {g.SelfModulate.R:0.00} dark {(g.GetParent() as Engine.Actors.Components.IDarkened)?.IsDark} pic {System.IO.Path.GetFileName(seen.Picture)} seen {seen.IsVisibleInTree()} vmod {seen.Modulate.R:0.00} canvas {seen.GetGlobalTransformWithCanvas().Origin}";
+                }));
+                GD.Print($"[door] f{_frames} mode {_loop.Session.Mode.GetType().Name} shining {light.Shining.R:0.00} :: {doors}");
+            }
+
+            if (name.StartsWith("face_", StringComparison.Ordinal) && _frames % 8 == 0)
+            {
+                foreach (PointLight2D lamp in Everything(_loop).OfType<PointLight2D>().Where(l => l.Name == "GlowLight"))
+                    GD.Print($"[face] {name} f{_frames} {lamp.GetParent().Name} on {lamp.Enabled} e{lamp.Energy:0.00} colour {lamp.Color} tex {lamp.Texture?.GetSize()} at {lamp.GlobalPosition} visible {lamp.IsVisibleInTree()} mask {lamp.RangeItemCullMask}");
+            }
+
+            if (name.StartsWith("doorcap", StringComparison.Ordinal))
+            {
+                foreach (Engine.Actors.Components.SurfaceEmission glow in Everything(_loop).OfType<Engine.Actors.Components.SurfaceEmission>().Where(g => g.GetParent().Name.ToString().Contains("Cap", StringComparison.Ordinal)))
+                {
+                    var light = glow.GetChildren().OfType<PointLight2D>().First();
+                    var seen = glow.GetParent().GetChildren().OfType<Engine.Actors.Components.ActorVisual>().First();
+                    GD.Print($"[cap] {name} f{_frames} {glow.GetParent().Name} dark {(glow.GetParent() as Engine.Actors.Components.IDarkened)?.IsDark} pic {System.IO.Path.GetFileName(seen.Picture)} glow {glow.Visible} light {light.Enabled} at {light.Position} offset {light.Offset} map {seen.ShownEmission is not null} mirrored {seen.ShownMirrored} capAt {glow.GetParent<Node2D>().Position} visualPos {seen.Position} middle {seen.ShownMiddle} covers {(glow.GetParent().GetChildren().OfType<Engine.Actors.Components.BlocksLight>().FirstOrDefault() is { } b ? b.Covers.ToString() : "none")}");
+                }
+            }
+
+            if (name.StartsWith("blastlog", StringComparison.Ordinal))
+            {
+                foreach (Engine.Actors.Components.ActorVisual seen in Everything(_loop).OfType<Engine.Actors.Components.ActorVisual>().Where(v => v.Picture.Contains("_explosion_", StringComparison.Ordinal) || v.Picture.StartsWith("effects/dud_shot/", StringComparison.Ordinal)))
+                    GD.Print($"[blast] {name} f{_frames} {seen.GetParent().GetType().Name} pic {System.IO.Path.GetFileName(seen.Picture)} spriteAlpha {seen.Modulate.A:0.0}");
+                foreach (Game.Effects.ShotsInDepth depth in Everything(_loop).OfType<Game.Effects.ShotsInDepth>())
+                    foreach (PointLight2D lamp in depth.GetChildren().OfType<PointLight2D>().Where(l => l.Enabled))
+                        GD.Print($"[blastlight] {name} f{_frames} at {lamp.GlobalPosition} colour {lamp.Color} energy {lamp.Energy} scale {lamp.TextureScale:0.00}");
+            }
+
+            if (name.StartsWith("spores", StringComparison.Ordinal))
+            {
+                Engine.Core.GameSession s2 = _loop.Session;
+                // A spores row moves Samus: down the room four pixels an update after the tenth.
+                if (_frames >= 10 && name.Contains("_move", StringComparison.Ordinal))
+                    s2.Player.Position = Engine.Shared.PixelPosition.FromWhole(760, Math.Min(150 + (_frames - 10) * 6, 1500));
+                foreach (Game.Effects.FallingSpores spores in Everything(_loop).OfType<Game.Effects.FallingSpores>())
+                {
+                    var field = typeof(Game.Effects.FallingSpores).GetField("_petals", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                    var petals = (System.Collections.IList)field.GetValue(spores)!;
+                    Engine.Shared.PixelRect shownRect = s2.Shown.RectOf(s2.Camera);
+                    int[] quarters = new int[4];
+                    int inView = 0;
+                    foreach (object petal in petals)
+                    {
+                        Vector2 at = (Vector2)petal.GetType().GetField("At")!.GetValue(petal)!;
+                        if (at.X < shownRect.Left || at.X >= shownRect.Right || at.Y < shownRect.Top || at.Y >= shownRect.Bottom)
+                            continue;
+                        inView++;
+                        quarters[Math.Clamp((int)((at.Y - shownRect.Top) / shownRect.Height * 4), 0, 3)]++;
+                    }
+                    if (_frames % 6 == 0)
+                        GD.Print($"[spores] {name} f{_frames} view {shownRect.Left},{shownRect.Top} petals {petals.Count} inView {inView} quarters {string.Join("/", quarters)}");
+                }
+            }
+
+            if (name.StartsWith("landing_map", StringComparison.Ordinal) && _frames == 20)
+            {
+                foreach (Engine.World.AirLight air in Everything(_loop).OfType<Engine.World.AirLight>())
+                {
+                    var look = (ShaderMaterial)air.Material;
+                    Node2D roomNode = (Node2D)air.GetParent().GetParent();
+                    Transform2D shownT = air.GetViewport().GetFinalTransform() * air.GetCanvasTransform() * air.GetGlobalTransform();
+                    var depthImage = ((Texture2D)look.GetShaderParameter("depth")).GetImage();
+                    for (int y = 560; y <= 640; y += 8)
+                        GD.Print($"[depthrow] y{y} " + string.Join(" ", Enumerable.Range(0, 12).Select(c => (int)(depthImage.GetPixel(8 + c * 16, y).R * 255))));
+                    GD.Print($"[map] shown_at {look.GetShaderParameter("shown_at")} scale {look.GetShaderParameter("shown_scale")} display {look.GetShaderParameter("display_size")} window {air.GetWindow().Size} viewportRect {air.GetViewport().GetVisibleRect()} final {air.GetViewport().GetFinalTransform()} canvas {air.GetCanvasTransform()} airGlobal {air.GetGlobalTransform().Origin} terrainPos {((Node2D)air.GetParent()).Position} room {roomNode.Name} roomWithCanvas {roomNode.GetGlobalTransformWithCanvas().Origin}");
+                }
+            }
+
+            if (++_frames < Rooms[_index].Frames)
+                return;
+            foreach (Engine.World.TerrainShadows shadows in Everything(_loop).OfType<Engine.World.TerrainShadows>())
+            {
+                if (shadows.Depth is not { } depth)
+                    continue;
+                Image map = depth.GetImage();
+                GD.Print($"[depth] {map.GetWidth()}x{map.GetHeight()} row 130: " + string.Join(",", Enumerable.Range(232, 24).Select(x => (int)(map.GetPixel(x, 130).R * 255))));
+                foreach (Engine.World.TerrainLight lit in Everything(shadows.GetParent()).OfType<Engine.World.TerrainLight>())
+                    GD.Print($"[light] {lit.Name} size {((ShaderMaterial)lit.Material).GetShaderParameter("room_size")} depth {((ShaderMaterial)lit.Material).GetShaderParameter("depth")}");
+                GD.Print($"[terrain] light mask {((Node2D)shadows.GetParent()).LightMask} position {((Node2D)shadows.GetParent()).Position}");
+            }
+
+            foreach (CanvasItem item in Everything(_loop).OfType<CanvasItem>().Where(i => i.IsVisibleInTree() && (i.LightMask & 1) != 0 && i is not Light2D && i is not LightOccluder2D))
+                GD.Print($"[lit] {item.GetType().Name} {item.GetPath()} z {item.ZIndex}");
+
+            if (Rooms[_index].Name.StartsWith("escape", StringComparison.Ordinal))
+            {
+                GD.Print($"[escape] fact {_loop.Session.Progress.Has(Game.Data.StoryEvents.CeresRidleyEscaped)}");
+                foreach (Engine.Actors.Components.ActorVisual door in Everything(_loop).OfType<Engine.Actors.Components.ActorVisual>().Where(v => v.GetParent().Name.ToString().StartsWith("CeresDoor", StringComparison.Ordinal)))
+                {
+                    var look = door.Material as ShaderMaterial;
+                    GD.Print($"[escape] {door.GetParent().Name} picture {door.Picture} material {(look is null ? "none" : look.GetShaderParameter("swap_count").ToString())} light {door.LightMask}");
+                }
+            }
+
+            if (Rooms[_index].Name.StartsWith("parlor", StringComparison.Ordinal))
+            {
+                foreach (PointLight2D lamp in Everything(_loop).OfType<PointLight2D>().Where(l => l.Name == "Beam"))
+                    GD.Print($"[beam] enabled {lamp.Enabled} shadow {lamp.ShadowEnabled} cull {lamp.ShadowItemCullMask} range {lamp.RangeItemCullMask} at {lamp.GlobalPosition} tex {lamp.Texture?.GetSize()} scale {lamp.TextureScale} offset {lamp.Offset}");
+                GD.Print($"[occ-count] {Everything(_loop).OfType<LightOccluder2D>().Count()}");
+                foreach (LightOccluder2D occluder in Everything(_loop).OfType<LightOccluder2D>().Where(_ => false))
+                {
+                    Transform2D shownAt = occluder.GetViewport().GetFinalTransform() * occluder.GetCanvasTransform() * occluder.GetGlobalTransform();
+                    if (occluder.Occluder is { } polygon)
+                        GD.Print("[occ] " + occluder.GetParent().Name + " " + occluder.OccluderLightMask + " " + string.Join(";", polygon.Polygon.Select(p => { Vector2 s = shownAt * p; return $"{s.X:0},{s.Y:0}"; })));
+                }
+            }
+
+            if (Rooms[_index].Name == "door_off" || (Rooms[_index].Name.StartsWith("elev", StringComparison.Ordinal) || Rooms[_index].Name.StartsWith("ride", StringComparison.Ordinal)))
+            {
+                foreach (Engine.Actors.Components.SurfaceEmission glow in Everything(_loop).OfType<Engine.Actors.Components.SurfaceEmission>())
+                {
+                    var light = glow.GetChildren().OfType<PointLight2D>().FirstOrDefault();
+                    GD.Print($"[glow] {glow.GetParent().Name} visible {glow.Visible} inTree {glow.IsVisibleInTree()} z {glow.ZIndex} light {(light is null ? "none" : $"{light.Enabled} e{light.Energy} tex{light.Texture?.GetSize()} at {light.GlobalPosition} mask {light.RangeItemCullMask} visible {light.IsVisibleInTree()}")} dark {(glow.GetParent() as Engine.Actors.Components.IDarkened)?.IsDark}");
+                }
+            }
+
+            Image image = GetViewport().GetTexture().GetImage();
+            if (image.GetWidth() < 1000)
+                image.Resize(image.GetWidth() * 4, image.GetHeight() * 4, Image.Interpolation.Nearest);
+            string path = Path.Combine(Out, $"{Rooms[_index].Name}.png");
+            image.SavePng(path);
+            GD.Print($"[shot] {path} {image.GetWidth()}x{image.GetHeight()}");
+            Next();
+        }
+        catch (Exception exception)
+        {
+            Fail(exception);
+        }
+    }
+
+    private static IEnumerable<Node> Everything(Node from)
+    {
+        foreach (Node child in from.GetChildren(includeInternal: true))
+        {
+            yield return child;
+            foreach (Node below in Everything(child))
+                yield return below;
+        }
+    }
+
+    private void Fail(Exception exception)
+    {
+        Console.Error.WriteLine(exception.ToString());
+        GetTree().Quit(1);
+    }
+}

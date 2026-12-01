@@ -43,8 +43,10 @@ public sealed partial class EngineAssetWriter
         string grappleSheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.Grapple];
         var shades = new JsonObject();
 
-        // The name a colouring is written under; it is written the first time it is named.
-        string Shade(PictureShade shade)
+        // The name a colouring is written under; it is written the first time it is named. One laid over her beams'
+        // colours (a crystal flash's) keeps the colours it sets as they are pictured: left out, her beams' colours
+        // would show through it, black where the flash's bubble lies.
+        string Shade(PictureShade shade, bool laidOver = false)
         {
             string name = $"{EngineSheets.FileName(shade.Effect)}_{shade.Step}";
             if (shades.ContainsKey(name))
@@ -64,7 +66,7 @@ public sealed partial class EngineAssetWriter
                 if (_sheets.HasShade(SpriteFamily, shotSheet, shade.Key))
                     places[$"samus/shots/{BeamsName(shotBeams)}/pictures"] = [shotSheet];
             }
-            shades[name] = ShadeChange(shade.Key, SpriteFamily, places);
+            shades[name] = ShadeChange(shade.Key, SpriteFamily, places, keepsUnchanged: laidOver);
             return name;
         }
 
@@ -75,11 +77,12 @@ public sealed partial class EngineAssetWriter
             (List<IAnimationBeat<PictureShade, NoAnimationCue>> lead, List<IAnimationBeat<PictureShade, NoAnimationCue>>? cycle) =
                 EngineTimelines.Played(SamusGlowAnimationDefinitions.Segments, animation);
             var steps = new JsonArray();
+            bool laidOver = glow.Glow is SamusGlow.CrystalFlashBody or SamusGlow.CrystalFlashBubble;
             foreach (IAnimationBeat<PictureShade, NoAnimationCue> beat in lead.Concat(cycle ?? []))
             {
                 if (beat is not AnimationBeat<PictureShade, NoAnimationCue>.Frame shown)
                     throw new InvalidDataException($"Samus's glow {glow} has a beat this does not know: {beat.GetType().Name}.");
-                steps.Add(new JsonObject { ["shade"] = Shade(shown.Shown), ["updates"] = shown.Duration });
+                steps.Add(new JsonObject { ["shade"] = Shade(shown.Shown, laidOver), ["updates"] = shown.Duration });
             }
 
             var written = new JsonObject { ["steps"] = steps };

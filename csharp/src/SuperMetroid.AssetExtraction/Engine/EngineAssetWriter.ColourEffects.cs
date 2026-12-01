@@ -236,11 +236,13 @@ public sealed partial class EngineAssetWriter
     /// <param name="shade">The shade, or several with a plus sign between them, a later one laid over an earlier.</param>
     /// <param name="family">The family of the sheets.</param>
     /// <param name="places">Each place with the sheets its pictures were cut from.</param>
+    /// <param name="keepsUnchanged">Whether the colours the shade sets as they are pictured are written too, as a shade
+    /// laid over others writes them (<see cref="EngineSheets.ShadeSwaps"/>).</param>
     /// <exception cref="InvalidDataException">
     /// The shade changes more colours in one place than a thing can show changed at once, or two sheets of one place
     /// show one colour differently.
     /// </exception>
-    private JsonObject ShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places)
+    private JsonObject ShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places, bool keepsUnchanged = false)
     {
         static string Written(int colour) => colour.ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
         var written = new JsonObject();
@@ -249,7 +251,7 @@ public sealed partial class EngineAssetWriter
             var changed = new SortedDictionary<string, string>(StringComparer.Ordinal);
             foreach (string sheet in sheets)
             {
-                foreach (ShadeSwap swap in _sheets.ShadeSwaps(family, sheet, shade))
+                foreach (ShadeSwap swap in _sheets.ShadeSwaps(family, sheet, shade, keepsUnchanged))
                 {
                     string from = swap.Region == ShadeSwap.Everywhere ? Written(swap.From) : $"{Written(swap.From)}/{swap.Region}";
                     if (changed.TryGetValue(from, out string? shown) && shown != Written(swap.To))

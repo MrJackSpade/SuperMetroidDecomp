@@ -111,15 +111,21 @@ internal static partial class AudioClipExporter
         var files = new ConcurrentDictionary<string, Lazy<AudioClipFile>>();
         Dictionary<string, SoundEffectProgramScan> scans = catalog.SoundPrograms.ToDictionary(program => program.Id, SoundEffectProgramScan.Scan);
 
+        // Every data set lists the shared songs, and a few songs are listed by two sets: each song is one piece of work,
+        // which renders it once for each loaded state that plays it differently (ExportSong).
+        int[][] songs = [.. Enumerable.Range(0, tracks.Count)
+            .GroupBy(index => MusicTrackNumbers.Decode(tracks[index].DataSet, tracks[index].Track))
+            .Select(listings => listings.ToArray())];
+
         // Songs and sounds in one pool, so no core waits on the longest song before the sounds begin.
         var music = new MusicClipEntry[tracks.Count];
         var soundEffects = new InstalledSoundEffectClip[effects.Count];
-        InstallationWork.For(0, tracks.Count + effects.Count, index =>
+        InstallationWork.For(0, songs.Length + effects.Count, index =>
         {
-            if (index < tracks.Count)
-                music[index] = ExportTrack(catalog, root, files, tracks[index], rate);
+            if (index < songs.Length)
+                ExportSong(catalog, root, files, tracks, songs[index], music, rate);
             else
-                soundEffects[index - tracks.Count] = ExportSoundEffect(catalog, root, files, scans, effects[index - tracks.Count], rate);
+                soundEffects[index - songs.Length] = ExportSoundEffect(catalog, root, files, scans, effects[index - songs.Length], rate);
         });
 
         return new AudioClipManifest(
@@ -131,16 +137,61 @@ internal static partial class AudioClipExporter
             soundEffects);
     }
 
-    /// <summary>Analyzes and renders one track and records its loop and tempo timeline.</summary>
+    /// <summary>
+    /// Exports every listing of one song, <paramref name="listings"/> of <paramref name="tracks"/>, into
+    /// <paramref name="music"/>: rendered from the first set that lists it, and from another only when the state its loads
+    /// leave differs in something a render already made read (<see cref="RenderFootprint"/>), or it selects the song by
+    /// another number. A set that holds all of a render's footprint plays the song sample for sample as that render does,
+    /// so its listing takes that render's clip, loop and tempo timeline.
+    /// </summary>
+    private static void ExportSong(
+        ExtractedAudioAssetCatalog catalog,
+        string root,
+        ConcurrentDictionary<string, Lazy<AudioClipFile>> files,
+        IReadOnlyList<MusicKey> tracks,
+        int[] listings,
+        MusicClipEntry[] music,
+        ClipRate rate)
+    {
+        var rendered = new List<(RenderFootprint Footprint, int Number, MusicClipEntry Entry)>();
+        foreach (int listing in listings)
+        {
+            MusicKey key = tracks[listing];
+            MusicClipEntry? same = null;
+            if (rendered.Count != 0)
+            {
+                ManagedSpcPlayer loaded = MusicTrackAnalysis.Loaded(catalog, key.Bank);
+                foreach ((RenderFootprint footprint, int number, MusicClipEntry entry) in rendered)
+                {
+                    if (number == key.Track && footprint.Holds(loaded))
+                    {
+                        same = entry with { AudioSet = key.DataSet };
+                        break;
+                    }
+                }
+            }
+
+            if (same is null)
+            {
+                var footprint = new RenderFootprint();
+                same = ExportTrack(catalog, root, files, key, rate, footprint);
+                rendered.Add((footprint, key.Track, same));
+            }
+            music[listing] = same;
+        }
+    }
+
+    /// <summary>Analyzes and renders one track and records its loop and tempo timeline, keeping what the render read in <paramref name="footprint"/>.</summary>
     private static MusicClipEntry ExportTrack(
         ExtractedAudioAssetCatalog catalog,
         string root,
         ConcurrentDictionary<string, Lazy<AudioClipFile>> files,
         MusicKey key,
-        ClipRate rate)
+        ClipRate rate,
+        RenderFootprint footprint)
     {
         MusicTrackAnalysis track = MusicTrackAnalysis.Analyze(catalog, key.Bank, key.Track);
-        short[] pcm = MusicTrackRendering.RenderClip(catalog, track, rate);
+        short[] pcm = MusicTrackRendering.RenderClip(catalog, track, rate, footprint);
         long start = track.StartSample;
         long clipSamples = track.ClipEndSample - start;
         var segments = new List<SongTempo>();
@@ -318,8 +369,7 @@ internal static partial class AudioClipExporter
 
     /// <summary>Whether two samples play the same: both absent, or the same rate, loop and PCM.</summary>
     private static bool SameSample(ManagedPcmSample? a, ManagedPcmSample? b) =>
-        a is null || b is null ? a is null && b is null
-            : a.SampleRate == b.SampleRate && a.LoopSampleIndex == b.LoopSampleIndex && a.Samples.Span.SequenceEqual(b.Samples.Span);
+        a is null || b is null ? a is null && b is null : a.PlaysAs(b);
 
     /// <summary>Whether two shapes play the same clips the same way.</summary>
     private static bool SameShape(InstalledSoundEffectShape a, InstalledSoundEffectShape b) => (a, b) switch

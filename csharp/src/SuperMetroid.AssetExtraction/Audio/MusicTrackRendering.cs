@@ -15,17 +15,22 @@ internal static partial class MusicTrackRendering
     /// loop that repeats its tempo phase repeats [E1, E2) sample-exactly.
     /// </summary>
     /// <returns>Interleaved stereo PCM at <paramref name="rate"/> whose frame zero is the start tick.</returns>
-    internal static short[] RenderClip(ExtractedAudioAssetCatalog catalog, MusicTrackAnalysis track, ClipRate rate) =>
-        Render(catalog, track, track.StartSample, track.ClipEndSample, rate);
+    /// <param name="footprint">Keeps what the render reads of the state its loads leave; null for none.</param>
+    internal static short[] RenderClip(ExtractedAudioAssetCatalog catalog, MusicTrackAnalysis track, ClipRate rate, RenderFootprint? footprint = null) =>
+        Render(catalog, track, track.StartSample, track.ClipEndSample, rate, footprint);
 
     /// <summary>
     /// Renders whole frames from frame 0 until stereo frame <paramref name="end"/> exists, keeping
     /// stereo frames [<paramref name="start"/>, <paramref name="end"/>) in a buffer sized once.
     /// </summary>
     /// <returns>Interleaved stereo PCM at <paramref name="rate"/> whose frame zero is native stereo frame <paramref name="start"/>.</returns>
-    internal static short[] Render(ExtractedAudioAssetCatalog catalog, MusicTrackAnalysis track, long start, long end, ClipRate rate)
+    /// <param name="footprint">Keeps what the render reads of the state its loads leave; null for none.</param>
+    internal static short[] Render(ExtractedAudioAssetCatalog catalog, MusicTrackAnalysis track, long start, long end, ClipRate rate,
+        RenderFootprint? footprint = null)
     {
         var renderer = new SpcAudioClipRenderer(catalog, rate);
+        if (footprint is not null)
+            renderer.KeepFootprint(footprint);
         MusicTrackAnalysis.QueueBanks(renderer, track.Bank);
         short[] clip = new short[checked((int)((end - start) * 2))];
         short[] frame = new short[SpcAudioClipRenderer.NativeSamplesPerFrame];

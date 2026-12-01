@@ -23,7 +23,7 @@ internal static class AudioClipMeasurements
         if (track.Period is not MusicTrackPeriod.Loop (long first, long second))
             throw new ArgumentException($"{track.Bank} track {track.Track} does not loop.", nameof(track));
         long length = second - first;
-        short[] pcm = MusicTrackRendering.Render(catalog, track, 0, second + length);
+        short[] pcm = MusicTrackRendering.Render(catalog, track, 0, second + length, ClipRate.Native);
         return SeamProfile.Compare(pcm, first, second, length);
     }
 
@@ -37,7 +37,7 @@ internal static class AudioClipMeasurements
     {
         if (track.Shape != MusicTrackShape.Loops)
             throw new ArgumentException($"{track.Bank} track {track.Track} does not loop.", nameof(track));
-        var renderer = new SpcAudioClipRenderer(catalog);
+        var renderer = new SpcAudioClipRenderer(catalog, ClipRate.Native);
         var observer = new PhasePeriodObserver(renderer);
         renderer.Observe(observer);
         MusicTrackAnalysis.QueueBanks(renderer, track.Bank);

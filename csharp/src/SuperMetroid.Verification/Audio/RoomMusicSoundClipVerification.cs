@@ -40,13 +40,13 @@ internal static class RoomMusicSoundClipVerification
             short[] installed = clips.ReadClip(clip);
             AssertTrue(Array.Exists(installed, sample => sample != 0), $"{sound} is audible in {room.Name}");
             SoundEffectRendering.OneShot inRoom = SoundEffectRendering.RenderOneShot(
-                catalog, AudioAssetCatalogDefinitions.BankOf(dataSet), sound.Library, SoundEffectCommands.Command(sound));
+                catalog, AudioAssetCatalogDefinitions.BankOf(dataSet), sound.Library, SoundEffectCommands.Command(sound), ClipRate.Native);
             AssertSequenceEqual(inRoom.Clip, installed, $"{sound} installs its render with {dataSet} loaded");
             AssertEqual(inRoom.ActiveFrames, shot.ActiveFrames, $"{sound} occupies its library as long as its render with {dataSet} loaded");
         }
         // Spore Spawn's room redefines the instrument his sound plays, which the shared sounds hold another of (#2627).
         SoundEffectId sporeSpawn = SporeSpawnSoundDefinitions.Opening;
-        SoundEffectRendering.OneShot shared = SoundEffectRendering.RenderOneShot(catalog, null, sporeSpawn.Library, SoundEffectCommands.Command(sporeSpawn));
+        SoundEffectRendering.OneShot shared = SoundEffectRendering.RenderOneShot(catalog, null, sporeSpawn.Library, SoundEffectCommands.Command(sporeSpawn), ClipRate.Native);
         AssertTrue(clips.GetSoundEffect(sporeSpawn).Shape is OneShotSoundEffectClip { Clip: AudioClipFile sporeClip }
             && !shared.Clip.AsSpan().SequenceEqual(clips.ReadClip(sporeClip)), $"{sporeSpawn} does not install the shared sounds' instrument in its place");
         Console.WriteLine(

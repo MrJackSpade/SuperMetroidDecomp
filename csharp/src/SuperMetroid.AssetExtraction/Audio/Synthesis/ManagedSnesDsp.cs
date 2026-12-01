@@ -32,6 +32,11 @@ public sealed partial class ManagedSnesDsp
         .ToArray();
     /// <summary>One gameplay update's interleaved native-rate stereo output.</summary>
     private readonly short[] sampleBuffer = new short[NativeStereoFramesPerVideoFrame * 2];
+    /// <summary>
+    /// The frame's echo and noise-voice output alone, kept while a <see cref="Tap"/> plays the sample voices itself: what
+    /// the tap's own render of the voices leaves to the DSP.
+    /// </summary>
+    private readonly short[] sideBuffer = new short[NativeStereoFramesPerVideoFrame * 2];
     /// <summary>Eight signed FIR coefficients written through the voice-spaced DSP registers.</summary>
     private readonly sbyte[] firValues = new sbyte[8];
     /// <summary>Recent left echo samples addressed by the FIR ring cursor.</summary>
@@ -100,6 +105,13 @@ public sealed partial class ManagedSnesDsp
     /// Gaussian filter's dulling. Every other part of the DSP, and every sample position, stays the same.
     /// </summary>
     internal VoiceInterpolation Interpolation { get; set; } = VoiceInterpolation.Gaussian;
+
+    /// <summary>
+    /// Follows every voice each cycle, for a render that plays the sample voices at another rate (the Godot game's clips);
+    /// none by default. While one is attached the DSP also keeps its echo and noise-voice output apart and hands it to
+    /// the tap as each frame is copied out. The DSP's own output is unchanged.
+    /// </summary>
+    internal IDspVoiceTap? Tap { get; set; }
 
     /// <summary>Restores the hardware-facing DSP state used by the translated SPC reset vector.</summary>
     public void Reset()
@@ -285,6 +297,8 @@ public sealed partial class ManagedSnesDsp
     {
         int totalLeft = 0;
         int totalRight = 0;
+        int sideLeft = 0;
+        int sideRight = 0;
         for (int index = 0; index < VoiceCount; index++)
         {
             CycleVoice(index);
@@ -293,9 +307,15 @@ public sealed partial class ManagedSnesDsp
             Voice voice = voices[index];
             totalLeft = Clamp16(totalLeft + ((voice.SampleOutput * voice.VolumeLeft) >> 6));
             totalRight = Clamp16(totalRight + ((voice.SampleOutput * voice.VolumeRight) >> 6));
+            if (voice.UseNoise)
+            {
+                sideLeft = Clamp16(sideLeft + ((voice.SampleOutput * voice.VolumeLeft) >> 6));
+                sideRight = Clamp16(sideRight + ((voice.SampleOutput * voice.VolumeRight) >> 6));
+            }
         }
         totalLeft = Clamp16((totalLeft * masterVolumeLeft) >> 7);
         totalRight = Clamp16((totalRight * masterVolumeRight) >> 7);
+        int dryLeft = totalLeft, dryRight = totalRight;
         HandleEcho(ref totalLeft, ref totalRight);
         if (mute)
             totalLeft = totalRight = 0;
@@ -304,8 +324,17 @@ public sealed partial class ManagedSnesDsp
         {
             sampleBuffer[BufferedStereoFrameCount * 2] = unchecked((short)totalLeft);
             sampleBuffer[BufferedStereoFrameCount * 2 + 1] = unchecked((short)totalRight);
+            if (Tap is not null)
+            {
+                // The echo's share is what the echo stage added to the dry mix.
+                sideLeft = mute ? 0 : Clamp16(Clamp16((sideLeft * masterVolumeLeft) >> 7) + totalLeft - dryLeft);
+                sideRight = mute ? 0 : Clamp16(Clamp16((sideRight * masterVolumeRight) >> 7) + totalRight - dryRight);
+                sideBuffer[BufferedStereoFrameCount * 2] = unchecked((short)sideLeft);
+                sideBuffer[BufferedStereoFrameCount * 2 + 1] = unchecked((short)sideRight);
+            }
             BufferedStereoFrameCount = SpcDriverWrap.Word(BufferedStereoFrameCount + 1);
         }
+        Tap?.CycleEnded(masterVolumeLeft, masterVolumeRight, mute);
     }
 
     /// <summary>Copies the completed frame's native 32.04-kHz interleaved stereo samples unchanged and starts the next frame.</summary>
@@ -318,6 +347,7 @@ public sealed partial class ManagedSnesDsp
         if (destination.Length < sampleBuffer.Length)
             throw new ArgumentException($"Native destination requires {sampleBuffer.Length} samples.", nameof(destination));
         sampleBuffer.CopyTo(destination);
+        Tap?.FrameEnded(sideBuffer);
         BufferedStereoFrameCount = 0;
     }
 
@@ -403,7 +433,17 @@ public sealed partial class ManagedSnesDsp
         registers[(index * SnesDspRegisterLayout.VoiceStride) |
             SnesDspRegisterLayout.Voice.SampleOutput] = unchecked((byte)(sample >> 7));
         voice.SampleOutput = sample;
+        Tap?.Cycled(index, voice.Played, PlayedPosition(voice), scaledPitch / 4096.0, voice.Gain, voice.VolumeLeft, voice.VolumeRight,
+            dry: (OutputVoices & (1 << index)) != 0 && !voice.UseNoise && voice.Source is VoiceSource.Keyed);
     }
+
+    /// <summary>
+    /// Where the voice reads in the frames it plays, exactly: the point the Gaussian filter reads, between window entries
+    /// <c>n + 1</c> and <c>n + 2</c>, which hold played frames <c>16 (k - 1) + n - 2</c> and the next after <c>k</c>
+    /// windows.
+    /// </summary>
+    private static double PlayedPosition(Voice voice) =>
+        16 * (voice.WindowsDecoded - 1) + (voice.PitchCounter >> 12) - 2 + (voice.PitchCounter & 0xFFF) / 4096.0;
 
     /// <summary>Applies one attack, decay, sustain, gain-mode, or release envelope step.</summary>
     private static void HandleGain(Voice voice)
@@ -469,9 +509,7 @@ public sealed partial class ManagedSnesDsp
     /// </summary>
     private static short GetBandLimitedSample(Voice voice, long scaledPitch)
     {
-        long whole = 16 * (voice.WindowsDecoded - 1) + (voice.PitchCounter >> 12) - 2;
-        double position = whole + (voice.PitchCounter & 0xFFF) / 4096.0;
-        double value = BandLimitedRead.At(voice.Played, position, scaledPitch / 4096.0);
+        double value = BandLimitedRead.At(voice.Played, PlayedPosition(voice), scaledPitch / 4096.0);
         return unchecked((short)Clamp16((int)Math.Round(value)));
     }
 

@@ -27,20 +27,43 @@ internal sealed partial class SpcAudioClipRenderer
     /// <summary>Requests applied at the next frame's start, in order.</summary>
     private readonly List<AudioRequest> pending = [];
 
-    /// <summary>Creates a renderer over <paramref name="catalog"/> from the driver's power-on state.</summary>
-    /// <param name="catalog">Extracted uploads, definitions and samples installed by bank loads.</param>
     /// <summary>How every installed clip's voices read their samples (see the constructor).</summary>
     internal const VoiceInterpolation ClipInterpolation = VoiceInterpolation.BandLimited;
 
+    /// <summary>The render at another rate, when the clips are not at the DSP's own.</summary>
+    private readonly RateVoiceRender? atRate;
+
+    /// <summary>Creates a renderer over <paramref name="catalog"/> from the driver's power-on state, rendering at <paramref name="rate"/>.</summary>
+    /// <param name="catalog">Extracted uploads, definitions and samples installed by bank loads.</param>
+    /// <param name="rate">The rate the clips are cut at (<see cref="Cut"/>).</param>
     /// <remarks>
     /// Clips read the cartridge's samples band-limited (<see cref="VoiceInterpolation.BandLimited"/>) rather than through
     /// the hardware's Gaussian filter: the installed sound is the cartridge's without that filter's dulling, with every
-    /// note, envelope, echo and sample position as the hardware has them.
+    /// note, envelope, echo and sample position as the hardware has them. At a rate other than the DSP's own, every frame
+    /// is synthesized and the sample voices are rendered at the rate as well (<see cref="RateVoiceRender"/>).
     /// </remarks>
-    internal SpcAudioClipRenderer(ExtractedAudioAssetCatalog catalog)
+    internal SpcAudioClipRenderer(ExtractedAudioAssetCatalog catalog, ClipRate rate)
     {
         backend = new ManagedSpcAudioBackend(Ensure.NotNull(catalog));
         backend.Player.dsp.Interpolation = ClipInterpolation;
+        Rate = Ensure.NotNull(rate);
+        if (!rate.IsNative)
+            backend.Player.dsp.Tap = atRate = new RateVoiceRender(rate);
+    }
+
+    /// <summary>The rate the clips are cut at.</summary>
+    internal ClipRate Rate { get; }
+
+    /// <summary>
+    /// The clip of native samples [<paramref name="start"/>, <paramref name="end"/>) at <see cref="Rate"/>:
+    /// <paramref name="native"/>, the DSP's own output of the span, at the native rate, or the render at the rate.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="native"/> is not the span's length.</exception>
+    internal short[] Cut(short[] native, long start, long end)
+    {
+        if (native.Length != (end - start) * 2)
+            throw new ArgumentException($"The native clip holds {native.Length / 2} frames, not the {end - start} of its span.", nameof(native));
+        return atRate is null ? native : atRate.Cut(start, end);
     }
 
     /// <summary>

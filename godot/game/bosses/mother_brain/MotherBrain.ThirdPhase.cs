@@ -171,35 +171,35 @@ public partial class MotherBrain : ITriggerTarget
         switch (_third)
         {
             case Third.RecoverMakeSomeDistance:
-                _form = Form.ThirdPhase;
-                (_third, _timer) = (Third.RecoverSetupForFighting, 33);
+                CurrentForm = Form.ThirdPhase;
+                (_third, PhaseTimer) = (Third.RecoverSetupForFighting, 33);
                 WalkBackward(Position.X.Whole - 14, "really_fast");
                 return false;
 
             case Third.RecoverSetupForFighting:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     return false;
                 (_third, _thirdNeck, _thirdWalk) = (Third.FightingMain, ThirdNeck.Normal, ThirdWalk.TryToInchForward);
                 return true;
 
             case Third.FightingMain:
-                if (_headHealth == 0)
+                if (HeadHealth == 0)
                 {
-                    (_late, _death) = (Late.Dying, Death.MoveToBackOfRoom);
+                    (LateStage, _death) = (Late.Dying, Death.MoveToBackOfRoom);
                     return false;
                 }
 
                 uint roll = Random.Last.Number & 0xFFFF;
                 StepThirdNeck();
                 StepThirdWalk(roll);
-                if (_pose != Pose.Standing || _thirdNeck == ThirdNeck.HyperBeamRecoil || roll < 32768)
+                if (CurrentPose != Pose.Standing || _thirdNeck == ThirdNeck.HyperBeamRecoil || roll < 32768)
                     return false;
                 PlayHead((roll & 0xFF) < 128 ? "bomb_phase3" : "four_onion_rings_phase3");
-                (_third, _timer) = (Third.FightingAttackCooldown, 65);
+                (_third, PhaseTimer) = (Third.FightingAttackCooldown, 65);
                 return false;
 
             case Third.FightingAttackCooldown:
-                if (--_timer <= 0)
+                if (--PhaseTimer <= 0)
                     _third = Third.FightingMain;
                 return false;
 
@@ -214,7 +214,7 @@ public partial class MotherBrain : ITriggerTarget
     /// </summary>
     private void StepThirdWalk(uint roll)
     {
-        if (_pose != Pose.Standing)
+        if (CurrentPose != Pose.Standing)
             return;
         while (true)
         {
@@ -225,19 +225,19 @@ public partial class MotherBrain : ITriggerTarget
                     return;
 
                 case ThirdWalk.TryToInchForward:
-                    if (_walkCredit == 0)
+                    if (WalkCredit == 0)
                     {
                         (_thirdTargetX, _thirdWalk) = (x - 14, ThirdWalk.RetreatQuickly);
                         continue;
                     }
 
-                    _walkCredit += 32;
-                    if (_walkCredit < 256)
+                    WalkCredit += 32;
+                    if (WalkCredit < 256)
                         return;
                     _thirdTargetX = x + 1;
                     if (x >= 128)
                     {
-                        _walkCredit = 128;
+                        WalkCredit = 128;
                         return;
                     }
 
@@ -253,7 +253,7 @@ public partial class MotherBrain : ITriggerTarget
                 case ThirdWalk.RetreatSlowly:
                     if (!WalkBackward(_thirdTargetX, "fast"))
                         return;
-                    (_walkCredit, _thirdWalk, _thirdTargetX) = (64, ThirdWalk.TryToInchForward, x + 1);
+                    (WalkCredit, _thirdWalk, _thirdTargetX) = (64, ThirdWalk.TryToInchForward, x + 1);
                     return;
 
                 default:
@@ -273,12 +273,12 @@ public partial class MotherBrain : ITriggerTarget
                     return;
 
                 case ThirdNeck.Normal:
-                    (_neckTurn, _lowerMove, _upperMove) = (NeckBobbing, NeckMove.BobDown, NeckMove.BobUp);
+                    (NeckTurn, LowerNeckMove, UpperNeckMove) = (NeckBobbing, NeckMove.BobDown, NeckMove.BobUp);
                     _thirdNeck = ThirdNeck.Inactive;
                     return;
 
                 case ThirdNeck.StartRecoilRecovery:
-                    (_neckMoves, _neckTurn, _lowerMove, _upperMove) = (true, NeckFast, NeckMove.Lower, NeckMove.Lower);
+                    (NeckMoves, NeckTurn, LowerNeckMove, UpperNeckMove) = (true, NeckFast, NeckMove.Lower, NeckMove.Lower);
                     (_thirdNeck, _thirdNeckTimer) = (ThirdNeck.RecoilRecovery, 17);
                     continue;
 
@@ -290,17 +290,17 @@ public partial class MotherBrain : ITriggerTarget
                     return;
 
                 case ThirdNeck.StartHyperBeamRecoil:
-                    _neckMoves = true;
+                    NeckMoves = true;
                     PlayHead("hyper_beam_recoil");
-                    _brainShake = 50;
-                    (_neckTurn, _lowerMove, _upperMove) = (NeckRecoil, NeckMove.Raise, NeckMove.Raise);
+                    BrainShake = 50;
+                    (NeckTurn, LowerNeckMove, UpperNeckMove) = (NeckRecoil, NeckMove.Raise, NeckMove.Raise);
                     (_thirdNeck, _thirdNeckTimer) = (ThirdNeck.HyperBeamRecoil, 12);
                     continue;
 
                 case ThirdNeck.HyperBeamRecoil:
                     if (--_thirdNeckTimer > 0)
                         return;
-                    _neckTurn = NeckBobbing;
+                    NeckTurn = NeckBobbing;
                     _thirdNeck = ThirdNeck.StartRecoilRecovery;
                     return;
 
@@ -317,17 +317,17 @@ public partial class MotherBrain : ITriggerTarget
         switch (_death)
         {
             case Death.MoveToBackOfRoom:
-                (_bodyTouches, _brainTouches, _neckTouches) = (false, false, false);
+                (BodyTouches, BrainTouches, NeckTouches) = (false, false, false);
                 foreach (Collider part in GetChildren().OfType<Collider>())
                     part.Enabled = false;
                 if (!WalkBackward(40, "medium"))
                     return false;
-                (_death, _timer) = (Death.IdleWhilstExploding, 129);
+                (_death, PhaseTimer) = (Death.IdleWhilstExploding, 129);
                 return true;
 
             case Death.IdleWhilstExploding:
                 Burst(mixed: false);
-                if (--_timer <= 0)
+                if (--PhaseTimer <= 0)
                     _death = Death.StumbleToMiddleOfRoom;
                 return false;
 
@@ -336,16 +336,16 @@ public partial class MotherBrain : ITriggerTarget
                 if (!WalkForward(96, "really_fast"))
                     return false;
                 PlayHead("dying_drool");
-                (_lowerMove, _upperMove, _neckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
-                (_death, _timer) = (Death.BrainComesAway, 33);
+                (LowerNeckMove, UpperNeckMove, NeckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
+                (_death, PhaseTimer) = (Death.BrainComesAway, 33);
                 return false;
 
             case Death.BrainComesAway:
                 Burst(mixed: false);
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     return false;
-                (_lowerMove, _upperMove) = (NeckMove.None, NeckMove.None);
-                (_drools, _breathes, _showsHealth) = (false, false, false);
+                (LowerNeckMove, UpperNeckMove) = (NeckMove.None, NeckMove.None);
+                (Drools, Breathes, _showsHealth) = (false, false, false);
                 (_brainDetached, _headTint) = (true, Colors.White);
                 _burstWait = 1;
                 _death = Death.ExplodesBeforeBodyFades;
@@ -368,43 +368,43 @@ public partial class MotherBrain : ITriggerTarget
                 if (++_fadeStep <= 16)
                     return false;
                 Visual?.SetShown(false);
-                (_death, _timer) = (Death.FinalFewExplosions, 17);
+                (_death, PhaseTimer) = (Death.FinalFewExplosions, 17);
                 return false;
 
             case Death.FinalFewExplosions:
                 Burst(mixed: true);
-                if (--_timer <= 0)
+                if (--PhaseTimer <= 0)
                     _death = Death.RealizeDecapitation;
                 return false;
 
             case Death.RealizeDecapitation:
                 PlayHead("decapitated");
-                _onNeck = false;
+                BrainOnNeck = false;
                 _brainFall = Pixels.Zero;
                 _death = Death.BrainFallsToGround;
                 return true;
 
             case Death.BrainFallsToGround:
                 _brainFall += Pixels.FromNumber(0.125);
-                int fallen = _head.Y.Whole + _brainFall.Whole;
+                int fallen = HeadPosition.Y.Whole + _brainFall.Whole;
                 if (fallen < 196)
                 {
-                    _head = new PixelPosition(_head.X, Pixels.FromWhole(fallen));
+                    HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(fallen));
                     return false;
                 }
 
                 Room.Shake(1, 20, ShakeWay.Both, ShakeReach.Tiles);
-                _head = new PixelPosition(_head.X, Pixels.FromWhole(196));
-                (_death, _timer) = (Death.BrainSettles, 6);
+                HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(196));
+                (_death, PhaseTimer) = (Death.BrainSettles, 6);
                 return false;
 
             case Death.BrainSettles:
-                if (--_timer <= 0)
-                    (_death, _timer) = (Death.LiesStillBeforeGreying, 33);
+                if (--PhaseTimer <= 0)
+                    (_death, PhaseTimer) = (Death.LiesStillBeforeGreying, 33);
                 return false;
 
             case Death.LiesStillBeforeGreying:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     return false;
                 (_fadeStep, _fadeWait) = (0, 1);
                 _death = Death.FadeToGrey;
@@ -418,11 +418,11 @@ public partial class MotherBrain : ITriggerTarget
                 if (++_fadeStep <= GreySteps)
                     return false;
                 PlayHead("corpse");
-                (_death, _timer) = (Death.CorpseTipsOver, 257);
+                (_death, PhaseTimer) = (Death.CorpseTipsOver, 257);
                 return false;
 
             case Death.CorpseTipsOver:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     return false;
                 _rot = null;
                 _death = Death.CorpseRotsAway;
@@ -434,24 +434,24 @@ public partial class MotherBrain : ITriggerTarget
                 _headShown = false;
                 Room.Session.Sounds.RequestMusic("");
                 Compatibility.CartridgeSounds.Of(Room.Session).AskMusicSet("ridley_and_draygon_battles");
-                (_death, _timer) = (Death.PauseBeforeEscape, 21);
+                (_death, PhaseTimer) = (Death.PauseBeforeEscape, 21);
                 return true;
 
             case Death.PauseBeforeEscape:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     return false;
-                _head = PixelPosition.FromWhole(0, 0);
-                (_death, _timer) = (Death.HoldBeforeEscape, 7);
+                HeadPosition = PixelPosition.FromWhole(0, 0);
+                (_death, PhaseTimer) = (Death.HoldBeforeEscape, 7);
                 return false;
 
             case Death.HoldBeforeEscape:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     return false;
-                (_death, _timer) = (Death.StartEscape, 2);
+                (_death, PhaseTimer) = (Death.StartEscape, 2);
                 return true;
 
             case Death.StartEscape:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     return false;
                 if (EscapeMusic.Length > 0)
                     Room.Session.Sounds.RequestMusic(EscapeMusic);
@@ -473,13 +473,13 @@ public partial class MotherBrain : ITriggerTarget
                 if (!_escapeTextDone && ToldWhenEscapeBegins.Any(path => GetNode(path) is RoomSequence { IsRunning: true }))
                     return false;
                 // The door's dust goes on from the wait her last bursts left.
-                (_death, _timer) = (Death.EscapeDoorBursts, 33);
+                (_death, PhaseTimer) = (Death.EscapeDoorBursts, 33);
                 return false;
 
             case Death.EscapeDoorBursts:
                 KeepShaking();
                 BurstAtEscapeDoor();
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     return false;
                 if (samus.State is DrainedState)
                     samus.Release();
@@ -568,7 +568,7 @@ public partial class MotherBrain : ITriggerTarget
         _rot ??= new RowCrumble(CorpseRows);
         _rot.Step(() =>
         {
-            Leave(CorpseDustEffect, _head + PixelOffset.FromWhole(-16 + Random.Last.Part(0, 5), 16));
+            Leave(CorpseDustEffect, HeadPosition + PixelOffset.FromWhole(-16 + Random.Last.Part(0, 5), 16));
             if (Room.Session.EnemyPasses % 8 == 0)
                 Sound(CorpseDustSound);
         });

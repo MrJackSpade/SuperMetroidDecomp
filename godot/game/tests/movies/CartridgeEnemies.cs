@@ -83,5 +83,14 @@ public static class CartridgeEnemies
 
         // Botwoon. The segments of his body are things he launches, not enemies of the cartridge's list.
         [0xF293] = new(nameof(Game.Enemies.Botwoon)),
+
+        // Mother Brain: her body, which the game's Mother Brain is, and her head, which she plays herself.
+        [0xEC7F] = new(nameof(Game.Enemies.MotherBrain)),
+        [0xEC3F] = new(null, "Mother Brain's own head"),
+
+        // The Zebetite standing, which the game's Zebetite plays, one standing in place of each in turn. The game holds
+        // a pair of stubs at the pair's middle, the cartridge at its upper half, each stub's hurtbox where the
+        // cartridge's is: its place is not compared.
+        [0xE27F] = new(null, "the game's Zebetite, which holds a pair of stubs at the pair's middle"),
     };
 }

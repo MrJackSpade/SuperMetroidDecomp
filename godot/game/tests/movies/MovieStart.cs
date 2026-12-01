@@ -67,11 +67,9 @@ public static class MovieStart
         playing.ChangeRoom(CartridgeRooms.SceneOf(Word(Cartridge.Room)), new RoomEntry("", PixelVelocity.Zero, facing) { At = at });
         session.Camera.Place(Word(Cartridge.ViewX), Word(Cartridge.ViewY));
 
-        // The room's things as they stood, and its music.
-        CarryMusic(session, playing.Room, Word);
+        // The room's liquid as it stood: its own motion is played on from the room's setting up, so it is carried at
+        // once. A liquid a boss had stilled is stilled here, and moves no more beneath a pause's darkening.
         CarryLiquid(playing.Room, Word);
-        CarryBarriers(playing.Room, Word);
-        CarryEnemies(playing.Room, Word);
 
         // A movie that begins paused begins with the pause screen up and in use, as the cartridge's state says: the
         // pause is asked for as a player asks, and played through its darkening, while play still goes on beneath it,
@@ -90,6 +88,18 @@ public static class MovieStart
         {
             throw new NotSupportedException($"The snapshot is of the game state {Word(Cartridge.GameState):X2}, which a start is not yet made for.");
         }
+
+        // The room's other things as they stood, and its music: once the pause is up, so that nothing of them goes on
+        // beneath its darkening, as the cartridge's paused room has stood still since.
+        CarryMusic(session, playing.Room, Word);
+        CarryTerrain(playing.Room, Word);
+        CarryBarriers(playing.Room, Word);
+        CarryScrolls(session, memory, Word);
+        CarryEnemies(playing.Room, Word);
+
+        // The enemies' passes as the snapshot counts them, once the pause's darkening has counted its own: what is timed
+        // by them, as Mother Brain's drain of Samus's ammunition, goes on from the snapshot's count.
+        session.EnemyPasses = Word(Cartridge.EnemyPasses);
 
         // Last, so that nothing of the way here has drawn from it.
         session.Random.Restart((uint)Word(Cartridge.Random));
@@ -160,6 +170,63 @@ public static class MovieStart
     }
 
     /// <summary>
+    /// Applies the patches of the room's terrain that the snapshot's blocks show applied, as a boss's fight changes its
+    /// room: one each of whose cells is open where the snapshot's block is open air and closed where it is not, and
+    /// which the room as it stands does not show already. A cell of a block of the room's own kinds is not compared.
+    /// </summary>
+    private static void CarryTerrain(Room room, Func<int, int> word)
+    {
+        Terrain terrain = room.Terrain;
+        int width = word(Cartridge.RoomWidthInBlocks), size = terrain.TileSize;
+        bool SnapshotOpen(int column, int row) => word(Cartridge.RoomBlocks + (row * width + column) * 2) >> 12 == Cartridge.OpenAir;
+        foreach ((string name, TerrainPatch patch) in terrain.Patches)
+        {
+            if (terrain.IsPatchApplied(name))
+                continue;
+            bool matches = true, differs = false;
+            for (int row = 0; row < patch.Tiles.Length; row++)
+            {
+                for (int column = 0; column < patch.Tiles[row].Length; column++)
+                {
+                    TileDefinition tile = patch.Tiles[row][column];
+                    if (tile.Kind == TileKind.Block)
+                        continue;
+                    (int x, int y) = (patch.Column + column, patch.Row + row);
+                    bool open = SnapshotOpen(x, y);
+                    matches &= (tile.Kind == TileKind.Empty) == open;
+                    differs |= !terrain.IsSolidIn(new PixelRect(x * size, y * size, size, size), Engine.Collision.SlopeTreatment.Wall) != open;
+                }
+            }
+
+            if (matches && differs)
+                terrain.ApplyPatch(name);
+        }
+    }
+
+    /// <summary>
+    /// Sets how each of the room's screens lets the view in, as the snapshot has it: a boss's fight, or the room's
+    /// things, may have closed or opened some since it was set up.
+    /// </summary>
+    /// <exception cref="NotSupportedException">A screen's scroll is none the cartridge has.</exception>
+    private static void CarryScrolls(GameSession session, byte[] memory, Func<int, int> word)
+    {
+        int across = word(Cartridge.RoomScreensAcross), down = word(Cartridge.RoomScreensDown);
+        for (int row = 0; row < down; row++)
+        {
+            for (int column = 0; column < across; column++)
+            {
+                session.ScrollCells.Write(column, row, memory[Cartridge.RoomScrolls + row * across + column] switch
+                {
+                    0 => ScreenScroll.Closed,
+                    1 => ScreenScroll.OpenAlignedToTop,
+                    2 => ScreenScroll.Open,
+                    var scroll => throw new NotSupportedException($"The snapshot's screen {column},{row} scrolls {scroll}, which is none of the cartridge's."),
+                });
+            }
+        }
+    }
+
+    /// <summary>
     /// Opens the room's door caps and gates the snapshot has open. Each stands on the cartridge as one of the room's
     /// objects at the block of its top-left corner, and is gone from the objects once opened: one the snapshot has no
     /// object at stands open, as one opened before in that visit of the room does.
@@ -192,18 +259,25 @@ public static class MovieStart
     private static void CarryEnemies(Room room, Func<int, int> word)
     {
         List<Enemy> listed = [.. room.Enemies.Where(CartridgeEnemies.IsListed)];
+        int next = 0;
         for (int place = 0; place < Cartridge.EnemyPlaces; place++)
         {
             int at = Cartridge.Enemies + place * Cartridge.EnemyStride;
             int kind = word(at + Cartridge.EnemyKind);
-            if (place >= listed.Count)
+
+            // A kind the game plays as no enemy of the list holds a place of its own on the cartridge: a part an
+            // enemy plays itself, as Mother Brain's head, carried with the enemy it belongs to, or a thing the game
+            // places otherwise.
+            if (kind != 0 && CartridgeEnemies.Kinds.TryGetValue(kind, out CartridgeEnemies.Kind? part) && part.GameType is null)
+                continue;
+            if (next >= listed.Count)
             {
                 if (kind != 0)
                     throw new NotSupportedException($"The snapshot's enemy {place} (kind {kind:X4}) is not among the room's {listed.Count}.");
                 continue;
             }
 
-            Enemy enemy = listed[place];
+            Enemy enemy = listed[next++];
             if (kind == 0)
             {
                 room.Remove(enemy);
@@ -224,6 +298,9 @@ public static class MovieStart
                     break;
                 case PipeBug bug:
                     CarryPipeBug(bug, words, word(at + Cartridge.EnemyX), word(at + Cartridge.EnemyY));
+                    break;
+                case MotherBrain mother:
+                    CarryMotherBrain(room, mother, word, at);
                     break;
                 default:
                     throw new NotSupportedException($"What the snapshot's {enemy.GetType().Name} \"{enemy.Name}\" was doing is not carried yet.");
@@ -268,6 +345,93 @@ public static class MovieStart
             _ => throw new NotSupportedException($"The snapshot's pipe bug \"{bug.Name}\" runs {words[5]:X4}, which the start does not carry yet."),
         };
         bug.Facing = (short)words[0] < 0 ? Facing.Left : Facing.Right;
+    }
+
+    /// <summary>
+    /// Mother Brain as the snapshot has her. Her body's place and her brain's health are those of her body's place in
+    /// the list; her head's place is that of the place after it, her head's own. Her body's routine names the stage of
+    /// her fight and its phase: only her late fight, waiting for her rainbow beam's charge, is carried so far.
+    /// </summary>
+    /// <exception cref="NotSupportedException">She is at a stage, or in a form, pose or routine of her brain's, not carried yet.</exception>
+    private static void CarryMotherBrain(Room room, MotherBrain mother, Func<int, int> word, int at)
+    {
+        // What her fight has done to her room's other things on the way: her tank's glass is gone once she is out of
+        // it, and her turrets, the enemies' shots on the cartridge, are gone and the Rinkas' sources stopped once she
+        // has had them deleted.
+        if (word(Cartridge.MotherBrainForm) != 0)
+        {
+            foreach (MotherBrainGlass glass in room.Enemies.OfType<MotherBrainGlass>().ToList())
+                room.Remove(glass);
+        }
+
+        if (word(Cartridge.MotherBrainTurretsDeleted) != 0)
+        {
+            foreach (MotherBrainTurret turret in room.Enemies.OfType<MotherBrainTurret>().ToList())
+                room.Remove(turret);
+
+            // Their Rinkas are gone with them, not ended: one ended would die on its next turn, with its drop.
+            foreach (Rinka rinka in room.Enemies.OfType<Rinka>().ToList())
+                room.Remove(rinka);
+            foreach (RinkaSpawner source in room.GetChildren().OfType<RinkaSpawner>())
+                source.Triggered("stop");
+        }
+
+        int head = at + Cartridge.EnemyStride;
+        mother.HeadPosition = new PixelPosition(
+            Pixels.FromParts(word(head + Cartridge.EnemyX), word(head + Cartridge.EnemyXPart)),
+            Pixels.FromParts(word(head + Cartridge.EnemyY), word(head + Cartridge.EnemyYPart)));
+        mother.HeadHealth = word(at + Cartridge.EnemyHealth);
+        mother.CurrentForm = word(Cartridge.MotherBrainForm) switch
+        {
+            0 => MotherBrain.Form.Glass,
+            1 => MotherBrain.Form.FakeDeath,
+            2 => MotherBrain.Form.SecondPhase,
+            3 => MotherBrain.Form.Drained,
+            4 => MotherBrain.Form.ThirdPhase,
+            var form => throw new NotSupportedException($"The snapshot has Mother Brain in the form {form}, which is none of hers."),
+        };
+        (mother.CurrentStage, mother.LateStage, mother.RainbowStage) = word(Cartridge.MotherBrainBodyRoutine) switch
+        {
+            0xb93f => (MotherBrain.Stage.LateFight, MotherBrain.Late.RainbowBeam, MotherBrain.Rainbow.WaitForCharge),
+            var routine => throw new NotSupportedException($"The snapshot has Mother Brain's body running {routine:X4}, which the start does not carry yet."),
+        };
+        // Her phase's count is the updates it has left; the cartridge's word is one fewer.
+        mother.PhaseTimer = (short)word(Cartridge.MotherBrainBodyCount) + 1;
+        mother.CurrentPose = word(Cartridge.MotherBrainPose) switch
+        {
+            0 => MotherBrain.Pose.Standing,
+            1 => MotherBrain.Pose.Walking,
+            2 => MotherBrain.Pose.Crouching,
+            3 => MotherBrain.Pose.Crouched,
+            4 => MotherBrain.Pose.DeathBeam,
+            6 => MotherBrain.Pose.Leaning,
+            var pose => throw new NotSupportedException($"The snapshot has Mother Brain in the pose {pose}, which is none of hers."),
+        };
+        int touching = word(Cartridge.MotherBrainTouching);
+        (mother.BodyTouches, mother.BrainTouches, mother.NeckTouches) = ((touching & 1) != 0, (touching & 2) != 0, (touching & 4) != 0);
+        mother.BrainOnNeck = word(Cartridge.MotherBrainBrainRoutine) switch
+        {
+            0x87a2 => true,
+            var routine => throw new NotSupportedException($"The snapshot has Mother Brain's brain running {routine:X4}, which the start does not carry yet."),
+        };
+        (mother.LowerNeck, mother.UpperNeck) = (word(Cartridge.MotherBrainLowerNeck), word(Cartridge.MotherBrainUpperNeck));
+        mother.NeckTurn = word(Cartridge.MotherBrainNeckTurn);
+        mother.NeckMoves = word(Cartridge.MotherBrainNeckMoves) != 0;
+        (mother.LowerNeckMove, mother.UpperNeckMove) = (NeckMoveOf(word(Cartridge.MotherBrainLowerNeckMove)), NeckMoveOf(word(Cartridge.MotherBrainUpperNeckMove)));
+        mother.Drools = word(Cartridge.MotherBrainDrools) != 0;
+        mother.Breathes = word(Cartridge.MotherBrainBreathes) != 0;
+        mother.WalkCredit = word(Cartridge.MotherBrainWalk);
+        mother.BrainShake = word(Cartridge.MotherBrainBrainShake);
+
+        static MotherBrain.NeckMove NeckMoveOf(int index) => index switch
+        {
+            0 => MotherBrain.NeckMove.None,
+            2 => MotherBrain.NeckMove.BobDown,
+            4 => MotherBrain.NeckMove.BobUp,
+            6 => MotherBrain.NeckMove.Lower,
+            8 => MotherBrain.NeckMove.Raise,
+            _ => throw new NotSupportedException($"{index} is none of Mother Brain's neck's movements."),
+        };
     }
 
     /// <summary>The routines of a pipe bug that wait for its pipe to be seen, and then for Samus.</summary>

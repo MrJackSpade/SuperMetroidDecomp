@@ -714,7 +714,7 @@ changes nothing about where it is.
 there. Anything may tell `Terrain` to apply a patch or take it back by name, and may ask whether the layout has
 one of a name: a boss dropping the ceiling, a sequence opening a wall, a bridge giving way, a statue's feet
 breaking through one block after another (a patch for each block that can be broken). Nothing edits tiles one at a time, and nothing but `Terrain` holds
-tile data. A patch applied for good is remembered like anything else.
+tile data. A patch applied for good is remembered like anything else. The terrain's patches can be read by name (`Terrain.Patches`), for play begun in a room under way, which applies those it finds applied.
 
 **Terrain that changes over some updates.** A change that plays out, such as a wall crumbling through several
 pictures before it is gone, is a `PatchSequence`: named patches applied one after another, each standing its own

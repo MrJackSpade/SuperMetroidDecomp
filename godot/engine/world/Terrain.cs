@@ -188,6 +188,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>Whether the layout has a patch of a name.</summary>
     public bool HasPatch(string name) => Layout.Patches.ContainsKey(name);
 
+    /// <summary>The layout's patches by name, for play begun in a room under way, which applies those it finds applied.</summary>
+    internal IReadOnlyDictionary<string, TerrainPatch> Patches => Layout.Patches;
+
     /// <summary>Whether a named patch is in place.</summary>
     public bool IsPatchApplied(string name) => _replacedBy.ContainsKey(name);
 

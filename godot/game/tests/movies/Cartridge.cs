@@ -88,6 +88,35 @@ public static class Cartridge
     /// </summary>
     public const int ScreenEffectChannels = 0x18b4, ScreenEffectRoutines = 0x18f0, ScreenEffectPlaces = 6, LiquidEffect = 0xb3b0;
 
+    /// <summary>
+    /// Mother Brain's own words: her body's routine and its count, her brain's routine, her form, her pose, which of
+    /// her parts push Samus away, the angles of her neck's two parts, whether it moves and how each part moves, how fast
+    /// it turns, whether she drools and breathes, her walk's count and how long her brain shakes.
+    /// </summary>
+    public const int MotherBrainBodyRoutine = 0x0fa8, MotherBrainBodyCount = 0x0fb2, MotherBrainBrainRoutine = 0x0fe8,
+        MotherBrainForm = 0x7800, MotherBrainPose = 0x7804, MotherBrainTouching = 0x7808, MotherBrainLowerNeck = 0x8040,
+        MotherBrainUpperNeck = 0x8042, MotherBrainNeckMoves = 0x8062, MotherBrainLowerNeckMove = 0x8064,
+        MotherBrainUpperNeckMove = 0x8066, MotherBrainNeckTurn = 0x8068, MotherBrainDrools = 0x7864,
+        MotherBrainBreathes = 0x7868, MotherBrainWalk = 0x780e, MotherBrainBrainShake = 0x7840;
+
+    /// <summary>Whether Mother Brain has had her room's turrets and the Rinkas' sources deleted.</summary>
+    public const int MotherBrainTurretsDeleted = 0x783a;
+
+    /// <summary>
+    /// The room's blocks, a word each along the rows from its top-left: the block's type in its top four bits, of
+    /// which nought is open air.
+    /// </summary>
+    public const int RoomBlocks = 0x10002, OpenAir = 0;
+
+    /// <summary>
+    /// The room's screens: how many across and down, and the scroll of each, a byte each along the rows: nought keeps
+    /// the view out, one lets it in resting at the screen's top, two lets it in.
+    /// </summary>
+    public const int RoomScreensAcross = 0x07a9, RoomScreensDown = 0x07ab, RoomScrolls = 0xcd20;
+
+    /// <summary>How many passes the enemies have had, as a word that wraps.</summary>
+    public const int EnemyPasses = 0x0e44;
+
     /// <summary>The room's width in blocks.</summary>
     public const int RoomWidthInBlocks = 0x07a5;
 

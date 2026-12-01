@@ -210,7 +210,7 @@ public partial class MotherBrain
             Leave(DustEffect, dust);
         foreach (string patch in _sealedWallPatches)
             Room.Play(PatchSequence.Applying(patch));
-        _stage = Stage.Descent;
+        CurrentStage = Stage.Descent;
         _descent = Descent.InitialPause;
     }
 
@@ -226,11 +226,11 @@ public partial class MotherBrain
         switch (_descent)
         {
             case Descent.InitialPause:
-                (_descent, _timer) = (Descent.PauseBeforeLock, 65);
+                (_descent, PhaseTimer) = (Descent.PauseBeforeLock, 65);
                 goto case Descent.PauseBeforeLock;
 
             case Descent.PauseBeforeLock:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
 
                 // The cartridge's lock here stops her as she is, in the air or mid-stride, and letting go has her go on.
@@ -241,27 +241,27 @@ public partial class MotherBrain
                     (GetNode(path) as ITriggerTarget ?? throw new InvalidOperationException($"Mother Brain is to tell \"{path}\" that her room is shut, but that is nothing that can be told."))
                         .Triggered("close");
                 }
-                (_descent, _timer) = (Descent.PauseBeforeMusic, 33);
+                (_descent, PhaseTimer) = (Descent.PauseBeforeMusic, 33);
                 goto case Descent.PauseBeforeMusic;
 
             case Descent.PauseBeforeMusic:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
                 Room.Session.Sounds.RequestMusic("");
                 Compatibility.CartridgeSounds.Of(Room.Session).AskMusicSet("mother_brain");
-                (_descent, _timer) = (Descent.PauseBeforeUnlock, 13);
+                (_descent, PhaseTimer) = (Descent.PauseBeforeUnlock, 13);
                 goto case Descent.PauseBeforeUnlock;
 
             case Descent.PauseBeforeUnlock:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
                 if (samus.State is HeldState)
                     samus.Release();
-                (_descent, _timer) = (Descent.PauseBeforeFlash, 9);
+                (_descent, PhaseTimer) = (Descent.PauseBeforeFlash, 9);
                 goto case Descent.PauseBeforeFlash;
 
             case Descent.PauseBeforeFlash:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
                 (_flashing, _roomFlashed) = (true, 0);
                 Room.Liquid?.HeadFor(_liquidDrain.Height, _liquidDrain.Speed, _liquidDrain.Delay);
@@ -379,8 +379,8 @@ public partial class MotherBrain
             if (tube.Drop.Main)
             {
                 tube.Sprite.Visible = y < 244;
-                _head = new PixelPosition(_head.X, Pixels.FromWhole(y - 56));
-                landed = _head.Y.Whole >= 196;
+                HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(y - 56));
+                landed = HeadPosition.Y.Whole >= 196;
             }
             else
             {
@@ -450,10 +450,10 @@ public partial class MotherBrain
         Room.Recolour(RoomFlash, _roomGrey);
         _tint = GreyTint(GreySteps);
         Room.Shake(3, 32, ShakeWay.Down, ShakeReach.Everything);
-        _head = new PixelPosition(_head.X, Pixels.FromWhole(196));
+        HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(196));
         Position = PixelPosition.FromWhole(StandingPlace.X, StandingPlace.Y);
-        (_lowerNeck, _upperNeck, _neckTurn) = (72 * 256, 80 * 256, NeckSteady);
-        _stage = Stage.Ascent;
+        (LowerNeck, UpperNeck, NeckTurn) = (72 * 256, 80 * 256, NeckSteady);
+        CurrentStage = Stage.Ascent;
         _ascent = Ascent.DrawMural;
         _nextMural = 0;
     }
@@ -476,37 +476,37 @@ public partial class MotherBrain
                 break;
 
             case Ascent.SetUpBrain:
-                _onNeck = true;
-                _bodyTouches = false;
-                _headHealth = SecondPhaseHealth;
-                (_ascent, _timer) = (Ascent.PauseForSuspense, 129);
+                BrainOnNeck = true;
+                BodyTouches = false;
+                HeadHealth = SecondPhaseHealth;
+                (_ascent, PhaseTimer) = (Ascent.PauseForSuspense, 129);
                 goto case Ascent.PauseForSuspense;
 
             case Ascent.PauseForSuspense:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
-                (_ascent, _timer) = (Ascent.PrepareForRising, 33);
+                (_ascent, PhaseTimer) = (Ascent.PrepareForRising, 33);
                 goto case Ascent.PrepareForRising;
 
             case Ascent.PrepareForRising:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
                 _headShown = false;
                 PlayHead("whole_head_mouth_closed");
-                (_ascent, _timer) = (Ascent.WaitBeforePause, 12);
+                (_ascent, PhaseTimer) = (Ascent.WaitBeforePause, 12);
                 goto case Ascent.WaitBeforePause;
 
             case Ascent.WaitBeforePause:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
-                (_ascent, _timer) = (Ascent.ContinuePausing, 257);
+                (_ascent, PhaseTimer) = (Ascent.ContinuePausing, 257);
                 goto case Ascent.ContinuePausing;
 
             case Ascent.ContinuePausing:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
                 Position = PixelPosition.FromWhole(StandingPlace.X, StandingPlace.Y);
-                (_bodyTouches, _brainTouches, _neckTouches) = (true, true, true);
+                (BodyTouches, BrainTouches, NeckTouches) = (true, true, true);
                 _ascent = Ascent.StartRising;
                 break;
 
@@ -518,7 +518,7 @@ public partial class MotherBrain
                 if (FightMusic.Length > 0)
                     Room.Session.Sounds.RequestMusic(FightMusic);
                 Room.Shake(1, 256, ShakeWay.Both, ShakeReach.Tiles);
-                (_neckTurn, _neckMoves, _lowerMove, _upperMove) = (NeckRising, true, NeckMove.Raise, NeckMove.Lower);
+                (NeckTurn, NeckMoves, LowerNeckMove, UpperNeckMove) = (NeckRising, true, NeckMove.Raise, NeckMove.Lower);
                 _ascent = Ascent.Rise;
                 break;
 
@@ -542,7 +542,7 @@ public partial class MotherBrain
                 break;
 
             case Ascent.WaitUntilStanding:
-                if (_pose != Pose.Standing)
+                if (CurrentPose != Pose.Standing)
                     break;
                 (_greyStep, _greyWait) = (GreySteps, 1);
                 _ascent = Ascent.ColoursReturn;
@@ -560,11 +560,11 @@ public partial class MotherBrain
                     break;
                 }
 
-                _form = Form.SecondPhase;
-                _drools = true;
-                (_lowerMove, _upperMove, _neckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
-                _stage = Stage.SecondPhase;
-                (_fight, _timer) = (Fight.StretchingShakeHead, 24);
+                CurrentForm = Form.SecondPhase;
+                Drools = true;
+                (LowerNeckMove, UpperNeckMove, NeckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
+                CurrentStage = Stage.SecondPhase;
+                (_fight, PhaseTimer) = (Fight.StretchingShakeHead, 24);
                 break;
 
             default:

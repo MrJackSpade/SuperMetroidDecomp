@@ -115,23 +115,23 @@ public partial class MotherBrain
         switch (_fight)
         {
             case Fight.StretchingShakeHead:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
                 PlayHead("stretching_phase2");
-                (_fight, _neckTurn, _timer) = (Fight.StretchingBringHeadUp, NeckSlow, 257);
+                (_fight, NeckTurn, PhaseTimer) = (Fight.StretchingBringHeadUp, NeckSlow, 257);
                 goto case Fight.StretchingBringHeadUp;
 
             case Fight.StretchingBringHeadUp:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
-                (_lowerMove, _upperMove) = (NeckMove.BobDown, NeckMove.BobUp);
-                (_fight, _timer) = (Fight.StretchingFinish, 65);
+                (LowerNeckMove, UpperNeckMove) = (NeckMove.BobDown, NeckMove.BobUp);
+                (_fight, PhaseTimer) = (Fight.StretchingFinish, 65);
                 goto case Fight.StretchingFinish;
 
             case Fight.StretchingFinish:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
-                _breathes = true;
+                Breathes = true;
                 _fight = Fight.Thinking;
                 break;
 
@@ -173,7 +173,7 @@ public partial class MotherBrain
                 break;
 
             case Fight.BombFired:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
                 _fight = TryStand() ? Fight.Thinking : Fight.BombStandUp;
                 break;
@@ -188,17 +188,17 @@ public partial class MotherBrain
                 break;
 
             case Fight.LaserAimSlowlyAndFire:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
-                _neckTurn = NeckSteady;
+                NeckTurn = NeckSteady;
                 PlayHead("laser");
-                (_fight, _timer) = (Fight.LaserFinish, 17);
+                (_fight, PhaseTimer) = (Fight.LaserFinish, 17);
                 break;
 
             case Fight.LaserFinish:
-                if (--_timer > 0)
+                if (--PhaseTimer > 0)
                     break;
-                (_lowerMove, _upperMove) = (NeckMove.BobUp, NeckMove.BobUp);
+                (LowerNeckMove, UpperNeckMove) = (NeckMove.BobUp, NeckMove.BobUp);
                 _fight = Fight.Thinking;
                 Think();
                 break;
@@ -215,16 +215,16 @@ public partial class MotherBrain
     /// <summary>Decides what to do next: with her health gone, the end of this part of her fight; otherwise to pace, attack, or fire from her hand.</summary>
     private void Think()
     {
-        if (_headHealth == 0)
+        if (HeadHealth == 0)
         {
             BeginLateFight();
             return;
         }
 
-        if (_pose != Pose.Standing)
+        if (CurrentPose != Pose.Standing)
             return;
         uint roll = Random.Last.Number & 0xFFFF;
-        if (_headHealth >= FullStrengthHealth)
+        if (HeadHealth >= FullStrengthHealth)
         {
             if (roll < 4096)
                 _fight = Fight.TryAttack;
@@ -247,12 +247,12 @@ public partial class MotherBrain
     /// </summary>
     private void Pace()
     {
-        if (_pose != Pose.Standing)
+        if (CurrentPose != Pose.Standing)
             return;
         int x = Position.X.Whole;
-        if (_walkCredit == 0)
+        if (WalkCredit == 0)
         {
-            _walkCredit = 1;
+            WalkCredit = 1;
             if (x >= 48)
             {
                 Play("walk_backward_fast", restart: true);
@@ -261,8 +261,8 @@ public partial class MotherBrain
         }
         else
         {
-            _walkCredit += 6;
-            if (_walkCredit >= 256)
+            WalkCredit += 6;
+            if (WalkCredit >= 256)
             {
                 StepForward();
                 return;
@@ -278,7 +278,7 @@ public partial class MotherBrain
 
     private void StepForward()
     {
-        _walkCredit = 128;
+        WalkCredit = 128;
         if (Position.X.Whole < 128)
             Play("walk_forward_medium", restart: true);
     }
@@ -289,7 +289,7 @@ public partial class MotherBrain
         int x = Position.X.Whole;
         if (x > targetX)
             return true;
-        if (_pose != Pose.Standing)
+        if (CurrentPose != Pose.Standing)
             return false;
         if (x >= 128)
             return true;
@@ -303,7 +303,7 @@ public partial class MotherBrain
         int x = Position.X.Whole;
         if (x <= targetX)
             return true;
-        if (_pose != Pose.Standing)
+        if (CurrentPose != Pose.Standing)
             return false;
         if (x < 48)
             return true;
@@ -313,16 +313,16 @@ public partial class MotherBrain
 
     private bool TryCrouch()
     {
-        if (_pose == Pose.Crouched)
+        if (CurrentPose == Pose.Crouched)
             return true;
-        if (_pose == Pose.Standing)
+        if (CurrentPose == Pose.Standing)
             Play("crouch_slow", restart: true);
         return false;
     }
 
     private bool TryStand()
     {
-        switch (_pose)
+        switch (CurrentPose)
         {
             case Pose.Standing:
                 return true;
@@ -362,7 +362,7 @@ public partial class MotherBrain
         }
 
         // Nearly level with her head, Samus mostly gets the laser; otherwise it is an even choice.
-        bool near = Math.Abs(_head.Y.Whole + 4 - samus.Position.Y.Whole) < 32;
+        bool near = Math.Abs(HeadPosition.Y.Whole + 4 - samus.Position.Y.Whole) < 32;
         int choice = near ? (roll < 16 ? 0 : roll < 32 ? 1 : roll < 208 ? 2 : 3) : roll / 64;
         switch (choice)
         {
@@ -424,15 +424,15 @@ public partial class MotherBrain
     private void ThrowBomb()
     {
         PlayHead("bomb_phase2");
-        (_fight, _timer) = (Fight.BombFired, 45);
+        (_fight, PhaseTimer) = (Fight.BombFired, 45);
     }
 
     /// <summary>Swings her head toward Samus's height, fast, before the laser.</summary>
     private void AimLaserQuickly(Player samus)
     {
-        NeckMove move = _head.Y.Whole >= samus.Position.Y.Whole ? NeckMove.Raise : NeckMove.Lower;
-        (_lowerMove, _upperMove, _neckTurn) = (move, move, NeckQuick);
-        (_fight, _timer) = (Fight.LaserAimSlowlyAndFire, 5);
+        NeckMove move = HeadPosition.Y.Whole >= samus.Position.Y.Whole ? NeckMove.Raise : NeckMove.Lower;
+        (LowerNeckMove, UpperNeckMove, NeckTurn) = (move, move, NeckQuick);
+        (_fight, PhaseTimer) = (Fight.LaserAimSlowlyAndFire, 5);
     }
 
     /// <summary>The beam from her hand: she backs right off, waits for her bombs to be gone, and fires.</summary>
@@ -443,7 +443,7 @@ public partial class MotherBrain
             case HandBeam.BackUp:
                 if (!WalkBackward(40, "slow"))
                     break;
-                (_lowerMove, _upperMove) = (NeckMove.Raise, NeckMove.Lower);
+                (LowerNeckMove, UpperNeckMove) = (NeckMove.Raise, NeckMove.Lower);
                 _handBeam = HandBeam.WaitForBombs;
                 break;
 
@@ -459,7 +459,7 @@ public partial class MotherBrain
 
             case HandBeam.Finish:
                 PlayHead("neutral_phase2");
-                (_lowerMove, _upperMove) = (NeckMove.BobDown, NeckMove.BobUp);
+                (LowerNeckMove, UpperNeckMove) = (NeckMove.BobDown, NeckMove.BobUp);
                 _handBeam = HandBeam.BackUp;
                 _fight = Fight.Thinking;
                 break;
@@ -537,24 +537,24 @@ public partial class MotherBrain
                 break;
 
             case "shake":
-                _brainShake = 50;
+                BrainShake = 50;
                 break;
 
             case "drool":
-                if (!_drools)
+                if (!Drools)
                     break;
                 PixelOffset point = DroolMouthPoints[_nextDroolPoint];
                 _nextDroolPoint = (_nextDroolPoint + 1) % DroolMouthPoints.Length;
-                ((MotherBrainDrool)Fire(_neckTurn < NeckDyingDrool ? "drool" : "dying_drool", _head + point, PixelVelocity.Zero)).HangFrom(this, point);
+                ((MotherBrainDrool)Fire(NeckTurn < NeckDyingDrool ? "drool" : "dying_drool", HeadPosition + point, PixelVelocity.Zero)).HangFrom(this, point);
                 break;
 
             case "big_breath":
                 if (BigBreathEffect.Length > 0)
-                    LeaveHoldingPlace(BigBreathEffect, _head + PixelOffset.FromWhole(6, 16));
+                    LeaveHoldingPlace(BigBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
                 break;
 
             case "neck":
-                _neckMoves = parts[1] == "on";
+                NeckMoves = parts[1] == "on";
                 break;
 
             case "aim_rings":
@@ -562,20 +562,20 @@ public partial class MotherBrain
                 break;
 
             case "ring":
-                var ring = (MotherBrainRing)Fire("ring", _head + MouthOffset, AlongHeading(In256ths(Shot("ring").Speed), _ringAngle));
+                var ring = (MotherBrainRing)Fire("ring", HeadPosition + MouthOffset, AlongHeading(In256ths(Shot("ring").Speed), _ringAngle));
                 ring.HeldBy(this);
                 break;
 
             case "laser":
-                _neckMoves = false;
+                NeckMoves = false;
                 // A laser with no place free in the room is not fired, and not heard.
-                if (Fire("laser", _head + PixelOffset.FromWhole(16, 4), new PixelVelocity(Shot("laser").Speed, Pixels.Zero)).GetParent() == Room)
+                if (Fire("laser", HeadPosition + PixelOffset.FromWhole(16, 4), new PixelVelocity(Shot("laser").Speed, Pixels.Zero)).GetParent() == Room)
                     Sound(LaserSound);
                 break;
 
             case "bomb":
                 // A bomb with no place free in the room is not thrown, and is not counted among hers.
-                var bomb = (MotherBrainBomb)Fire("bomb", PixelPosition.FromWhole(_head.X.Whole + 12, _head.Y.Whole + 16), new PixelVelocity(Pixels.FromNumber(0.875), Pixels.FromWhole(1)));
+                var bomb = (MotherBrainBomb)Fire("bomb", PixelPosition.FromWhole(HeadPosition.X.Whole + 12, HeadPosition.Y.Whole + 16), new PixelVelocity(Pixels.FromNumber(0.875), Pixels.FromWhole(1)));
                 if (bomb.GetParent() != Room)
                     break;
                 bomb.Flames = Number(parts[1]);
@@ -583,12 +583,12 @@ public partial class MotherBrain
                 break;
 
             case "charge":
-                _breathes = false;
+                Breathes = false;
                 Sound(ChargeSound);
                 break;
 
             case "charge_particle":
-                ((MotherBrainDrool)Fire("charge_particle", _head, PixelVelocity.Zero)).HangFrom(this, PixelOffset.FromWhole(0, 0));
+                ((MotherBrainDrool)Fire("charge_particle", HeadPosition, PixelVelocity.Zero)).HangFrom(this, PixelOffset.FromWhole(0, 0));
                 break;
 
             case "maybe_hold":
@@ -621,7 +621,7 @@ public partial class MotherBrain
     private void AimRings(PixelPosition target)
     {
         // The cartridge aims from whole pixels to whole pixels, a quarter turn on so as to count from straight down.
-        PixelPosition mouth = _head + MouthOffset;
+        PixelPosition mouth = HeadPosition + MouthOffset;
         int angle = Turns.Wrap(CartridgeAngles.AimAngle(target.X.Whole - mouth.X.Whole, target.Y.Whole - mouth.Y.Whole) + Turns.PerTurn / 4);
         _ringAngle = angle is >= 16 and < 72 ? angle : angle is >= 72 and < 192 ? 72 : 16;
     }

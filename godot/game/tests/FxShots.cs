@@ -80,9 +80,7 @@ public partial class FxShots : Node
         ("kraid_330", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 330),
         ("kraid_420", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 420),
         ("kraid_520", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 520),
-        ("acid_60", "res://game/rooms/norfair/spiky_acid_snakes_tunnel.tscn", "ToKronicBoost", -1, -1, Facing.Right, false, 60),
-        ("lava_40", "res://game/rooms/norfair/cathedral.tscn", "ToRisingTide", 728, 392, Facing.Left, false, 40),
-        ("water_60", "res://game/rooms/maridia/mt_everest.tscn", "ToCrabShaft", -1, -1, Facing.Right, false, 60),
+        ("kraid_900", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 900),
     ];
 
     private int _index = -1;

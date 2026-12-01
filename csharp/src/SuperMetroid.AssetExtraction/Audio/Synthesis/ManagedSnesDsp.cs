@@ -94,6 +94,13 @@ public sealed partial class ManagedSnesDsp
     /// </summary>
     internal int OutputVoices { get; set; } = byte.MaxValue;
 
+    /// <summary>
+    /// How a voice reads its sample between source frames: the hardware's four-tap Gaussian filter by default, or a
+    /// band-limited windowed sinc, which the installed clips render with so the cartridge's samples sound without the
+    /// Gaussian filter's dulling. Every other part of the DSP, and every sample position, stays the same.
+    /// </summary>
+    internal VoiceInterpolation Interpolation { get; set; } = VoiceInterpolation.Gaussian;
+
     /// <summary>Restores the hardware-facing DSP state used by the translated SPC reset vector.</summary>
     public void Reset()
     {
@@ -320,6 +327,8 @@ public sealed partial class ManagedSnesDsp
         voice.PreviousFlags = BrrBlockEnd.None;
         voice.ReleasedBrrCursor = null;
         voice.Source = new VoiceSource.Keyed(sampleBank.Resolve(voice.SourceNumber));
+        voice.Played = new PlayedSamples(sampleBank.Resolve(voice.SourceNumber), sampleBank.ResolveLoopEntry(voice.SourceNumber));
+        voice.WindowsDecoded = 0;
         voice.SampleCursor = 0;
         Array.Clear(voice.DecodeBuffer);
         // Hardware key-on restarts the interpolation position, so every note starts its waveform
@@ -364,7 +373,9 @@ public sealed partial class ManagedSnesDsp
             ? noiseSample
             : source is VoiceSource.Silent
                 ? (short)0
-                : GetInterpolatedSample(voice, voice.PitchCounter >> 12, unchecked((byte)(voice.PitchCounter >> 4)));
+                : Interpolation == VoiceInterpolation.BandLimited
+                    ? GetBandLimitedSample(voice, scaledPitch)
+                    : GetInterpolatedSample(voice, voice.PitchCounter >> 12, unchecked((byte)(voice.PitchCounter >> 4)));
 
         if (reset)
         {
@@ -450,6 +461,20 @@ public sealed partial class ManagedSnesDsp
         }
     }
 
+    /// <summary>
+    /// The voice's sample read with a band-limited sinc at the point the Gaussian filter reads it: between window
+    /// entries <c>n + 1</c> and <c>n + 2</c>, which hold played frames <c>16 (k − 1) + n − 2</c> and the next after
+    /// <c>k</c> windows. The position is the DSP's own exact state, so equal states read equal samples and loops repeat
+    /// sample-exactly.
+    /// </summary>
+    private static short GetBandLimitedSample(Voice voice, long scaledPitch)
+    {
+        long whole = 16 * (voice.WindowsDecoded - 1) + (voice.PitchCounter >> 12) - 2;
+        double position = whole + (voice.PitchCounter & 0xFFF) / 4096.0;
+        double value = BandLimitedRead.At(voice.Played, position, scaledPitch / 4096.0);
+        return unchecked((short)Clamp16((int)Math.Round(value)));
+    }
+
     /// <summary>Interpolates four neighboring PCM samples with the native Gaussian tap table.</summary>
     private static short GetInterpolatedSample(Voice voice, int sampleNumber, int offset)
     {
@@ -506,6 +531,7 @@ public sealed partial class ManagedSnesDsp
         }
 
         ReadOnlySpan<short> source = sample.Samples.Span;
+        voice.WindowsDecoded++;
         voice.PreviousFlags = BrrBlockEnd.None;
         for (int sampleIndex = 0; sampleIndex < InstrumentSampleFormat.StreamingWindowSampleCount; sampleIndex++)
         {
@@ -757,6 +783,10 @@ public sealed partial class ManagedSnesDsp
         public int Gain;
         /// <summary>Interpolated sample after envelope scaling, used for mixing and pitch modulation.</summary>
         public short SampleOutput;
+        /// <summary>The frames the voice plays from its key-on on, as the band-limited read follows them.</summary>
+        public PlayedSamples Played;
+        /// <summary>Sixteen-frame windows decoded since the key-on.</summary>
+        public long WindowsDecoded;
         /// <summary>Signed left-channel voice volume.</summary>
         public sbyte VolumeLeft;
         /// <summary>Signed right-channel voice volume.</summary>
@@ -800,6 +830,8 @@ public sealed partial class ManagedSnesDsp
             GainForm = GainForm.Stepped;
             GainValue = Gain = 0;
             SampleOutput = 0;
+            Played = default;
+            WindowsDecoded = 0;
             VolumeLeft = VolumeRight = 0;
             EchoEnable = false;
         }

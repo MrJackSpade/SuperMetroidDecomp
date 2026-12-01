@@ -163,6 +163,8 @@ internal static class AudioClipExportVerification
         var events = new AudioEventSource(new SoundAcceptanceClock<SoundEffectLibrary, SoundEffectId>(SoundEffectLibraries.InQueueOrder, SoundEffectLibrary.Samus));
         var backend = new ManagedSpcAudioBackend(catalog);
         backend.Player.dsp.OutputVoices = voices;
+        // Rendered as clips are, reading samples the way every installed clip does.
+        backend.Player.dsp.Interpolation = SpcAudioClipRenderer.ClipInterpolation;
         var observer = new StartObserver(backend.Player, started);
         backend.Player.Music.observer = observer;
         short[] frame = new short[ManagedSnesDsp.NativeStereoFramesPerVideoFrame * 2];

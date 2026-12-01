@@ -71,6 +71,11 @@ internal sealed partial class SoundEffectObserver(SpcAudioClipRenderer renderer,
     }
 
     /// <inheritdoc />
+    public void PhraseRecordRead()
+    {
+    }
+
+    /// <inheritdoc />
     public void KeysPublished(int keyOn, int keyOff)
     {
         ManagedSpcPlayer player = renderer.Player;

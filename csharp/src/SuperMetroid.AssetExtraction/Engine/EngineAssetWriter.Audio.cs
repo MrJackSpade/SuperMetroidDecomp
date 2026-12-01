@@ -30,6 +30,13 @@ public sealed partial class EngineAssetWriter
     /// <summary>The data file of the tracks a set of music keeps differently: for each, the sets that have a file of it of their own.</summary>
     private const string MusicVersionsFile = "audio/music_versions.json";
 
+    /// <summary>
+    /// Whether a looping piece of music loops after one pass of its song (<see cref="MusicLoopPoint.RepeatedRecord"/>):
+    /// about half the music to render, encode and keep, for the moments after each turn of the loop being the first
+    /// pass's opening rather than the cartridge's later passes'. Turned off, every turn plays as the cartridge plays it.
+    /// </summary>
+    private const bool LoopMusicAfterOnePass = true;
+
     /// <summary>The folder beside the installation's content the Godot game's own clips are rendered into, then removed.</summary>
     private const string RebirthAudioFolder = "rebirth-audio";
 
@@ -53,7 +60,8 @@ public sealed partial class EngineAssetWriter
             SpcAudioAssetExtractor.Extract(new CartridgeImportAddressSpace(rom), importData);
             ExtractedAudioAssetCatalog catalog = ExtractedAudioAssetCatalog.Load(importData);
             AudioClipManifest manifest = AudioClipExporter.Render(
-                catalog, clips, AudioClipExporter.AllTracks(catalog), AudioClipExporter.AllSoundEffects(catalog), ClipRate.Rebirth);
+                catalog, clips, AudioClipExporter.AllTracks(catalog), AudioClipExporter.AllSoundEffects(catalog), ClipRate.Rebirth,
+                LoopMusicAfterOnePass ? MusicLoopPoint.RepeatedRecord : MusicLoopPoint.RepeatedState);
             WriteAudio(manifest, clips);
         }
         finally

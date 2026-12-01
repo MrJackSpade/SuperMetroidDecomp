@@ -71,6 +71,11 @@ internal static class AudioClipMeasurements
         }
 
         /// <inheritdoc />
+        public void PhraseRecordRead()
+        {
+        }
+
+        /// <inheritdoc />
         public void PhraseStarting()
         {
             if (Period is not null)

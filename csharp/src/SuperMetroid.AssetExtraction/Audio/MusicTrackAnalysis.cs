@@ -72,11 +72,16 @@ internal sealed partial record MusicTrackAnalysis(
     /// or it ends, or <see cref="NonRepeatingPassLimit"/> passes over one top-level record show no
     /// repeat. The DSP is not clocked: the driver never reads it back.
     /// </summary>
+    /// <param name="catalog">The audio the driver plays.</param>
+    /// <param name="bank">The music bank the track is in.</param>
+    /// <param name="track">The track number written to the music port.</param>
+    /// <param name="loopPoint">Where a looping track is taken to loop.</param>
     /// <exception cref="InvalidDataException">The track never starts.</exception>
-    internal static MusicTrackAnalysis Analyze(ExtractedAudioAssetCatalog catalog, AudioBank bank, int track)
+    internal static MusicTrackAnalysis Analyze(ExtractedAudioAssetCatalog catalog, AudioBank bank, int track,
+        MusicLoopPoint loopPoint = MusicLoopPoint.RepeatedState)
     {
         var renderer = new SpcAudioClipRenderer(catalog, ClipRate.Native);
-        var observer = new LoopObserver(renderer);
+        var observer = new LoopObserver(renderer, loopPoint);
         renderer.Observe(observer);
         QueueBanks(renderer, bank);
         renderer.AdvanceSequencerFrame();
@@ -96,9 +101,10 @@ internal sealed partial record MusicTrackAnalysis(
 
     /// <summary>Records phrase-start states, the track's start and end, and its tempo timeline.</summary>
     /// <param name="renderer">The renderer whose frame count positions each tick.</param>
-    private sealed partial class LoopObserver(SpcAudioClipRenderer renderer) : ISpcDriverObserver
+    /// <param name="loopPoint">What coming round again at a phrase's start is taken as the loop: the driver's whole state, or the song's place in its records.</param>
+    private sealed partial class LoopObserver(SpcAudioClipRenderer renderer, MusicLoopPoint loopPoint) : ISpcDriverObserver
     {
-        /// <summary>First arrival of each phrase state (tempo phase excluded), by state key.</summary>
+        /// <summary>First arrival of each phrase state (tempo phase excluded), or of each place in the song's records, by key.</summary>
         private readonly Dictionary<string, long> arrivals = [];
         /// <summary>Phrase starts per top-level record address, bounding a non-repeating search.</summary>
         private readonly Dictionary<int, int> passes = [];
@@ -121,12 +127,31 @@ internal sealed partial record MusicTrackAnalysis(
         /// <inheritdoc />
         public void PhraseStarting()
         {
-            if (Outcome is not null)
+            if (Outcome is not null || loopPoint != MusicLoopPoint.RepeatedState)
                 return;
-            ManagedSpcPlayer player = renderer.Player;
             state.Clear();
-            player.WriteSequencerState(state, includeTempoPhase: false);
-            string key = Convert.ToBase64String(CollectionsMarshal.AsSpan(state));
+            renderer.Player.WriteSequencerState(state, includeTempoPhase: false);
+            Arrived(Convert.ToBase64String(CollectionsMarshal.AsSpan(state)));
+        }
+
+        /// <inheritdoc />
+        public void PhraseRecordRead()
+        {
+            if (Outcome is not null || loopPoint != MusicLoopPoint.RepeatedRecord)
+                return;
+            // The record's place: the entry after the one it was read from, which no other entry shares, and the count
+            // left of the section it repeats. A pass that comes in by the song's jump reads the same entry as the first.
+            (int nextRecord, int repeatsLeft) = renderer.Player.ReadMusicPosition();
+            Arrived($"{nextRecord}:{repeatsLeft}");
+        }
+
+        /// <summary>
+        /// Takes a phrase's arrival at <paramref name="key"/>: the track's loop once a key comes round again, or no
+        /// period once one record has started too many times without one.
+        /// </summary>
+        private void Arrived(string key)
+        {
+            ManagedSpcPlayer player = renderer.Player;
             if (arrivals.TryGetValue(key, out long first))
             {
                 Outcome = new MusicTrackPeriod.Loop(first, tickSample);

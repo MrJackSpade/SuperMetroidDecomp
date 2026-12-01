@@ -135,7 +135,7 @@ public sealed partial class ManagedSpcPlayer
         SpcDriverSnapshot.AddBytes(state,
         [
             Music.musicInputLatch, Music.musicPortToSnes, SpcDriverSnapshot.DirtyByte(Music.affectedVolumeOrPitch), Voices.channelOnMask, Music.fastForward,
-            Music.blockCount is 0 or > SpcDriverDefinitions.Music.RepeatReloadClassMinimum ? 0 : Music.blockCount,
+            SectionRepeatsLeft,
             Voices.keyOn, Voices.keyOff, Voices.currentChannelBit, Voices.dspFlags, Voices.noiseEnable, Voices.echoEnable, Music.echoStoredTime, Music.echoDelay,
             Music.echoFeedback, Music.globalTransposition, includeTempoPhase ? Music.mainTempoAccumulator : 0,
             Music.tempoFadeTicks, Music.tempoFadeTarget, Music.masterVolumeFadeTicks, Music.masterVolumeFadeTarget, Music.volumeDirty,
@@ -158,6 +158,19 @@ public sealed partial class ManagedSpcPlayer
 
     /// <summary>The address of the next top-level music record, for offline loop analysis (#1305).</summary>
     internal int ReadMusicTopLevelPointer() => Music.musicTopLevelPointer;
+
+    /// <summary>
+    /// The song's place in its top-level records, for offline loop analysis (#4081): the next record's address and the
+    /// count left of the section it is repeating, which tell a pass of the song from a counted repeat inside it.
+    /// </summary>
+    internal (int NextRecord, int RepeatsLeft) ReadMusicPosition() => (Music.musicTopLevelPointer, SectionRepeatsLeft);
+
+    /// <summary>
+    /// The count left of the top-level section being repeated, or 0 for none: a count of the reload class the driver
+    /// gives a jump that is always taken (the song's own loop), which runs down a step each pass, counts as none.
+    /// </summary>
+    private int SectionRepeatsLeft =>
+        Music.blockCount is 0 or > SpcDriverDefinitions.Music.RepeatReloadClassMinimum ? 0 : Music.blockCount;
 
     /// <summary>The tempo's whole byte, added to the accumulator per driver tick, for clip export (#1305).</summary>
     internal byte ReadTempo() => unchecked(SpcFixedPoint.Whole(Music.tempo));

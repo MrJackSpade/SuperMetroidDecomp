@@ -81,14 +81,17 @@ internal static partial class AudioClipExporter
             where SoundEffectCommands.Names(sounds, effect.Command)
             select new SoundEffectKey(sounds, effect.Command)];
 
-    /// <summary>Renders the given tracks and effects into <paramref name="audioDirectory"/> at the native rate and writes the manifest.</summary>
+    /// <summary>
+    /// Renders the given tracks and effects into <paramref name="audioDirectory"/> at the native rate and writes the
+    /// manifest, for the classic game: its music loops where the cartridge's whole state comes round again.
+    /// </summary>
     internal static void Export(
         ExtractedAudioAssetCatalog catalog,
         string audioDirectory,
         IReadOnlyList<MusicKey> tracks,
         IReadOnlyList<SoundEffectKey> effects)
     {
-        AudioClipManifest manifest = Render(catalog, audioDirectory, tracks, effects, ClipRate.Native);
+        AudioClipManifest manifest = Render(catalog, audioDirectory, tracks, effects, ClipRate.Native, MusicLoopPoint.RepeatedState);
         File.WriteAllText(
             Path.Combine(Path.GetFullPath(audioDirectory), InstalledAudioClips.ManifestFileName),
             JsonSerializer.Serialize(manifest, global::SuperMetroid.AssetExtraction.AssetExtractionJson.Info<global::SuperMetroid.AssetExtraction.Audio.AudioClipManifest>(InstalledAudioClips.ManifestOptions)));
@@ -103,7 +106,8 @@ internal static partial class AudioClipExporter
         string audioDirectory,
         IReadOnlyList<MusicKey> tracks,
         IReadOnlyList<SoundEffectKey> effects,
-        ClipRate rate)
+        ClipRate rate,
+        MusicLoopPoint loopPoint)
     {
         Ensure.NotNull(catalog);
         Ensure.NotNull(rate);
@@ -123,7 +127,7 @@ internal static partial class AudioClipExporter
         InstallationWork.For(0, songs.Length + effects.Count, index =>
         {
             if (index < songs.Length)
-                ExportSong(catalog, root, files, tracks, songs[index], music, rate);
+                ExportSong(catalog, root, files, tracks, songs[index], music, rate, loopPoint);
             else
                 soundEffects[index - songs.Length] = ExportSoundEffect(catalog, root, files, scans, effects[index - songs.Length], rate);
         });
@@ -151,7 +155,8 @@ internal static partial class AudioClipExporter
         IReadOnlyList<MusicKey> tracks,
         int[] listings,
         MusicClipEntry[] music,
-        ClipRate rate)
+        ClipRate rate,
+        MusicLoopPoint loopPoint)
     {
         var rendered = new List<(RenderFootprint Footprint, int Number, MusicClipEntry Entry)>();
         foreach (int listing in listings)
@@ -174,7 +179,7 @@ internal static partial class AudioClipExporter
             if (same is null)
             {
                 var footprint = new RenderFootprint();
-                same = ExportTrack(catalog, root, files, key, rate, footprint);
+                same = ExportTrack(catalog, root, files, key, rate, loopPoint, footprint);
                 rendered.Add((footprint, key.Track, same));
             }
             music[listing] = same;
@@ -188,9 +193,10 @@ internal static partial class AudioClipExporter
         ConcurrentDictionary<string, Lazy<AudioClipFile>> files,
         MusicKey key,
         ClipRate rate,
+        MusicLoopPoint loopPoint,
         RenderFootprint footprint)
     {
-        MusicTrackAnalysis track = MusicTrackAnalysis.Analyze(catalog, key.Bank, key.Track);
+        MusicTrackAnalysis track = MusicTrackAnalysis.Analyze(catalog, key.Bank, key.Track, loopPoint);
         short[] pcm = MusicTrackRendering.RenderClip(catalog, track, rate, footprint);
         long start = track.StartSample;
         long clipSamples = track.ClipEndSample - start;

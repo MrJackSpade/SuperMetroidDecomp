@@ -505,6 +505,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>What the player is doing.</summary>
     public PlayerState State => (PlayerState)States.Current;
 
+    /// <summary>The state the one the player is in covers, kept beneath it as it was (<see cref="CoverWith"/>); null when it covers none.</summary>
+    public PlayerState? Covered => (PlayerState?)States.Covered;
+
     /// <summary>Whether the player is dying: their energy is gone, nothing saved them, and the game plays their death.</summary>
     public bool IsDying => State is DyingState;
 

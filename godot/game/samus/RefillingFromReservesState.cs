@@ -75,11 +75,18 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
 
     /// <summary>
     /// Ends the refill as an update begins: she goes on in what she was doing as it began, as she was then, a landing
-    /// she was settling from among it, as the cartridge's refill leaves her pose and its count where they were.
+    /// she was settling from among it, as the cartridge's refill leaves her pose and its count where they were. The
+    /// X-ray scope does not take her back: the refill gave her its hold, and she is her own again at rest, with time
+    /// running, while the scope's beam goes on with its course (<see cref="SamusXray.StepBeam"/>).
     /// </summary>
     private static void End(Samus samus)
     {
         samus.NoteRefillEnded();
         samus.Release();
+        if (samus.State is XrayState scope)
+        {
+            scope.LeaveBeamOn();
+            samus.ChangeState(XrayState.AtRest(samus));
+        }
     }
 }

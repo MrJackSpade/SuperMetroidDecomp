@@ -757,19 +757,31 @@ public partial class Room : Node2D
     /// Plays the parts of an update a passage between rooms asks for, with the player and the view left where they
     /// are: the terrain's own changes, the enemies, the enemies' projectiles, the room's objects, each only when
     /// asked. The effects go on with the enemies, and those that hold a place with the enemies' projectiles. What
-    /// left or arrived is settled and everything is shown where it stands.
+    /// left or arrived is settled and everything is shown where it stands. What the player holds still
+    /// (<see cref="Player.Stops"/>) is held through the passage too: the terrain's changes and the objects with the
+    /// room's objects, its moving tiles with its animations, and the enemies' projectiles with what they launch.
     /// </summary>
     public void StepForTransition(bool terrain = false, bool enemies = false, bool enemyProjectiles = false, bool objects = false)
     {
-        if (terrain)
+        Stopped held = Player.Stops;
+        bool animates = terrain && !held.HasFlag(Stopped.Animations), changes = terrain && !held.HasFlag(Stopped.Objects);
+        if (animates)
         {
-            Terrain.Step();
+            Terrain.StepAnimations();
+        }
+
+        if (changes)
+            Terrain.StepChanges();
+        if (animates)
+        {
             foreach (Backdrop backdrop in _backdrops)
                 backdrop.Step();
             foreach (RoomSequence sequence in _sequences)
                 sequence.StepBlocks(this);
-            TakeWhatBroke();
         }
+
+        if (changes)
+            TakeWhatBroke();
 
         if (enemies)
         {
@@ -779,7 +791,8 @@ public partial class Room : Node2D
             Session.CountEnemyPass();
         }
 
-        if (enemyProjectiles)
+        bool launches = enemyProjectiles && !held.HasFlag(Stopped.Launched);
+        if (launches)
             StepWhatEnemiesLaunched(shotsOnly: true);
 
         // What has been left to be seen plays on with the enemies; an effect that holds one of the places of what
@@ -787,10 +800,11 @@ public partial class Room : Node2D
         if (enemies)
             StepEffects();
 
-        if (objects)
+        if (objects && !held.HasFlag(Stopped.Objects))
             StepObjects();
         RemoveLeaving();
-        CountArriving(counts: enemyProjectiles);
+        CountArriving(counts: launches);
+        _launchedHidden = held.HasFlag(Stopped.Launched);
         ShowAll();
     }
 

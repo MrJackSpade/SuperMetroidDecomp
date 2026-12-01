@@ -63,6 +63,24 @@ public sealed class GlitchPlay : IDisposable
     }
 
     /// <summary>
+    /// Where Samus stands at rest on the first floor in <paramref name="x"/>'s column from <paramref name="firstRow"/>
+    /// down: a whole block's top, her standing half height above it.
+    /// </summary>
+    public int RestingY(int x, int firstRow)
+    {
+        Terrain terrain = Room.Terrain;
+        int size = terrain.TileSize, column = x / size;
+        for (int row = firstRow; row * size < terrain.HeightInPixels; row++)
+        {
+            // A whole block: what is solid with its slopes taken away. A slope's floor is none the records stand on.
+            if (terrain.IsSolidIn(new PixelRect(column * size, row * size, size, size), Engine.Collision.SlopeTreatment.Ignore))
+                return row * size - Samus.HalfHeightOf(Player.Standing);
+        }
+
+        throw new CheckFailedException($"No floor stands in the column of {x} from block row {firstRow} down.");
+    }
+
+    /// <summary>
     /// Plays one update with <paramref name="held"/> held: each one not held on the update before is pressed on this
     /// one, as a controller's buttons are.
     /// </summary>

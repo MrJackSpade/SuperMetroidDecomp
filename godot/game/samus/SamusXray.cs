@@ -2,14 +2,18 @@ using Engine.Actors;
 using Engine.Shared;
 using Engine.World;
 using Game.Compatibility;
+using Game.Data;
 using Godot;
 
 namespace Game;
 
 /// <summary>
 /// Samus's X-ray scope: a cone of sight from her visor that opens as she holds it, swings up and down, and shows the
-/// hidden blocks it passes over for what they are. It is a child of Samus and only looks; it changes nothing but
-/// which blocks are hidden.
+/// hidden blocks it passes over for what they are. It is a child of Samus. While it is open it suspends some of the
+/// room (<see cref="Suspends"/>), and its beam runs its own course (<see cref="StepBeam"/>) whoever has hold of her:
+/// it warms up, is looked along while the run action is held, closes once that is let go, and then finishes, which
+/// puts the scope away, unless time runs as it would, when it is stranded open and the room stays suspended: the
+/// cartridge's G-Mode.
 /// </summary>
 public partial class SamusXray : Node2D
 {
@@ -40,10 +44,42 @@ public partial class SamusXray : Node2D
     /// <summary>Whether the scope is being looked through.</summary>
     public bool IsOpen { get; private set; }
 
-    /// <summary>Opens the scope, level, with its cone closed.</summary>
+    /// <summary>
+    /// What the scope suspends of the room: the room's objects, its moving tiles, its colours and what the enemies
+    /// launch and leave (<see cref="Stopped"/>), as the cartridge's X-ray disables them apart from holding time
+    /// still. They stay suspended until the scope is put away (<see cref="Finish"/>), through a stranded beam and
+    /// through doors once its beam is gone.
+    /// </summary>
+    public const Stopped SuspendedGroups = Stopped.Objects | Stopped.Animations | Stopped.Colours | Stopped.Launched;
+
+    /// <summary>What the scope suspends of the room now: <see cref="SuspendedGroups"/> from its opening until it is put away, nothing otherwise.</summary>
+    public Stopped Suspends { get; private set; }
+
+    /// <summary>The updates the beam has still to warm up through, in which the run action is not looked at.</summary>
+    private Countdown _warming = Countdown.Over;
+
+    /// <summary>Once the run action has been found let go, how many more updates the beam closes through; none while it is not closing.</summary>
+    private int? _closing;
+
+    /// <summary>Whether the beam was looked along on this update: warm, and the run action still held.</summary>
+    public bool IsLooking { get; private set; }
+
+    /// <summary>Whether the beam has closed: it finishes on its next step, or as the update begins for the scope that holds her.</summary>
+    public bool HasClosed => _closing == 0;
+
+    /// <summary>
+    /// Whether the beam finished with time running as it would and so stays open, the room suspended: the
+    /// cartridge's direct G-Mode, whose beam cannot end itself until time is held again.
+    /// </summary>
+    public bool IsStranded { get; private set; }
+
+    /// <summary>Opens the scope, level, with its cone closed, its beam to warm up, and the room suspended.</summary>
     public void Open(Samus samus)
     {
         IsOpen = true;
+        Suspends = SuspendedGroups;
+        _warming = Countdown.Of(samus.XrayWarmUpUpdates);
+        (_closing, IsStranded, IsLooking) = (null, false, false);
         _widening = Pixels.Zero;
         _opened = Pixels.Zero;
         _lookedThrough = false;
@@ -53,10 +89,68 @@ public partial class SamusXray : Node2D
         QueueRedraw();
     }
 
-    /// <summary>Closes the scope.</summary>
-    public void Close()
+    /// <summary>
+    /// Plays the beam's own step of an update, as her update begins, whoever has hold of her: it warms up, or closes
+    /// a little more, or finds the run action let go and begins to close; a beam that has closed finishes, which puts
+    /// the scope away if time is held still (<see cref="Finish"/>), and otherwise leaves it stranded open.
+    /// </summary>
+    public void StepBeam(Samus samus)
     {
-        IsOpen = false;
+        IsLooking = false;
+        if (!IsOpen)
+            return;
+        if (HasClosed)
+        {
+            // Its last step ends the scope only while time is held still; with time running it stays as it is.
+            if (samus.State.Stops.HasFlag(Stopped.Enemies))
+                Finish(samus);
+            else
+                IsStranded = true;
+            return;
+        }
+
+        if (_warming.IsRunning)
+        {
+            _warming = _warming.Stepped();
+            return;
+        }
+
+        if (_closing is { } left)
+        {
+            _closing = left - 1;
+            return;
+        }
+
+        if (!samus.Input.IsHeld(Actions.Run))
+        {
+            _closing = samus.XrayClosingUpdates;
+            return;
+        }
+
+        IsLooking = true;
+    }
+
+    /// <summary>Puts the scope away: its beam ends, the room is no longer suspended, and its end is heard.</summary>
+    public void Finish(Samus samus)
+    {
+        if (!IsOpen)
+            return;
+        (IsOpen, Suspends, IsStranded, _closing, IsLooking) = (false, Stopped.Nothing, false, null, false);
+        _warming = Countdown.Over;
+        samus.Room.Session.Sounds.Request(Sounds.XrayEnd, channel: "samus");
+        QueueRedraw();
+    }
+
+    /// <summary>
+    /// Leaves the room: a stranded beam is gone, its cone with it, and what it suspended stays suspended, as the
+    /// cartridge's door turns direct G-Mode into indirect.
+    /// </summary>
+    public void LeaveRoom()
+    {
+        if (!IsOpen)
+            return;
+        (IsOpen, IsStranded, _closing, IsLooking) = (false, false, null, false);
+        _warming = Countdown.Over;
         QueueRedraw();
     }
 

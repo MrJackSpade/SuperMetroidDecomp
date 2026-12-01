@@ -429,6 +429,22 @@ public partial class Samus : Player
         && !Room.Projectiles.OfType<PowerBomb>().Any(bomb => bomb.IsExploding);
 
     /// <summary>
+    /// The scope taken up: she looks through it, unless its beam is still open from before, left on its course or
+    /// stranded beneath her own control, when taking it up only finishes that beam, as the cartridge's second setup
+    /// under direct G-Mode does, and she goes on as she is.
+    /// </summary>
+    private XrayState? TakeUpScope()
+    {
+        if (Xray is not { IsOpen: true } beam)
+            return new XrayState();
+        beam.Finish(this);
+        return null;
+    }
+
+    /// <summary>What she holds still: what her state does, and what her X-ray scope suspends, through any state (<see cref="SamusXray.Suspends"/>).</summary>
+    public override Engine.World.Stopped Stops => base.Stops | (Xray?.Suspends ?? Engine.World.Stopped.Nothing);
+
+    /// <summary>
     /// Whether she reads as holding a shine, as a jump into a windup and her body's flicker test it: a stored shine,
     /// or a crystal flash's colouring still running, or what is left of a spark's glow standing uncounted, both of
     /// which the cartridge keeps in the stored shine's timer.
@@ -728,6 +744,9 @@ public partial class Samus : Player
     protected override void OnEnteredRoom(Room room)
     {
         GetNodeOrNull<SamusVisual>("Visual")?.Bind(room.Content);
+
+        // A scope's beam stranded open does not come with her; what it suspended stays suspended.
+        Xray?.LeaveRoom();
 
         // Her shots do not come with her into a room, and the count her crash's echoes left goes with them, as do
         // the hold a shot put on her bombs and the wait the last shot left before the next: the cartridge ends that
@@ -1592,6 +1611,9 @@ public partial class Samus : Player
     {
         // The tester's assists keep her ammunition from being found at none within her update.
         Assists.TesterAssists.Of(Room.Session).LendAmmo(Room.Session);
+
+        // The scope's beam takes its step before anything of her input: whoever has hold of her, it goes on.
+        Xray?.StepBeam(this);
         _springBallWasOn = Inventory.IsOn(Equipment.SpringBall);
         _bombsHeldOff = _bombsHeldOff.Stepped();
         // A shot handed over by the last update's change of pose is this update's to fire, or is lost.
@@ -1715,7 +1737,7 @@ public partial class Samus : Player
                 }
 
                 if (ScopeStarts(input))
-                    return new XrayState();
+                    return TakeUpScope();
                 if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } grapple)
                     grapple.Fire(this);
 
@@ -1726,7 +1748,7 @@ public partial class Samus : Player
             case WallStoppedState:
                 // Stopped against a wall she may still look through the scope or fire the grapple.
                 if (ScopeStarts(input))
-                    return new XrayState();
+                    return TakeUpScope();
                 if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } againstWall)
                     againstWall.Fire(this);
                 return null;
@@ -2559,8 +2581,10 @@ public partial class Samus : Player
         if (Grip is { } grip && grip.Struggle(Input, Compatibility.EscapeAndDrainCount.Of(Room.Session)))
             LetGoOf(grip);
 
+        // A refill from the reserves leaves her pose as it was: what it covers is what the scope asks after.
+        PlayerState posed = State is RefillingFromReservesState && Covered is { } beneath ? beneath : State;
         (_atRestForScopeBefore, _atRestForScope) =
-            (_atRestForScope, State is StandingState or RunningState or CrouchingState or WallStoppedState or XrayState { IsTurning: false });
+            (_atRestForScope, posed is StandingState or RunningState or CrouchingState or WallStoppedState or XrayState { IsTurning: false });
 
         // Having moved upright and settled, on the ground, she stands on whatever is under her feet.
         if (MovedAs is StandingState { MovedSettling: false } && IsOnGround)

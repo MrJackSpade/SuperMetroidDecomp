@@ -22,11 +22,11 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
 
     private string _stance = "xray_standing";
 
-    /// <summary>How many more updates the scope takes to open, in which the run action is not looked at.</summary>
-    private Countdown _opening = Countdown.Over;
-
-    /// <summary>Once the run action has been found let go, how many more updates she is held; none while the scope is not closing.</summary>
-    private int? _closing;
+    /// <summary>
+    /// Whether she is let go with the scope's beam left on its course: a refill from the reserves that covered the
+    /// scope gives her back to herself, not to the scope, as the cartridge's does, and the beam goes on.
+    /// </summary>
+    private bool _beamGoesOn;
 
     /// <summary>What is left of a turn she makes in the scope, counted by its pictures; over while she is not turning.</summary>
     private PictureCount _turn;
@@ -65,7 +65,7 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     /// The update after the last of its closing lets go as it begins, so she is in her own hands and time runs for
     /// the whole of it: the cartridge's scope ends at the start of her input on that update.
     /// </summary>
-    public override PlayerState? AsUpdateBegins(Player owner) => _closing == 0 ? AtRest(owner) : null;
+    public override PlayerState? AsUpdateBegins(Player owner) => ((Samus)owner).Xray is { HasClosed: true } ? AtRest(owner) : null;
 
     /// <summary>
     /// The room's opening of that update still waits: the cartridge moves the room's liquid before her input, with
@@ -82,7 +82,7 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
         owner.StopAcross();
         _stance = owner.Form == Player.Crouching ? "xray_crouching" : "xray_standing";
         Look = LookAt(samus, 0);
-        (_opening, _closing) = (Countdown.Of(samus.XrayWarmUpUpdates), null);
+        _beamGoesOn = false;
         samus.Xray?.Open(samus);
         // The X-ray's colouring of her ends a stored shine, as it ends a crystal flash's.
         samus.SpendShine();
@@ -98,28 +98,12 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
 
         Turn(samus);
 
-        // While it opens the run action is not looked at, so a scope taken up is held at least that long.
-        if (_opening.IsRunning)
-        {
-            _opening = _opening.Stepped();
+        // The beam's own course was stepped as her update began (SamusXray.StepBeam): while it warms up the run
+        // action is not looked at, so a scope taken up is held at least that long; once the run is let go only
+        // letting go ends it, choosing another item meanwhile does not, and closing she and the room are held its
+        // updates more, and the update after them lets go. Only a beam looked along swings.
+        if (samus.Xray is not { IsLooking: true })
             return null;
-        }
-
-        // Closing, she and the room are held its updates more, and the update after them lets go.
-        if (_closing is { } left)
-        {
-            if (left == 0)
-                return AtRest(owner);
-            _closing = left - 1;
-            return null;
-        }
-
-        // Only letting go of the run ends it; choosing another item meanwhile does not.
-        if (!owner.Input.IsHeld(Actions.Run))
-        {
-            _closing = samus.XrayClosingUpdates;
-            return null;
-        }
 
         // Up wins when up and down are both held.
         int swing = owner.Input.IsHeld(GameAction.Up) ? -1 : owner.Input.IsHeld(GameAction.Down) ? 1 : 0;
@@ -159,7 +143,10 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     }
 
     /// <summary>The state she is left in as the scope lets go: crouched if she crouched, else at rest.</summary>
-    private static PlayerState AtRest(Player owner) => owner.Form == Player.Crouching ? new CrouchingState() : owner.StateAtRest();
+    internal static PlayerState AtRest(Player owner) => owner.Form == Player.Crouching ? new CrouchingState() : owner.StateAtRest();
+
+    /// <summary>Lets her go with the beam left on its course, as a refill from the reserves that covered the scope ends.</summary>
+    internal void LeaveBeamOn() => _beamGoesOn = true;
 
     /// <summary>
     /// Her look with the scope swung so far from level: her head is held one of five ways, changing where the scope's
@@ -177,7 +164,8 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     /// <inheritdoc/>
     public override void Exit(Player owner)
     {
-        ((Samus)owner).Xray?.Close();
-        owner.Room.Session.Sounds.Request(Sounds.XrayEnd, channel: "samus");
+        var samus = (Samus)owner;
+        if (!_beamGoesOn)
+            samus.Xray?.Finish(samus);
     }
 }

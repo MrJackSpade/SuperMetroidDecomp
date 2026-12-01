@@ -36,6 +36,9 @@ public sealed class StateMachine<TOwner>
     /// <summary>Whether the current state covers another that is kept beneath it.</summary>
     public bool Covers => _covered is not null;
 
+    /// <summary>The state the current one covers, kept beneath it as it was; null when it covers none.</summary>
+    public State<TOwner>? Covered => _covered;
+
     /// <summary>
     /// Puts <paramref name="over"/> over the current state, which is kept as it is: it is not left, and is not
     /// stepped while it is covered. The owner has no say in it.

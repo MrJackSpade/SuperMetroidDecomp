@@ -164,7 +164,7 @@ public sealed class GateGlitchChecks
             // with her 171 pixels down it, each from a game begun afresh, as the cartridge's records were.
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(startX, 0), Facing.Left);
             Samus samus = play.Samus;
-            int restingY = RestingY(play, startX, firstRow: 60);
+            int restingY = play.RestingY(startX, firstRow: 60);
             play.Restart(PixelPosition.FromWhole(startX, restingY), Facing.Left, (Math.Max(0, startX - 0x60), Math.Max(0, restingY - 171)));
 
             foreach (string equipment in new[] { Equipment.GrappleBeam, Equipment.SpeedBooster })
@@ -241,23 +241,5 @@ public sealed class GateGlitchChecks
         }
 
         Expect.Equal(string.Join("\n", expected), string.Join("\n", actual));
-    }
-
-    /// <summary>
-    /// Where Samus stands at rest on the first floor in <paramref name="x"/>'s column from <paramref name="firstRow"/>
-    /// down: a whole block's top, her standing half height above it.
-    /// </summary>
-    private static int RestingY(GlitchPlay play, int x, int firstRow)
-    {
-        Engine.World.Terrain terrain = play.Room.Terrain;
-        int size = terrain.TileSize, column = x / size;
-        for (int row = firstRow; row * size < terrain.HeightInPixels; row++)
-        {
-            // A whole block: what is solid with its slopes taken away. A slope's floor is none the records stand on.
-            if (terrain.IsSolidIn(new PixelRect(column * size, row * size, size, size), Engine.Collision.SlopeTreatment.Ignore))
-                return row * size - play.Samus.HalfHeightOf(Player.Standing);
-        }
-
-        throw new CheckFailedException($"No floor stands in the column of {x} from block row {firstRow} down.");
     }
 }

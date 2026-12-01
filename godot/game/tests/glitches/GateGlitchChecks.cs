@@ -65,6 +65,48 @@ public sealed class GateGlitchChecks
     }
 
     /// <summary>
+    /// A door taken with the view two pixels off its screen squares the view a pixel an update, two updates, before
+    /// the next room is set up; the play time does not count through the door; and she comes out of it running as she
+    /// went in, her speed, her dash and her momentum whole: Classic's door alignment handoff (#448,
+    /// <c>VerifyCompleteDoorAlignmentHandoff</c>, Main Hall to Acid Statue). The alignment's rule is the cartridge's:
+    /// a view past the middle of its screen moves on, one before it back (<c>DoorTransitionMode.ViewIsSquare</c>).
+    /// </summary>
+    [Check]
+    public void ADoorSquaresTheViewAPixelAnUpdateAndLetsHerRunOnUncounted()
+    {
+        const string acidStatue = "res://game/rooms/norfair/acid_statue.tscn";
+        using var play = new GlitchPlay("res://game/rooms/norfair/main_hall.tscn", PixelPosition.FromWhole(8, 648), Facing.Right, (0, 512));
+        Samus samus = play.Samus;
+        samus.ChangeState(new RunningState());
+        // She meets the door on the first update; from then on the door has her, and the play time stands. The view
+        // is put two pixels down its screen, and her speeds are given her, once she has met it, as Classic's handoff
+        // gives them.
+        GameAction[] held = [GameAction.Left, GameAction.Right];
+        play.Step(held);
+        Expect.False(play.Session.Mode is Engine.Core.PlayingMode);
+        play.Session.Camera.MoveTo(play.Session.Camera.Left, 514);
+        samus.Velocity = new PixelVelocity(Pixels.FromParts(1, 0x8000), Pixels.Zero);
+        samus.BeGivenDash(Pixels.FromParts(2, 0x4000));
+        samus.HasMomentum = true;
+        long played = play.Session.Progress.PlayUpdates;
+        var tops = new List<int> { play.Session.Camera.Top };
+        for (int update = 0; update < 500 && !(play.Session.Mode is Engine.Core.PlayingMode playing && playing.Room.SceneFilePath == acidStatue); update++)
+        {
+            play.Step(held);
+            if (play.Session.Camera.Top != tops[^1])
+                tops.Add(play.Session.Camera.Top);
+        }
+
+        Expect.Equal(acidStatue, play.Room.SceneFilePath);
+        // The view's first moves are the alignment's: a pixel each, up to its screen's top.
+        Expect.Equal("514,513,512", string.Join(",", tops.Take(3)));
+        Expect.Equal(played, play.Session.Progress.PlayUpdates);
+        Expect.Equal(Pixels.FromParts(1, 0x8000), samus.Velocity.X.Abs());
+        Expect.Equal(Pixels.FromParts(2, 0x4000), samus.DashSpeed);
+        Expect.True(samus.HasMomentum);
+    }
+
+    /// <summary>
     /// A jump left from beside Kronic Boost's gate, a missile fired up and back over it at a set update, follows the
     /// original CPU's 140 updates exactly, and sets the switch beyond off only where the cartridge does: with the
     /// ordinary jump's shot on update 8, which alone carries her through the opened gate, and with the spin jump's,

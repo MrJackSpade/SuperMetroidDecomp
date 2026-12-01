@@ -1028,7 +1028,7 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   (`GatheringListens`; only where it lasts more than one, as in a liquid), when the jump held with the way behind
   turns the player and the jump with an aim or the way ahead, or the attack, ends it; a jump aimed straight down keeps that aim with the jump alone held; as the gathering ends the game's player is told
   (`JumpGathered`) and may name another state, which takes effect as a state's own end does; the stance the jump is
-  then taking up (`StanceAsked`) is the one it gathered in, or the one that was held for where what is held ended it. A jump that carries on
+  then taking up (`StanceAsked`) is the one it gathered in, or the one that was held for where what is held ended it. Gathering, the player moves only as a dash carries them and by what they are given up or down; that move stopped going down lands them, as a fall does, and stopped going up keeps them as they are, outranking what the input asked, as the cartridge's jump transition pose does. A jump that carries on
   from something else starts in the stance it is given (`JumpingState(AirStance)`), or failing that the one the
   input asks for as it begins, and sets the player's steering afresh unless it is made to keep the steering the
   player has (`keepsSteering`): for a jump that only takes over the moving of a player already shown jumping,

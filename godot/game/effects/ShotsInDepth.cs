@@ -1,3 +1,4 @@
+using Engine.Content;
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Shared;
@@ -48,7 +49,7 @@ public partial class ShotsInDepth : Node2D
     private sealed record Made(ShotModel.Form Form, Color Colour, float Reach);
 
     private static readonly HitKind Beam = new("beam");
-    private static readonly Dictionary<Texture2D, Made> Solids = [];
+    private static readonly PerPicture<Made> Solids = new();
 
     /// <summary>The Samus whose shots and charge these are.</summary>
     internal Samus? Of { get; set; }
@@ -147,13 +148,13 @@ public partial class ShotsInDepth : Node2D
     private readonly Dictionary<ulong, Spitting> _spits = [];
 
     /// <summary>For each picture, how far across its drawn pixels reach from its middle, worked out once.</summary>
-    private static readonly Dictionary<Texture2D, float> HalfWidths = [];
+    private static readonly PerPicture<float> HalfWidths = new();
 
     /// <summary>Her grapple beam's bolt, the burst at her cannon it leaves from, and its lights, made the first time it is shown.</summary>
     private BoltInDepth? _grappleBolt;
     private FlareInDepth? _grappleBurst;
     private readonly List<PointLight2D> _grappleLights = [];
-    private static readonly Dictionary<Texture2D, Color> Coloured = [];
+    private static readonly PerPicture<Color> Coloured = new();
     private FlareInDepth? _flare;
 
     public ShotsInDepth()

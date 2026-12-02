@@ -1,3 +1,4 @@
+using Engine.Content;
 using Engine.Actors.Components;
 using Engine.World;
 using Godot;
@@ -25,7 +26,7 @@ public sealed class FlareInDepth
     /// <summary>A picture's colours: its most coloured, its brightest that is not white, and each opaque pixel with its place from the picture's middle.</summary>
     private sealed record Colours(Color Beam, Color Light, (Vector2 At, Color Colour)[] Pixels);
 
-    private static readonly Dictionary<Texture2D, Colours> Known = [];
+    private static readonly PerPicture<Colours> Known = new();
 
     /// <summary>
     /// How a piece's surface is pushed in and out, as a blast's orb's is (<see cref="BlastInDepth"/>): the moving noise

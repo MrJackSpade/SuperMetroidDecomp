@@ -24,7 +24,7 @@ public partial class SurfaceEmission : Node2D
     /// The lights cast by each picture, each picture's own colour, and how far the middle of its drawn pixels lies from
     /// the picture's middle, made once.
     /// </summary>
-    private static readonly Dictionary<Texture2D, (ImageTexture Light, Color Colour, Vector2 Drawn)> Cast = [];
+    private static readonly PerPicture<(ImageTexture Light, Color Colour, Vector2 Drawn)> Cast = new();
 
     /// <summary>The visual whose picture gives off light.</summary>
     [Export]
@@ -134,7 +134,7 @@ public partial class SurfaceEmission : Node2D
     private const int MostFollowed = 32;
 
     /// <summary>For each map, the colours in it with the region each lies in, found once.</summary>
-    private static readonly Dictionary<Texture2D, (Color Colour, int Region)[]> Followed = [];
+    private static readonly PerPicture<(Color Colour, int Region)[]> Followed = new();
 
     private ActorVisual? _of;
 
@@ -466,7 +466,7 @@ public partial class SurfaceEmission : Node2D
     }
 
     /// <summary>For each picture and the map it glows by, whether the map covers all of it, found once.</summary>
-    private static readonly Dictionary<(Texture2D Picture, Texture2D? Map), bool> AllOver = [];
+    private static readonly PerPicture<PerPicture<bool>> AllOver = new();
 
     /// <summary>The share of a picture's drawn pixels its map must glow on for the glow to count as all of it.</summary>
     private const float AllOverShare = 0.9f;
@@ -479,7 +479,9 @@ public partial class SurfaceEmission : Node2D
     {
         if (map is null)
             return true;
-        if (AllOver.TryGetValue((picture, map), out bool known))
+        if (!AllOver.TryGetValue(picture, out PerPicture<bool>? byMap))
+            AllOver[picture] = byMap = new PerPicture<bool>();
+        if (byMap.TryGetValue(map, out bool known))
             return known;
         static int Drawn(Texture2D texture)
         {
@@ -499,7 +501,7 @@ public partial class SurfaceEmission : Node2D
         }
 
         int drawn = Drawn(picture);
-        return AllOver[(picture, map)] = drawn > 0 && Drawn(map) >= AllOverShare * drawn;
+        return byMap[map] = drawn > 0 && Drawn(map) >= AllOverShare * drawn;
     }
 
     /// <summary>The light a picture casts, and its own colour: the colour of its most coloured parts.</summary>

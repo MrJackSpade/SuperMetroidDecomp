@@ -10,7 +10,8 @@ namespace Game.Tools;
 /// A diagnostic timeline of a recording (the lights' cost, #4081): once a second of the game, a row of how long its
 /// frames took, what Godot drew in the last of them, and the lights in the scene: how many there are, how many are on,
 /// how many cast shadows, the light occluders, and the owners with the most lights, so a cost that follows a room or
-/// one that grows from room to room shows where it comes from.
+/// one that grows from room to room shows where it comes from; and the graphics memory and Godot objects held then,
+/// so what a long session gathers and never lets go shows too (#4103).
 /// </summary>
 public sealed class LightCensus
 {
@@ -26,7 +27,7 @@ public sealed class LightCensus
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         _scene = scene;
         _rows = new StreamWriter(path, false, new UTF8Encoding(false));
-        _rows.WriteLine("update,where,ms_per_frame,draw_calls,objects_drawn,lights,lights_on,lights_on_casting_shadows,occluders,most_lights_by_owner");
+        _rows.WriteLine("update,where,ms_per_frame,draw_calls,objects_drawn,lights,lights_on,lights_on_casting_shadows,occluders,video_mb,texture_mb,buffer_mb,objects,resources,nodes,orphan_nodes,most_lights_by_owner");
     }
 
     /// <summary>Counts a frame; once a second of the game's frames, writes a row for the update just shown.</summary>
@@ -68,8 +69,20 @@ public sealed class LightCensus
             Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame).ToString(CultureInfo.InvariantCulture),
             Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame).ToString(CultureInfo.InvariantCulture),
             lights.ToString(CultureInfo.InvariantCulture), on.ToString(CultureInfo.InvariantCulture),
-            shadowed.ToString(CultureInfo.InvariantCulture), occluders.ToString(CultureInfo.InvariantCulture), most));
+            shadowed.ToString(CultureInfo.InvariantCulture), occluders.ToString(CultureInfo.InvariantCulture),
+            Megabytes(Performance.Monitor.RenderVideoMemUsed), Megabytes(Performance.Monitor.RenderTextureMemUsed),
+            Megabytes(Performance.Monitor.RenderBufferMemUsed), Count(Performance.Monitor.ObjectCount),
+            Count(Performance.Monitor.ObjectResourceCount), Count(Performance.Monitor.ObjectNodeCount),
+            Count(Performance.Monitor.ObjectOrphanNodeCount), most));
     }
+
+    /// <summary>A monitor of bytes, in megabytes to one place.</summary>
+    private static string Megabytes(Performance.Monitor monitor)
+        => (Performance.GetMonitor(monitor) / (1024 * 1024)).ToString("F1", CultureInfo.InvariantCulture);
+
+    /// <summary>A monitor of a count.</summary>
+    private static string Count(Performance.Monitor monitor)
+        => ((long)Performance.GetMonitor(monitor)).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Writes out the rows kept.</summary>
     public void Close() => _rows.Dispose();

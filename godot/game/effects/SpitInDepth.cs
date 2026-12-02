@@ -1,3 +1,4 @@
+using Engine.Content;
 using Engine.Actors.Components;
 using Engine.World;
 using Godot;
@@ -72,7 +73,7 @@ public sealed class SpitInDepth
     /// <summary>A picture's colours: its brightest, its most coloured, and its darkest.</summary>
     private sealed record Colours(Color Hot, Color Mid, Color Deep);
 
-    private static readonly Dictionary<Texture2D, Colours> Known = [];
+    private static readonly PerPicture<Colours> Known = new();
 
     /// <summary>How long the fireball's tail of flame is, and how tall, in game pixels; how far along it its round head's middle lies.</summary>
     private const float FlameLength = 26, FlameHeight = 13, FlameHead = 0.22f * FlameLength;
@@ -340,10 +341,10 @@ public sealed class SpitInDepth
     private const float RingAcross = 11.2f;
 
     /// <summary>For each picture, how far across and down its drawn pixels reach, found once.</summary>
-    private static readonly Dictionary<Texture2D, Vector2> Extents = [];
+    private static readonly PerPicture<Vector2> Extents = new();
 
     /// <summary>For each picture, where its drawn pixels lie from its middle, found once: a cannon's gathering sparks.</summary>
-    private static readonly Dictionary<Texture2D, Vector2[]> Sparks = [];
+    private static readonly PerPicture<Vector2[]> Sparks = new();
 
     /// <summary>How far across and down a picture's drawn pixels reach.</summary>
     private static Vector2 ExtentOf(Texture2D picture)

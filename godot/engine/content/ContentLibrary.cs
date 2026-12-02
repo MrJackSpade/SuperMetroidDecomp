@@ -24,8 +24,19 @@ public sealed class ContentLibrary
     /// <summary>The assets tree's folder, as an absolute path.</summary>
     private readonly string _root;
 
-    /// <summary>The textures loaded so far, by path. A library and those made from it for a set of graphics share them.</summary>
-    private readonly Dictionary<string, Texture2D> _textures;
+    /// <summary>
+    /// The textures loaded and kept, by path, each with the stretch of play it was last asked for in. A library and those
+    /// made from it for a set of graphics share them.
+    /// </summary>
+    private readonly LoadedPictures _textures;
+
+    /// <summary>The textures a library keeps, and the stretch of play now under way (<see cref="LetGoOfUnusedPictures"/>).</summary>
+    private sealed class LoadedPictures
+    {
+        public Dictionary<string, (Texture2D Texture, int Stretch)> ByPath { get; } = new(StringComparer.Ordinal);
+
+        public int Stretch { get; set; }
+    }
 
     /// <summary>The scenes loaded so far, by path. A library and those made from it for a set of graphics share them.</summary>
     private readonly Dictionary<string, PackedScene> _scenes;
@@ -60,7 +71,7 @@ public sealed class ContentLibrary
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootFolder);
         _root = Path.GetFullPath(rootFolder);
-        _textures = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
+        _textures = new LoadedPictures();
         _scenes = new Dictionary<string, PackedScene>(StringComparer.Ordinal);
         _twins = new Lazy<Dictionary<string, string[]>>(ReadTwins);
         _sharedRegionMaps = new Lazy<Dictionary<string, string>>(ReadSharedRegionMaps);
@@ -173,7 +184,8 @@ public sealed class ContentLibrary
     }
 
     /// <summary>
-    /// The picture at <paramref name="path"/>, as a texture. A picture is loaded once and shared. A picture with a map
+    /// The picture at <paramref name="path"/>, as a texture. A picture is loaded once and shared while it is kept
+    /// (<see cref="LetGoOfUnusedPictures"/>). A picture with a map
     /// of regions beside it (the same name ending <see cref="RegionMapEnding"/>: greys, each pixel as far from white
     /// as the number of the region the picture's pixel there lies in) is a texture drawn with that map as its
     /// specular texture, which whatever changes its colours region by region reads (<see cref="Ui.Recolouring"/>).
@@ -181,8 +193,12 @@ public sealed class ContentLibrary
     public Texture2D LoadTexture(string path)
     {
         path = ForSet(path);
-        if (_textures.TryGetValue(path, out Texture2D? loaded))
-            return loaded;
+        if (_textures.ByPath.TryGetValue(path, out (Texture2D Texture, int) loaded))
+        {
+            _textures.ByPath[path] = (loaded.Texture, _textures.Stretch);
+            return loaded.Texture;
+        }
+
         PictureSurfaces read = ReadSurfaces(path);
 
         // The specular texture is the map of regions, read by whatever changes a picture's colours region by region; it
@@ -194,8 +210,25 @@ public sealed class ContentLibrary
             SpecularTexture = read.Regions is { } regions ? ImageTexture.CreateFromImage(regions) : null,
             SpecularColor = Colors.Black,
         };
-        _textures[path] = texture;
+        _textures.ByPath[path] = (texture, _textures.Stretch);
         return texture;
+    }
+
+    /// <summary>
+    /// Ends a stretch of play (a room's) and begins the next, letting go of each picture kept that nothing draws now
+    /// and that was not asked for in the stretch ending: one asked for again is loaded again. Kept for ever, every
+    /// picture of a long session stays on the graphics card, until a device runs out of room for them (#4103).
+    /// </summary>
+    public void LetGoOfUnusedPictures()
+    {
+        // The library's own hold on a texture is its one reference; a texture drawn by anything has more.
+        foreach ((string path, (Texture2D texture, int stretch)) in _textures.ByPath.ToArray())
+        {
+            if (stretch < _textures.Stretch && texture.GetReferenceCount() <= 1)
+                _textures.ByPath.Remove(path);
+        }
+
+        _textures.Stretch++;
     }
 
     /// <summary>
@@ -241,8 +274,6 @@ public sealed class ContentLibrary
     /// </summary>
     public const string FrontEnding = ".front.png";
 
-    private readonly Dictionary<string, Texture2D?> _fronts = new(StringComparer.Ordinal);
-
     /// <summary>
     /// The name of a picture's emission map, the map most glows go by (<see cref="LoadMapOf"/>): the picture's own pixels
     /// where it gives off light of its own, clear elsewhere (a door cap's surface in its colour, not the metal band
@@ -250,7 +281,8 @@ public sealed class ContentLibrary
     /// </summary>
     public const string EmissionMap = "emission";
 
-    private readonly Dictionary<(string Path, string Map), Texture2D?> _maps = [];
+    /// <summary>Each picture's map by each name, by the path it lies at; null for a picture with none.</summary>
+    private readonly Dictionary<(string Path, string Map), string?> _maps = [];
 
     /// <summary>
     /// The map named <paramref name="map"/> of the picture at <paramref name="path"/>, as a texture, or null for a
@@ -261,11 +293,14 @@ public sealed class ContentLibrary
     public Texture2D? LoadMapOf(string path, string map)
     {
         path = ForSet(path);
-        if (_maps.TryGetValue((path, map), out Texture2D? known))
-            return known;
-        string ending = $".{map}.png";
-        string beside = Path.ChangeExtension(path, null) + ending;
-        return _maps[(path, map)] = !path.EndsWith(ending, StringComparison.Ordinal) && Has(beside) ? LoadTexture(beside) : null;
+        if (!_maps.TryGetValue((path, map), out string? found))
+        {
+            string ending = $".{map}.png";
+            string beside = Path.ChangeExtension(path, null) + ending;
+            _maps[(path, map)] = found = !path.EndsWith(ending, StringComparison.Ordinal) && Has(beside) ? beside : null;
+        }
+
+        return found is null ? null : LoadTexture(found);
     }
 
     /// <summary>
@@ -275,10 +310,7 @@ public sealed class ContentLibrary
     /// </summary>
     public Texture2D? LoadFrontOf(string path)
     {
-        path = ForSet(path);
-        if (_fronts.TryGetValue(path, out Texture2D? known))
-            return known;
-        return _fronts[path] = FrontOf(path) is { } front ? LoadTexture(front) : null;
+        return FrontOf(path) is { } front ? LoadTexture(front) : null;
     }
 
     private readonly Dictionary<string, string?> _frontPaths = new(StringComparer.Ordinal);

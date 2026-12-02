@@ -1,3 +1,4 @@
+using Engine.Content;
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Shared;
@@ -33,7 +34,7 @@ public partial class VisorLight : Node2D
     private static readonly Color VisorGreen = Color.Color8(0x00, 0xff, 0x73);
 
     /// <summary>For each of her pictures, where her visor is in it from its middle; null for one that shows none. Found once a picture.</summary>
-    private static readonly Dictionary<Texture2D, Vector2?> Visors = [];
+    private static readonly PerPicture<Vector2?> Visors = new();
 
     /// <summary>Where her visor was last seen, from where she is shown; null before it has been.</summary>
     private Vector2? _seenFromHer;

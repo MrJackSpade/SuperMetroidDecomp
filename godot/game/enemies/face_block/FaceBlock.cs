@@ -81,7 +81,7 @@ public partial class FaceBlock : Enemy
     private readonly PointLight2D _light = new() { Name = "GlowLight", Enabled = false, ShadowEnabled = false, Height = 60 };
 
     /// <summary>For each picture, the mask of what of it the glow recolours, made once.</summary>
-    private static readonly Dictionary<Texture2D, ImageTexture> GlowMasks = [];
+    private static readonly PerPicture<ImageTexture> GlowMasks = new();
 
     /// <inheritdoc/>
     public override void ReadValues(DataNode data)

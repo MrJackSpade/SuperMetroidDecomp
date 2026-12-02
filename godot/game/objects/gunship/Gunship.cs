@@ -66,7 +66,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
     private const float BandSpread = 0.6f, BandFade = 42;
 
     /// <summary>For each picture's glow map, the picture of the light its band throws down, made once.</summary>
-    private static readonly Dictionary<Texture2D, ImageTexture> BandFans = [];
+    private static readonly PerPicture<ImageTexture> BandFans = new();
 
     /// <summary>The band's light, made once.</summary>
     private readonly PointLight2D _bandLight = new() { Name = "BandLight", Height = 40, ShadowEnabled = false, Enabled = false };

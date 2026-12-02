@@ -57,6 +57,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// </summary>
     private bool _unasked;
 
+    /// <summary>
+    /// Whether, thrown upright, she was asked nothing on this update, and whether she had speed across as it began:
+    /// the jump pose's own pose for no input then takes her speed as the cartridge's does once she has moved.
+    /// </summary>
+    private bool _uprightUnasked, _hadSpeedAcross;
+
     /// <summary>Whether the input that ended the throw asked something of the ball within the low form, which the ball then does.</summary>
     private bool _ballCarriesOn;
 
@@ -133,7 +139,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// </summary>
     public override PlayerState? Asked(Player owner)
     {
-        (_endedByInput, _ballCarriesOn, _unasked, _setRise) = (false, false, false, false);
+        (_endedByInput, _ballCarriesOn, _unasked, _setRise, _uprightUnasked) = (false, false, false, false, false);
         if (!_inputBack)
             return this;
         PlayerState? asked = Upright ? AskedUpright(owner) : AskedOfBall(owner);
@@ -156,7 +162,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         bool aims = input.IsHeld(GameAction.Up) || input.IsHeld(GameAction.Down) || input.IsHeld(Actions.AngleUp) || input.IsHeld(Actions.AngleDown);
         bool keeps = !behind && !aims && (ahead || (!input.IsHeld(GameAction.Jump) && !input.IsHeld(GameAction.Attack)));
         if (keeps)
+        {
+            // Kept with the way ahead held, the jump pose keeps itself; kept with nothing that it reads, it takes its
+            // pose for no input, as Move does with her speed once she has moved.
+            (_uprightUnasked, _hadSpeedAcross) = (!ahead, !owner.Velocity.X.IsZero);
             return null;
+        }
 
         // A turn is made aiming as she aimed before it, as a jump's is.
         if (AirTurningState.IsAskedFor(owner))
@@ -242,6 +253,24 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
                 Ball!.Unasked(owner);
             else
                 Ball!.ComeToRestAcross(owner);
+        }
+
+        // Thrown upright and asked nothing, the jump pose's own pose for no input takes her speed once she has moved,
+        // as the cartridge's does: with speed across as the update began she goes on unsteered, slowing, her dash
+        // added into her speed; with none she is steered. Her momentum ends either way.
+        if (_uprightUnasked)
+        {
+            if (_hadSpeedAcross)
+            {
+                owner.FoldDash();
+                owner.Steering = Steering.Unsteered;
+            }
+            else
+            {
+                owner.Steering = Steering.Steered;
+            }
+
+            owner.EndMomentum();
         }
 
         // At the top the rise becomes a fall from rest and the throw is over before the ball moves; thrown to a side,

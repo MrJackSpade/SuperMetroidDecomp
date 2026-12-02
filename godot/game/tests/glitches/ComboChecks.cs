@@ -269,43 +269,38 @@ public sealed partial class ComboChecks
     }
 
     /// <summary>
-    /// The special attack of each of the four beams let loose with two Power Bombs, then the grapple beam chosen and the
-    /// attack pressed: the grapple fires, the attack's four lights go on, and no Power Bomb more is spent, as the
-    /// original CPU's records have it: Classic's grapple admission under a combo (#416, its native capture
-    /// <c>combo-grapple-416.zip</c>). The cartridge fires the grapple from the item chosen without asking for a place
-    /// among the shots or waiting out their cooldown: in every one of its 32 cases with the attack pressed it fires, the
-    /// four lights kept as they were and one Power Bomb left, the cooldown at nought or two alike. The probe set the
-    /// attack off and fired the grapple by their own routines; the check lets the attack loose as play does and presses
-    /// the attack with the grapple chosen, comparing what the cartridge's records say of each beam.
+    /// The grapple beam under a Charge Beam combo's lights in every one of Classic's 32 cases of it (#416, its grapple
+    /// admission slice, made again as whole updates on the original CPU, <c>combo-grapple-416.zip</c>): Samus with the
+    /// Charge Beam, one of the four beams, the grapple and two Power Bombs chosen holds the attack from update 0, lets the
+    /// attack loose on 120 and lets it go; on 130 she chooses the grapple with Select, and the attack is pressed on 130,
+    /// on 129 (the Power Bombs still chosen, held on 130), on both (pressed afresh on 130, as a pause between them leaves
+    /// it, the press of 129 kept), or not at all. As 130 begins her wait is set to one more than the case's cooldown, 0 or
+    /// 2, which that update's step brings it to, where the lights' hold gives 1. Her place, her Power Bombs, the choice,
+    /// her shots out and their places, whether the grapple is out, and its end and length while it is, match from update
+    /// 110 to 160: a press on either update fires the grapple whatever the wait, no Power Bomb more is spent, and the four
+    /// lights go on.
     /// </summary>
     [Check]
     public void GrappleFiredUnderACombosLightsMatchesTheCartridge()
     {
-        string[] lines = Lines("combo-grapple-416.zip", "combo-grapple-416-v1.csv");
+        string[] lines = Lines("combo-grapple-416.zip", "combo-grapple-416.csv");
         string[] header = lines[0].Split(',');
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
-        (int beamColumn, int edgeColumn, int firingColumn, int countColumn, int pbColumn) =
-            (Column("beam"), Column("edge"), Column("firing"), Column("count"), Column("pb"));
-        string[][] pressed = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => cells[edgeColumn] == "1")];
-        Expect.Equal(16, pressed.Length, "the cases with the attack pressed");
-
-        PixelPosition stood = PixelPosition.FromWhole(128, 128);
-        (Dictionary<string, object> floorTile, Func<int, int, char?> floor) = StandingFloor(stood);
-        var room = new GlitchRoom("combo_grapple", [.. Enumerable.Range(0, 14).Select(row =>
-            string.Concat(Enumerable.Range(0, 16).Select(column => floor(column, row) ?? '.')))])
-        {
-            Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
-            Screens = [(int)ScreenScroll.OpenAlignedToTop],
-        };
-
+        (int frameColumn, int xColumn, int yColumn, int pbColumn, int hudColumn, int countColumn, int grappleColumn, int endColumn, int lengthColumn, int lightsColumn) =
+            (Column("frame"), Column("x"), Column("y"), Column("pb"), Column("hud"), Column("count"), Column("grapple"), Column("end"), Column("length"), Column("lights"));
+        const int FirstCompared = 110, Chosen = 130;
+        PixelPosition stood = PixelPosition.FromWhole(128, 123);
+        GlitchRoom room = GlitchRoom.Open("combo_grapple", 16, 14, (_, row) => row == 9) with { Screens = [(int)ScreenScroll.OpenAlignedToTop] };
+        var beams = new Dictionary<int, string> { [1] = Equipment.WaveBeam, [2] = Equipment.IceBeam, [4] = Equipment.Spazer, [8] = Equipment.PlasmaBeam };
+        static string Places(IEnumerable<string> places) => string.Join(";", places.Order(StringComparer.Ordinal));
+        int played = 0;
         using var assets = new GlitchAssets();
-        foreach ((string beam, int bit) in new[] { (Equipment.WaveBeam, 1), (Equipment.IceBeam, 2), (Equipment.Spazer, 4), (Equipment.PlasmaBeam, 8) })
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..4])))
         {
-            string[][] cases = [.. pressed.Where(cells => int.Parse(cells[beamColumn]) == bit)];
-            Expect.True(cases.Length == 4 && cases.All(cells => cells[firingColumn] == "1"), $"{beam}: the cartridge fires the grapple in every case pressed");
-            (int lights, int powerBombs) = (Convert.ToInt32(cases[0][countColumn], 16), Convert.ToInt32(cases[0][pbColumn], 16));
-
+            int[] key = [.. group.Key.Split(',').Select(int.Parse)];
+            (string beam, int cooldown, bool edge, bool previous) = (beams[key[0]], key[1], key[2] == 1, key[3] == 1);
+            string label = $"case {group.Key}";
             using var play = new GlitchPlay(room, stood, Facing.Right, viewAt: (0, 0), assets: assets);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.ChargeBeam);
@@ -313,33 +308,49 @@ public sealed partial class ComboChecks
             samus.Inventory.Grant(Equipment.GrappleBeam);
             samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
             samus.Inventory.Fill(Amounts.PowerBombs);
-
-            // Power Bombs chosen, the beam charged full and the attack let loose as the charge is held.
             play.Step(Actions.ItemSelect);
             play.Step();
-            Expect.Equal(Amounts.PowerBombs, samus.Selected, $"{beam}: the item chosen");
-            for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
+            Expect.Equal(Amounts.PowerBombs, samus.Selected, $"{label}: the item chosen");
+            SamusGrapple grapple = samus.Grapple ?? throw new CheckFailedException("Samus has no grapple beam.");
+            foreach (string[] fields in group)
             {
-                if (update == 200)
-                    throw new CheckFailedException($"{beam}: the beam did not charge.");
-                play.Step(GameAction.Attack);
+                int frame = int.Parse(fields[frameColumn]);
+                var held = new List<GameAction>();
+                if (frame <= 120 || frame == Chosen - 1 && previous || frame >= Chosen && (edge || previous))
+                    held.Add(GameAction.Attack);
+                if (frame == Chosen)
+                {
+                    held.Add(Actions.ItemSelect);
+                    samus.Weapons.SetWait(cooldown + 1);
+                    // After a pause the attack held on both updates is pressed afresh, the press before it kept.
+                    if (edge && previous)
+                        play.HoldAlready();
+                }
+
+                play.Step([.. held]);
+                if (frame < FirstCompared)
+                    continue;
+
+                Projectile[] shots = [.. play.Room.Projectiles.Where(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile))];
+                bool recordedOut = fields[grappleColumn] == "1";
+                string hud = samus.Selected == Amounts.PowerBombs ? Hex(3) : samus.Selected == Equipment.GrappleBeam ? Hex(4) : samus.Selected.Length == 0 ? Hex(0) : "?";
+                string actual = string.Join(",", Hex(samus.Position.X.Whole), Hex(samus.Position.Y.Whole), Hex(samus.Inventory.Amount(Amounts.PowerBombs)), hud,
+                    Hex(shots.Length), grapple.IsOut ? "1" : "0",
+                    recordedOut ? $"{Hex(grapple.Anchor.X.Whole)}:{Hex(grapple.Anchor.Y.Whole)},{Hex(grapple.Length)}" : "-",
+                    Places(shots.Select(shot => $"{Hex(shot.Position.X.Whole)}:{Hex(shot.Position.Y.Whole)}")));
+                string expected = string.Join(",", fields[xColumn][..4], fields[yColumn][..4], fields[pbColumn], fields[hudColumn], fields[countColumn], fields[grappleColumn],
+                    recordedOut ? $"{fields[endColumn]},{fields[lengthColumn]}" : "-",
+                    Places(fields[lightsColumn].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(slot => string.Join(":", slot.Split(':')[2..]))));
+                if (actual != expected)
+                {
+                    throw new CheckFailedException($"{label} frame {frame}: x,y,pb,hud,count,grapple,end,length,places expected {expected}, got {actual}, in {samus.State.GetType().Name}.");
+                }
             }
 
-            play.Step(GameAction.Attack);
-            Projectile[] before = [.. play.Room.Projectiles.Where(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile))];
-            Expect.Equal(lights, before.Length, $"{beam}: the attack's lights");
-
-            // The grapple chosen, the attack let go, and pressed again.
-            play.Step(GameAction.Attack, Actions.ItemSelect);
-            play.Step();
-            Expect.Equal(Equipment.GrappleBeam, samus.Selected, $"{beam}: the grapple chosen");
-            play.Step(GameAction.Attack);
-
-            SamusGrapple grapple = samus.Grapple ?? throw new CheckFailedException("Samus has no grapple beam.");
-            Expect.True(grapple.IsOut, $"{beam}: the grapple fires");
-            Expect.True(before.All(light => !light.HasEnded), $"{beam}: the attack's lights go on");
-            Expect.Equal(powerBombs, samus.Inventory.Amount(Amounts.PowerBombs), $"{beam}: the Power Bombs left");
+            played++;
         }
+
+        Expect.Equal(32, played, "the cases played");
     }
 
     /// <summary>

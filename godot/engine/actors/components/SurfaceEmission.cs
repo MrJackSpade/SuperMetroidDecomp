@@ -406,6 +406,20 @@ public partial class SurfaceEmission : Node2D
             }
         }
 
+        // No straight way meets the open (a part of Phantoon past the room's edge, beside the wall's foot): the open
+        // nearest it any way, ring by ring about it.
+        for (int apart = 1; apart <= across; apart++)
+        {
+            for (int along = -apart; along <= apart; along++)
+            {
+                foreach (Vector2 point in (Vector2[])[from + new Vector2(along, -apart), from + new Vector2(along, apart), from + new Vector2(-apart, along), from + new Vector2(apart, along)])
+                {
+                    if (!terrain.StopsLightAt(canvas * point))
+                        return point;
+                }
+            }
+        }
+
         throw new InvalidOperationException($"The glowing surface of \"{GetParent().Name}\" at {canvas * at} lies in rock with no open about it, in {terrain.GetParent()?.Name}.");
     }
 

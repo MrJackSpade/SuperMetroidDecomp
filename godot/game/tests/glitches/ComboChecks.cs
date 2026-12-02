@@ -4,6 +4,7 @@ using Engine.Shared;
 using Engine.Tests;
 using Engine.World;
 using Game.Data;
+using Game.Enemies;
 using static Game.Tests.Glitches.Captures;
 
 namespace Game.Tests.Glitches;
@@ -12,7 +13,7 @@ namespace Game.Tests.Glitches;
 /// When a charged beam lets loose its special attack as the cartridge's does, glitches included: Classic's technique
 /// verifications, each against the original CPU's records its capture keeps.
 /// </summary>
-public sealed class ComboChecks
+public sealed partial class ComboChecks
 {
     /// <summary>
     /// Every one of the twelve combinations of the Wave, Ice, Spazer and Plasma beams with the Charge Beam, one or two
@@ -305,7 +306,7 @@ public sealed class ComboChecks
     /// <summary>
     /// The Ice Beam's special attack, let loose facing right or left, with Samus moved across by up to eight pixels
     /// and back over and over: its lights' places match the original CPU's every update of 640, and how many there are:
-    /// Classic's Ice combo motion (#417, its native capture <c>ice-combo-417.zip</c>, the 2 sequences with no hit).
+    /// Classic's Ice combo motion (#417, its native capture <c>ice-combo-417.zip</c>, all 6 sequences, light 0 struck on update 10 or 610 or not at all).
     /// </summary>
     [Check]
     public void IceComboMotionsMatchTheCartridge() =>
@@ -315,7 +316,7 @@ public sealed class ComboChecks
     /// The Wave Beam's special attack, let loose facing right or left, with Samus moved across by up to eight pixels
     /// the way she faces and down by up to eight over and over: its lights' places match the original CPU's every
     /// update of 640, and how many there are: Classic's Wave combo motion (#418, its native capture
-    /// <c>wave-combo-418.zip</c>, the 2 sequences with no hit).
+    /// <c>wave-combo-418.zip</c>, all 6 sequences, light 0 struck on update 10 or 610 or not at all).
     /// </summary>
     [Check]
     public void WaveComboMotionsMatchTheCartridge() =>
@@ -326,8 +327,8 @@ public sealed class ComboChecks
     /// The Spazer's special attack, let loose facing right or left (from 64 lower), with Samus moved across by up to
     /// eight pixels the way she faces and down by up to eight over and over: its lights' places match the original
     /// CPU's every update of 200, and how many there are, through their wheeling, meeting, falling and the trailing
-    /// pair's: Classic's Spazer combo motion (#419, its native capture <c>spazer-combo-419.zip</c>, the 2 sequences with
-    /// no hit).
+    /// pair's: Classic's Spazer combo motion (#419, its native capture <c>spazer-combo-419.zip</c>, all 6
+    /// sequences, light 0 struck on update 10 or 60 or not at all).
     /// </summary>
     [Check]
     public void SpazerComboMotionsMatchTheCartridge() =>
@@ -338,7 +339,7 @@ public sealed class ComboChecks
     /// The Plasma Beam's special attack, let loose facing right or left, with Samus moved across by up to eight pixels
     /// the way she faces and down by up to eight over and over: its lights' places match the original CPU's every
     /// update of 200, and how many there are: Classic's Plasma combo motion (#420, its native capture
-    /// <c>plasma-combo-420.zip</c>, the 2 sequences with no hit).
+    /// <c>plasma-combo-420.zip</c>, all 6 sequences, light 0 struck on update 10 or 60 or not at all).
     /// </summary>
     [Check]
     public void PlasmaComboMotionsMatchTheCartridge() =>
@@ -353,8 +354,10 @@ public sealed class ComboChecks
     /// charges the beam with Power Bombs chosen, standing on a floor at her feet, and the attack comes on update 0, the
     /// update after the charge is full, its lights taking their first step on it.
     /// The room is one screen, aligned to its top, so that the view stands at its top, where the probe's did, wherever
-    /// the script puts her. The sequences in which the
-    /// probe marked a light as having struck something are left out here.
+    /// the script puts her. Where the probe marked light 0 as having struck something as an update began, the check has
+    /// a Zoomer where light 0 is on the update before, for that update alone, as the cartridge's enemies mark a shot in
+    /// their pass and the shot goes on its next step; for the Plasma Beam, whose light passes through enemies, one that
+    /// stops beams (<see cref="StoppingZoomer"/>). A mark on a light already gone lands on nothing.
     /// </summary>
     private static void RunComboMotion(string zip, string entry, string beam, Func<bool, int, (int X, int Y)> script)
     {
@@ -374,11 +377,25 @@ public sealed class ComboChecks
 
         using var assets = new GlitchAssets();
         int sequences = 0;
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Left: cells[0] == "1", Hit: int.Parse(cells[1]))))
+        var groups = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Left: cells[0] == "1", Hit: int.Parse(cells[1]))).ToList();
+        foreach (var group in groups)
         {
             (bool left, int hit) = group.Key;
+
+            // The probe marked light 0 as having struck something as the update it names began, as the cartridge's
+            // enemies mark a shot that meets them in their pass of the update before, the shot going on its next step.
+            // The check has a Zoomer where light 0 is on that update before, for that update alone: the place its
+            // sequence with no hit records.
+            // A mark on a light already gone lands on nothing, and the sequence is played with no target.
+            PixelPosition? struck = null;
             if (hit >= 0)
-                continue;
+            {
+                string light = groups.Single(other => other.Key == (left, -1)).Single(fields => int.Parse(fields[frameColumn]) == hit - 1)[slotsColumn].Split('/')[0];
+                if (light != "0")
+                    struck = PixelPosition.FromWhole(Convert.ToInt32(light[..4], 16), Convert.ToInt32(light[4..8], 16));
+            }
+
+            Enemy? target = null;
             using var play = new GlitchPlay(room, stood, left ? Facing.Left : Facing.Right, viewAt: (0, 0), assets: assets);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.ChargeBeam);
@@ -398,6 +415,27 @@ public sealed class ComboChecks
             foreach (string[] fields in group)
             {
                 int frame = int.Parse(fields[frameColumn]);
+                // It is placed a corner of the room away an update before, as an enemy first takes its turns on the update
+                // after it is put in the room, and moved where light 0 will be as the update begins.
+                if (struck is not null && frame == hit - 2)
+                {
+                    target = beam == Equipment.PlasmaBeam ? StoppingZoomer.Make() : Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/crawler/crawler.tscn").Instantiate<Enemy>();
+                    target.Set("DataFile", "enemies/zoomer.json");
+                    target.Position = PixelPosition.FromWhole(16, 16);
+                    Expect.True(play.Room.Spawn(target), $"{label}: the target placed");
+                }
+                else if (struck is { } at && target is not null && frame == hit - 1)
+                {
+                    target.Position = at;
+                }
+                else if (target is not null && frame == hit)
+                {
+                    // Killed by the light, it is gone already.
+                    if (Godot.GodotObject.IsInstanceValid(target) && play.Room.Enemies.Contains(target))
+                        play.Room.Remove(target);
+                    target = null;
+                }
+
                 (int x, int y) = script(left, frame);
                 samus.Position = PixelPosition.FromWhole(x, y);
                 samus.Velocity = PixelVelocity.Zero;
@@ -423,6 +461,32 @@ public sealed class ComboChecks
             sequences++;
         }
 
-        Expect.Equal(2, sequences, $"{entry}: the sequences with no hit");
+        Expect.Equal(6, sequences, $"{entry}: the sequences");
+    }
+
+    /// <summary>
+    /// A Zoomer that stops the beams that meet it, as the cartridge's enemies flagged to stop a plasma beam do (an enemy's
+    /// property $1000, which Mother Brain, the baby Metroid and Ridley carry): the one kind of target a plasma light is
+    /// spent on, in place of those, which come only with their fights.
+    /// </summary>
+    private sealed partial class StoppingZoomer : Crawler
+    {
+        /// <inheritdoc/>
+        public override bool Stops(Hit hit) => hit.Carries(new HitKind(HitKinds.Beam));
+
+        /// <summary>One made as the Zoomer's scene makes its own, its parts moved onto this kind.</summary>
+        public static StoppingZoomer Make()
+        {
+            Crawler made = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/crawler/crawler.tscn").Instantiate<Crawler>();
+            var zoomer = new StoppingZoomer { Name = made.Name };
+            foreach (Godot.Node part in made.GetChildren())
+            {
+                made.RemoveChild(part);
+                zoomer.AddChild(part);
+            }
+
+            made.Free();
+            return zoomer;
+        }
     }
 }

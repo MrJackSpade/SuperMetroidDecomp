@@ -161,6 +161,12 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
     /// <summary>Whether its solid part, done blocking, stands out the update it let go on (<see cref="LetThrough"/>).</summary>
     private bool _solidStandsOut;
 
+    /// <summary>
+    /// What it was last told while the room's objects were held still, which it takes up at the start of its first
+    /// turn after (<see cref="Triggered"/>); null when it holds nothing told.
+    /// </summary>
+    private string? _toldWhileHeld;
+
     /// <summary>The kinds of hit that open it once it is plain; none listed when any hit does.</summary>
     private readonly HashSet<HitKind> _plainOpenedBy = [];
 
@@ -204,7 +210,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
         _health = MaxHealth;
         IsOpen = false;
         _plain = false;
-        (_showing, _showingName, _opening, _appearing) = (null, "", false, false);
+        (_showing, _showingName, _opening, _appearing, _toldWhileHeld) = (null, "", false, false, null);
         _solidWhole = EntityNode.ColliderOf(this, ColliderRole.Solid)?.Rect;
         SetSolid(true);
         if (IsRemembered)
@@ -390,6 +396,13 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
     /// <inheritdoc/>
     protected override void OnStep()
     {
+        // What it was told while the room's objects were held still it takes up as its first turn after begins.
+        if (_toldWhileHeld is { } told)
+        {
+            _toldWhileHeld = null;
+            TakeUp(told);
+        }
+
         // A solid part left standing out the update it let go on is taken away as the next turn begins.
         if (_solidStandsOut)
             SetSolid(false);
@@ -500,8 +513,25 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
         _solidStandsOut = true;
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Told something, it takes it up at once; but told while the room's objects are held still, it takes it up as
+    /// its first turn after begins, however long they are held, the last thing told standing: as the cartridge's
+    /// gate reads the trigger its switch's shot left only as its own handler runs.
+    /// </summary>
     public void Triggered(string what)
+    {
+        ArgumentNullException.ThrowIfNull(what);
+        if (Room.HoldsStill(Stopped.Objects))
+        {
+            _toldWhileHeld = what;
+            return;
+        }
+
+        TakeUp(what);
+    }
+
+    /// <summary>Does what it is told: opens, closes, or toggles between them.</summary>
+    private void TakeUp(string what)
     {
         switch (what)
         {

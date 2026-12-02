@@ -405,7 +405,9 @@ public partial class Room : Node2D
     /// player's update, in which they move; triggers and exits; every other projectile, pickups and the remains of
     /// the destroyed; room objects, the terrain, the room's sequences and the effects that step as the update ends,
     /// as its shaking does. Groups named in
-    /// <paramref name="stopped"/> do not run; the services that open the update always do.
+    /// <paramref name="stopped"/> do not run; the services that open the update always do. What the player's state
+    /// holds still as it is asked is held from then on, and what the player lets go of as they are asked runs from
+    /// then on, unless the room's sequences hold it.
     /// </summary>
     /// <param name="input">The update's input.</param>
     /// <param name="stopped">The groups of things that do not run.</param>
@@ -418,6 +420,7 @@ public partial class Room : Node2D
         if (_enemiesToEnter.Count > 0)
             throw new InvalidOperationException($"The room \"{Name}\" is played while {_enemiesToEnter.Count} of its enemies, left to enter later, have not been brought in.");
         _play = play;
+        _heldStill = stopped;
         EnergySettled = EmptyEnergy.NotGone;
         _playerAtUpdateStart = Player.Position;
         // A projectile's part in the opening is played whatever is held still: what it does there is no shot's flight,
@@ -440,11 +443,16 @@ public partial class Room : Node2D
 
         if (!stopped.HasFlag(Stopped.Player))
         {
+            Stopped heldByPlayer = Player.Stops;
             Player.BeginUpdate(input);
 
             // A state that holds things still from the moment it is asked for holds them through the rest of this
-            // update: what was played before the player was asked has been played.
+            // update: what was played before the player was asked has been played. And what the player let go of as
+            // they were asked is let go for the rest of it, unless the room's sequences hold it: what has played
+            // already stays as it played.
             stopped |= Player.StopsAsAsked;
+            stopped &= ~(heldByPlayer & ~Player.Stops & ~StoppedBySequences);
+            _heldStill = stopped;
         }
         else
         {
@@ -568,6 +576,15 @@ public partial class Room : Node2D
 
     /// <summary>Whoever plays the room on the update being played, if anyone does.</summary>
     private IRoomPlay? _play;
+
+    /// <summary>What the update being played, or the last one played, holds still, as far as it has gone (<see cref="HoldsStill"/>).</summary>
+    private Stopped _heldStill;
+
+    /// <summary>
+    /// Whether the update being played holds <paramref name="group"/> still from where it has got to, or the last
+    /// update played did: for something told now that can act only in its group's turns.
+    /// </summary>
+    public bool HoldsStill(Stopped group) => (_heldStill & group) == group;
 
     /// <summary>What the update last played to its end settled about the player's energy running out.</summary>
     public EmptyEnergy EnergySettled { get; private set; }

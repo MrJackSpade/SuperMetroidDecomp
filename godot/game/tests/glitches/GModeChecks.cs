@@ -5,6 +5,7 @@ using Engine.Tests;
 using Engine.World;
 using Engine.World.Objects;
 using Game.Data;
+using Godot;
 
 namespace Game.Tests.Glitches;
 
@@ -146,6 +147,103 @@ public sealed class GModeChecks
     }
 
     /// <summary>
+    /// A Wave Beam shot fired left from 140 at 360 passes Kronic Boost's blue gate on its third update and meets its
+    /// switch on its fifth. In play the gate opens on that fifth update. In G-Mode the switch's hit waits while the
+    /// room's objects are held still: the gate opens on the update the scope is taken up again, on the fifth or later,
+    /// and never if it is not, as the cartridge's gate reads the trigger the shot left as soon as its handler is let
+    /// run again. Classic's G-Mode gate bypass (#406): its probe, <c>native-gmode-gate-probe.h</c>, run again on the
+    /// original CPU with an ordinary control and more updates for the handler's return (<c>gmode-gate-406.csv</c>: the
+    /// update the shot passes the gate, the update the gate opens, the shot's place after twenty). The probe stood
+    /// Samus at 360, where Kronic Boost has no floor, and moved nothing of her; the check's room is Kronic Boost's
+    /// gate and its blue switch, as they stand there, with a floor at her feet, the shot's way passing walls as a wave
+    /// shot's does. Classic's own cases, which also fill the cartridge's 40 places for room objects so that the shot's
+    /// trigger has no place and is lost (its "gmode" 1), wait on the game's places for room objects (#4108): of them,
+    /// the update the shot passes the gate is compared. Left out: the probe's handler let run again on the update the
+    /// shot is fired, which the game's scope cannot do.
+    /// </summary>
+    [Check]
+    public void AGateSwitchShotInGModeOpensTheGateAsTheRoomIsRestored()
+    {
+        string[] lines = File.ReadAllLines(Captures.Fixture("gmode-gate-406.csv"));
+        Expect.Equal("reactivateFrame,gmode,passedGateFrame,activationFrame,finalX,finalY,plmFlag,activePlms,triggerFrame", lines[0]);
+        PixelPosition stood = PixelPosition.FromWhole(140, 360);
+        (Dictionary<string, object> floorTile, Func<int, int, char?> floor) = Captures.StandingFloor(stood);
+        var room = new GlitchRoom("gmode_gate", [.. Enumerable.Range(0, 32).Select(row =>
+            string.Concat(Enumerable.Range(0, 16).Select(column => floor(column, row) ?? '.')))])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
+            Furnishing = () =>
+            {
+                var gate = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate.tscn").Instantiate<Barrier>();
+                (gate.Name, gate.Position) = ("Gate", PixelPosition.FromWhole(112, 320));
+                var gateSwitch = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate_switch.tscn").Instantiate<Barrier>();
+                (gateSwitch.Name, gateSwitch.Position) = ("GateSwitch", PixelPosition.FromWhole(112, 320));
+                (gateSwitch.DataFile, gateSwitch.ComesBack, gateSwitch.TellsWhat) = ("objects/gate_switch_blue_left.json", Barrier.ComesBackWhen.AtOnce, "toggle");
+                gateSwitch.TellsWhenOpened = [new NodePath("../Gate")];
+                return [gate, gateSwitch];
+            },
+        };
+
+        var failures = new List<string>();
+        foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
+        {
+            (int restoredOn, int gMode, int passesOn, int opensOn) = (int.Parse(fields[0]), int.Parse(fields[1]), int.Parse(fields[2]), int.Parse(fields[3]));
+            var endsAt = PixelPosition.FromWhole(int.Parse(fields[4]), int.Parse(fields[5]));
+            string label = $"G-Mode {gMode}, restored on {restoredOn}";
+            // The probe let the handler run again on the update the shot is fired; the game lets the room go only as
+            // the scope is chosen and taken up, which leaves the fire button nothing to fire on that update.
+            if (restoredOn == 0)
+                continue;
+            using var play = new GlitchPlay(room, stood, Facing.Left);
+            Samus samus = play.Samus;
+            if (gMode != 0)
+            {
+                ScopeTakenUpAsEnergyRunsOut(play);
+                SamusXray xray = samus.Xray ?? throw new CheckFailedException("Samus has no X-ray scope.");
+                StepUntil(play, () => xray.IsStranded, []);
+            }
+
+            // The beam is chosen, as the probe's was.
+            samus.Inventory.Grant(Equipment.WaveBeam);
+            play.Step([Actions.ItemCancel]);
+            play.Step();
+            Expect.Equal(stood, samus.Position, $"{label}: where she stands for the shot");
+            Room inRoom = play.Room;
+            var gate = inRoom.GetNode<Barrier>("Gate");
+            Expect.False(gate.IsOpen, $"{label}: the gate is shut before the shot");
+            (int passedOn, int openedOn) = (-1, -1);
+            Projectile? shot = null;
+            for (int update = 0; update < 20; update++)
+            {
+                var held = new List<GameAction>();
+                if (update == 0)
+                    held.Add(GameAction.Attack);
+                if (update == restoredOn)
+                {
+                    // The scope, chosen again, is taken up: the stranded beam is finished, and the room let go.
+                    samus.Select(Equipment.XrayScope);
+                    held.Add(Actions.Run);
+                }
+
+                play.Step([.. held]);
+                shot ??= inRoom.Projectiles.SingleOrDefault(projectile => projectile.Side == HitSide.Player);
+                if (shot is not null && shot.Position.X.Whole < 112 && passedOn < 0)
+                    passedOn = update;
+                if (gate.IsOpen && openedOn < 0)
+                    openedOn = update;
+            }
+
+            Expect.Equal(passesOn, passedOn, $"{label}: the update the shot passes the gate");
+            Expect.Equal(endsAt, PixelPosition.FromWhole(shot!.Position.X.Whole, shot.Position.Y.Whole), $"{label}: the shot's place after twenty updates");
+            if (gMode != 1 && opensOn != openedOn)
+                failures.Add($"{label}: the gate opens on {opensOn}, in the game on {openedOn}");
+        }
+
+        if (failures.Count > 0)
+            throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
+    }
+
+    /// <summary>
     /// Samus standing in <paramref name="room"/> at <paramref name="x"/>, on the first floor from
     /// <paramref name="firstRow"/> down, its enemies gone, with the scope chosen, her reserve tanks holding
     /// <see cref="Reserves"/>, and her energy run out on the update she takes the scope up: the refill covers the
@@ -157,6 +255,17 @@ public sealed class GModeChecks
         play.Restart(PixelPosition.FromWhole(x, play.RestingY(x, firstRow)), facing);
         foreach (Enemy enemy in play.Room.Enemies.ToList())
             play.Room.Remove(enemy);
+        ScopeTakenUpAsEnergyRunsOut(play);
+        return play;
+    }
+
+    /// <summary>
+    /// Samus standing where <paramref name="play"/> has her, with the scope chosen, her reserve tanks holding
+    /// <see cref="Reserves"/>, and her energy run out on the update she takes the scope up: the refill covers the
+    /// scope as that update ends.
+    /// </summary>
+    private static void ScopeTakenUpAsEnergyRunsOut(GlitchPlay play)
+    {
         Samus samus = play.Samus;
         samus.Inventory.Grant(Equipment.XrayScope);
         samus.Inventory.Grant(Equipment.ReserveTank);
@@ -171,7 +280,6 @@ public sealed class GModeChecks
         play.Step([Actions.Run]);
         Expect.True(samus.State is RefillingFromReservesState);
         Expect.True(samus.Covered is XrayState);
-        return play;
     }
 
     /// <summary>

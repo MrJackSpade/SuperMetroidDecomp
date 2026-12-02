@@ -443,7 +443,7 @@ public sealed partial class ComboChecks
     /// </summary>
     [Check]
     public void IceComboMotionsMatchTheCartridge() =>
-        RunComboMotion("ice-combo-417.zip", "ice-combo-417-v1.csv", Equipment.IceBeam, (left, frame) => (128 + frame % 9, 128));
+        RunComboMotion("ice-combo-417.zip", "ice-combo-417-v1.csv", Equipment.IceBeam, 6, FacingOf, (left, frame) => (128 + frame % 9, 128, FacingOf(left)));
 
     /// <summary>
     /// The Wave Beam's special attack, let loose facing right or left, with Samus moved across by up to eight pixels
@@ -453,8 +453,8 @@ public sealed partial class ComboChecks
     /// </summary>
     [Check]
     public void WaveComboMotionsMatchTheCartridge() =>
-        RunComboMotion("wave-combo-418.zip", "wave-combo-418-v2.csv", Equipment.WaveBeam,
-            (left, frame) => (128 + (left ? -1 : 1) * (frame % 9), 128 + frame / 7 % 9));
+        RunComboMotion("wave-combo-418.zip", "wave-combo-418-v2.csv", Equipment.WaveBeam, 6, FacingOf,
+            (left, frame) => (128 + (left == 1 ? -1 : 1) * (frame % 9), 128 + frame / 7 % 9, FacingOf(left)));
 
     /// <summary>
     /// The Spazer's special attack, let loose facing right or left (from 64 lower), with Samus moved across by up to
@@ -465,8 +465,8 @@ public sealed partial class ComboChecks
     /// </summary>
     [Check]
     public void SpazerComboMotionsMatchTheCartridge() =>
-        RunComboMotion("spazer-combo-419.zip", "spazer-combo-419-v1.csv", Equipment.Spazer,
-            (left, frame) => (128 + (left ? -1 : 1) * (frame % 9), 128 + (left ? 64 : 0) + frame / 7 % 9));
+        RunComboMotion("spazer-combo-419.zip", "spazer-combo-419-v1.csv", Equipment.Spazer, 6, FacingOf,
+            (left, frame) => (128 + (left == 1 ? -1 : 1) * (frame % 9), 128 + (left == 1 ? 64 : 0) + frame / 7 % 9, FacingOf(left)));
 
     /// <summary>
     /// The Plasma Beam's special attack, let loose facing right or left, with Samus moved across by up to eight pixels
@@ -476,13 +476,35 @@ public sealed partial class ComboChecks
     /// </summary>
     [Check]
     public void PlasmaComboMotionsMatchTheCartridge() =>
-        RunComboMotion("plasma-combo-420.zip", "plasma-combo-420-v1.csv", Equipment.PlasmaBeam,
-            (left, frame) => (128 + (left ? -1 : 1) * (frame % 9), 128 + frame / 7 % 9));
+        RunComboMotion("plasma-combo-420.zip", "plasma-combo-420-v1.csv", Equipment.PlasmaBeam, 6, FacingOf,
+            (left, frame) => (128 + (left == 1 ? -1 : 1) * (frame % 9), 128 + frame / 7 % 9, FacingOf(left)));
 
     /// <summary>
-    /// Plays one of Classic's combo motion captures: the special attack of <paramref name="beam"/> let loose with Samus
-    /// at (128, 128), then on each update her place set where the probe's script put her, <paramref name="script"/>,
-    /// before her shots step, comparing the lights' places, slot by slot in their order, with the capture's on every
+    /// The Wave Beam's special attack let loose facing right with Samus held at (128, 128), or moved across and back by
+    /// up to 60 pixels every 120 updates and down and up by up to 10 every 80, or so moved and facing left through the
+    /// back half of each 120: its lights' places match the original CPU's every update of 640, and how many there are,
+    /// struck on update 10 or 610 or not at all: Classic's Wave combo patterns (#418, its native capture
+    /// <c>wave-patterns-418.zip</c>, 9 sequences).
+    /// </summary>
+    [Check]
+    public void WaveComboPatternsMatchTheCartridge() =>
+        RunComboMotion("wave-patterns-418.zip", "wave-patterns-418-v1.csv", Equipment.WaveBeam, 9, _ => Facing.Right, (pattern, frame) =>
+        {
+            int phase = frame % 120, vertical = frame % 80;
+            return pattern == 0 ? (128, 128, Facing.Right)
+                : (128 + (phase < 60 ? phase : 120 - phase), 128 + (vertical < 40 ? vertical : 80 - vertical) / 4,
+                    pattern == 2 && phase >= 60 ? Facing.Left : Facing.Right);
+        });
+
+    /// <summary>The way Samus faces in a capture whose first column says she faces left.</summary>
+    private static Facing FacingOf(int left) => left == 1 ? Facing.Left : Facing.Right;
+
+    /// <summary>
+    /// Plays one of Classic's combo motion captures, of <paramref name="sequences"/> sequences each named by its first
+    /// column and the update its light 0 is marked struck on: the special attack of <paramref name="beam"/> let loose
+    /// with Samus at (128, 128) facing as <paramref name="facingAtStart"/> says of the first column, then on each update
+    /// her place and the way she faces set where the probe's script put her, <paramref name="script"/>, before her
+    /// shots step, comparing the lights' places, slot by slot in their order, with the capture's on every
     /// update. The probe let the attack loose and then stepped the lights alone, from its update 0; the game's lead-in
     /// charges the beam with Power Bombs chosen, standing on a floor at her feet, and the attack comes on update 0, the
     /// update after the charge is full, its lights taking their first step on it.
@@ -492,7 +514,8 @@ public sealed partial class ComboChecks
     /// their pass and the shot goes on its next step; for the Plasma Beam, whose light passes through enemies, one that
     /// stops beams (<see cref="StoppingZoomer"/>). A mark on a light already gone lands on nothing.
     /// </summary>
-    private static void RunComboMotion(string zip, string entry, string beam, Func<bool, int, (int X, int Y)> script)
+    private static void RunComboMotion(string zip, string entry, string beam, int sequences, Func<int, Facing> facingAtStart,
+        Func<int, int, (int X, int Y, Facing Facing)> script)
     {
         string[] lines = Lines(zip, entry);
         string[] header = lines[0].Split(',');
@@ -509,11 +532,11 @@ public sealed partial class ComboChecks
         };
 
         using var assets = new GlitchAssets();
-        int sequences = 0;
-        var groups = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Left: cells[0] == "1", Hit: int.Parse(cells[1]))).ToList();
+        int played = 0;
+        var groups = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (First: int.Parse(cells[0]), Hit: int.Parse(cells[1]))).ToList();
         foreach (var group in groups)
         {
-            (bool left, int hit) = group.Key;
+            (int first, int hit) = group.Key;
 
             // The probe marked light 0 as having struck something as the update it names began, as the cartridge's
             // enemies mark a shot that meets them in their pass of the update before, the shot going on its next step.
@@ -523,19 +546,19 @@ public sealed partial class ComboChecks
             PixelPosition? struck = null;
             if (hit >= 0)
             {
-                string light = groups.Single(other => other.Key == (left, -1)).Single(fields => int.Parse(fields[frameColumn]) == hit - 1)[slotsColumn].Split('/')[0];
+                string light = groups.Single(other => other.Key == (first, -1)).Single(fields => int.Parse(fields[frameColumn]) == hit - 1)[slotsColumn].Split('/')[0];
                 if (light != "0")
                     struck = PixelPosition.FromWhole(Convert.ToInt32(light[..4], 16), Convert.ToInt32(light[4..8], 16));
             }
 
             Enemy? target = null;
-            using var play = new GlitchPlay(room, stood, left ? Facing.Left : Facing.Right, viewAt: (0, 0), assets: assets);
+            using var play = new GlitchPlay(room, stood, facingAtStart(first), viewAt: (0, 0), assets: assets);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.ChargeBeam);
             samus.Inventory.Grant(beam);
             samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
             samus.Inventory.Fill(Amounts.PowerBombs);
-            string label = $"{entry} case {(left ? 1 : 0)},{hit}";
+            string label = $"{entry} case {first},{hit}";
             play.Step(Actions.ItemSelect);
             play.Step();
             for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
@@ -569,8 +592,9 @@ public sealed partial class ComboChecks
                     target = null;
                 }
 
-                (int x, int y) = script(left, frame);
+                (int x, int y, Facing facing) = script(first, frame);
                 samus.Position = PixelPosition.FromWhole(x, y);
+                samus.Facing = facing;
                 samus.Velocity = PixelVelocity.Zero;
 
                 // The attack comes on update 0, the charge full and held: its lights take their first step on it.
@@ -591,10 +615,10 @@ public sealed partial class ComboChecks
                 }
             }
 
-            sequences++;
+            played++;
         }
 
-        Expect.Equal(6, sequences, $"{entry}: the sequences");
+        Expect.Equal(sequences, played, $"{entry}: the sequences");
     }
 
     /// <summary>

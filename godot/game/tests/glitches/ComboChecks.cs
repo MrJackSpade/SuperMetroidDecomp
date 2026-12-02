@@ -437,6 +437,123 @@ public sealed partial class ComboChecks
     }
 
     /// <summary>
+    /// The Spazer's special attack let loose, and an enemy of 10,000 health put where one of its four lights is once
+    /// they have flown 0, 32, 48 or 64 updates, or 32 pixels beside it; and the Plasma Beam's let loose, with two such
+    /// enemies put together where one of its lights is once they have flown 8 updates, the first of them stopping a
+    /// beam or neither: the enemies' health, flash and how long they cannot be hit, and the lights out, match the
+    /// original CPU's on the update they are put there and the 29 after: Classic's Spazer contact and Plasma repeat
+    /// (#419 and #420, their probes made again on the original CPU as one, the enemies put where the light is as the
+    /// lights have stepped and taking their whole updates as in play, <c>shield-hit-419.zip</c>, 32 and 8 cases). The
+    /// probes' enemies were of their own, their AI doing nothing: the check's are Zoomers whose data the check authors to
+    /// their health and size, taking hits as a Zoomer does, held off their own movement; one that stops a beam is one of the check's
+    /// own kind (<see cref="StoppingZoomer"/>), as the cartridge's enemies flagged to stop a plasma beam do.
+    /// </summary>
+    [Check]
+    public void SpazerAndPlasmaShieldHitsMatchTheCartridge()
+    {
+        string[] lines = Lines("shield-hit-419.zip", "shield-hit-419.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        int[] keys = [Column("family"), Column("age"), Column("light"), Column("beside"), Column("blocking")];
+        (int frameColumn, int exColumn, int eyColumn, int countColumn, int lightsColumn) =
+            (Column("frame"), Column("ex"), Column("ey"), Column("count"), Column("lightsAt"));
+        (int Alive, int Health, int Flash, int Unhittable)[] enemyColumns =
+            [(Column("alive"), Column("health"), Column("flash"), Column("inv")), (-1, Column("health1"), Column("flash1"), Column("inv1"))];
+
+        PixelPosition stood = PixelPosition.FromWhole(128, 128);
+        (Dictionary<string, object> floorTile, Func<int, int, char?> floor) = StandingFloor(stood);
+        var room = new GlitchRoom("shield_hits", [.. Enumerable.Range(0, 14).Select(row =>
+            string.Concat(Enumerable.Range(0, 16).Select(column => floor(column, row) ?? '.')))])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
+            Screens = [(int)ScreenScroll.OpenAlignedToTop],
+        };
+
+        using var assets = new GlitchAssets();
+        System.Text.Json.Nodes.JsonNode data = GlitchAssets.ReadProjectData("enemies/zoomer.json");
+        data["health"] = 10_000;
+        // The probes' enemy reached 16 pixels each way from its middle. It takes the lights as a Zoomer does, as an
+        // enemy of the cartridge's ordinary vulnerabilities does: in full, and unhittable for a while after a plasma hit.
+        data["colliders"] = System.Text.Json.Nodes.JsonNode.Parse(
+            """{"Body": {"left": -16, "top": -16, "width": 32, "height": 32}, "Hurtbox": {"left": -16, "top": -16, "width": 32, "height": 32}}""");
+        string definition = assets.WriteData("shield_target", data);
+        int cases = 0;
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", keys.Select(key => cells[key]))))
+        {
+            string[] key = group.Key.Split(',');
+            (bool plasma, int age, bool blocking) = (key[0] == "plasma", int.Parse(key[1]), key[4] == "1");
+            string label = $"case {group.Key}";
+            using var play = new GlitchPlay(room, stood, Facing.Right, viewAt: (0, 0), assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            samus.Inventory.Grant(plasma ? Equipment.PlasmaBeam : Equipment.Spazer);
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+
+            // The enemies, a corner of the room away until they are put where the light is.
+            Enemy[] targets = [.. Enumerable.Range(0, plasma ? 2 : 1).Select(index =>
+            {
+                Enemy target = blocking && index == 0 ? StoppingZoomer.Make()
+                    : Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/crawler/crawler.tscn").Instantiate<Enemy>();
+                target.Set("DataFile", definition);
+                target.Position = PixelPosition.FromWhole(16 + 16 * index, 16);
+                Expect.True(play.Room.Spawn(target), $"{label}: the enemy placed");
+                target.HoldOff(100_000);
+                return target;
+            })];
+
+            // The attack let loose as the charge comes full: its lights take their first step on its update, and the
+            // probe's first record is of their step after they have flown as many as the case's age.
+            play.Step(Actions.ItemSelect);
+            play.Step();
+            for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
+            {
+                if (update == 200)
+                    throw new CheckFailedException($"{label}: the beam did not charge.");
+                play.Step(GameAction.Attack);
+            }
+
+            for (int update = 0; update < age; update++)
+                play.Step(update == 0 ? [GameAction.Attack] : []);
+
+            PixelPosition at = PixelPosition.FromWhole(int.Parse(group.First()[exColumn]), int.Parse(group.First()[eyColumn]));
+            foreach (Enemy target in targets)
+                target.Position = at;
+            foreach (string[] fields in group)
+            {
+                int frame = int.Parse(fields[frameColumn]);
+                play.Step(age == 0 && frame == 0 ? [GameAction.Attack] : []);
+                var actual = new List<string>();
+                var expected = new List<string>();
+                for (int index = 0; index < targets.Length; index++)
+                {
+                    Enemy target = targets[index];
+                    bool alive = GodotObject.IsInstanceValid(target) && play.Room.Enemies.Contains(target) && !target.IsDead;
+                    HitAftermath after = alive ? target.AftermathOfHit : default;
+                    actual.Add($"{Hex(alive ? target.Health.Current : 0)},{Hex(after.FlashUpdates)},{Hex(after.UnhittableUpdates)}");
+                    (int _, int health, int flash, int unhittable) = enemyColumns[index];
+                    expected.Add($"{fields[health]},{fields[flash]},{fields[unhittable]}");
+                }
+
+                actual.Add(Hex(play.Room.Projectiles.Count(projectile => projectile is SpecialAttack && !play.Room.IsLeaving(projectile))));
+                expected.Add(fields[countColumn]);
+
+                // Each light's place, as the cartridge's words write it, and how far it reaches each way, in no order.
+                actual.Add(string.Join("/", play.Room.Projectiles.Where(projectile => projectile is SpecialAttack && !play.Room.IsLeaving(projectile))
+                    .Select(light => $"{light.Position.X.Whole & 0xffff}:{light.Position.Y.Whole & 0xffff}:{light.Area.Width / 2}:{light.Area.Height / 2}").Order(StringComparer.Ordinal)));
+                expected.Add(string.Join("/", fields[lightsColumn].Split('/').Where(light => light != "0").Order(StringComparer.Ordinal)));
+                if (string.Join(" ", actual) != string.Join(" ", expected))
+                    throw new CheckFailedException($"{label} frame {frame}: the enemies' health, flash and unhittable, the lights and their places and reach, expected {string.Join(" ", expected)}, got {string.Join(" ", actual)}.");
+            }
+
+            cases++;
+        }
+
+        Expect.Equal(40, cases, "the cases played");
+    }
+
+    /// <summary>
     /// The Ice Beam's special attack, let loose facing right or left, with Samus moved across by up to eight pixels
     /// and back over and over: its lights' places match the original CPU's every update of 640, and how many there are:
     /// Classic's Ice combo motion (#417, its native capture <c>ice-combo-417.zip</c>, all 6 sequences, light 0 struck on update 10 or 610 or not at all).

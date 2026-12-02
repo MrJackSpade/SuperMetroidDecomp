@@ -31,14 +31,18 @@ public sealed class FlareInDepth
     /// <summary>
     /// How a piece's surface is pushed in and out, as a blast's orb's is (<see cref="BlastInDepth"/>): the moving noise
     /// sampled over the piece at its own size (<c>size</c>, a sphere's radius or a point's width), pushing it as far as
-    /// 0.38 of that size.
+    /// 0.38 of that size. A piece is a unit form stretched by its node (<c>stretch</c>), so the noise is worked out on
+    /// the form as stretched, and the push undone by the stretch it is then given.
     /// </summary>
     private const string RoughCode = """
         uniform float size = 1.0;
+        uniform vec3 stretch = vec3(1.0);
         uniform float seed;
         """ + EffectNoise.Code + """
         void vertex() {
-            VERTEX += NORMAL * churn(VERTEX / size * 2.4, seed) * 0.38 * size;
+            vec3 at = VERTEX * stretch;
+            vec3 outward = normalize(NORMAL / stretch);
+            VERTEX = (at + outward * churn(at / size * 2.4, seed) * 0.38 * size) / stretch;
         }
         """;
 
@@ -212,7 +216,10 @@ public sealed class FlareInDepth
             float left = Math.Min(Math.Clamp((MoteLife - mote.Age) / (float)MoteFades, 0, 1), Near(mote));
             (MeshInstance3D spark, MeshInstance3D sparkHalo) = Spark(sparks++);
             spark.Position = inScene(room.ToGlobal(mote.At)) - _root.Position;
-            Shape(spark, Sphere(0.75f * left), 0.75f * left);
+            // A spark faded to nothing has no form to give it.
+            spark.Visible = left > 0;
+            if (spark.Visible)
+                Shape(spark, UnitSphere, Vector3.One * 0.75f * left, 0.75f * left);
             Paint(spark, mote.Colour, mote.Colour);
             sparkHalo.Position = spark.Position + new Vector3(0, 0, -2);
             sparkHalo.Scale = new Vector3(5 * left, 5 * left, 1);
@@ -307,12 +314,12 @@ public sealed class FlareInDepth
             _ => throw new InvalidOperationException($"The flare shows a picture of no stage it is built for: \"{stage}\"."),
         };
 
-        Shape(_core, Sphere(core), core);
+        Shape(_core, UnitSphere, Vector3.One * core, core);
         Paint(_core, centre, centre.Lerp(colours.Light, 0.3f));
         // A stage without a shell shows none, and a ball of no size has no form to give it.
         _shell.Visible = shell > 0;
         if (_shell.Visible)
-            Shape(_shell, Sphere(shell), shell);
+            Shape(_shell, UnitSphere, Vector3.One * shell, shell);
         Tint(_shell, (stage == "flare_main_starburst" ? colours.Light : colours.Beam) with { A = 0.6f });
         _halo.Scale = new Vector3(halo, halo, 1);
         Tint(_halo, colours.Beam with { A = 0.8f });
@@ -333,8 +340,8 @@ public sealed class FlareInDepth
             float width = core * _random.RandfRange(0.3f, 0.45f);
             float angle = _random.RandfRange(0, Mathf.Tau);
             var way = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), _random.RandfRange(-0.6f, 0.6f)).Normalized();
-            Shape(point, Point(width, length), width);
             point.Basis = Pointing(way);
+            Shape(point, UnitPoint, new Vector3(width, length, width), width);
             point.Position = way * (length / 2 + core * 0.35f);
             Paint(point, colours.Beam, colours.Beam);
         }
@@ -363,25 +370,12 @@ public sealed class FlareInDepth
     }
 
     /// <summary>
-    /// The forms the flare is made of, made once for each size and kept: the flare changes form every update while she
-    /// charges, and a form made new each time holds its buffers on the graphics card until it is collected.
+    /// The forms the flare is made of, each made once at a unit size and stretched by the piece showing it: the flare
+    /// changes size every update while she charges, its spikes a random size each, and a form made for each size held
+    /// a new mesh on the graphics card for every one it ever took (#4103).
     /// </summary>
-    private static readonly Dictionary<float, SphereMesh> Spheres = [];
-    private static readonly Dictionary<(float Base, float Length), CylinderMesh> Points = [];
-
-    private static SphereMesh Sphere(float radius)
-    {
-        if (!Spheres.TryGetValue(radius, out SphereMesh? sphere))
-            Spheres[radius] = sphere = new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 20, Rings = 10 };
-        return sphere;
-    }
-
-    private static CylinderMesh Point(float width, float length)
-    {
-        if (!Points.TryGetValue((width, length), out CylinderMesh? point))
-            Points[(width, length)] = point = new CylinderMesh { TopRadius = 0, BottomRadius = width, Height = length, RadialSegments = 12, Rings = 8 };
-        return point;
-    }
+    private static readonly SphereMesh UnitSphere = new() { Radius = 1, Height = 2, RadialSegments = 20, Rings = 10 };
+    private static readonly CylinderMesh UnitPoint = new() { TopRadius = 0, BottomRadius = 1, Height = 1, RadialSegments = 12, Rings = 8 };
 
     /// <summary>A turn that stands a point (made along its up) pointing <paramref name="way"/>.</summary>
     private static Basis Pointing(Vector3 way)
@@ -405,10 +399,14 @@ public sealed class FlareInDepth
     }
 
     /// <summary>Gives a rough piece its form, and the size its noise is reckoned at.</summary>
-    private static void Shape(MeshInstance3D piece, Mesh mesh, float size)
+    /// <summary>Shows <paramref name="form"/> on <paramref name="piece"/> stretched by <paramref name="stretch"/>, rough at <paramref name="size"/>.</summary>
+    private static void Shape(MeshInstance3D piece, Mesh form, Vector3 stretch, float size)
     {
-        piece.Mesh = mesh;
-        ((ShaderMaterial)piece.MaterialOverride).SetShaderParameter("size", size);
+        piece.Mesh = form;
+        piece.Scale = stretch;
+        var look = (ShaderMaterial)piece.MaterialOverride;
+        look.SetShaderParameter("size", size);
+        look.SetShaderParameter("stretch", stretch);
     }
 
     /// <summary>A soft round glow facing the camera, added on.</summary>

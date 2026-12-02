@@ -375,9 +375,11 @@ public partial class Ending
         _logoCircles.Add(LogoPart(sprites, "logo_lower_circle", 135, 128));
         _logoPicture = new Sprite2D
         {
-            Name = "Logo", Centered = false, Modulate = new Color(1, 1, 1, 0), ZIndex = -1, Texture = Session.Content.LoadTexture(Data().Text("logo")),
+            Name = "Logo", Centered = false, Modulate = new Color(1, 1, 1, 0), Texture = Session.Content.LoadTexture(Data().Text("logo")),
         };
+        // The finished picture lies in front of the stars and behind the emblem's pieces.
         sprites.AddChild(_logoPicture);
+        sprites.MoveChild(_logoPicture, StarField().GetIndex() + 1);
         _logoFade = -1;
         _phase = Phase.Logo;
     }

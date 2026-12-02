@@ -201,7 +201,7 @@ public partial class Ending
             // A star that waits counts its wait, and one update more on which its wait runs out.
             _stars.Add((128 * 256, 128 * 256, 0, 0, 0, delay == 0 ? 0 : delay + 1));
             DataNode offset = Data().Get("shooting_star_offset");
-            var sprite = new Sprite2D { Name = "ShootingStar", Centered = false, Offset = new Vector2(offset.Int("x"), offset.Int("y")), Visible = false, ZIndex = -2 };
+            var sprite = new Sprite2D { Name = "ShootingStar", Centered = false, Offset = new Vector2(offset.Int("x"), offset.Int("y")), Visible = false };
             _starField.AddChild(sprite);
             _starSprites.Add(sprite);
         }

@@ -62,7 +62,7 @@ public sealed class GlitchPlay : IDisposable
             built = (synthetic, assets.WriteLayout(synthetic));
         }
 
-        var definition = _definition = GlitchGame.Of(ResourceLoader.Load<GameDefinition>("res://game/game_definition.tres"), scene, Arrival(at, facing, viewAt), built);
+        var definition = _definition = GlitchGame.Of(ProjectDefinition.Loaded, scene, Arrival(at, facing, viewAt), built);
         _saves = Path.Combine(Path.GetTempPath(), "glitch-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_saves);
         Options options = Options.Load(Path.Combine(_saves, "options.json"), definition.StandardBindings);
@@ -141,14 +141,7 @@ public sealed class GlitchPlay : IDisposable
         _loop.Free();
         Directory.Delete(_saves, recursive: true);
         _ownAssets?.Dispose();
-
-        // What the play made of the engine's counted objects, its definition first, is let go here, and whatever is
-        // left of them for the collector is finalized now, while nothing else calls into the engine: left to the
-        // finalizer's own thread, it runs at any moment of the next play, and the engine finds the handle of an
-        // object it has already let go (a fatal "gchandle.is_released"), as a check of hundreds of plays did.
         _definition.Dispose();
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
     }
 
     /// <summary>A check gives each update's input itself: the loop's own source gives nothing.</summary>

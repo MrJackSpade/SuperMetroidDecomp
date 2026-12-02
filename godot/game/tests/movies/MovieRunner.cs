@@ -79,7 +79,7 @@ public partial class MovieRunner : Node
         Console.WriteLine($"MOVIE {trace.Name}: {trace.Updates.Count} updates, {trace.RecordCount} records, layout {trace.Layout}, " +
             (trace.StartsFromReset ? "from switching on" : "from a snapshot"));
 
-        GameDefinition definition = MovieGame.Of(ResourceLoader.Load<GameDefinition>("res://game/game_definition.tres"));
+        GameDefinition definition = MovieGame.Of(ProjectDefinition.Loaded);
         string saves = Path.Combine(Path.GetTempPath(), "movie-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(saves);
         try

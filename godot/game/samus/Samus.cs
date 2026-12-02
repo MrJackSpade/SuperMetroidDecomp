@@ -2387,9 +2387,13 @@ public partial class Samus : Player
             return;
         }
 
-        // A spike's hurt has its own lengths.
+        // A spike's hurt has its own lengths. It renews a throw under way as any other hit does: the cartridge's spike
+        // sets the knockback's time, and the knockback carrying her goes on by it, as when a refill has held her
+        // throw past the safety of the spike before.
         BeInvincibleFor(HazardInvincibleUpdates);
-        if (takesKnockback)
+        if (Thrown is not null)
+            KnockBack(from, HazardKnockbackUpdates);
+        else if (takesKnockback)
             KnockBack(from, HazardKnockbackUpdates);
     }
 

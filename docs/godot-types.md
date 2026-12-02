@@ -1159,7 +1159,7 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   (`Hit.Direction`, which an enemy's touch sets by where the two stand in whole pixels).
   The throw is a thing of its own (`Throw`, `Player.Thrown`), not a state: while it lasts it moves the player in
   place of the state they are in (`PlayerState.Step`), and that state goes on otherwise. A player held still
-  (`PlayerState.HoldsStill`, as one taken hold of is) is moved by it no further, while its time runs on, as the
+  (`PlayerState.HoldsStill`, as one taken hold of is, and this game's Samus while her reserve tanks refill her) is moved by it no further, while its time runs on, as the
   cartridge's count of a knockback goes on at every update's end, though not past its last update: that one waits
   for the player to be let go, as the cartridge's knockback still makes its last move once she is free
   (`Throw.CountHeld`). It does not start from

@@ -45,6 +45,12 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
     /// <summary>She does not move while she is refilled.</summary>
     public override PlayerState? Move(Player owner) => null;
 
+    /// <summary>
+    /// She is held still: a throw carrying her moves her no further, its time running on, as the cartridge's refill
+    /// stops her movement while the counts of her hurt go on.
+    /// </summary>
+    public override bool HoldsStill => true;
+
     /// <inheritdoc/>
     public override PlayerState? AsUpdateBegins(Player owner)
     {

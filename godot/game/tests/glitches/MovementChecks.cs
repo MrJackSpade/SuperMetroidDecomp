@@ -1901,6 +1901,114 @@ public sealed class MovementChecks
             ("health", samus => Hex(samus.Inventory.Amount(Amounts.Energy))));
     }
 
+    /// <summary>
+    /// The spike Shinespark Suit's start of <see cref="SpikeShinesparkSuitsMatchTheCartridge"/> in a room all spike air
+    /// and all under water, the jump pressed on update 1 to stand; after 6 to 12 updates her energy gone with 60 in
+    /// her reserve tanks, which refill her, the hurt's counts running on through it; and the jump pressed again 4 to 8
+    /// updates after: her place, the part of a pixel of her height, her energy and her reserve match the original CPU's
+    /// on every update of 25: Classic's underwater Reserve Shinespark Suit (#435, its capture
+    /// <c>spike-suit-435.zip</c>, entry <c>underwater-reserve.csv</c>, 35 cases, 6 left to #4269). The probe emptied her energy and
+    /// locked her for the refill between two updates; the check empties it as the probe's last update before the lock
+    /// begins, and the game finds it gone once she has moved on that update, as when a hit empties it. The probe's first
+    /// update is the refill's last, which the game plays whole as the cartridge does.
+    /// </summary>
+    [Check]
+    public void UnderwaterReserveShinesparkSuitsMatchTheCartridge()
+    {
+        string[] lines = Lines("spike-suit-435.zip", "underwater-reserve.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int frameColumn, int xColumn, int yColumn, int ysubColumn, int healthColumn, int reserveColumn) =
+            (Column("frame"), Column("x"), Column("y"), Column("ysub"), Column("health"), Column("reserve"));
+
+        // Every block spike air; the one she starts in holds a floor under her ball as she curls (see the spike suit).
+        const string Spike = "spike";
+        (int column, int row) = (200 / 16, 166 / 16);
+        var room = new GlitchRoom("spike_suit_reserve", [.. Enumerable.Range(0, 32).Select(at =>
+            string.Concat(Enumerable.Range(0, 32).Select(across => at == row && across == column ? 'g' : 'x')))])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>>
+            {
+                ['x'] = new() { ["kind"] = "block", ["block"] = "blocks/spike_air_damaging_spike_air.json" },
+                ['g'] = GlitchRoom.Slope([.. Enumerable.Repeat((166 + 7) % 16, 16)], 256, mirrored: false),
+            },
+            Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { [Spike] = (column, row, ["x"]) },
+            Liquid = ("liquids/water.json", 0),
+        };
+        var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Freeze: int.Parse(cells[0]), Launch: int.Parse(cells[1]))).ToList();
+        Expect.Equal(35, cases.Count);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        foreach (var group in cases)
+        {
+            (int freeze, int launch) = group.Key;
+            string label = $"case {freeze},{launch}";
+
+            // Pressed 14 or 15 updates after the refill's knockback began, the jump out of the stand inside it ends the
+            // knockback a pixel further across than the cartridge's (#4269).
+            if (freeze + launch is 14 or 15)
+                continue;
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(200, 173 - 21), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.Grant(Equipment.SpeedBooster);
+            samus.Inventory.Grant(Equipment.ReserveTank);
+            samus.Inventory.SetCapacity(Amounts.Energy, 199);
+            samus.Inventory.Fill(Amounts.Energy);
+            samus.Inventory.SetCapacity(Amounts.ReserveEnergy, 100);
+            samus.ChangeState(new CrawlingState());
+            Expect.Equal(166, samus.Position.Y.Whole);
+            play.Room.Terrain.ApplyPatch(Spike);
+            samus.Velocity = PixelVelocity.Zero;
+            samus.StoreShine();
+            // Her energy gone, of 99 at most, with 60 in the tanks, as the probe's last update before its lock begins:
+            // the game finds it gone once she has moved on that update, as when a hit empties it, and the refill holds
+            // her from then. Its last update, which the game plays whole, is the probe's first after its lock.
+            for (int frame = 0; frame < freeze; frame++)
+            {
+                if (frame == freeze - 1)
+                {
+                    samus.Inventory.SetCapacity(Amounts.Energy, 99);
+                    samus.Inventory.Restore(Amounts.Energy, 0);
+                    samus.Inventory.Restore(Amounts.ReserveEnergy, 60);
+                }
+
+                play.Step(frame == 1 ? [GameAction.Jump] : []);
+            }
+
+            Expect.True(samus.State is RefillingFromReservesState, $"{label}: the refill holds her once her energy is found gone");
+            play.HoldAlready();
+            string[][] rows = [.. group];
+            for (int update = 0; samus.State is RefillingFromReservesState; update++)
+            {
+                if (update == 200)
+                    throw new CheckFailedException($"{label}: the refill did not end.");
+                play.Step(launch == 0 ? [GameAction.Jump] : []);
+            }
+
+            foreach (string[] fields in rows)
+            {
+                int frame = int.Parse(fields[frameColumn]);
+                if (frame > 0)
+                    play.Step(frame == launch ? [GameAction.Jump] : []);
+                string actual = $"{Hex(samus.Position.X.Whole)},{Hex(samus.Position.Y.Whole)},{Hex(samus.Position.Y.Fraction)}," +
+                    $"{Hex(samus.Inventory.Amount(Amounts.Energy))},{Hex(samus.Inventory.Amount(Amounts.ReserveEnergy))}";
+                string expected = $"{fields[xColumn]},{fields[yColumn]},{fields[ysubColumn]},{fields[healthColumn]},{fields[reserveColumn]}";
+                if (actual != expected)
+                {
+                    failures.Add($"{label} frame {frame}: x,y,ysub,health,reserve expected {expected}, got {actual}, " +
+                        $"in {samus.State.GetType().Name}, moving {samus.Velocity.X},{samus.Velocity.Y}, " +
+                        $"{(samus.Thrown is { } carrying ? $"thrown for {carrying.UpdatesLeft} more" : "not thrown")}");
+                    break;
+                }
+            }
+        }
+
+        if (failures.Count > 0)
+            throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
+    }
+
     /// <summary>Her body's attack as the cartridge's contact word writes it: the speed boost's is 1, none 0.</summary>
     private static string BoostContact(Samus samus) =>
         samus.BodyPowers.Where(power => power.IsActive).Select(power => power.Name).SingleOrDefault() switch

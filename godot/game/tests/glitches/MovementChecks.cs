@@ -2362,35 +2362,85 @@ public sealed class MovementChecks
     public void GroundedBombSpreadsIntoAnUnmorphMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("grounded_spread", 64, 64, (column, row) => row is >= 32 and < 36 && column is >= 24 and < 40);
-        // The cartridge's bomb bursts in its own place, which it holds until the burst is over: the game's goes on
-        // into a burst that holds it. Her bombs are compared as the places they hold and as where they lie, in no order,
-        // as the cartridge's places are its slots and the game's burst is a projectile of its own.
+        RunBombSpreads("grounded-spread-414.zip", "grounded-spread-414.csv", 12, ["left", "scenario"], _ => room, (key, samus) =>
+        {
+            if (key[1] < 4)
+                return;
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+            samus.Select(Amounts.PowerBombs);
+        }, ("powerBombs", samus => Hex(samus.Inventory.Amount(Amounts.PowerBombs))));
+    }
+
+    /// <summary>
+    /// Samus standing on a floor with the Charge Beam, the Morph Ball and bombs, charging from the start, jumping, aiming
+    /// down and turning about in the air, down let go for one update at one of ten, and the jump and the way held until
+    /// update 125: her place, her charge, her bombs and each bomb's place match the original CPU's every update of 260,
+    /// either way: Classic's aerial Bomb Spread by the down-aim turnaround (#415, its native probe, made again on the
+    /// original CPU as <c>aerial-spread-415.zip</c>, 20 cases). Only down let go on update 84 and pressed again on 85
+    /// curls her in the air with the charge kept; she winds the spread up from 92 and spreads five bombs as down is let
+    /// go on 105, which fly, bounce on the floor and burst; every other update of the ten spreads nothing. The probe's
+    /// first updates set her down on the floor from the place it gave her: the check stands her there and compares from
+    /// update 8. The room is the probe's, 64 blocks by 64, with a floor along rows 32 to 35 over columns 16 to 47.
+    /// </summary>
+    [Check]
+    public void AerialBombSpreadsByTheTurnaroundMatchTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("aerial_spread", 64, 64, (column, row) => row is >= 32 and < 36 && column is >= 16 and < 48);
+        RunBombSpreads("aerial-spread-415.zip", "aerial-spread-415.csv", 20, ["left", "delay"], _ => room, (_, _) => { });
+    }
+
+    /// <summary>
+    /// Samus standing on a floor beside a wall with the Charge Beam, the Morph Ball and bombs, charging, running to the
+    /// wall and jumping, letting the attack go and turning away to wall jump, and then the attack and down pressed at one
+    /// of twelve delays to curl and wind a spread up, down let go 21 updates later; or the attack never let go, or a turn
+    /// back to the wall before the curl: her place, her charge, her bombs and each bomb's place match the original CPU's
+    /// every update of 300, either way: Classic's aerial Bomb Spread out of a charged wall jump (#415, its native probe,
+    /// made again on the original CPU as <c>wall-spread-415.zip</c>, 28 cases). Every delay spreads five bombs, the latest
+    /// as she already falls; with the attack held the wall jump gives way to a plain jump and nothing curls, and the turn
+    /// back fires the charge. The room is the probe's, with a wall along column 33 from row 16 to 31, or 29 facing left.
+    /// </summary>
+    [Check]
+    public void AerialBombSpreadsFromAWallJumpMatchTheCartridge()
+    {
+        GlitchRoom right = GlitchRoom.Open("wall_spread_right", 64, 64, (column, row) => (row is >= 32 and < 36 && column is >= 16 and < 48) || (row is >= 16 and < 32 && column == 33));
+        GlitchRoom left = GlitchRoom.Open("wall_spread_left", 64, 64, (column, row) => (row is >= 32 and < 36 && column is >= 16 and < 48) || (row is >= 16 and < 32 && column == 29));
+        RunBombSpreads("wall-spread-415.zip", "wall-spread-415.csv", 28, ["left", "delay"], key => key[0] == 1 ? left : right, (_, _) => { });
+    }
+
+    /// <summary>
+    /// Plays a capture of a Bomb Spread probe made again on the original CPU: Samus standing at the probe's place on its
+    /// floor with the Charge Beam, the Morph Ball and bombs, equipped further as <paramref name="equip"/> says, her input
+    /// the probe's. Her place, her charge, the bomb places she holds and where each of her bombs and bursts lies are
+    /// compared on every update from 8, her first on the floor once the probe has set her down, with the
+    /// <paramref name="more"/> columns besides. The cartridge's bomb bursts in its own place, which it holds until the
+    /// burst is over; the game's goes on into a burst that holds it. Her bombs are compared as the places they hold and
+    /// as where they lie, in no order, as the cartridge's places are its slots and the game's burst is a projectile of its
+    /// own.
+    /// </summary>
+    private static void RunBombSpreads(string zip, string entry, int cases, string[] keyColumns, Func<int[], GlitchRoom> room,
+        Action<int[], Samus> equip, params (string Column, Func<Samus, string> Actual)[] more)
+    {
         static string Sorted(string places) => string.Join(";", places.Split(';', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));
         CaptureRun run = new() { FirstFrame = 8, Readings = new Dictionary<string, Func<string, string>> { ["bombsAt"] = Sorted } };
-        RunPositionMatrix("grounded-spread-414.zip", "grounded-spread-414.csv", 12, ["left", "scenario"], run, (key, recorded) =>
-        {
-            (bool left, bool powerBombs) = (key[0] == 1, key[1] >= 4);
-            return (room, PixelPosition.FromWhole(512, 491), left, (play, samus) =>
+        RunPositionMatrix(zip, entry, cases, keyColumns, run, (key, recorded) =>
+            (room(key), PixelPosition.FromWhole(512, 491), key[0] == 1, (play, samus) =>
             {
                 samus.Inventory.Grant(Equipment.ChargeBeam);
                 samus.Inventory.Grant(Equipment.MorphBall);
                 samus.Inventory.Grant(Equipment.Bombs);
-                if (powerBombs)
-                {
-                    samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
-                    samus.Inventory.Fill(Amounts.PowerBombs);
-                    samus.Select(Amounts.PowerBombs);
-                }
+                equip(key, samus);
                 samus.ChangeState(new StandingState());
-            }, (play, frame) => recorded.Held(frame));
-        },
-        // The cartridge's count of the charge stops at 120, where nothing in play reads it past the full charge: the
-        // game's goes on, and is compared as far as the cartridge's goes.
-        ("charge", samus => Hex(Math.Min(samus.Weapons.ChargedFor, 0x78))),
-        ("bombs", samus => Hex(samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Bomb).Pool))),
-        ("bombsAt", samus => Sorted(string.Join(";", samus.Room.Projectiles.Where(projectile => projectile.Hit.Carries(new HitKind(HitKinds.Bomb))).Select(bomb =>
-            $"{Hex(bomb.Position.X.Whole)}{Hex(bomb.Position.X.Fraction)}:{Hex(bomb.Position.Y.Whole)}{Hex(bomb.Position.Y.Fraction)}")))),
-        ("powerBombs", samus => Hex(samus.Inventory.Amount(Amounts.PowerBombs))));
+            }, (play, frame) => recorded.Held(frame)),
+        [
+            // The cartridge's count of the charge stops at 120, where nothing in play reads it past the full charge:
+            // the game's goes on, and is compared as far as the cartridge's goes.
+            ("charge", samus => Hex(Math.Min(samus.Weapons.ChargedFor, 0x78))),
+            ("bombs", samus => Hex(samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Bomb).Pool))),
+            ("bombsAt", samus => Sorted(string.Join(";", samus.Room.Projectiles.Where(projectile => projectile.Hit.Carries(new HitKind(HitKinds.Bomb))).Select(bomb =>
+                $"{Hex(bomb.Position.X.Whole)}{Hex(bomb.Position.X.Fraction)}:{Hex(bomb.Position.Y.Whole)}{Hex(bomb.Position.Y.Fraction)}")))),
+            .. more,
+        ]);
     }
 
     /// <summary>

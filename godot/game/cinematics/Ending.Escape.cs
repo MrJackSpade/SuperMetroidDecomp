@@ -252,8 +252,12 @@ public partial class Ending
                 Actor afterglow = Spawn("explosion_afterglow", "explosion_afterglow", 128, 128, Motion.FinaleExit);
                 // The finale's sprites glow, added over the blast (#4296).
                 afterglow.Sprite.DrawAdding();
+                afterglow.LoadedColours = (ColourChange.Read(Data().Get("explosion_afterglow_colours")), AfterglowColoursSource);
                 _actors.Remove(afterglow);
                 _actors.Insert(_actors.FindIndex(actor => actor.Motion == Motion.FlyawayStars), afterglow);
+                // Played ahead of them, it is drawn in front of them, glowing over the stars behind it.
+                afterglow.Sprite.GetParent().MoveChild(afterglow.Sprite,
+                    _actors.Where(actor => actor.Motion == Motion.FlyawayStars).Max(actor => actor.Sprite.GetIndex()));
                 break;
 
             case "end":
@@ -439,9 +443,17 @@ public partial class Ending
         _gunshipEmergence = new ColourSteps(Data().Get("gunship_emergence"), GunshipEmergenceSource);
         _gunshipEmergence.ShowOn(gunship);
         _gunshipEmergence.Step();
+        // The afterglow pulses from now on (#4304), its first step shown now.
+        Actor afterglow = _actors.Single(actor => actor.Role == "explosion_afterglow");
+        afterglow.Colours = new ColourSteps(Data().Get("explosion_afterglow_pulse"), AfterglowPulseSource);
+        afterglow.Colours.ShowOn(afterglow.Sprite);
+        afterglow.Colours.Step();
         SetFloor(-72, -104, 3072, -112);
         (_slowShake, _shake, _whiteHold) = (false, 0, 192);
     }
+
+    /// <summary>The names the colours the afterglow is loaded with, and its pulsing, are kept under on it.</summary>
+    private const string AfterglowColoursSource = "AfterglowColours", AfterglowPulseSource = "AfterglowPulse";
 
     /// <summary>The name the gunship's colours as it flies out of the blast are kept under on the floor.</summary>
     private const string GunshipEmergenceSource = "GunshipEmergence";

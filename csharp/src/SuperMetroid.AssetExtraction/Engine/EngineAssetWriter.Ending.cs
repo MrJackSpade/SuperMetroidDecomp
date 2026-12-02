@@ -57,7 +57,16 @@ public sealed partial class EngineAssetWriter
         Explosion("stars", EndingActorDefinitions.ExplosionStars);
         Explosion("explosion_silhouette", EndingActorDefinitions.ExplosionSilhouette);
         Explosion("explosion_stars", EndingActorDefinitions.ExplosionStarsRight);
-        Explosion("explosion_afterglow", EndingActorDefinitions.ExplosionAfterglow);
+        // The afterglow is pictured in its sheet's own colours, each of its colours apart, which the colours it is loaded
+        // with and the pulsing the old game plays over it from the planet escape's setup show (#4304).
+        timelines["explosion_afterglow"] = SpriteTimeline(
+            EndingSceneAnimations.Pictures.Segments, EndingSceneAnimations.Pictures.StartingWith(EndingActorDefinitions.ExplosionAfterglow.Animation),
+            EndingSpriteSheets.Explosion, CinematicSpriteFamily.EndingExplosion, $"{folder}/explosion_afterglow", null,
+            static (EndingSceneCue cue) => throw new InvalidDataException($"The afterglow raises {cue}, which the Godot ending does not know."));
+        var afterglowPlaces = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        foreach (string picture in timelines["explosion_afterglow"]!["steps"]!.AsArray().Select(step => step!["picture"]!.GetValue<string>()).Where(picture => picture.Length > 0))
+            afterglowPlaces[picture] = [EngineSheets.SheetOf(EndingSpriteSheets.Explosion)];
+        string afterglowDrawn = EndingShades.Drawn(EndingActorDefinitions.ExplosionAfterglow.Colouring).Effect;
         if (EndingActorDefinitions.ExplosionStarsLeft.Animation != EndingSceneAnimation.ExplosionLeftStars
             || EndingSceneAnimations.Pictures.Segments.Beats(EndingSceneAnimation.ExplosionLeftStars) is not [AnimationBeat<CinematicSpritePose, EndingSceneCue>.HeldFrame left]
             || EndingSceneAnimations.Pictures.Segments.Beats(EndingSceneAnimation.ExplosionStars) is not [AnimationBeat<CinematicSpritePose, EndingSceneCue>.HeldFrame still]
@@ -221,8 +230,9 @@ public sealed partial class EngineAssetWriter
             {
                 PictureShade shade = EndingShades.LogoCrossfade(step);
                 JsonObject colours = ShadeChange(shade.Key, SpriteFamily, logoPlace);
+                // Laid over the colours the pieces are loaded with, every colour of theirs is written.
                 foreach ((string piece, JsonNode? pieceColours) in ShadeChange(
-                    EndingShades.Under(EndingShades.Drawn(EndingLogoDefinitions.Colouring), shade).Key, SpriteFamily, logoPiecePlaces).ToList())
+                    EndingShades.Under(EndingShades.Drawn(EndingLogoDefinitions.Colouring), shade).Key, SpriteFamily, logoPiecePlaces, keepsUnchanged: true).ToList())
                     colours[piece] = pieceColours!.DeepClone();
                 steps.Add(new JsonObject { ["updates"] = 1, ["colours"] = colours });
             }
@@ -292,6 +302,10 @@ public sealed partial class EngineAssetWriter
             ["blast_space"] = BlastSteps(EndingColourEffectDefinitions.Explosion),
             ["blast_space_backdrops"] = SpaceBackdrops(),
             ["blast_finale"] = BlastSteps(EndingColourEffectDefinitions.SupernovaFinale),
+            ["explosion_afterglow_colours"] = ShadeChange(
+                EndingShade(EndingActorDefinitions.ExplosionAfterglow.Colouring, EndingColourLoad.Explosion).Key, SpriteFamily, afterglowPlaces),
+            ["explosion_afterglow_pulse"] = ColourSteps(EndingColourEffectDefinitions.PlanetAfterglow,
+                shade => ShadeChange($"{afterglowDrawn}.{shade}", SpriteFamily, afterglowPlaces, keepsUnchanged: true)),
             ["credits_roll"] = credits,
             ["credits_scroll"] = CreditsRollLines.FinishingScroll,
             ["waiting_backdrop"] = After(EndingPictureNames.WaitingBackdrop, "waiting_backdrop"),

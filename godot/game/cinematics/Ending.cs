@@ -98,6 +98,15 @@ public partial class Ending : Cinematic
         public bool Released { get; set; }
         public bool Moving { get; set; }
         public Pixels Speed { get; set; }
+
+        /// <summary>
+        /// The colours it is loaded with, kept under their source, for a thing pictured in its sheet's own colours: shown
+        /// once it shows its first picture, then left to whatever changes its colours after.
+        /// </summary>
+        public (ColourChange Colours, string Source)? LoadedColours { get; set; }
+
+        /// <summary>A colour effect it plays on itself, a step each update it plays, for as long as it is there; none until given one.</summary>
+        public ColourSteps? Colours { get; set; }
     }
 
     /// <summary>How many updates the set-up waits out before the update that sets the clouds up.</summary>
@@ -308,6 +317,14 @@ public partial class Ending : Cinematic
             {
                 foreach (string cue in actor.Sprite.Step())
                     OnCue(cue);
+                if (actor.LoadedColours is { } loaded && loaded.Colours.On(actor.Sprite).Count > 0)
+                {
+                    loaded.Colours.ShowOn(actor.Sprite, loaded.Source);
+                    actor.LoadedColours = null;
+                }
+
+                actor.Colours?.Step();
+
                 stays = !actor.Sprite.IsOver;
             }
 

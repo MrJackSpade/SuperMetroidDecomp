@@ -2373,6 +2373,92 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Samus charging standing, crouching and curling as the grounded spread's probe has her, and from update 86 the ball
+    /// held at (896, 512) in the air, over nothing or over a floor along row 40, with down and the attack held for 0, 1,
+    /// 63, 64, 127, 128, 191 or 192 updates, then down let go, or kept past 192: her place, her charge, her bombs and
+    /// each bomb's place match the original CPU's every update from 86 to 150 after down is let go, through their flight,
+    /// their bounces on the floor or their fall, and their bursts: Classic's grounded Bomb Spread trajectory slice (#414,
+    /// 18 cases), whose charged ball at (512, 512) never moved, made from play on the original CPU with the ball held
+    /// where it was put before each update (<c>spread-held-414.zip</c>). The spread winds up no further than 192, held or
+    /// not.
+    /// </summary>
+    [Check]
+    public void HeldBombSpreadsMatchTheCartridge()
+    {
+        GlitchRoom bare = GlitchRoom.Open("held_spread", 64, 128, (column, row) => row is >= 32 and < 36 && column is >= 24 and < 40);
+        GlitchRoom floored = GlitchRoom.Open("held_spread_floor", 64, 128,
+            (column, row) => (row is >= 32 and < 36 && column is >= 24 and < 40) || (row == 40 && column is >= 48 and < 64));
+        RunBombSpreads("spread-held-414.zip", "spread-held-414.csv", 18, ["floor", "hold", "keepDown"], key => key[0] == 1 ? floored : bare,
+            (_, _) => { }, 86, (key, play, frame) =>
+            {
+                if (frame < 86)
+                    return;
+                play.Samus.Position = PixelPosition.FromWhole(896, 512);
+                play.Samus.Velocity = PixelVelocity.Zero;
+            });
+    }
+
+    /// <summary>
+    /// The held spread of hold 1 over nothing, and on the update one of its five bombs reaches its throwing count, 8, the
+    /// ball put 1 pixel left of it, on it or 1 pixel right of it, where the bomb lies once it has moved on that update: no
+    /// bomb of a spread throws her, as the technique's page has it (https://wiki.supermetroid.run/Bomb_Spread). And its
+    /// control: the ball at rest on the platform lays an ordinary bomb on update 30 and is put so beside it on the update
+    /// its count reaches 8, which throws her left, straight up or right. Her place, her charge, her bombs and each bomb's
+    /// place match the original CPU's from 8 to 12 updates after: Classic's spread overlap slice (#414, 18 cases), made
+    /// from play on the original CPU (<c>spread-overlap-414.zip</c>).
+    /// </summary>
+    [Check]
+    public void SpreadBombsThrowHerNowhereAsOnTheCartridge()
+    {
+        GlitchRoom bare = GlitchRoom.Open("held_spread", 64, 128, (column, row) => row is >= 32 and < 36 && column is >= 24 and < 40);
+        RunBombSpreads("spread-overlap-414.zip", "spread-overlap-414.csv", 18, ["ordinary", "slot", "dx", "put", "putX", "putY"], _ => bare,
+            (_, _) => { }, 8, (key, play, frame) =>
+            {
+                Samus samus = play.Samus;
+                bool ordinary = key[0] == 1;
+                // The control's ball rests on the platform from the start, where the probe set it.
+                if (ordinary && frame == 0)
+                {
+                    samus.ChangeState(new CrawlingState());
+                    samus.Position = PixelPosition.FromWhole(512, 505);
+                }
+
+                if (frame == key[3])
+                    samus.Position = PixelPosition.FromWhole(key[4], key[5]);
+                else if (!ordinary && frame >= 86)
+                    samus.Position = PixelPosition.FromWhole(896, 512);
+                else
+                    return;
+                samus.Velocity = PixelVelocity.Zero;
+            });
+    }
+
+    /// <summary>
+    /// Samus with the Charge Beam, the Morph Ball, bombs and two Power Bombs charging standing and curling, with nothing
+    /// out, with a first spread's five bombs out as she stands, charges and curls again, or with a Power Bomb she laid
+    /// as the ball out as she walks clear of it, charges and curls; then, with the Power Bombs chosen or not, asked one of
+    /// four ways: down let go with the attack held; the attack let go with down held; or the attack let go as her curl
+    /// begins, which keeps the charge, and pressed afresh on the update the curl completes, with down held or with down
+    /// let go: her place, her charge, her bombs and each bomb's place, and her Power Bombs, match the original CPU's every
+    /// update from 8 to 40 after the asking: Classic's spread admission slice (#414), made from play on the original CPU,
+    /// each state given its real cause (<c>spread-admission-414.zip</c>, 24 cases). As the technique's page has it
+    /// (https://wiki.supermetroid.run/Bomb_Spread), only the ball with nothing out and the Power Bombs not chosen spreads,
+    /// with down let go or the attack pressed afresh without it; pressed afresh with down held it winds up; a bomb or
+    /// Power Bomb out has the ball drop the charge, and choosing the Power Bombs takes it. The fresh press is the route the
+    /// page gives for the wall jump, the attack let go and pressed again with the charge kept.
+    /// </summary>
+    [Check]
+    public void BombSpreadAdmissionsMatchTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("spread_admission", 64, 64, (column, row) => row is >= 32 and < 36 && column is >= 24 and < 40);
+        RunBombSpreads("spread-admission-414.zip", "spread-admission-414.csv", 24, ["occupied", "pb", "action"], _ => room, (_, samus) =>
+        {
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+        }, ("powerBombs", samus => Hex(samus.Inventory.Amount(Amounts.PowerBombs))));
+    }
+
+    /// <summary>
     /// Samus standing on a floor with the Charge Beam, the Morph Ball and bombs, charging from the start, jumping, aiming
     /// down and turning about in the air, down let go for one update at one of ten, and the jump and the way held until
     /// update 125: her place, her charge, her bombs and each bomb's place match the original CPU's every update of 260,
@@ -2419,10 +2505,19 @@ public sealed class MovementChecks
     /// own.
     /// </summary>
     private static void RunBombSpreads(string zip, string entry, int cases, string[] keyColumns, Func<int[], GlitchRoom> room,
-        Action<int[], Samus> equip, params (string Column, Func<Samus, string> Actual)[] more)
+        Action<int[], Samus> equip, params (string Column, Func<Samus, string> Actual)[] more) =>
+        RunBombSpreads(zip, entry, cases, keyColumns, room, equip, 8, (_, _, _) => { }, more);
+
+    /// <summary>
+    /// Plays a capture of a Bomb Spread probe as <see cref="RunBombSpreads(string, string, int, string[], Func{int[], GlitchRoom}, Action{int[], Samus}, ValueTuple{string, Func{Samus, string}}[])"/>
+    /// does, compared from <paramref name="firstFrame"/>, with <paramref name="beforeUpdate"/> done to the play before each
+    /// update the probe recorded, as where it held her.
+    /// </summary>
+    private static void RunBombSpreads(string zip, string entry, int cases, string[] keyColumns, Func<int[], GlitchRoom> room,
+        Action<int[], Samus> equip, int firstFrame, Action<int[], GlitchPlay, int> beforeUpdate, params (string Column, Func<Samus, string> Actual)[] more)
     {
         static string Sorted(string places) => string.Join(";", places.Split(';', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));
-        CaptureRun run = new() { FirstFrame = 8, Readings = new Dictionary<string, Func<string, string>> { ["bombsAt"] = Sorted } };
+        CaptureRun run = new() { FirstFrame = firstFrame, Readings = new Dictionary<string, Func<string, string>> { ["bombsAt"] = Sorted } };
         RunPositionMatrix(zip, entry, cases, keyColumns, run, (key, recorded) =>
             (room(key), PixelPosition.FromWhole(512, 491), key[0] == 1, (play, samus) =>
             {
@@ -2431,13 +2526,17 @@ public sealed class MovementChecks
                 samus.Inventory.Grant(Equipment.Bombs);
                 equip(key, samus);
                 samus.ChangeState(new StandingState());
-            }, (play, frame) => recorded.Held(frame)),
+            }, (play, frame) =>
+            {
+                beforeUpdate(key, play, frame);
+                return recorded.Held(frame);
+            }),
         [
             // The cartridge's count of the charge stops at 120, where nothing in play reads it past the full charge:
             // the game's goes on, and is compared as far as the cartridge's goes.
             ("charge", samus => Hex(Math.Min(samus.Weapons.ChargedFor, 0x78))),
             ("bombs", samus => Hex(samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Bomb).Pool))),
-            ("bombsAt", samus => Sorted(string.Join(";", samus.Room.Projectiles.Where(projectile => projectile.Hit.Carries(new HitKind(HitKinds.Bomb))).Select(bomb =>
+            ("bombsAt", samus => Sorted(string.Join(";", samus.Room.Projectiles.Where(projectile => projectile.Hit.CarriesAny([new HitKind(HitKinds.Bomb), new HitKind(HitKinds.PowerBomb)])).Select(bomb =>
                 $"{Hex(bomb.Position.X.Whole)}{Hex(bomb.Position.X.Fraction)}:{Hex(bomb.Position.Y.Whole)}{Hex(bomb.Position.Y.Fraction)}")))),
             .. more,
         ]);

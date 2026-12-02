@@ -1282,6 +1282,80 @@ public sealed class MovementChecks
     public void SparkRestrictionsMatchTheCartridge() => RunSparkWindow("spark-restrictions-465.zip", "spark-restrictions-465-v1.csv", 48);
 
     /// <summary>
+    /// A shine stored, then a spark launched across, straight up or diagonally, from six starting energies about the
+    /// spark's least: her place and her energy match the original CPU's every update to the crash: Classic's
+    /// shinespark energy cut-off and crashes (#465, <c>spark-energy-465.zip</c>, 36 cases).
+    /// </summary>
+    [Check]
+    public void SparkEnergyMatchesTheCartridge()
+    {
+        int[] energies = [1, 28, 29, 30, 31, 99];
+        RunSparkEnclosed("spark-energy-465.zip", "spark-energy-465-v2.csv", 36, "energycase", variant => (null, false, energies[variant], 99));
+    }
+
+    /// <summary>
+    /// A spark launched three ways under water, with and without the Gravity Suit: her place and her energy match the
+    /// original CPU's every update to the crash: Classic's shinesparks under water (#465, <c>spark-water-465.zip</c>, 12 cases).
+    /// </summary>
+    [Check]
+    public void SparksUnderWaterMatchTheCartridge() =>
+        RunSparkEnclosed("spark-water-465.zip", "spark-water-465-v1.csv", 12, "gravity", variant => (("liquids/water.json", 8), variant == 1, 99, 99));
+
+    /// <summary>
+    /// A spark launched two ways from under the surface of water, lava or acid at the room's middle, with and without
+    /// the Gravity Suit: her place and her energy match the original CPU's every update to the crash: Classic's
+    /// shinesparks through a liquid's surface (#465, <c>spark-surface-465.zip</c>, 24 cases: the probe launched two ways).
+    /// </summary>
+    [Check]
+    public void SparksThroughASurfaceMatchTheCartridge() =>
+        RunSparkEnclosed("spark-surface-465.zip", "spark-surface-465-v1.csv", 24, "liquidcase",
+            variant => ((variant < 2 ? "liquids/water.json" : variant < 4 ? "liquids/lava.json" : "liquids/acid.json", 128), (variant & 1) == 1, 999, 999));
+
+    /// <summary>
+    /// A spark launched three ways in lava or acid, with and without the Gravity Suit: her place and her energy match
+    /// the original CPU's every update to the crash: Classic's shinesparks in corrosive liquids (#465,
+    /// <c>spark-corrosive-465.zip</c>, 24 cases).
+    /// </summary>
+    [Check]
+    public void SparksInCorrosiveLiquidsMatchTheCartridge() =>
+        RunSparkEnclosed("spark-corrosive-465.zip", "spark-corrosive-465-v2.csv", 24, "liquidcase",
+            variant => ((variant < 2 ? "liquids/lava.json" : "liquids/acid.json", 8), (variant & 1) == 1, 999, 999));
+
+    /// <summary>
+    /// Plays one of Classic's shinespark captures in the probe's closed room, 16 blocks by 32 with a ceiling along row
+    /// 0, a floor along row 16 and walls at columns 0 and 15: the shine stored on update 20 as the game's
+    /// <see cref="Samus.StoreShine"/> stores one, the input the probe recorded, and her place and energy compared on
+    /// every update. Each case's third key names its variant, which <paramref name="variantOf"/> turns into the
+    /// room's liquid, whether the Gravity Suit is worn, and her energy and its capacity.
+    /// </summary>
+    private static void RunSparkEnclosed(string zip, string entry, int cases, string variantColumn,
+        Func<int, ((string TypeFile, int Surface)? Liquid, bool Gravity, int Energy, int Capacity)> variantOf)
+    {
+        RunPositionMatrix(zip, entry, cases, ["direction", "left", variantColumn], (key, recorded) =>
+        {
+            var (liquid, gravity, energy, capacity) = variantOf(key[2]);
+            GlitchRoom room = GlitchRoom.Open($"spark_closed_{liquid?.TypeFile.Replace("/", "_", StringComparison.Ordinal)}_{liquid?.Surface}", 16, 32,
+                (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15)) with
+            {
+                Liquid = liquid,
+            };
+            return (room, PixelPosition.FromWhole(128, 235), key[1] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                if (gravity)
+                    samus.Inventory.Grant(Equipment.GravitySuit);
+                samus.Inventory.SetCapacity(Amounts.Energy, capacity);
+                samus.Inventory.Restore(Amounts.Energy, energy);
+            }, (play, frame) =>
+            {
+                if (frame == 20)
+                    play.Samus.StoreShine();
+                return recorded.Held(frame);
+            });
+        }, ("health", samus => Hex(samus.Inventory.Amount(Amounts.Energy))));
+    }
+
+    /// <summary>
     /// Plays one of Classic's shinespark captures in an open room: the probe stored the shine on update 20 by the cartridge's
     /// own store, as the game's <see cref="Samus.StoreShine"/> stores one, and the check plays the input it recorded.
     /// The room is the probe's, 16 blocks by 32 with a floor along row 16, and water from pixel 8 down in its media.

@@ -197,6 +197,9 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
             owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
         }
 
+        // The spark's speed across is her run's from the windup's first update, as the cartridge's windup sets her
+        // run speed: what takes her run's speed, as lava does, takes it before she is launched too.
+        _acrossSpeed = Pixels.FromNumber(samus.ShinesparkSpeed);
         samus.BoostFully();
         samus.BeginSparkColouring();
         samus.EndHurt();
@@ -298,12 +301,17 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         SendsEchoesOff = true;
     }
 
+    /// <summary>
+    /// Takes the spark's speed across away, as what ends her run's speed ends it: lava, whose step comes after her
+    /// movement, so that she then moves on by only what gravity adds to it each update.
+    /// </summary>
+    internal void LoseSpeedAcross() => _acrossSpeed = Pixels.Zero;
+
     /// <summary>Launches her the given way.</summary>
     private void Launch(Samus samus, int across, int down)
     {
         _across = across;
         _down = down;
-        _acrossSpeed = Pixels.FromNumber(samus.ShinesparkSpeed);
         _riseSpeed = Pixels.Zero;
         _riseGain = Pixels.FromNumber(samus.ShinesparkRiseGain);
         _stage = Stage.Flying;
@@ -412,7 +420,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         // across the spark had come to: the cartridge keeps a spark's speed where a dash's is kept, from the windup's
         // first update, and only the crash ends it. It carries her on the first move of her own after it.
         if (_stage != Stage.Crashed)
-            owner.BeGivenDash(_stage == Stage.Flying ? _acrossSpeed : Pixels.FromNumber(((Samus)owner).ShinesparkSpeed));
+            owner.BeGivenDash(_acrossSpeed);
     }
 
     /// <summary>

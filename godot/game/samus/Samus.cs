@@ -2567,12 +2567,17 @@ public partial class Samus : Player
     /// <remarks>
     /// Lava ends a run the speed booster has begun to boost, and the dash with it, whatever suit she wears: the
     /// cartridge's liquid step does so after her movement and before her pose changes, so a fall the run met is taken
-    /// up with no dash to carry her on.
+    /// up with no dash to carry her on. A shinespark's speed across is her run's, and goes with it, wound up or flying:
+    /// in lava the spark creeps on by what gravity adds each update.
     /// </remarks>
     protected override void OnMovementSettled()
     {
         if (_boostStage >= 0 && Room.Liquid is { } liquid && liquid.Type.Name == LavaName && FeetAreInLiquid)
+        {
             LoseMomentum();
+            if (State is ShinesparkState spark)
+                spark.LoseSpeedAcross();
+        }
     }
 
     /// <inheritdoc/>

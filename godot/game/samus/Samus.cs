@@ -1957,7 +1957,9 @@ public partial class Samus : Player
             }
         }
 
-        if (weapon == Arsenal.Bomb && _spreadCharged && Inventory.IsOn(Equipment.Bombs) && Weapons.LiveOf(Arsenal.Bomb).Count == 0)
+        // A spread is thrown only with no bomb of hers out, a Power Bomb as much as a bomb, as the cartridge's one count
+        // of her bombs holds both.
+        if (weapon == Arsenal.Bomb && _spreadCharged && Inventory.IsOn(Equipment.Bombs) && Weapons.PlacesHeld(Weapons.Named(Arsenal.Bomb).Pool) == 0)
         {
             // Holding down winds the throw up higher, for a while; otherwise the five bombs go at once.
             Weapons.StepCooldown();

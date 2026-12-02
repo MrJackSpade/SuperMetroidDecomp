@@ -5,6 +5,7 @@ using Engine.Shared;
 using Engine.Tests;
 using Game.Data;
 using Godot;
+using static Game.Tests.Glitches.Captures;
 
 namespace Game.Tests.Glitches;
 
@@ -14,9 +15,6 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class MovementChecks
 {
-    /// <summary>A fixture kept beside the checks.</summary>
-    private static string Fixture(string name) => ProjectSettings.GlobalizePath($"res://game/tests/glitches/fixtures/{name}");
-
     /// <summary>
     /// A jump, a wall jump or a bomb's launch, in the air, under water or in lava, with and without the Hi-Jump Boots
     /// and with no dash or two of the Speed Booster's, followed for 320 updates in an empty room; the same launched
@@ -1078,6 +1076,4 @@ public sealed class MovementChecks
     /// <summary>A speed across, leftward when <paramref name="left"/>.</summary>
     private static Pixels Signed(Pixels speed, bool left) => left ? -speed : speed;
 
-    /// <summary>A word as the trace writes it.</summary>
-    private static string Hex(int word) => (word & 0xFFFF).ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
 }

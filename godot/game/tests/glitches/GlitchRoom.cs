@@ -35,6 +35,9 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
     /// <summary>Its liquid, by the data file of its type, standing still with its surface at a room's pixel row; none when null.</summary>
     public (string TypeFile, int Surface)? Liquid { get; init; }
 
+    /// <summary>Whether its liquid is held back from her, as behind glass (<see cref="Engine.World.Liquid.HeldBack"/>).</summary>
+    public bool LiquidHeldBack { get; init; }
+
     /// <summary>Tiles of its own beside "#" and ".", by the character its rows write them with, as a layout writes a tile.</summary>
     public IReadOnlyDictionary<char, Dictionary<string, object>> Tiles { get; init; } = new Dictionary<char, Dictionary<string, object>>();
 
@@ -79,7 +82,7 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
         };
         room.AddChild(new Terrain { Name = "Terrain", LayoutFile = layoutFile });
         if (Liquid is { } liquid)
-            room.AddChild(new Liquid { Name = "Liquid", TypeFile = liquid.TypeFile, LowSurface = liquid.Surface, HighSurface = liquid.Surface });
+            room.AddChild(new Liquid { Name = "Liquid", TypeFile = liquid.TypeFile, LowSurface = liquid.Surface, HighSurface = liquid.Surface, HeldBack = LiquidHeldBack });
         return room;
     }
 }

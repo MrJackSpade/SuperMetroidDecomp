@@ -1674,6 +1674,72 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The X-ray Scope ending with her crouched in it, turning crouched, standing, or turning standing, either way, dry,
+    /// in water or in lava, at sixteen places: she is left as on the original CPU, moved as far, as tall, and facing the
+    /// same way. A turn's end stands her, five pixels higher from a crouch; the cartridge's teardown reads neither the
+    /// liquid nor where she is: Classic's X-ray climb teardown (#438, its native capture <c>xray-climb-438.zip</c>, 384
+    /// cases). The probe ran the teardown on the pose it set; the check opens the scope by its input on a floor along
+    /// row 33, turns her the way the probe's turn went or not, and lets go of Run as the turn begins, so that the scope
+    /// ends within it (<see cref="XrayClimbsMatchTheCartridge"/>), and compares her on the update it ends.
+    /// </summary>
+    [Check]
+    public void XrayTeardownsMatchTheCartridge()
+    {
+        string[] lines = Lines("xray-climb-438.zip", "xray-climb-438-v3.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int kind, int left, int medium, int depth, int x, int y, int yRadius, int xDir) =
+            (Column("kind"), Column("left"), Column("medium"), Column("depth"), Column("x"), Column("y"), Column("yradius"), Column("xdir"));
+        GlitchRoom dry = GlitchRoom.Open("xray_teardown", 32, 64, (_, row) => row == 33);
+        GlitchRoom[] rooms =
+        [
+            dry,
+            dry with { Name = "xray_teardown_water", Liquid = ("liquids/water.json", 8) },
+            dry with { Name = "xray_teardown_lava", Liquid = ("liquids/lava.json", 8) },
+        ];
+        int cases = 0;
+        foreach (IGrouping<string, string[]> byMedium in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => cells[medium]))
+        {
+            using var play = new GlitchPlay(rooms[int.Parse(byMedium.Key)], PixelPosition.FromWhole(256, 507), Facing.Right);
+            foreach (string[] cells in byMedium)
+            {
+                (int kindOf, bool endsLeft, int across) = (int.Parse(cells[kind]), cells[left] == "1", int.Parse(cells[depth]));
+                bool turns = kindOf is 0 or 2, crouched = kindOf is 0 or 1;
+                // The probe's left is the way she faces once its turn is over: a turn begins the other way.
+                Facing facing = (endsLeft != turns) ? Facing.Left : Facing.Right;
+                int startX = 256 + (endsLeft ? -across : across), startY = crouched ? 512 : 507;
+                play.Restart(PixelPosition.FromWhole(startX, startY), facing);
+                Samus samus = play.Samus;
+                samus.Inventory.Grant(Equipment.XrayScope);
+                samus.Inventory.Fill(Amounts.Energy);
+                if (crouched)
+                    samus.ChangeState(new CrouchingState());
+                play.Step(Actions.ItemSelect);
+                for (int update = 0; update < 40; update++)
+                    play.Step(Actions.Run);
+                string Case() => string.Join(',', cells.Take(4));
+                Expect.True(samus.State is XrayState, $"case {Case()}: the scope is open, in {samus.State.GetType().Name}");
+                (int seenX, int seenY) = (samus.Position.X.Whole, samus.Position.Y.Whole);
+                play.Step(turns ? [facing == Facing.Right ? GameAction.Left : GameAction.Right] : []);
+                for (int update = 0; samus.State is XrayState; update++)
+                {
+                    if (update == 10)
+                        throw new CheckFailedException($"case {Case()}: the scope did not end.");
+                    play.Step();
+                }
+
+                string expected = $"{int.Parse(cells[x][..4], System.Globalization.NumberStyles.HexNumber) - startX},{int.Parse(cells[y][..4], System.Globalization.NumberStyles.HexNumber) - 512},{cells[yRadius]},{cells[xDir]}";
+                string actual = $"{samus.Position.X.Whole - seenX},{samus.Position.Y.Whole - seenY},{Hex(samus.HalfHeight)},{(samus.Facing == Facing.Left ? "04" : "08")}";
+                Expect.Equal(expected, actual, $"case {Case()}: moved across and down, half height and facing, in {samus.State.GetType().Name}");
+                cases++;
+            }
+        }
+
+        Expect.Equal(384, cases, "the capture's cases");
+    }
+
+    /// <summary>
     /// Plays one of Classic's bomb chain captures: the ball at rest, bombs laid and the way taken by the input the probe
     /// recorded, her place compared with the original CPU's on every update. The room is the probe's, 16 blocks by 32
     /// with a floor along row 16, walls at its ends, and a ceiling along row 12 in the cases that have one.

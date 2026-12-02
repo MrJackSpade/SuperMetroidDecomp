@@ -308,8 +308,10 @@ public sealed class FlareInDepth
 
         Shape(_core, Sphere(core), core);
         Paint(_core, centre, centre.Lerp(colours.Light, 0.3f));
+        // A stage without a shell shows none, and a ball of no size has no form to give it.
         _shell.Visible = shell > 0;
-        Shape(_shell, Sphere(shell), shell);
+        if (_shell.Visible)
+            Shape(_shell, Sphere(shell), shell);
         Tint(_shell, (stage == "flare_main_starburst" ? colours.Light : colours.Beam) with { A = 0.6f });
         _halo.Scale = new Vector3(halo, halo, 1);
         Tint(_halo, colours.Beam with { A = 0.8f });

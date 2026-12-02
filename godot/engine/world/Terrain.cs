@@ -920,6 +920,14 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     internal bool StopsLightAt(Vector2 at) =>
         (_shadows ?? throw new InvalidOperationException($"The terrain of \"{GetParent()?.Name}\" is not lit: nothing asks where light meets its rock.")).StopsLightAt(at);
+
+    /// <summary>The point of the room nearest <paramref name="at"/>, a point on the canvas: itself where it lies within the room.</summary>
+    internal Vector2 NearestWithin(Vector2 at)
+    {
+        Vector2 local = ToLocal(at);
+        return ToGlobal(new Vector2(Math.Clamp(local.X, 0, WidthInPixels - 1), Math.Clamp(local.Y, 0, HeightInPixels - 1)));
+    }
+
     private TerrainLight? _light, _frontLight, _midLight;
     private AirLight? _air;
 

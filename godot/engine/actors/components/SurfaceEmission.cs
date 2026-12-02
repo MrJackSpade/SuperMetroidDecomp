@@ -391,18 +391,22 @@ public partial class SurfaceEmission : Node2D
         Transform2D canvas = GetGlobalTransform();
         if (!terrain.StopsLightAt(canvas * at))
             return at;
+
+        // Past the room's edges is rock with no open about it: a surface out there (a shot flown past the room's corner)
+        // looks for the open from the nearest point of the room.
+        Vector2 from = canvas.AffineInverse() * terrain.NearestWithin(canvas * at);
         int across = Math.Max(terrain.WidthInPixels, terrain.HeightInPixels);
-        for (int apart = 1; apart <= across; apart++)
+        for (int apart = 0; apart <= across; apart++)
         {
             foreach (Vector2 way in Ways)
             {
-                Vector2 point = at + way * apart;
+                Vector2 point = from + way * apart;
                 if (!terrain.StopsLightAt(canvas * point))
                     return point;
             }
         }
 
-        throw new InvalidOperationException($"The glowing surface of \"{GetParent().Name}\" lies in rock with no open about it.");
+        throw new InvalidOperationException($"The glowing surface of \"{GetParent().Name}\" at {canvas * at} lies in rock with no open about it, in {terrain.GetParent()?.Name}.");
     }
 
     /// <summary>The glow of the part of the picture drawn in front of the room's things, made the first time there is one.</summary>

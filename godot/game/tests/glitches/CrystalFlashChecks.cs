@@ -1,0 +1,232 @@
+using Engine.Actors;
+using Engine.Input;
+using Engine.Shared;
+using Engine.Tests;
+using Game.Data;
+using static Game.Tests.Glitches.Captures;
+
+namespace Game.Tests.Glitches;
+
+/// <summary>
+/// The crystal flash as the cartridge's starts and runs, glitches included: Classic's technique verifications, each
+/// against the original CPU's records its capture keeps.
+/// </summary>
+public sealed class CrystalFlashChecks
+{
+    /// <summary>Where she lays the bomb, as a ball on the floor of <see cref="Room"/>.</summary>
+    private static readonly PixelPosition LaidAt = PixelPosition.FromWhole(128, 249);
+
+    /// <summary>A room of one screen with a floor along row 16.</summary>
+    private static GlitchRoom Room { get; } = GlitchRoom.Open("crystal_flash", 16, 32, (_, row) => row == 16);
+
+    /// <summary>
+    /// A Power Bomb laid by the ball, facing either way, and its blast ending with her as the probe set her: energy 49,
+    /// 50, 51; each ammunition at 9, 10 or 11, or none; a reserve of one, or an empty reserve owned; moving down by a
+    /// pixel or a part of one; a pixel or a part of one off the bomb either way; Down let go, Jump held besides, and
+    /// every set of Down, the two angle actions and the attack held; with her hit immunity at 96. The flash starts
+    /// exactly where the original CPU's did (the cartridge's pose $D3/$D4), and her energy, ammunition and immunity,
+    /// cleared by a flash that starts, match: Classic's crystal flash admission (#408, its probe
+    /// <c>native-crystal-flash-probe.h</c> run again on the original CPU, <c>admission.csv</c>, 88 cases). The probe
+    /// ran the bomb's cleanup on her state as set; the check lays the bomb and sets what the case changes on the update
+    /// before the blast ends, whose answer is the cleanup's. Left out: no energy, which play ends before any blast does,
+    /// and the probe's shoot button moved to B, which is the controller's setup and not the game's (the game's attack
+    /// is the attack, wherever it is). The knockback the probe set and saw cleared has no counterpart before a hit.
+    /// </summary>
+    [Check]
+    public void CrystalFlashesStartAsOnTheCartridge()
+    {
+        string[] lines = Lines("crystal-flash-408.zip", "admission.csv");
+        Expect.Equal("case,left,pose,flag,immunity,knockback,health,missiles,supers,pbs", lines[0]);
+        int decidedOn = UpdatesToTheBlastsEnd();
+        var failures = new List<string>();
+        int played = 0;
+        foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
+        {
+            (int test, bool left) = (int.Parse(fields[0]), fields[1] == "1");
+            if (test is 17 or 34 or 35)
+                continue;
+            bool starts = fields[2] is "00D3" or "00D4";
+            var expected = string.Join(",", starts ? "flash" : "ball", starts ? "none" : "immune",
+                Convert.ToInt32(fields[6], 16), Convert.ToInt32(fields[7], 16), Convert.ToInt32(fields[8], 16), Convert.ToInt32(fields[9], 16));
+
+            using var play = new GlitchPlay(Room, PixelPosition.FromWhole(LaidAt.X.Whole, 235), left ? Facing.Left : Facing.Right);
+            Samus samus = play.Samus;
+            Arm(samus, test);
+            GameAction[] chord = Chord(test);
+            play.HoldAlready([.. chord.Where(action => action != GameAction.Attack)]);
+            play.Step([.. chord.Where(action => action != GameAction.Attack), GameAction.Attack]);
+            for (int update = 1; update < decidedOn; update++)
+                play.Step(chord);
+
+            // What the case changes stands as the blast ends: set at the end of the update before.
+            Offset(samus, test);
+            samus.BeInvincibleFor(96);
+            play.Step(chord);
+            string actual = string.Join(",", samus.State is CrystalFlashState ? "flash" : "ball", samus.IsInvincible ? "immune" : "none",
+                samus.Inventory.Amount(Amounts.Energy), samus.Inventory.Amount(Amounts.Missiles), samus.Inventory.Amount(Amounts.SuperMissiles),
+                samus.Inventory.Amount(Amounts.PowerBombs));
+            if (actual != expected)
+                failures.Add($"case {test} {(left ? "left" : "right")}: state,immunity,energy,missiles,supers,pbs expected {expected}, got {actual}, in {samus.State.GetType().Name}");
+            played++;
+        }
+
+        Expect.Equal(82, played, "the cases played");
+        if (failures.Count > 0)
+            throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
+    }
+
+    /// <summary>
+    /// A crystal flash from its start to her being let go, facing either way and at each of the eight places on the
+    /// clock's count of eight its updates may begin from, with energy 49 of 1,499 and ten of each ammunition, and her
+    /// hit immunity set to 77 before each update: on every update her height from where she began, her energy and
+    /// ammunition, whether she is immune and whether she is still in the flash match the original CPU's, ten updates
+    /// of rising two pixels, a kind of ammunition drained on each eighth, her immunity cleared from the tenth rise on,
+    /// and the finish. Classic's crystal flash lifetime (#408, its probe <c>native-crystal-flash-probe.h</c> run again
+    /// on the original CPU, <c>lifetime.csv</c>, 4,088 updates). The probe's count of eight is the game's clock, whose
+    /// place the check sets by the updates it plays before the bomb is laid. Her immunity is not compared on the
+    /// first update: the probe set it after running the bomb's cleanup, which clears it, and before the flash's first
+    /// rise, where in the game the flash's start and its first rise are one update. Her knockback, which the probe
+    /// set before each update too, has no counterpart outside a hit.
+    /// </summary>
+    [Check]
+    public void CrystalFlashesRunAsOnTheCartridge()
+    {
+        string[] lines = Lines("crystal-flash-408.zip", "lifetime.csv");
+        Expect.Equal("left,offset,frame,phase,pose,anim,timer,y,health,missiles,supers,pbs,immunity,knockback", lines[0]);
+        int decidedOn = UpdatesToTheBlastsEnd();
+        var failures = new List<string>();
+        int updates = 0;
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Left: fields[0] == "1", Offset: int.Parse(fields[1]))))
+        {
+            (bool left, int offset) = group.Key;
+            using var play = new GlitchPlay(Room, PixelPosition.FromWhole(LaidAt.X.Whole, 235), left ? Facing.Left : Facing.Right);
+            Samus samus = play.Samus;
+            Arm(samus, 0);
+            samus.Inventory.SetCapacity(Amounts.Energy, 1499);
+            GameAction[] chord = Chord(0);
+            play.HoldAlready([.. chord.Where(action => action != GameAction.Attack)]);
+
+            // The flash's first update reads the clock where the probe's count stood at its first.
+            long startsOn = play.Session.Clock.Updates + decidedOn;
+            for (long idle = ((offset - startsOn) % 8 + 8) % 8; idle > 0; idle--)
+                play.Step([.. chord.Where(action => action != GameAction.Attack)]);
+            play.Step(chord);
+            for (int update = 1; update < decidedOn; update++)
+                play.Step(chord);
+            Expect.Equal(offset % 8L, play.Session.Clock.Updates % 8, $"{(left ? "left" : "right")} {offset}: the clock as the flash begins");
+
+            int startY = samus.Position.Y.Whole;
+            foreach (string[] fields in group)
+            {
+                int frame = int.Parse(fields[2]);
+                samus.BeInvincibleFor(77);
+                play.Step(chord);
+                string actual = string.Join(",", samus.State is CrystalFlashState ? "flash" : "done", samus.Position.Y.Whole - startY,
+                    samus.Inventory.Amount(Amounts.Energy), samus.Inventory.Amount(Amounts.Missiles), samus.Inventory.Amount(Amounts.SuperMissiles),
+                    samus.Inventory.Amount(Amounts.PowerBombs), frame == 0 ? "-" : samus.IsInvincible ? "immune" : "none");
+                string expected = string.Join(",", fields[3] == "0" ? "done" : "flash", Convert.ToInt32(fields[7], 16) - 128,
+                    Convert.ToInt32(fields[8], 16), Convert.ToInt32(fields[9], 16), Convert.ToInt32(fields[10], 16), Convert.ToInt32(fields[11], 16),
+                    frame == 0 ? "-" : fields[12] == "0000" ? "none" : "immune");
+                updates++;
+                if (actual != expected)
+                {
+                    failures.Add($"{(left ? "left" : "right")} {offset} update {frame}: flash,risen,energy,missiles,supers,pbs,immunity expected {expected}, got {actual}");
+                    break;
+                }
+            }
+        }
+
+        if (failures.Count > 0)
+            throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
+        Expect.Equal(4088, updates, "the updates compared");
+    }
+
+    /// <summary>The updates from laying the bomb to the one its blast ends on, with the flash then starting, as the plain case has it.</summary>
+    private static int UpdatesToTheBlastsEnd()
+    {
+        using var play = new GlitchPlay(Room, PixelPosition.FromWhole(LaidAt.X.Whole, 235), Facing.Right);
+        Samus samus = play.Samus;
+        Arm(samus, 0);
+        GameAction[] chord = Chord(0);
+        play.HoldAlready([.. chord.Where(action => action != GameAction.Attack)]);
+        play.Step(chord);
+        for (int update = 1; update < 600; update++)
+        {
+            play.Step(chord);
+            if (samus.State is CrystalFlashState)
+                return update;
+        }
+
+        throw new CheckFailedException("The plain case's flash did not start within 600 updates of the bomb.");
+    }
+
+    /// <summary>
+    /// Gives her the ball, its Power Bombs chosen, and what the probe's case gave her: energy, ammunition, reserves. She
+    /// has a Power Bomb more than the case's, for the one she lays.
+    /// </summary>
+    private static void Arm(Samus samus, int test)
+    {
+        samus.Inventory.Grant(Equipment.MorphBall);
+        samus.ChangeState(new CrawlingState());
+        Expect.Equal(LaidAt, samus.Position, "the ball's place");
+        int energy = test switch { 1 => 50, 2 => 51, _ => 49 };
+        (int missiles, int supers, int bombs) = test switch
+        {
+            3 => (9, 10, 10), 4 => (10, 9, 10), 5 => (10, 10, 9),
+            38 => (11, 10, 10), 39 => (10, 11, 10), 40 => (10, 10, 11),
+            41 => (0, 10, 10), 42 => (10, 0, 10), 43 => (10, 10, 0),
+            _ => (10, 10, 10),
+        };
+        Fill(samus, Amounts.Energy, 99, energy);
+        Fill(samus, Amounts.Missiles, missiles, missiles);
+        Fill(samus, Amounts.SuperMissiles, supers, supers);
+        Fill(samus, Amounts.PowerBombs, bombs + 1, bombs + 1);
+        if (test == 6)
+            Fill(samus, Amounts.ReserveEnergy, 100, 1);
+        if (test == 15)
+            Fill(samus, Amounts.ReserveEnergy, 100, 0);
+        samus.Select(Amounts.PowerBombs);
+    }
+
+    /// <summary>Gives her <paramref name="capacity"/> of <paramref name="name"/> to hold and <paramref name="amount"/> of it.</summary>
+    private static void Fill(Samus samus, string name, int capacity, int amount)
+    {
+        samus.Inventory.SetCapacity(name, capacity);
+        samus.Inventory.Restore(name, amount);
+    }
+
+    /// <summary>What the probe's case held: Down, the attack and both angle actions, or what the case changes of them.</summary>
+    private static GameAction[] Chord(int test)
+    {
+        GameAction[] all = [GameAction.Down, Actions.AngleDown, Actions.AngleUp, GameAction.Attack];
+        if (test == 13)
+            return [Actions.AngleDown, Actions.AngleUp, GameAction.Attack];
+        if (test == 14)
+            return [.. all, GameAction.Jump];
+        if (test is >= 18 and < 34)
+        {
+            int chord = test - 18;
+            return [.. all.Where((_, bit) => (chord & (1 << bit)) != 0)];
+        }
+
+        return all;
+    }
+
+    /// <summary>What the probe's case changed of her place and her speed down, from where she laid the bomb at rest.</summary>
+    private static void Offset(Samus samus, int test)
+    {
+        Pixels part = Pixels.FromParts(0, 0xffff);
+        (samus.Position, samus.Velocity) = test switch
+        {
+            7 => (samus.Position, samus.Velocity.WithY(Pixels.FromWhole(1))),
+            8 => (samus.Position, samus.Velocity.WithY(Pixels.FromParts(0, 1))),
+            9 => (samus.Position + PixelOffset.FromWhole(1, 0), samus.Velocity),
+            10 => (samus.Position + PixelOffset.FromWhole(0, 1), samus.Velocity),
+            11 => (new PixelPosition(samus.Position.X.WithFraction(part.Fraction), samus.Position.Y), samus.Velocity),
+            12 => (new PixelPosition(samus.Position.X, samus.Position.Y.WithFraction(part.Fraction)), samus.Velocity),
+            36 => (samus.Position + PixelOffset.FromWhole(-1, 0), samus.Velocity),
+            37 => (samus.Position + PixelOffset.FromWhole(0, -1), samus.Velocity),
+            _ => (samus.Position, samus.Velocity),
+        };
+    }
+}

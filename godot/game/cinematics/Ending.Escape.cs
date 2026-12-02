@@ -234,19 +234,26 @@ public partial class Ending
                 (_backdrop ?? throw NotEntered()).Color = Colors.Black;
                 (_floor ?? throw NotEntered()).Visible = false;
                 ShowExplosion("planet_explosion", "burst_glow", glowsOverAll: false);
+                Spawn("explosion_stars_right", "explosion_stars", 128, 128, Motion.FlyawayStars);
+                Spawn("explosion_stars_left", "stars", -128, 128, Motion.FlyawayStars).Released = true;
+                // The old game places its sprites round a loop 512 pixels wide, so the left stars are shown again to the
+                // right of the old screen, where the wide screen sees them (#4303).
+                Spawn("explosion_stars_left", "stars", -128 + SpriteLoopWidth, 128, Motion.FlyawayStars).Released = true;
                 // The burst's colours play over the blast's pictures (#4296): the planet blowing wide and the space
                 // behind it whitening out.
                 StartScreenColours("blast_supernova", BlastPictures());
                 StartScreenColours("blast_wide", BlastPictures());
                 _blastSpace = StartScreenColours("blast_space", BlastPictures());
                 ShowSpace();
-                Spawn("explosion_stars_right", "explosion_stars", 128, 128, Motion.FlyawayStars);
-                Spawn("explosion_stars_left", "stars", -128, 128, Motion.FlyawayStars).Released = true;
                 break;
 
             case "finale":
                 ShowExplosion("finale_explosion", "finale_glow", glowsOverAll: true);
                 StartScreenColours("blast_finale", BlastPictures());
+                // From the finale the old game adds its sprites over all beneath them ($8B:F2FA), so the stars whiten
+                // with the space behind them, and are lost in it once it is white (#4302).
+                foreach (Actor stars in _actors.Where(actor => actor.Motion == Motion.FlyawayStars))
+                    stars.Sprite.DrawAdding();
 
                 // The afterglow plays ahead of the starfields, so it first plays on the next update.
                 Actor afterglow = Spawn("explosion_afterglow", "explosion_afterglow", 128, 128, Motion.FinaleExit);
@@ -454,6 +461,9 @@ public partial class Ending
 
     /// <summary>The names the colours the afterglow is loaded with, and its pulsing, are kept under on it.</summary>
     private const string AfterglowColoursSource = "AfterglowColours", AfterglowPulseSource = "AfterglowPulse";
+
+    /// <summary>The width of the loop the old game places its sprites round, in pixels.</summary>
+    private const int SpriteLoopWidth = 512;
 
     /// <summary>The name the gunship's colours as it flies out of the blast are kept under on the floor.</summary>
     private const string GunshipEmergenceSource = "GunshipEmergence";

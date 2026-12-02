@@ -1429,6 +1429,22 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// From standing, a run of four lengths, a jump with up, the ball taken in the air at sixteen timings, and the jump
+    /// held or let go: her place matches the original CPU's every update of 180, through the ball's bounces: Classic's
+    /// complete run, jump and morph (#449, its native capture <c>run-jump-morph-449.zip</c>, 256 cases). The check
+    /// plays the input the probe recorded. The room is the probe's, 144 blocks by 80 with a floor along row 16 and
+    /// walls at its ends.
+    /// </summary>
+    [Check]
+    public void RunJumpMorphsMatchTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("run_jump_morph", 144, 80, (column, row) => row == 16 || (row < 16 && column is 0 or 143));
+        RunPositionMatrix("run-jump-morph-449.zip", "run-jump-morph-449-v2.csv", 256, (key, recorded) =>
+            (room, PixelPosition.FromWhole(1024, 235), key[0] == 1, samus => samus.Inventory.Grant(Equipment.MorphBall),
+                frame => recorded.Held(frame)));
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

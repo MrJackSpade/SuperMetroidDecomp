@@ -218,6 +218,22 @@ internal static class Captures
         return Hex(bits.Where(bit => samus.Inventory.IsOn(bit.Equipment)).Sum(bit => bit.Bit));
     }
 
+    /// <summary>Samus's half height standing, as the cartridge's standing pose has it.</summary>
+    private const int StandingHalfHeight = 21;
+
+    /// <summary>
+    /// A floor at her feet standing at <paramref name="stood"/>, so that she stands where a probe stood her in the air:
+    /// its tile, a block solid below the height of her feet and empty above (the shape of a slope as flat as a floor),
+    /// and where it goes, written "f", under the columns her body spans, as a room's rows ask of each place.
+    /// </summary>
+    internal static (Dictionary<string, object> Tile, Func<int, int, char?> Places) StandingFloor(PixelPosition stood)
+    {
+        int feet = stood.Y.Whole + StandingHalfHeight;
+        int row = feet / 16, first = (stood.X.Whole - 5) / 16, last = (stood.X.Whole + 4) / 16;
+        return (GlitchRoom.Slope([.. Enumerable.Repeat(feet % 16, 16)], 256, mirrored: false),
+            (column, at) => at == row && column >= first && column <= last ? 'f' : null);
+    }
+
     /// <summary>How each case of a capture is played, and how much of it.</summary>
     /// <param name="Plays">Whether each case has a play of its own, or a room's cases share one.</param>
     internal sealed record CaptureRun(CasePlay Plays = CasePlay.Fresh)

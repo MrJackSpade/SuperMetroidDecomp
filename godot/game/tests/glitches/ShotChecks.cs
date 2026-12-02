@@ -136,7 +136,7 @@ public sealed class ShotChecks
                 Tiles = new Dictionary<char, Dictionary<string, object>>
                 {
                     ['S'] = new() { ["kind"] = "block", ["block"] = "blocks/shot_block_respawning_break1x1.json" },
-                    ['f'] = FloorTile(stood),
+                    ['f'] = StandingFloor(stood).Tile,
                 },
             };
 
@@ -176,7 +176,7 @@ public sealed class ShotChecks
             PixelPosition stood = PixelPosition.FromWhole(originsX[index] + offset, originsY[index]);
             GlitchRoom room = WrapRoom($"wrap_width_{index}_{offset}", width, heights[index], left, stood, (_, _) => null) with
             {
-                Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = FloorTile(stood) },
+                Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = StandingFloor(stood).Tile },
                 Furnishing = () =>
                 {
                     var cap = ResourceLoader.Load<PackedScene>("res://game/objects/door_cap/door_cap.tscn").Instantiate<Barrier>();
@@ -194,28 +194,16 @@ public sealed class ShotChecks
 
     /// <summary>
     /// A room <paramref name="width"/> blocks by <paramref name="height"/> with a solid column along the side a shot is
-    /// fired from (its left with <paramref name="left"/>), a floor under the place she stands at
-    /// (<see cref="FloorTile"/>, written "f"), and the tiles <paramref name="tile"/> gives elsewhere.
+    /// fired from (its left with <paramref name="left"/>), a floor at her feet where she stands
+    /// (<see cref="Captures.StandingFloor"/>, written "f"), and the tiles <paramref name="tile"/> gives elsewhere.
     /// </summary>
     private static GlitchRoom WrapRoom(string name, int width, int height, bool left, PixelPosition stood, Func<int, int, char?> tile)
     {
-        int solid = left ? 0 : width - 1, feet = stood.Y.Whole + StandingHalfHeight;
-        int floorRow = feet / 16, firstUnder = (stood.X.Whole - 5) / 16, lastUnder = (stood.X.Whole + 4) / 16;
+        int solid = left ? 0 : width - 1;
+        Func<int, int, char?> floor = StandingFloor(stood).Places;
         return new GlitchRoom(name, [.. Enumerable.Range(0, height).Select(row => string.Concat(Enumerable.Range(0, width).Select(column =>
-            column == solid ? '#'
-            : tile(column, row) is { } given ? given
-            : row == floorRow && column >= firstUnder && column <= lastUnder ? 'f' : '.')))]);
+            column == solid ? '#' : tile(column, row) ?? floor(column, row) ?? '.')))]);
     }
-
-    /// <summary>Samus's half height standing, as the cartridge's standing pose has it.</summary>
-    private const int StandingHalfHeight = 21;
-
-    /// <summary>
-    /// A block solid below the height of her feet standing at <paramref name="stood"/>, and empty above, so that she
-    /// stands where the probe stood her though the probe stood her in the air: the shape of a slope as flat as a floor.
-    /// </summary>
-    private static Dictionary<string, object> FloorTile(PixelPosition stood) =>
-        GlitchRoom.Slope([.. Enumerable.Repeat((stood.Y.Whole + StandingHalfHeight) % 16, 16)], 256, mirrored: false);
 
     /// <summary>
     /// Plays a shot fired diagonally down from where the probe stood her, in <paramref name="room"/>, with

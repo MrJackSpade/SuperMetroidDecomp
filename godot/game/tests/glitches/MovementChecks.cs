@@ -1161,6 +1161,79 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Falling at three onto a row of five bomb blocks, respawning or for good, the way behind taken at five delays,
+    /// and a Bomb's or Power Bomb's blast on the blocks at one of four updates: her place matches the original CPU's
+    /// every update of 60: Classic's Quick Drop through bombed blocks (#456, its native capture
+    /// <c>quick-drop-bomb-456.zip</c>, 160 cases). The probe ran the cartridge's bombed-block reaction on each block
+    /// before its update; the check lands the blast's hit on them before the same update. The check plays the input the
+    /// probe recorded. The room is the probe's, 144 blocks by 80 with a floor along row 32 and the bomb blocks at row
+    /// 16, columns 62 to 66.
+    /// </summary>
+    [Check]
+    public void QuickDropsThroughBombedBlocksMatchTheCartridge()
+    {
+        RunPositionMatrix("quick-drop-bomb-456.zip", "quick-drop-bomb-456-v1.csv", 160, ["left", "power", "permanent", "delay", "blast"], (key, recorded) =>
+        {
+            (bool left, bool power, bool permanent, int blast) = (key[0] == 1, key[1] == 1, key[2] == 1, key[4]);
+            var tiles = new Dictionary<char, Dictionary<string, object>>
+            {
+                ['B'] = new() { ["kind"] = "block", ["block"] = permanent ? "blocks/bomb_block_permanent_break1x1.json" : "blocks/bomb_block_respawning_break1x1.json" },
+            };
+            var rows = new string[80];
+            for (int row = 0; row < 80; row++)
+                rows[row] = string.Concat(Enumerable.Range(0, 144).Select(column => row == 32 ? '#' : row == 16 && column is >= 62 and <= 66 ? 'B' : '.'));
+            GlitchRoom room = new GlitchRoom($"quick_drop_bomb_{permanent}", rows) { Tiles = tiles };
+            var blasted = new PixelRect(62 * 16, 16 * 16, 5 * 16, 16);
+            var hit = new Hit(0, HitSide.Player, new HitKind(power ? HitKinds.PowerBomb : HitKinds.Bomb));
+            return (room, PixelPosition.FromWhole(1032, 233), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.ChangeState(new FallingState());
+                samus.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromWhole(3));
+            }, (play, frame) =>
+            {
+                if (frame == blast)
+                    play.Room.Terrain.TakeHit(hit, blasted);
+                return recorded.Held(frame);
+            });
+        });
+    }
+
+    /// <summary>
+    /// Falling at three onto a row of five crumble blocks whose crumbling began nought to five updates before, the way
+    /// behind taken at five delays: her place matches the original CPU's every update of 60: Classic's Quick Drop
+    /// through crumbling blocks (#456, its native capture <c>quick-drop-crumble-456.zip</c>, 60 cases). The probe
+    /// started each block's crumble as a stand from above starts it and aged it by its own ticks; the check stands on
+    /// the blocks and moves the terrain's changes on as many times. The check plays the input the probe recorded. The
+    /// room is the probe's, 144 blocks by 80 with a floor along row 32 and the crumble blocks at row 16, columns 62 to 66.
+    /// </summary>
+    [Check]
+    public void QuickDropsThroughCrumblingBlocksMatchTheCartridge()
+    {
+        var tiles = new Dictionary<char, Dictionary<string, object>>
+        {
+            ['C'] = new() { ["kind"] = "block", ["block"] = "blocks/special_respawning_crumble1x1.json" },
+        };
+        var rows = new string[80];
+        for (int row = 0; row < 80; row++)
+            rows[row] = string.Concat(Enumerable.Range(0, 144).Select(column => row == 32 ? '#' : row == 16 && column is >= 62 and <= 66 ? 'C' : '.'));
+        GlitchRoom room = new GlitchRoom("quick_drop_crumble", rows) { Tiles = tiles };
+        RunPositionMatrix("quick-drop-crumble-456.zip", "quick-drop-crumble-456-v3.csv", 60, ["left", "delay", "age"], (key, recorded) =>
+        {
+            int age = key[2];
+            return (room, PixelPosition.FromWhole(1032, 233), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                play.Room.Terrain.StandOn(new PixelRect(62 * 16, 16 * 16 - 1, 5 * 16, 1));
+                for (int tick = 0; tick < age; tick++)
+                    play.Room.Terrain.StepChanges();
+                samus.ChangeState(new FallingState());
+                samus.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromWhole(3));
+            }, (play, frame) => recorded.Held(frame));
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

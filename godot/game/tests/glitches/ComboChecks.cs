@@ -17,17 +17,18 @@ namespace Game.Tests.Glitches;
 public sealed partial class ComboChecks
 {
     /// <summary>
-    /// Every one of the twelve combinations of the Wave, Ice, Spazer and Plasma beams with the Charge Beam, one or two
-    /// Power Bombs selected, and the beam charged to one update short of full; then the attack held, held in a spin
-    /// jump for 20 updates, let go and pressed again, or, after the attack, the ball's bombs laid every other update:
-    /// her charge and her Power Bombs match the original CPU's on every update of 160, and her bombs out. Just one of
-    /// the four beams lets its attack loose, spending a Power Bomb, as the charge comes full and is held; a spin holds
-    /// the charge back: Classic's Charge Beam combo admission (#416, its native capture <c>combo-input-416.zip</c>).
-    /// The probe's room had no floor and prescribed her pose; the check's has one at her feet, plays her spin from it,
-    /// held where she stood as the probe's pose was, and stands her again at update 20 as the probe's script did; the view
-    /// stands at the room's top, where the probe's stood; its bombs are compared until the first blast throws
-    /// the ball, which the probe's, never moved, was not. Left out: the probe's forced selection of Power Bombs with
-    /// none, which play never leaves selected, and its turn held for 20 updates, which no turn of play is.
+    /// Every one of the twelve combinations of the Wave, Ice, Spazer and Plasma beams with the Charge Beam, none, one or
+    /// two Power Bombs selected, and the beam charged to one update short of full; then the attack held, held in a spin
+    /// jump or a turn for 20 updates, let go and pressed again, or, after the attack, the ball's bombs laid every other
+    /// update: her charge and her Power Bombs match the original CPU's on every update of 160, and her bombs out. Just
+    /// one of the four beams lets its attack loose, spending a Power Bomb or, with none, for nothing, as the charge comes
+    /// full and is held; a spin or a turn holds the charge back (https://wiki.supermetroid.run/Charge_Beam_Combos):
+    /// Classic's Charge Beam combo admission (#416, its native capture <c>combo-input-416.zip</c>, all 148 cases). The
+    /// Power Bombs are chosen with none as a Crystal Flash from exactly ten leaves them. The probe's room had no floor and
+    /// prescribed her pose; the check's has one at her feet, plays her spin or turn from it, held where she stood as the
+    /// probe's pose was, and stands her again at update 20 as the probe's script did; the probe's ball never moved, so
+    /// the check holds it where it was through its bombs' blasts; the view stands at the room's top, where the probe's
+    /// stood.
     /// </summary>
     [Check]
     public void ComboAdmissionsMatchTheCartridge()
@@ -42,10 +43,13 @@ public sealed partial class ComboChecks
         // stood, at the room's top: an attack's lights turn and fall by the view's top as they did on the cartridge.
         PixelPosition stood = PixelPosition.FromWhole(128, 128);
         (Dictionary<string, object> floorTile, Func<int, int, char?> floor) = StandingFloor(stood);
+        // The probe's room was two screens tall and its view never moved from the top: the lower screen is closed to
+        // the check's view, which rests on the top one.
         var room = new GlitchRoom("combo_input", [.. Enumerable.Range(0, 32).Select(row =>
             string.Concat(Enumerable.Range(0, 16).Select(column => floor(column, row) ?? '.')))])
         {
             Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
+            Screens = [(int)ScreenScroll.OpenAlignedToTop, (int)ScreenScroll.Closed],
         };
         (string Equipment, int Bit)[] beams = [(Equipment.WaveBeam, 1), (Equipment.IceBeam, 2), (Equipment.Spazer, 4), (Equipment.PlasmaBeam, 8)];
         int played = 0;
@@ -53,8 +57,6 @@ public sealed partial class ComboChecks
         foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Beam: int.Parse(cells[0]), Ammo: int.Parse(cells[1]), Script: int.Parse(cells[2]))))
         {
             (int beam, int ammo, int script) = group.Key;
-            if (ammo == 0 || script == 2)
-                continue;
             using var play = new GlitchPlay(room, stood, Facing.Right, viewAt: (0, 0), assets: assets);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.ChargeBeam);
@@ -66,7 +68,7 @@ public sealed partial class ComboChecks
                     samus.Inventory.Grant(equipment);
             }
 
-            samus.Inventory.SetCapacity(Amounts.PowerBombs, ammo);
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
             samus.Inventory.Fill(Amounts.PowerBombs);
             string label = $"case {beam},{ammo},{script}";
 
@@ -74,6 +76,7 @@ public sealed partial class ComboChecks
             play.Step(Actions.ItemSelect);
             play.Step();
             Expect.Equal(Amounts.PowerBombs, samus.Selected, $"{label}: the item chosen");
+            samus.Inventory.Restore(Amounts.PowerBombs, ammo);
             for (int update = 0; samus.Weapons.ChargedFor < 119; update++)
             {
                 if (update == 200)
@@ -82,6 +85,7 @@ public sealed partial class ComboChecks
             }
 
             Expect.Equal(119, samus.Weapons.ChargedFor, $"{label}: the charge before the first update");
+            PixelPosition? ballAt = null;
             foreach (string[] fields in group)
             {
                 int frame = int.Parse(fields[frameColumn]);
@@ -97,7 +101,16 @@ public sealed partial class ComboChecks
                     samus.Velocity = PixelVelocity.Zero;
                 }
 
-                if (script == 1 && frame == 20)
+                // The probe held the turn's pose for 20 updates: the turn is begun again on each, where she stood.
+                if (script == 2 && frame < 20)
+                {
+                    samus.ChangeState(new TurningState());
+                    samus.Facing = Facing.Right;
+                    samus.Position = stood;
+                    samus.Velocity = PixelVelocity.Zero;
+                }
+
+                if (script is 1 or 2 && frame == 20)
                 {
                     samus.ChangeState(new StandingState());
                     samus.Position = stood;
@@ -110,6 +123,17 @@ public sealed partial class ComboChecks
                     // controller can: nothing counts as held as the update begins.
                     samus.ChangeState(new CrawlingState());
                     play.HoldAlready();
+                    ballAt = stood;
+                }
+
+                // The probe ran none of her movement, so its ball lay still where she had stood through its bombs'
+                // blasts: the check holds the ball there, as the ball, on each update after.
+                if (script == 4 && frame > 2 && ballAt is { } still)
+                {
+                    if (samus.State is not CrawlingState)
+                        samus.ChangeState(new CrawlingState());
+                    samus.Position = still;
+                    samus.Velocity = PixelVelocity.Zero;
                 }
                 var held = new List<GameAction>();
                 bool attack = script switch
@@ -128,18 +152,13 @@ public sealed partial class ComboChecks
                     held.Add(GameAction.Jump);
                 play.Step([.. held]);
 
-                // The probe ran none of her movement, so its ball lay still through its bombs' blasts; play's first
-                // blast throws the ball, which lays no bombs while it is thrown: the case is compared until then.
-                if (script == 4 && frame > 2 && samus.State is not CrawlingState)
-                    break;
-
                 // The cartridge's count of the charge stops once it is full; the game's counts every update held.
                 int charge = Math.Min(samus.Weapons.ChargedFor, samus.SpecialAttackUpdates);
-                // Her shots out besides her bombs, as the cartridge counts its projectiles: an attack's lights, a beam's shot.
-                IReadOnlyList<Projectile> bombs = samus.Weapons.LiveOf(Arsenal.Bomb);
-                int shots = play.Room.Projectiles.Count(projectile =>
-                    projectile.Side == HitSide.Player && !bombs.Contains(projectile) && !play.Room.IsLeaving(projectile));
-                string actual = $"{Hex(charge)},{Hex(samus.Inventory.Amount(Amounts.PowerBombs))},{Hex(shots)},{Hex(bombs.Count)}";
+                // The places her shots and her bombs hold, as the cartridge counts its projectiles and its bombs: an
+                // attack's lights and a beam's shot; a bomb, and its blast while it lasts in the bomb's place.
+                int shots = samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Beam).Pool);
+                int bombs = samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Bomb).Pool);
+                string actual = $"{Hex(charge)},{Hex(samus.Inventory.Amount(Amounts.PowerBombs))},{Hex(shots)},{Hex(bombs)}";
                 string expected = $"{fields[chargeColumn]},{fields[pbColumn]},{fields[countColumn]},{fields[bombsColumn]}";
                 if (actual != expected)
                 {
@@ -151,7 +170,7 @@ public sealed partial class ComboChecks
             played++;
         }
 
-        Expect.Equal(12 * 2 * 3 + 4, played, "the cases played");
+        Expect.Equal(12 * 3 * 4 + 4, played, "the cases played");
     }
 
     /// <summary>

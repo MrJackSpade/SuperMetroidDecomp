@@ -1606,8 +1606,8 @@ public sealed class MovementChecks
             // probe's set-up does not: those cases wait on a seam to enter a knockback with no movement (#4185).
             if (key[4] == 1)
                 return null;
-            // The ball's damage boost, its own pose on the cartridge, the game does not have yet (#4185): it takes the
-            // boost's jump as a way out of the ball.
+            // The boost's input unmorphs the ball in its knockback on both machines, but her speed across through the
+            // unmorph differs (#4185).
             if (ball)
                 return null;
             return (room, PixelPosition.FromWhole(128, 160), left, (play, samus) =>

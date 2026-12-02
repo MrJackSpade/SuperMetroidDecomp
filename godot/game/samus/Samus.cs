@@ -2420,13 +2420,13 @@ public partial class Samus : Player
     }
 
     /// <summary>
-    /// Her boost ends with her momentum, except in a shinespark and as an elevator's ride takes her: the cartridge's
-    /// setup for the ride clears her run's speed and leaves the boost's count as it stood, so a boost she had, a
-    /// shinespark's not yet spent among them, outlasts the ride.
+    /// Her boost ends with her momentum, except in a shinespark, as an elevator's ride takes her, and as the X-ray
+    /// Scope is taken up: the cartridge's setups for the ride and the scope clear her run's speed and leave the boost's
+    /// count as it stood, so a boost she had, half or full, a shinespark's not yet spent among them, outlasts them.
     /// </summary>
     protected override void OnMomentumLost()
     {
-        if (State is not (ShinesparkState or RidingElevatorState))
+        if (State is not (ShinesparkState or RidingElevatorState or XrayState))
             EndBoost();
     }
 

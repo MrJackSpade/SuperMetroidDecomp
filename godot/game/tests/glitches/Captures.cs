@@ -160,6 +160,62 @@ internal static class Captures
         }
     }
 
+    /// <summary>
+    /// Plays a case of a native capture that pauses: the input the probe recorded on each update of play, and
+    /// <paramref name="inThePause"/>'s on each update of the pause screen that plays none, comparing her place and the
+    /// columns <paramref name="also"/> names with the capture's rows, one for each update of play. The probe collapsed
+    /// the pause between two of its rows; the pause's darkening and brightening play beneath it, as the cartridge's do.
+    /// </summary>
+    internal static void PlayAcrossThePause(GlitchPlay play, CaptureCase recorded, string label, Func<PauseScreen, GameAction[]> inThePause,
+        params (string Column, Func<Samus, string> Actual)[] also)
+    {
+        int Column(string name) => Array.IndexOf(recorded.Header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int frameColumn, int xColumn, int yColumn) = (Column("frame"), Column("x"), Column("y"));
+        int[] alsoColumns = [.. also.Select(column => Column(column.Column))];
+        Samus samus = play.Samus;
+        long passes = play.Session.EnemyPasses;
+        int row = 0;
+        for (int update = 0; row < recorded.Rows.Count; update++)
+        {
+            if (update == recorded.Rows.Count + 2000)
+                throw new CheckFailedException($"{label}: play did not come back from the pause.");
+            string[] fields = recorded.Rows[row];
+            int frame = int.Parse(fields[frameColumn], System.Globalization.CultureInfo.InvariantCulture);
+            bool playing = play.Session.Mode is not PauseScreen { Doing: not (PauseScreen.Phase.Darkening or PauseScreen.Phase.Brightening) };
+            play.Step(playing ? recorded.Held(frame) : inThePause((PauseScreen)play.Session.Mode));
+            if (play.Session.EnemyPasses == passes)
+                continue;
+            passes = play.Session.EnemyPasses;
+            PixelPosition place = samus.Position;
+            string actual = string.Join(",", [$"{Hex(place.X.Whole)}{Hex(place.X.Fraction)}", $"{Hex(place.Y.Whole)}{Hex(place.Y.Fraction)}", .. also.Select(column => column.Actual(samus))]);
+            string expected = string.Join(",", [fields[xColumn], fields[yColumn], .. alsoColumns.Select(column => fields[column])]);
+            if (actual != expected)
+            {
+                throw new CheckFailedException($"{label} frame {frame}: {string.Join(",", ["x", "y", .. also.Select(column => column.Column)])} expected {expected}, " +
+                    $"got {actual}, in {samus.State.GetType().Name}, moving {samus.Velocity.X},{samus.Velocity.Y}.");
+            }
+
+            row++;
+        }
+    }
+
+    /// <summary>
+    /// What she has switched on of what the cartridge's equipped word holds, as it writes it: the Varia Suit 1, the
+    /// Spring Ball 2, the Morph Ball 4, the Screw Attack 8, the Gravity Suit $20, the Hi-Jump Boots $100, the Space Jump
+    /// $200, the Bombs $1000, the Speed Booster $2000, the Grapple Beam $4000 and the X-ray Scope $8000.
+    /// </summary>
+    internal static string EquippedWord(Samus samus)
+    {
+        (string Equipment, int Bit)[] bits =
+        [
+            (Equipment.VariaSuit, 0x1), (Equipment.SpringBall, 0x2), (Equipment.MorphBall, 0x4), (Equipment.ScrewAttack, 0x8),
+            (Equipment.GravitySuit, 0x20), (Equipment.HiJumpBoots, 0x100), (Equipment.SpaceJump, 0x200), (Equipment.Bombs, 0x1000),
+            (Equipment.SpeedBooster, 0x2000), (Equipment.GrappleBeam, 0x4000), (Equipment.XrayScope, 0x8000),
+        ];
+        return Hex(bits.Where(bit => samus.Inventory.IsOn(bit.Equipment)).Sum(bit => bit.Bit));
+    }
+
     /// <summary>How each case of a capture is played, and how much of it.</summary>
     /// <param name="Plays">Whether each case has a play of its own, or a room's cases share one.</param>
     internal sealed record CaptureRun(CasePlay Plays = CasePlay.Fresh)

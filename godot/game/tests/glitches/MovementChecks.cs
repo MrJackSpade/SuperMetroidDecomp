@@ -1463,6 +1463,255 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A run with the dash held for 60, 100, 140 or 180 updates, then a crouch with no angle held, either angle, or
+    /// both, held on to the end: her place matches the original CPU's every update of 400, and whether her body is the
+    /// speed boost's attack. An angle held keeps the boost past the crouch's charge, a temporary Blue Suit: Classic's
+    /// controller-earned temporary Blue Suit (#429, its capture <c>temporary-blue-suit-429.zip</c>, entry
+    /// <c>native.csv</c>, 32 cases). The room is the probe's, 144 blocks by 80 with a floor along row 32; she starts
+    /// at 200 facing right or 2100 facing left. The check plays the input the probe recorded.
+    /// </summary>
+    [Check]
+    public void TemporaryBlueSuitsFromACrouchMatchTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("temporary_blue_crouch", 144, 80, (_, row) => row == 32);
+        RunPositionMatrix("temporary-blue-suit-429.zip", "native.csv", 32, ["left", "stop", "aim"], (key, recorded) =>
+            (room, PixelPosition.FromWhole(key[0] == 1 ? 2100 : 200, 491), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+            }, (play, frame) => recorded.Held(frame)),
+            ("contact", BoostContact));
+    }
+
+    /// <summary>
+    /// The temporary Blue Suit earned as <see cref="TemporaryBlueSuitsFromACrouchMatchTheCartridge"/> earns it after a
+    /// run of 140, then a jump and the input after it: continuing, letting go, turning, or the jump alone; or a morph
+    /// in the air and a stand at one of 36 timings onto a crouched landing, and a second jump: her place matches the
+    /// original CPU's every update of 620, and whether her body is the speed boost's attack. Classic's temporary Blue
+    /// Suit carried through a soft unmorph (#429, entry <c>carry.csv</c>, 80 cases).
+    /// </summary>
+    [Check]
+    public void TemporaryBlueSuitsCarriedMatchTheCartridge() => RunTemporaryBlueSuit("carry.csv", 80, springBall: _ => false);
+
+    /// <summary>
+    /// The temporary Blue Suit earned and taken into the ball in the air, then the ball's bounces with the jump and
+    /// the way held, the way alone, the jump let go of or taken up later, with and without the Spring Ball: her place
+    /// matches the original CPU's every update of 800, and whether her body is the speed boost's attack. Classic's
+    /// temporary Blue Suit through ball bounces (#429, entry <c>bounce.csv</c>, 16 cases).
+    /// </summary>
+    [Check]
+    public void TemporaryBlueSuitsBouncedMatchTheCartridge() => RunTemporaryBlueSuit("bounce.csv", 16, springBall: mode => mode >= 4);
+
+    /// <summary>
+    /// The temporary Blue Suit earned and held crouched, then from update 400 the angle alone, with the way, with the
+    /// way and the dash, or the dash alone, and the Speed Booster switched off at 400 (on again at 410 in one): her
+    /// place matches the original CPU's every update of 460, and whether her body is the speed boost's attack. Only a
+    /// run ends the boost; standing still with the booster off keeps it. Classic's temporary Blue Suit cancellation
+    /// (#429, entry <c>cancel.csv</c>, 16 cases).
+    /// </summary>
+    [Check]
+    public void TemporaryBlueSuitsCancelledMatchTheCartridge() =>
+        RunTemporaryBlueSuit("cancel.csv", 16, springBall: _ => false, (samus, mode, frame) =>
+        {
+            if (mode is 3 or 4 or 5 or 6 && frame == 400)
+                samus.Inventory.Switch(Equipment.SpeedBooster, on: false);
+            if (mode == 6 && frame == 410)
+                samus.Inventory.Switch(Equipment.SpeedBooster, on: true);
+        });
+
+    /// <summary>
+    /// The temporary Blue Suit earned, then five whole cycles of a jump, a morph in the air, a stand onto a crouched
+    /// landing and the next jump, the stand at eight timings, nothing set between them: her place matches the original
+    /// CPU's every update of 1,000, and whether her body is the speed boost's attack. Classic's temporary Blue Suit
+    /// chained (#429, entry <c>chain.csv</c>, 16 cases).
+    /// </summary>
+    [Check]
+    public void TemporaryBlueSuitsChainedMatchTheCartridge() => RunTemporaryBlueSuit("chain.csv", 16, springBall: _ => false);
+
+    /// <summary>
+    /// The temporary Blue Suit earned and held crouched, then a pause on update 400 and, on the equipment page, nothing
+    /// switched, the Speed Booster switched off, or off and on again, and play taken up with the angle, a jump forward,
+    /// or a dashing run: her place matches the original CPU's on every update of play, whether her body is the speed
+    /// boost's attack, and what she has switched on. The booster switched off ends the boost as play is taken up.
+    /// Classic's temporary Blue Suit through the equipment page (#429, entry <c>menu.csv</c>, 12 cases). The check
+    /// drives the game's pause screen as <see cref="GravityJumpsMatchTheCartridge"/> does: angle up to the equipment
+    /// page, down from the Morph Ball to the Speed Booster and confirm, and pause held to leave.
+    /// </summary>
+    [Check]
+    public void TemporaryBlueSuitsThroughTheEquipmentPageMatchTheCartridge()
+    {
+        string[] lines = Lines("temporary-blue-suit-429.zip", "menu.csv");
+        string[] header = lines[0].Split(',');
+        GlitchRoom room = GlitchRoom.Open("temporary_blue_crouch", 144, 80, (_, row) => row == 32);
+        var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Left: cells[0] == "1", Mode: int.Parse(cells[2]))).ToList();
+        Expect.Equal(12, cases.Count);
+        using var assets = new GlitchAssets();
+        foreach (var group in cases)
+        {
+            (bool left, int mode) = group.Key;
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(left ? 2100 : 200, 491), left ? Facing.Left : Facing.Right, assets: assets);
+            play.Samus.Inventory.Grant(Equipment.MorphBall);
+            play.Samus.Inventory.Grant(Equipment.SpeedBooster);
+            bool switchesOff = mode is 1 or 2 or 3 or 5;
+            int inUse = 0;
+            GameAction[] InThePause(PauseScreen screen)
+            {
+                if (screen.Doing != PauseScreen.Phase.InUse)
+                    return [];
+                inUse++;
+                return inUse switch
+                {
+                    <= 40 => [Actions.AngleUp],
+                    200 when switchesOff => [GameAction.Down],
+                    210 when switchesOff => [GameAction.Jump, GameAction.Confirm],
+                    220 when mode == 2 => [GameAction.Jump, GameAction.Confirm],
+                    > 240 => [GameAction.Pause],
+                    _ => [],
+                };
+            }
+
+            PlayAcrossThePause(play, new CaptureCase(header, [.. group]), $"case {(left ? 1 : 0)},{mode}", InThePause,
+                ("contact", BoostContact), ("items", EquippedWord));
+        }
+    }
+
+    /// <summary>
+    /// The temporary Blue Suit earned after a run of 140 and held crouched, then from update 400 a jump forward held,
+    /// with nothing in her way, a wall 40 pixels ahead, a ceiling 64 above her middle, or both: her place matches the
+    /// original CPU's every update of 500, and whether her body is the speed boost's attack. A ceiling keeps the boost;
+    /// a wall, or the landing after, ends it. Classic's temporary Blue Suit against walls and ceilings (#429, entry
+    /// <c>obstacle.csv</c>, 8 cases). The probe built the wall, from the room's top to its bottom, and the ceiling, from
+    /// its left to its right, as update 400 began, on the blocks those distances from her reached; the check patches
+    /// the same blocks in then.
+    /// </summary>
+    [Check]
+    public void TemporaryBlueSuitsAgainstWallsAndCeilingsMatchTheCartridge()
+    {
+        const string Wall = "wall", Ceiling = "ceiling";
+        RunPositionMatrix("temporary-blue-suit-429.zip", "obstacle.csv", 8, ["left", "stop", "aim"], (key, recorded) =>
+        {
+            (bool left, int mode) = (key[0] == 1, key[2]);
+
+            // Where she is as update 400 begins: where update 399 left her.
+            string[] before = recorded.Rows.Single(row => row[Array.IndexOf(recorded.Header, "frame")] == "399");
+            int x = Convert.ToInt32(before[Array.IndexOf(recorded.Header, "x")][..4], 16);
+            int y = Convert.ToInt32(before[Array.IndexOf(recorded.Header, "y")][..4], 16);
+            (int column, int row) = ((x + (left ? -40 : 40)) >> 4, (y - 64) >> 4);
+            GlitchRoom room = GlitchRoom.Open($"blue_obstacle_{column}_{row}", 144, 80, (_, at) => at == 32) with
+            {
+                Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)>
+                {
+                    [Wall] = (column, 0, [.. Enumerable.Repeat("#", 80)]),
+                    [Ceiling] = (0, row, [new string('#', 144)]),
+                },
+            };
+            return (room, PixelPosition.FromWhole(left ? 2100 : 200, 491), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+            }, (play, frame) =>
+            {
+                if (frame == 400 && (mode & 1) != 0)
+                    play.Room.Terrain.ApplyPatch(Wall);
+                if (frame == 400 && (mode & 2) != 0)
+                    play.Room.Terrain.ApplyPatch(Ceiling);
+                return recorded.Held(frame);
+            });
+        }, ("contact", BoostContact));
+    }
+
+    /// <summary>
+    /// The boost earned by a run of 60 or 140 and held crouched with an angle, the X-ray Scope chosen, and the scope
+    /// taken up on update 200: her place matches the original CPU's every update, and as the scope opens she keeps
+    /// the boost the run earned, half or full, while a shine stored from the full one is gone. Classic's temporary Blue
+    /// Suit into the X-ray Scope (#429, entry <c>xray.csv</c>, 4 cases). The probe had the scope chosen from the start
+    /// and ran its taking up on update 200; the game's scope is chosen with item select, here on update 190, after the
+    /// run, and taken up by the dash pressed on update 200.
+    /// </summary>
+    [Check]
+    public void TemporaryBlueSuitsIntoTheXrayScopeMatchTheCartridge()
+    {
+        string[] lines = Lines("temporary-blue-suit-429.zip", "xray.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int frameColumn, int xColumn, int yColumn, int boostColumn, int shineColumn) =
+            (Column("frame"), Column("x"), Column("y"), Column("boost"), Column("shine"));
+        GlitchRoom room = GlitchRoom.Open("temporary_blue_crouch", 144, 80, (_, row) => row == 32);
+        var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Left: cells[0] == "1", Stop: int.Parse(cells[1]))).ToList();
+        Expect.Equal(4, cases.Count);
+        using var assets = new GlitchAssets();
+        foreach (var group in cases)
+        {
+            (bool left, int stop) = group.Key;
+            var recorded = new CaptureCase(header, [.. group]);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(left ? 2100 : 200, 491), left ? Facing.Left : Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.Grant(Equipment.SpeedBooster);
+            samus.Inventory.Grant(Equipment.XrayScope);
+            string[] last = [];
+            foreach (string[] fields in recorded.Rows)
+            {
+                int frame = int.Parse(fields[frameColumn]);
+                GameAction[] held = recorded.Held(frame);
+                if (frame == 190)
+                    held = [.. held, Actions.ItemSelect];
+                if (frame == 200)
+                    held = [.. held.Where(action => action != Actions.Run), Actions.Run];
+                bool shineBefore = samus.HasStoredShine;
+                play.Step(held);
+                string place = $"{Hex(samus.Position.X.Whole)}{Hex(samus.Position.X.Fraction)},{Hex(samus.Position.Y.Whole)}{Hex(samus.Position.Y.Fraction)}";
+                Expect.Equal($"{fields[xColumn]},{fields[yColumn]}", place, $"case {(left ? 1 : 0)},{stop} frame {frame}: her place, in {samus.State.GetType().Name}");
+                if (frame == 199)
+                {
+                    Expect.Equal(fields[shineColumn] != "0000", samus.HasStoredShine, $"case {(left ? 1 : 0)},{stop}: a shine stored before the scope");
+                    Expect.Equal(Convert.ToInt32(fields[boostColumn], 16) >> 8, samus.BoostStage, $"case {(left ? 1 : 0)},{stop}: the boost kept before the scope");
+                }
+                last = fields;
+            }
+
+            Expect.True(samus.State is XrayState, $"case {(left ? 1 : 0)},{stop}: the scope is open, in {samus.State.GetType().Name}");
+            Expect.Equal(Convert.ToInt32(last[boostColumn], 16) >> 8, samus.BoostStage, $"case {(left ? 1 : 0)},{stop}: the boost kept into the scope");
+            Expect.Equal(last[shineColumn] != "0000", samus.HasStoredShine, $"case {(left ? 1 : 0)},{stop}: a shine stored into the scope");
+        }
+    }
+
+    /// <summary>
+    /// Plays one of Classic's temporary Blue Suit matrices (#429) from <c>temporary-blue-suit-429.zip</c>, keyed by
+    /// facing, run length and mode, in the probes' room, 144 blocks by 80 with a floor along row 32, from 200 facing
+    /// right or 2100 facing left with the Morph Ball and the Speed Booster, and the Spring Ball where
+    /// <paramref name="springBall"/> says so for the mode; <paramref name="equip"/> makes the probe's switches of
+    /// equipment before the update it names.
+    /// </summary>
+    private static void RunTemporaryBlueSuit(string entry, int cases, Func<int, bool> springBall, Action<Samus, int, int>? equip = null)
+    {
+        GlitchRoom room = GlitchRoom.Open("temporary_blue_crouch", 144, 80, (_, row) => row == 32);
+        RunPositionMatrix("temporary-blue-suit-429.zip", entry, cases, ["left", "stop", "aim"], (key, recorded) =>
+            (room, PixelPosition.FromWhole(key[0] == 1 ? 2100 : 200, 491), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                if (springBall(key[2]))
+                    samus.Inventory.Grant(Equipment.SpringBall);
+            }, (play, frame) =>
+            {
+                equip?.Invoke(play.Samus, key[2], frame);
+                return recorded.Held(frame);
+            }),
+            ("contact", BoostContact));
+    }
+
+    /// <summary>Her body's attack as the cartridge's contact word writes it: the speed boost's is 1, none 0.</summary>
+    private static string BoostContact(Samus samus) =>
+        samus.BodyPowers.Where(power => power.IsActive).Select(power => power.Name).SingleOrDefault() switch
+        {
+            null => "0000",
+            "speed_boost" => "0001",
+            var other => throw new CheckFailedException($"Her body is the {other}'s attack, which the capture's contact word does not write."),
+        };
+
+    /// <summary>
     /// Falling at one and a half, carried across at 1.25 with an extra speed of nought to two, the ball taken at eight
     /// timings (or rolling on the ground for a ninth), the jump held or not: her place matches the original CPU's every
     /// update of 96: Classic's morph timing before a bounce (#449, its native capture <c>morph-timing-449.zip</c>, 144
@@ -1792,9 +2041,6 @@ public sealed class MovementChecks
     {
         string[] lines = Lines("gravity-jump-439.zip", "gravity-jump-439.csv");
         string[] header = lines[0].Split(',');
-        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
-            : throw new CheckFailedException($"The capture has no column \"{name}\".");
-        (int frameColumn, int xColumn, int yColumn, int itemsColumn) = (Column("frame"), Column("x"), Column("y"), Column("items"));
         GlitchRoom room = GlitchRoom.Open("gravity_jump", 144, 80, (_, row) => row >= 32) with { Liquid = ("liquids/water.json", 8) };
         var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Mode: int.Parse(cells[0]), Jump: int.Parse(cells[1]))).ToList();
         Expect.Equal(15, cases.Count);
@@ -1834,30 +2080,7 @@ public sealed class MovementChecks
                 return [.. held];
             }
 
-            long passes = play.Session.EnemyPasses;
-            int row = 0;
-            for (int update = 0; row < recorded.Rows.Count; update++)
-            {
-                if (update == 2000)
-                    throw new CheckFailedException($"case {mode},{jump}: play did not come back from the pause.");
-                string[] fields = recorded.Rows[row];
-                int frame = int.Parse(fields[frameColumn]);
-                bool playing = play.Session.Mode is not PauseScreen { Doing: not (PauseScreen.Phase.Darkening or PauseScreen.Phase.Brightening) };
-                play.Step(playing ? recorded.Held(frame) : InThePause((PauseScreen)play.Session.Mode));
-                if (play.Session.EnemyPasses == passes)
-                    continue;
-                passes = play.Session.EnemyPasses;
-                PixelPosition place = samus.Position;
-                string actual = $"{Hex(place.X.Whole)}{Hex(place.X.Fraction)},{Hex(place.Y.Whole)}{Hex(place.Y.Fraction)},{(samus.Inventory.IsOn(Equipment.GravitySuit) ? "0020" : "0000")}";
-                string expected = $"{fields[xColumn]},{fields[yColumn]},{fields[itemsColumn]}";
-                if (actual != expected)
-                {
-                    throw new CheckFailedException($"case {mode},{jump} frame {frame}: x,y,items expected {expected}, got {actual}, in {samus.State.GetType().Name}, " +
-                        $"moving {samus.Velocity.X},{samus.Velocity.Y}.");
-                }
-
-                row++;
-            }
+            PlayAcrossThePause(play, recorded, $"case {mode},{jump}", InThePause, ("items", EquippedWord));
         }
     }
 

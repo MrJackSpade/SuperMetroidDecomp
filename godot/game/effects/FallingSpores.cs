@@ -16,7 +16,7 @@ namespace Game.Effects;
 /// falling there; only those about the view are drawn. Where they start is chosen by a
 /// generator of the effect's own, never the game's random number. Presentation alone: nothing of play reads it.
 /// </summary>
-public partial class FallingSpores : RoomEffect
+public partial class FallingSpores : OverlayEffect
 {
     /// <summary>One petal: where it is, which petal it is, how fast it falls and how it sways, and how far through its tumbling.</summary>
     private struct Petal
@@ -34,10 +34,6 @@ public partial class FallingSpores : RoomEffect
 
     /// <summary>How far a petal sways to each side at most, in pixels, and how quickly, in turns a second.</summary>
     private const float SwayMost = 5f, SwaySpeed = 0.35f;
-
-    /// <summary>The data file of its look, as an overlay's.</summary>
-    [Export(PropertyHint.File)]
-    public string LookFile { get; set; } = "";
 
     private readonly Random _chance = new();
     private readonly List<Petal> _petals = [];
@@ -62,10 +58,25 @@ public partial class FallingSpores : RoomEffect
         _updatesEach = timeline.Steps[0].Updates;
         _drift = new Vector2(look.Get("drift").Distance("x").ToDisplay(), look.Get("drift").Distance("y").ToDisplay());
         _followsRoom = look.Distance("follows_room").ToDisplay() > 0;
-        Material = new CanvasItemMaterial { BlendMode = OverlayEffect.BlendOf(look, look.Text("blend")) };
-        ZIndex = look.Flag("behind") ? RoomDepth.BehindRoom : RoomDepth.Overlay;
-        ZAsRelative = false;
+        _ownLook = new CanvasItemMaterial { BlendMode = BlendOf(look, look.Text("blend")) };
+        _ownDepth = look.Flag("behind") ? RoomDepth.BehindRoom : RoomDepth.Overlay;
+        base.OnSetup(room);
     }
+
+    private CanvasItemMaterial? _ownLook;
+    private int _ownDepth;
+
+    /// <inheritdoc/>
+    protected override Look? Own => Look.Spores;
+
+    /// <summary>Drawn as the look blends.</summary>
+    protected override Material? OwnMaterial => _ownLook;
+
+    /// <summary>Behind the room where the look says so.</summary>
+    protected override int OwnDepth => _ownDepth;
+
+    /// <summary>The petals are lit by the room's lights as anything in it is.</summary>
+    protected override int OwnLightMask => 1;
 
     /// <summary>
     /// The petals in the overlay's pictures: each separate mark of the first picture, with the marks at the same place
@@ -237,7 +248,7 @@ public partial class FallingSpores : RoomEffect
     }
 
     /// <inheritdoc/>
-    public override void _Draw()
+    protected override void DrawOwn()
     {
         if (!IsActive)
             return;

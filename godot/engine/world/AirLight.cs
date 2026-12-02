@@ -18,18 +18,24 @@ public partial class AirLight : Node2D
     /// <summary>The light mask of the air: a light that shows in it reaches this.</summary>
     public const int Mask = 4;
 
+    /// <summary>
+    /// The light mask of the air over the pieces of the room's tiles drawn in front of the player: a light that shows in
+    /// it reaches this, as every light shown in the air does but one thrown from behind the front (<see cref="BehindFront"/>).
+    /// </summary>
+    public const int FrontMask = 64;
+
     /// <summary>How much of a light the air gives back.</summary>
     private const float Glow = 0.12f;
 
     /// <summary>
-    /// Has <paramref name="lamp"/> show in the air, and its shadows fall there too: an item takes a light's shadows only
-    /// where its own light mask is among those the light casts shadows for.
+    /// Has <paramref name="lamp"/> show in the air, the air over the tiles drawn in front too, and its shadows fall
+    /// there: an item takes a light's shadows only where its own light mask is among those the light casts shadows for.
     /// </summary>
     public static void ShowIn(PointLight2D lamp)
     {
         ArgumentNullException.ThrowIfNull(lamp);
-        lamp.RangeItemCullMask |= Mask;
-        lamp.ShadowItemCullMask |= Mask;
+        lamp.RangeItemCullMask |= Mask | FrontMask;
+        lamp.ShadowItemCullMask |= Mask | FrontMask;
     }
 
     private const string Code = """

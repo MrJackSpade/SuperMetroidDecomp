@@ -32,12 +32,24 @@ public partial class BlocksLight : LightOccluder2D
     /// <inheritdoc/>
     public override void _Ready() => _of = GetNode<Collider>(Blocking);
 
+    /// <summary>The room it is in: the nearest above it; none before its thing has joined one.</summary>
+    private World.Room? FindRoom()
+    {
+        for (Node? node = GetParent(); node is not null; node = node.GetParent())
+        {
+            if (node is World.Room room)
+                return room;
+        }
+
+        return null;
+    }
+
     /// <inheritdoc/>
     public override void _Process(double delta)
     {
         if (_of is not { } collider)
             return;
-        Visible = collider.Enabled;
+        Visible = collider.Enabled && (FindRoom()?.Session.Light.Shows(World.Look.Shadows) ?? true);
         PixelRect rect = collider.Rect;
         if (Occluder is not null && rect == _shaped)
             return;

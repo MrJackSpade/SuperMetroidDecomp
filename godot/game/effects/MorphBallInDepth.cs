@@ -99,6 +99,14 @@ public partial class MorphBallInDepth : Node2D
             return;
         }
 
+        // With effects in depth switched off, the ball's own picture shows.
+        if (!room.Session.Light.Shows(Engine.World.Look.InDepth))
+        {
+            visual.Modulate = Colors.White;
+            _shown.Visible = false;
+            return;
+        }
+
         visual.Modulate = new Color(1, 1, 1, 0);
         if (!visual.IsVisibleInTree() || visual.ShownPicture is null)
         {

@@ -253,6 +253,7 @@ PresentWhen = SubResource("r2")
 script = ExtResource("13")
 position = Vector2(0, 0)
 EffectName = "heat_shimmer"
+WaveFile = "effects/backdrop_wave_heat.json"
 PresentWhen = SubResource("r2")
 
 [node name="Heat" type="Node2D" parent="."]

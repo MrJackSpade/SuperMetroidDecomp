@@ -171,6 +171,8 @@ public sealed class UiChecks
     {
         var assets = new TempAssets();
         assets.With("areas/caves.json", CavesMap);
+        // Every extraction lists the pictures that share a map of regions; these share none.
+        assets.With("pictures/region_maps.json", """{ "maps": {} }""");
         Directory.CreateDirectory(Path.Combine(assets.Folder, "maps"));
         Image.CreateEmpty(16, 8, false, Image.Format.Rgba8).SavePng(Path.Combine(assets.Folder, "maps", "tiles.png"));
         return assets;

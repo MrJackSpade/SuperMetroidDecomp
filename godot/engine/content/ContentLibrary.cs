@@ -30,6 +30,21 @@ public sealed class ContentLibrary
     /// <summary>The scenes loaded so far, by path. A library and those made from it for a set of graphics share them.</summary>
     private readonly Dictionary<string, PackedScene> _scenes;
 
+    /// <summary>Each picture with twins, and its twins and itself, read once. A library and those made from it share them.</summary>
+    private readonly Lazy<Dictionary<string, string[]>> _twins;
+
+    /// <summary>
+    /// Each map of regions shared with another picture's, by the path beside its picture, and the path it lies at, read
+    /// once. A library and those made from it share them.
+    /// </summary>
+    private readonly Lazy<Dictionary<string, string>> _sharedRegionMaps;
+
+    /// <summary>The data file listing the maps of regions shared between pictures.</summary>
+    private const string SharedRegionMapsFile = "pictures/region_maps.json";
+
+    /// <summary>The data file listing the pictures written with the same pixels under different names.</summary>
+    private const string TwinsFile = "pictures/twins.json";
+
     /// <summary>What a picture's path has put for <see cref="GraphicsPlaceholder"/>; empty for a library that puts nothing.</summary>
     private readonly string _graphics = "";
 
@@ -47,6 +62,8 @@ public sealed class ContentLibrary
         _root = Path.GetFullPath(rootFolder);
         _textures = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
         _scenes = new Dictionary<string, PackedScene>(StringComparer.Ordinal);
+        _twins = new Lazy<Dictionary<string, string[]>>(ReadTwins);
+        _sharedRegionMaps = new Lazy<Dictionary<string, string>>(ReadSharedRegionMaps);
     }
 
     private ContentLibrary(ContentLibrary whole, string graphics)
@@ -54,7 +71,52 @@ public sealed class ContentLibrary
         _root = whole._root;
         _textures = whole._textures;
         _scenes = whole._scenes;
+        _twins = whole._twins;
+        _sharedRegionMaps = whole._sharedRegionMaps;
         _graphics = graphics;
+    }
+
+    /// <summary>Reads the maps of regions shared between pictures.</summary>
+    private Dictionary<string, string> ReadSharedRegionMaps()
+    {
+        var shared = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach ((string beside, DataNode lies) in ReadData(SharedRegionMapsFile).Get("maps").Entries())
+            shared[beside] = lies.AsText();
+        return shared;
+    }
+
+    /// <summary>
+    /// The path of the map of regions of the picture at <paramref name="path"/>: beside it, or another picture's that it
+    /// shares (a boss's pose in each of its states of colour shares one). A picture with no map has none at either.
+    /// </summary>
+    private string RegionMapOf(string path)
+    {
+        string beside = Path.ChangeExtension(path, null) + RegionMapEnding;
+        return _sharedRegionMaps.Value.GetValueOrDefault(beside, beside);
+    }
+
+    /// <summary>
+    /// The pictures with the same pixels as the picture at <paramref name="picture"/>, itself among them: itself alone for
+    /// a picture with no twin. Whatever is drawn in place of a picture can be drawn in place of its twins.
+    /// </summary>
+    public IReadOnlyList<string> TwinsOf(string picture)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(picture);
+        return _twins.Value.TryGetValue(picture, out string[]? twins) ? twins : [picture];
+    }
+
+    /// <summary>Reads the pictures' twins: each picture of a group, by its path, to the whole group.</summary>
+    private Dictionary<string, string[]> ReadTwins()
+    {
+        var twins = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        foreach (DataNode group in ReadData(TwinsFile).List("groups"))
+        {
+            string[] paths = [.. group.Items().Select(path => path.AsText())];
+            foreach (string path in paths)
+                twins[path] = paths;
+        }
+
+        return twins;
     }
 
     /// <summary>
@@ -145,12 +207,17 @@ public sealed class ContentLibrary
     {
         path = ForSet(path);
         Image image = ReadImage(path);
-        string regions = Path.ChangeExtension(path, null) + RegionMapEnding;
+        string regions = RegionMapOf(path);
         bool hasRegions = !path.EndsWith(RegionMapEnding, StringComparison.Ordinal) && Has(regions);
+
+        // A map of regions is written in greys, one value a pixel; it is read as every picture is, four bytes a pixel, its
+        // grey in each colour.
+        Image? regionImage = hasRegions ? ReadImage(regions) : null;
+        regionImage?.Convert(Image.Format.Rgba8);
 
         // Every picture carries a map of how its surface faces, worked out from its own shape and shading, so that a
         // light falling on it picks out its edges and bevels (the experiment of #3999).
-        return new PictureSurfaces(image, SurfaceOf(image), hasRegions ? ReadImage(regions) : null);
+        return new PictureSurfaces(image, SurfaceOf(image), regionImage);
     }
 
     /// <summary>A picture as images: the picture, the map of how its surface faces, and its map of regions or none.</summary>

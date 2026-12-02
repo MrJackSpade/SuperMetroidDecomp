@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://game/enemies/zebetite/Zebetite.cs" id="1"]
 [ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
 [ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="3"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="4"]
 
 [node name="Zebetite" type="Node2D"]
 script = ExtResource("1")
@@ -19,4 +20,7 @@ Role = 1
 script = ExtResource("2")
 Role = 3
 
-
+[node name="Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true

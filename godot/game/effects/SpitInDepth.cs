@@ -15,6 +15,16 @@ namespace Game.Effects;
 /// <item>An eye door's spit as it forms and flies: a ring of blue energy that tightens and fills into a ball, as its
 /// pictures go (a faint ring, a ring, a ring with a core, the whole ball), the ball white at its heart in a blue shell,
 /// pulsing, a soft glow about it.</item>
+/// <item>Ridley's fireball: the Fune's fireball's make in Ridley's fire, its tail streaming behind it the way it flies,
+/// whichever way that is.</item>
+/// <item>A flame of Phantoon's: the same make in his ghostly blue, burning upward as a flame stands, as large as its
+/// picture is tall, so it kindles, falls and gutters out as its pictures do.</item>
+/// <item>A shot of Draygon's wall cannons: an orb of green energy, its heart white, as large as its picture, pulsing, a
+/// soft glow about it; and the sparks drawing in as it gathers, motes of light where its picture's sparks lie.</item>
+/// <item>A rinka: a ring of fire turning slowly, glowing in the colours its picture pulses through.</item>
+/// <item>The energy an enemy leaves to be picked up: an orb of its magenta energy, white at its heart, that swells and
+/// throws off a ring of light as its pictures pulse (bright, ringed, dark, scattered), as large as its pictures; where it
+/// lies, when it blinks out and how it is picked up stay the pickup's own.</item>
 /// </list>
 /// Its colours are its picture's (its brightest, its most coloured and its darkest). Each lights the room about it in its
 /// colour, flickering, the eye door's spit more brightly as it fills. Its burst, and the cloud of fire a shot leaves of
@@ -31,12 +41,32 @@ public sealed class SpitInDepth
 
         /// <summary>An eye door's spit as it forms and flies.</summary>
         EnergyBall,
+
+        /// <summary>Ridley's fireball, flying any way.</summary>
+        Blaze,
+
+        /// <summary>A flame of Phantoon's, burning upward.</summary>
+        Flame,
+
+        /// <summary>A shot of Draygon's wall cannons, and the sparks it gathers.</summary>
+        Orb,
+
+        /// <summary>A rinka's ring of fire.</summary>
+        Ring,
+
+        /// <summary>The energy an enemy leaves to be picked up.</summary>
+        Energy,
     }
 
     /// <summary>What a picture is the spit of, if it is one's in flight.</summary>
     public static Kind? Of(string picture) =>
         picture.Contains("/projectile_fune_namihe_fireball_", StringComparison.Ordinal) ? Kind.Fireball
         : picture.StartsWith("enemies/eye_door_spit/fired/", StringComparison.Ordinal) ? Kind.EnergyBall
+        : picture.StartsWith("bosses/ridley/fireball/", StringComparison.Ordinal) ? Kind.Blaze
+        : picture.StartsWith("bosses/phantoon/flame_", StringComparison.Ordinal) ? Kind.Flame
+        : picture.StartsWith("bosses/draygon/cannon_shot/", StringComparison.Ordinal) ? Kind.Orb
+        : picture.StartsWith("enemies/rinka/", StringComparison.Ordinal) ? Kind.Ring
+        : picture.StartsWith("pickups/small_energy_timeline/", StringComparison.Ordinal) || picture.StartsWith("pickups/big_energy_timeline/", StringComparison.Ordinal) ? Kind.Energy
         : null;
 
     /// <summary>A picture's colours: its brightest, its most coloured, and its darkest.</summary>
@@ -84,7 +114,7 @@ public sealed class SpitInDepth
             _shell.MaterialOverride = Rough(OrbRough);
             _ring.MaterialOverride = Rough(RingRough);
         }
-        _flame = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(FlameLength, FlameHeight) }, MaterialOverride = _flameLook, Visible = kind == Kind.Fireball };
+        _flame = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(FlameLength, FlameHeight) }, MaterialOverride = _flameLook, Visible = kind is Kind.Fireball or Kind.Blaze or Kind.Flame };
         _flameLook.SetShaderParameter("seed", _random.RandfRange(0, 100));
         _ring.Mesh = new TorusMesh { InnerRadius = 4, OuterRadius = 5.6f, Rings = 32, RingSegments = 12 };
         // A torus lies flat; stood up, it faces the camera.
@@ -108,16 +138,28 @@ public sealed class SpitInDepth
 
     /// <summary>
     /// Shows it at <paramref name="middle"/> (<paramref name="at"/> in the scene) as its picture
-    /// <paramref name="picture"/>, shown as <paramref name="shown"/>, has it, <paramref name="delta"/> seconds on.
+    /// <paramref name="picture"/>, shown as <paramref name="shown"/>, has it, <paramref name="delta"/> seconds on, flying
+    /// the way <paramref name="going"/> points in the room (none while it stands).
     /// </summary>
-    public void Show(Vector2 middle, Vector3 at, string picture, Texture2D shown, float delta)
+    public void Show(Vector2 middle, Vector3 at, string picture, Texture2D shown, float delta, Vector2 going)
     {
         _age += delta;
         Colours colours = ColoursOf(shown);
         float flicker = _random.RandfRange(0.85f, 1.15f);
         _root.Visible = true;
         _root.Position = at;
-        float light = _kind == Kind.Fireball ? ShowFireball(picture, colours, flicker) : ShowEnergyBall(picture, colours);
+        float light = _kind switch
+        {
+            Kind.Fireball => ShowFireball(colours, flicker, new Vector2(picture.Contains("_left_", StringComparison.Ordinal) ? -1 : 1, 0), 1),
+            Kind.EnergyBall => ShowEnergyBall(picture, colours),
+            // Ridley's fireball flies any way; standing, its tail hangs behind it as it last flew.
+            Kind.Blaze => ShowFireball(colours, flicker, going == Vector2.Zero ? _lastGoing : _lastGoing = going.Normalized(), 1),
+            // A flame burns upward: its round head below, its tip above, as large as its picture is tall.
+            Kind.Flame => ShowFireball(colours, flicker, Vector2.Down, Math.Clamp(ExtentOf(shown).Y / FlameStands, 0.2f, 1.4f)),
+            Kind.Orb => ShowOrb(picture, shown, colours, flicker),
+            Kind.Ring => ShowRing(shown, colours, flicker),
+            _ => ShowEnergy(picture, shown, colours),
+        };
         _light.Enabled = true;
         _light.GlobalPosition = middle;
         _light.Color = colours.Mid;
@@ -132,33 +174,205 @@ public sealed class SpitInDepth
         _light.QueueFree();
     }
 
-    /// <summary>The fireball: its core and shell at its head, its tail of flame behind it the way it flies; how bright its light is.</summary>
-    private float ShowFireball(string picture, Colours colours, float flicker)
+    /// <summary>The way it last flew, for one that stands: its tail hangs behind it as it was.</summary>
+    private Vector2 _lastGoing = Vector2.Right;
+
+    /// <summary>How tall a flame of Phantoon's stands at its full size, in game pixels: its picture burning brightest.</summary>
+    private const float FlameStands = 28;
+
+    /// <summary>
+    /// The fireball: its core and shell at its head, its tail of flame behind it, away from the way it goes
+    /// (<paramref name="going"/>, in the room, down the screen positive), all of it <paramref name="size"/> times its full
+    /// size; how bright its light is.
+    /// </summary>
+    private float ShowFireball(Colours colours, float flicker, Vector2 going, float size)
     {
-        float going = picture.Contains("_left_", StringComparison.Ordinal) ? -1 : 1;
-        var head = new Vector3(going * 2.5f, 0, 2);
-        _core.Mesh = Sphere(3f);
+        // In the scene up is positive: the room's way down is the scene's way down.
+        var way = new Vector3(going.X, -going.Y, 0);
+        Vector3 head = way * 2.5f * size + new Vector3(0, 0, 2);
+        _core.Visible = true;
+        _core.Mesh = Sphere(3f * size);
         _core.Position = head;
         Paint(_core, Shown(colours.Hot, CoreShows));
         _shell.Visible = true;
-        _shell.Mesh = Sphere(4.4f * flicker);
+        _shell.Mesh = Sphere(4.4f * flicker * size);
         _shell.Position = head;
         Tint(_shell, colours.Mid with { A = ShellShows });
         _ring.Visible = false;
-        _halo.Scale = new Vector3(18, 18, 1);
+        _halo.Scale = new Vector3(18 * size, 18 * size, 1);
         Tint(_halo, colours.Mid with { A = HaloShows });
-        // Its round head about the ball, its tip behind it: mirrored when it flies right, so the head is always the ball's side.
-        _flame.Position = head + new Vector3(-going * (FlameLength / 2 - FlameHead), 0, -1);
-        _flame.Scale = new Vector3(-going, 1, 1);
+        // Its round head about the ball, its tip behind it: the flame drawn along its length the way it streams back,
+        // turned to the way it flies, so the head is always the ball's side.
+        _flame.Visible = true;
+        _flame.Position = head - way * (FlameLength / 2 - FlameHead) * size + new Vector3(0, 0, -3);
+        _flame.Rotation = new Vector3(0, 0, Mathf.Atan2(-way.Y, -way.X));
+        _flame.Scale = new Vector3(size, size, 1);
         _flameLook.SetShaderParameter("hot", colours.Hot);
         _flameLook.SetShaderParameter("mid", colours.Mid);
         _flameLook.SetShaderParameter("deep", colours.Deep);
         return 1;
     }
 
+    /// <summary>
+    /// A shot of Draygon's wall cannons: an orb as large as its picture, white at its heart in a shell of its green,
+    /// pulsing; or, while it gathers, a mote of light where each of its picture's sparks lies. How bright its light is.
+    /// </summary>
+    private float ShowOrb(string picture, Texture2D shown, Colours colours, float flicker)
+    {
+        _flame.Visible = false;
+        _ring.Visible = false;
+        float pulse = 1 + 0.1f * Mathf.Sin(_age * 22);
+        if (Path.GetFileNameWithoutExtension(picture).Contains("_sparks_", StringComparison.Ordinal))
+        {
+            _core.Visible = false;
+            _shell.Visible = false;
+            IReadOnlyList<Vector2> sparks = SparksOf(shown);
+            for (int i = 0; i < _motes.Count || i < sparks.Count; i++)
+            {
+                if (i >= _motes.Count)
+                {
+                    MeshInstance3D made = Solid();
+                    made.Mesh = Sphere(0.9f);
+                    _root.AddChild(made);
+                    _motes.Add(made);
+                }
+
+                _motes[i].Visible = i < sparks.Count;
+                if (i < sparks.Count)
+                {
+                    _motes[i].Position = new Vector3(sparks[i].X, -sparks[i].Y, 3);
+                    Paint(_motes[i], Shown(colours.Hot, CoreShows * flicker));
+                }
+            }
+
+            _halo.Scale = new Vector3(8, 8, 1);
+            Tint(_halo, colours.Mid with { A = HaloShows * 0.4f });
+            return 0.35f;
+        }
+
+        foreach (MeshInstance3D mote in _motes)
+            mote.Visible = false;
+        float radius = Math.Max(1f, ExtentOf(shown).X / 2);
+        _core.Visible = true;
+        _core.Mesh = Sphere(radius * 0.7f);
+        _core.Position = Vector3.Zero;
+        _core.Scale = new Vector3(pulse, pulse, pulse);
+        Paint(_core, Shown(colours.Hot, CoreShows));
+        _shell.Visible = true;
+        _shell.Mesh = Sphere(radius * flicker);
+        _shell.Position = Vector3.Zero;
+        _shell.Scale = new Vector3(pulse, pulse, pulse);
+        Tint(_shell, colours.Mid with { A = ShellShows });
+        _halo.Scale = new Vector3(radius * 4, radius * 4, 1);
+        Tint(_halo, colours.Mid with { A = HaloShows });
+        return Math.Clamp(radius / 6, 0.3f, 1f);
+    }
+
+    /// <summary>The motes of light of a cannon's gathering sparks, made as many are needed and kept.</summary>
+    private readonly List<MeshInstance3D> _motes = [];
+
+    /// <summary>A rinka: a ring of fire as large as its picture, turning slowly, glowing in its picture's colours. How bright its light is.</summary>
+    private float ShowRing(Texture2D shown, Colours colours, float flicker)
+    {
+        _flame.Visible = false;
+        _core.Visible = false;
+        _shell.Visible = false;
+        float size = ExtentOf(shown).X / RingAcross;
+        _ring.Visible = true;
+        _ring.Scale = new Vector3(size, size, size);
+        _ring.Rotation = new Vector3(Mathf.Pi / 2 + 0.35f * Mathf.Sin(_age * 2.1f), 0.35f * Mathf.Cos(_age * 1.7f), 0);
+        Tint(_ring, Shown(colours.Mid.Lerp(colours.Hot, 0.4f), flicker) with { A = 0.85f });
+        // A ring and nothing in its middle: no soft glow over it, which filled the hole (the owner's: a "cheerio").
+        _halo.Scale = Vector3.Zero;
+        return 0.8f;
+    }
+
+    /// <summary>
+    /// Energy to be picked up: its orb white at its heart in a shell of its magenta, and the ring of light it throws off,
+    /// each as its picture's stage has it, all as large as its picture. How bright its light is.
+    /// </summary>
+    private float ShowEnergy(string picture, Texture2D shown, Colours colours)
+    {
+        string name = Path.GetFileNameWithoutExtension(picture);
+        (float core, float shell, float ring, float strength) = name.EndsWith("_bright", StringComparison.Ordinal) ? (0.55f, 0.85f, 0f, 1f)
+            : name.EndsWith("_ringed", StringComparison.Ordinal) ? (0.35f, 0.55f, 0.85f, 0.75f)
+            : name.EndsWith("_dark", StringComparison.Ordinal) ? (0.25f, 0.4f, 1f, 0.45f)
+            : name.EndsWith("_scattered", StringComparison.Ordinal) ? (0.15f, 0.3f, 1.15f, 0.3f)
+            : throw new InvalidOperationException($"The energy shows a picture of no stage it is built for: \"{picture}\".");
+        _flame.Visible = false;
+        float radius = Math.Max(2f, ExtentOf(shown).X / 2);
+        float pulse = 1 + 0.06f * Mathf.Sin(_age * 9);
+        _core.Visible = true;
+        _core.Mesh = Sphere(radius * core * pulse);
+        _core.Position = Vector3.Zero;
+        Paint(_core, Shown(colours.Hot.Lerp(Colors.White, 0.5f), CoreShows * (0.6f + 0.4f * strength)));
+        _shell.Visible = true;
+        _shell.Mesh = Sphere(radius * shell * pulse);
+        _shell.Position = Vector3.Zero;
+        Tint(_shell, colours.Mid with { A = ShellShows * (0.5f + 0.5f * strength) });
+        _ring.Visible = ring > 0;
+        float across = radius * 2 * ring / RingAcross;
+        _ring.Scale = new Vector3(across, across, across);
+        _ring.Rotation = new Vector3(Mathf.Pi / 2, 0, 0);
+        Tint(_ring, colours.Mid with { A = 0.5f * strength });
+        _halo.Scale = new Vector3(radius * 5, radius * 5, 1);
+        Tint(_halo, colours.Mid with { A = HaloShows * strength });
+        return 0.6f * strength;
+    }
+
+    /// <summary>How wide the ring's torus stands at its own size, in game pixels: its outer radius twice.</summary>
+    private const float RingAcross = 11.2f;
+
+    /// <summary>For each picture, how far across and down its drawn pixels reach, found once.</summary>
+    private static readonly Dictionary<Texture2D, Vector2> Extents = [];
+
+    /// <summary>For each picture, where its drawn pixels lie from its middle, found once: a cannon's gathering sparks.</summary>
+    private static readonly Dictionary<Texture2D, Vector2[]> Sparks = [];
+
+    /// <summary>How far across and down a picture's drawn pixels reach.</summary>
+    private static Vector2 ExtentOf(Texture2D picture)
+    {
+        if (Extents.TryGetValue(picture, out Vector2 known))
+            return known;
+        Vector2[] drawn = DrawnOf(picture);
+        if (drawn.Length == 0)
+            throw new InvalidOperationException("A spit's picture shows nothing to take its size from.");
+        float left = drawn.Min(at => at.X), right = drawn.Max(at => at.X), top = drawn.Min(at => at.Y), bottom = drawn.Max(at => at.Y);
+        return Extents[picture] = new Vector2(right - left + 1, bottom - top + 1);
+    }
+
+    /// <summary>Where a picture's drawn pixels lie from its middle: a cannon's sparks.</summary>
+    private static IReadOnlyList<Vector2> SparksOf(Texture2D picture)
+    {
+        if (!Sparks.TryGetValue(picture, out Vector2[]? known))
+            Sparks[picture] = known = DrawnOf(picture);
+        return known;
+    }
+
+    /// <summary>Each drawn pixel of a picture, its middle, from the picture's middle.</summary>
+    private static Vector2[] DrawnOf(Texture2D picture)
+    {
+        Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
+        Image image = own.GetImage();
+        if (image.IsCompressed())
+            image.Decompress();
+        image.Convert(Image.Format.Rgba8);
+        byte[] data = image.GetData();
+        int width = image.GetWidth(), height = image.GetHeight();
+        var drawn = new List<Vector2>();
+        for (int i = 0; i < data.Length; i += 4)
+        {
+            if (data[i + 3] >= 128)
+                drawn.Add(new Vector2((i / 4) % width + 0.5f - width / 2f, (i / 4) / width + 0.5f - height / 2f));
+        }
+
+        return [.. drawn];
+    }
+
     /// <summary>The eye door's spit: its ring tightening and filling into a ball as its picture goes; how bright its light is.</summary>
     private float ShowEnergyBall(string picture, Colours colours)
     {
+        _flame.Visible = false;
         string stage = Path.GetFileNameWithoutExtension(picture);
         (float ring, float ringStrength, float core, float shell, float light) = stage switch
         {

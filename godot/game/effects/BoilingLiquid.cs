@@ -213,6 +213,13 @@ public partial class BoilingLiquid : Node2D, IPlaced
     /// <summary>How high over the surface its lamps stand, in pixels: over it, so the rock at its banks casts their shadows.</summary>
     private const int LampsOver = 5;
 
+    /// <summary>
+    /// The narrowest stretch of its surface open to the air that has a lamp over it, in pixels: through a narrower
+    /// gap (between the pillars of a floor it lies just under) a lamp shone up in a hard shaft, its gap's sides
+    /// casting wedges of shadow across the room, and lit the pillars about that gap alone.
+    /// </summary>
+    private const int NarrowestLit = 48;
+
     /// <summary>The liquid whose look it is.</summary>
     [Export]
     public NodePath Liquid { get; set; } = "";
@@ -262,8 +269,16 @@ public partial class BoilingLiquid : Node2D, IPlaced
         if (_liquid is not { } liquid || _room is not { } room || _look is not { } look)
             return;
 
+        // With boiling liquids switched off, the liquid draws itself as the cartridge's does, and none of this shows.
+        bool boils = room.Session.Light.Shows(Engine.World.Look.BoilingLiquid);
+        Visible = boils;
+        liquid.Visible = !boils;
+        if (!boils)
+            return;
+
+        look.SetShaderParameter("warble", room.Session.Light.Shows(Engine.World.Look.UnderwaterWarble) ? 1f : 0f);
+
         // The liquid draws itself no more; its colours, once it is set up, are this one's.
-        liquid.Visible = false;
         if (look.GetShaderParameter("body").VariantType == Variant.Type.Nil)
         {
             _isLava = liquid.Type.Name switch
@@ -345,7 +360,8 @@ public partial class BoilingLiquid : Node2D, IPlaced
 
     /// <summary>
     /// Where along a height lamps stand: over each stretch of it open to the air (where light does not meet rock),
-    /// spread evenly about <see cref="LampsApart"/> apart, one at the least over each, however short.
+    /// spread evenly about <see cref="LampsApart"/> apart, one at the least over each at least
+    /// <see cref="NarrowestLit"/> across, and none over a narrower one.
     /// </summary>
     private List<float> LampsAlong(Terrain terrain, int y)
     {
@@ -360,10 +376,12 @@ public partial class BoilingLiquid : Node2D, IPlaced
             if (open || from is not { } start)
                 continue;
             float length = x - start;
+            from = null;
+            if (length < NarrowestLit)
+                continue;
             int lamps = Math.Max(1, (int)Math.Round(length / LampsApart));
             for (int i = 0; i < lamps; i++)
                 at.Add(start + (i + 0.5f) * length / lamps);
-            from = null;
         }
 
         return at;

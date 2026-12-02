@@ -244,7 +244,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
         // The band's red as its glow shows it now, its light as strong as that is bright.
         Color red = bottom.ShownAs(BandPictured, BandRegion);
         float level = Math.Max(red.R, Math.Max(red.G, red.B));
-        _bandLight.Enabled = bottom.IsVisibleInTree() && bottom.ShownEmission is not null && level > 0;
+        _bandLight.Enabled = bottom.IsVisibleInTree() && bottom.ShownEmission is not null && level > 0 && Room.Session.Light.Shows(Look.Glow);
         if (!_bandLight.Enabled || bottom.ShownEmission is not { } map)
             return;
         _bandLight.Texture = BandFan(map);

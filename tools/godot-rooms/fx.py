@@ -29,6 +29,8 @@ SHIMMER = 'res://game/effects/HeatShimmer.cs'
 # The glow of a hot room's rock, which the colour effects of its heat pulse (old names ending so) give off light from.
 HEAT_GLOW = 'res://game/effects/HeatGlow.cs'
 HEAT_COLOURS = ('HeatGlow', 'HeatPhase')
+# Colour effects whose colours glow, lighting nothing (the experiment of #3999): Mother Brain's room's flashing red lights.
+SHINING_COLOURS = ('TourianGlowingArkanoidBlocksAndRedOrbs',)
 WATER_LOOK = 'res://game/effects/RealWater.cs'
 # The look of lava and acid, a hot liquid that boils (the experiment of #3999), linked to its liquid by the generator.
 HOT_LOOK = 'res://game/effects/BoilingLiquid.cs'
@@ -165,7 +167,9 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
     # effect says so, whether or not any liquid is in sight. The statue's water moves the statue with that motion,
     # not the background.
     if effect['waves_backdrops'] and kind in ('Lava', 'Acid'):
-        placed.append(Placed(SHIMMER, 'HeatShimmer', {'EffectName': quoted('heat_shimmer')}, at=(0, 0), enemy=False))
+        # The air shimmers over the heat, in place of the cartridge's swaying, which shows with the shimmer switched off.
+        placed.append(Placed(SHIMMER, 'HeatShimmer', {
+            'EffectName': quoted('heat_shimmer'), 'WaveFile': quoted('effects/backdrop_wave_heat.json')}, at=(0, 0), enemy=False))
     elif effect['waves_backdrops'] and kind == 'Water':
         placed.append(Placed(WAVE, 'BackdropWave', {
             'EffectName': quoted('backdrop_wave'),
@@ -173,7 +177,8 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
     if 'SamusInHeat' in effect['colours']:
         placed.append(Placed(OVERLAY, 'Heat', {'EffectName': quoted('heat'), 'DamageHundredths': str(HEAT_DAMAGE)}, at=(0, 0), enemy=False))
     if kind == 'Rain':
-        placed.append(Placed(RAIN, kind, {'EffectName': quoted('rain')}, at=(0, 0), enemy=False))
+        # Rain falls as drops, over the overlay's own pictures, shown with rain switched off.
+        placed.append(Placed(RAIN, kind, {'EffectName': quoted('rain'), 'LookFile': quoted('effects/rain.json')}, at=(0, 0), enemy=False))
     elif kind == 'Fog':
         # Fog drifts as the overlay's own look says.
         placed.append(Placed(FOG, kind, {'EffectName': quoted('fog'), 'LookFile': quoted('effects/fog.json')}, at=(0, 0), enemy=False))

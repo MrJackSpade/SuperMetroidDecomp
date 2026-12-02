@@ -9,9 +9,10 @@ namespace Game.Effects;
 /// Fog filling a room (the experiment of #3999, in place of the cartridge's tiled fog picture): banks of mist of a
 /// changing thickness, two layers of soft noise drifting past each other at the cartridge fog's own drift, anchored in the room so they stay where
 /// they are as the view moves. It lies over everything, what a room keeps hidden too, and takes none of the room's
-/// lights, whose shadows would show in it. Presentation alone: nothing of play reads it.
+/// lights, whose shadows would show in it. With fog switched off (<see cref="Look.Fog"/>) the overlay's own pictures
+/// show. Presentation alone: nothing of play reads it.
 /// </summary>
-public partial class RealFog : RoomEffect
+public partial class RealFog : OverlayEffect
 {
     private const string Code = """
         shader_type canvas_item;
@@ -53,36 +54,38 @@ public partial class RealFog : RoomEffect
         }
         """;
 
-    /// <summary>The look of the fog overlay it stands for, whose drift it drifts at.</summary>
-    [Export(PropertyHint.File)]
-    public string LookFile { get; set; } = "";
-
     /// <summary>How many updates the game plays a second, over which the look's drift each update is spread.</summary>
     private const int UpdatesPerSecond = 60;
 
     private Room? _room;
+    private ShaderMaterial? _look;
+
+    /// <inheritdoc/>
+    protected override Look? Own => Look.Fog;
+
+    /// <inheritdoc/>
+    protected override Material? OwnMaterial => _look;
+
+    /// <summary>Over what a room keeps hidden, too: fog reveals nothing of what lies behind the dark that hides it.</summary>
+    protected override int OwnDepth => RoomDepth.Hidden + 1;
 
     /// <inheritdoc/>
     protected override void OnSetup(Room room)
     {
         _room = room;
         DataNode drift = room.Content.ReadData(LookFile).Get("drift");
-        var look = new ShaderMaterial { Shader = new Shader { Code = Code } };
-        look.SetShaderParameter("drift", new Vector2(drift.Distance("x").ToDisplay(), drift.Distance("y").ToDisplay()) * UpdatesPerSecond);
-        Material = look;
-        // Over what a room keeps hidden, too: fog reveals nothing of what lies behind the dark that hides it.
-        ZIndex = RoomDepth.Hidden + 1;
-        // It takes no light of the room's: a light's shadows fall on all it lights, so a closed door's would show in it
-        // as a dark box.
-        LightMask = 0;
-        ZAsRelative = false;
+        _look = new ShaderMaterial { Shader = new Shader { Code = Code } };
+        _look.SetShaderParameter("drift", new Vector2(drift.Distance("x").ToDisplay(), drift.Distance("y").ToDisplay()) * UpdatesPerSecond);
+        // It takes no light of the room's (its own light mask is none): a light's shadows fall on all it lights, so a
+        // closed door's would show in it as a dark box.
+        base.OnSetup(room);
     }
 
     /// <inheritdoc/>
     public override void _Process(double delta) => QueueRedraw();
 
     /// <inheritdoc/>
-    public override void _Draw()
+    protected override void DrawOwn()
     {
         if (_room is not { } room || !IsActive)
             return;

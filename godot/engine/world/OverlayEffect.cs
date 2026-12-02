@@ -24,6 +24,12 @@ namespace Engine.World;
 /// stay with the screen) to all (they stay with the room). "blend" is "add" for pictures that brighten what is under
 /// them, "subtract" for ones that darken it, and "mix" for ones that cover it. "behind" puts them behind the room's
 /// terrain and what stands in it, over only the backdrop.
+/// <para>
+/// One of the lighting experiment's looks may stand in for its pictures (#3999: fog, rain, spores drawn otherwise):
+/// a kind of overlay that has one (<see cref="Own"/>) draws it while that look is shown, and its pictures, as the
+/// cartridge's, while it is switched off (<see cref="WorldLight.Shows"/>). Its pictures go on being stepped either way,
+/// so it can be switched at any update.
+/// </para>
 /// </remarks>
 public partial class OverlayEffect : RoomEffect
 {
@@ -33,6 +39,9 @@ public partial class OverlayEffect : RoomEffect
 
     private ContentLibrary? _content;
     private TimelinePlayer? _player;
+    private Room? _shownIn;
+    private CanvasItemMaterial? _tiled;
+    private int _tiledDepth;
     private Vector2 _drift;
     private float _followsRoom;
     private Vector2 _drifted;
@@ -41,6 +50,7 @@ public partial class OverlayEffect : RoomEffect
     /// <inheritdoc/>
     protected override void OnSetup(Room room)
     {
+        _shownIn = room;
         _player = null;
         _drifted = Vector2.Zero;
         if (LookFile.Length == 0)
@@ -62,11 +72,42 @@ public partial class OverlayEffect : RoomEffect
         }
 
         _followsRoom = look.Distance("follows_room").ToDisplay();
-        Material = new CanvasItemMaterial { BlendMode = BlendOf(look, look.Text("blend")) };
+        _tiled = new CanvasItemMaterial { BlendMode = BlendOf(look, look.Text("blend")) };
+        _tiledDepth = look.Flag("behind") ? RoomDepth.BehindRoom : RoomDepth.Overlay;
+        ShowAs(ShowsOwn);
+    }
+
+    /// <summary>
+    /// The lighting experiment's look that stands in for its pictures, drawn by <see cref="DrawOwn"/> while it is shown;
+    /// none for an overlay that shows only the cartridge's pictures.
+    /// </summary>
+    protected virtual Look? Own => null;
+
+    /// <summary>How its own look is drawn: its material, its depth in the room, and the lights that fall on it.</summary>
+    protected virtual Material? OwnMaterial => null;
+
+    /// <inheritdoc cref="OwnMaterial"/>
+    protected virtual int OwnDepth => RoomDepth.Overlay;
+
+    /// <inheritdoc cref="OwnMaterial"/>
+    protected virtual int OwnLightMask => 0;
+
+    /// <summary>Whether it shows its own look now, in place of its pictures.</summary>
+    protected bool ShowsOwn => Own is { } own && _shownIn?.Session.Light.Shows(own) == true;
+
+    /// <summary>Draws its own look, where it has one, in place of its pictures.</summary>
+    protected virtual void DrawOwn()
+    {
+    }
+
+    /// <summary>Takes up the way of drawing of its own look, or of its pictures.</summary>
+    private void ShowAs(bool own)
+    {
+        Material = own ? OwnMaterial : _tiled;
         // A picture laid over the view is the air's (haze, spores), not a surface: no light of the room falls on it (the
         // experiment of #3999), as it lies over all, in front of what the light falls on.
-        LightMask = 0;
-        ZIndex = look.Flag("behind") ? RoomDepth.BehindRoom : RoomDepth.Overlay;
+        LightMask = own ? OwnLightMask : 0;
+        (ZIndex, ZAsRelative) = own ? (OwnDepth, false) : (_tiledDepth, true);
     }
 
     /// <summary>The way of drawing that a look's "blend" names.</summary>
@@ -95,6 +136,7 @@ public partial class OverlayEffect : RoomEffect
     /// </summary>
     internal void Follow(PixelRect view, PixelRect onDisplay, PixelRect display)
     {
+        ShowAs(ShowsOwn);
         _view = view;
         _onDisplay = onDisplay;
         _display = display;
@@ -110,6 +152,12 @@ public partial class OverlayEffect : RoomEffect
     /// <inheritdoc/>
     public override void _Draw()
     {
+        if (ShowsOwn)
+        {
+            DrawOwn();
+            return;
+        }
+
         if (_player is null || _content is null || !IsActive || _player.Shown.Picture.Length == 0)
             return;
         Texture2D texture = _content.LoadTexture(_player.Shown.Picture);

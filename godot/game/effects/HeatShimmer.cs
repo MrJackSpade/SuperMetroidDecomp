@@ -13,7 +13,7 @@ namespace Game.Effects;
 /// over it. Each reads the screen as it stands at its own depth, the screen read again for the nearer layer.
 /// Presentation alone: nothing of play reads it.
 /// </summary>
-public partial class HeatShimmer : RoomEffect
+public partial class HeatShimmer : BackdropWaveEffect
 {
     private const string Near = """
         shader_type canvas_item;
@@ -70,6 +70,8 @@ public partial class HeatShimmer : RoomEffect
     /// <inheritdoc/>
     protected override void OnSetup(Room room)
     {
+        // The cartridge's swaying of what lies behind the room, which shows with the shimmer switched off.
+        base.OnSetup(room);
         _room = room;
         // The near layer over all the room has drawn, the screen read afresh for it: the far layer read it first,
         // when only what lies behind the room was drawn.
@@ -86,10 +88,16 @@ public partial class HeatShimmer : RoomEffect
         _far?.QueueRedraw();
     }
 
+    /// <summary>Whether the shimmer shows now, in place of the cartridge's swaying of what lies behind the room.</summary>
+    private bool Shimmers => _room?.Session.Light.Shows(Look.HeatShimmer) == true;
+
+    /// <summary>What lies behind the room sways as the cartridge's does while the shimmer is switched off; not while it shows.</summary>
+    internal override Engine.Ui.RowWave? WaveOver(Room room, int viewTop, int backdropTop) => Shimmers ? null : base.WaveOver(room, viewTop, backdropTop);
+
     /// <summary>The part of the room the display shows, where a layer is drawn; none while the effect is not on.</summary>
     private Rect2? Shown()
     {
-        if (_room is not { } room || !IsActive)
+        if (_room is not { } room || !IsActive || !Shimmers)
             return null;
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
         return new Rect2(shown.Left - Position.X, shown.Top - Position.Y, shown.Width, shown.Height);

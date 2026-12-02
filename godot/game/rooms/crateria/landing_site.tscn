@@ -264,6 +264,7 @@ Target = NodePath("../Screen1x2")
 script = ExtResource("10")
 position = Vector2(0, 0)
 EffectName = "rain"
+LookFile = "effects/rain.json"
 PresentWhen = SubResource("r17")
 
 [node name="CrateriaLightning" type="Node2D" parent="."]

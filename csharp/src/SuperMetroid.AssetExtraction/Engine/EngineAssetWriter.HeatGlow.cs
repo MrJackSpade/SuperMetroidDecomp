@@ -12,7 +12,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// game shines each at its own depth, written beside the layout once so that the game only loads them (and softens
 /// them into their light itself, as it takes out what glows no more). A pixel glows where its colour is one the
 /// effect changes in any of its steps, in the region the change holds in, as the game's recolouring reads the blocks'
-/// maps of regions.
+/// maps of regions. Mother Brain's room's flashing red lights glow the same way, by its colour effect's reds alone (its
+/// glowing blocks are not its red lights).
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -21,7 +22,14 @@ public sealed partial class EngineAssetWriter
     [
         ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow,
         ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow,
+        ColourEffectId.TourianGlowingArkanoidBlocksAndRedOrbs,
     ];
+
+    /// <summary>The colour effects whose reds alone glow: Mother Brain's room's, whose red lights flash beside its glowing blocks.</summary>
+    private static readonly ColourEffectId[] RedsAloneGlow = [ColourEffectId.TourianGlowingArkanoidBlocksAndRedOrbs];
+
+    /// <summary>Whether a colour is red: more red in it than green or blue, by a good deal.</summary>
+    private static bool IsRed(int colour) => (colour >> 16 & 0xff) > 2 * Math.Max(colour >> 8 & 0xff, colour & 0xff) && (colour >> 16 & 0xff) > 0x30;
 
     /// <summary>The path of what glows of a layout in one heat effect's colours (<paramref name="part"/> "glow", "glow_front").</summary>
     internal static string HeatGlowPath(string layout, ColourEffectId effect, string part) =>
@@ -67,6 +75,8 @@ public sealed partial class EngineAssetWriter
                 continue;
             int colour = (pixel.R << 16) | (pixel.G << 8) | pixel.B;
             if (!changed.Contains((colour, ShadeSwap.Everywhere)) && !changed.Contains((colour, regions[i])))
+                continue;
+            if (RedsAloneGlow.Contains(effect) && !IsRed(colour))
                 continue;
             (front[i] ? inFront : behind)[i] = pixel;
         }

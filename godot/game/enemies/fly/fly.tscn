@@ -25,3 +25,9 @@ script = ExtResource("4")
 Visual = NodePath("../Visual")
 GlowsByMap = true
 Strength = 0.0
+
+[node name="FireGlow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Map = "fire"

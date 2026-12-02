@@ -88,12 +88,16 @@ public sealed partial class EngineAssetWriter
         ("the looks of the rooms' enemies", writer => writer.WriteRoomLooks()),
         // The layouts after everything that gives them their patches.
         ("the rooms", writer => writer.Layouts.WriteAll()),
+        // The maps of regions once every picture with one has given it, before anything reads one.
+        ("the maps of regions", writer => writer._tree.WriteRegionMaps()),
         // The rooms' colour effects read the rooms' pictures as they were cut, and give nothing to anything else.
         ("the rooms' colour effects", writer => writer.WriteRoomColourEffects()),
         // The hot rooms' glow reads the rooms' blocks as they were cut and their heat effects' colours.
         ("the hot rooms' glow", writer => writer.WriteHeatGlows()),
         // The glowing enemies' emission maps read their pictures once every enemy has written them.
         ("the glowing enemies", writer => writer.WriteEnemyGlows()),
+        // The pictures' twins once every picture is written.
+        ("the pictures' twins", writer => writer.WritePictureTwins()),
     ];
 
     /// <summary>How many parts the assets are written in: how many times <see cref="Write"/> tells its progress.</summary>

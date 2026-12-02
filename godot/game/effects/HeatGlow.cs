@@ -31,6 +31,10 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     [Export]
     public Godot.Collections.Array<NodePath> GlowsWith { get; set; } = [];
 
+    /// <summary>Whether its light falls on what is about it; otherwise it shines on itself alone (Mother Brain's room's red lights).</summary>
+    [Export]
+    public bool Throws { get; set; } = true;
+
     /// <inheritdoc/>
     [Export]
     public Condition? PresentWhen { get; set; }
@@ -100,11 +104,15 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             _shownOn = true;
         }
 
+        // With glows switched off, nothing of it shows, its light with it.
+        Visible = room.Session.Light.Shows(Look.Glow);
+
         // Drawn unshaded, the world's dark does not reach it.
         foreach (Glowing glow in _glows.Values)
         {
             glow.Shine.SelfModulate = glow.FrontShine.SelfModulate = new Color(Glow * glow.Brightness, Glow * glow.Brightness, Glow * glow.Brightness);
-            glow.Light.Energy = Strength * glow.Brightness;
+            glow.Light.Energy = Throws ? Strength * glow.Brightness : 0;
+            glow.Light.Enabled = Throws;
             glow.Bake.Step();
         }
     }
@@ -212,7 +220,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             Bake = new Baked(of, name, _behindShown, _frontShown);
             Light = new PointLight2D
             {
-                Name = $"{name}Light", Texture = Bake.Light, Position = new Vector2(behind.GetWidth(), behind.GetHeight()) / 2, Height = 30,
+                Name = $"{name}Light", Position = new Vector2(behind.GetWidth(), behind.GetHeight()) / 2, Height = 30,
                 // The light is the glowing rock's own, spread from it: no rock stands between the two.
                 ShadowEnabled = false,
             };
@@ -220,6 +228,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             of.AddChild(Shine);
             of.AddChild(FrontShine);
             of.AddChild(Light);
+            // Its picture is the softening's viewport's, given once the light is in the scene: a light given a viewport's
+            // picture outside the scene cannot name the path it reads it by.
+            Light.Texture = Bake.Light;
         }
 
         public Sprite2D Shine { get; }

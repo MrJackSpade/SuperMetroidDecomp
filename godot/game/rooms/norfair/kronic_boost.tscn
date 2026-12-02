@@ -236,6 +236,7 @@ Liquid = NodePath("../Liquid")
 script = ExtResource("14")
 position = Vector2(0, 0)
 EffectName = "heat_shimmer"
+WaveFile = "effects/backdrop_wave_heat.json"
 
 [node name="Heat" type="Node2D" parent="."]
 script = ExtResource("15")

@@ -151,6 +151,15 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             _visual.Bind(room.Content);
             if (_timeline is not null)
                 _visual.Show(_timeline.Current);
+
+            // What an enemy launches glows, and lights the room about it, by its pictures' emission maps where they
+            // have them (the experiment of #3999): a fireball, thrown magma; or shines lighting nothing, by their maps
+            // to shine by: a Torizo's crescent. Nothing else of it glows.
+            if (_launcher is Enemy)
+            {
+                AddChild(new SurfaceEmission { Name = "Glow", GlowsByMap = true });
+                AddChild(new SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
+            }
         }
 
         OnLaunched(room);

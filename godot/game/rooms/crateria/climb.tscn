@@ -644,6 +644,7 @@ PresentWhen = SubResource("r14")
 script = ExtResource("16")
 position = Vector2(0, 0)
 EffectName = "heat_shimmer"
+WaveFile = "effects/backdrop_wave_heat.json"
 PresentWhen = SubResource("r14")
 
 [node name="CrateriaLightning" type="Node2D" parent="."]

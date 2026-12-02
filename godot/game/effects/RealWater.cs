@@ -26,6 +26,8 @@ public partial class RealWater : Node2D, IPlaced
         uniform vec4 deep : source_color;
         uniform float surface;
         uniform float daylight = 1.0;
+        // 1 while what lies in the water darkens the deeper it lies, 0 while that is switched off.
+        uniform float darkens = 1.0;
         // Whether its surface lies within the room, below its top row: water filling the room to its top goes on up
         // past it, as deep as can be anywhere in sight.
         uniform bool surfaced = true;
@@ -71,11 +73,12 @@ public partial class RealWater : Node2D, IPlaced
             vec3 behind = texture(screen, SCREEN_UV + bend).rgb;
             // Water takes the colours it does not have out of the light through it, more the deeper it is, and
             // scatters a little of its own colour back.
-            // Down to a depth, past which it is no darker.
-            float soaked = min(below, 90.0);
-            vec3 tint = mix(shallow.rgb, deep.rgb, soaked / 90.0);
-            vec3 seen = behind * exp(-(vec3(1.0) - tint) * soaked * 0.005);
-            seen += tint * daylight * 0.1 * (1.0 - exp(-soaked * 0.02));
+            // Darker the deeper it lies, down to a display's height below the surface, past which it is no darker:
+            // stopped five tiles down, the water was no darker deep in a room than just under its surface.
+            float soaked = min(below, 240.0);
+            vec3 tint = mix(shallow.rgb, deep.rgb, soaked / 240.0);
+            vec3 seen = behind * exp(-(vec3(1.0) - tint) * soaked * 0.005 * darkens);
+            seen += tint * daylight * 0.1 * (1.0 - exp(-soaked * 0.02)) * darkens;
             // Light gathered by the surface plays on what lies below it, fading with depth.
             float play = caustics(world / 150.0, TIME * 0.45);
             seen += mix(tint, vec3(1.0), 0.4) * play * 0.22 * daylight * exp(-below / 70.0);
@@ -126,8 +129,16 @@ public partial class RealWater : Node2D, IPlaced
         if (_water is not { } water || _room is not { } room || _look is not { } look)
             return;
 
+        // With real water switched off, the liquid draws itself as the cartridge's does, and none of this shows.
+        bool real = room.Session.Light.Shows(Engine.World.Look.RealWater);
+        Visible = real;
+        water.Visible = !real;
+        if (!real)
+            return;
+        look.SetShaderParameter("darkens", room.Session.Light.Shows(Engine.World.Look.UnderwaterDarkness) ? 1f : 0f);
+        look.SetShaderParameter("warble", room.Session.Light.Shows(Engine.World.Look.UnderwaterWarble) ? 1f : 0f);
+
         // The liquid draws itself no more; its colours, once it is set up, are this one's.
-        water.Visible = false;
         if (look.GetShaderParameter("shallow").VariantType == Variant.Type.Nil && water.Type.Body is { } body)
         {
             Color own = OwnColour(room.Session.Content.DrawnWith(room.Terrain.Graphics).LoadTexture(body.Steps[0].Picture));
@@ -136,9 +147,11 @@ public partial class RealWater : Node2D, IPlaced
         }
 
         look.SetShaderParameter("surface", water.Surface.Whole);
-        // A surface within the room's top row of tiles is the cartridge's water filling the room to its top: it goes
-        // on up past it.
-        look.SetShaderParameter("surfaced", water.Surface.Whole > room.Terrain.TileSize);
+        // A surface resting within the room's top row of tiles is the cartridge's water filling the room to its top: it
+        // goes on up past it, with no surface anywhere, and all of the room lies as deep as can be. Its resting level
+        // decides, not its tide: a tide lifting and dropping it across that row drew a surface, and lightened the water
+        // below it, on every swell (the West Sand Hall).
+        look.SetShaderParameter("surfaced", !FillsRoom(water, room));
         SelfModulate = room.Session.Light.Shining;
         look.SetShaderParameter("daylight", room.Session.Light.Left * 2.2f);
         QueueRedraw();
@@ -149,14 +162,18 @@ public partial class RealWater : Node2D, IPlaced
     {
         if (_water is not { } water || _room is not { } room || water.LiesBelowRoom)
             return;
-        // Across what the display shows of the room's own drawn area, from just above the surface down.
+        // Across what the display shows of the room's own drawn area, from just above the surface down; from the top,
+        // where it fills the room.
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
         Rect2 area = new Rect2(shown.Left, shown.Top, shown.Width, shown.Height).Intersection(room.DrawnArea);
-        float top = Math.Max(area.Position.Y, water.Surface.Whole - 4);
+        float top = FillsRoom(water, room) ? area.Position.Y : Math.Max(area.Position.Y, water.Surface.Whole - 4);
         float bottom = area.End.Y;
         if (top < bottom && area.Size.X > 0)
             DrawRect(new Rect2(area.Position.X - Position.X, top - Position.Y, area.Size.X, bottom - top), Colors.White);
     }
+
+    /// <summary>Whether <paramref name="water"/> fills <paramref name="room"/> to its top: its surface rests within the room's top row of tiles.</summary>
+    private static bool FillsRoom(Liquid water, Room room) => water.Level.Whole <= room.Terrain.TileSize;
 
     /// <summary>A picture's own colour: the average of its opaque pixels, brightened to its brightest part.</summary>
     private static Color OwnColour(Texture2D picture)

@@ -303,13 +303,16 @@ internal sealed partial class EngineRoomObjects
     /// Writes, beside the picture of <paramref name="frame"/> under <paramref name="folder"/> in every set of graphics,
     /// its emission map (<see cref="EngineAssetTree.EmissionPath"/>): the picture's own pixels within its glowing
     /// surface, clear everywhere else (the experiment of #3999). The surface is found by its shape, the same in every
-    /// set: the pixels that differ from <paramref name="otherFrame"/> of <paramref name="otherDirectory"/>, the same
-    /// object in another colour drawn the same size cell for cell (a door cap and the cap in another colour in the
-    /// same pose), in every set that draws both and where any differ. A set may colour more than the surface
-    /// differently (the save station's caps differ over their metal band too), and only what differs in all of them is
-    /// the surface. A set that draws the frame and not the other colour (a floor's blue cap in a set with no grey
-    /// floor cap, the grey one drawn as nothing) tells nothing of the surface, measured against nothing, but takes its
-    /// map from it all the same. A set where both are drawn and nothing differs (Ceres's caps) has no map.
+    /// set that draws the frame in the same shape: the pixels that differ from <paramref name="otherFrame"/> of
+    /// <paramref name="otherDirectory"/>, the same object in another colour drawn the same size cell for cell (a door
+    /// cap and the cap in another colour in the same pose), in every such set that draws both and where any differ. A
+    /// set may colour more than the surface differently (the save station's caps differ over their metal band too),
+    /// and only what differs in all of them is the surface. Sets that draw the frame in another shape (Ceres's own
+    /// smaller floor and ceiling caps) are measured apart: measured with the rest, their shape cut every other set's
+    /// surface down to its middle. A set that draws the frame and not the other colour (a floor's blue cap in a set
+    /// with no grey floor cap, the grey one drawn as nothing) tells nothing of the surface, measured against nothing,
+    /// but takes its map from the sets of its shape all the same; with none of its shape measured, it has no map. A
+    /// set where both are drawn and nothing differs (Ceres's side caps) has no map.
     /// Only the cells <paramref name="wanted"/> names are drawn, where it names any, as for its picture.
     /// </summary>
     internal void WriteEmission(string directory, string frame, string otherDirectory, string otherFrame, string folder, Func<int, int, bool>? wanted = null)
@@ -336,22 +339,25 @@ internal sealed partial class EngineRoomObjects
             drawn.Add((graphicsSet, lit, other.Any(pixel => pixel.A != 0), differs));
         }
 
-        // The surface: what differs in every set that draws both colours where anything does.
-        var measured = drawn.Where(set => set.OtherDrawn && set.Differs.Any(each => each)).ToList();
-        if (measured.Count == 0)
-            return;
-        bool[] surface = [.. Enumerable.Range(0, length).Select(i => measured.All(set => set.Differs[i]))];
-        foreach ((string graphicsSet, RgbaPixel[] lit, _, _) in drawn.Where(set => !set.OtherDrawn || set.Differs.Any(each => each)))
+        // Each shape's surface: what differs in every set of that shape that draws both colours where anything does.
+        foreach (var shaped in drawn.GroupBy(set => string.Concat(set.Lit.Select(pixel => pixel.A != 0 ? '1' : '0'))))
         {
-            string path = $"{folder}/{GraphicsName(graphicsSet)}/{name}.png";
-            var emission = new RgbaPixel[length];
-            for (int i = 0; i < length; i++)
+            var measured = shaped.Where(set => set.OtherDrawn && set.Differs.Any(each => each)).ToList();
+            if (measured.Count == 0)
+                continue;
+            bool[] surface = [.. Enumerable.Range(0, length).Select(i => measured.All(set => set.Differs[i]))];
+            foreach ((string graphicsSet, RgbaPixel[] lit, _, _) in shaped.Where(set => !set.OtherDrawn || set.Differs.Any(each => each)))
             {
-                if (surface[i])
-                    emission[i] = lit[i];
-            }
+                string path = $"{folder}/{GraphicsName(graphicsSet)}/{name}.png";
+                var emission = new RgbaPixel[length];
+                for (int i = 0; i < length; i++)
+                {
+                    if (surface[i])
+                        emission[i] = lit[i];
+                }
 
-            _tree.WritePicture(EngineAssetTree.EmissionPath(path), columns * Block, rows * Block, emission);
+                _tree.WritePicture(EngineAssetTree.EmissionPath(path), columns * Block, rows * Block, emission);
+            }
         }
     }
 }

@@ -35,14 +35,17 @@ public static class EffectNoise
     /// <c>noise(vec2)</c>: <c>liquid_bend(at, time, below, screen_pixel)</c> is how far to move where the screen is
     /// read, for a point <c>at</c> in the room's pixels, <c>below</c> its surface, the screen's pixel
     /// <c>screen_pixel</c> in size. Less so right at the surface. It warbles quickly enough to be seen as the liquid
-    /// moving, not as what lies in it being misshapen (the owner's, 2026-11-30): water and lava alike.
+    /// moving, not as what lies in it being misshapen (the owner's, 2026-11-30): water and lava alike; and strongly
+    /// enough to be seen at all (the owner's, 2026-12-01: half as much again). Its uniform <c>warble</c> is 1 while
+    /// the warble is shown (<see cref="Engine.World.Look.UnderwaterWarble"/>) and 0 while it is switched off.
     /// </summary>
     public const string LiquidBendCode = """
+        uniform float warble = 1.0;
         vec2 liquid_bend(vec2 at, float time, float below, vec2 screen_pixel) {
             float t = time * 3.0;
             vec2 drift = vec2(noise(at * 0.07 + vec2(t * 0.35, t * 0.2)),
                 noise(at * 0.07 + vec2(17.0 - t * 0.25, t * 0.4))) - 0.5;
-            return drift * screen_pixel * 7.0 * smoothstep(0.0, 4.0, below);
+            return drift * screen_pixel * 10.5 * warble * smoothstep(0.0, 4.0, below);
         }
         """;
 

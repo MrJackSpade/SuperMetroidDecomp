@@ -25,7 +25,8 @@ public sealed partial class EngineAssetWriter
     /// pictures are those in the folder itself, not those of what it throws (a folder within it); or, for one drawn in
     /// the room's graphics (<paramref name="InSets"/>), those in each set's folder within it. Where its glowing colours
     /// are also those of a part that does not glow, <paramref name="Only"/> names the pictures that glow and where in
-    /// each its glowing part lies, its left, top, right and bottom pixels: Kraid's eyes are the red of his maw. A map
+    /// each its glowing part lies, its left, top, right and bottom pixels, as many such boxes for a picture as it has
+    /// parts: Kraid's eyes are the red of his maw; a save station's rim has its lights at its top and its bottom. A map
     /// is graded (each colour as bright as it is against the brightest, squared) unless <paramref name="Graded"/> is
     /// false, when it keeps the picture's own colours for the game to colour as the enemy's are shown: Kraid's eyes,
     /// whose colours his fight changes.
@@ -40,9 +41,12 @@ public sealed partial class EngineAssetWriter
     /// <param name="Below">Whether its pictures are any beneath its folder, however deep, rather than those in the folder
     /// itself: a power bomb, pictured in the folder of every set of beams.</param>
     /// <param name="Named">How the names of its pictures begin, where its folder holds others' pictures too; null for any.</param>
+    /// <param name="NotInSets">The sets of colours, for one drawn in the room's graphics, whose pictures do not glow:
+    /// those it is drawn in while it is unpowered, as a station in the Wrecked Ship before its power is back.</param>
     private sealed partial record GlowingEnemy(
         string Folder, int[]? Colours, bool InSets = false, (string Picture, int Left, int Top, int Right, int Bottom)[]? Only = null, bool Graded = true,
-        (int Colour, int Region)[]? InRegions = null, string Map = "emission", int[]? AlsoColours = null, bool Below = false, string? Named = null);
+        (int Colour, int Region)[]? InRegions = null, string Map = "emission", int[]? AlsoColours = null, bool Below = false, string? Named = null,
+        string[]? NotInSets = null);
 
     /// <summary>The colours of an eye door's eye, the same in every set that draws it.</summary>
     private static readonly int[] EyeDoorEye = [0x632900, 0xbd7300, 0xffb500, 0xffffff];
@@ -83,6 +87,12 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static readonly int[] PowerBombPurple = [0xef00ff, 0xa500b5, 0x520063];
 
+    /// <summary>
+    /// A power bomb's pale bands across it, the same in each picture: they glow as its purple upright bands do (the
+    /// owner's, 2026-12-01). No other part of it is in this colour.
+    /// </summary>
+    private static readonly int[] PowerBombBands = [0xd6d6ff];
+
     /// <summary>The colours of Kraid's eyes, which are those of his maw too, and the white of the glints in them.</summary>
     private static readonly int[] KraidEyeColours = [0x6b0021, 0xb50031, 0xef63ad, 0xffffff];
 
@@ -93,13 +103,112 @@ public sealed partial class EngineAssetWriter
         ("head_mouth_open", 88, 30, 97, 43), ("head_mouth_wider", 80, 32, 90, 44),
     ];
 
+    /// <summary>
+    /// A sova's flames, its orange body of fire, and its green eyes: its legs, white and yellow, are in none of these
+    /// colours, and do not glow (the owner's, 2026-12-01).
+    /// </summary>
+    private static readonly int[] SovaFireAndEyes = [0x8c0000, 0xd62900, 0xde4200, 0xff6b00, 0xffbd00, 0x006329, 0x00a54a, 0x00ff73];
+
+    /// <summary>A dragon's eye, the lava horse's: no other part of it is in these colours (the owner's, 2026-12-01).</summary>
+    private static readonly int[] DragonEye = [0xb55a84, 0xe7b584, 0xffff84];
+
+    /// <summary>The same eye of the lava horse of Crocomire's escape, which is drawn in colours of its own.</summary>
+    private static readonly int[] EscapeDragonEye = [0x8c3100, 0xbd8c00, 0xffff00];
+
+    /// <summary>
+    /// Mini Kraid's eye: the colours of Kraid's eyes, which are those of his maw too, so where it lies in each picture is
+    /// kept, found once by looking at them.
+    /// </summary>
+    private static readonly (string Picture, int Left, int Top, int Right, int Bottom)[] FakeKraidEyeAt =
+    [
+        ("fake_kraid_facing_left_mouth_closed", 24, 11, 30, 13), ("fake_kraid_facing_left_mouth_opening", 28, 4, 34, 9),
+        ("fake_kraid_facing_left_mouth_wide", 31, 4, 37, 9), ("fake_kraid_facing_right_mouth_closed", 45, 11, 51, 13),
+        ("fake_kraid_facing_right_mouth_opening", 42, 4, 48, 9), ("fake_kraid_facing_right_mouth_wide", 39, 4, 45, 9),
+        ("fake_kraid_stepping_facing_left_feet_planted", 24, 9, 30, 11), ("fake_kraid_stepping_facing_left_feet_together", 24, 11, 30, 13),
+        ("fake_kraid_stepping_facing_left_front_foot_forward", 24, 9, 30, 11), ("fake_kraid_stepping_facing_left_front_foot_lifting", 24, 10, 30, 12),
+        ("fake_kraid_stepping_facing_right_feet_planted", 45, 9, 51, 11), ("fake_kraid_stepping_facing_right_feet_together", 45, 11, 51, 13),
+        ("fake_kraid_stepping_facing_right_front_foot_forward", 45, 9, 51, 11), ("fake_kraid_stepping_facing_right_front_foot_lifting", 45, 10, 51, 12),
+    ];
+
+    /// <summary>The sets of colours the Wrecked Ship's rooms are drawn in while it has no power.</summary>
+    private static readonly string[] UnpoweredShip = ["wrecked_ship_map_power_off", "wrecked_ship_power_off"];
+
     /// <summary>The glowing enemies. Set after the colours it names, as it is made in order.</summary>
     private static readonly GlowingEnemy[] GlowingEnemies =
     [
-        // The face balls, red and blue, and the crawler of fire: fire all through.
-        new("enemies/multiviola", null), new("enemies/viola", null), new("enemies/sova", null),
-        // The hand of lava and the lava horse: lava all through.
-        new("enemies/magdollite", null), new("enemies/dragon_crocomire_escape", null), new("enemies/dragon_main_hall", null),
+        // The face balls, red and blue: fire all through. The crawler of fire: its flaming spines and its eyes.
+        new("enemies/multiviola", null), new("enemies/viola", null), new("enemies/sova", SovaFireAndEyes, Graded: false),
+        // The hand of lava: lava all through, and the lava it throws. The lava horse: its eye alone, and the
+        // fireballs it spits, fire all through.
+        new("enemies/magdollite", null), new("enemies/magdollite/lava_left", null), new("enemies/magdollite/lava_right", null),
+        new("enemies/dragon_crocomire_escape", EscapeDragonEye), new("enemies/dragon_main_hall", DragonEye), new("enemies/dragon", null, Below: true),
+        // The walking lava horse: its yellow eye, in each set of colours it is drawn in, lighting nothing; and its fireball,
+        // fire all through.
+        new("enemies/alcoon_single_chamber", [0x8c3100, 0xbd8c00, 0xffff00]), new("enemies/alcoon_crateria_power_bombs", [0x7b0000, 0xc60000, 0xffb57b]),
+        new("enemies/alcoon/fireball", null),
+        // The tripper, the platform with a jet: its jet's blue and the yellow of its little side thrusters.
+        new("enemies/tripper", [0x00b5ff, 0xd6d6ff], AlsoColours: [0xbd8c00, 0xffff00], Graded: false),
+        // The dessgeegas' green flares at the ends of their legs, and their eyes and the tips of their feelers, the same
+        // greens, lighting the room.
+        new("enemies/dessgeega", [0x005200, 0x00ad00, 0x00ff00], Graded: false), new("enemies/dessgeega_large", [0x005200, 0x00ad00, 0x00ff00], Graded: false),
+        // The lava jumper's flame, drawn apart from it: fire all through.
+        new("enemies/squeept", null, Named: "norfair_lava_jumper_flame_"),
+        // The fire fly: its fiery body, not its green legs nor its purple belly, by a map of its own beside the mellow's
+        // eyes, which share its scene and light nothing.
+        new("enemies/mella", [0x8c0000, 0xd62900, 0xff8400, 0xffe700], Map: "fire"),
+        // The platforms with a pulsing light (the kamer, and the suspensor's of Tourian): its greens, dark to bright, and the
+        // white of its brightest, lighting nothing.
+        new("enemies/kamer", [0x004a10, 0x00a54a, 0x00ff73, 0xd6d6ff]), new("enemies/suspensor_platform", [0x004a10, 0x00a54a, 0x00ff73, 0xd6d6ff]),
+        // Red eyes, lighting nothing: Mini Kraid's (where it lies, its colours his maw's), the holtz's, Shaktool's.
+        new("enemies/fake_kraid", KraidEyeColours, Only: FakeKraidEyeAt, Graded: false),
+        new("enemies/holtz", [0x520010, 0xa50021, 0xff8400], Named: "lower_norfair_rio_wings_", Graded: false),
+        new("enemies/shaktool", [0x730000, 0xc60000, 0xff0000], Named: "shaktool_head_"),
+        // An active work robot's red eyes, lighting nothing: its pictures walking, not those of it standing unpowered,
+        // which show the same eyes.
+        new("enemies/work_robot", [0x420000, 0x520000, 0x7b0000, 0xc60000, 0xff0000], Named: "work_robot_walking_", Graded: false),
+        // Ridley's eye, in Ceres and on Zebes, lighting nothing; kept as pictured for its glow to show the colours his
+        // body is shown in, his hits' flashes too.
+        new("bosses/ridley", [0xad3900, 0xd67300, 0xffc600], Graded: false, Named: "ridley_body_"),
+        new("bosses/ceres_ridley", [0xad3900, 0xd67300, 0xffc600], Graded: false, Named: "ridley_body_"),
+        // A Metroid's dome, its shell drawn apart from it, all through; a Mochtroid's, its greens, not its legs nor its
+        // heart.
+        new("enemies/metroid/shell", null),
+        new("enemies/mochtroid", [0x105200, 0x216310, 0x317321, 0x6bad5a, 0x84c673, 0xbdef7b]),
+        // Mother Brain's red gates: their reds and the white of their middle, not their grey frame, in every stage of
+        // their draining.
+        new("enemies/zebetite", [0xbd0800, 0xff1000, 0xfff7de], Graded: false),
+        // The stations, in every set they are drawn in but the Wrecked Ship's while it has no power, where they are dark
+        //. A map station's screen, wherever its colours (they differ from set to set), lighting
+        // the room; an energy station's yellow and a missile station's pink, lighting it; a save station's yellow
+        // lights about its rim, top and bottom, lighting nothing.
+        new("objects/station", null, InSets: true, Named: "map_", NotInSets: UnpoweredShip,
+            Only: [("map_bright", 10, 1, 21, 11), ("map_dim", 10, 1, 21, 11), ("map_lit", 10, 1, 21, 11)]),
+        new("objects/station", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "energy_", NotInSets: UnpoweredShip, Graded: false),
+        new("objects/station", [0xb50031, 0xde3994, 0xe7ade7], InSets: true, Named: "missile_", NotInSets: UnpoweredShip, Graded: false),
+        new("objects/station", [0xbd7300, 0xffb500], InSets: true, Named: "save_", NotInSets: UnpoweredShip, Map: "shine",
+            Only: [("save_dark", 0, 5, 31, 10), ("save_dark", 0, 85, 31, 90), ("save_idle", 0, 5, 31, 10), ("save_idle", 0, 85, 31, 90),
+                ("save_lit", 0, 5, 31, 10), ("save_lit", 0, 85, 31, 90)]),
+        // The energy tank and the power bomb tank waiting to be taken, their yellows and oranges, lighting the room
+        //; the item orb a Chozo statue holds, its yellow sections pulsing.
+        new("items", [0xbd7300, 0xffb500], InSets: true, Named: "energy_tank_"),
+        new("items", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "power_bomb_tank_"),
+        new("objects/item_shell", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "chozo_orb_"),
+        // The weapon pickups enemies drop: all through on the updates they flash, by the map they shine by, lighting
+        // nothing. Their pictures not flashing have none.
+        new("pickups/missile_timeline", null, Map: "shine", Only: [("projectile_enemy_pickup_missile_flashing", 0, 0, 255, 255)]),
+        // The chain of fireballs flying through Lower Norfair's air: its head and every link, fire all through.
+        new("enemies/nuclear_waffle", null), new("enemies/nuclear_waffle/link", null),
+        // What the red kihunters spit, the fire of the Three Musketeers' room, and its splash: fire all through.
+        new("enemies/ki_hunter_red/acid_left", null), new("enemies/ki_hunter_red/acid_right", null), new("enemies/ki_hunter_red/acid_splash", null),
+        // Crocomire's skin, its reds alone, not its pale bones nor the skull it leaves; and its tongue, all through
+        //.
+        new("bosses/crocomire", [0x391008, 0x631810, 0xad2110, 0xff2910, 0xff7b18], Named: "crocomire_"),
+        new("bosses/crocomire", null, Named: "crocomire_tongue_"),
+        new("pickups/super_missile_timeline", null, Map: "shine", Only: [("projectile_enemy_pickup_super_missile_flashing", 0, 0, 255, 255)]),
+        new("pickups/power_bomb_timeline", null, Map: "shine", Only: [("projectile_enemy_pickup_power_bomb_flashing", 0, 0, 255, 255)]),
+        // The Torizos' crescents they throw: all through, by a map of their own, lighting nothing.
+        new("bosses/bomb_torizo/sonic_boom_left", null, Map: "shine"), new("bosses/bomb_torizo/sonic_boom_right", null, Map: "shine"),
+        new("bosses/golden_torizo/sonic_boom_left", null, Map: "shine"), new("bosses/golden_torizo/sonic_boom_right", null, Map: "shine"),
         // The rippers with a jet: the flame of the jet alone, the red one's where its flame lies, to its dark edge, and the
         // green one's blue (its body's blue eye is the other's colours, so each has its own).
         new("enemies/jet_ripper", JetRipperFlame, Only: JetRipperFlameAt, Graded: false),
@@ -107,8 +216,10 @@ public sealed partial class EngineAssetWriter
         // A beetom's gem, in both its colours.
         new("enemies/beetom", BeetomGemGreen, Graded: false, AlsoColours: BeetomGemRed),
         // Samus's power bomb, in the pictures of each set of beams: its purple.
-        new("samus/shots", PowerBombPurple, Graded: false, Below: true, Named: "power_bomb_"),
+        new("samus/shots", [.. PowerBombPurple, .. PowerBombBands], Graded: false, Below: true, Named: "power_bomb_"),
         new("enemies/grapple_ripper", [0x0039ad, 0x007bde, 0x00b5ff, 0xd6d6ff]),
+        // The grapple ripper's red eye, by its own map, lighting nothing, as the red ripper's blue one.
+        new("enemies/grapple_ripper", [0x520000, 0xa50000], Map: "eye"),
         // The space pirates: their yellow eyes alone, the same colours in every pirate.
         new("enemies/mellow", MellowEyes),
         new("enemies/walking_pirate_gold", PirateEyes), new("enemies/walking_pirate_green", PirateEyes), new("enemies/walking_pirate_grey", PirateEyes),
@@ -128,12 +239,13 @@ public sealed partial class EngineAssetWriter
     private void WriteEnemyGlows()
     {
         string[] written = [.. _tree.WrittenPaths];
-        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded, var inRegions, string map, int[]? alsoColours, bool below, string? named) in GlowingEnemies)
+        foreach ((string folder, int[]? colours, bool inSets, var only, bool graded, var inRegions, string map, int[]? alsoColours, bool below, string? named, string[]? notInSets) in GlowingEnemies)
         {
             static string? Folder(string? path) => Path.GetDirectoryName(path)?.Replace('\\', '/');
             string[] pictures = [.. written.Where(path => (below ? path.Replace('\\', '/').StartsWith(folder + "/", StringComparison.Ordinal)
                     : (inSets ? Folder(Folder(path)) : Folder(path)) == folder)
                 && (named is null || Path.GetFileName(path).StartsWith(named, StringComparison.Ordinal))
+                && (notInSets is null || !notInSets.Contains(Path.GetFileName(Folder(path))))
                 && path.EndsWith(".png", StringComparison.Ordinal) && Path.GetFileName(path).Count(c => c == '.') == 1
                 && (only is null || only.Any(part => part.Picture == Path.GetFileNameWithoutExtension(path))))];
             if (pictures.Length == 0)
@@ -162,41 +274,47 @@ public sealed partial class EngineAssetWriter
                 using (FileStream input = File.OpenRead(Path.Combine(_tree.Root, picture)))
                     pixels = RgbaPng.Read(input, out size);
                 var emission = new RgbaPixel[pixels.Length];
-                var part = only?.Single(each => each.Picture == Path.GetFileNameWithoutExtension(picture));
+                bool glows = false;
+                var parts = only?.Where(each => each.Picture == Path.GetFileNameWithoutExtension(picture)).ToArray();
                 // The region each pixel lies in, by the picture's map of regions; the first for a picture with none.
                 int[]? regions = null;
-                string regionMap = EngineAssetTree.RegionMapPath(picture);
+                string regionMap = _tree.RegionMapOf(picture);
                 if (inRegions is not null && File.Exists(Path.Combine(_tree.Root, regionMap)))
                 {
                     using FileStream regionPixels = File.OpenRead(Path.Combine(_tree.Root, regionMap));
-                    regions = [.. RgbaPng.Read(regionPixels, out _).Select(grey => EngineAssetTree.MostRegions - 1 - grey.R)];
+                    regions = [.. RgbaPng.ReadGrey(regionPixels, out _).Select(grey => EngineAssetTree.MostRegions - 1 - grey)];
                 }
                 for (int i = 0; i < pixels.Length; i++)
                 {
                     RgbaPixel pixel = pixels[i];
                     if (pixel.A == 0)
                         continue;
-                    if (part is { } within && (i % size.X < within.Left || i % size.X > within.Right || i / size.X < within.Top || i / size.X > within.Bottom))
+                    if (parts is not null && !parts.Any(within => i % size.X >= within.Left && i % size.X <= within.Right && i / size.X >= within.Top && i / size.X <= within.Bottom))
                         continue;
                     int colourOf = (pixel.R << 16) | (pixel.G << 8) | pixel.B;
                     if (inRegions is not null && inRegions.Contains((colourOf, regions?[i] ?? 0)))
                     {
                         emission[i] = pixel;
-                        any = true;
+                        glows = true;
                     }
                     else if (glowing is null)
                     {
                         emission[i] = pixel;
-                        any = true;
+                        glows = true;
                     }
                     else if (glowing.TryGetValue((pixel.R << 16) | (pixel.G << 8) | pixel.B, out float strength))
                     {
                         static byte Dimmed(byte value, float by) => (byte)MathF.Round(value * by);
                         emission[i] = new RgbaPixel(Dimmed(pixel.R, strength), Dimmed(pixel.G, strength), Dimmed(pixel.B, strength), pixel.A);
-                        any = true;
+                        glows = true;
                     }
                 }
 
+                // A picture with nothing in it that glows has no map: its enemy gives off nothing while it shows it (a
+                // dragon's wing; a frozen ripper).
+                if (!glows)
+                    continue;
+                any = true;
                 _tree.WritePicture(EngineAssetTree.MapPath(picture, map), size.X, size.Y, emission);
             }
 

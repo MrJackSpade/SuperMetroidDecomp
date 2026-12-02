@@ -61,9 +61,12 @@ public partial class VisorLight : Node2D
 
     public VisorLight()
     {
-        // Her light shows in the room's air, as a lamp's beam does, where nothing stands for it to light.
+        // Her light shows in the room's air, as a lamp's beam does, where nothing stands for it to light; thrown from
+        // inside her helmet, it never falls on what is drawn in front of her (a door's frame and rim, a tube she is inside).
         foreach (PointLight2D lamp in new[] { _beam, _front })
-            AirLight.ShowIn(lamp);
+            BehindFront.Throw(lamp);
+        // The glint on the glass shows on what it falls on alone, not in the air.
+        _point.RangeItemCullMask = BehindFront.Mask;
 
         _beam.Texture = LightPictures.Cone(Across);
         AddChild(_front);
@@ -83,7 +86,7 @@ public partial class VisorLight : Node2D
 
         // Curled into the ball she has no visor to see out of; through a crystal flash her body is the light (the owner's,
         // 2026-11-30).
-        Visible = samus.Visible && samus.Form != Player.Crawling && samus.State is not CrystalFlashState;
+        Visible = samus.Visible && samus.Form != Player.Crawling && samus.State is not CrystalFlashState && room.Session.Light.Shows(Look.VisorLight);
         int facing = samus.ViewFacing == Facing.Left ? -1 : 1;
         GlobalPosition = VisorOf(samus, room, facing);
         // Each cone's light stands at the visor, with the cone's picture for the way it is thrown. Facing the screen,

@@ -720,12 +720,16 @@ class Generator:
             # A hot room's rock glows with the colours its heat colour effects pulse: the glow is shown their colours
             # as the tiles are, and gives off light from every pixel in a colour they change (the experiment of #3999).
             # Effects present under different conditions (by the door come in at) each glow with their own.
-            heat: dict[str | None, list[enemies.Placed]] = {}
+            heat: dict[tuple[str | None, bool], list[enemies.Placed]] = {}
             for thing in shown:
                 if thing.scene == fx.COLOURS and thing.name.endswith(fx.HEAT_COLOURS):
-                    heat.setdefault(thing.only_when, []).append(thing)
-            for condition, effects in list(heat.items()):
-                glow = enemies.Placed(fx.HEAT_GLOW, 'HeatGlow', {}, at=(0, 0), enemy=False, only_when=condition)
+                    heat.setdefault((thing.only_when, True), []).append(thing)
+                elif thing.scene == fx.COLOURS and thing.name in fx.SHINING_COLOURS:
+                    # Mother Brain's room's red lights shine, lighting nothing.
+                    heat.setdefault((thing.only_when, False), []).append(thing)
+            for (condition, throws), effects in list(heat.items()):
+                glow = enemies.Placed(fx.HEAT_GLOW, 'HeatGlow' if throws else 'ShiningLights', {} if throws else {'Throws': 'false'},
+                                      at=(0, 0), enemy=False, only_when=condition)
                 shown.append(glow)
                 links[id(glow)] = {'GlowsWith': effects}
             if raises_acid:

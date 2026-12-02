@@ -184,6 +184,18 @@ public sealed class FlareInDepth
         }
 
         _cannonAt = cannon;
+        // No glow shown (the charge fired, let go or lost, or her arm not held out): nothing of the flare shows, its
+        // sparks neither. They are the charge's, gone with it on the same update, not left adrift where it was.
+        if (glow is null)
+        {
+            _motes.Clear();
+            _ringShown.Clear();
+            _movedOn = -1;
+            HideSparksFrom(0);
+            _root.Visible = false;
+            return;
+        }
+
         // Once an update: rings begun again give their motes, and every mote moves.
         long update = room.Session.UpdateNumber;
         if (update != _movedOn)

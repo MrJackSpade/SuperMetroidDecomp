@@ -287,7 +287,7 @@ public partial class Metroid : Enemy
         }
 
         Step(_electricity, "Electricity");
-        Step(_shell, "Shell");
+        StepShell();
     }
 
     /// <inheritdoc/>
@@ -390,4 +390,22 @@ public partial class Metroid : Enemy
         player.Step();
         shown.Show(player.Shown);
     }
+
+    /// <summary>
+    /// Steps its shell, which the cartridge shows every other update so that it is seen through: shown steadily instead,
+    /// at half its strength, the picture it last showed held over the updates its timeline shows none, so it does not
+    /// flash (the owner's, 2026-12-01). What it shows, and when its picture changes, are the timeline's.
+    /// </summary>
+    private void StepShell()
+    {
+        if (_shell is null || GetNodeOrNull<ActorVisual>("Shell") is not { } shell)
+            return;
+        _shell.Step();
+        if (_shell.Shown.Picture.Length > 0)
+            shell.Show(_shell.Shown);
+        shell.SelfModulate = shell.SelfModulate with { A = SeenThrough };
+    }
+
+    /// <summary>How much of its shell is drawn: half, as the cartridge's every other update shows it.</summary>
+    private const float SeenThrough = 0.5f;
 }

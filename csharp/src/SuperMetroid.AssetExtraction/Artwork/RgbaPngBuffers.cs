@@ -10,6 +10,9 @@ internal sealed partial class RgbaPngBuffers : IDisposable
     /// <summary>The rows of the image being encoded, each led by its filter byte.</summary>
     private byte[] scanlines = [];
 
+    /// <summary>One row of the image being encoded, filtered by the filter being tried.</summary>
+    private byte[] trial = [];
+
     /// <summary>The compressed rows of the image being encoded.</summary>
     private readonly MemoryStream compressed = new();
 
@@ -22,6 +25,14 @@ internal sealed partial class RgbaPngBuffers : IDisposable
         if (scanlines.Length < length)
             scanlines = new byte[length];
         return scanlines.AsSpan(0, length);
+    }
+
+    /// <summary>A row's worth of working bytes, in which each filter of a row is tried, grown to <paramref name="length"/>.</summary>
+    internal Span<byte> Trial(int length)
+    {
+        if (trial.Length < length)
+            trial = new byte[length];
+        return trial.AsSpan(0, length);
     }
 
     /// <summary>The compressed-row stream, emptied for the next image and keeping its capacity.</summary>

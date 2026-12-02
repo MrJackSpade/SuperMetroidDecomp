@@ -63,6 +63,13 @@ public partial class SurfaceEmission : Node2D
     [Export]
     public bool FollowsColours { get; set; }
 
+    /// <summary>
+    /// The look it is (<see cref="World.Look"/>), switched off with it: a glow, or a door's cap's, which is the doors'
+    /// look apart.
+    /// </summary>
+    [Export]
+    public World.Look Kind { get; set; } = World.Look.Glow;
+
     /// <summary>The most colours a map that follows its visual's colours may hold.</summary>
     private const int MostFollowed = 16;
 
@@ -72,10 +79,12 @@ public partial class SurfaceEmission : Node2D
     private ActorVisual? _of;
 
     /// <summary>
-    /// How the glow is added: as much of each pixel's own colour as the glow asks, but no more than brings its strongest
-    /// channel to full over what the world's dark leaves of it, so each colour shines at its own hue, as bright as it can
-    /// be, and keeps its detail rather than clipping flat (a power bomb door's yellows); drawn back up by the world's
-    /// shining, as the world's dark is laid over it as over everything.
+    /// How the glow is added: as much of each pixel's own colour as the glow asks, but no more than brings a full colour
+    /// to full over what the world's dark leaves of it, every pixel of every picture by the same share, so each colour
+    /// shines at its own hue, the picture keeps its shading and its design (a blue viola's face, which each pixel brought
+    /// to full on its own washed flat), and every picture of a thing shines alike (a fire chain's links, each picture
+    /// raised by its own brightest, shone in two shades); drawn back up by the world's shining, as the world's dark is
+    /// laid over it as over everything.
     /// </summary>
     private const string GlowCode = """
         shader_type canvas_item;
@@ -83,6 +92,7 @@ public partial class SurfaceEmission : Node2D
         uniform float glow = 0.9;
         uniform float shining = 1.0;
         uniform bool follows = false;
+        uniform bool whole = false;
         uniform int followed = 0;
         uniform vec3 pictured[16];
         uniform int pictured_region[16];
@@ -92,9 +102,9 @@ public partial class SurfaceEmission : Node2D
         uniform sampler2D regions : filter_nearest;
         void fragment() {
             vec4 seen = texture(TEXTURE, UV);
-            // The colour whose strongest channel is brought to full: each pixel's own, or for a surface that follows its
-            // colours, the brightest it shows.
-            float strongest = max(seen.r, max(seen.g, seen.b));
+            // Every pixel raised by as much as brings a full colour to full: a picture's shading and its own brightness
+            // against its others' are kept; for a surface that follows its colours, each shade as pictured.
+            float strongest = 1.0;
             if (follows) {
                 int region = has_regions ? int(round((1.0 - texture(regions, UV).r) * 255.0)) : 0;
                 for (int i = 0; i < followed; i++) {
@@ -110,10 +120,11 @@ public partial class SurfaceEmission : Node2D
             }
             float added = strongest > 0.0 ? clamp(1.0 / strongest - 1.0 / shining, 0.0, glow) : 0.0;
             // The glow itself is not darkened by the world's dark: what is added on is what shows. Over a surface that
-            // follows its colours, the dark leaves 1 / shining of each shade, so this much more brings each back to its
-            // own colour as pictured (the gunship's visor's lines, measured in the game: drawn back up by the shining
-            // too, every shade clipped flat).
-            COLOR = vec4(seen.rgb * added * (follows ? 1.0 : shining), seen.a);
+            // follows its colours, or a picture that glows all over, the dark leaves 1 / shining of each shade, so this
+            // much more brings each back to its own colour as pictured (the gunship's visor's lines, and a blue viola's
+            // face, measured in the game: drawn back up by the shining too, every shade clipped flat). A part that
+            // glows on a picture lit by the room (an eye, a flame) shines past its own colour, drawn back up.
+            COLOR = vec4(seen.rgb * added * (follows || whole ? 1.0 : shining), seen.a);
         }
         """;
 
@@ -217,8 +228,14 @@ public partial class SurfaceEmission : Node2D
         // Dark (a door held shut, or showing a picture with nothing on it that glows), it gives off nothing and takes the
         // room's lights as anything does.
         // A visual made clear (its picture drawn another way, as a blast in three dimensions) has nothing to glow.
-        bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 };
-        _of?.GivesOwnLightBy(this, !dark);
+        // Its look switched off, it gives off nothing.
+        bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 }
+            || FindRoom()?.Session.Light.Shows(Kind) == false;
+        // Only a glow over all of the picture gives it light of its own, which no other light piles onto; one over a part
+        // of it (an eye, a flame) leaves the rest of it lit by the room's lights as anything is.
+        bool allOver = !dark && _of?.ShownPicture is { } whole && GlowsAllOver(whole, _of.ShownMap(Map));
+        _of?.GivesOwnLightBy(this, allOver);
+        _look.SetShaderParameter("whole", allOver);
         if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || dark)
         {
             _light.Enabled = false;
@@ -362,6 +379,43 @@ public partial class SurfaceEmission : Node2D
             else
                 visual.DrawShownOn(this);
         }
+    }
+
+    /// <summary>For each picture and the map it glows by, whether the map covers all of it, found once.</summary>
+    private static readonly Dictionary<(Texture2D Picture, Texture2D? Map), bool> AllOver = [];
+
+    /// <summary>The share of a picture's drawn pixels its map must glow on for the glow to count as all of it.</summary>
+    private const float AllOverShare = 0.9f;
+
+    /// <summary>
+    /// Whether what glows of <paramref name="picture"/> is all of it: it has no map, glowing all over, or its map
+    /// (<paramref name="map"/>) glows on nearly every pixel it draws.
+    /// </summary>
+    private static bool GlowsAllOver(Texture2D picture, Texture2D? map)
+    {
+        if (map is null)
+            return true;
+        if (AllOver.TryGetValue((picture, map), out bool known))
+            return known;
+        static int Drawn(Texture2D texture)
+        {
+            Image image = (texture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : texture).GetImage();
+            if (image.IsCompressed())
+                image.Decompress();
+            image.Convert(Image.Format.Rgba8);
+            byte[] pixels = image.GetData();
+            int count = 0;
+            for (int i = 3; i < pixels.Length; i += 4)
+            {
+                if (pixels[i] > 0)
+                    count++;
+            }
+
+            return count;
+        }
+
+        int drawn = Drawn(picture);
+        return AllOver[(picture, map)] = drawn > 0 && Drawn(map) >= AllOverShare * drawn;
     }
 
     /// <summary>The light a picture casts, and its own colour: the colour of its most coloured parts.</summary>

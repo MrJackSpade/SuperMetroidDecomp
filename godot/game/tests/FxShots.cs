@@ -175,7 +175,7 @@ public partial class FxShots : Node
         {
             RenderingServer.FramePreDraw += () =>
             {
-                foreach (Engine.Actors.Components.ActorVisual seen in Everything(_loop).OfType<Engine.Actors.Components.ActorVisual>().Where(v => Game.Effects.BlastInDepth.IsBlast(v.Picture)))
+                foreach (Engine.Actors.Components.ActorVisual seen in Everything(_loop).OfType<Engine.Actors.Components.ActorVisual>().Where(v => Game.Effects.BlastInDepth.IsBlast(v.Picture, _loop.Session.Content)))
                     GD.Print($"[predraw] f{_frames} {System.IO.Path.GetFileName(seen.Picture)} alpha {seen.Modulate.A:0.0} picture {(seen.ShownPicture is null ? "none" : "shown")} visible {seen.IsVisibleInTree()}");
             };
         }
@@ -400,7 +400,7 @@ public partial class FxShots : Node
             if (name.StartsWith("sparklog", StringComparison.Ordinal) && _frames >= 26 && _frames % 4 == 0)
             {
                 foreach (Node2D thing in Everything(_loop).OfType<Node2D>().Where(n => n is Engine.Actors.Effect or Engine.Actors.Projectile or Engine.Actors.Remains))
-                    GD.Print($"[spark] f{_frames} {thing.GetType().Name} {thing.Name} picture {thing.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.Picture} blast {Game.Effects.BlastInDepth.IsBlast(thing.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.Picture ?? "")}");
+                    GD.Print($"[spark] f{_frames} {thing.GetType().Name} {thing.Name} picture {thing.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.Picture} blast {Game.Effects.BlastInDepth.IsBlast(thing.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.Picture ?? "-", _loop.Session.Content)}");
             }
 
             if (name.StartsWith("crystal_", StringComparison.Ordinal) && _frames % 10 == 0)

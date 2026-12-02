@@ -152,7 +152,8 @@ public partial class FaceBlock : Enemy
     public override void _Process(double delta)
     {
         base._Process(delta);
-        if (!_glowing || Visual is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture)
+        if (!_glowing || Visual is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture
+            || !Room.Session.Light.Shows(Engine.World.Look.Glow))
         {
             _light.Enabled = false;
             _shining = null;

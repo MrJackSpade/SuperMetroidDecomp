@@ -1,4 +1,5 @@
 using Engine.Actors.Components;
+using Engine.World;
 using Godot;
 
 namespace Game.Effects;
@@ -62,6 +63,14 @@ public partial class SteamJet : Node2D
     {
         if (_of is not { } visual)
             return;
+        // With steam switched off, the vent's own pictures show, and no puffs.
+        if (FindRoom()?.Session.Light.Shows(Look.Steam) == false)
+        {
+            visual.Modulate = Colors.White;
+            _jet.Emitting = false;
+            return;
+        }
+
         visual.Modulate = new Color(1, 1, 1, 0);
         string picture = visual.IsVisibleInTree() && visual.ShownPicture is not null ? Path.GetFileNameWithoutExtension(visual.Picture) : "";
         _jet.Emitting = picture.Contains("_jet", StringComparison.Ordinal);
@@ -74,6 +83,18 @@ public partial class SteamJet : Node2D
             : throw new InvalidOperationException($"The steam's picture \"{visual.Picture}\" names no way its jet points.");
         // The puffs leave from across the vent's mouth, 12 pixels wide.
         _jet.EmissionRectExtents = _jet.Direction.X == 0 ? new Vector2(6, 1) : new Vector2(1, 6);
+    }
+
+    /// <summary>The room it is in: the nearest above it.</summary>
+    private Room? FindRoom()
+    {
+        for (Node? node = GetParent(); node is not null; node = node.GetParent())
+        {
+            if (node is Room room)
+                return room;
+        }
+
+        return null;
     }
 
     private static ImageTexture MakePuff()

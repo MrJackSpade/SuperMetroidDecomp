@@ -165,7 +165,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         // its face as on the rock's.
         _partOfWall ??= GetParent()?.GetChildren().OfType<BlocksLight>().Any() == true;
         bool inFront = Depth() >= World.RoomDepth.InFrontOfThings && !_partOfWall.Value;
-        LightMask = !GivesOwnLight && !inFront ? 1 : 0;
+        LightMask = !GivesOwnLight && !inFront ? World.BehindFront.Lit : 0;
         bool edged = !GivesOwnLight && inFront;
         if (edged && _edges is null)
         {

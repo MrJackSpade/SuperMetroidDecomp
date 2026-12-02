@@ -12,9 +12,10 @@ namespace Game.Effects;
 /// the display shows; and a third far off, behind the room (<see cref="DistantRain"/>). A drop that comes down onto
 /// solid ground stops there and splashes: a few droplets thrown up and out that fall back. The drops are lit by the
 /// room's lights like anything else in it. Where they start is chosen by a generator of the effect's own, never the
-/// game's random number. Presentation alone: nothing of play reads it.
+/// game's random number. With rain switched off (<see cref="Look.Rain"/>) the rain overlay's own pictures show.
+/// Presentation alone: nothing of play reads it.
 /// </summary>
-public partial class ParticleRain : RoomEffect
+public partial class ParticleRain : OverlayEffect
 {
     /// <summary>One falling drop: where its tip is, how fast it falls, and whether it is of the nearer sheet.</summary>
     private struct Drop
@@ -86,9 +87,14 @@ public partial class ParticleRain : RoomEffect
         _room = room;
         _started = false;
         _droplets.Clear();
-        ZIndex = RoomDepth.Overlay;
-        ZAsRelative = false;
+        base.OnSetup(room);
     }
+
+    /// <inheritdoc/>
+    protected override Look? Own => Look.Rain;
+
+    /// <summary>The drops are lit by the room's lights like anything else in it.</summary>
+    protected override int OwnLightMask => 1;
 
     /// <inheritdoc/>
     public override void _Process(double delta)
@@ -105,7 +111,7 @@ public partial class ParticleRain : RoomEffect
             _started = true;
         }
 
-        _distant.Step(shown, seconds, IsActive);
+        _distant.Step(shown, seconds, IsActive && ShowsOwn);
         Blow(seconds);
         for (int i = 0; i < _drops.Length; i++)
         {
@@ -254,7 +260,7 @@ public partial class ParticleRain : RoomEffect
     }
 
     /// <inheritdoc/>
-    public override void _Draw()
+    protected override void DrawOwn()
     {
         if (!IsActive || !_started || _room is not { } room)
             return;

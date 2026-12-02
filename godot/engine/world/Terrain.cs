@@ -962,10 +962,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         // Lit, the layers take no light themselves: each has its own light, drawn at its own depth, as it is.
         foreach (TerrainLayer layer in (TerrainLayer[])[_midGround!, _wall!, _foreground!])
             layer.LightMask = 0;
-        _light = new TerrainLight { Name = "Light" };
+        _light = new TerrainLight { Name = "Light", LightMask = BehindFront.Lit };
         AddChild(_light, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _light, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.Wall, tiles));
-        _midLight = new TerrainLight { Name = "MidGroundLight", RoomPlace = this, ZAsRelative = false, ZIndex = RoomDepth.MidGround };
+        _midLight = new TerrainLight { Name = "MidGroundLight", RoomPlace = this, ZAsRelative = false, ZIndex = RoomDepth.MidGround, LightMask = BehindFront.Lit };
         AddChild(_midLight, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _midLight, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.MidGround, tiles));
         _air = new AirLight { Name = "Air", Of = this };
@@ -997,7 +997,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         TileChunks.DrawFor(this, _frontOpenLight, (on, tiles) => DrawFront(on, solid: false, tiles));
         // The tiles' pieces drawn in front (a slope's and a block's, eight pixels square) hold some of the cave wall's
         // open pixels beside the rock: the air glows over them as over the wall beside them, and nowhere in rock.
-        _frontAir = new AirLight { Name = "FrontAir", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront };
+        _frontAir = new AirLight { Name = "FrontAir", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, LightMask = AirLight.FrontMask };
         AddChild(_frontAir, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _frontAir, (on, tiles) => DrawFront(on, solid: null, tiles));
     }

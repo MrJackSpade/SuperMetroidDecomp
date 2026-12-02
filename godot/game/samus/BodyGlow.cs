@@ -50,15 +50,17 @@ public partial class BodyGlow : Node2D
             return;
         }
 
-        // Shining, her body is shown at its own colours: the room's dark undone for it, and no other light on it.
-        bool shines = samus.BodyShines && samus.Visible;
+        // Shining, her body is shown at its own colours: the room's dark undone for it, and no other light on it. With
+        // glows switched off, it neither shines nor gives off light.
+        bool glows = room.Session.Light.Shows(Look.Glow);
+        bool shines = samus.BodyShines && samus.Visible && glows;
         var figure = samus.GetNode<Node2D>("Visual");
         float shining = room.Session.Light.Shining.R;
         figure.Modulate = shines ? new Color(shining, shining, shining) : Colors.White;
         samus.GetNode<Engine.Actors.Components.ActorVisual>("Visual/Picture").GivesOwnLightBy(this, shines);
 
         // A step of her glow that shows her suit as it is gives off nothing: the pulse's light comes and goes with it.
-        if (!samus.Visible || samus.BodyGlowShade is not { } shade || samus.Colours.Tint(shade) is not { } tint)
+        if (!glows || !samus.Visible || samus.BodyGlowShade is not { } shade || samus.Colours.Tint(shade) is not { } tint)
         {
             _light.Enabled = false;
             return;

@@ -1266,7 +1266,7 @@ public partial class Samus : Player
     /// faces. It is the way she looks in every pose but a moonwalk's, whose side is the way she walks: walking
     /// backwards to the left she looks right, and to an enemy that hides from her gaze she faces left.
     /// </summary>
-    public Facing PoseFacing => State is MoonwalkingState ? Facing.Opposite() : Facing;
+    public override Facing PoseFacing => State is MoonwalkingState ? Facing.Opposite() : Facing;
 
     /// <inheritdoc/>
     protected override void Leaving(PlayerState from, PlayerState to)

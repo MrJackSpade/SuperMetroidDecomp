@@ -1043,6 +1043,48 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The way behind taken with the shot held, in fourteen scenarios of entering and leaving a moonwalk (from a run, a
+    /// crouch, a wall, reversing at once, jumping with a partial or full charge, off a ledge, aimed diagonally, onto a
+    /// spike, the way behind and the jump together), with the Moonwalk option on or off, dry, under water and under
+    /// water with the Gravity Suit: her place matches the original CPU's every update of 120: Classic's moonwalk
+    /// (#467, its native capture <c>moonwalk-467.zip</c>, 168 cases). The check plays the input the probe recorded.
+    /// The room is the probe's, 144 blocks by 80 with a floor along row 16 (ending at a ledge in scenarios 6, 10 and
+    /// 11), a wall in scenario 3, a heavy spike in the floor in scenario 9, and water from pixel 8 down.
+    /// </summary>
+    [Check]
+    public void MoonwalksMatchTheCartridge()
+    {
+        var spike = new Dictionary<char, Dictionary<string, object>> { ['S'] = new() { ["kind"] = "block", ["block"] = "blocks/spike_block_heavy_spike.json" } };
+        RunPositionMatrix("moonwalk-467.zip", "moonwalk-467-v6.csv", 168, ["left", "enabled", "medium", "scenario"], (key, recorded) =>
+        {
+            (bool left, bool enabled, int medium, int scenario) = (key[0] == 1, key[1] == 1, key[2], key[3]);
+            bool ledge = scenario is 6 or 10 or 11;
+            var rows = new string[80];
+            for (int row = 0; row < 80; row++)
+            {
+                rows[row] = string.Concat(Enumerable.Range(0, 144).Select(column =>
+                    row == 16 && scenario == 9 && column == (left ? 65 : 62) ? 'S'
+                    : row == 16 && (!ledge || (left ? column <= 64 : column >= 63)) ? '#'
+                    : scenario == 3 && row < 16 && column == (left ? 62 : 65) ? '#'
+                    : '.'));
+            }
+            GlitchRoom room = new GlitchRoom($"moonwalk_{left}_{scenario}_{medium > 0}", rows)
+            {
+                Tiles = spike,
+                Liquid = medium > 0 ? ("liquids/water.json", 8) : null,
+            };
+            return (room, PixelPosition.FromWhole(1024, 235), left, (play, samus) =>
+            {
+                play.Session.Options.Toggles[Toggles.Moonwalk] = enabled;
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.ChargeBeam);
+                if (medium == 2)
+                    samus.Inventory.Grant(Equipment.GravitySuit);
+            }, (play, frame) => recorded.Held(frame));
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

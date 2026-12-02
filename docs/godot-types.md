@@ -909,10 +909,12 @@ with a rule" or has become an object; if it needs its own state machine, it is a
 ### Player (base)
 
 The engine's player controller: what a metroidvania's player character is. A real class with real behaviour. Lives
-in `engine/actors/player/`. It is abstract: eleven things are a game's to say and have no answer here, since this
+in `engine/actors/player/`. It is abstract: twelve things are a game's to say and have no answer here, since this
 game gives its own for every one. They are how gravity adds to a fall and where it stops (`AfterGravity`), the aim
 the input asks for (`AimFromInput`), what a hurt does beyond its damage (`OnHurt`), the state a wall leaves a
-runner in and when the player has moved as one run into a wall (`StoppedByWall`, `MovedAgainstWall`), how ongoing
+runner in and when the player has moved as one run into a wall (`StoppedByWall`, `MovedAgainstWall`), the side the
+player's pose is on, which a hit that says neither where it is nor which way it goes comes from (`PoseFacing`: this
+game's moonwalk looks one way and goes the other), how ongoing
 damage becomes whole points (`OngoingPointsTaken`), what a shot inherits of the player's movement
 (`ShotVelocity`), the energy a hit takes (`DamageFrom`), the state the player is in next as one gives way to
 another (`Entering`), and whether a knockback asked for renews one the player still carries with no throw

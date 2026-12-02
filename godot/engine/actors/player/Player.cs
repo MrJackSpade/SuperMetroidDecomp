@@ -1585,15 +1585,22 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>
     /// The side a hit comes from, which the player is knocked away from. A hit that says where it is, as a shot's
     /// does, comes from the side of that place, by whole pixels, one level with the player's own counting as from
-    /// their left; one that does not comes from behind the way it was travelling; and one with neither from the way
-    /// the player faces.
+    /// their left; one that does not comes from behind the way it was travelling; and one with neither, as a spike's,
+    /// from the side the player's pose is on (<see cref="PoseFacing"/>).
     /// </summary>
     private Facing SideOf(Hit hit)
     {
         if (hit.At is { } at)
             return Position.X.Whole >= at.X.Whole ? Facing.Left : Facing.Right;
-        return hit.Direction.X.IsZero ? Facing : hit.Direction.X.IsNegative ? Facing.Right : Facing.Left;
+        return hit.Direction.X.IsZero ? PoseFacing : hit.Direction.X.IsNegative ? Facing.Right : Facing.Left;
     }
+
+    /// <summary>
+    /// The side the player's pose is on, as the game has its poses: the way the player faces, but in a pose that
+    /// looks one way and goes the other, the way it goes. A hit that says neither where it is nor which way it goes
+    /// comes from that side, and others that ask which way the player faces may ask it.
+    /// </summary>
+    public abstract Facing PoseFacing { get; }
 
     /// <summary>
     /// Takes a hit's energy from the player and nothing more: they are not knocked back and not made invincible. For

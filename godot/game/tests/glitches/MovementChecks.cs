@@ -1725,6 +1725,38 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The spin turn of <see cref="MovingDoorTriggersMatchTheCartridge"/>, with a missile tank on the block where the
+    /// door was: her place matches the original CPU's every update of 24 or until the tank is taken, and her missiles
+    /// and their most on every update, five of each from the update it is taken on. A move tried into the tank takes it
+    /// though her body never lies on it: Classic's moving remote item trigger (#463, its native capture
+    /// <c>moving-item-463.zip</c>, 918 cases). The tank is an exposed one, as the probe's.
+    /// </summary>
+    [Check]
+    public void MovingItemTriggersMatchTheCartridge()
+    {
+        RunPositionMatrix("moving-item-463.zip", "moving-item-463-v1.csv", 918, ["left", "speed", "gap", "delay"], (key, recorded) =>
+        {
+            (bool left, int speed, int gap) = (key[0] == 1, key[1], key[2]);
+            int column = left ? 61 : 66;
+            GlitchRoom room = GlitchRoom.Open($"moving_item_{(left ? "left" : "right")}", 144, 80, (_, row) => row == 48) with
+            {
+                Furnishing = () =>
+                {
+                    var tank = ResourceLoader.Load<PackedScene>("res://game/objects/item/item.tscn").Instantiate<Node2D>();
+                    tank.Position = new Vector2(column * 16 + 8, 29 * 16 + 8);
+                    tank.Set("TypeFile", "items/missile_tank.json");
+                    tank.Set("RememberedAs", "moving_item_missile_tank");
+                    return [tank];
+                },
+            };
+            PixelPosition at = PixelPosition.FromWhole(left ? 997 + gap : 1051 - gap, 472);
+            return (room, at, left, (play, samus) => SeedMovingSpin(play, samus, at, left, speed, momentum: false), (play, frame) => recorded.Held(frame));
+        },
+        ("ammo", samus => Hex(samus.Inventory.Amount(Amounts.Missiles))),
+        ("maxammo", samus => Hex(samus.Inventory.Capacity(Amounts.Missiles))));
+    }
+
+    /// <summary>
     /// A spin jump rising at four, 1.25 across and slowing with her run's momentum, an extra speed of nought, two or
     /// four, at nine heights under a door's block in row 28 straight above her, with a solid block beside the door or
     /// not: her place matches the original CPU's every update of 64 or until the door is met, and the update it is met

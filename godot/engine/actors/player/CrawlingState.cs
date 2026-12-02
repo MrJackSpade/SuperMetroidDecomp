@@ -122,7 +122,7 @@ public sealed class CrawlingState : PlayerState
 
         if (_comesBackOffGround)
         {
-            (_comesBackOffGround, _airborne, _asOnGround, _thrown) = (false, false, false, true);
+            (_comesBackOffGround, _airborne, _asOnGround, _thrown, _thrownInGroundPose) = (false, false, false, true, true);
             return;
         }
 
@@ -141,7 +141,39 @@ public sealed class CrawlingState : PlayerState
     /// the middle of the throw it is still left in the middle of its bounce. Its bounces are forgotten as the throw
     /// ends, and it comes down from the throw as from any fall.
     /// </summary>
-    public override void OnThrown(Player owner) => _thrown = true;
+    public override void OnThrown(Player owner) => (_thrown, _thrownInGroundPose) = (true, !_airborneAsAsked);
+
+    /// <summary>Whether its input asked nothing of it on this update (<see cref="Asked"/> answered nothing).</summary>
+    private bool _askedNothing;
+
+    /// <summary>Whether it was in the air as its input was asked on this update, before it moved.</summary>
+    private bool _airborneAsAsked;
+
+    /// <summary>
+    /// Whether the throw carrying it took it in the ground's pose: it was on the ground as the update it was thrown on
+    /// began, whatever its move on that update found under it.
+    /// </summary>
+    private bool _thrownInGroundPose;
+
+    /// <summary>
+    /// Its input having asked nothing of it, a thrown ball answers that once the throw has moved it, on every update
+    /// of the throw: the cartridge's ball keeps through a knockback the pose it had as the update it was thrown on
+    /// began, and that pose's answer to no input comes after the movement. Thrown in the ground's pose it loses
+    /// everything across, as on the ground (<see cref="ComeToRestAcross"/>), so a ball thrown so goes across by the
+    /// throw's gain alone on each update; thrown in the air it answers as in the air (<see cref="AnswerNothingAsked"/>).
+    /// On the throw's last update it answers nothing, and keeps the speed it has: the cartridge's ball does not answer
+    /// its input on the update its knockback ends.
+    /// </summary>
+    public override void WhileThrown(Player owner)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        if (!_askedNothing || owner.Thrown is not { UpdatesLeft: > 1 })
+            return;
+        if (_thrownInGroundPose)
+            ComeToRestAcross(owner);
+        else
+            AnswerNothingAsked(owner);
+    }
 
     /// <summary>
     /// Left while it is bouncing, as a change of posture leaves it, the bounce is over: the player is left with no
@@ -162,7 +194,7 @@ public sealed class CrawlingState : PlayerState
         owner.Aim = Aim.Forward;
         GameInput input = owner.Input;
         _hadSpeed = !owner.Velocity.X.IsZero;
-        (_jumpAsked, _turnAsked, _rollAsked) = (false, false, false);
+        (_jumpAsked, _turnAsked, _rollAsked, _askedNothing, _airborneAsAsked) = (false, false, false, false, _airborne);
         bool jumps = owner.MayJumpWhileCrawling;
         // The way out of the low form is asked for whether or not there is room for it here: the taller body is
         // fitted where this update's movement leaves the player, and with no room there they stay as they are.
@@ -175,7 +207,11 @@ public sealed class CrawlingState : PlayerState
         }
 
         if (owner.Intent == 0)
+        {
+            _askedNothing = true;
             return null;
+        }
+
         _turnAsked = (owner.Intent > 0) != (owner.Facing == Facing.Right);
         _rollAsked = true;
         return this;
@@ -209,16 +245,24 @@ public sealed class CrawlingState : PlayerState
         _rolling = false;
     }
 
-    /// <summary>
-    /// With no direction held the low form loses everything across: on the ground, and in the air where it can jump.
-    /// One that cannot jump keeps falling unsteered while it has speed, its dash added into that speed.
-    /// </summary>
+    /// <summary>With no direction held the low form loses everything across (<see cref="AnswerNothingAsked"/>).</summary>
     public override PlayerState? Unasked(Player owner)
+    {
+        AnswerNothingAsked(owner);
+        return null;
+    }
+
+    /// <summary>
+    /// The low form's answer to its input asking nothing: it loses everything across on the ground, and in the air
+    /// where it can jump; one that cannot jump keeps falling unsteered while it has speed, its dash added into that
+    /// speed.
+    /// </summary>
+    private void AnswerNothingAsked(Player owner)
     {
         if (!_airborne || owner.MayJumpWhileCrawling)
         {
             ComeToRestAcross(owner);
-            return null;
+            return;
         }
 
         if (_hadSpeed && !owner.Velocity.X.IsZero)
@@ -232,7 +276,6 @@ public sealed class CrawlingState : PlayerState
         }
 
         owner.EndMomentum();
-        return null;
     }
 
     /// <summary>
@@ -248,10 +291,12 @@ public sealed class CrawlingState : PlayerState
         if (afterThrow)
             _bounces = 0;
         bool settled;
-        if (!_airborne && afterThrow)
+        if (afterThrow && _thrownInGroundPose)
         {
             // Thrown off the ground, its first move of its own is not pressed down to find the ground: the throw has
-            // left it falling from rest, so it goes on as it is, which is nowhere, and is in the air from here.
+            // left it falling from rest, so it goes on as it is, which is nowhere, and is in the air from here. It was
+            // thrown off the ground whatever its move on the update it was thrown on found under it: the ground's
+            // pose is kept through a knockback.
             RollAcross(owner);
             owner.FallFromRest();
             (_airborne, _jumping, _bounces) = (true, false, 0);

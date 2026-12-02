@@ -1853,6 +1853,54 @@ public sealed class MovementChecks
         }],
     };
 
+    /// <summary>
+    /// The ball in the air inside spike air with a shine stored, struck by it, the jump pressed on update 0, 1 or 2 to
+    /// stand in the knockback, and again on one of updates 6 to 12 as the knockback runs out: her place, the part of a
+    /// pixel of her height and her energy match the original CPU's every update of 15. The probe's ball was the ground's,
+    /// with no ground under it: the check's stands on a floor in that block and curls there, and the block is spike air
+    /// from its first update. The jump on update 9 after a
+    /// stand on 1 or 2 keeps the Shinespark Suit; on 8 it winds a shinespark up, and on 10 it has missed: Classic's spike
+    /// Shinespark Suit (#435, its capture <c>spike-suit-435.zip</c>, entry <c>spike-suit.csv</c>, 21 cases). The room is
+    /// the probe's, 32 blocks by 32 and empty but for the spike air she starts in, at (200, 166).
+    /// </summary>
+    [Check]
+    public void SpikeShinesparkSuitsMatchTheCartridge()
+    {
+        // The block she starts in holds a floor under her ball as she curls, and is spike air from her first update.
+        const string Spike = "spike";
+        (int column, int row) = (200 / 16, 166 / 16);
+        var room = new GlitchRoom("spike_suit", [.. Enumerable.Range(0, 32).Select(at =>
+            string.Concat(Enumerable.Range(0, 32).Select(across => at == row && across == column ? 'g' : '.')))])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>>
+            {
+                ['x'] = new() { ["kind"] = "block", ["block"] = "blocks/spike_air_damaging_spike_air.json" },
+                ['g'] = GlitchRoom.Slope([.. Enumerable.Repeat((166 + 7) % 16, 16)], 256, mirrored: false),
+            },
+            Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { [Spike] = (column, row, ["x"]) },
+        };
+        var run = new CaptureRun { Parts = false };
+        RunPositionMatrix("spike-suit-435.zip", "spike-suit.csv", 21, ["unmorph", "launch"], run, (key, recorded) =>
+            (room, PixelPosition.FromWhole(200, 173 - 21), false, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                samus.Inventory.SetCapacity(Amounts.Energy, 199);
+                samus.Inventory.Fill(Amounts.Energy);
+
+                // The probe's ball is the ground's (its movement type 4) with no ground under it, as a ball is for the
+                // update it has just lost its ground: it curls on a floor that then becomes the spike air, so its first
+                // move is the ground's press, which finds nothing.
+                samus.ChangeState(new CrawlingState());
+                Expect.Equal(166, samus.Position.Y.Whole);
+                play.Room.Terrain.ApplyPatch(Spike);
+                samus.Velocity = PixelVelocity.Zero;
+                samus.StoreShine();
+            }, (play, frame) => recorded.Held(frame)),
+            ("ysub", samus => Hex(samus.Position.Y.Fraction)),
+            ("health", samus => Hex(samus.Inventory.Amount(Amounts.Energy))));
+    }
+
     /// <summary>Her body's attack as the cartridge's contact word writes it: the speed boost's is 1, none 0.</summary>
     private static string BoostContact(Samus samus) =>
         samus.BodyPowers.Where(power => power.IsActive).Select(power => power.Name).SingleOrDefault() switch
@@ -1998,6 +2046,15 @@ public sealed class MovementChecks
     private static void RunDamageBoost(string entry)
     {
         GlitchRoom room = GlitchRoom.Open("damage_boost", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15));
+
+        // The probe's ball is the ground's (pose $1D) in the air: the check's ball curls on a floor under it, which
+        // holds it through the set-up update as the probe's moved nothing, and is gone from its first update.
+        const string Cleared = "cleared";
+        GlitchRoom ballRoom = new GlitchRoom("damage_boost_ball", [.. room.Rows.Select((line, row) => row == 10 ? line[..7] + "gg" + line[9..] : line)])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['g'] = GlitchRoom.Slope([.. Enumerable.Repeat(167 % 16, 16)], 256, mirrored: false) },
+            Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { [Cleared] = (7, 10, [".."]) },
+        };
         RunPositionMatrix("damageboost-472.zip", entry, 384, ["timer", "ball", "left", "source", "forward", "delay"], (key, recorded) =>
         {
             (int timer, bool ball, bool left, bool fromLeft) = (key[0], key[1] == 1, key[2] == 1, key[3] == 1);
@@ -2006,14 +2063,11 @@ public sealed class MovementChecks
             // probe's set-up does not: those cases wait on a seam to enter a knockback with no movement (#4185).
             if (key[4] == 1)
                 return null;
-            // The boost's input unmorphs the ball in its knockback on both machines, but her speed across through the
-            // unmorph differs (#4185).
-            if (ball)
-                return null;
-            return (room, PixelPosition.FromWhole(128, 160), left, (play, samus) =>
+            return (ball ? ballRoom : room, PixelPosition.FromWhole(128, ball ? 167 - 21 : 160), left, (play, samus) =>
             {
                 samus.Inventory.Grant(Equipment.MorphBall);
-                samus.ChangeState(ball ? new CrawlingState(inAir: true) : new FallingState());
+                samus.ChangeState(ball ? new CrawlingState() : new FallingState());
+
                 samus.Position = PixelPosition.FromWhole(128, 160);
                 // The probe's knockback of so many updates moves her on as many and one more after its set-up update;
                 // the game's moves her on all but one of its updates after the one it is entered on, which is that
@@ -2027,7 +2081,12 @@ public sealed class MovementChecks
                 if (frame == -1)
                     return [.. recorded.Held(-1).Where(action => action != GameAction.Left && action != GameAction.Right)];
                 if (frame == 0)
+                {
                     play.HoldAlready(recorded.Held(-1));
+                    if (ball)
+                        play.Room.Terrain.ApplyPatch(Cleared);
+                }
+
                 return recorded.Held(frame);
             });
         });

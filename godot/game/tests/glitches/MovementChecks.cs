@@ -970,6 +970,24 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A run from rest with the dash held from 41 delays, then down with the dash once the boost reaches its fourth
+    /// stage, until a shine is stored: her place matches the original CPU's every update: Classic's quick charge (#447,
+    /// its native capture <c>quick-charge-447.zip</c>, 82 cases). The probe chose down by the boost's own stage, so the
+    /// check plays the input it recorded. The room is the probe's, 144 blocks by 80 with a floor along row 32.
+    /// </summary>
+    [Check]
+    public void QuickChargesMatchTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("quick_charge", 144, 80, (column, row) => row == 32);
+        RunPositionMatrix("quick-charge-447.zip", "quick-charge-447-v2.csv", 82, ["left", "delay"], (key, recorded) =>
+            (room, PixelPosition.FromWhole(1024, 491), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+            }, (play, frame) => recorded.Held(frame)));
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

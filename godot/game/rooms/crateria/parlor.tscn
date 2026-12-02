@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -15,9 +15,10 @@
 [ext_resource type="PackedScene" path="res://game/enemies/ripper/ripper.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://game/objects/ceres_steam/ceres_steam.tscn" id="14"]
 [ext_resource type="Script" path="res://engine/world/ColourEffect.cs" id="15"]
-[ext_resource type="Script" path="res://game/rooms/EscapeRoom.cs" id="16"]
-[ext_resource type="Script" path="res://engine/world/RelayRule.cs" id="17"]
-[ext_resource type="Script" path="res://engine/world/Relay.cs" id="18"]
+[ext_resource type="Script" path="res://game/effects/HeatGlow.cs" id="16"]
+[ext_resource type="Script" path="res://game/rooms/EscapeRoom.cs" id="17"]
+[ext_resource type="Script" path="res://engine/world/RelayRule.cs" id="18"]
+[ext_resource type="Script" path="res://engine/world/Relay.cs" id="19"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -89,7 +90,7 @@ Kind = 5
 Parts = Array[ExtResource("1")]([SubResource("r11"), SubResource("r9")])
 
 [sub_resource type="Resource" id="r13"]
-script = ExtResource("17")
+script = ExtResource("18")
 Hears = "open"
 AppliesPatch = "animals_passage_open"
 
@@ -659,6 +660,7 @@ script = ExtResource("10")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/crateria_rocks.png"
 ScrollShare = Vector2(0.75, 0.75)
+PresentWhen = SubResource("r12")
 
 [node name="Zoomer" parent="." instance=ExtResource("11")]
 position = Vector2(1176, 64)
@@ -972,8 +974,24 @@ EffectName = "parlor_escape_sky_flicker"
 StepsFile = "colours/{graphics}/parlor_escape_sky_flicker.json"
 PresentWhen = SubResource("r1")
 
-[node name="Escape" type="Node" parent="."]
+[node name="RedFlash" type="Node2D" parent="."]
 script = ExtResource("16")
+position = Vector2(0, 0)
+Throws = false
+GlowsRedAsShown = true
+GlowsWith = Array[NodePath]([NodePath("../UpperCrateriaRedFlashing")])
+PresentWhen = SubResource("r1")
+
+[node name="Backdrop2" type="Node2D" parent="."]
+script = ExtResource("10")
+position = Vector2(0, 0)
+Picture = "backdrops/{graphics}/crateria_rocks.png"
+ScrollShare = Vector2(0.75, 0.75)
+GlowsRedAsShown = true
+PresentWhen = SubResource("r1")
+
+[node name="Escape" type="Node" parent="."]
+script = ExtResource("17")
 StartsWhen = SubResource("r7")
 Outdoors = true
 TurnsHarder = false
@@ -989,8 +1007,8 @@ SmokeSound = "enemy_big_explosion"
 PresentWhen = SubResource("r1")
 
 [node name="AnimalsPassage" type="Node" parent="."]
-script = ExtResource("18")
-Rules = Array[ExtResource("17")]([SubResource("r13")])
+script = ExtResource("19")
+Rules = Array[ExtResource("18")]([SubResource("r13")])
 PresentWhen = SubResource("r1")
 
 [node name="AnimalsGone" type="Node2D" parent="."]

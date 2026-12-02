@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="2"]
@@ -11,10 +11,11 @@
 [ext_resource type="Script" path="res://engine/world/Liquid.cs" id="9"]
 [ext_resource type="Script" path="res://game/effects/BoilingLiquid.cs" id="10"]
 [ext_resource type="Script" path="res://engine/world/ColourEffect.cs" id="11"]
-[ext_resource type="Script" path="res://engine/world/Trigger.cs" id="12"]
-[ext_resource type="Script" path="res://game/rooms/RisingLiquidQuake.cs" id="13"]
-[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="14"]
-[ext_resource type="Script" path="res://game/rooms/EscapeRoom.cs" id="15"]
+[ext_resource type="Script" path="res://game/effects/HeatGlow.cs" id="12"]
+[ext_resource type="Script" path="res://engine/world/Trigger.cs" id="13"]
+[ext_resource type="Script" path="res://game/rooms/RisingLiquidQuake.cs" id="14"]
+[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="15"]
+[ext_resource type="Script" path="res://game/rooms/EscapeRoom.cs" id="16"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -215,8 +216,15 @@ position = Vector2(0, 0)
 EffectName = "tourian_red_flashing_arkanoid_blocks_and_red_orbs"
 StepsFile = "colours/{graphics}/tourian_red_flashing_arkanoid_blocks_and_red_orbs.json"
 
-[node name="PastAcidPoint" type="Node2D" parent="."]
+[node name="RedFlash" type="Node2D" parent="."]
 script = ExtResource("12")
+position = Vector2(0, 0)
+Throws = false
+GlowsRedAsShown = true
+GlowsWith = Array[NodePath]([NodePath("../TourianBackgroundRedFlashing"), NodePath("../TourianGeneralLevelRedFlashing"), NodePath("../TourianRedFlashingArkanoidBlocksAndRedOrbs")])
+
+[node name="PastAcidPoint" type="Node2D" parent="."]
+script = ExtResource("13")
 position = Vector2(241, 1345)
 Size = Vector2i(527, 191)
 MeetsMiddle = true
@@ -224,19 +232,20 @@ What = "rise"
 Target = NodePath("../Liquid")
 
 [node name="LiquidQuake" type="Node" parent="."]
-script = ExtResource("13")
+script = ExtResource("14")
 StartsWhen = SubResource("r3")
 Sound = "enemy_lavaquake"
 Silent = true
 
 [node name="Backdrop" type="Node2D" parent="."]
-script = ExtResource("14")
+script = ExtResource("15")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/tourian_pipe_room.png"
 ScrollShare = Vector2(0.75, 0.75)
+GlowsRedAsShown = true
 
 [node name="Escape" type="Node" parent="."]
-script = ExtResource("15")
+script = ExtResource("16")
 StartsWhen = SubResource("r3")
 ShakeStrength = 2
 Reach = 2

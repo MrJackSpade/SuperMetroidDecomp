@@ -60,28 +60,26 @@ public partial class BandedBackdrop : Backdrop
         base.Follow(viewTopLeft, thrown, area);
         for (int index = 0; index < _bands.Length; index++)
             _bands[index].Drifted += _bands[index].Drift;
-        QueueRedraw();
+        RedrawPicture();
     }
 
     /// <inheritdoc/>
-    public override void _Draw()
+    protected override void DrawPicture(CanvasItem on, Texture2D texture)
     {
-        if (Texture is not { } texture)
-            return;
         var size = new Vector2I(texture.GetWidth(), texture.GetHeight());
         int row = 0;
         foreach ((int from, int to, _, Pixels drifted) in _bands)
         {
-            Rows(texture, size, row, from, 0);
-            Rows(texture, size, from, to, drifted.Whole);
+            Rows(on, texture, size, row, from, 0);
+            Rows(on, texture, size, from, to, drifted.Whole);
             row = to;
         }
 
-        Rows(texture, size, row, size.Y, 0);
+        Rows(on, texture, size, row, size.Y, 0);
     }
 
-    /// <summary>Lays the picture's rows from one to just short of another across the room, moved along by a drift.</summary>
-    private void Rows(Texture2D texture, Vector2I size, int from, int to, int drifted)
+    /// <summary>Lays, on <paramref name="on"/>, the picture's rows from one to just short of another across the room, moved along by a drift.</summary>
+    private void Rows(CanvasItem on, Texture2D texture, Vector2I size, int from, int to, int drifted)
     {
         to = Math.Min(to, size.Y);
         if (to <= from)
@@ -92,6 +90,6 @@ public partial class BandedBackdrop : Backdrop
         Rect2 fills = Fills;
         float start = Mathf.Floor(fills.Position.X / size.X) * size.X - (((drifted % size.X) + size.X) % size.X);
         for (float x = start; x < fills.End.X; x += size.X)
-            DrawWithinRoom(this, texture, new Rect2(x, from, size.X, to - from), rows);
+            DrawWithinRoom(on, texture, new Rect2(x, from, size.X, to - from), rows);
     }
 }

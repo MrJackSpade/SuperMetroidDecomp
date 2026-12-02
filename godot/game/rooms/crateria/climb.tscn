@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=39 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -17,11 +17,12 @@
 [ext_resource type="Script" path="res://game/effects/BoilingLiquid.cs" id="15"]
 [ext_resource type="Script" path="res://game/effects/HeatShimmer.cs" id="16"]
 [ext_resource type="Script" path="res://engine/world/ColourEffect.cs" id="17"]
-[ext_resource type="Script" path="res://game/rooms/RisingLiquidQuake.cs" id="18"]
-[ext_resource type="Script" path="res://game/rooms/LavaBubbling.cs" id="19"]
-[ext_resource type="PackedScene" path="res://game/enemies/space_pirate/ninja_pirate.tscn" id="20"]
-[ext_resource type="Script" path="res://game/rooms/EscapeRoom.cs" id="21"]
-[ext_resource type="Script" path="res://game/rooms/crateria/EscapeShaftWall.cs" id="22"]
+[ext_resource type="Script" path="res://game/effects/HeatGlow.cs" id="18"]
+[ext_resource type="Script" path="res://game/rooms/RisingLiquidQuake.cs" id="19"]
+[ext_resource type="Script" path="res://game/rooms/LavaBubbling.cs" id="20"]
+[ext_resource type="PackedScene" path="res://game/enemies/space_pirate/ninja_pirate.tscn" id="21"]
+[ext_resource type="Script" path="res://game/rooms/EscapeRoom.cs" id="22"]
+[ext_resource type="Script" path="res://game/rooms/crateria/EscapeShaftWall.cs" id="23"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -523,6 +524,7 @@ script = ExtResource("12")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/crateria_mechanical.png"
 ScrollShare = Vector2(0.75, 0.75)
+PresentWhen = SubResource("r10")
 
 [node name="PirateGreyWall" parent="." instance=ExtResource("13")]
 position = Vector2(304, 216)
@@ -683,21 +685,37 @@ EffectName = "old_tourian_background_railings_flash_yellow"
 StepsFile = "colours/{graphics}/old_tourian_background_railings_flash_yellow.json"
 PresentWhen = SubResource("r14")
 
-[node name="LiquidQuake" type="Node" parent="."]
+[node name="RedFlash" type="Node2D" parent="."]
 script = ExtResource("18")
+position = Vector2(0, 0)
+Throws = false
+GlowsRedAsShown = true
+GlowsWith = Array[NodePath]([NodePath("../UpperCrateriaRedFlashing"), NodePath("../OldTourianRedFlashing")])
+PresentWhen = SubResource("r14")
+
+[node name="LiquidQuake" type="Node" parent="."]
+script = ExtResource("19")
 StartsWhen = SubResource("r9")
 Sound = "enemy_lavaquake"
 Silent = true
 PresentWhen = SubResource("r15")
 
 [node name="LavaBubbling" type="Node" parent="."]
-script = ExtResource("19")
+script = ExtResource("20")
 StartsWhen = SubResource("r9")
 Interval = 112
 Sounds = Array[String](["enemy_lava_bubbling_burst", "enemy_lava_bubbling_falling", "enemy_lava_bubbling_rising"])
 PresentWhen = SubResource("r12")
 
-[node name="PirateSilverNinja" parent="." instance=ExtResource("20")]
+[node name="Backdrop2" type="Node2D" parent="."]
+script = ExtResource("12")
+position = Vector2(0, 0)
+Picture = "backdrops/{graphics}/crateria_mechanical.png"
+ScrollShare = Vector2(0.75, 0.75)
+GlowsRedAsShown = true
+PresentWhen = SubResource("r15")
+
+[node name="PirateSilverNinja" parent="." instance=ExtResource("21")]
 position = Vector2(128, 2176)
 DataFile = "enemies/ninja_pirate_silver.json"
 StartsAtLeftPost = false
@@ -705,7 +723,7 @@ PostDistance = 0
 AlwaysActive = true
 PresentWhen = SubResource("r1")
 
-[node name="PirateSilverNinja2" parent="." instance=ExtResource("20")]
+[node name="PirateSilverNinja2" parent="." instance=ExtResource("21")]
 position = Vector2(192, 2176)
 DataFile = "enemies/ninja_pirate_silver.json"
 StartsAtLeftPost = false
@@ -765,8 +783,16 @@ EffectName = "old_tourian_background_panels_flash_yellow"
 StepsFile = "colours/{graphics}/old_tourian_background_panels_flash_yellow.json"
 PresentWhen = SubResource("r1")
 
+[node name="RedFlash2" type="Node2D" parent="."]
+script = ExtResource("18")
+position = Vector2(0, 0)
+Throws = false
+GlowsRedAsShown = true
+GlowsWith = Array[NodePath]([NodePath("../OldTourianRedFlashing2")])
+PresentWhen = SubResource("r1")
+
 [node name="Escape" type="Node" parent="."]
-script = ExtResource("21")
+script = ExtResource("22")
 StartsWhen = SubResource("r9")
 Outdoors = true
 TurnsHarder = false
@@ -782,7 +808,7 @@ SmokeSound = "enemy_big_explosion"
 PresentWhen = SubResource("r1")
 
 [node name="EscapeWall" type="Node" parent="."]
-script = ExtResource("22")
+script = ExtResource("23")
 Patch = "escape_wall_destroyed"
 BlastAt = Vector2i(272, 2184)
 BlastShot = "rooms/escape_shaft_wall_blast.json"

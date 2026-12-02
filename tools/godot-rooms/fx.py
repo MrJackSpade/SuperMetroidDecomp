@@ -32,6 +32,9 @@ HEAT_COLOURS = ('HeatGlow', 'HeatPhase')
 # Colour effects whose colours glow, lighting nothing (the experiment of #3999): Mother Brain's room's flashing red lights,
 # and the green lights all over the Wrecked Ship's tiles once its power is back (the owner's, 2026-12-01).
 SHINING_COLOURS = ('TourianGlowingArkanoidBlocksAndRedOrbs', 'WreckedShipGreenLights')
+# Colour effects whose colours glow where, and while, they show red, lighting nothing: the escape's red flashes (#4284).
+RED_FLASH_COLOURS = ('TourianBackgroundRedFlashing', 'TourianGeneralLevelRedFlashing',
+                     'TourianRedFlashingArkanoidBlocksAndRedOrbs', 'OldTourianRedFlashing', 'UpperCrateriaRedFlashing')
 WATER_LOOK = 'res://game/effects/RealWater.cs'
 # The look of lava and acid, a hot liquid that boils (the experiment of #3999), linked to its liquid by the generator.
 HOT_LOOK = 'res://game/effects/BoilingLiquid.cs'

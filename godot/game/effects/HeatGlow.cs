@@ -35,6 +35,15 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     [Export]
     public bool Throws { get; set; } = true;
 
+    /// <summary>
+    /// Whether it glows red as its effects show it (<see cref="RedAsShown"/>): the escape's red flashes, which turn the
+    /// room's greys red, so that the room shines red in a flash and not between (#4284). Otherwise it glows in its
+    /// pictures' own colours, as brightly as its effects show them.
+    /// </summary>
+    [Export]
+    public bool GlowsRedAsShown { get; set; }
+
+
     /// <inheritdoc/>
     [Export]
     public Condition? PresentWhen { get; set; }
@@ -115,9 +124,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         foreach (Glowing glow in _glows.Values)
         {
             glow.Shine.SelfModulate = glow.FrontShine.SelfModulate = new Color(Glow * glow.Brightness, Glow * glow.Brightness, Glow * glow.Brightness);
-            glow.Light.Energy = Throws ? Strength * glow.Brightness : 0;
-            glow.Light.Enabled = Throws;
-            glow.Bake.Step();
+            glow.Throw(Strength * glow.Brightness);
         }
     }
 
@@ -163,7 +170,16 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             glow.Changed();
         }
 
-        glow.Brightness = swaps.Count == 0 ? 1 : BrightnessOf(swaps);
+        if (GlowsRedAsShown)
+        {
+            // Its pixels show as red as the effect shows them, at full strength.
+            glow.ShowColours(swaps);
+            glow.Brightness = 1;
+        }
+        else
+        {
+            glow.Brightness = swaps.Count == 0 ? 1 : BrightnessOf(swaps);
+        }
     }
 
     /// <inheritdoc/>
@@ -223,29 +239,60 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
                 Name = $"{name}FrontShine", Texture = _frontShown, Centered = false, UseParentMaterial = true,
                 ZIndex = RoomDepth.TilesInFront, ZAsRelative = false,
             };
-            Bake = new Baked(of, name, _behindShown, _frontShown);
-            Light = new PointLight2D
+            if (of.GlowsRedAsShown)
+            {
+                _look = RedAsShown.Made();
+                (Shine.UseParentMaterial, FrontShine.UseParentMaterial) = (false, false);
+                Shine.Material = FrontShine.Material = _look;
+            }
+
+            of.AddChild(Shine);
+            of.AddChild(FrontShine);
+
+            // A glow that throws no light has none, nor anything softening one.
+            if (!of.Throws)
+                return;
+            var bake = new Baked(of, name, _behindShown, _frontShown);
+            var light = new PointLight2D
             {
                 Name = $"{name}Light", Position = new Vector2(behind.GetWidth(), behind.GetHeight()) / 2, Height = 30,
                 // The light is the glowing rock's own, spread from it: no rock stands between the two.
                 ShadowEnabled = false,
             };
-            AirLight.ShowIn(Light);
-            of.AddChild(Shine);
-            of.AddChild(FrontShine);
-            of.AddChild(Light);
+            AirLight.ShowIn(light);
+            of.AddChild(light);
             // Its picture is the softening's viewport's, given once the light is in the scene: a light given a viewport's
             // picture outside the scene cannot name the path it reads it by.
-            Light.Texture = Bake.Light;
+            light.Texture = bake.Light;
+            _thrown = (light, bake);
+        }
+
+        /// <summary>The light it throws and what softens it; none for a glow that throws no light.</summary>
+        private readonly (PointLight2D Light, Baked Bake)? _thrown;
+
+        /// <summary>Throws its light, if it throws one, as strongly as <paramref name="energy"/>, softened as it is now.</summary>
+        public void Throw(float energy)
+        {
+            if (_thrown is not { } thrown)
+                return;
+            thrown.Light.Energy = energy;
+            thrown.Bake.Step();
+        }
+
+        /// <summary>How a glow that shines red as shown is drawn; null for one in its pictures' own colours.</summary>
+        private readonly ShaderMaterial? _look;
+
+        /// <summary>Shows the colours its effect shows now on a glow that shines red as shown.</summary>
+        public void ShowColours(IReadOnlyList<ColourSwap> swaps)
+        {
+            if (_look is null)
+                throw new InvalidOperationException("A glow in its pictures' own colours is shown no colours.");
+            RedAsShown.Show(_look, swaps);
         }
 
         public Sprite2D Shine { get; }
 
         public Sprite2D FrontShine { get; }
-
-        public PointLight2D Light { get; }
-
-        public Baked Bake { get; }
 
         public float Brightness { get; set; }
 
@@ -290,14 +337,16 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         {
             _behindShown.Update(_behindNow);
             _frontShown.Update(_frontNow);
-            Bake.Again();
+            _thrown?.Bake.Again();
         }
 
         /// <summary>Lets go of the softened light's picture, before what draws it is freed.</summary>
         public void LetGo()
         {
-            Light.Texture = null;
-            Bake.LetGo();
+            if (_thrown is not { } thrown)
+                return;
+            thrown.Light.Texture = null;
+            thrown.Bake.LetGo();
         }
 
         public void Free()
@@ -305,8 +354,8 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             LetGo();
             Shine.QueueFree();
             FrontShine.QueueFree();
-            Light.QueueFree();
-            Bake.Free();
+            _thrown?.Light.QueueFree();
+            _thrown?.Bake.Free();
         }
     }
 

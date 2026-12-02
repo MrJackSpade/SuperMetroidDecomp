@@ -25,7 +25,21 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     private Ui.Recolouring? _recolouring;
 
     /// <inheritdoc/>
-    public void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps) => (_recolouring ??= new Ui.Recolouring(this)).Recolour(source, swaps);
+    public void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps)
+    {
+        (_recolouring ??= new Ui.Recolouring(this)).Recolour(source, swaps);
+        _redGlow?.Show(source, swaps);
+    }
+
+    /// <summary>
+    /// Whether it glows red as its colour effects show it (<see cref="Ui.RedAsShown"/>): what lies behind the escape's
+    /// rooms flashing red, which shines red in a flash through the world's dark (#4283).
+    /// </summary>
+    [Export]
+    public bool GlowsRedAsShown { get; set; }
+
+    /// <summary>What draws its picture again glowing red as shown, made as it is set up when it glows so.</summary>
+    private BackdropRedGlow? _redGlow;
 
     /// <summary>The picture it shows as its room's content names it, with the room's set of graphics put in; empty before it is set up or with no picture.</summary>
     private string _pictureNamed = "";
@@ -157,6 +171,12 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
             AddChild(_glow, forceReadableName: false, InternalMode.Back);
         }
 
+        if (GlowsRedAsShown && _redGlow is null)
+        {
+            _redGlow = new BackdropRedGlow { Name = "RedGlow", Of = this, ShowBehindParent = false };
+            AddChild(_redGlow, forceReadableName: false, InternalMode.Back);
+        }
+
         if (_textureInFront is not null && _front is null)
         {
             _front = new BackdropFront
@@ -169,6 +189,7 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         QueueRedraw();
         _front?.QueueRedraw();
         _glow?.QueueRedraw();
+        _redGlow?.QueueRedraw();
     }
 
     /// <summary>
@@ -196,6 +217,7 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         (_texture, _map) = (shown, _maps[at]);
         QueueRedraw();
         _glow?.QueueRedraw();
+        _redGlow?.QueueRedraw();
     }
 
     /// <summary>
@@ -213,13 +235,35 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         QueueRedraw();
         _front?.QueueRedraw();
         _glow?.QueueRedraw();
+        _redGlow?.QueueRedraw();
     }
 
     /// <inheritdoc/>
     public override void _Draw()
     {
         if (_texture is not null)
-            Lay(this, _texture);
+            DrawPicture(this, _texture);
+    }
+
+    /// <summary>
+    /// Draws <paramref name="texture"/>, the picture shown now, on <paramref name="on"/> as the layer shows it: laid
+    /// where it lies. A kind of backdrop that shows its picture another way draws it so here, for itself and for what
+    /// draws it again over it.
+    /// </summary>
+    protected virtual void DrawPicture(CanvasItem on, Texture2D texture) => Lay(on, texture);
+
+    /// <summary>Draws the picture again where it is shown now, and what draws it again over it.</summary>
+    protected void RedrawPicture()
+    {
+        QueueRedraw();
+        _redGlow?.QueueRedraw();
+    }
+
+    /// <summary>Draws, on <paramref name="glow"/>, the picture shown now as the layer shows it, to glow red as shown.</summary>
+    internal void DrawRedGlow(CanvasItem glow)
+    {
+        if (_texture is not null)
+            DrawPicture(glow, _texture);
     }
 
     /// <summary>Draws, on <paramref name="front"/>, the part of the picture that lies in front of the room's things, laid as the picture is.</summary>

@@ -742,15 +742,19 @@ class Generator:
             # A hot room's rock glows with the colours its heat colour effects pulse: the glow is shown their colours
             # as the tiles are, and gives off light from every pixel in a colour they change (the experiment of #3999).
             # Effects present under different conditions (by the door come in at) each glow with their own.
-            heat: dict[tuple[str | None, bool], list[enemies.Placed]] = {}
+            heat: dict[tuple[str | None, bool, bool], list[enemies.Placed]] = {}
             for thing in shown:
                 if thing.scene == fx.COLOURS and thing.name.endswith(fx.HEAT_COLOURS):
-                    heat.setdefault((thing.only_when, True), []).append(thing)
+                    heat.setdefault((thing.only_when, True, False), []).append(thing)
                 elif thing.scene == fx.COLOURS and thing.name in fx.SHINING_COLOURS:
                     # Mother Brain's room's red lights shine, lighting nothing.
-                    heat.setdefault((thing.only_when, False), []).append(thing)
-            for (condition, throws), effects in list(heat.items()):
-                glow = enemies.Placed(fx.HEAT_GLOW, 'HeatGlow' if throws else 'ShiningLights', {} if throws else {'Throws': 'false'},
+                    heat.setdefault((thing.only_when, False, False), []).append(thing)
+                elif thing.scene == fx.COLOURS and thing.name.rstrip('0123456789') in fx.RED_FLASH_COLOURS:
+                    # The escape's red flashes shine red while they show red, lighting nothing.
+                    heat.setdefault((thing.only_when, False, True), []).append(thing)
+            for (condition, throws, red), effects in list(heat.items()):
+                glow = enemies.Placed(fx.HEAT_GLOW, 'HeatGlow' if throws else 'RedFlash' if red else 'ShiningLights',
+                                      {} if throws else {'Throws': 'false', 'GlowsRedAsShown': 'true'} if red else {'Throws': 'false'},
                                       at=(0, 0), enemy=False, only_when=condition)
                 shown.append(glow)
                 links[id(glow)] = {'GlowsWith': effects}
@@ -890,6 +894,9 @@ class Generator:
                     raise ValueError(f'{key}: its backdrop is moved by {len(moving)} animations, and a backdrop steps through one set of pictures.')
                 if moving:
                     backdrop.properties['MovingFile'] = quoted(moving[0])
+                # What lies behind a room the escape flashes red shines red in a flash, as its tiles do (#4283).
+                if any(red for (_, _, red) in heat):
+                    backdrop.properties['GlowsRedAsShown'] = 'true'
             things.extend(played.placed)
             for teller, name, told_things in played.links:
                 links.setdefault(id(teller), {})[name] = told_things

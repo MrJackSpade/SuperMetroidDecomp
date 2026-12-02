@@ -13,19 +13,29 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// them into their light itself, as it takes out what glows no more). A pixel glows where its colour is one the
 /// effect changes in any of its steps, in the region the change holds in, as the game's recolouring reads the blocks'
 /// maps of regions. Mother Brain's room's flashing red lights glow the same way, by its colour effect's reds alone (its
-/// glowing blocks are not its red lights).
+/// glowing blocks are not its red lights); and the escape's red flashes, by the pixels a step turns red alone, which
+/// the game shines in the colours the flash shows them in, as strongly as they are red (#4284).
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
+    /// <summary>The colour effects whose pixels glow where a step turns them red: the escape's red flashes (#4284).</summary>
+    private static readonly ColourEffectId[] TurnedRedGlow =
+    [
+        ColourEffectId.TourianBackgroundRedFlashing, ColourEffectId.TourianGeneralLevelRedFlashing,
+        ColourEffectId.TourianRedFlashingArkanoidBlocksAndRedOrbs, ColourEffectId.OldTourianRedFlashing,
+        ColourEffectId.UpperCrateriaRedFlashing,
+    ];
+
     /// <summary>
-    /// The colour effects whose colours glow: a hot room's heat, Mother Brain's room's lights, and the green lights all
-    /// over the Wrecked Ship's tiles once its power is back.
+    /// The colour effects whose colours glow: a hot room's heat, Mother Brain's room's lights, the green lights all over
+    /// the Wrecked Ship's tiles once its power is back, and the escape's red flashes.
     /// </summary>
     private static readonly ColourEffectId[] HeatColourEffects =
     [
         ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow,
         ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow,
         ColourEffectId.TourianGlowingArkanoidBlocksAndRedOrbs, ColourEffectId.WreckedShipGreenLights,
+        .. TurnedRedGlow,
     ];
 
     /// <summary>The colour effects whose reds alone glow: Mother Brain's room's, whose red lights flash beside its glowing blocks.</summary>
@@ -33,6 +43,12 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>Whether a colour is red: more red in it than green or blue, by a good deal.</summary>
     private static bool IsRed(int colour) => (colour >> 16 & 0xff) > 2 * Math.Max(colour >> 8 & 0xff, colour & 0xff) && (colour >> 16 & 0xff) > 0x30;
+
+    /// <summary>
+    /// Whether a colour a flash turns a pixel to is red enough to glow by: red over green and blue by a good part of the
+    /// brightest, as the flash's greys turn (the game shines it as strongly as it is red, #4284).
+    /// </summary>
+    private static bool TurnsRed(int colour) => (colour >> 16 & 0xff) - Math.Max(colour >> 8 & 0xff, colour & 0xff) >= 0x30;
 
     /// <summary>The path of what glows of a layout in one heat effect's colours (<paramref name="part"/> "glow", "glow_front").</summary>
     internal static string HeatGlowPath(string layout, ColourEffectId effect, string part) =>
@@ -62,7 +78,11 @@ public sealed partial class EngineAssetWriter
         ColourSteps(effect, shade =>
         {
             foreach (ShadeSwap swap in _sheets.ShadeSwaps(RoomBlockFamily, sheet, shade))
-                changed.Add((swap.From, swap.Region));
+            {
+                if (!TurnedRedGlow.Contains(effect) || TurnsRed(swap.To))
+                    changed.Add((swap.From, swap.Region));
+            }
+
             return [];
         });
 

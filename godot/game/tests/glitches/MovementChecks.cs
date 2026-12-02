@@ -1504,6 +1504,36 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Short chains of bombs laid from the ball at rest, with and without a low ceiling, the way taken or not: Classic's
+    /// bomb jumps (#412, <c>bomb-chain-412.zip</c>, 72 cases).
+    /// </summary>
+    [Check]
+    public void BombChainsMatchTheCartridge() => RunBombChain("bomb-chain-412.zip", "bomb-chain-412.csv", 72);
+
+    /// <summary>Repeated bomb jumps at nine spacings (#412, <c>repeated-bomb-chain-412.zip</c>, 108 cases).</summary>
+    [Check]
+    public void RepeatedBombChainsMatchTheCartridge() => RunBombChain("repeated-bomb-chain-412.zip", "repeated-bomb-chain-412.csv", 108);
+
+    /// <summary>
+    /// Plays one of Classic's bomb chain captures: the ball at rest, bombs laid and the way taken by the input the probe
+    /// recorded, her place compared with the original CPU's on every update. The room is the probe's, 16 blocks by 32
+    /// with a floor along row 16, walls at its ends, and a ceiling along row 12 in the cases that have one.
+    /// </summary>
+    private static void RunBombChain(string zip, string entry, int cases)
+    {
+        GlitchRoom open = GlitchRoom.Open("bomb_chain_open", 16, 32, (column, row) => row == 16 || (row < 16 && column is 0 or 15));
+        GlitchRoom low = GlitchRoom.Open("bomb_chain_low", 16, 32, (column, row) => row is 12 or 16 || (row < 16 && column is 0 or 15));
+        RunPositionMatrix(zip, entry, cases, ["left", "ceiling", "travel", "spacing"], (key, recorded) =>
+            (key[1] == 1 ? low : open, PixelPosition.FromWhole(128, 235), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.ChangeState(new CrawlingState());
+                Expect.Equal(249, samus.Position.Y.Whole);
+            }, (play, frame) => recorded.Held(frame)));
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.
@@ -1566,6 +1596,7 @@ public sealed class MovementChecks
             Samus samus = play.Samus;
             settle(play, samus);
             string stateBefore = samus.State.GetType().Name;
+            var lately = new Queue<string>();
             foreach (string[] fields in group)
             {
                 int frame = int.Parse(fields[frameColumn], System.Globalization.CultureInfo.InvariantCulture);
@@ -1573,9 +1604,17 @@ public sealed class MovementChecks
                 PixelPosition place = samus.Position;
                 string actual = string.Join(",", [$"{Hex(place.X.Whole)}{Hex(place.X.Fraction)}", $"{Hex(place.Y.Whole)}{Hex(place.Y.Fraction)}", .. also.Select(column => column.Actual(samus))]);
                 string expected = string.Join(",", [fields[xColumn], fields[yColumn], .. alsoColumns.Select(column => fields[column])]);
+                string played = $"frame {frame}: {actual} in {samus.State.GetType().Name}, moving {samus.Velocity.X},{samus.Velocity.Y}{(samus.IsRising ? " rising" : "")}{(samus.IsAdrift ? " adrift" : "")}";
                 if (actual != expected)
-                    throw new CheckFailedException($"{zip} case {group.Key} frame {frame}: {string.Join(",", ["x", "y", .. also.Select(column => column.Column)])} expected {expected}, got {actual}, in {samus.State.GetType().Name} after {stateBefore}, moving {samus.Velocity}{(samus.IsRising ? " rising" : "")}{(samus.IsAdrift ? " adrift" : "")}.");
+                {
+                    throw new CheckFailedException($"{zip} case {group.Key} frame {frame}: {string.Join(",", ["x", "y", .. also.Select(column => column.Column)])} expected {expected}, got {actual}, in {samus.State.GetType().Name} after {stateBefore}. " +
+                        $"The game's last updates: {string.Join("; ", [.. lately, played])}.");
+                }
+
                 stateBefore = samus.State.GetType().Name;
+                lately.Enqueue(played);
+                if (lately.Count > 4)
+                    lately.Dequeue();
             }
         }
     }

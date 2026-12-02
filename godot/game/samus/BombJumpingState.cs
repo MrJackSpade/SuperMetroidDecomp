@@ -266,9 +266,15 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             MovesAsAirborne = true;
 
         // A ceiling ends the throw and not the rise: she is her own again still rising at the speed it had, and
-        // meets the ceiling once more on her next update, which is what sets her falling from rest.
+        // meets the ceiling once more on her next update, which is what sets her falling from rest. The ball thrown in
+        // the air is the exception: the cartridge's ball in the air stops its speed up at the ceiling on the update it
+        // meets it, so it falls from rest at once.
         MoveResult up = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
-        return up.Blocked ? RiseEnded() : null;
+        if (!up.Blocked)
+            return null;
+        if (!Upright && MovesAsAirborne)
+            owner.FallFromRest();
+        return RiseEnded();
     }
 
     /// <summary>

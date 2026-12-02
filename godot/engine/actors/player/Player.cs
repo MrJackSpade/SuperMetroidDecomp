@@ -1327,6 +1327,18 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
+    /// Withdraws <paramref name="state"/> if it is still waiting to interrupt the player (<see cref="Interrupt"/>):
+    /// for whoever asked for it, when what the player does before it is taken undoes the asking. Anything else waiting
+    /// stays.
+    /// </summary>
+    public void WithdrawInterruption(PlayerState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (ReferenceEquals(_interruption, state))
+            _interruption = null;
+    }
+
+    /// <summary>
     /// Takes the state waiting to interrupt the player, who has just moved as <paramref name="from"/>, leaving none
     /// waiting. Null when none was, when <paramref name="from"/> holds it off for another update, or when it
     /// interrupts no longer (<see cref="PlayerState.StillInterrupts"/>): it has waited too long, or gives way to

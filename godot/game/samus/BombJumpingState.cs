@@ -247,13 +247,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             owner.MoveAcross();
         }
 
-        if (_unasked)
-        {
-            if (MovesAsAirborne)
-                Ball!.Unasked(owner);
-            else
-                Ball!.ComeToRestAcross(owner);
-        }
+        // Asked nothing, the ball in the ground's pose comes to rest across; the ball in the air's does what the low
+        // form does there when asked nothing, once the throw has moved it, unless a ceiling met ends the throw: the
+        // meeting outranks the answer, as the cartridge's pose taken from a collision does its pose for no input.
+        bool answersInAir = _unasked && MovesAsAirborne;
+        if (_unasked && !MovesAsAirborne)
+            Ball!.ComeToRestAcross(owner);
 
         // Thrown upright and asked nothing, the jump pose's own pose for no input takes her speed once she has moved,
         // as the cartridge's does: with speed across as the update began she goes on unsteered, slowing, her dash
@@ -277,9 +276,11 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         // it goes on unsteered.
         if (owner.TurnAtTop())
         {
+            if (answersInAir)
+                Ball!.Unasked(owner);
             if (_across != 0)
                 owner.Steering = Steering.Unsteered;
-            return RiseEnded();
+            return RiseEnded(owner);
         }
 
         // Her input is asked again from the next update once her rise, before this update's move, is slower than a
@@ -287,7 +288,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         if (owner.IsRising && owner.Velocity.Y.Abs().Whole == 0)
             _inputBack = true;
         if (!owner.IsRising)
+        {
+            if (answersInAir)
+                Ball!.Unasked(owner);
+            ((Samus)owner).WithdrawBombThrow();
             return Thrown();
+        }
 
         // A rise exactly at rest as its move begins is moved as a fall of nothing: the ball is in the air from here,
         // and the throw's end leaves it as any ball in the air, with no update of the ground's to come.
@@ -300,20 +306,27 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         // meets it, so it falls from rest at once.
         MoveResult up = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
         if (!up.Blocked)
+        {
+            if (answersInAir)
+                Ball!.Unasked(owner);
             return null;
+        }
+
         if (!Upright && MovesAsAirborne)
             owner.FallFromRest();
-        return RiseEnded();
+        return RiseEnded(owner);
     }
 
     /// <summary>
     /// What she is once the top of the rise or a ceiling has ended the throw. The ball thrown from the ground has
     /// kept the ground's pose it was thrown in, rolling if it rolled, so its next update is the ground's: it rolls
     /// on by the ground's values, is not pressed down, and only then falls from rest in the air. So it goes back
-    /// into the low form it was in, off the ground. Anything else is what any throw's end leaves.
+    /// into the low form it was in, off the ground. Anything else is what any throw's end leaves. A throw a bomb
+    /// asked for on this update, before she moved, is lost with the throw's end (<see cref="Samus.WithdrawBombThrow"/>).
     /// </summary>
-    private PlayerState RiseEnded()
+    private PlayerState RiseEnded(Player owner)
     {
+        ((Samus)owner).WithdrawBombThrow();
         if (!MovesAsAirborne && Ball is { } ball)
         {
             ball.ComeBackOffGround();

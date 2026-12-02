@@ -2180,6 +2180,14 @@ public sealed class MovementChecks
     [Check]
     public void RepeatedBombChainsMatchTheCartridge() => RunBombChain("repeated-bomb-chain-412.zip", "repeated-bomb-chain-412.csv", 108);
 
+    /// <summary>Bomb jumps with the way pressed at their tops and the ball rolled on (#412, <c>horizontal-bomb-chain-412.zip</c>, 624 cases).</summary>
+    [Check]
+    public void HorizontalBombChainsMatchTheCartridge() => RunBombChain("horizontal-bomb-chain-412.zip", "horizontal-bomb-chain-412.csv", 624);
+
+    /// <summary>Three bombs laid at spacings across a bomb jump (#412, <c>triple-bomb-chain-412.zip</c>, 408 cases).</summary>
+    [Check]
+    public void TripleBombChainsMatchTheCartridge() => RunBombChain("triple-bomb-chain-412.zip", "triple-bomb-chain-412.csv", 408);
+
     /// <summary>
     /// A recorded run of bomb jumps along a low ceiling, both ways: her place matches the original CPU's every update
     /// of 600: Classic's ceiling bomb traversal (#412, <c>ceiling-traversal-bomb-412.zip</c>, 2 cases).

@@ -83,6 +83,13 @@ public sealed class CrawlingState : PlayerState
     /// <summary>Whether it had any speed of its own across as this update's input was asked.</summary>
     private bool _hadSpeed;
 
+    /// <summary>
+    /// Whether this update's move rolled it across as on the ground while it was in the air (<see cref="TakeAsOnGround"/>):
+    /// asked nothing, it then comes to rest, as the cartridge's ball rolls once more in its rolling pose, by the
+    /// ground's rule, and gives way to its resting pose after the move, its speed gone.
+    /// </summary>
+    private bool _rolledInAir;
+
     /// <inheritdoc/>
     public override bool CanAttack => true;
 
@@ -194,6 +201,7 @@ public sealed class CrawlingState : PlayerState
         owner.Aim = Aim.Forward;
         GameInput input = owner.Input;
         _hadSpeed = !owner.Velocity.X.IsZero;
+        _rolledInAir = false;
         (_jumpAsked, _turnAsked, _rollAsked, _askedNothing, _airborneAsAsked) = (false, false, false, false, _airborne);
         bool jumps = owner.MayJumpWhileCrawling;
         // The way out of the low form is asked for whether or not there is room for it here: the taller body is
@@ -254,14 +262,22 @@ public sealed class CrawlingState : PlayerState
 
     /// <summary>
     /// The low form's answer to its input asking nothing: it loses everything across on the ground, and in the air
-    /// where it can jump; one that cannot jump keeps falling unsteered while it has speed, its dash added into that
-    /// speed.
+    /// where it can jump, or once it has rolled as on the ground in the air; one that cannot jump keeps falling
+    /// unsteered while it has speed, its dash added into that speed.
     /// </summary>
     private void AnswerNothingAsked(Player owner)
     {
         if (!_airborne || owner.MayJumpWhileCrawling)
         {
             ComeToRestAcross(owner);
+            return;
+        }
+
+        if (_rolledInAir)
+        {
+            ComeToRestAcross(owner);
+            owner.Steering = Steering.Steered;
+            owner.EndMomentum();
             return;
         }
 
@@ -311,7 +327,7 @@ public sealed class CrawlingState : PlayerState
             // Taken to be on the ground in the air: across by the ground's rule, and on up or down as it was. A move
             // that is not up and meets nothing finds no floor under the ground's pose: it falls from rest from there,
             // in the air as any low form is.
-            RollAcross(owner);
+            _rolledInAir = !RollAcross(owner);
             settled = RiseOrFall(owner, out bool wentDown);
             if (wentDown && !settled)
             {

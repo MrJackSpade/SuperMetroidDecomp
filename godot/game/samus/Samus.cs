@@ -905,13 +905,28 @@ public partial class Samus : Player
         int away = Position.X.Whole - bomb.X.Whole;
         if (State is CrawlingState or BombJumpingState { Upright: false })
         {
-            Interrupt(new BombJumpingState(away, ballWasAirborne: MovesAsAirborne,
+            Interrupt(_bombThrowAsked = new BombJumpingState(away, ballWasAirborne: MovesAsAirborne,
                 ball: State as CrawlingState ?? (State as BombJumpingState)?.Ball));
             return;
         }
 
         if (TakesUprightBombJump)
-            Interrupt(new BombJumpingState(away, upright: true));
+            Interrupt(_bombThrowAsked = new BombJumpingState(away, upright: true));
+    }
+
+    /// <summary>The throw her bombs last asked for, which may still wait to be taken (<see cref="BombJump"/>).</summary>
+    private BombJumpingState? _bombThrowAsked;
+
+    /// <summary>
+    /// Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb
+    /// asks for another loses the asking, as the cartridge's end of a bomb jump clears the bomb's request, made earlier
+    /// in that update, before her pose changes are taken.
+    /// </summary>
+    public void WithdrawBombThrow()
+    {
+        if (_bombThrowAsked is { } asked)
+            WithdrawInterruption(asked);
+        _bombThrowAsked = null;
     }
 
     /// <summary>

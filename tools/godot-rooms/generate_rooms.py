@@ -84,6 +84,8 @@ SPEED_BOOSTER_LAVA_RISE = 0.125
 # by its own values, with no speed in the room's effect.
 SILENT_QUAKES = {'Climb', 'BombTorizo', 'Ridley', 'Pillar', 'MotherBrain', 'TourianEscape4'}
 BOSS_MOVED_LIQUIDS = {'Ridley', 'MotherBrain'}
+# Rooms with a low haze over their floor (the experiment of #3999; the owner's, 2026-12-01), which the cartridge has not.
+LOW_HAZE = {'BombTorizo'}
 
 # The speed the lavaquake gives its hall's lava as it begins (SpeedBoosterEscapeDefinitions.InitialLavaquakeVelocity).
 LAVAQUAKE_START = 0.5
@@ -710,6 +712,9 @@ class Generator:
                               told_speed=SPEED_BOOSTER_LAVA_RISE if booster is not None else CHOZO_ACID_FALL if lowers_acid
                                     else ESCAPE_ACID_RISE if raises_acid
                                     else LAVAQUAKE_START if any(thing.name == 'Lavaquake' for thing in placed_objects.placed) else None)
+            if key in LOW_HAZE:
+                shown.append(enemies.Placed(fx.FOG, 'LowHaze', {
+                    'EffectName': quoted('fog'), 'LookFile': quoted('effects/fog.json'), 'Low': 'true'}, at=(0, 0), enemy=False))
             # Each look of lava or acid shows the liquid placed just before it.
             for at, thing in enumerate(shown):
                 if thing.scene == fx.HOT_LOOK:

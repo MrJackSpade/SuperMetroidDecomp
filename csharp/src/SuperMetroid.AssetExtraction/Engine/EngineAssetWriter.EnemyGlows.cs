@@ -172,10 +172,11 @@ public sealed partial class EngineAssetWriter
         // body is shown in, his hits' flashes too.
         new("bosses/ridley", [0xad3900, 0xd67300, 0xffc600], Graded: false, Named: "ridley_body_"),
         new("bosses/ceres_ridley", [0xad3900, 0xd67300, 0xffc600], Graded: false, Named: "ridley_body_"),
-        // A Metroid's dome, its shell drawn apart from it, all through; a Mochtroid's, its greens, not its legs nor its
-        // heart.
+        // A Metroid's dome, its shell drawn apart from it, all through, and its red brain; a Mochtroid's dome, its greens,
+        // and its red heart, not its legs, ungraded: graded, its dark greens glowed too faintly to be seen.
         new("enemies/metroid/shell", null),
-        new("enemies/mochtroid", [0x105200, 0x216310, 0x317321, 0x6bad5a, 0x84c673, 0xbdef7b]),
+        new("enemies/metroid", [0x210008, 0x520010, 0xa50021, 0xff0831], Named: "metroid_nuclei_", Graded: false),
+        new("enemies/mochtroid", [0x105200, 0x216310, 0x317321, 0x6bad5a, 0x84c673, 0xbdef7b, 0xce294a, 0xff315a, 0xffbde7], Graded: false),
         // Mother Brain's red gates: their reds and the white of their middle, not their grey frame, in every stage of
         // their draining.
         new("enemies/zebetite", [0xbd0800, 0xff1000, 0xfff7de], Graded: false),
@@ -199,12 +200,24 @@ public sealed partial class EngineAssetWriter
         // in their own yellows, lighting the room.
         new("bosses/bomb_torizo/orb_left", TorizoOrb), new("bosses/bomb_torizo/orb_right", TorizoOrb),
         new("bosses/golden_torizo/orb_left", TorizoOrb), new("bosses/golden_torizo/orb_right", TorizoOrb),
+        // The Golden Torizo's whole body, by a map of its own its glow follows his colours by, glowing as he shows gold
+        // and lighting nothing; the Bomb Torizo's throbbing chest, by its own map, its colours followed as they throb
+        // (the owner's, 2026-12-01).
+        new("bosses/golden_torizo", null, Named: "torizo_", Map: "gold", Graded: false),
+        new("bosses/bomb_torizo", [0x73425a, 0xad4abd, 0xd684bd], Named: "torizo_", Map: "chest", Graded: false),
+        // The blasts the orbs make where they burst, on the floor and on a wall: fire all through, lighting the room (the
+        // owner's, 2026-12-01).
+        new("bosses/bomb_torizo/orb_floor_impact", null), new("bosses/bomb_torizo/orb_wall_impact", null),
+        new("bosses/golden_torizo/orb_floor_impact", null), new("bosses/golden_torizo/orb_wall_impact", null),
         // The weapon pickups enemies drop: all through on the updates they flash, by the map they shine by, lighting
         // nothing. Their pictures not flashing have none.
         new("pickups/missile_timeline", null, Map: "shine", Only: [("projectile_enemy_pickup_missile_flashing", 0, 0, 255, 255)]),
         // The chain of fireballs flying through Lower Norfair's air: its head and every link, fire all through.
         new("enemies/nuclear_waffle", null), new("enemies/nuclear_waffle/link", null),
         // What the red kihunters spit, the fire of the Three Musketeers' room, and its splash: fire all through.
+        // The Hibashi, the columns of fire that burst up out of Lower Norfair's lava (the Three Musketeers' room's): fire
+        // all through.
+        new("enemies/hibashi", null),
         new("enemies/ki_hunter_red/acid_left", null), new("enemies/ki_hunter_red/acid_right", null), new("enemies/ki_hunter_red/acid_splash", null),
         // Crocomire's skin, its reds alone, not its pale bones nor the skull it leaves; and its tongue, all through.
         new("bosses/crocomire", [0x391008, 0x631810, 0xad2110, 0xff2910, 0xff7b18], Named: "crocomire_", Graded: false),

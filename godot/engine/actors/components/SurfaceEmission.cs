@@ -70,8 +70,56 @@ public partial class SurfaceEmission : Node2D
     [Export]
     public World.Look Kind { get; set; } = World.Look.Glow;
 
+    /// <summary>
+    /// Whether, glowing over all of its picture, it shines past the picture's own colours, as a glow over part of one
+    /// does: a fireball, a blast of fire, which blaze. Otherwise a picture glowing all over shows its own colours, its
+    /// shading kept (a blue viola's face).
+    /// </summary>
+    [Export]
+    public bool ShinesPast { get; set; }
+
+    /// <summary>
+    /// The hue, in degrees, its glow ramps up with, where it follows its visual's colours; none (below 0) for a glow
+    /// always as strong as it is. With one, it glows as much as its colours are shown in that hue, colourfully: the
+    /// Golden Torizo's whole body, nothing while he is a grey statue and more as he turns gold (the owner's,
+    /// 2026-12-01).
+    /// </summary>
+    [Export]
+    public float RampsWithHue { get; set; } = -1;
+
+    /// <summary>How far from <see cref="RampsWithHue"/> a colour's hue may lie to count, in degrees.</summary>
+    private const float RampHueReach = 30;
+
+    /// <summary>How colourful, in its ramp's hue, its colours must be shown for it to glow fully: their mean saturation.</summary>
+    private const float RampFullAt = 0.5f;
+
+    /// <summary>
+    /// How fully it glows by its ramp now (<see cref="RampsWithHue"/>): the mean, over the colours of <paramref name="map"/>
+    /// as <paramref name="visual"/> shows them, of each one's saturation where its hue lies within reach of the ramp's,
+    /// against <see cref="RampFullAt"/>; fully where it ramps with none.
+    /// </summary>
+    private float RampShare(ActorVisual visual, Texture2D map, Texture2D picture)
+    {
+        if (RampsWithHue < 0)
+            return 1;
+        Texture2D? regions = picture is CanvasTexture { SpecularTexture: { } held } ? held : null;
+        (Color Colour, int Region)[] colours = FollowedIn(map, regions);
+        if (colours.Length == 0)
+            return 0;
+        float sum = 0;
+        foreach ((Color colour, int region) in colours)
+        {
+            Color now = visual.ShownAs(colour, region);
+            float apart = Math.Abs(now.H * 360 - RampsWithHue);
+            if (Math.Min(apart, 360 - apart) <= RampHueReach)
+                sum += now.S;
+        }
+
+        return Math.Clamp(sum / colours.Length / RampFullAt, 0, 1);
+    }
+
     /// <summary>The most colours a map that follows its visual's colours may hold.</summary>
-    private const int MostFollowed = 16;
+    private const int MostFollowed = 32;
 
     /// <summary>For each map, the colours in it with the region each lies in, found once.</summary>
     private static readonly Dictionary<Texture2D, (Color Colour, int Region)[]> Followed = [];
@@ -94,9 +142,9 @@ public partial class SurfaceEmission : Node2D
         uniform bool follows = false;
         uniform bool whole = false;
         uniform int followed = 0;
-        uniform vec3 pictured[16];
-        uniform int pictured_region[16];
-        uniform vec3 shown[16];
+        uniform vec3 pictured[32];
+        uniform int pictured_region[32];
+        uniform vec3 shown[32];
         uniform bool has_regions = false;
         uniform float followed_brightest = 1.0;
         uniform sampler2D regions : filter_nearest;
@@ -229,7 +277,10 @@ public partial class SurfaceEmission : Node2D
         // room's lights as anything does.
         // A visual made clear (its picture drawn another way, as a blast in three dimensions) has nothing to glow.
         // Its look switched off, it gives off nothing.
-        bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 }
+        // A glow that ramps with a hue gives off nothing while its colours are shown out of it.
+        float ramp = _of is { ShownPicture: { } rampPicture } rampVisual && rampVisual.ShownMap(Map) is { } rampMap ? RampShare(rampVisual, rampMap, rampPicture) : 1;
+        _look.SetShaderParameter("glow", Glow * ramp);
+        bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 } || ramp <= 0.02f
             || FindRoom()?.Session.Light.Shows(Kind) == false;
         // Only a glow over all of the picture gives it light of its own, which no other light piles onto; one over a part
         // of it (an eye, a flame) leaves the rest of it lit by the room's lights as anything is.
@@ -238,7 +289,7 @@ public partial class SurfaceEmission : Node2D
         // A glow over part of it leaves the rest of the picture to the room's lights, but not to its own: thrown from its
         // middle, it fell hardest on the picture itself (a sova's legs shone in its flames' light).
         _of?.GlowsInPartBy(this, !dark && _of.ShownPicture is not null && !allOver);
-        _look.SetShaderParameter("whole", allOver);
+        _look.SetShaderParameter("whole", allOver && !ShinesPast);
         if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || dark)
         {
             _light.Enabled = false;

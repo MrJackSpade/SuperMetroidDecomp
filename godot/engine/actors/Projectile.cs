@@ -157,7 +157,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             // to shine by: a Torizo's crescent. Nothing else of it glows.
             if (_launcher is Enemy)
             {
-                AddChild(new SurfaceEmission { Name = "Glow", GlowsByMap = true });
+                AddChild(new SurfaceEmission { Name = "Glow", GlowsByMap = true, ShinesPast = true });
                 AddChild(new SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
             }
         }

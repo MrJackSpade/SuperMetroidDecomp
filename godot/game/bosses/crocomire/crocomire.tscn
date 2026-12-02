@@ -12,6 +12,12 @@ DataFile = "bosses/crocomire.json"
 [node name="Tongue" type="Node2D" parent="."]
 script = ExtResource("3")
 
+[node name="TongueGlow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Tongue")
+GlowsByMap = true
+Strength = 0.0
+
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("3")
 
@@ -108,9 +114,4 @@ script = ExtResource("4")
 Visual = NodePath("../Visual")
 GlowsByMap = true
 Strength = 0.0
-
-[node name="TongueGlow" type="Node2D" parent="."]
-script = ExtResource("4")
-Visual = NodePath("../Tongue")
-GlowsByMap = true
-Strength = 0.0
+Glow = 0.55

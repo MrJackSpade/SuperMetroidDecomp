@@ -32,3 +32,9 @@ Visual = NodePath("../Shell")
 GlowsByMap = true
 Glow = 0.25
 Strength = 0.0
+
+[node name="BrainGlow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Strength = 0.0

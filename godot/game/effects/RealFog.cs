@@ -20,6 +20,9 @@ public partial class RealFog : OverlayEffect
         uniform float density = 0.6;
         // How far the fog drifts each second, in the room's pixels: the cartridge fog's own drift.
         uniform vec2 drift;
+        // A low haze: thick over the room's floor and gone a little way up, where the room's bottom is.
+        uniform bool low = false;
+        uniform float floor_y = 0.0;
         varying vec2 world;
         void vertex() {
             world = VERTEX;
@@ -50,6 +53,10 @@ public partial class RealFog : OverlayEffect
             float banks = fbm(banked * vec2(0.7, 1.4));
             float wisps = fbm(wisped * 2.1 + vec2(7.3, 2.1));
             float thick = smoothstep(0.32, 0.82, banks * 0.65 + wisps * 0.35);
+            if (low) {
+                // Lying over the floor: full at the room's bottom, thinning to nothing four tiles up.
+                thick = (0.35 + 0.65 * thick) * (1.0 - smoothstep(0.0, 64.0, floor_y - world.y)) * step(world.y, floor_y + 4.0) * 0.75;
+            }
             COLOR = vec4(tint.rgb, thick * density);
         }
         """;
@@ -59,6 +66,10 @@ public partial class RealFog : OverlayEffect
 
     private Room? _room;
     private ShaderMaterial? _look;
+
+    /// <summary>Whether it is a low haze lying over the room's floor, not fog through the whole room.</summary>
+    [Export]
+    public bool Low { get; set; }
 
     /// <inheritdoc/>
     protected override Look? Own => Look.Fog;
@@ -76,9 +87,27 @@ public partial class RealFog : OverlayEffect
         DataNode drift = room.Content.ReadData(LookFile).Get("drift");
         _look = new ShaderMaterial { Shader = new Shader { Code = Code } };
         _look.SetShaderParameter("drift", new Vector2(drift.Distance("x").ToDisplay(), drift.Distance("y").ToDisplay()) * UpdatesPerSecond);
+        _look.SetShaderParameter("low", Low);
+        _look.SetShaderParameter("floor_y", (float)FloorOf(room.Terrain));
         // It takes no light of the room's (its own light mask is none): a light's shadows fall on all it lights, so a
         // closed door's would show in it as a dark box.
         base.OnSetup(room);
+    }
+
+    /// <summary>
+    /// Where the room's floor lies, for a low haze: the first solid ground down the room's middle from halfway down it,
+    /// by the room's own collision (its shadows are not yet built as it is set up).
+    /// </summary>
+    private static int FloorOf(Terrain terrain)
+    {
+        int middle = terrain.WidthInPixels / 2;
+        for (int y = terrain.HeightInPixels / 2; y < terrain.HeightInPixels; y++)
+        {
+            if (terrain.IsSolidIn(new PixelRect(middle, y, 1, 1), Engine.Collision.SlopeTreatment.Climb))
+                return y;
+        }
+
+        return terrain.HeightInPixels;
     }
 
     /// <inheritdoc/>
@@ -90,6 +119,10 @@ public partial class RealFog : OverlayEffect
         if (_room is not { } room || !IsActive)
             return;
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
-        DrawRect(new Rect2(shown.Left - Position.X, shown.Top - Position.Y, shown.Width, shown.Height), Colors.White);
+        Rect2 area = new(shown.Left, shown.Top, shown.Width, shown.Height);
+        // A low haze lies within the room, not over the dark about it.
+        if (Low)
+            area = area.Intersection(room.DrawnArea);
+        DrawRect(new Rect2(area.Position.X - Position.X, area.Position.Y - Position.Y, area.Size.X, area.Size.Y), Colors.White);
     }
 }

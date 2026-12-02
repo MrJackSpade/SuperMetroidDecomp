@@ -174,7 +174,8 @@ public sealed class SpitInDepth
         _light.GlobalPosition = middle;
         _light.Color = colours.Mid;
         _light.Energy = 2.0f * light * flicker;
-        _light.TextureScale = 0.3f;
+        // A cannon's orb lights the chamber about it far and wide; a spit, the room just about it.
+        _light.TextureScale = _kind == Kind.Orb ? 1.2f : 0.3f;
     }
 
     /// <summary>Takes it out of the scene and the room.</summary>
@@ -267,15 +268,17 @@ public sealed class SpitInDepth
         _core.Mesh = Sphere(radius * 0.7f);
         _core.Position = Vector3.Zero;
         _core.Scale = new Vector3(pulse, pulse, pulse);
-        Paint(_core, Shown(colours.Hot, CoreShows));
+        // A cannon's orb blazes: its heart at full, its shell and halo twice as strong as a spit's, and it lights the
+        // room strongly (the owner's, 2026-12-01: far too dim, and lighting nothing).
+        Paint(_core, Colors.White.Lerp(colours.Hot, 0.25f));
         _shell.Visible = true;
         _shell.Mesh = Sphere(radius * flicker);
         _shell.Position = Vector3.Zero;
         _shell.Scale = new Vector3(pulse, pulse, pulse);
-        Tint(_shell, colours.Mid with { A = ShellShows });
-        _halo.Scale = new Vector3(radius * 4, radius * 4, 1);
-        Tint(_halo, colours.Mid with { A = HaloShows });
-        return Math.Clamp(radius / 6, 0.3f, 1f);
+        Tint(_shell, colours.Mid.Lightened(0.35f) with { A = ShellShows * 3 });
+        _halo.Scale = new Vector3(radius * 6, radius * 6, 1);
+        Tint(_halo, colours.Mid with { A = HaloShows * 2 });
+        return 2.5f;
     }
 
     /// <summary>The motes of light of a cannon's gathering sparks, made as many are needed and kept.</summary>

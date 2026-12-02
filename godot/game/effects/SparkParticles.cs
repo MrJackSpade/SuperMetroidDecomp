@@ -18,14 +18,14 @@ public partial class SparkParticles : Node2D
     public NodePath Visual { get; set; } = "../Visual";
 
     /// <summary>How many motes leave a large crackle in its life, and a small one, or a falling spark.</summary>
-    private const int LargeAmount = 36, SmallAmount = 14;
+    private const int LargeAmount = 90, SmallAmount = 40;
 
     /// <summary>How strongly its light flickers on the room at most.</summary>
     private const float LightStrength = 1.8f;
 
     private readonly CpuParticles2D _motes = new()
     {
-        Name = "Motes", Amount = LargeAmount, Lifetime = 0.7, Emitting = false, LocalCoords = false, Direction = Vector2.Down, Spread = 50,
+        Name = "Motes", Amount = LargeAmount, Lifetime = 1.1, Emitting = false, LocalCoords = false, Direction = Vector2.Down, Spread = 50,
         InitialVelocityMin = 5, InitialVelocityMax = 25, Gravity = new Vector2(0, 220),
         ScaleAmountMin = 0.8f, ScaleAmountMax = 1.6f, EmissionShape = CpuParticles2D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 3,
         LightMask = 0,

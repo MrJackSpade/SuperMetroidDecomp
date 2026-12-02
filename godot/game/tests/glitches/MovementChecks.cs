@@ -1234,6 +1234,50 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A shine stored standing on update 20, the jump from 24 and the way ahead held from 36 offsets after it, until a
+    /// shinespark's pose begins, dry, under water and under water with the Gravity Suit: her place matches the
+    /// original CPU's every update: Classic's grounded shinespark direction window (#465, its native capture
+    /// <c>spark-window-465.zip</c>, 216 cases).
+    /// </summary>
+    [Check]
+    public void GroundedSparkWindowsMatchTheCartridge() => RunSparkWindow("spark-window-465.zip");
+
+    /// <summary>
+    /// As <see cref="GroundedSparkWindowsMatchTheCartridge"/>, with the way ahead tapped for one update at each offset
+    /// rather than held: Classic's tapped shinespark direction window (#465, <c>spark-tap-window-465.zip</c>, 216 cases).
+    /// </summary>
+    [Check]
+    public void TappedSparkWindowsMatchTheCartridge() => RunSparkWindow("spark-tap-window-465.zip");
+
+    /// <summary>
+    /// Plays one of Classic's shinespark window captures: the probe stored the shine on update 20 by the cartridge's
+    /// own store, as the game's <see cref="Samus.StoreShine"/> stores one, and the check plays the input it recorded.
+    /// The room is the probe's, 16 blocks by 32 with a floor along row 16, and water from pixel 8 down in its media.
+    /// </summary>
+    private static void RunSparkWindow(string zip)
+    {
+        RunPositionMatrix(zip, zip.Replace(".zip", "-v1.csv", StringComparison.Ordinal), 216, ["medium", "left", "offset"], (key, recorded) =>
+        {
+            int medium = key[0];
+            GlitchRoom room = GlitchRoom.Open($"spark_window_{medium > 0}", 16, 32, (column, row) => row == 16) with
+            {
+                Liquid = medium > 0 ? ("liquids/water.json", 8) : null,
+            };
+            return (room, PixelPosition.FromWhole(128, 235), key[1] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                if (medium == 2)
+                    samus.Inventory.Grant(Equipment.GravitySuit);
+            }, (play, frame) =>
+            {
+                if (frame == 20)
+                    play.Samus.StoreShine();
+                return recorded.Held(frame);
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

@@ -2118,7 +2118,10 @@ public partial class Samus : Player
             SelectBeam();
     }
 
-    /// <summary>Throws the five bombs of a spread from where she is, higher the longer down was held.</summary>
+    /// <summary>
+    /// Throws the five bombs of a spread from where she is, in whole pixels as the cartridge starts them, higher the
+    /// longer down was held.
+    /// </summary>
     private void ThrowBombSpread()
     {
         WeaponStats bomb = Weapons.Named(Arsenal.Bomb);
@@ -2126,9 +2129,10 @@ public partial class Samus : Player
         if (BombSpreadFuses.Length != BombSpreadThrows.Count)
             throw new InvalidOperationException($"A bomb spread has {BombSpreadFuses.Length} fuses and {BombSpreadThrows.Count} throws.");
         int higher = _spreadHeld / BombSpreadUpdatesPerPixel;
+        var from = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         for (int each = 0; each < BombSpreadFuses.Length; each++)
         {
-            var thrown = Weapons.Launch(this, bomb, Position, PixelVelocity.Zero, settings with { LastsUpdates = BombSpreadFuses[each] }) as Bomb
+            var thrown = Weapons.Launch(this, bomb, from, PixelVelocity.Zero, settings with { LastsUpdates = BombSpreadFuses[each] }) as Bomb
                 ?? throw new InvalidOperationException("Samus's bomb is not a bomb.");
             Vector2 throws = BombSpreadThrows[each];
             thrown.Throw(new PixelVelocity(Pixels.FromNumber(throws.X), Pixels.FromNumber(throws.Y - higher)));

@@ -370,26 +370,30 @@ public sealed class MovementChecks
 
     /// <summary>
     /// A boosted run of four lengths, a jump with the jump held or tapped, and the ball taken in the air at 25 timings
-    /// with the Speed Booster's momentum carried into it: her place matches the original CPU's every update of 300:
-    /// Classic's Speedball sequence (#470, its native capture <c>speedball-470.zip</c>, 400 cases). The room is the
-    /// probe's, 144 blocks by 80 with a floor along row 32 and walls at its ends.
+    /// with the Speed Booster's momentum carried into it: her place, her speed across and dash, and the boost's stage
+    /// match the original CPU's every update of 300, so the ball that lands rolling keeps the run's dash and boost as
+    /// the cartridge's does and the one that does not loses them: Classic's Speedball sequence (#470, its native capture
+    /// <c>speedball-470.zip</c>, 400 cases). The room is the probe's, 144 blocks by 80 with a floor along row 32 and
+    /// walls at its ends.
     /// </summary>
     [Check]
     public void SpeedballMatchesTheCartridge()
     {
         int[] boostRunFrames = [64, 80, 96, 112], fullMorphOffsets = [96, 117, 117, 140];
         GlitchRoom room = GlitchRoom.Open("speedball", 144, 80, (column, row) => row == 32 || (row <= 32 && (column == 0 || column == 143)));
-        RunPositionMatrix("speedball-470.zip", "speedball-sequence-470-v3.csv", 400, (key, _) =>
+        RunPositionMatrix("speedball-470.zip", "speedball-sequence-470-v3.csv", 400, ["left", "speed", "carry", "inputMode"],
+            CaptureRun.Whole with { Readings = new Dictionary<string, Func<string, string>> { ["boost"] = word => $"{Convert.ToInt32(word, 16) >> 8}" } },
+            (key, _) =>
         {
             (bool left, int speed, int carry, bool held) = (key[0] == 1, key[1], key[2], key[3] == 1);
             int launch = boostRunFrames[carry], firstDown = launch + (held ? 40 : 10);
             int secondDown = held ? launch + fullMorphOffsets[carry] + speed : launch + 20 + speed;
             GameAction forward = left ? GameAction.Left : GameAction.Right;
-            return (room, PixelPosition.FromWhole(left ? 2176 : 128, 491), left, samus =>
+            return (room, PixelPosition.FromWhole(left ? 2176 : 128, 491), left, (_, samus) =>
             {
                 samus.Inventory.Grant(Equipment.MorphBall);
                 samus.Inventory.Grant(Equipment.SpeedBooster);
-            }, frame =>
+            }, (_, frame) =>
             {
                 if (frame < launch)
                     return [Actions.Run, forward];
@@ -402,7 +406,10 @@ public sealed class MovementChecks
                     input.Add(forward);
                 return [.. input];
             });
-        });
+        },
+            ("baseSpeed", samus => $"{Hex(samus.Velocity.X.Abs().Whole)}{Hex(samus.Velocity.X.Abs().Fraction)}"),
+            ("extraSpeed", samus => $"{Hex(samus.DashSpeed.Whole)}{Hex(samus.DashSpeed.Fraction)}"),
+            ("boost", samus => $"{samus.BoostStage}"));
     }
 
     /// <summary>

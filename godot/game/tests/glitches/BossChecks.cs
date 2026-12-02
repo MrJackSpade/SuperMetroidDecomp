@@ -225,18 +225,21 @@ public sealed class BossChecks
     /// <summary>
     /// The Phantoon fight of Classic's probes with Samus holding the Wave and Charge Beams and two Power Bombs, chosen,
     /// and the attack held from one of 21 updates from 1280 to 1680, so that the charge comes full and lets the Wave
-    /// Beam's special attack loose into Phantoon in whatever state he is in then, its eye closed, open in its window,
-    /// in his swoop or gone; held on, the charge comes full again and the second Power Bomb goes too: the play matches
-    /// the original CPU's on every update, his health among it, as <see cref="RunBossFights"/> says, with the lights out
-    /// and her Power Bombs. Classic's Wave attack against Phantoon (#418) was a slice of his collision with the lights
-    /// set where he stood and his state written; this is the same meeting in play, made on the original CPU
-    /// (<c>wave-phantoon-418.zip</c>, 21 cases).
+    /// Beam's special attack loose into Phantoon in whatever state he is in then, his eye closed, open in its window or
+    /// gone; held on, the charge comes full again and the second Power Bomb goes too. And with 100 missiles as well, the
+    /// probes' missiles into his eye at 1565 and 1575 so that he swoops, the item switch to the Power Bombs at 1578, and
+    /// the attack held from one of 31 updates from 1580 to 1700, so that the lights meet him in his swoop. The play
+    /// matches the original CPU's on every update, his health among it, as <see cref="RunBossFights"/> says, with the
+    /// lights out, where they are, and her Power Bombs. Classic's Wave attack against Phantoon (#418) was a slice of his
+    /// collision with the lights set where he stood and his state written, his eye shut or open in his wait or his
+    /// swoop; this is the same meeting in play, made on the original CPU, which reaches each of those
+    /// (<c>wave-phantoon-418.zip</c>, 52 cases).
     /// </summary>
     [Check]
     public void WaveAttacksIntoPhantoonMatchTheCartridge() =>
-        RunBossFights("wave-phantoon-play-418.csv", 21, PhantoonFight, (key, samus, phantoon) =>
+        RunBossFights("wave-phantoon-play-418.csv", 52, PhantoonFight, (key, samus, phantoon) =>
         {
-            Fill(samus, Amounts.Missiles, 0);
+            Fill(samus, Amounts.Missiles, key[0] == 1 ? 100 : 0);
             samus.Inventory.Grant(Equipment.ChargeBeam);
             samus.Inventory.Grant(Equipment.WaveBeam);
             Fill(samus, Amounts.PowerBombs, 2);

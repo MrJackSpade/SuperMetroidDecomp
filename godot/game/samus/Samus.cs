@@ -1970,6 +1970,11 @@ public partial class Samus : Player
                 LetLooseSpecialAttack(special);
                 return;
             }
+
+            // With no attack for her beams nothing is spent, but a try with none left chooses the beam alone, as the
+            // cartridge's dispatch does whatever her beams.
+            if (Inventory.Amount(Amounts.PowerBombs) == 0)
+                SelectBeam();
         }
 
         // A spread is thrown only with no bomb of hers out, a Power Bomb as much as a bomb, as the cartridge's one count
@@ -2101,12 +2106,27 @@ public partial class Samus : Player
     }
 
     /// <summary>
-    /// Spends a power bomb on a special attack: its four lights are let loose about her. An attack with a trailing
-    /// pair lets its last two loose as that shot.
+    /// Spends a power bomb on a special attack, as the cartridge spends it before the attack is tried, and puts the
+    /// attack's lights out: the charge is forgotten when they go. With none to spend the attack is had for nothing, as
+    /// the cartridge's count stops at nought; with none left the beam is chosen alone, whether or not the lights went.
     /// </summary>
     private void LetLooseSpecialAttack(string beam)
     {
         Inventory.Spend(Amounts.PowerBombs, 1);
+        if (PutOutSpecialAttack(beam))
+            ForgetCharge();
+        if (Inventory.Amount(Amounts.PowerBombs) == 0)
+            SelectBeam();
+    }
+
+    /// <summary>
+    /// The special attack of <paramref name="beam"/> puts its four lights out about her, each taking the place of its
+    /// part among her shots: an attack with a trailing pair lets its last two loose as that shot. It sets her wait to
+    /// that of her beams' charged shot and sounds. False, and nothing put out, where its kind is refused while a light
+    /// of its own holds the first place (<see cref="SpecialAttack.RefusedBy"/>).
+    /// </summary>
+    public bool PutOutSpecialAttack(string beam)
+    {
         ShotType shot = ShotType.Read(Room.Content.ReadData(SpecialAttackShots[beam]), Room.Content);
         ShotType trailing = SpecialAttackTrailShots.TryGetValue(beam, out string? trail) ? ShotType.Read(Room.Content.ReadData(trail), Room.Content) : shot;
         var lights = new SpecialAttack[4];
@@ -2114,6 +2134,15 @@ public partial class Samus : Player
         {
             lights[part] = (part < 2 ? shot : trailing).Launch(Position, PixelVelocity.Zero, HitSide.Player, this, this) as SpecialAttack
                 ?? throw new InvalidOperationException($"The special attack of \"{beam}\" has a shot that is not a special attack's.");
+        }
+
+        // The lights hold places among her shots alone: one holding the first is the light at the first of them.
+        SpecialAttack? first = Room.Projectiles.OfType<SpecialAttack>().FirstOrDefault(light => !Room.IsLeaving(light) && Weapons.PlaceOf(light) == 0);
+        if (lights[0].RefusedBy(first))
+        {
+            foreach (SpecialAttack unused in lights)
+                unused.Free();
+            return false;
         }
 
         for (int part = 0; part < lights.Length; part++)
@@ -2132,12 +2161,10 @@ public partial class Samus : Player
 
         if (shot.Sound.Length > 0)
             Room.Session.Sounds.Request(shot.Sound, channel: "weapons");
-        ForgetCharge();
 
         // The attack sets her wait to that of her beams' charged shot, whatever it stood at.
         Weapons.SetWait(Weapons.Named(Arsenal.Beam).CooldownFor(Inventory, charged: true));
-        if (Inventory.Amount(Amounts.PowerBombs) == 0)
-            SelectBeam();
+        return true;
     }
 
     /// <summary>

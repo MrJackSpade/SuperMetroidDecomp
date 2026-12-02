@@ -34,6 +34,13 @@ public partial class SpecialAttack : Projectile
     [Export]
     public Kinds Kind { get; set; }
 
+    /// <summary>
+    /// Whether an attack of this light's kind is refused while <paramref name="first"/>, the light holding the first
+    /// place of her shots, lives: the ice and plasma attacks start nothing while a light of their own kind is there, as
+    /// the cartridge's routines for them look at that place's step. The wave and spazer attacks take the places over.
+    /// </summary>
+    public bool RefusedBy(SpecialAttack? first) => Kind is Kinds.Ice or Kinds.Plasma && first?.Kind == Kind;
+
     /// <summary>The sound of the attack coming to its end, by name: the ice lights flying out, the spazer lights meeting, the wave lights going.</summary>
     [Export]
     public string EndSound { get; set; } = "";

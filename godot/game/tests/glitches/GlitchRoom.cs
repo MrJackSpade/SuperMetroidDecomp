@@ -45,6 +45,12 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
     public IReadOnlyDictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> Patches { get; init; } =
         new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)>();
 
+    /// <summary>
+    /// What stands in it beside its blocks and liquid: made afresh each time the room is entered, as a room's scene
+    /// makes its own.
+    /// </summary>
+    public Func<IEnumerable<Node>> Furnishing { get; init; } = () => [];
+
     /// <summary>Tiles of its own beside "#" and ".", by the character its rows write them with, as a layout writes a tile.</summary>
     public IReadOnlyDictionary<char, Dictionary<string, object>> Tiles { get; init; } = new Dictionary<char, Dictionary<string, object>>();
 
@@ -90,6 +96,8 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
         room.AddChild(new Terrain { Name = "Terrain", LayoutFile = layoutFile });
         if (Liquid is { } liquid)
             room.AddChild(new Liquid { Name = "Liquid", TypeFile = liquid.TypeFile, LowSurface = liquid.Surface, HighSurface = liquid.Surface, HeldBack = LiquidHeldBack });
+        foreach (Node thing in Furnishing())
+            room.AddChild(thing);
         return room;
     }
 }

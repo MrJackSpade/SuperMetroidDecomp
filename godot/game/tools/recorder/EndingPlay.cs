@@ -6,7 +6,7 @@ namespace Game.Tools;
 /// <summary>
 /// The ending by itself, as the recorder plays it: the game begins on the ending, the game cleared in an hour with
 /// every item and the animals saved (<see cref="EndingGame"/>), and nothing is pressed. Its last update to record is
-/// the last of the ending, before the game goes on to the title.
+/// the one that brings the ending to rest on its sign-off, which then waits for a button no one presses.
 /// </summary>
 public sealed class EndingPlay : UnattendedPlay
 {
@@ -17,5 +17,5 @@ public sealed class EndingPlay : UnattendedPlay
     }
 
     /// <inheritdoc/>
-    protected override bool HasShownAll => Session.Mode is not Cinematics.Ending;
+    protected override bool HasShownAll => Session.Mode is not Cinematics.Ending ending || ending.IsAtRest;
 }

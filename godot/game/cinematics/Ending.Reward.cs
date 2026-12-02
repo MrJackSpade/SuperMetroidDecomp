@@ -479,6 +479,12 @@ public partial class Ending
     }
 
     /// <summary>
+    /// Whether it has shown all it shows: its sign-off typed in full, its last letter having had its while, after which
+    /// it shows the same until a button is pressed.
+    /// </summary>
+    public bool IsAtRest => _phase == Phase.FinalMessage && _lastWords is { } words && _typed >= words.Text.Length && _typeWait == 0;
+
+    /// <summary>
     /// Types the next letter when it is due, and returns whether the text is all there and its last letter has had
     /// its while.
     /// </summary>

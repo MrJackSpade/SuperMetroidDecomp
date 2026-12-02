@@ -1740,6 +1740,43 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The ball dropped onto a floor from 201, 202 or 203, either way and from two places a pixel apart, Up pressed for
+    /// one update at 19, 20 or 21 to stand, and the way ahead held from update 60 down a run of 45-degree slopes: her
+    /// place matches the original CPU's every update of 150. A stand at the right moment keeps a speed down, which
+    /// takes her down the slopes at the flat's speed: Classic's Slopekiller (#425, its native capture
+    /// <c>slopekiller-425.zip</c>, 36 cases). The room is the probe's, 144 blocks by 80, a floor along row 16 and from
+    /// column 68 rightward, or 59 leftward, a slope of the cartridge's shape $12 a block lower each column, solid below.
+    /// </summary>
+    [Check]
+    public void SlopekillersMatchTheCartridge()
+    {
+        // The cartridge's slope shape $12, a pixel a column, from its catalog: flipped ($52) for the descent rightward.
+        int[] unitRise = [16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+        GlitchRoom Room(bool left) => new($"slopekiller_{(left ? "left" : "right")}", [.. Enumerable.Range(0, 80).Select(row =>
+            string.Concat(Enumerable.Range(0, 144).Select(column =>
+            {
+                int distance = left ? 59 - column : column - 68, floor = 16 + Math.Max(distance, 0);
+                return row < floor ? '.' : row == floor && distance >= 0 ? 's' : '#';
+            })))])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['s'] = GlitchRoom.Slope(unitRise, 192, mirrored: !left) },
+        };
+        GlitchRoom right = Room(left: false), leftward = Room(left: true);
+        RunPositionMatrix("slopekiller-425.zip", "slopekiller-425.csv", 36, 4, (key, recorded) =>
+        {
+            (bool left, int height, int phase) = (key[0] == 1, key[1], key[3]);
+            PixelPosition at = PixelPosition.FromWhole(1024 + (left ? -phase : phase), height);
+            return (left ? leftward : right, at, left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.ChangeState(new CrawlingState(inAir: true));
+                samus.Position = at;
+                samus.Velocity = PixelVelocity.Zero;
+            }, (play, frame) => recorded.Held(frame));
+        });
+    }
+
+    /// <summary>
     /// Plays one of Classic's bomb chain captures: the ball at rest, bombs laid and the way taken by the input the probe
     /// recorded, her place compared with the original CPU's on every update. The room is the probe's, 16 blocks by 32
     /// with a floor along row 16, walls at its ends, and a ceiling along row 12 in the cases that have one.

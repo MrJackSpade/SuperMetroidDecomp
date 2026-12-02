@@ -2028,8 +2028,7 @@ public sealed class MovementChecks
     /// the way held into it or not, and the damage boost's input from one of twelve delays: her place matches the
     /// original CPU's every update: Classic's damage boost (#472, its native capture <c>damageboost-472.zip</c>, entries
     /// <c>damageboost-472-medium-0-release-0.csv</c> and <c>-release-1.csv</c>, the way let go after three boost
-    /// updates or not, 768 cases: the 192 upright ones with no way held into the knockback compared; those with the way held, and the
-    /// ball's, left to #4185). The probe seeded the knockback with its time left on
+    /// updates or not, 768 cases, each compared from its first update after the probe's set-up). The probe seeded the knockback with its time left on
     /// an update of its own, which moved nothing; the check knocks her back for as long, away from the side the hit came
     /// from, the game's entering it taking that update. The check plays the input the
     /// probe recorded. The room is the probe's, 16 blocks by 32 with a ceiling along row 0, a floor along row 16 and
@@ -2055,14 +2054,13 @@ public sealed class MovementChecks
             Tiles = new Dictionary<char, Dictionary<string, object>> { ['g'] = GlitchRoom.Slope([.. Enumerable.Repeat(167 % 16, 16)], 256, mirrored: false) },
             Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { [Cleared] = (7, 10, [".."]) },
         };
-        RunPositionMatrix("damageboost-472.zip", entry, 384, ["timer", "ball", "left", "source", "forward", "delay"], (key, recorded) =>
+        // With the way held into the set-up, the cartridge's knockback is its low one, which the game gives a knockback
+        // entered with the way held. The game's entering of it steers her on that update, which the probe's set-up did
+        // not: the set-up update is played with the way held and not compared, and what it moved her is undone as the
+        // first update begins.
+        RunPositionMatrix("damageboost-472.zip", entry, 384, ["timer", "ball", "left", "source", "forward", "delay"], new CaptureRun { FirstFrame = 0 }, (key, recorded) =>
         {
-            (int timer, bool ball, bool left, bool fromLeft) = (key[0], key[1] == 1, key[2] == 1, key[3] == 1);
-            // With the way held into the set-up, the cartridge's knockback is its low one, which the game gives a
-            // knockback entered with the way held; the game's entering it would steer her on that update, which the
-            // probe's set-up does not: those cases wait on a seam to enter a knockback with no movement (#4185).
-            if (key[4] == 1)
-                return null;
+            (int timer, bool ball, bool left, bool fromLeft, bool forward) = (key[0], key[1] == 1, key[2] == 1, key[3] == 1, key[4] == 1);
             return (ball ? ballRoom : room, PixelPosition.FromWhole(128, ball ? 167 - 21 : 160), left, (play, samus) =>
             {
                 samus.Inventory.Grant(Equipment.MorphBall);
@@ -2076,15 +2074,21 @@ public sealed class MovementChecks
                 play.HoldAlready(recorded.Held(-1));
             }, (play, frame) =>
             {
-                // The set-up update moved nothing: the game's entering of the knockback takes it with no way held,
-                // and the probe's held input is held already as its first update begins, pressed afresh in none of it.
+                // The probe's held input is held already as its first update begins, pressed afresh in none of it. Its
+                // set-up update moved nothing: with no way held the game's entering of the knockback takes none, and
+                // with the way held what it steered her is undone.
                 if (frame == -1)
-                    return [.. recorded.Held(-1).Where(action => action != GameAction.Left && action != GameAction.Right)];
+                    return forward ? recorded.Held(-1) : [.. recorded.Held(-1).Where(action => action != GameAction.Left && action != GameAction.Right)];
                 if (frame == 0)
                 {
                     play.HoldAlready(recorded.Held(-1));
                     if (ball)
                         play.Room.Terrain.ApplyPatch(Cleared);
+                    if (forward)
+                    {
+                        play.Samus.Position = PixelPosition.FromWhole(128, 160);
+                        play.Samus.Velocity = play.Samus.Velocity.WithX(Pixels.Zero);
+                    }
                 }
 
                 return recorded.Held(frame);

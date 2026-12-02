@@ -115,6 +115,8 @@ internal static class Captures
                 if (frame > lastFrame)
                     break;
                 play.Step(input(play, frame));
+                if (frame < run.FirstFrame)
+                    continue;
                 PixelPosition place = samus.Position;
                 string Part(Pixels pixels) => run.Parts ? Hex(pixels.Fraction) : "";
                 string Recorded(string word) => run.Parts ? word : word[..4];
@@ -246,6 +248,12 @@ internal static class Captures
         /// cartridge does after it; every update when there is none.
         /// </summary>
         public Func<CaptureCase, int>? LastFrame { get; init; }
+
+        /// <summary>
+        /// The first update of a case the check compares: the updates before it are played, as a probe's set-up that
+        /// gave state of its own and moved nothing, and the check's input on the first sets the case as the probe left it.
+        /// </summary>
+        public int FirstFrame { get; init; } = int.MinValue;
 
         /// <summary>
         /// Whether her place is compared to its parts of a pixel, or in whole pixels only, where the probe's parts are

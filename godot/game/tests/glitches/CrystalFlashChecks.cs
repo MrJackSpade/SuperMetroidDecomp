@@ -89,20 +89,42 @@ public sealed class CrystalFlashChecks
     /// set before each update too, has no counterpart outside a hit.
     /// </summary>
     [Check]
-    public void CrystalFlashesRunAsOnTheCartridge()
+    public void CrystalFlashesRunAsOnTheCartridge() => RunFlashes("lifetime.csv", touched: false, 4088);
+
+    /// <summary>
+    /// The same flash, in no suit, the Varia Suit or the Gravity Suit, touched once by a Ripper (5 of contact damage)
+    /// on its thirtieth update and not set immune before each update: the touch takes 5, 2 or 1 of her energy and
+    /// nothing else, the flash going on as it was, and every update matches the original CPU's as above. Classic's
+    /// crystal flash contact (#408, its probe run again on the original CPU, <c>contact.csv</c>, 12,264 updates). The
+    /// probe ran the enemy's touch before the flash's update; the check lands it on her as that update begins.
+    /// </summary>
+    [Check]
+    public void CrystalFlashesTakeATouchAsOnTheCartridge() => RunFlashes("contact.csv", touched: true, 12264);
+
+    /// <summary>
+    /// Plays each case of one of Classic's crystal flash runs (<paramref name="entry"/> in <c>crystal-flash-408.zip</c>),
+    /// keyed by its suit where it has one, its facing and the place on the clock's count of eight its first update
+    /// reads, and compares every update, as <see cref="CrystalFlashesRunAsOnTheCartridge"/> says.
+    /// </summary>
+    private static void RunFlashes(string entry, bool touched, int expectedUpdates)
     {
-        string[] lines = Lines("crystal-flash-408.zip", "lifetime.csv");
-        Expect.Equal("left,offset,frame,phase,pose,anim,timer,y,health,missiles,supers,pbs,immunity,knockback", lines[0]);
+        string[] lines = Lines("crystal-flash-408.zip", entry);
+        Expect.Equal((touched ? "suit," : "") + "left,offset,frame,phase,pose,anim,timer,y,health,missiles,supers,pbs,immunity,knockback", lines[0]);
+        int first = touched ? 1 : 0;
         int decidedOn = UpdatesToTheBlastsEnd();
         var failures = new List<string>();
         int updates = 0;
-        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Left: fields[0] == "1", Offset: int.Parse(fields[1]))))
+        foreach (var group in lines.Skip(1).Select(line => line.Split(','))
+            .GroupBy(fields => (Suit: touched ? int.Parse(fields[0]) : 0, Left: fields[first] == "1", Offset: int.Parse(fields[first + 1]))))
         {
-            (bool left, int offset) = group.Key;
+            (int suit, bool left, int offset) = group.Key;
+            string label = $"suit {suit} {(left ? "left" : "right")} {offset}";
             using var play = new GlitchPlay(Room, PixelPosition.FromWhole(LaidAt.X.Whole, 235), left ? Facing.Left : Facing.Right);
             Samus samus = play.Samus;
             Arm(samus, 0);
             samus.Inventory.SetCapacity(Amounts.Energy, 1499);
+            if (suit > 0)
+                samus.Inventory.Grant(suit == 1 ? Equipment.VariaSuit : Equipment.GravitySuit);
             GameAction[] chord = Chord(0);
             play.HoldAlready([.. chord.Where(action => action != GameAction.Attack)]);
 
@@ -113,24 +135,28 @@ public sealed class CrystalFlashChecks
             play.Step(chord);
             for (int update = 1; update < decidedOn; update++)
                 play.Step(chord);
-            Expect.Equal(offset % 8L, play.Session.Clock.Updates % 8, $"{(left ? "left" : "right")} {offset}: the clock as the flash begins");
+            Expect.Equal(offset % 8L, play.Session.Clock.Updates % 8, $"{label}: the clock as the flash begins");
 
             int startY = samus.Position.Y.Whole;
             foreach (string[] fields in group)
             {
-                int frame = int.Parse(fields[2]);
-                samus.BeInvincibleFor(77);
+                int frame = int.Parse(fields[first + 2]);
+                if (!touched)
+                    samus.BeInvincibleFor(77);
+                if (touched && frame == 30)
+                    samus.TakeHit(new Hit(5, HitSide.Enemies, HitKind.Contact), samus.Hurtbox);
                 play.Step(chord);
+                bool immunityCompared = touched || frame != 0;
                 string actual = string.Join(",", samus.State is CrystalFlashState ? "flash" : "done", samus.Position.Y.Whole - startY,
                     samus.Inventory.Amount(Amounts.Energy), samus.Inventory.Amount(Amounts.Missiles), samus.Inventory.Amount(Amounts.SuperMissiles),
-                    samus.Inventory.Amount(Amounts.PowerBombs), frame == 0 ? "-" : samus.IsInvincible ? "immune" : "none");
-                string expected = string.Join(",", fields[3] == "0" ? "done" : "flash", Convert.ToInt32(fields[7], 16) - 128,
-                    Convert.ToInt32(fields[8], 16), Convert.ToInt32(fields[9], 16), Convert.ToInt32(fields[10], 16), Convert.ToInt32(fields[11], 16),
-                    frame == 0 ? "-" : fields[12] == "0000" ? "none" : "immune");
+                    samus.Inventory.Amount(Amounts.PowerBombs), !immunityCompared ? "-" : samus.IsInvincible ? "immune" : "none");
+                string expected = string.Join(",", fields[first + 3] == "0" ? "done" : "flash", Convert.ToInt32(fields[first + 7], 16) - 128,
+                    Convert.ToInt32(fields[first + 8], 16), Convert.ToInt32(fields[first + 9], 16), Convert.ToInt32(fields[first + 10], 16),
+                    Convert.ToInt32(fields[first + 11], 16), !immunityCompared ? "-" : fields[first + 12] == "0000" ? "none" : "immune");
                 updates++;
                 if (actual != expected)
                 {
-                    failures.Add($"{(left ? "left" : "right")} {offset} update {frame}: flash,risen,energy,missiles,supers,pbs,immunity expected {expected}, got {actual}");
+                    failures.Add($"{label} update {frame}: flash,risen,energy,missiles,supers,pbs,immunity expected {expected}, got {actual}, in {samus.State.GetType().Name}");
                     break;
                 }
             }
@@ -138,7 +164,7 @@ public sealed class CrystalFlashChecks
 
         if (failures.Count > 0)
             throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
-        Expect.Equal(4088, updates, "the updates compared");
+        Expect.Equal(expectedUpdates, updates, "the updates compared");
     }
 
     /// <summary>The updates from laying the bomb to the one its blast ends on, with the flash then starting, as the plain case has it.</summary>

@@ -215,6 +215,13 @@ public sealed class ContentLibrary
     }
 
     /// <summary>
+    /// The picture at <paramref name="path"/> alone, its own colours and clearness, as a shader samples a picture it is
+    /// given: the texture <see cref="LoadTexture"/> draws with, without the surface and regions drawn beside it.
+    /// </summary>
+    public Texture2D LoadPicture(string path) =>
+        ((CanvasTexture)LoadTexture(path)).DiffuseTexture ?? throw new InvalidOperationException($"The picture \"{path}\" has no colours.");
+
+    /// <summary>
     /// Ends a stretch of play (a room's) and begins the next, letting go of each picture kept that nothing draws now
     /// and that was not asked for in the stretch ending: one asked for again is loaded again. Kept for ever, every
     /// picture of a long session stays on the graphics card, until a device runs out of room for them (#4103).

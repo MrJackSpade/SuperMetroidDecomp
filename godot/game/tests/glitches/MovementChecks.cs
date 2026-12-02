@@ -1576,6 +1576,64 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A knockback in the air with five or ten updates left, standing or as the ball, either way and from either side,
+    /// the way held into it or not, and the damage boost's input from one of twelve delays: her place matches the
+    /// original CPU's every update: Classic's damage boost (#472, its native capture <c>damageboost-472.zip</c>, entries
+    /// <c>damageboost-472-medium-0-release-0.csv</c> and <c>-release-1.csv</c>, the way let go after three boost
+    /// updates or not, 768 cases: the 192 upright ones with no way held into the knockback compared; those with the way held, and the
+    /// ball's, left to #4185). The probe seeded the knockback with its time left on
+    /// an update of its own, which moved nothing; the check knocks her back for as long, away from the side the hit came
+    /// from, the game's entering it taking that update. The check plays the input the
+    /// probe recorded. The room is the probe's, 16 blocks by 32 with a ceiling along row 0, a floor along row 16 and
+    /// walls at its ends.
+    /// </summary>
+    [Check]
+    public void DamageBoostsMatchTheCartridge()
+    {
+        RunDamageBoost("damageboost-472-medium-0-release-0.csv");
+        RunDamageBoost("damageboost-472-medium-0-release-1.csv");
+    }
+
+    /// <summary>Plays one release setting's capture of <see cref="DamageBoostsMatchTheCartridge"/>.</summary>
+    private static void RunDamageBoost(string entry)
+    {
+        GlitchRoom room = GlitchRoom.Open("damage_boost", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15));
+        RunPositionMatrix("damageboost-472.zip", entry, 384, ["timer", "ball", "left", "source", "forward", "delay"], (key, recorded) =>
+        {
+            (int timer, bool ball, bool left, bool fromLeft) = (key[0], key[1] == 1, key[2] == 1, key[3] == 1);
+            // With the way held into the set-up, the cartridge's knockback is its low one, which the game gives a
+            // knockback entered with the way held; the game's entering it would steer her on that update, which the
+            // probe's set-up does not: those cases wait on a seam to enter a knockback with no movement (#4185).
+            if (key[4] == 1)
+                return null;
+            // The ball's damage boost, its own pose on the cartridge, the game does not have yet (#4185): it takes the
+            // boost's jump as a way out of the ball.
+            if (ball)
+                return null;
+            return (room, PixelPosition.FromWhole(128, 160), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.ChangeState(ball ? new CrawlingState(inAir: true) : new FallingState());
+                samus.Position = PixelPosition.FromWhole(128, 160);
+                // The probe's knockback of so many updates moves her on as many and one more after its set-up update;
+                // the game's moves her on all but one of its updates after the one it is entered on, which is that
+                // set-up update here.
+                samus.KnockBack(fromLeft ? Facing.Left : Facing.Right, timer + 2);
+                play.HoldAlready(recorded.Held(-1));
+            }, (play, frame) =>
+            {
+                // The set-up update moved nothing: the game's entering of the knockback takes it with no way held,
+                // and the probe's held input is held already as its first update begins, pressed afresh in none of it.
+                if (frame == -1)
+                    return [.. recorded.Held(-1).Where(action => action != GameAction.Left && action != GameAction.Right)];
+                if (frame == 0)
+                    play.HoldAlready(recorded.Held(-1));
+                return recorded.Held(frame);
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays one of Classic's bomb chain captures: the ball at rest, bombs laid and the way taken by the input the probe
     /// recorded, her place compared with the original CPU's on every update. The room is the probe's, 16 blocks by 32
     /// with a floor along row 16, walls at its ends, and a ceiling along row 12 in the cases that have one.

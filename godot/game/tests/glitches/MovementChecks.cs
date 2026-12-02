@@ -1907,7 +1907,7 @@ public sealed class MovementChecks
     /// her reserve tanks, which refill her, the hurt's counts running on through it; and the jump pressed again 4 to 8
     /// updates after: her place, the part of a pixel of her height, her energy and her reserve match the original CPU's
     /// on every update of 25: Classic's underwater Reserve Shinespark Suit (#435, its capture
-    /// <c>spike-suit-435.zip</c>, entry <c>underwater-reserve.csv</c>, 35 cases, 6 left to #4269). The probe emptied her energy and
+    /// <c>spike-suit-435.zip</c>, entry <c>underwater-reserve.csv</c>, 35 cases). The probe emptied her energy and
     /// locked her for the refill between two updates; the check empties it as the probe's last update before the lock
     /// begins, and the game finds it gone once she has moved on that update, as when a hit empties it. The probe's first
     /// update is the refill's last, which the game plays whole as the cartridge does.
@@ -1945,10 +1945,6 @@ public sealed class MovementChecks
             (int freeze, int launch) = group.Key;
             string label = $"case {freeze},{launch}";
 
-            // Pressed 14 or 15 updates after the refill's knockback began, the jump out of the stand inside it ends the
-            // knockback a pixel further across than the cartridge's (#4269).
-            if (freeze + launch is 14 or 15)
-                continue;
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(200, 173 - 21), Facing.Right, assets: assets);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.MorphBall);

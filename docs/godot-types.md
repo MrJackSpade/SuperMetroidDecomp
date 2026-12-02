@@ -1190,7 +1190,7 @@ another (`Entering`), and whether a knockback asked for renews one the player st
     the low form forgets its bounces as the throw ends and not before, so one left in the middle of a throw is
     still left in the middle of its bounce; and one that lasts a time of its own goes on
     counting it (`PlayerState.WhileThrown`: a change of posture, and a jump's gathering, at whose end the game's
-    player is told as at any other). The low form answers there too what its input asking nothing would have it do,
+    player is told as at any other). The low form and the jump answer there too what their input asking nothing would have them do of their speed across,
     once the throw has moved it and but for the throw's last update, as the cartridge's ball does, keeping through a
     knockback the pose it had as the update it was thrown on began: thrown in the ground's pose it loses everything
     across after each move, so that it goes across by the throw's gain alone, and its first move after the throw is

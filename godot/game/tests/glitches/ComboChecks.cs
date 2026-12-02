@@ -173,6 +173,18 @@ public sealed class ComboChecks
             (left, frame) => (128 + (left ? -1 : 1) * (frame % 9), 128 + frame / 7 % 9));
 
     /// <summary>
+    /// The Spazer's special attack, let loose facing right or left (from 64 lower), with Samus moved across by up to
+    /// eight pixels the way she faces and down by up to eight over and over: its lights' places match the original
+    /// CPU's every update of 200, and how many there are, through their wheeling, meeting, falling and the trailing
+    /// pair's: Classic's Spazer combo motion (#419, its native capture <c>spazer-combo-419.zip</c>, the 2 sequences with
+    /// no hit).
+    /// </summary>
+    [Check]
+    public void SpazerComboMotionsMatchTheCartridge() =>
+        RunComboMotion("spazer-combo-419.zip", "spazer-combo-419-v1.csv", Equipment.Spazer,
+            (left, frame) => (128 + (left ? -1 : 1) * (frame % 9), 128 + (left ? 64 : 0) + frame / 7 % 9));
+
+    /// <summary>
     /// Plays one of Classic's combo motion captures: the special attack of <paramref name="beam"/> let loose with Samus
     /// at (128, 128), then on each update her place set where the probe's script put her, <paramref name="script"/>,
     /// before her shots step, comparing the lights' places, slot by slot in their order, with the capture's on every

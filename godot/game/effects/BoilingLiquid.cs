@@ -413,10 +413,13 @@ public partial class BoilingLiquid : Node2D, IPlaced
     }
 
     /// <summary>
-    /// Where along a height lamps stand: over each stretch of it open to the air (where light does not meet rock),
-    /// spread evenly about <see cref="LampsApart"/> apart, one at the least over each, however short, but none over a
-    /// stretch narrower than <see cref="NarrowestShadowed"/> within half <see cref="LampsApart"/> of the lamp before it;
-    /// each saying whether it casts shadows, as one over a stretch at least that wide does.
+    /// Where along a height lamps stand: over each stretch of it open to the air (where light does not meet rock), and
+    /// open above it as deep as light goes into rock (<see cref="TerrainShadows.Reach"/>), spread evenly about
+    /// <see cref="LampsApart"/> apart, one at the least over each, however short, but none over a stretch narrower than
+    /// <see cref="NarrowestShadowed"/> within half <see cref="LampsApart"/> of the lamp before it; each saying whether it
+    /// casts shadows, as one over a stretch at least that wide does. Rock lying on the surface, with no more than a slit
+    /// of air between (the bridge in Crocomire's room, over acid two pixels below it), has no lamp under it: one there
+    /// stood against the rock, lit it through, and the rock shone as if it gave off light of its own (#4270).
     /// </summary>
     private List<(float X, bool Shadows)> LampsAlong(Terrain terrain, int y)
     {
@@ -425,7 +428,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
         int? from = null;
         for (int x = 0; x <= terrain.WidthInPixels; x++)
         {
-            bool open = x < terrain.WidthInPixels && !terrain.StopsLightAt(canvas * new Vector2(x + 0.5f, y));
+            bool open = x < terrain.WidthInPixels && OpenAbove(terrain, canvas, x, y);
             if (open && from is null)
                 from = x;
             if (open || from is not { } start)
@@ -441,6 +444,22 @@ public partial class BoilingLiquid : Node2D, IPlaced
         }
 
         return at;
+    }
+
+    /// <summary>
+    /// Whether the room is open to light at column <paramref name="x"/> from height <paramref name="y"/> up through
+    /// <see cref="TerrainShadows.Reach"/> pixels above it: a lamp standing there lies no nearer rock over it than light
+    /// goes into rock.
+    /// </summary>
+    private static bool OpenAbove(Terrain terrain, Transform2D canvas, int x, int y)
+    {
+        for (int up = 0; up <= TerrainShadows.Reach; up++)
+        {
+            if (terrain.StopsLightAt(canvas * new Vector2(x + 0.5f, y - up + 0.5f)))
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>A liquid's colours from its picture: the colour most of it is, and its brightest.</summary>

@@ -1217,6 +1217,12 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   them after their movement, which is taken on the next and is an update shorter than one a touch gave them
   before they moved. A knockback does not happen at all when the input asks for a state that holds time still from
   the moment it is asked, as this game's X-ray scope does: the cartridge starts none while time stands still.
+  An interruption may also wait out what the player is doing (`PlayerState.WaitsOut`, asked of it once it still
+  interrupts): it stays waiting, as one held off does, as this game's bomb throw in the knockback's pose waits for
+  the knockback's throw to run out and is taken as she is set down after it, the cartridge's bomb request waiting
+  behind the knockback in its hit handling. What a game's player asks of their own may defer to a knockback waiting
+  to begin (`Player.KnockbackWaits`), as this game's bombs throw Samus no more once one waits: the cartridge's
+  knockback clears the bomb's request as it begins.
 - A state names the form it is entered in (`PlayerState.EntersIn`), and the player fits it first (`FitForm`):
   where it does not fit the state is not entered. A wall jump is one of them, and is not begun at all where its
   body has no room (the game asks what the fitting would answer, `Player.FormAnsweredFor`, a question that meets nothing: a block that hits whoever meets it, as a spike does, hits a body fitted against it only as a state's form is really taken, and of a state entered as an update ends the knockback then waits for the player's next move): the player goes on as
@@ -1547,8 +1553,15 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   goes on draining the kind it is on, and Draygon carries her until she breaks free. A flash locks what her input
   asks of her state (`Player.LockInputFromState`, `IsInputLockedFromState`): her state is kept as it is and still
   moves her by what is held. A flash cut short, as by her breaking free, leaves the lock, until its finish, the
-  X-ray, an elevator or a bomb's throw lets her input ask again (`UnlockInputToState`), or a jump buffer armed by a
-  landing or a turn's end is taken.
+  X-ray, an elevator or a bomb's throw lets her input ask again (`UnlockInputToState`), a throw runs out, as the
+  cartridge's knockback gives her input handler back as it ends, or a jump buffer armed by a landing or a turn's end
+  is taken. A bomb's throw cut short before her input is given back leaves the same lock
+  (`BombJumpingState.Exit`), as the cartridge's bomb jump has taken her input handler: so a knockback that cuts it
+  short gives her no damage boost until it ends (the knockback's way out is asked only while she is not locked).
+  Thrown back by a hurt, she is thrown by a bomb in the knockback's pose (`BombJumpingState.ThrowPose.Hurt`), as the
+  cartridge's bomb jump keeps its knockback pose: the throw's rise and move across are the upright throw's, she is
+  asked as that pose is once her input is back (the jump and the way behind her carry her off in a damage boost), and
+  a throw her movement ends leaves her in the pose to be set down as a knockback that has run out is.
 - **Some of her states take their form outright** (`FormAsked.Unfitted`), as the cartridge sets those poses with no
   feeling for room: the damage boost (the jump's body, out of the knockback's), the grapple beam's swing (in a
   form of its own, `swinging`, shorter than the jump's, as the cartridge's swinging pose is) and its holding her in

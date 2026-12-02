@@ -2255,6 +2255,93 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A bomb laid by the ball, then Samus standing over it, an enemy's shot touching her beside it at one of ten
+    /// updates and the jump with the way behind from one of sixteen: her place matches the original CPU's every update
+    /// of 100 as the bomb goes off under her hurt: Classic's bomb jump keeping the hurt pose (#413, its native capture
+    /// <c>live-hurt-bomb-413.zip</c>, 320 cases). The probe laid the bomb by the ball's own shot on an update of its
+    /// own, the bomb's first, as the check does, stood her over it, and ran the shot's contact on its update, which in play
+    /// is the enemies' turn after her movement: the check lands the shot's hit as that update ends. The check plays the input the probe recorded.
+    /// The room is the probe's, 16 blocks by 32 with a floor along row 16, a ceiling along row 0 and walls at its ends.
+    /// </summary>
+    [Check]
+    public void HurtBombJumpsMatchTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("live_hurt_bomb", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15));
+        RunPositionMatrix("live-hurt-bomb-413.zip", "live-hurt-bomb-413-v2.csv", 320, ["left", "contactFrame", "jumpFrame"], (key, recorded) =>
+        {
+            (bool left, int contact) = (key[0] == 1, key[1]);
+            return (room, PixelPosition.FromWhole(128, 235), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.ChangeState(new CrawlingState());
+                Expect.Equal(249, samus.Position.Y.Whole);
+
+                // The probe's ball laid the bomb by its shot on an update of its own, which was the bomb's first.
+                play.Step(GameAction.Attack);
+                Expect.Equal(1, play.Room.Projectiles.Count(projectile => projectile is Bomb));
+                samus.ChangeState(new StandingState());
+                samus.Position = PixelPosition.FromWhole(128, 235);
+            }, (play, frame) =>
+            {
+                // The shot meets her in the enemies' turn, after her movement of its update: its hit lands as that
+                // update ends, before the next.
+                if (frame == contact + 1)
+                {
+                    Samus samus = play.Samus;
+                    var at = PixelPosition.FromWhole(samus.Position.X.Whole + (left ? -8 : 8), samus.Position.Y.Whole);
+                    samus.TakeHit(new Hit(20, HitSide.Enemies, HitKind.Contact) { At = at }, samus.Hurtbox);
+                }
+                return recorded.Held(frame);
+            });
+        });
+    }
+
+    /// <summary>
+    /// Samus standing in the air, hurt by an enemy's shot in front of her, a bomb's blast at her middle on one of ten
+    /// updates and the jump with the way behind held from one of sixteen: her place matches the original CPU's every
+    /// update of 40: Classic's constructed check of the bomb jump keeping the hurt pose (#413, its native capture
+    /// <c>hurt-bomb-413.zip</c>, 320 cases). The probe admitted the shot's hit and put her in the knockback on an update
+    /// of its own that moved nothing: the check plays that update with the knockback asked, and undoes what it moved her. The
+    /// probe made the bomb at her middle on its update, after her input was read and before she moved: the check lays a
+    /// bomb there as the update before ends, with fuse enough to throw her on its first. The room is the probe's, 16
+    /// blocks by 32 with a floor along row 16, a ceiling along row 0 and walls at its ends.
+    /// </summary>
+    [Check]
+    public void ConstructedHurtBombJumpsMatchTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("hurt_bomb", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15));
+        RunPositionMatrix("hurt-bomb-413.zip", "hurt-bomb-413.csv", 320, ["left", "bombFrame", "jumpFrame"], (key, recorded) =>
+        {
+            (bool left, int bombFrame) = (key[0] == 1, key[1]);
+            return (room, PixelPosition.FromWhole(128, 160), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.ChangeState(new FallingState());
+                samus.Position = PixelPosition.FromWhole(128, 160);
+                // The probe's knockback, of five updates from its set-up, moves her on six: the game's moves her on all
+                // but one of its updates after the one it is entered on, which is the set-up update here.
+                samus.KnockBack(left ? Facing.Left : Facing.Right, 7);
+                play.Step();
+                Expect.True(samus.State is KnockedBackState);
+                samus.Position = PixelPosition.FromWhole(128, 160);
+            }, (play, frame) =>
+            {
+                if (frame == bombFrame)
+                {
+                    Samus samus = play.Samus;
+                    WeaponStats bomb = samus.Weapons.Named(Arsenal.Bomb);
+                    ProjectileSettings settings = bomb.ShotsFor(samus.Inventory, charged: false)[0].Projectile;
+                    samus.Weapons.Launch(samus, bomb, samus.Position, PixelVelocity.Zero, settings with { LastsUpdates = samus.BombJumpFuseLeft + 1 });
+                }
+
+                return recorded.Held(frame);
+            });
+        });
+    }
+
+    /// <summary>
     /// A knockback in the air with five or ten updates left, standing or as the ball, either way and from either side,
     /// the way held into it or not, and the damage boost's input from one of twelve delays: her place matches the
     /// original CPU's every update: Classic's damage boost (#472, its native capture <c>damageboost-472.zip</c>, entries

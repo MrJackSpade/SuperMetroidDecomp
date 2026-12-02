@@ -176,6 +176,16 @@ public abstract class PlayerState : State<Player>
     public virtual bool HoldsOffInterruptions => false;
 
     /// <summary>
+    /// Whether this state, waiting to interrupt the player who has just moved as <paramref name="from"/>, waits out
+    /// what they are doing there for another update: it stays waiting, as one held off does
+    /// (<see cref="HoldsOffInterruptions"/>), once it still interrupts (<see cref="StillInterrupts"/>). A game's
+    /// interruption that is taken only once what the player is doing is over says so here.
+    /// </summary>
+    /// <param name="owner">The player it would interrupt, still in the state they have just moved as.</param>
+    /// <param name="from">The state the player has just moved as.</param>
+    public virtual bool WaitsOut(Player owner, PlayerState from) => false;
+
+    /// <summary>
     /// Asked of a state about to interrupt the player after it has waited <paramref name="waited"/> updates for
     /// states that held it off: whether it still does. A state whose time was running while it waited shortens
     /// itself here, and one that gives way to the player's input turns itself down by what that input asked.

@@ -894,16 +894,26 @@ public partial class Samus : Player
     /// thrown afresh. Upright she is thrown in a jump's pose from standing, a wall stop, a run, a crouch, a fall,
     /// walking backwards, a wall jump or the grapple, where the jump's body fits as the throw is taken
     /// (<see cref="BombJumpingState.EntersIn"/>); a jump, a spin, a turn and every other state refuse the throw, an
-    /// upright throw under way among them.
+    /// upright throw under way among them. Thrown back by a hurt she is thrown in the knockback's pose once it has run
+    /// out (<see cref="BombJumpingState.WaitsOut"/>).
     /// </summary>
     public void BombJump(PixelPosition bomb)
     {
-        // A shot just fired holds her own bombs off her, and so does her body being a weapon. A hit's throw is not
-        // given up for a bomb's.
-        if (_bombsHeldOff.IsRunning || Thrown is not null || BodyPowers.Any(power => power.IsActive))
+        // A shot just fired holds her own bombs off her, and so does her body being a weapon. A knockback waiting to
+        // begin outranks the throw, as the cartridge's knockback clears the bomb's request as it begins.
+        if (_bombsHeldOff.IsRunning || BodyPowers.Any(power => power.IsActive) || KnockbackWaits)
             return;
         int away = Position.X.Whole - bomb.X.Whole;
-        if (State is CrawlingState or BombJumpingState { Upright: false })
+        if (State is KnockedBackState)
+        {
+            Interrupt(_bombThrowAsked = new BombJumpingState(away, BombJumpingState.ThrowPose.Hurt));
+            return;
+        }
+
+        // Any other hit's throw is not given up for a bomb's.
+        if (Thrown is not null)
+            return;
+        if (State is CrawlingState or BombJumpingState { Pose: BombJumpingState.ThrowPose.Ball })
         {
             Interrupt(_bombThrowAsked = new BombJumpingState(away, ballWasAirborne: MovesAsAirborne,
                 ball: State as CrawlingState ?? (State as BombJumpingState)?.Ball));
@@ -911,7 +921,7 @@ public partial class Samus : Player
         }
 
         if (TakesUprightBombJump)
-            Interrupt(_bombThrowAsked = new BombJumpingState(away, upright: true));
+            Interrupt(_bombThrowAsked = new BombJumpingState(away, BombJumpingState.ThrowPose.Jump));
     }
 
     /// <summary>The throw her bombs last asked for, which may still wait to be taken (<see cref="BombJump"/>).</summary>
@@ -1177,7 +1187,7 @@ public partial class Samus : Player
     }
 
     /// <summary>Whether she is in a jump's or a fall's pose: jumping, falling, or thrown upright by a bomb, which keeps her jump's pose.</summary>
-    private bool InAJumpsPose => State is JumpingState or FallingState or BombJumpingState { Upright: true };
+    private bool InAJumpsPose => State is JumpingState or FallingState or BombJumpingState { Pose: BombJumpingState.ThrowPose.Jump };
 
     /// <summary>
     /// Sets her aim: the angle actions aim diagonally, and both together straight up on the ground; crouched, the way she
@@ -1831,10 +1841,11 @@ public partial class Samus : Player
 
             case KnockedBackState:
                 // Holding the jump and the direction behind her in a knockback carries her off that way in a damage
-                // boost. The ball is never in this state: it is thrown as it is, and has no boost.
+                // boost. The ball is never in this state: it is thrown as it is, and has no boost. Locked from her
+                // input, as a bomb's throw the knockback cut short leaves her, she is not asked for it.
                 bool behind = input.IsHeld(Facing == Facing.Right ? GameAction.Left : GameAction.Right);
                 // The throw she leaves still has this update of its own to run.
-                if (behind && input.IsHeld(GameAction.Jump))
+                if (behind && input.IsHeld(GameAction.Jump) && !IsInputLockedFromState)
                     return new DamageBoostState(Facing.Opposite(), Math.Max(0, (Thrown?.UpdatesLeft ?? 0) - 1));
                 return null;
 

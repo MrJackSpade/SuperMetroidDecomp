@@ -1265,9 +1265,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>
     /// Whether what the player's input asks of the state they are in goes unasked: they go on in it as they are, and it
     /// still moves them by what is held, as the cartridge's crystal flash locks Samus's pose against her input. The
-    /// lock outlasts what set it, until something lets the input ask again (<see cref="UnlockInputToState"/>), or a
-    /// jump buffer armed by a landing or a turn's end is taken, as the cartridge's one-shot auto-jump gives her input
-    /// back.
+    /// lock outlasts what set it, until something lets the input ask again (<see cref="UnlockInputToState"/>): a
+    /// throw that runs out, or a jump buffer armed by a landing or a turn's end that is taken, as the cartridge's
+    /// knockback's end and its one-shot auto-jump give her input back.
     /// </summary>
     public bool IsInputLockedFromState { get; private set; }
 
@@ -1340,9 +1340,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>
     /// Takes the state waiting to interrupt the player, who has just moved as <paramref name="from"/>, leaving none
-    /// waiting. Null when none was, when <paramref name="from"/> holds it off for another update, or when it
+    /// waiting. Null when none was, when <paramref name="from"/> holds it off for another update, when it
     /// interrupts no longer (<see cref="PlayerState.StillInterrupts"/>): it has waited too long, or gives way to
-    /// what this update's input asked of <paramref name="from"/>, <paramref name="asked"/>.
+    /// what this update's input asked of <paramref name="from"/>, <paramref name="asked"/>; or when it waits out what
+    /// they are doing (<see cref="PlayerState.WaitsOut"/>), which leaves it waiting.
     /// </summary>
     internal PlayerState? TakeInterruption(PlayerState from, PlayerState? asked)
     {
@@ -1352,7 +1353,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             return null;
 
         _interruption = null;
-        return waiting.StillInterrupts(this, _interruptionWaited, asked) ? waiting : null;
+        if (!waiting.StillInterrupts(this, _interruptionWaited, asked))
+            return null;
+        if (waiting.WaitsOut(this, from))
+        {
+            _interruption = waiting;
+            return null;
+        }
+
+        return waiting;
     }
 
     /// <summary>
@@ -1400,8 +1409,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public bool ThrowRanOut { get; private set; }
 
-    /// <summary>Ends the throw carrying the player because its time is up.</summary>
-    internal void EndThrowRunOut() => (Thrown, ThrowRanOut) = (null, true);
+    /// <summary>
+    /// Ends the throw carrying the player because its time is up, which gives their input back to their state
+    /// (<see cref="UnlockInputToState"/>), as the cartridge's knockback ends by giving Samus her input handler back.
+    /// </summary>
+    internal void EndThrowRunOut()
+    {
+        (Thrown, ThrowRanOut) = (null, true);
+        UnlockInputToState();
+    }
 
     /// <summary>Lets a throw that was carrying the player go on carrying them, as it stands, into the state they have just been put in.</summary>
     internal void GoOnThrown(Throw thrown) => Thrown = thrown;
@@ -1436,6 +1452,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// knockback asked for meanwhile begins none of its own.
     /// </summary>
     protected abstract bool RenewsKnockbackCarried(int updates);
+
+    /// <summary>
+    /// Whether a knockback is waiting to begin (<see cref="KnockBack(Facing)"/>): what a game's player would ask of
+    /// their own on the same update, a knockback outranks, as this game's bombs do not throw Samus as one begins.
+    /// </summary>
+    public bool KnockbackWaits => _interruption is KnockedBackState;
 
     /// <summary>
     /// Cuts a knockback short: one still waiting to begin is called off, and a throw carrying the player is left no

@@ -1322,22 +1322,67 @@ public sealed class MovementChecks
             variant => ((variant < 2 ? "liquids/lava.json" : "liquids/acid.json", 8), (variant & 1) == 1, 999, 999));
 
     /// <summary>
+    /// A shine stored standing in Maridia's sand under water, the surface sand or the submerging, with and without the
+    /// Gravity Suit, and a spark tried three ways: her place and her energy match the original CPU's every update, to
+    /// the shine's end or the crash: Classic's shinesparks from sand (#465, <c>spark-sand-465.zip</c>, 24 cases, the 8
+    /// diagonal ones under #4260).
+    /// </summary>
+    [Check]
+    public void SparksFromSandMatchTheCartridge() =>
+        RunSparkEnclosed("spark-sand-465.zip", "spark-sand-465-v1.csv", 24, "sandcase", variant => (("liquids/water.json", 8), (variant & 1) == 1, 99, 99),
+            (variant, left, column, row) => row is >= 13 and < 16 && column is >= 1 and < 15 ? SandOf(variant) : null);
+
+    /// <summary>
+    /// A spark launched outside the sand, then carried into the surface sand or the submerging three ways, with and
+    /// without the Gravity Suit: her place and her energy match the original CPU's every update to the crash:
+    /// Classic's shinesparks into sand (#465, <c>spark-sand-entry-465.zip</c>, 24 cases, the 8 diagonal ones under
+    /// #4260).
+    /// </summary>
+    [Check]
+    public void SparksIntoSandMatchTheCartridge() =>
+        RunSparkEnclosed("spark-sand-entry-465.zip", "spark-sand-entry-465-v1.csv", 24, "sandcase", variant => (("liquids/water.json", 8), (variant & 1) == 1, 99, 99),
+            (variant, left, column, row) => row is >= 8 and < 16 && column is >= 1 and < 15 && !(row >= 13 && (left ? column > 4 : column < 11)) ? SandOf(variant) : null);
+
+    /// <summary>The sand of a sand capture's variant: the surface sand for the first two, the submerging for the rest.</summary>
+    private static string SandOf(int variant) => variant < 2 ? "blocks/air_quicksand_surface.json" : "blocks/air_submerging_quicksand.json";
+
+    /// <summary>
     /// Plays one of Classic's shinespark captures in the probe's closed room, 16 blocks by 32 with a ceiling along row
     /// 0, a floor along row 16 and walls at columns 0 and 15: the shine stored on update 20 as the game's
     /// <see cref="Samus.StoreShine"/> stores one, the input the probe recorded, and her place and energy compared on
     /// every update. Each case's third key names its variant, which <paramref name="variantOf"/> turns into the
     /// room's liquid, whether the Gravity Suit is worn, and her energy and its capacity.
     /// </summary>
+    /// <param name="sandAt">The block, if any, a case's variant puts at a column and row of the room, for her side.</param>
     private static void RunSparkEnclosed(string zip, string entry, int cases, string variantColumn,
-        Func<int, ((string TypeFile, int Surface)? Liquid, bool Gravity, int Energy, int Capacity)> variantOf)
+        Func<int, ((string TypeFile, int Surface)? Liquid, bool Gravity, int Energy, int Capacity)> variantOf,
+        Func<int, bool, int, int, string?>? sandAt = null)
     {
         RunPositionMatrix(zip, entry, cases, ["direction", "left", variantColumn], (key, recorded) =>
         {
+            // Diagonal sparks in sand differ, under #4260, which takes them in once fixed.
+            if (sandAt is not null && key[0] == 2)
+                return null;
             var (liquid, gravity, energy, capacity) = variantOf(key[2]);
-            GlitchRoom room = GlitchRoom.Open($"spark_closed_{liquid?.TypeFile.Replace("/", "_", StringComparison.Ordinal)}_{liquid?.Surface}", 16, 32,
-                (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15)) with
+            bool left = key[1] == 1;
+            var rows = new string[32];
+            var tiles = new Dictionary<char, Dictionary<string, object>>();
+            for (int row = 0; row < 32; row++)
+            {
+                rows[row] = string.Concat(Enumerable.Range(0, 16).Select(column =>
+                {
+                    if (row is 0 or 16 || (row < 16 && column is 0 or 15))
+                        return '#';
+                    if (sandAt?.Invoke(key[2], left, column, row) is not { } block)
+                        return '.';
+                    tiles['S'] = new() { ["kind"] = "block", ["block"] = block };
+                    return 'S';
+                }));
+            }
+            GlitchRoom room = new GlitchRoom($"spark_closed_{zip}_{key[2]}_{left}", rows)
             {
                 Liquid = liquid,
+                Tiles = tiles,
             };
             return (room, PixelPosition.FromWhole(128, 235), key[1] == 1, (play, samus) =>
             {

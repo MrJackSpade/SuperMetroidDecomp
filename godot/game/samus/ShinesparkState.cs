@@ -78,8 +78,6 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
     private Countdown _left;
     private int _across;
     private int _down;
-    private Pixels _acrossSpeed;
-    private Pixels _riseSpeed;
     private Pixels _riseGain;
 
     /// <inheritdoc/>
@@ -139,9 +137,10 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
     /// <summary>
     /// Winding up and crashed she has no movement of her own, and nothing moves her: what a block she stands in or
     /// something that carries her would give her to move by is not taken, as the cartridge's poses for them move
-    /// her by nothing at all. Flying, she takes it as part of her flight.
+    /// her by nothing at all. So it is on the update that launches her, whose pose moves her by nothing yet. Flying,
+    /// from her first update of flight, she takes it as part of her flight.
     /// </summary>
-    public override bool MovedFromOutside => _stage == Stage.Flying;
+    public override bool MovedFromOutside => _stage == Stage.Flying && FlownFrom is not null;
 
     /// <summary>A knockback waits while she is in this state, as the cartridge refuses it here and tries again each update of its time.</summary>
     public override bool HoldsOffInterruptions => true;
@@ -197,9 +196,9 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
             owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
         }
 
-        // The spark's speed across is her run's from the windup's first update, as the cartridge's windup sets her
-        // run speed: what takes her run's speed, as lava does, takes it before she is launched too.
-        _acrossSpeed = Pixels.FromNumber(samus.ShinesparkSpeed);
+        // The spark's speed across is her dash from the windup's first update, as the cartridge's windup sets her run
+        // speed: what ends her dash, lava or quicksand, ends it too, before she is launched or in flight.
+        owner.BeGivenDash(Pixels.FromNumber(samus.ShinesparkSpeed));
         samus.BoostFully();
         samus.BeginSparkColouring();
         samus.EndHurt();
@@ -301,18 +300,11 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         SendsEchoesOff = true;
     }
 
-    /// <summary>
-    /// Takes the spark's speed across away, as what ends her run's speed ends it: lava, whose step comes after her
-    /// movement, so that she then moves on by only what gravity adds to it each update.
-    /// </summary>
-    internal void LoseSpeedAcross() => _acrossSpeed = Pixels.Zero;
-
     /// <summary>Launches her the given way.</summary>
     private void Launch(Samus samus, int across, int down)
     {
         _across = across;
         _down = down;
-        _riseSpeed = Pixels.Zero;
         _riseGain = Pixels.FromNumber(samus.ShinesparkRiseGain);
         _stage = Stage.Flying;
         FlownFrom = null;
@@ -339,13 +331,18 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         if (_across != 0)
         {
             // Across, it gains the pull of gravity each update, up to its top speed, and then moves.
-            Pixels faster = _acrossSpeed + gravity;
+            Pixels faster = samus.DashSpeed + gravity;
             Pixels top = Pixels.FromNumber(samus.ShinesparkTopSpeed);
-            _acrossSpeed = faster >= top ? top : faster;
+            samus.BeGivenDash(faster >= top ? top : faster);
 
             // She moves as she always moves across: slowed by what clings to her, over slopes, and through what her
             // body breaks.
-            stoppedAcross = samus.MoveAcrossBy(samus.Slowed(_acrossSpeed) * _across).Blocked;
+            stoppedAcross = samus.MoveAcrossBy(samus.Slowed(samus.DashSpeed) * _across).Blocked;
+
+            // Flown straight across, what pulls her down, as quicksand does, does not move her: the cartridge's flight
+            // across moves her by its own speed and what carries her across, and only its flights upward take the pull.
+            if (_down == 0)
+                _ = samus.TakeBlockPull();
 
             // The view lags her flight across by fifteen pixels at most.
             samus.Room.Session.Camera.CapFollowAcross(samus.Position.X, ViewLagAcross);
@@ -354,14 +351,15 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         if (_down != 0)
         {
             // Upward its gain itself grows by gravity each update. Its speed goes on growing, but it rises no more
-            // whole pixels in an update than its most.
+            // whole pixels in an update than its most. The speed is her speed up or down, from rest at the launch: what
+            // limits that, as quicksand's rise limit does, limits the spark's.
             _riseGain += gravity;
-            _riseSpeed += _riseGain;
-            Pixels rise = _riseSpeed.Whole > samus.ShinesparkMostRise ? _riseSpeed.WithWhole(samus.ShinesparkMostRise) : _riseSpeed;
+            Pixels speed = (_fliesFalling ? samus.Velocity.Y : samus.Velocity.Y * _down) + _riseGain;
+            Pixels rise = speed.Whole > samus.ShinesparkMostRise ? speed.WithWhole(samus.ShinesparkMostRise) : speed;
 
             // The speed it has gathered is her speed up or down, which a move across reads on the next update: a
             // rise's, or a fall's of that size where she flies as one falling.
-            samus.Velocity = samus.Velocity.WithY(_fliesFalling ? _riseSpeed : _riseSpeed * _down);
+            samus.Velocity = samus.Velocity.WithY(_fliesFalling ? speed : speed * _down);
 
             // Something solid in her way, that is no part of the room, is felt for first, and stops her where she is:
             // she is not brought up against it as an ordinary rise is, and nothing of the room is broken or met.
@@ -393,6 +391,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         // Her boost and her speed end as she crashes, and with them the rise the windup set her on, which a flight
         // across never turned into anything else. How far the echoes have circled is not started over.
         samus.EndBoost();
+        samus.BeGivenDash(Pixels.Zero);
         samus.Velocity = PixelVelocity.Zero;
         samus.FallFromRest();
         samus.EndHurt();
@@ -417,10 +416,8 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         (_firstEcho, _secondEcho) = (null, null);
 
         // Taken out of a spark that has not crashed, as Draygon's claws take her out of a windup, she keeps the speed
-        // across the spark had come to: the cartridge keeps a spark's speed where a dash's is kept, from the windup's
-        // first update, and only the crash ends it. It carries her on the first move of her own after it.
-        if (_stage != Stage.Crashed)
-            owner.BeGivenDash(_acrossSpeed);
+        // across the spark had come to: it is her dash, from the windup's first update, and only the crash ends it. It
+        // carries her on the first move of her own after it.
     }
 
     /// <summary>

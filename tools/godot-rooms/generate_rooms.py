@@ -241,7 +241,7 @@ FROZEN_UPDATES = {'Norfair': 300}
 # Rooms where a display taller than the camera's view shows nothing below what the view itself can reach: each hides
 # something in a screen's rows the view rests short of. Elsewhere the display shows those rows. Kraid's room hides
 # his body below its floor until he rises.
-HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley', 'Kraid'}
+HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley', 'Kraid', 'ThePrecious'}
 
 # Not the cartridge's: closed screens whose closing wins over another's on a display wider than the camera's view
 # (Room.PriorityScreens): where an open stretch is narrower than the display, it shows the closed side without these.
@@ -253,9 +253,11 @@ PRIORITY_SCREENS = {'Parlor': [(0, 0)]}
 # reaches it, which a wider display would. By room, each the node's name, the screen (column, row) and the place that
 # opens it (x, y, width, height) in the room's pixels. The Morph Ball room's power-bomb wall: its screen, with the
 # pocket behind the wall, is kept off the display until Samus is in the wall's first tile from the right, once she
-# has blown it open.
+# has blown it open. Crocomire's room's false wall: the screen beyond it is kept off the display until Samus stands where
+# the wall stood, once it has crumbled.
 SCREENS_CLOSED_TO_DISPLAY = {
     'MorphBall': [('PowerBombWall', (3, 2), (1008, 640, 16, 64))],
+    'Crocomire': [('FalseWall', (1, 0), (512, 32, 16, 128))],
 }
 
 
@@ -277,6 +279,20 @@ HIDDEN_AREAS = {
         ('HiddenUpperLoop', [(512, 0, 256, 512)], [(480, 64, 48, 48), (512, 0, 256, 512)]),
         ('HiddenLowerLoop', [(512, 1536, 256, 512)], [(480, 1872, 48, 48), (512, 1536, 256, 512)]),
         ('HiddenEscapeExit', [(0, 1792, 256, 512)], [(256, 2144, 16, 64), (0, 1792, 256, 512)]),
+    ],
+    'BigPink': [
+        # The Charge Beam's statue in its closed alcove below the room's foot, and the closed tunnel behind it: revealed in
+        # the hole down into it, or in it.
+        ('HiddenChargeBeam', [(256, 1792, 512, 256)], [(672, 1752, 96, 56), (256, 1792, 512, 256)]),
+    ],
+    'Caterpillar': [
+        # The tunnel halfway up the right of the shaft, a closed screen: revealed at its mouth in the shaft's wall or in it.
+        ('HiddenRightTunnel', [(256, 768, 256, 256)], [(232, 848, 40, 72), (256, 768, 512, 256)]),
+    ],
+    'GreenBrinstarMainShaft': [
+        # The closed column beside the shaft's foot, the way down to the Etecoons' exit through it: revealed in the tunnel
+        # at its top, past the door into it, or anywhere down the way it leads.
+        ('HiddenWayDown', [(256, 1792, 256, 1280)], [(232, 1840, 48, 128), (256, 1792, 768, 1280)]),
     ],
     'MickeyMouse': [
         # The closed screens left of the shaft, the pocket the morph ball's tunnel in the shaft's left wall leads to among

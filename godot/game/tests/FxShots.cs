@@ -49,7 +49,7 @@ public sealed class SpinInput : IInputSource
 }
 
 /// <summary>Input for a shot: nothing, or the weapon held down to charge.</summary>
-public sealed class FxInput(bool charge, GameAction? hold = null, bool fires = false) : IInputSource
+public sealed class FxInput(bool charge, GameAction? hold = null, bool fires = false, int firesUntil = int.MaxValue) : IInputSource
 {
     private int _calls;
 
@@ -61,7 +61,7 @@ public sealed class FxInput(bool charge, GameAction? hold = null, bool fires = f
         var down = new HashSet<GameAction>();
         if (++_calls >= 5 && hold is { } held)
             down.Add(held);
-        if (_calls >= 10 && (charge || (fires && _calls % 8 < 2)))
+        if (_calls >= 10 && (charge || (fires && _calls % 8 < 2 && _calls < firesUntil)))
             down.Add(GameAction.Attack);
         return down;
     }
@@ -91,13 +91,14 @@ public partial class FactThen(string fact, Func<GameMode> next) : GameMode
 public partial class FxShots : Node
 {
     private const string Assets = @"C:\Users\Service Account\SuperMetroidDecomp\.worktrees\widescreen\godot\assets";
-    private static readonly string Out = @"C:\Users\Service Account\SuperMetroidDecomp\.worktrees\widescreen\test-temp\fx";
+    private static readonly string Out = @"C:\Users\Service Account\Videos\ticket-shots\after5";
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        ("spin_equip_56", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 56),
-        ("spin_equip_60", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
-        ("spin_equip_64", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 64),
+        ("bomb_power_t4084_stripes", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 100),
+        ("bomb_power_t4220_door", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 86),
+        ("t4196_bomb_torizo_fire-Torizo-death_explosion", "res://game/rooms/crateria/bomb_torizo.tscn", "-", 129, 179, Facing.Right, false, 36),
+        ("t4231_draygon_turrets_breakcannons", "res://game/rooms/maridia/draygon.tscn", "-", 300, 176, Facing.Left, false, 40),
     ];
 
     private int _index = -1;
@@ -152,6 +153,9 @@ public partial class FxShots : Node
                     : new PlayingMode(room.Scene, new RoomEntry(entry, PixelVelocity.Zero, room.Facing) { At = PixelPosition.FromWhole(room.X, room.Y) });
                 if (room.Name.StartsWith("title", StringComparison.Ordinal))
                     return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
+                // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.
+                if (room.Name.Contains("_powered", StringComparison.Ordinal))
+                    return new FactThen(Game.Data.Bosses.Defeated(Game.Data.Bosses.Phantoon), play);
                 return room.Name.StartsWith("escape", StringComparison.Ordinal) ? new FactThen(Game.Data.StoryEvents.CeresRidleyEscaped, play) : play();
             },
         };
@@ -169,8 +173,10 @@ public partial class FxShots : Node
         options.ApplyBindings(probe.AllActions);
         _loop = new GameLoop { Name = "Loop" };
         GameAction? hold = room.Name.Contains("_right", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_left", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("walk_right", StringComparison.Ordinal) ? GameAction.Right : room.Name.StartsWith("walk_left", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("ride", StringComparison.Ordinal) ? GameAction.Down : room.Name.StartsWith("aim_up", StringComparison.Ordinal) ? GameAction.Up : room.Name.StartsWith("aim_angle", StringComparison.Ordinal) || room.Name.StartsWith("grapple", StringComparison.Ordinal) || room.Name.Contains("_angle", StringComparison.Ordinal) ? Game.Data.Actions.AngleUp : null;
-        _loop.Start(probe, room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal)), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
+        _loop.Start(probe, room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : int.MaxValue), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
         AddChild(_loop);
+        // Samus cannot die in a shot: a room's enemies or its lava would end her before it is taken.
+        Game.Assists.TesterAssists.Of(_loop.Session).Settings.Invincible = true;
         if (room.Name.StartsWith("blastlog", StringComparison.Ordinal))
         {
             RenderingServer.FramePreDraw += () =>
@@ -384,7 +390,7 @@ public partial class FxShots : Node
                     GD.Print($"[kraid] f{_frames} eyes {string.Join(" ", kraid.EyesShown.Select(eye => eye.Now.ToHtml(false)))}");
             }
 
-            if ((name.StartsWith("spit_", StringComparison.Ordinal) || name.StartsWith("bomb_", StringComparison.Ordinal)) && _frames % 3 == 0)
+            if ((name.Contains("spit_", StringComparison.Ordinal) || name.StartsWith("bomb_", StringComparison.Ordinal)) && _frames % 3 == 0)
             {
                 foreach (Engine.Actors.Projectile spat in Everything(_loop).OfType<Engine.Actors.Projectile>())
                     GD.Print($"[spit] f{_frames} {spat.Name} at {spat.Position} picture {spat.GetChildren().OfType<Engine.Actors.Components.ActorVisual>().FirstOrDefault()?.Picture}");
@@ -415,7 +421,7 @@ public partial class FxShots : Node
                 GD.Print($"[spin] f{_frames} state {spinner.State.GetType().Name} inControl {spinner.State.InControl} screw {spinner.Inventory.IsOn(Game.Data.Equipment.ScrewAttack)} at {spinner.Position.X.Whole},{spinner.Position.Y.Whole}");
             }
 
-            if (name.StartsWith("bomb_power", StringComparison.Ordinal) && _frames == 6)
+            if ((name.StartsWith("bomb_power", StringComparison.Ordinal) || name.StartsWith("bomb_far", StringComparison.Ordinal)) && _frames == 6)
                 Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.PowerBombs);
             if (name.StartsWith("blast_missile", StringComparison.Ordinal) && _frames == 6)
                 Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.Missiles);
@@ -526,8 +532,80 @@ public partial class FxShots : Node
                 }
             }
 
+            if (name.Contains("_gtlog", StringComparison.Ordinal) && _frames % 100 == 0)
+            {
+                foreach (Game.Enemies.Torizo torizo in Everything(_loop).OfType<Game.Enemies.Torizo>())
+                    GD.Print($"[gt] f{_frames} torizo {torizo.Position.X.Whole},{torizo.Position.Y.Whole} visible {torizo.Visible} samus {_loop.Session.Player.Position.X.Whole},{_loop.Session.Player.Position.Y.Whole} energy {_loop.Session.Player.GetType().Name}");
+            }
+
+            // A row "_neartorizo" has Samus set beside the Torizo, at his height, on its 120th update: on the floor he fights on.
+            if (name.Contains("_neartorizo", StringComparison.Ordinal) && _frames == 120)
+            {
+                foreach (Game.Enemies.Torizo torizo in Everything(_loop).OfType<Game.Enemies.Torizo>().Take(1))
+                    _loop.Session.Player.Position = Engine.Shared.PixelPosition.FromWhole(torizo.Position.X.Whole - 70, torizo.Position.Y.Whole);
+            }
+
+            // A row "_wakebomb" has the Bomb Torizo's hand taken away on its second update, as taking its item does: he wakes.
+            if (name.Contains("_wakebomb", StringComparison.Ordinal) && _frames == 2)
+            {
+                foreach (Game.Enemies.BombTorizoHand hand in Everything(_loop).OfType<Game.Enemies.BombTorizoHand>().ToList())
+                    ((Engine.World.Room)hand.GetParent()).Remove(hand);
+            }
+
+            // Every hot liquid's lamp marked where it stands, while it is on: a magenta square over it.
+            foreach (PointLight2D lamp in Everything(_loop).OfType<Game.Effects.BoilingLiquid>().Where(_ => name.Contains("_lamps", StringComparison.Ordinal)).SelectMany(b => b.GetChildren().OfType<PointLight2D>()))
+            {
+                if (lamp.GetNodeOrNull<ColorRect>("Marker") is not { } marker)
+                {
+                    marker = new ColorRect { Name = "Marker", Size = new Vector2(4, 4), Position = new Vector2(-2, -2), Color = new Color(1, 0, 1), ZIndex = 4000, ZAsRelative = false, LightMask = 0 };
+                    lamp.AddChild(marker);
+                }
+
+                marker.Visible = lamp.Enabled;
+            }
+
+            // A row "_opendoors" has every door cap of the room opened on its first update, nothing fired.
+            if (name.Contains("_opendoors", StringComparison.Ordinal) && _frames == 1)
+            {
+                foreach (Engine.World.Objects.Barrier cap in Everything(_loop).OfType<Engine.World.Objects.Barrier>())
+                    cap.Open();
+            }
+
+            // A row "_hyper" gives Samus the hyper beam on its second update.
+            if (name.Contains("_hyper", StringComparison.Ordinal) && _frames == 2)
+                Game.DrainedState.GiveHyperBeam(_loop.Session.Player);
+
+            // A row "_breakcannons" breaks every Draygon cannon on its second update.
+            if (name.Contains("_breakcannons", StringComparison.Ordinal) && _frames == 2)
+            {
+                foreach (Game.Enemies.DraygonCannon cannon in Everything(_loop).OfType<Game.Enemies.DraygonCannon>())
+                    typeof(Game.Enemies.DraygonCannon).GetMethod("Break", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(cannon, null);
+            }
+
+            // A row "_fire-<EnemyClass>-<shot>" has the first enemy of that class fire that shot toward Samus every 20 frames.
+            if (System.Text.RegularExpressions.Regex.Match(name, "_fire-([A-Za-z]+)-([a-z_]+)") is { Success: true } firing && _frames % 20 == 10)
+            {
+                foreach (Engine.Actors.Enemy shooter in Everything(_loop).OfType<Engine.Actors.Enemy>().Where(e => e.GetType().Name == firing.Groups[1].Value).OrderBy(e => Math.Abs(e.Position.X.Whole - _loop.Session.Player.Position.X.Whole) + Math.Abs(e.Position.Y.Whole - _loop.Session.Player.Position.Y.Whole)).Take(1))
+                {
+                    var samusAt = _loop.Session.Player.Position;
+                    int across = samusAt.X.Whole < shooter.Position.X.Whole ? -2 : 2;
+                    typeof(Engine.Actors.Enemy).GetMethod("Fire", BindingFlags.NonPublic | BindingFlags.Instance)!
+                        .Invoke(shooter, [firing.Groups[2].Value, shooter.Position, new Engine.Shared.PixelVelocity(Engine.Shared.Pixels.FromWhole(across), Engine.Shared.Pixels.Zero), false]);
+                }
+            }
+
             if (++_frames < Rooms[_index].Frames)
                 return;
+
+            // What is on the display as the shot is taken: every thing of the room with a picture shown within it.
+            {
+                var display = _loop.Session.Shown.RectOf(_loop.Session.Camera);
+                var seen = Everything(_loop).OfType<Engine.Actors.Components.ActorVisual>()
+                    .Where(v => v.IsVisibleInTree() && v.ShownPicture is not null && v.GetParent() is Node2D thing && thing is not Game.Samus
+                        && display.Contains((int)thing.Position.X, (int)thing.Position.Y))
+                    .Select(v => $"{v.GetParent().Name}:{System.IO.Path.GetFileNameWithoutExtension(v.Picture)}@{(int)((Node2D)v.GetParent()).Position.X},{(int)((Node2D)v.GetParent()).Position.Y}").Distinct();
+                GD.Print($"[seen] {name} display {display.Left},{display.Top} {string.Join(" ", seen)}");
+            }
             foreach (Engine.World.TerrainShadows shadows in Everything(_loop).OfType<Engine.World.TerrainShadows>())
             {
                 if (shadows.Depth is not { } depth)

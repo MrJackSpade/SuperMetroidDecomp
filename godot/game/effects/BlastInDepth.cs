@@ -269,6 +269,9 @@ public sealed class BlastInDepth
             // usual death), or a cluster flying apart (one Samus's touch kills).
             : picture.StartsWith("effects/enemy_death_small/", StringComparison.Ordinal) ? (Kind.Missile, 32)
             : picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal) ? (Kind.Missile, 31)
+            // The explosions of dust and fire in the baby Metroid's scenes and Mother Brain's, and their cloud.
+            : picture.StartsWith("effects/dust_small_explosion/", StringComparison.Ordinal) ? (Kind.Missile, 31)
+            : picture.StartsWith("effects/dust_smoke/", StringComparison.Ordinal) ? (Kind.Puff, 32)
             : picture.StartsWith("effects/enemy_death_normal/", StringComparison.Ordinal) ? (Kind.SuperMissile, 31)
             : picture.StartsWith("effects/enemy_death_samus_contact/", StringComparison.Ordinal) ? (Kind.Cluster, 33)
             : name.StartsWith("beam_explosion_", StringComparison.Ordinal) ? (Kind.Energy, 18)
@@ -298,6 +301,8 @@ public sealed class BlastInDepth
         || picture.StartsWith("effects/enemy_death_normal/", StringComparison.Ordinal)
         || picture.StartsWith("effects/enemy_death_samus_contact/", StringComparison.Ordinal)
         || picture.StartsWith("effects/small_explosion/", StringComparison.Ordinal)
+        || picture.StartsWith("effects/dust_small_explosion/", StringComparison.Ordinal)
+        || picture.StartsWith("effects/dust_smoke/", StringComparison.Ordinal)
         || picture.StartsWith("effects/smoke/", StringComparison.Ordinal)
         || picture.StartsWith("enemies/eye_door_spit/burst/", StringComparison.Ordinal)
         || picture.StartsWith("enemies/eye_door_spit/shot/", StringComparison.Ordinal);

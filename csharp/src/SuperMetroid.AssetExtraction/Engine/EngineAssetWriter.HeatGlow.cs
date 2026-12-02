@@ -17,12 +17,15 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
-    /// <summary>The colour effects of a hot room's heat, whose colours glow.</summary>
+    /// <summary>
+    /// The colour effects whose colours glow: a hot room's heat, Mother Brain's room's lights, and the green lights all
+    /// over the Wrecked Ship's tiles once its power is back.
+    /// </summary>
     private static readonly ColourEffectId[] HeatColourEffects =
     [
         ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow,
         ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow,
-        ColourEffectId.TourianGlowingArkanoidBlocksAndRedOrbs,
+        ColourEffectId.TourianGlowingArkanoidBlocksAndRedOrbs, ColourEffectId.WreckedShipGreenLights,
     ];
 
     /// <summary>The colour effects whose reds alone glow: Mother Brain's room's, whose red lights flash beside its glowing blocks.</summary>

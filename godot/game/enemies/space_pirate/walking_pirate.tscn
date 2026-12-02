@@ -45,3 +45,12 @@ script = ExtResource("4")
 Visual = NodePath("../Visual")
 GlowsByMap = true
 Strength = 0.0
+
+[node name="GoldGlow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Map = "gold"
+FollowsColours = true
+RampsWithHue = 50.0
+Strength = 0.0

@@ -36,7 +36,13 @@ public partial class ShotsInDepth : Node2D
         public required MeshInstance3D Body { get; init; }
         public required PointLight2D Light { get; init; }
         public bool Seen { get; set; }
+
+        /// <summary>The rainbow laid over a hyper shot's body, made the first time it is one.</summary>
+        public StandardMaterial3D? Rainbow { get; set; }
     }
+
+    /// <summary>How far round the rainbow a hyper shot's colour moves each second, in turns.</summary>
+    private const float RainbowTurns = 3f;
 
     /// <summary>A picture's 3D body, its own colour for its light (its most coloured pixel's), and how far it reaches from its middle.</summary>
     private sealed record Made(ShotModel.Form Form, Color Colour, float Reach);
@@ -424,6 +430,24 @@ public partial class ShotsInDepth : Node2D
             solid.Light.Enabled = true;
             solid.Light.GlobalPosition = middle;
             solid.Light.Color = made.Colour;
+            // A hyper shot cycles through the rainbow, as the cartridge's does: its body washed in the colour and its
+            // light that colour (the owner's, 2026-12-01).
+            if (thing is Projectile { Settings.Timeline: { } timeline } && timeline.Contains("/hyper_", StringComparison.Ordinal))
+            {
+                Color hue = Color.FromHsv(Time.GetTicksMsec() / 1000f * RainbowTurns % 1f, 0.85f, 1f);
+                solid.Rainbow ??= new StandardMaterial3D
+                {
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BlendMode = BaseMaterial3D.BlendModeEnum.Mul,
+                };
+                solid.Rainbow.AlbedoColor = hue;
+                solid.Body.MaterialOverlay = solid.Rainbow;
+                solid.Light.Color = hue;
+            }
+            else
+            {
+                solid.Body.MaterialOverlay = null;
+            }
+
             // A ball of energy lights the room about it, as far again as it is large and more, and shows in the air.
             solid.Light.TextureScale = 0.45f + made.Reach / 50f;
         }

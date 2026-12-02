@@ -244,12 +244,24 @@ public sealed partial class EngineAssetWriter
         new("enemies/walking_pirate_magenta", PirateEyes), new("enemies/walking_pirate_red", PirateEyes), new("enemies/walking_pirate_silver", PirateEyes),
         new("enemies/wall_pirate_gold", PirateEyes), new("enemies/wall_pirate_grey", PirateEyes), new("enemies/wall_pirate_magenta", PirateEyes),
         new("enemies/wall_pirate_silver", PirateEyes), new("enemies/ninja_pirate_gold", PirateEyes), new("enemies/ninja_pirate_silver", PirateEyes),
+        // The gold pirates' whole bodies, by a map of their own their glow follows their colours by, glowing as they show
+        // gold and not as they flash white or freeze, and lighting nothing (the owner's, 2026-12-01).
+        new("enemies/ninja_pirate_gold", null, Map: "gold", Graded: false), new("enemies/walking_pirate_gold", null, Map: "gold", Graded: false),
+        new("enemies/wall_pirate_gold", null, Map: "gold", Graded: false),
+        // A broken Draygon cannon's exposed electricity, its blues (its cyan in Draygon's own set), in every set, lighting the room.
+        new("bosses/draygon_cannon", [0x00299c, 0x0052f7, 0x008cff, 0x00ffff], InSets: true, Named: "left_sparks_", Graded: false),
+        new("bosses/draygon_cannon", [0x00299c, 0x0052f7, 0x008cff, 0x00ffff], InSets: true, Named: "right_sparks_", Graded: false),
         // An eye door's eye, in each set that draws it; a fireflea's glowing body; Kraid's eyes.
         new("enemies/eye_door_eye", EyeDoorEye, InSets: true), new("enemies/fireflea", FirefleaLight),
         new("bosses/kraid/body", KraidEyeColours, Only: KraidEyesAt, Graded: false),
         // The gunship: its visor's greens, and its band of lights, pictured black in their own region, which its glow
         // turns red; kept as pictured, for the game to show each as its visual's colours have it.
         new("objects/gunship", [0x00ff73, 0x00a54a, 0x006329], Graded: false, InRegions: [(0x000000, 1)]),
+        // The screens in the Wrecked Ship's backdrop that show metroids, in every look they step through, and the little
+        // lights about them: their greens, blues, red, orange and white, glowing and lighting nothing (the owner's,
+        // 2026-12-01).
+        new("backdrops", [0x003100, 0x295200, 0x319421, 0x080842, 0x292963, 0x5a5a94, 0x8c8cc6, 0xad0000, 0xde9400, 0xffffff],
+            InSets: true, Named: "wrecked_ship_experiment_room_wrecked_ship_screen_", Graded: false),
     ];
 
     /// <summary>Writes the emission map beside every picture of the enemies that glow.</summary>

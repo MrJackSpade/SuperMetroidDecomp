@@ -237,9 +237,11 @@ public partial class Samus
         StepCrystalFlashColouring();
         // The screw attack's energy shines as the shinespark's does, and lights what is about her.
         bool screwing = screw is not null && shown == screw;
-        BodyShines = State is ShinesparkState or CrystalFlashState || screwing;
+        // The hyper beam's rainbow, as the baby's energy fills her, shines too, each of its colours as it cycles.
+        bool rainbow = drained is not null && shown == drained;
+        BodyShines = State is ShinesparkState or CrystalFlashState || screwing || rainbow;
         BodyGlowShade = State is CrystalFlashState ? _flashBubble?.Shown ?? _flashBody?.Shown
-            : (speed is not null && shown == speed) || (pseudoScrew && shown == pulse) || (shine is not null && shown == shine && State is ShinesparkState) || screwing ? shown
+            : rainbow || (speed is not null && shown == speed) || (pseudoScrew && shown == pulse) || (shine is not null && shown == shine && State is ShinesparkState) || screwing ? shown
             : null;
     }
 

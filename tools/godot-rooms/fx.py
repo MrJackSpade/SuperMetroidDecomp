@@ -29,8 +29,9 @@ SHIMMER = 'res://game/effects/HeatShimmer.cs'
 # The glow of a hot room's rock, which the colour effects of its heat pulse (old names ending so) give off light from.
 HEAT_GLOW = 'res://game/effects/HeatGlow.cs'
 HEAT_COLOURS = ('HeatGlow', 'HeatPhase')
-# Colour effects whose colours glow, lighting nothing (the experiment of #3999): Mother Brain's room's flashing red lights.
-SHINING_COLOURS = ('TourianGlowingArkanoidBlocksAndRedOrbs',)
+# Colour effects whose colours glow, lighting nothing (the experiment of #3999): Mother Brain's room's flashing red lights,
+# and the green lights all over the Wrecked Ship's tiles once its power is back (the owner's, 2026-12-01).
+SHINING_COLOURS = ('TourianGlowingArkanoidBlocksAndRedOrbs', 'WreckedShipGreenLights')
 WATER_LOOK = 'res://game/effects/RealWater.cs'
 # The look of lava and acid, a hot liquid that boils (the experiment of #3999), linked to its liquid by the generator.
 HOT_LOOK = 'res://game/effects/BoilingLiquid.cs'

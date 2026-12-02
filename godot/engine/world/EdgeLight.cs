@@ -20,7 +20,9 @@ public partial class EdgeLight : Node2D
     private const string Code = """
         shader_type canvas_item;
         render_mode blend_add;
-        // Whether past its picture's edge counts as covered (a tile's picture goes on into the next) or clear.
+        // Whether its picture goes on past its edge, read round from its other side, as a tile's goes on into the next
+        // (a sheet of falling sand, dithered, whose holes go on past every tile's edge: taken for covered there, every
+        // edge of every tile showed darker, a grid), or past its edge is clear.
         uniform bool past_edge_covered = false;
         uniform float reach = 8.0;
         // Where its pictures lie in its texture: each in a cell of this many pixels square from the texture's corner,
@@ -54,7 +56,12 @@ public partial class EdgeLight : Node2D
                     vec2 at = UV + step * apart;
                     vec2 pixel = at * size;
                     bool beyond = pixel.x < low.x || pixel.y < low.y || pixel.x > high.x || pixel.y > high.y;
-                    bool clear = beyond ? !past_edge_covered : texture(TEXTURE, at).a < 0.5;
+                    if (beyond && past_edge_covered) {
+                        vec2 span = high - low;
+                        pixel = low + mod(pixel - low, span);
+                        at = pixel / size;
+                    }
+                    bool clear = beyond && !past_edge_covered ? true : texture(TEXTURE, at).a < 0.5;
                     if (clear) {
                         nearest = min(nearest, apart);
                         outward += along * (reach + 1.0 - apart);
@@ -78,7 +85,7 @@ public partial class EdgeLight : Node2D
     /// <summary>What it lights, drawn again on it: the thing's own drawing.</summary>
     internal Action<CanvasItem>? Draws { get; init; }
 
-    /// <summary>Whether past its picture's edge counts as covered (a tile's picture goes on into the next) or clear.</summary>
+    /// <summary>Whether its picture goes on past its edge, read round from its other side (a tile's picture goes on into the next), or past its edge is clear.</summary>
     internal bool PastEdgeCovered { get; init; }
 
     /// <summary>Whether it draws a whole every update, as a thing that moves and changes does; a terrain's is redrawn when its tiles are.</summary>

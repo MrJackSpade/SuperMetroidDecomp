@@ -99,6 +99,24 @@ public sealed class BossChecks
         });
 
     /// <summary>
+    /// With the X-ray Scope and the Charge Beam, the Plasma Beam or not, a missile into his opening, the beam charged
+    /// for 90 updates and let go at one of six updates about his window, and then, but in one case, the scope held up
+    /// for 60 of every 64 updates once the shot has hit: the charged Plasma's hits as the scope stops time. Classic's
+    /// X-Plasma on Phantoon (#402, <c>phantoon-fired-native-final.csv</c>, 8 cases).
+    /// </summary>
+    [Check]
+    public void PhantoonXPlasmaMatchesTheCartridge() =>
+        RunPhantoonFights("phantoon-fired-native-final.csv", 8, (key, samus, phantoon) =>
+        {
+            samus.Inventory.Grant(Equipment.XrayScope);
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            if (key[2] == 1)
+                samus.Inventory.Grant(Equipment.PlasmaBeam);
+            samus.Inventory.SetCapacity(Amounts.Missiles, 10);
+            samus.Inventory.Fill(Amounts.Missiles);
+        });
+
+    /// <summary>
     /// Plays each case of one of Classic's Phantoon captures (in <c>phantoon.zip</c>), keyed by its first three
     /// columns: his room from its start as the probe set it up, the random number at $61, Samus at 128,187 facing right
     /// with the Varia Suit, no beams, 100 missiles and 999 energy, or as <paramref name="setUp"/> changes them, and the
@@ -147,8 +165,9 @@ public sealed class BossChecks
                 string held = string.Join(" ", play.Room.PlaceHolders.Select(PlaceHolderAt).Select(at => (X: at.X.Whole & 0xffff, Y: at.Y.Whole & 0xffff)).Order());
                 string recordedHeld = string.Join(" ", flameColumns.Where(column => fields[column.Id] != "0")
                     .Select(column => (X: int.Parse(fields[column.X]), Y: int.Parse(fields[column.Y]))).Order());
-                string actual = $"{samus.Position.X.Whole},{samus.Position.Y.Whole},{samus.Inventory.Amount(Amounts.Energy)}," +
-                    $"{phantoon.Position.X.Whole},{phantoon.Position.Y.Whole},{phantoon.Health.Current},[{held}]";
+                // Places are written as the cartridge writes its words: one left of the room is a word near 65536.
+                string actual = $"{samus.Position.X.Whole & 0xffff},{samus.Position.Y.Whole & 0xffff},{samus.Inventory.Amount(Amounts.Energy)}," +
+                    $"{phantoon.Position.X.Whole & 0xffff},{phantoon.Position.Y.Whole & 0xffff},{phantoon.Health.Current},[{held}]";
                 string expected = $"{fields[samusXColumn]},{fields[samusYColumn]},{fields[samusHealthColumn]},{fields[xColumn]},{fields[yColumn]},{fields[healthColumn]},[{recordedHeld}]";
                 if (actual != expected)
                 {

@@ -283,7 +283,9 @@ public sealed partial class EngineAssetWriter
             ["top_and_bottom_cloud_floor"] = CloudFloor(EndingFloorShot.TopAndBottomCloudEscape, "top_and_bottom_cloud_floor", topAndBottomCloudPlace),
             ["top_and_bottom_cloud_floor_colours"] = Escape(topAndBottomCloudPlace),
             ["grey_clouds"] = Steps(EndingColourEffectDefinitions.GreyClouds, topAndBottomCloudPlace),
-            ["planet_floor"] = Floor(EndingFloorShot.PlanetExplosion, "planet_floor", EndingColourLoad.Explosion),
+            // Zebes' close-up shows in the escape's colours: the explosion loads only its sprites' colours ($8B:D837), and
+            // the close-up fades out of the background colours the escape left (#4301).
+            ["planet_floor"] = Floor(EndingFloorShot.PlanetExplosion, "planet_floor", EndingColourLoad.Escape),
             // The gunship is pictured in its sheet's own colours, each of its colours apart: the colours it is loaded
             // with show two of them in one grey, which its flight out of the blast shows apart. It shows the colours of
             // that flight, step for step, from the planet escape's setup (the old game's change of its colours), and

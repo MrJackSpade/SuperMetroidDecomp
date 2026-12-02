@@ -362,6 +362,7 @@ public partial class Ending : Cinematic
     private void ShowFloorPicture(string name, Vector2 centre, bool repeats)
     {
         TurningFloor floor = _floor ?? throw NotEntered();
+        TakeBackGunshipColours();
         floor.Picture = Data().Text(name);
         floor.Repeats = repeats;
         floor.Setup(Session.Content, new Vector2I(256, 224));

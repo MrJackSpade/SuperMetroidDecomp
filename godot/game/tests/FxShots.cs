@@ -158,6 +158,9 @@ public partial class FxShots : Node
                     return new Game.Assists.DebugMenuMode(play(), room.Scene);
                 if (room.Name.StartsWith("title", StringComparison.Ordinal))
                     return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
+                // A row "ending" plays the ending from its start, the game cleared in an hour with every item.
+                if (room.Name.StartsWith("ending", StringComparison.Ordinal))
+                    return new Game.Cinematics.Ending { ClearHours = 1, ClearMinutes = 0, ItemsFound = 100, AnimalsEscaped = true };
                 // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.
                 if (room.Name.Contains("_zebesescape", StringComparison.Ordinal))
                     return new FactThen(Game.Data.StoryEvents.EscapeStarted, play);

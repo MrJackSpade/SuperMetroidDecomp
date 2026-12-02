@@ -196,12 +196,21 @@ public sealed partial class EngineAssetWriter
             Whole(SpriteSheetId.EndingExplosionPictures, EndingPictureNames.ExplosionPicture(picture), name, EndingColourLoad.ExplosionBackgrounds);
         string After(string frame, string name) => Whole(SpriteSheetId.EndingPostCreditsPictures, frame, name, EndingColourLoad.PostCredits);
 
+        SpriteSheetId gunshipSheet = EndingFloorDefinitions.Sheets[EndingFloorShot.Flyaway];
+        string gunshipPicture = $"{folder}/gunship_floor.png";
+        var gunshipPlace = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [gunshipPicture] = [EngineSheets.SheetOf(gunshipSheet)] };
         var data = new JsonObject
         {
             ["cloud_floor"] = Floor(EndingFloorShot.SideCloudEscape, "cloud_floor", EndingColourLoad.Escape),
             ["top_and_bottom_cloud_floor"] = Floor(EndingFloorShot.TopAndBottomCloudEscape, "top_and_bottom_cloud_floor", EndingColourLoad.Escape),
             ["planet_floor"] = Floor(EndingFloorShot.PlanetExplosion, "planet_floor", EndingColourLoad.Explosion),
-            ["gunship_floor"] = Floor(EndingFloorShot.Flyaway, "gunship_floor", EndingColourLoad.FinalGunship),
+            // The gunship is pictured in its sheet's own colours, each of its colours apart: the colours it is loaded
+            // with show two of them in one grey, which its flight out of the blast shows apart. It shows the colours of
+            // that flight, step for step, from the planet escape's setup (the old game's change of its colours), and
+            // the colours it is loaded with once they are loaded again, as the completion text shows.
+            ["gunship_floor"] = _sheets.WriteSprite(_tree, gunshipSheet, EndingFloorDefinitions.FrameName, gunshipPicture),
+            ["gunship_emergence"] = ColourSteps(EndingColourEffectDefinitions.GunshipEmergence, shade => ShadeChange(shade, SpriteFamily, gunshipPlace)),
+            ["gunship_colours"] = ShadeChange(EndingShades.Loaded(EndingColourLoad.FinalGunship).Key, SpriteFamily, gunshipPlace),
             ["shot_floor"] = Floor(EndingFloorShot.RewardIcon, "shot_floor", EndingColourLoad.RestoredShot),
             ["planet_explosion"] = Blast(EndingExplosionDisplayDefinitions.PlanetExplosion, "planet_explosion"),
             ["burst_glow"] = Blast(EndingExplosionDisplayDefinitions.BurstGlow, "burst_glow"),

@@ -10,7 +10,9 @@ namespace Game.Cinematics;
 /// mission's result typed over it.
 /// </summary>
 /// <remarks>
-/// The data names the floor's pictures ("cloud_floor", "top_and_bottom_cloud_floor", "planet_floor", "gunship_floor"), the blast's ("planet_explosion",
+/// The data names the floor's pictures ("cloud_floor", "top_and_bottom_cloud_floor", "planet_floor", "gunship_floor"),
+/// the gunship's colours as it flies out of the blast ("gunship_emergence", steps of colours) and as they are loaded
+/// again once it has flown clear ("gunship_colours"), the blast's ("planet_explosion",
 /// "burst_glow", "finale_explosion", "finale_glow"), and the timelines "right_side_cloud", "left_side_cloud",
 /// "top_cloud_pattern", "top_cloud_edge", "bottom_cloud_edge", "bottom_cloud_pattern", "exploding_planet" (which gives
 /// the cue "silhouette"), "explosion_lava", "explosion_glow", "stars", "explosion_silhouette" (cue "burst"),
@@ -140,6 +142,7 @@ public partial class Ending
             case Phase.PlanetEscapeFast:
                 StepActors();
                 StepWhiteOut();
+                StepGunshipEmergence();
                 _floorAngle -= 4;
                 ShakeGunship();
                 _floorSize -= 8;
@@ -152,6 +155,7 @@ public partial class Ending
             case Phase.PlanetEscapeSlow:
                 StepActors();
                 StepWhiteOut();
+                StepGunshipEmergence();
                 if (Wrapped(_floorAngle) != 224)
                     _floorAngle--;
                 ShakeGunship();
@@ -173,6 +177,7 @@ public partial class Ending
             case Phase.PlanetEscapeAccelerating:
                 StepActors();
                 StepWhiteOut();
+                StepGunshipEmergence();
                 _planetSpeed -= 1.0 / 256;
                 _floorX += _planetSpeed;
                 if (_floorSize < 384 && _frame % 4 == 0 && Wrapped(_floorAngle) != 16)
@@ -183,6 +188,8 @@ public partial class Ending
                     break;
                 }
 
+                // Flown clear, the gunship takes the colours it is loaded with again as the result begins.
+                ShowGunshipColours();
                 BeginTyping("ending_operation_was");
                 _phase = Phase.CompletionText;
                 break;
@@ -327,8 +334,41 @@ public partial class Ending
 
         // The gunship passes in front of everything else from here on.
         gunship.GetParent().MoveChild(gunship, -1);
+
+        // It takes the colours of its flight out of the blast, step for step, from now on (#4281).
+        _gunshipEmergence = new ColourSteps(Data().Get("gunship_emergence"), GunshipEmergenceSource);
+        _gunshipEmergence.ShowOn(gunship);
+        _gunshipEmergence.Step();
         SetFloor(-72, -104, 3072, -112);
         (_slowShake, _shake, _whiteHold) = (false, 0, 192);
+    }
+
+    /// <summary>The name the gunship's colours as it flies out of the blast are kept under on the floor.</summary>
+    private const string GunshipEmergenceSource = "GunshipEmergence";
+
+    /// <summary>The name the colours the gunship is loaded with are kept under on the floor.</summary>
+    private const string GunshipColoursSource = "GunshipColours";
+
+    /// <summary>The gunship's colours as it flies out of the blast, from the planet escape's setup until it has flown clear.</summary>
+    private ColourSteps? _gunshipEmergence;
+
+    /// <summary>Plays the gunship's colours as it flies out of the blast on for an update.</summary>
+    private void StepGunshipEmergence() => (_gunshipEmergence ?? throw NotEntered()).Step();
+
+    /// <summary>The gunship's flight out of the blast is over: it shows the colours it is loaded with.</summary>
+    private void ShowGunshipColours()
+    {
+        (_gunshipEmergence ?? throw NotEntered()).Stop();
+        _gunshipEmergence = null;
+        ColourChange.Read(Data().Get("gunship_colours")).ShowOn(_floor ?? throw NotEntered(), GunshipColoursSource);
+    }
+
+    /// <summary>Takes back from the floor the gunship's colours, for a picture of its own shown on it after.</summary>
+    private void TakeBackGunshipColours()
+    {
+        TurningFloor floor = _floor ?? throw NotEntered();
+        floor.Recolour(GunshipEmergenceSource, []);
+        floor.Recolour(GunshipColoursSource, []);
     }
 
     /// <summary>

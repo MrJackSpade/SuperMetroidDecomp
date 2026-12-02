@@ -204,7 +204,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         bool edged = !GivesOwnLight && inFront;
         if (edged && _edges is null)
         {
-            _edges = new World.EdgeLight { Name = "Edges", Draws = on => DrawPicture(on, _texture), RedrawsEveryUpdate = true };
+            _edges = new World.EdgeLight { Name = "Edges", Draws = on => DrawPicture(on, _texture, Transform2D.Identity), RedrawsEveryUpdate = true };
             AddChild(_edges, forceReadableName: false, InternalMode.Back);
         }
 
@@ -233,10 +233,10 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     }
 
     /// <inheritdoc/>
-    public override void _Draw() => DrawPicture(this, _texture);
+    public override void _Draw() => DrawPicture(this, _texture, Transform2D.Identity);
 
     /// <summary>Draws the part of its picture that lies in front, for what shows it at that depth.</summary>
-    internal void DrawFront(CanvasItem front) => DrawPicture(front, _frontTexture);
+    internal void DrawFront(CanvasItem front) => DrawPicture(front, _frontTexture, Transform2D.Identity);
 
     /// <summary>The picture it is showing now; none while it shows nothing.</summary>
     internal Texture2D? ShownPicture => _texture;
@@ -255,8 +255,11 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         }
     }
 
-    /// <summary>Draws the picture it is showing on <paramref name="on"/> where it lies, for what shows it again (a surface's glow).</summary>
-    internal void DrawShownOn(CanvasItem on) => DrawPicture(on, _texture);
+    /// <summary>
+    /// Draws the picture it is showing on <paramref name="on"/> where it lies, <paramref name="placed"/> being where it
+    /// lies on <paramref name="on"/>, for what shows it again (a surface's glow).
+    /// </summary>
+    internal void DrawShownOn(CanvasItem on, Transform2D placed) => DrawPicture(on, _texture, placed);
 
     /// <summary>Whether its picture has a part drawn in front of the room's things (<see cref="VisualFront"/>).</summary>
     internal bool HasFront => _frontTexture is not null;
@@ -270,17 +273,21 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     internal Texture2D? ShownMap(string map) => map == ContentLibrary.EmissionMap ? _emissionTexture
         : Picture.Length > 0 && _content is not null ? _content.LoadMapOf(Picture, map) : null;
 
-    /// <summary>Draws <paramref name="map"/>, a map of its picture, on <paramref name="on"/>, where the picture lies.</summary>
-    internal void DrawMapOn(CanvasItem on, Texture2D map) => DrawPicture(on, map);
+    /// <summary>Draws <paramref name="map"/>, a map of its picture, on <paramref name="on"/>, where the picture lies, it lying at <paramref name="placed"/> there.</summary>
+    internal void DrawMapOn(CanvasItem on, Texture2D map, Transform2D placed) => DrawPicture(on, map, placed);
 
-    /// <summary>Draws the part of its picture drawn in front of the room's things on <paramref name="on"/>, where that part lies.</summary>
-    internal void DrawFrontOn(CanvasItem on) => DrawPicture(on, _frontTexture);
+    /// <summary>
+    /// Draws the part of its picture drawn in front of the room's things on <paramref name="on"/>, where that part lies,
+    /// the picture lying at <paramref name="placed"/> there.
+    /// </summary>
+    internal void DrawFrontOn(CanvasItem on, Transform2D placed) => DrawPicture(on, _frontTexture, placed);
 
     /// <summary>
     /// Draws <paramref name="texture"/>, a picture the size of the one it shows (a mask of some of its pixels), on
-    /// <paramref name="on"/> where its picture lies, mirrored and row by row as the picture is.
+    /// <paramref name="on"/> where its picture lies, it lying at <paramref name="placed"/> there, mirrored and row by row
+    /// as the picture is.
     /// </summary>
-    internal void DrawOverPicture(CanvasItem on, Texture2D texture) => DrawPicture(on, texture);
+    internal void DrawOverPicture(CanvasItem on, Texture2D texture, Transform2D placed) => DrawPicture(on, texture, placed);
 
     /// <summary>The colour <paramref name="pictured"/>, drawn in <paramref name="region"/> of its pictures, is shown as now, its changes of colours applied.</summary>
     internal Color ShownAs(Color pictured, int region) => _recolouring?.ShownAs(pictured, region) ?? pictured;
@@ -302,34 +309,39 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     private MirroredSides _mirroredBeyond;
 
     /// <summary>
-    /// Draws one of its picture's textures where the picture lies, mirrored and row by row as the picture is, and again
-    /// turned over beyond each side it is shown beyond.
+    /// Draws one of its picture's textures where the picture lies, <paramref name="placed"/> being where its own place
+    /// lies on <paramref name="on"/>, mirrored and row by row as the picture is, and again turned over beyond each side
+    /// it is shown beyond.
     /// </summary>
-    private void DrawPicture(CanvasItem on, Texture2D? texture)
+    private void DrawPicture(CanvasItem on, Texture2D? texture, Transform2D placed)
     {
         if (texture is null)
             return;
         var size = texture.GetSize();
         Vector2I offset = PictureOffset + _stepOffset;
-        DrawPictureAt(on, texture, size, offset.X, offset.Y, turnedOver: false);
+        DrawPictureAt(on, placed, texture, size, offset.X, offset.Y, turnedOver: false);
         // Its own left and right are the screen's, unless it is shown mirrored.
         MirroredSides beyond = _mirroredBeyond;
         if (beyond.HasFlag(_mirrored ? MirroredSides.Right : MirroredSides.Left))
-            DrawPictureAt(on, texture, size, offset.X - size.X, offset.Y, turnedOver: true);
+            DrawPictureAt(on, placed, texture, size, offset.X - size.X, offset.Y, turnedOver: true);
         if (beyond.HasFlag(_mirrored ? MirroredSides.Left : MirroredSides.Right))
-            DrawPictureAt(on, texture, size, offset.X + size.X, offset.Y, turnedOver: true);
+            DrawPictureAt(on, placed, texture, size, offset.X + size.X, offset.Y, turnedOver: true);
+        on.DrawSetTransformMatrix(placed);
     }
 
     /// <summary>
     /// Draws <paramref name="texture"/> of <paramref name="size"/> with its left edge at <paramref name="left"/> as the
     /// picture lies before it is mirrored, turned over in itself where <paramref name="turnedOver"/> says, and mirrored
-    /// and row by row as the picture is.
+    /// and row by row as the picture is. Turned over, it is drawn through a turn about its own middle, so where it lies
+    /// never hangs on where a rectangle of a width below nought is drawn, which put the turned-over copies beyond a
+    /// picture's sides one picture's width off (#4299).
     /// </summary>
-    private void DrawPictureAt(CanvasItem on, Texture2D texture, Vector2 size, float left, float top, bool turnedOver)
+    private void DrawPictureAt(CanvasItem on, Transform2D placed, Texture2D texture, Vector2 size, float left, float top, bool turnedOver)
     {
         if (_mirrored)
             (left, turnedOver) = (-(left + size.X), !turnedOver);
-        Rect2 Across(float y, float height) => turnedOver ? new Rect2(left + size.X, y, -size.X, height) : new Rect2(left, y, size.X, height);
+        on.DrawSetTransformMatrix(turnedOver ? placed * new Transform2D(new Vector2(-1, 0), new Vector2(0, 1), new Vector2(2 * left + size.X, 0)) : placed);
+        Rect2 Across(float y, float height) => new(left, y, size.X, height);
         if (_rows is { } rows)
         {
             int count = Math.Min(rows.Count, (int)size.Y);

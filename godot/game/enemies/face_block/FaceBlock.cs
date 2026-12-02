@@ -198,8 +198,7 @@ public partial class FaceBlock : Enemy
     {
         if (_shining is not { } mask || Visual is not { } visual)
             return;
-        _shine.DrawSetTransformMatrix(visual.Transform);
-        visual.DrawOverPicture(_shine, mask);
+        visual.DrawOverPicture(_shine, mask, visual.Transform);
     }
 
     /// <summary>How bright a level of the glow is: the brightest channel of the brightest colour it shows.</summary>

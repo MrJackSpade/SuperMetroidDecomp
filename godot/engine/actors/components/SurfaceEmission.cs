@@ -430,11 +430,10 @@ public partial class SurfaceEmission : Node2D
     {
         if (_of is { } visual && visual.IsVisibleInTree())
         {
-            on.DrawSetTransformMatrix(visual.Transform);
             if (visual.ShownMap(Map) is { } map)
-                visual.DrawMapOn(on, map);
+                visual.DrawMapOn(on, map, visual.Transform);
             else
-                visual.DrawFrontOn(on);
+                visual.DrawFrontOn(on, visual.Transform);
         }
     }
 
@@ -457,11 +456,10 @@ public partial class SurfaceEmission : Node2D
         // of the room's things by FrontGlow, over that part, when it has one.
         if (_of is { } visual && visual.IsVisibleInTree() && !(visual.HasFront && visual.ShownMap(Map) is not null))
         {
-            DrawSetTransformMatrix(visual.Transform);
             if (visual.ShownMap(Map) is { } map)
-                visual.DrawMapOn(this, map);
+                visual.DrawMapOn(this, map, visual.Transform);
             else
-                visual.DrawShownOn(this);
+                visual.DrawShownOn(this, visual.Transform);
         }
     }
 

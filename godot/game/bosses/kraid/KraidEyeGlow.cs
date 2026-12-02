@@ -113,7 +113,6 @@ public partial class KraidEyeGlow : Node2D
         if (_shown is not { } map)
             return;
         ActorVisual head = GetParent<Kraid>().GetNode<ActorVisual>("Head");
-        DrawSetTransformMatrix(head.Transform);
-        head.DrawOverPicture(this, map);
+        head.DrawOverPicture(this, map, head.Transform);
     }
 }

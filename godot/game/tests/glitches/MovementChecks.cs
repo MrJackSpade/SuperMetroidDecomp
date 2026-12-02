@@ -1240,23 +1240,55 @@ public sealed class MovementChecks
     /// <c>spark-window-465.zip</c>, 216 cases).
     /// </summary>
     [Check]
-    public void GroundedSparkWindowsMatchTheCartridge() => RunSparkWindow("spark-window-465.zip");
+    public void GroundedSparkWindowsMatchTheCartridge() => RunSparkWindow("spark-window-465.zip", "spark-window-465-v1.csv", 216);
 
     /// <summary>
     /// As <see cref="GroundedSparkWindowsMatchTheCartridge"/>, with the way ahead tapped for one update at each offset
     /// rather than held: Classic's tapped shinespark direction window (#465, <c>spark-tap-window-465.zip</c>, 216 cases).
     /// </summary>
     [Check]
-    public void TappedSparkWindowsMatchTheCartridge() => RunSparkWindow("spark-tap-window-465.zip");
+    public void TappedSparkWindowsMatchTheCartridge() => RunSparkWindow("spark-tap-window-465.zip", "spark-tap-window-465-v1.csv", 216);
 
     /// <summary>
-    /// Plays one of Classic's shinespark window captures: the probe stored the shine on update 20 by the cartridge's
+    /// A shine stored standing, a forward jump begun before the jump is pressed so that the shine is kept, then at
+    /// update 30 the jump held with nothing, the shot, the angle up or the angle down: her place matches the original
+    /// CPU's every update, to the spark: Classic's shinespark exits from a spin (#465, <c>spark-aerial-465.zip</c>, 24
+    /// cases).
+    /// </summary>
+    [Check]
+    public void AerialSparksMatchTheCartridge() => RunSparkWindow("spark-aerial-465.zip", "spark-aerial-465-v2.csv", 24);
+
+    /// <summary>
+    /// A shine stored standing, a spin jump, the angle up at update 30 and the way ahead from 36 offsets: her place
+    /// matches the original CPU's every update, to the spark: Classic's airborne shinespark direction window (#465,
+    /// <c>spark-aerial-window-465.zip</c>, 216 cases).
+    /// </summary>
+    [Check]
+    public void AerialSparkWindowsMatchTheCartridge() => RunSparkWindow("spark-aerial-window-465.zip", "spark-aerial-window-465-v2.csv", 216);
+
+    /// <summary>
+    /// A shine stored, then launches tried standing and crouched with the shot, the angle up and the angle down held in
+    /// sixteen combinations: her place matches the original CPU's every update: Classic's grounded shinespark
+    /// restrictions (#465, <c>spark-ground-restrictions-465.zip</c>, 96 cases).
+    /// </summary>
+    [Check]
+    public void GroundedSparkRestrictionsMatchTheCartridge() => RunSparkWindow("spark-ground-restrictions-465.zip", "spark-ground-restrictions-465-v1.csv", 96);
+
+    /// <summary>
+    /// A shine stored, a spin begun moving, and eight ways of leaving it: her place matches the original CPU's every
+    /// update: Classic's shinespark restrictions from a spin (#465, <c>spark-restrictions-465.zip</c>, 48 cases).
+    /// </summary>
+    [Check]
+    public void SparkRestrictionsMatchTheCartridge() => RunSparkWindow("spark-restrictions-465.zip", "spark-restrictions-465-v1.csv", 48);
+
+    /// <summary>
+    /// Plays one of Classic's shinespark captures in an open room: the probe stored the shine on update 20 by the cartridge's
     /// own store, as the game's <see cref="Samus.StoreShine"/> stores one, and the check plays the input it recorded.
     /// The room is the probe's, 16 blocks by 32 with a floor along row 16, and water from pixel 8 down in its media.
     /// </summary>
-    private static void RunSparkWindow(string zip)
+    private static void RunSparkWindow(string zip, string entry, int cases)
     {
-        RunPositionMatrix(zip, zip.Replace(".zip", "-v1.csv", StringComparison.Ordinal), 216, ["medium", "left", "offset"], (key, recorded) =>
+        RunPositionMatrix(zip, entry, cases, ["medium", "left", "offset"], (key, recorded) =>
         {
             int medium = key[0];
             GlitchRoom room = GlitchRoom.Open($"spark_window_{medium > 0}", 16, 32, (column, row) => row == 16) with

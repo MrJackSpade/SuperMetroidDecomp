@@ -29,6 +29,14 @@ public partial class GlitchGame : SuperMetroid
             ? synthetic.Room.Build(synthetic.Layout)
             : base.CreateRoom(scenePath, content);
 
+    /// <summary>
+    /// A door met in the synthetic room is noted (<see cref="Room.ExitEntered"/>) and gone no further through: there is
+    /// no room beyond it, and a check ends its case where it is met. Play stays in the room, so that the play can be
+    /// restarted for the next case. A scene of the game's has its doors' passages.
+    /// </summary>
+    public override GameMode CreateRoomTransition(PlayingMode playing, RoomExit exit) =>
+        _synthetic is not null ? playing : base.CreateRoomTransition(playing, exit);
+
     /// <summary>Play, at once, in the room the check names.</summary>
     public override GameMode CreateFirstMode() =>
         new PlayingMode(_room, _entry ?? throw new InvalidOperationException("The glitch check names no room to begin in."));

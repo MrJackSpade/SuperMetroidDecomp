@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using Engine.Actors;
+using Engine.Core;
 using Engine.Input;
 using Engine.Shared;
 using Engine.Tests;
@@ -118,7 +119,8 @@ internal static class Captures
                 string Part(Pixels pixels) => run.Parts ? Hex(pixels.Fraction) : "";
                 string Recorded(string word) => run.Parts ? word : word[..4];
                 string actual = string.Join(",", [$"{Hex(place.X.Whole)}{Part(place.X)}", $"{Hex(place.Y.Whole)}{Part(place.Y)}", .. also.Select(column => column.Actual(samus))]);
-                string expected = string.Join(",", [Recorded(fields[xColumn]), Recorded(fields[yColumn]), .. alsoColumns.Select(column => fields[column])]);
+                string expected = string.Join(",", [Recorded(fields[xColumn]), Recorded(fields[yColumn]),
+                    .. also.Select((column, index) => run.Read(column.Column, fields[alsoColumns[index]]))]);
                 string played = $"frame {frame}: {actual} in {samus.State.GetType().Name}, moving {samus.Velocity.X},{samus.Velocity.Y} {samus.Steering}{(samus.HasMomentum ? " with momentum" : "")}{(samus.IsRising ? " rising" : "")}{(samus.IsAdrift ? " adrift" : "")}";
                 if (actual != expected)
                 {
@@ -234,6 +236,15 @@ internal static class Captures
         /// what it left out of the cartridge's update.
         /// </summary>
         public bool Parts { get; init; } = true;
+
+        /// <summary>
+        /// How a compared column's recorded value is read, by the column's name, where the check compares what it means
+        /// rather than the word itself; a column not named is compared as the capture writes it.
+        /// </summary>
+        public IReadOnlyDictionary<string, Func<string, string>> Readings { get; init; } = new Dictionary<string, Func<string, string>>();
+
+        /// <summary>The recorded <paramref name="value"/> of <paramref name="column"/>, read as <see cref="Readings"/> says.</summary>
+        public string Read(string column, string value) => Readings.TryGetValue(column, out Func<string, string>? reading) ? reading(value) : value;
     }
 
     /// <summary>Whether a case of a capture is played in a play of its own.</summary>
@@ -249,7 +260,10 @@ internal static class Captures
         Restarted,
     }
 
-    /// <summary>One play kept for the cases in one room, restarted for each, and made afresh when the room changes.</summary>
+    /// <summary>
+    /// One play kept for the cases in one room, restarted for each, and made afresh when the room changes or the case
+    /// before left play, as a door's passage begun leaves it.
+    /// </summary>
     private sealed class RestartedPlay(GlitchAssets assets) : IDisposable
     {
         private GlitchPlay? _play;
@@ -258,7 +272,7 @@ internal static class Captures
         /// <summary>The play, in <paramref name="room"/> with Samus arriving at <paramref name="at"/> facing <paramref name="facing"/>.</summary>
         public GlitchPlay In(GlitchRoom room, PixelPosition at, Facing facing)
         {
-            if (_play is not null && ReferenceEquals(room, _room))
+            if (_play is not null && ReferenceEquals(room, _room) && _play.Session.Mode is PlayingMode)
             {
                 _play.Restart(at, facing);
                 return _play;

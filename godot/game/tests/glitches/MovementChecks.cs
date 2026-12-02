@@ -1702,6 +1702,125 @@ public sealed class MovementChecks
             ("contact", BoostContact));
     }
 
+    /// <summary>
+    /// A spin jump in the air, falling from rest at 1.25 across and slowing, with an extra speed of nought, two or four,
+    /// at 17 distances from a door's block ahead of her, the way reversed at one of nine timings: her place matches the
+    /// original CPU's every update of 24 or until the door is met, and the update it is met on. A move tried into the
+    /// door meets it though her body never lies in it: Classic's moving remote door trigger (#463, its native capture
+    /// <c>moving-door-463.zip</c>, 918 cases). The room is the probe's, 144 blocks by 80 with a floor along row 48 and
+    /// the one door block at row 29, column 61 to the left or 66 to the right.
+    /// </summary>
+    [Check]
+    public void MovingDoorTriggersMatchTheCartridge()
+    {
+        GlitchRoom[] rooms = [.. new[] { false, true }.Select(left =>
+            WithDoor(GlitchRoom.Open($"moving_door_{(left ? "left" : "right")}", 144, 80, (_, row) => row == 48), left ? 61 : 66, 29, 1))];
+        RunPositionMatrix("moving-door-463.zip", "moving-door-463-v1.csv", 918, ["left", "speed", "gap", "delay"], DoorReadings, (key, recorded) =>
+        {
+            (bool left, int speed, int gap) = (key[0] == 1, key[1], key[2]);
+            GlitchRoom room = rooms[left ? 1 : 0];
+            PixelPosition at = PixelPosition.FromWhole(left ? 997 + gap : 1051 - gap, 472);
+            return (room, at, left, (play, samus) => SeedMovingSpin(play, samus, at, left, speed, momentum: false), (play, frame) => recorded.Held(frame));
+        }, DoorMet);
+    }
+
+    /// <summary>
+    /// A spin jump rising at four, 1.25 across and slowing with her run's momentum, an extra speed of nought, two or
+    /// four, at nine heights under a door's block in row 28 straight above her, with a solid block beside the door or
+    /// not: her place matches the original CPU's every update of 64 or until the door is met, and the update it is met
+    /// on. The scan of her rise meets the door before the solid beside it clips her out of it: Classic's ceiling remote
+    /// door trigger (#463, its native capture <c>ceiling-door-463.zip</c>, 108 cases). The room is the probe's, 144
+    /// blocks by 80 with a floor along row 48, the door in column 64 (63 facing left), the solid in the other.
+    /// </summary>
+    [Check]
+    public void CeilingDoorTriggersMatchTheCartridge()
+    {
+        GlitchRoom Room(bool left, bool ceiling) => WithDoor(GlitchRoom.Open($"ceiling_door_{(left ? "left" : "right")}_{ceiling}", 144, 80,
+            (column, row) => row == 48 || (ceiling && row == 28 && column == (left ? 64 : 63))), left ? 63 : 64, 28, 1);
+        GlitchRoom[] rooms = [Room(false, false), Room(false, true), Room(true, false), Room(true, true)];
+        // Each case in a play of its own: a bonk against the ceiling in one is no part of the next's seed.
+        RunPositionMatrix("ceiling-door-463.zip", "ceiling-door-463-v3.csv", 108, ["left", "speed", "ceiling", "height"], DoorReadings with { Plays = CasePlay.Fresh }, (key, recorded) =>
+        {
+            (bool left, int speed, bool ceiling, int height) = (key[0] == 1, key[1], key[2] == 1, key[3]);
+            GlitchRoom room = rooms[(left ? 2 : 0) + (ceiling ? 1 : 0)];
+            PixelPosition at = PixelPosition.FromWhole(1024, 476 + height);
+            return (room, at, left, (play, samus) =>
+            {
+                SeedMovingSpin(play, samus, at, left, speed, momentum: true);
+                samus.Velocity = samus.Velocity.WithY(Pixels.FromWhole(-4));
+            }, (play, frame) => recorded.Held(frame));
+        }, DoorMet);
+    }
+
+    /// <summary>
+    /// A spin jump falling from rest at 1.25 across and slowing with her run's momentum, an extra speed of nought, two
+    /// or four, at 17 heights over a row of door blocks along row 30, the way ahead held, or from one of nine timings
+    /// down and the way back: her place matches the original CPU's every update of 24 or until the door is met, and the
+    /// update it is met on. Down and back break the spin into the short pose aiming down, and its turn's taller body
+    /// meets the door above where her body reached: Classic's down/back remote door trigger (#463, its native capture
+    /// <c>downback-door-463.zip</c>, 1,836 cases). The room is the probe's, 144 blocks by 80 with a floor along row 48.
+    /// </summary>
+    [Check]
+    public void DownBackDoorTriggersMatchTheCartridge()
+    {
+        GlitchRoom room = WithDoor(GlitchRoom.Open("downback_door", 144, 80, (_, row) => row == 48), 0, 30, 144);
+        RunPositionMatrix("downback-door-463.zip", "downback-door-463-v2.csv", 1836, ["left", "speed", "gap", "delay", "pattern"], DoorReadings, (key, recorded) =>
+        {
+            (bool left, int speed, int gap) = (key[0] == 1, key[1], key[2]);
+            PixelPosition at = PixelPosition.FromWhole(1024, 461 - gap);
+            return (room, at, left, (play, samus) => SeedMovingSpin(play, samus, at, left, speed, momentum: true), (play, frame) => recorded.Held(frame));
+        }, DoorMet);
+    }
+
+    /// <summary>
+    /// The door captures' door word, read as whether a door was met: a door's pointer, or none. A room's cases are played
+    /// in one play, restarted for each: each seeds all of her the probe set.
+    /// </summary>
+    private static CaptureRun DoorReadings { get; } = new(CasePlay.Restarted)
+    {
+        Readings = new Dictionary<string, Func<string, string>> { ["door"] = word => word == "0000" ? "none" : "met" },
+    };
+
+    /// <summary>Whether she met a door on the update just played: in a synthetic room, one is noted, and its passage begun none.</summary>
+    private static (string Column, Func<Samus, string> Actual) DoorMet { get; } =
+        ("door", samus => samus.Room.ExitEntered is not null ? "met" : "none");
+
+    /// <summary>
+    /// The door probes' spin jump: in the air at <paramref name="at"/>, falling from rest, at 1.25 across the way she
+    /// faces and slowing, with an extra speed of twice <paramref name="speed"/>, the jump and the way ahead held into it.
+    /// With her run's <paramref name="momentum"/> the extra speed goes on as her dash beside the slowing speed; without,
+    /// it slows with it.
+    /// </summary>
+    private static void SeedMovingSpin(GlitchPlay play, Samus samus, PixelPosition at, bool left, int speed, bool momentum)
+    {
+        samus.Inventory.Grant(Equipment.MorphBall);
+        samus.Inventory.Grant(Equipment.SpeedBooster);
+        samus.EndBoost();
+        samus.ChangeState(new SpinJumpingState(SpinJumpingState.Start.FromGround));
+        samus.Position = at;
+        samus.FallFromRest();
+        samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+        samus.BeGivenDash(Pixels.FromWhole(speed * 2));
+        if (!momentum)
+            samus.FoldDash();
+        samus.Steering = Steering.Unsteered;
+        samus.HasMomentum = momentum;
+        play.HoldAlready(GameAction.Jump, left ? GameAction.Left : GameAction.Right);
+    }
+
+    /// <summary>
+    /// <paramref name="room"/> with a door on <paramref name="width"/> blocks from <paramref name="column"/> in
+    /// <paramref name="row"/>, as the probes' door blocks: it leads back into the room, which no check plays on to.
+    /// </summary>
+    private static GlitchRoom WithDoor(GlitchRoom room, int column, int row, int width) => room with
+    {
+        Furnishing = () => [new Door
+        {
+            Name = "Door", Position = new Vector2(column * 16, row * 16), Size = new Vector2I(width * 16, 16),
+            LeadsToRoom = GlitchRoom.ScenePath, LeadsToExit = "Door",
+        }],
+    };
+
     /// <summary>Her body's attack as the cartridge's contact word writes it: the speed boost's is 1, none 0.</summary>
     private static string BoostContact(Samus samus) =>
         samus.BodyPowers.Where(power => power.IsActive).Select(power => power.Name).SingleOrDefault() switch

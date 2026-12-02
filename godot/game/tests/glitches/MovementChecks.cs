@@ -1463,6 +1463,47 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Falling at one and a half, carried across at 1.25 with an extra speed of nought to two, the ball taken at eight
+    /// timings (or rolling on the ground for a ninth), the jump held or not: her place matches the original CPU's every
+    /// update of 96: Classic's morph timing before a bounce (#449, its native capture <c>morph-timing-449.zip</c>, 144
+    /// cases, the 96 falls seeded with momentum left to #4259). Each start is the state the probe seeded: the fall, or the rolling ball, her speed across and her dash.
+    /// The check plays the input the probe recorded. The room is the probe's, 144 blocks by 80 with a floor along row
+    /// 16 and walls at its ends.
+    /// </summary>
+    [Check]
+    public void MorphTimingsMatchTheCartridge()
+    {
+        uint[] extras = [0, 0xC000, 0x14000, 0x20000];
+        GlitchRoom room = GlitchRoom.Open("morph_timing", 144, 80, (column, row) => row == 16 || (row < 16 && column is 0 or 143));
+        RunPositionMatrix("morph-timing-449.zip", "morph-timing-449-v2.csv", 144, 4, (key, recorded) =>
+        {
+            (bool left, bool grounded, int carry) = (key[0] == 1, key[1] == 8, key[2]);
+            // A fall seeded with the momentum flag and an extra speed is one no fall of the game's play holds: #4259
+            // has those cases, as it has downback's and the ledge grab's.
+            if (!grounded && carry != 0)
+                return null;
+            return (room, PixelPosition.FromWhole(512, 235), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                if (grounded)
+                {
+                    samus.ChangeState(new CrawlingState());
+                    Expect.Equal(249, samus.Position.Y.Whole);
+                }
+                else
+                {
+                    samus.ChangeState(new FallingState());
+                    samus.Position = PixelPosition.FromWhole(512, 180);
+                }
+
+                samus.Velocity = new PixelVelocity(Signed(Parts(0x14000), left), grounded ? Pixels.Zero : Parts(0x18000));
+                if (carry != 0)
+                    samus.BeGivenDash(Parts(extras[carry]));
+            }, (play, frame) => recorded.Held(frame));
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

@@ -2342,6 +2342,48 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Samus standing on a floor with the Charge Beam, the Morph Ball and bombs, charging from the start, crouching,
+    /// curling and winding a bomb spread up with down held, and on update 100 the jump pressed with down and the attack
+    /// held, with down let go, with the attack let go, or with no jump: her place, her charge, her bombs and each bomb's
+    /// place match the original CPU's every update of 220, either way: Classic's grounded Bomb Spread into an unmorph (#414, its native
+    /// transition probe, made again on the original CPU as <c>grounded-spread-414.zip</c>, 8 cases). Down let go with the
+    /// jump spreads five bombs as she stands up and keeps no charge, which fly, bounce on the floor and burst, the one
+    /// that lies under her throwing her nowhere; the attack let go clears the charge with no bombs; with both held the
+    /// charge is kept through the unmorph. The probe is Classic's, its 120 updates played on to 220 and the bombs'
+    /// places written. The probe's first updates set her down on the floor from
+    /// the place it gave her, by a short fall and a landing: the check stands her there and compares from update 8, her
+    /// first on the floor. The room is the probe's, 64 blocks
+    /// by 64, with a floor four blocks deep along rows 32 to 35 over columns 24 to 39.
+    /// </summary>
+    [Check]
+    public void GroundedBombSpreadsIntoAnUnmorphMatchTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("grounded_spread", 64, 64, (column, row) => row is >= 32 and < 36 && column is >= 24 and < 40);
+        // The cartridge's bomb bursts in its own place, which it holds until the burst is over: the game's goes on
+        // into a burst that holds it. Her bombs are compared as the places they hold and as where they lie, in no order,
+        // as the cartridge's places are its slots and the game's burst is a projectile of its own.
+        static string Sorted(string places) => string.Join(";", places.Split(';', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));
+        CaptureRun run = new() { FirstFrame = 8, Readings = new Dictionary<string, Func<string, string>> { ["bombsAt"] = Sorted } };
+        RunPositionMatrix("grounded-spread-414.zip", "grounded-spread-414.csv", 8, ["left", "scenario"], run, (key, recorded) =>
+        {
+            bool left = key[0] == 1;
+            return (room, PixelPosition.FromWhole(512, 491), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.ChargeBeam);
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.ChangeState(new StandingState());
+            }, (play, frame) => recorded.Held(frame));
+        },
+        // The cartridge's count of the charge stops at 120, where nothing in play reads it past the full charge: the
+        // game's goes on, and is compared as far as the cartridge's goes.
+        ("charge", samus => Hex(Math.Min(samus.Weapons.ChargedFor, 0x78))),
+        ("bombs", samus => Hex(samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Bomb).Pool))),
+        ("bombsAt", samus => Sorted(string.Join(";", samus.Room.Projectiles.Where(projectile => projectile.Hit.Carries(new HitKind(HitKinds.Bomb))).Select(bomb =>
+            $"{Hex(bomb.Position.X.Whole)}{Hex(bomb.Position.X.Fraction)}:{Hex(bomb.Position.Y.Whole)}{Hex(bomb.Position.Y.Fraction)}")))));
+    }
+
+    /// <summary>
     /// A knockback in the air with five or ten updates left, standing or as the ball, either way and from either side,
     /// the way held into it or not, and the damage boost's input from one of twelve delays: her place matches the
     /// original CPU's every update: Classic's damage boost (#472, its native capture <c>damageboost-472.zip</c>, entries

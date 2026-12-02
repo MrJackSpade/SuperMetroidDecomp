@@ -82,7 +82,24 @@ public sealed class BossChecks
     public void PhantoonStutteredBarragesMatchTheCartridge() => RunPhantoonFights("phantoon-spaced-native-a.csv", 5);
 
     /// <summary>
-    /// Plays each case of one of Classic's Phantoon captures (in <c>phantoon-400.zip</c>), keyed by its first three
+    /// With 500, 700 or 2,500 health left him and the X-ray Scope had, a missile into his opening, the Super Missile
+    /// selected, and one fired at 1576, 1577 or 1578: a Super Missile on the update his window opens skips his rage.
+    /// Classic's Phantoon enrage skip (#401, <c>phantoon-enrage-native-01.csv</c>, 9 cases).
+    /// </summary>
+    [Check]
+    public void PhantoonEnrageSkipsMatchTheCartridge() =>
+        RunPhantoonFights("phantoon-enrage-native-01.csv", 9, (key, samus, phantoon) =>
+        {
+            samus.Inventory.Grant(Equipment.XrayScope);
+            samus.Inventory.SetCapacity(Amounts.Missiles, 10);
+            samus.Inventory.Fill(Amounts.Missiles);
+            samus.Inventory.SetCapacity(Amounts.SuperMissiles, 10);
+            samus.Inventory.Fill(Amounts.SuperMissiles);
+            phantoon.Health.Take(phantoon.Health.Current - key[1]);
+        });
+
+    /// <summary>
+    /// Plays each case of one of Classic's Phantoon captures (in <c>phantoon.zip</c>), keyed by its first three
     /// columns: his room from its start as the probe set it up, the random number at $61, Samus at 128,187 facing right
     /// with the Varia Suit, no beams, 100 missiles and 999 energy, or as <paramref name="setUp"/> changes them, and the
     /// input the probe recorded on each update. Her place and energy, his place and health, and the places of what the
@@ -90,7 +107,7 @@ public sealed class BossChecks
     /// </summary>
     private static void RunPhantoonFights(string entry, int cases, Action<int[], Samus, Phantoon>? setUp = null)
     {
-        const string zip = "phantoon-400.zip";
+        const string zip = "phantoon.zip";
         string[] lines = Lines(zip, entry);
         string[] header = lines[0].Split(',');
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at

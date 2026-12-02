@@ -1,3 +1,4 @@
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Core;
 using Engine.Shared;
@@ -133,8 +134,11 @@ public partial class Ending : Cinematic
     private ColorRect? _backdrop;
     private TurningFloor? _floor;
     private Node2D? _sprites;
-    private Sprite2D? _explosionPicture;
-    private Sprite2D? _explosionGlow;
+
+    /// <summary>Where the things put up are drawn among the picture's parts, over the floor and the blast's picture, unless a floor is in front of them.</summary>
+    private int _spritesPlace;
+    private ActorVisual? _explosionPicture;
+    private ActorVisual? _explosionGlow;
     private readonly Dictionary<string, PixelText> _resultTexts = [];
 
     private double _floorX, _floorY;
@@ -180,15 +184,19 @@ public partial class Ending : Cinematic
         _picture.AddChild(_backdrop);
         _floor = new TurningFloor { Name = "Floor", Visible = false };
         _picture.AddChild(_floor);
-        _explosionPicture = new Sprite2D { Name = "Explosion", Centered = false, Visible = false };
+        _explosionPicture = new ActorVisual { Name = "Explosion", Visible = false };
         _picture.AddChild(_explosionPicture);
+        _explosionPicture.Bind(Session.Content);
         _sprites = new Node2D { Name = "Sprites" };
         _picture.AddChild(_sprites);
-        _explosionGlow = new Sprite2D
+        _spritesPlace = _sprites.GetIndex();
+        _explosionGlow = new ActorVisual
         {
-            Name = "Glow", Centered = false, Visible = false, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
+            Name = "Glow", Visible = false, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
         };
-        _picture.AddChild(_explosionGlow);
+        // The blast's glow is drawn with its picture, added over it, and over all beneath it where the blast shows it so.
+        _explosionPicture.AddChild(_explosionGlow);
+        _explosionGlow.Bind(Session.Content);
         foreach ((string words, DataNode line) in _data.Get("result_texts").Entries())
         {
             var text = new PixelText
@@ -248,13 +256,21 @@ public partial class Ending : Cinematic
     /// <inheritdoc/>
     protected override GameMode Next() => new TitleMode();
 
-    /// <summary>Puts up something the data has a timeline for, at a place, with the way it moves.</summary>
-    private Actor Spawn(string role, string timeline, int x, int y, Motion motion, bool behind = false)
+    /// <summary>
+    /// Puts up something the data has a timeline for, at a place, with the way it moves: behind every other thing put up,
+    /// as the old game's later actors are drawn behind its earlier ones (#4296), the planet in front of its lava, its glow
+    /// and the stars.
+    /// </summary>
+    private Actor Spawn(string role, string timeline, int x, int y, Motion motion, MirroredSides mirroredBeyond = MirroredSides.None)
     {
         CinematicSprite sprite = CinematicSprite.Of(Session.Content, _timelines.Get(timeline), PixelPosition.FromWhole(x, y));
         sprite.Name = role;
-        sprite.ZIndex = behind ? -1 : 0;
-        (_sprites ?? throw NotEntered()).AddChild(sprite);
+        sprite.MirroredBeyond = mirroredBeyond;
+        Node2D sprites = _sprites ?? throw NotEntered();
+        int? behindAll = _actors.Count > 0 ? _actors.Min(actor => actor.Sprite.GetIndex()) : null;
+        sprites.AddChild(sprite);
+        if (behindAll is int place)
+            sprites.MoveChild(sprite, place);
         var actor = new Actor(role, sprite, motion);
         _actors.Add(actor);
         return actor;
@@ -357,14 +373,24 @@ public partial class Ending : Cinematic
 
     /// <summary>
     /// Shows the floor's picture for a shot, level and at its own size until it is set otherwise, repeated beyond its
-    /// edges or with nothing beyond them as <paramref name="repeats"/> says.
+    /// edges or with nothing beyond them as <paramref name="repeats"/> says, and its colour added again over itself and
+    /// all in front of it where <paramref name="addsOverFront"/> says, as the old game's escape through the clouds has it.
+    /// The things put up are drawn in front of the floor, or behind it where <paramref name="inFrontOfThings"/> says, as the
+    /// old game's flight away draws its actors behind the gunship.
     /// </summary>
-    private void ShowFloorPicture(string name, Vector2 centre, bool repeats)
+    private void ShowFloorPicture(string name, Vector2 centre, bool repeats, bool addsOverFront = false, bool inFrontOfThings = false)
     {
         TurningFloor floor = _floor ?? throw NotEntered();
-        TakeBackGunshipColours();
+        Node2D sprites = _sprites ?? throw NotEntered();
+        CanvasLayer picture = _picture ?? throw NotEntered();
+        if (!inFrontOfThings)
+            picture.MoveChild(sprites, _spritesPlace);
+        else if (sprites.GetIndex() > floor.GetIndex())
+            picture.MoveChild(sprites, floor.GetIndex());
+        TakeBackFloorColours();
         floor.Picture = Data().Text(name);
         floor.Repeats = repeats;
+        floor.AddsOverFront = addsOverFront;
         floor.Setup(Session.Content, new Vector2I(256, 224));
         floor.Visible = true;
         _floorCentre = centre;

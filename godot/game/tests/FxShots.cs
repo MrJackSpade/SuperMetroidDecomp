@@ -688,7 +688,13 @@ public partial class FxShots : Node
                 }
             }
 
-            if (++_frames < Rooms[_index].Frames)
+            // A row "_at" and frames joined by dots ("_at300.400.450") saves a shot at each of those frames as it plays,
+            // named for the frame, as well as its last: one play of the scene for every frame looked at.
+            _frames++;
+            if (_frames < Rooms[_index].Frames && System.Text.RegularExpressions.Regex.Match(name, "_at([0-9.]+)") is { Success: true } shotsAt
+                && shotsAt.Groups[1].Value.Split('.', StringSplitOptions.RemoveEmptyEntries).Contains(_frames.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+                SaveShot($"{name}_f{_frames}");
+            if (_frames < Rooms[_index].Frames)
                 return;
 
             // What is on the display as the shot is taken: every thing of the room with a picture shown within it.
@@ -746,18 +752,24 @@ public partial class FxShots : Node
                 }
             }
 
-            Image image = GetViewport().GetTexture().GetImage();
-            if (image.GetWidth() < 1000)
-                image.Resize(image.GetWidth() * 4, image.GetHeight() * 4, Image.Interpolation.Nearest);
-            string path = Path.Combine(Out, $"{Rooms[_index].Name}.png");
-            image.SavePng(path);
-            GD.Print($"[shot] {path} {image.GetWidth()}x{image.GetHeight()}");
+            SaveShot(Rooms[_index].Name);
             Next();
         }
         catch (Exception exception)
         {
             Fail(exception);
         }
+    }
+
+    /// <summary>Saves what the display shows now as the shot <paramref name="file"/>.</summary>
+    private void SaveShot(string file)
+    {
+        Image image = GetViewport().GetTexture().GetImage();
+        if (image.GetWidth() < 1000)
+            image.Resize(image.GetWidth() * 4, image.GetHeight() * 4, Image.Interpolation.Nearest);
+        string path = Path.Combine(Out, $"{file}.png");
+        image.SavePng(path);
+        GD.Print($"[shot] {path} {image.GetWidth()}x{image.GetHeight()}");
     }
 
     private static IEnumerable<Node> Everything(Node from)

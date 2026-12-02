@@ -52,6 +52,9 @@ public sealed class ColourSteps
     /// <summary>Whether its first step has been shown since it was made or last stopped.</summary>
     public bool HasBegun => _at >= 0;
 
+    /// <summary>The step shown now, counted from the first; -1 before it has begun.</summary>
+    public int At => _at;
+
     /// <summary>Shows the steps on <paramref name="target"/> as well, from the next step begun on.</summary>
     public void ShowOn(IRecoloured target)
     {

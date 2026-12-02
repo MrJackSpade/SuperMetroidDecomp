@@ -92,9 +92,38 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static JsonObject ColourSteps(ColourEffectId effect, Func<string, JsonObject> coloursOf)
     {
+        (IReadOnlyList<PlayedColourStep> played, int? loopsTo) = PlayedColourSteps(effect);
+        var steps = new JsonArray();
+        foreach (PlayedColourStep shown in played)
+        {
+            var step = new JsonObject { ["updates"] = shown.Updates, ["colours"] = coloursOf(shown.Shade) };
+            if (shown.Sound is not null)
+                step["sound"] = shown.Sound;
+            steps.Add(step);
+        }
+
+        var data = new JsonObject { ["steps"] = steps };
+        if (loopsTo is { } loop)
+            data["loops_to"] = loop;
+        return data;
+    }
+
+    /// <summary>
+    /// One step a colour effect plays: the frame it shows, that frame's shade, the updates it is shown for, and the sound
+    /// asked for as it begins, if any.
+    /// </summary>
+    private readonly partial record struct PlayedColourStep(ColourEffectFrame Frame, string Shade, int Updates, string? Sound);
+
+    /// <summary>
+    /// The steps a colour effect plays, in order, each play of a phase that comes round written out, and the step it
+    /// goes back to once past its last, for one that comes round again.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The effect plays a beat this does not know, asks for a sound after its last frame, or shows no frame.</exception>
+    private static (IReadOnlyList<PlayedColourStep> Steps, int? LoopsTo) PlayedColourSteps(ColourEffectId effect)
+    {
         ColourEffectDefinition definition = ColourEffectAnimations.Definition(effect);
         Animation<ColourEffectSegment> animation = definition.Frames.Played;
-        var steps = new JsonArray();
+        var steps = new List<PlayedColourStep>();
         var firstStepOfPhase = new List<int>();
         string? sound = null;
         foreach (AnimationPhase<ColourEffectSegment> phase in animation.Phases)
@@ -108,15 +137,9 @@ public sealed partial class EngineAssetWriter
                     switch (beats[beat])
                     {
                         case AnimationBeat<int, ColourEffectCue>.Frame shown:
-                            var step = new JsonObject
-                            {
-                                ["updates"] = shown.Duration,
-                                ["colours"] = coloursOf(ColourEffectShades.Of(definition.Colours, new ColourEffectFrame(effect, shown.Shown)).Key),
-                            };
-                            if (sound is not null)
-                                step["sound"] = sound;
+                            var frame = new ColourEffectFrame(effect, shown.Shown);
+                            steps.Add(new PlayedColourStep(frame, ColourEffectShades.Of(definition.Colours, frame).Key, shown.Duration, sound));
                             sound = null;
-                            steps.Add(step);
                             break;
                         case AnimationBeat<int, ColourEffectCue>.Event { Raised: ColourEffectCue.QueueSound queued }:
                             sound = EngineNames.Sound(queued.Sound, ColourEffectSoundPriorities.CueSound);
@@ -135,10 +158,7 @@ public sealed partial class EngineAssetWriter
             throw new InvalidDataException($"The colour effect {effect} asks for a sound after its last frame.");
         if (steps.Count == 0)
             throw new InvalidDataException($"The colour effect {effect} shows no frame.");
-        var data = new JsonObject { ["steps"] = steps };
-        if (animation.End is AnimationEnd.Loop loop)
-            data["loops_to"] = firstStepOfPhase[loop.Phase];
-        return data;
+        return (steps, animation.End is AnimationEnd.Loop loop ? firstStepOfPhase[loop.Phase] : null);
     }
 
     /// <summary>

@@ -170,6 +170,30 @@ public sealed class Recolouring
     /// <summary>The material that shows the changes, made the first time any is asked for.</summary>
     private ShaderMaterial? _material;
 
+    /// <summary>
+    /// The material the thing was drawn with before its colours were first changed, given back to it once nothing is
+    /// asked: a thing drawn adding (a glow) goes on adding while its colours are changed, and after.
+    /// </summary>
+    private Material? _own;
+
+    /// <summary>Whether the thing's own material has been taken, as its colours were first changed.</summary>
+    private bool _ownTaken;
+
+    /// <summary>The shaders that change colours, plain and waving rows, each as drawn over what lies under it and as added to it.</summary>
+    private Shader? _plainAdding, _wavedAdding;
+
+    /// <summary>Whether the thing is drawn adding to what lies under it: its own material adds.</summary>
+    private bool Adds => _own is CanvasItemMaterial { BlendMode: CanvasItemMaterial.BlendModeEnum.Add };
+
+    /// <summary>A shader's code drawn adding to what lies under it.</summary>
+    private static string Adding(string code)
+    {
+        const string Kind = "shader_type canvas_item;";
+        if (code.IndexOf(Kind, StringComparison.Ordinal) is var at && (at < 0 || code.IndexOf(Kind, at + Kind.Length, StringComparison.Ordinal) >= 0))
+            throw new InvalidOperationException($"The shader that changes colours has not exactly one \"{Kind}\" for its drawing by adding to be put after.");
+        return code.Replace(Kind, Kind + "\nrender_mode blend_add;", StringComparison.Ordinal);
+    }
+
     /// <summary>The changed colours of <paramref name="item"/>.</summary>
     public Recolouring(CanvasItem item)
     {
@@ -228,9 +252,12 @@ public sealed class Recolouring
         if (_asked.Count == 0 && _wave is null)
         {
             if (ReferenceEquals(_item.Material, _material))
-                _item.Material = null;
+                _item.Material = _own;
             return;
         }
+
+        if (!_ownTaken)
+            (_own, _ownTaken) = (_item.Material, true);
 
         var from = new Vector3[MostSwaps];
         var to = new Vector3[MostSwaps];
@@ -254,7 +281,13 @@ public sealed class Recolouring
         // A thing whose rows are waved is drawn with the shader that waves them, and any other with the one without.
         _material ??= new ShaderMaterial();
         _showsWaved = _wave is not null;
-        _material.Shader = _showsWaved ? _waved ??= new Shader { Code = WavedCode() } : _plain ??= new Shader { Code = Code };
+        _material.Shader = (_showsWaved, Adds) switch
+        {
+            (true, false) => _waved ??= new Shader { Code = WavedCode() },
+            (true, true) => _wavedAdding ??= new Shader { Code = Adding(WavedCode()) },
+            (false, false) => _plain ??= new Shader { Code = Code },
+            (false, true) => _plainAdding ??= new Shader { Code = Adding(Code) },
+        };
         _waveTableShown = null;
         if (_wave is { } wave)
             ShowWave(_material, wave);

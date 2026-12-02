@@ -192,17 +192,61 @@ public sealed partial class EngineAssetWriter
         string Whole(SpriteSheetId sheet, string frame, string name, EndingColourLoad stage) =>
             _sheets.WriteSprite(_tree, sheet, frame, $"{folder}/{name}.png", EndingShades.Loaded(stage).Key);
         string Floor(EndingFloorShot shot, string name, EndingColourLoad stage) => Whole(EndingFloorDefinitions.Sheets[shot], EndingFloorDefinitions.FrameName, name, stage);
+        // A picture the old game's colour effects play over is pictured in its sheet's own colours, each of its colours
+        // apart: the colours it is loaded with show many of them alike, which the effects show apart. Each is kept
+        // among the places the effects over it change.
+        string Recolourable(SpriteSheetId sheet, string frame, string name, Dictionary<string, IReadOnlyList<string>> places)
+        {
+            string written = _sheets.WriteSpriteWithRegions(_tree, sheet, frame, $"{folder}/{name}.png");
+            places[written] = [EngineSheets.SheetOf(sheet)];
+            return written;
+        }
+
+        var blastPlaces = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         string Blast(EndingExplosionPicture picture, string name) =>
-            Whole(SpriteSheetId.EndingExplosionPictures, EndingPictureNames.ExplosionPicture(picture), name, EndingColourLoad.ExplosionBackgrounds);
+            Recolourable(SpriteSheetId.EndingExplosionPictures, EndingPictureNames.ExplosionPicture(picture), name, blastPlaces);
+
+        // The escape's cloud floors (#4296): each in the colours of the escape and, over them, step for step, the
+        // effects the old game plays over it, the lava and the crust over the side clouds' and the grey clouds over the
+        // top and bottom clouds'.
+        var sideCloudPlace = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var topAndBottomCloudPlace = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        string CloudFloor(EndingFloorShot shot, string name, Dictionary<string, IReadOnlyList<string>> place) =>
+            Recolourable(EndingFloorDefinitions.Sheets[shot], EndingFloorDefinitions.FrameName, name, place);
+        JsonObject Escape(Dictionary<string, IReadOnlyList<string>> place) => ShadeChange(EndingShades.Loaded(EndingColourLoad.Escape).Key, SpriteFamily, place);
+        JsonObject Steps(SuperMetroid.Core.Fx.ColourEffects.ColourEffectId effect, Dictionary<string, IReadOnlyList<string>> place) =>
+            ColourSteps(effect, shade => ShadeChange(shade, SpriteFamily, place));
         string After(string frame, string name) => Whole(SpriteSheetId.EndingPostCreditsPictures, frame, name, EndingColourLoad.PostCredits);
 
         SpriteSheetId gunshipSheet = EndingFloorDefinitions.Sheets[EndingFloorShot.Flyaway];
         string gunshipPicture = $"{folder}/gunship_floor.png";
         var gunshipPlace = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [gunshipPicture] = [EngineSheets.SheetOf(gunshipSheet)] };
+        // What plays over the explosion's pictures (#4296): the colours they are loaded with, and over those, step for
+        // step, the old game's colour effects of the burst and the finale, and the space behind the planet whitening out,
+        // with the colour it shows behind everything at each of its steps.
+        JsonObject BlastSteps(SuperMetroid.Core.Fx.ColourEffects.ColourEffectId effect) => ColourSteps(effect, shade => ShadeChange(shade, SpriteFamily, blastPlaces));
+        JsonArray SpaceBackdrops()
+        {
+            EndingSpaceBackdrops space = _installation.LoadEndingBackdrops().Space;
+            var backdrops = new JsonArray();
+            foreach (PlayedColourStep step in PlayedColourSteps(EndingColourEffectDefinitions.Explosion).Steps)
+            {
+                RgbColor colour = space.Of(step.Frame);
+                backdrops.Add(((colour.Red << 16) | (colour.Green << 8) | colour.Blue).ToString("x6", System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            return backdrops;
+        }
+
         var data = new JsonObject
         {
-            ["cloud_floor"] = Floor(EndingFloorShot.SideCloudEscape, "cloud_floor", EndingColourLoad.Escape),
-            ["top_and_bottom_cloud_floor"] = Floor(EndingFloorShot.TopAndBottomCloudEscape, "top_and_bottom_cloud_floor", EndingColourLoad.Escape),
+            ["cloud_floor"] = CloudFloor(EndingFloorShot.SideCloudEscape, "cloud_floor", sideCloudPlace),
+            ["cloud_floor_colours"] = Escape(sideCloudPlace),
+            ["cloud_lava"] = Steps(EndingColourEffectDefinitions.Lava, sideCloudPlace),
+            ["cloud_crust"] = Steps(EndingColourEffectDefinitions.Crust, sideCloudPlace),
+            ["top_and_bottom_cloud_floor"] = CloudFloor(EndingFloorShot.TopAndBottomCloudEscape, "top_and_bottom_cloud_floor", topAndBottomCloudPlace),
+            ["top_and_bottom_cloud_floor_colours"] = Escape(topAndBottomCloudPlace),
+            ["grey_clouds"] = Steps(EndingColourEffectDefinitions.GreyClouds, topAndBottomCloudPlace),
             ["planet_floor"] = Floor(EndingFloorShot.PlanetExplosion, "planet_floor", EndingColourLoad.Explosion),
             // The gunship is pictured in its sheet's own colours, each of its colours apart: the colours it is loaded
             // with show two of them in one grey, which its flight out of the blast shows apart. It shows the colours of
@@ -216,6 +260,12 @@ public sealed partial class EngineAssetWriter
             ["burst_glow"] = Blast(EndingExplosionDisplayDefinitions.BurstGlow, "burst_glow"),
             ["finale_explosion"] = Blast(EndingExplosionDisplayDefinitions.FinaleExplosion, "finale_explosion"),
             ["finale_glow"] = Blast(EndingExplosionDisplayDefinitions.FinaleGlow, "finale_glow"),
+            ["blast_colours"] = ShadeChange(EndingShades.Loaded(EndingColourLoad.ExplosionBackgrounds).Key, SpriteFamily, blastPlaces),
+            ["blast_supernova"] = BlastSteps(EndingColourEffectDefinitions.Supernova),
+            ["blast_wide"] = BlastSteps(EndingColourEffectDefinitions.WideExplosion),
+            ["blast_space"] = BlastSteps(EndingColourEffectDefinitions.Explosion),
+            ["blast_space_backdrops"] = SpaceBackdrops(),
+            ["blast_finale"] = BlastSteps(EndingColourEffectDefinitions.SupernovaFinale),
             ["credits_roll"] = credits,
             ["credits_scroll"] = CreditsRollLines.FinishingScroll,
             ["waiting_backdrop"] = After(EndingPictureNames.WaitingBackdrop, "waiting_backdrop"),

@@ -1,0 +1,21 @@
+using Engine.Audio;
+using Godot;
+
+namespace Game.Tools;
+
+/// <summary>
+/// The ending by itself, as the recorder plays it: the game begins on the ending, the game cleared in an hour with
+/// every item and the animals saved (<see cref="EndingGame"/>), and nothing is pressed. Its last update to record is
+/// the last of the ending, before the game goes on to the title.
+/// </summary>
+public sealed class EndingPlay : UnattendedPlay
+{
+    /// <summary>Begins the ending under <paramref name="host"/>, its sound played into <paramref name="sound"/>.</summary>
+    public EndingPlay(Node host, ISoundOutput sound)
+        : base(host, sound, SuperMetroid.Hosting<EndingGame>(ProjectGame()), "ending-movie")
+    {
+    }
+
+    /// <inheritdoc/>
+    protected override bool HasShownAll => Session.Mode is not Cinematics.Ending;
+}

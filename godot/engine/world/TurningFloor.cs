@@ -90,6 +90,52 @@ public partial class TurningFloor : Backdrop
     {
         QueueRedraw();
         _light?.QueueRedraw();
+        _addedOver?.QueueRedraw();
+    }
+
+    /// <summary>The floor drawn again over what lies in front of it, its colour added, made the first time it is needed.</summary>
+    private FloorAddedOver? _addedOver;
+
+    /// <summary>The colours of the floor drawn again shown as others, as the floor's own are.</summary>
+    private Ui.Recolouring? _addedOverColours;
+
+    /// <summary>
+    /// Whether its colour is added again over itself and over all drawn in front of it on its layer (#4296): as the old
+    /// game's floor over the escape's clouds adds its own colour over itself and over the clouds' sprites, brightening
+    /// both, so the floor shows through the clouds. It is not, until it is asked to.
+    /// </summary>
+    public bool AddsOverFront
+    {
+        get => _addedOver is { Visible: true };
+        set
+        {
+            if (value || _addedOver is not null)
+                AddedOver().Visible = value;
+        }
+    }
+
+    /// <summary>The floor drawn again, added over all in front of it: in front of all its layer's things, drawn as the floor lies.</summary>
+    private FloorAddedOver AddedOver()
+    {
+        if (_addedOver is not null)
+            return _addedOver;
+        _addedOver = new FloorAddedOver
+        {
+            Name = "AddedOver", Draws = DrawLaid, Visible = false, ZIndex = 1,
+            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
+        };
+        AddChild(_addedOver, forceReadableName: false, InternalMode.Front);
+        _addedOverColours = new Ui.Recolouring(_addedOver);
+        return _addedOver;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>The floor drawn again over what lies in front of it shows the same colours.</remarks>
+    public override void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps)
+    {
+        base.Recolour(source, swaps);
+        AddedOver();
+        (_addedOverColours ?? throw new InvalidOperationException("The floor drawn again has no colours.")).Recolour(source, swaps);
     }
 
     /// <summary>Lays the floor level, at its own size, where it lies in the room (<see cref="Backdrop.LiesAt"/>).</summary>

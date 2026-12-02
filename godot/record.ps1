@@ -4,13 +4,15 @@
 # The game records itself (game/tools/recorder, Recording): every frame at 1920x1080, as fast as the machine draws them,
 # encoded by ffmpeg on the graphics card's own HEVC encoder as it goes, and its sound mixed an update at a time. The two are then put
 # together as an MP4 (HEVC and AAC).
-# Usage: pwsh -File godot/record.ps1 [-Movie <movie> [-Until N] | -Demos N] [-Out <file.mp4>] [-Clean] [-NoBuild]
+# Usage: pwsh -File godot/record.ps1 [-Movie <movie> [-Until N] | -Demos N | -Ending] [-Out <file.mp4>] [-Clean] [-NoBuild]
 #   -Movie records that movie, a folder under csharp/test-fixtures/replay-traces (full-100-percent, ...) or a path, in
 #   place of the attract sequence; -Until N stops after its update N.
 #   -Out is where the video is written; <movie>.mp4, or attract.mp4, in the current folder unless given. Beside it the
 #   index of its rooms is written (<out>.rooms.json): each stretch of frames spent in one room, in order, with its
 #   frames and seconds, to find and cut out a room's part of the video by.
 #   -Demos N stops the attract sequence after its first N demos (a short one).
+#   -Ending records the ending by itself, the game cleared in an hour with every item, in place of the attract
+#   sequence; ending.mp4 unless -Out is given.
 #   -Clean leaves out the line over the picture that gives each frame's number, the game's update, the movie's update
 #   and the room in play,
 #   and the timeline written beside the video (<out>.timeline.csv) of how long the frames took and the lights drawn.
@@ -23,6 +25,7 @@ param(
     [int]$Until = 0,
     [string]$Out = '',
     [int]$Demos = 0,
+    [switch]$Ending,
     [switch]$Clean,
     [string]$RenderingDriver = '',
     [switch]$NoBuild
@@ -33,6 +36,7 @@ Set-StrictMode -Version Latest
 try {
     if ($Until -gt 0 -and -not $Movie) { throw '-Until is a movie''s update; give it with -Movie.' }
     if ($Demos -gt 0 -and $Movie) { throw '-Demos is the attract sequence''s; a movie is recorded without it.' }
+    if ($Ending -and ($Movie -or $Demos -gt 0)) { throw '-Ending records the ending by itself; give it without -Movie and -Demos.' }
     $trace = ''
     if ($Movie) {
         $trace = $Movie
@@ -40,7 +44,7 @@ try {
         if (-not (Test-Path $trace)) { throw "No movie trace at $Movie or under csharp/test-fixtures/replay-traces." }
         $trace = (Resolve-Path $trace).Path
     }
-    if (-not $Out) { $Out = Join-Path (Get-Location) ($(if ($trace) { (Split-Path $trace -Leaf) } else { 'attract' }) + '.mp4') }
+    if (-not $Out) { $Out = Join-Path (Get-Location) ($(if ($trace) { (Split-Path $trace -Leaf) } elseif ($Ending) { 'ending' } else { 'attract' }) + '.mp4') }
 
     # The assets as the extractor makes them now, made again only where its sources changed since they were made.
     & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'assets.ps1') -IfStale
@@ -76,6 +80,7 @@ try {
     if ($trace) { $arguments += @('--movie', "`"$trace`"") }
     if ($Until -gt 0) { $arguments += @('--until', "$Until") }
     if ($Demos -gt 0) { $arguments += @('--demos', "$Demos") }
+    if ($Ending) { $arguments += @('--ending', 'true') }
     if (-not $Clean) { $arguments += @('--timeline', "`"$timeline`"") }
     $process = Start-Process -FilePath $godot -ArgumentList $arguments -Wait -PassThru `
         -RedirectStandardOutput $log -RedirectStandardError $errors

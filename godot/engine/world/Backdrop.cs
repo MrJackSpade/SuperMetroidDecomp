@@ -25,7 +25,7 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     private Ui.Recolouring? _recolouring;
 
     /// <inheritdoc/>
-    public void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps)
+    public virtual void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps)
     {
         (_recolouring ??= new Ui.Recolouring(this)).Recolour(source, swaps);
         _redGlow?.Show(source, swaps);

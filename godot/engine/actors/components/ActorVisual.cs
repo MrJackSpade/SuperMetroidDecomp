@@ -285,33 +285,63 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <summary>The colour <paramref name="pictured"/>, drawn in <paramref name="region"/> of its pictures, is shown as now, its changes of colours applied.</summary>
     internal Color ShownAs(Color pictured, int region) => _recolouring?.ShownAs(pictured, region) ?? pictured;
 
-    /// <summary>Draws one of its picture's textures where the picture lies, mirrored and row by row as the picture is.</summary>
+    /// <summary>
+    /// The sides of the screen its picture is shown again beyond, turned over against its own edge, so a picture [ABC]
+    /// shown beyond both is [CBA][ABC][CBA]: what reaches on into the wide screen with no seam (#4296). None until it is told.
+    /// </summary>
+    public MirroredSides MirroredBeyond
+    {
+        get => _mirroredBeyond;
+        set
+        {
+            _mirroredBeyond = value;
+            QueueRedraw();
+        }
+    }
+
+    private MirroredSides _mirroredBeyond;
+
+    /// <summary>
+    /// Draws one of its picture's textures where the picture lies, mirrored and row by row as the picture is, and again
+    /// turned over beyond each side it is shown beyond.
+    /// </summary>
     private void DrawPicture(CanvasItem on, Texture2D? texture)
     {
         if (texture is null)
             return;
         var size = texture.GetSize();
         Vector2I offset = PictureOffset + _stepOffset;
+        DrawPictureAt(on, texture, size, offset.X, offset.Y, turnedOver: false);
+        // Its own left and right are the screen's, unless it is shown mirrored.
+        MirroredSides beyond = _mirroredBeyond;
+        if (beyond.HasFlag(_mirrored ? MirroredSides.Right : MirroredSides.Left))
+            DrawPictureAt(on, texture, size, offset.X - size.X, offset.Y, turnedOver: true);
+        if (beyond.HasFlag(_mirrored ? MirroredSides.Left : MirroredSides.Right))
+            DrawPictureAt(on, texture, size, offset.X + size.X, offset.Y, turnedOver: true);
+    }
+
+    /// <summary>
+    /// Draws <paramref name="texture"/> of <paramref name="size"/> with its left edge at <paramref name="left"/> as the
+    /// picture lies before it is mirrored, turned over in itself where <paramref name="turnedOver"/> says, and mirrored
+    /// and row by row as the picture is.
+    /// </summary>
+    private void DrawPictureAt(CanvasItem on, Texture2D texture, Vector2 size, float left, float top, bool turnedOver)
+    {
+        if (_mirrored)
+            (left, turnedOver) = (-(left + size.X), !turnedOver);
+        Rect2 Across(float y, float height) => turnedOver ? new Rect2(left + size.X, y, -size.X, height) : new Rect2(left, y, size.X, height);
         if (_rows is { } rows)
         {
             int count = Math.Min(rows.Count, (int)size.Y);
             for (int row = 0; row < count; row++)
             {
-                if (rows[row] is not { } source)
-                    continue;
-                var from = new Rect2(0, source, size.X, 1);
-                Rect2 at = _mirrored
-                    ? new Rect2(-offset.X, offset.Y + row, -size.X, 1)
-                    : new Rect2(offset.X, offset.Y + row, size.X, 1);
-                on.DrawTextureRectRegion(texture, at, from);
+                if (rows[row] is { } source)
+                    on.DrawTextureRectRegion(texture, Across(top + row, 1), new Rect2(0, source, size.X, 1));
             }
 
             return;
         }
 
-        var area = new Rect2(offset, size);
-        if (_mirrored)
-            area = new Rect2(new Vector2(-offset.X, offset.Y), new Vector2(-size.X, size.Y));
-        on.DrawTextureRect(texture, area, tile: false);
+        on.DrawTextureRect(texture, Across(top, size.Y), tile: false);
     }
 }

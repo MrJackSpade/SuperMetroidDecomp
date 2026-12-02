@@ -5,7 +5,7 @@ namespace Game.Tools;
 
 /// <summary>
 /// Records the game as it plays, the scene <c>godot/record.ps1</c> runs: the attract sequence (#4071,
-/// <see cref="AttractPlay"/>) or a recorded movie (<see cref="MoviePlay"/>), every frame and the game's sound as fast
+/// <see cref="AttractPlay"/>), a recorded movie (<see cref="MoviePlay"/>) or the ending by itself (<see cref="EndingPlay"/>), every frame and the game's sound as fast
 /// as the machine draws them (<see cref="Recording"/>). It plays the game one update a frame, and its sound after each
 /// update, as the game's own start does, and stops after the last update to record.
 /// </summary>
@@ -14,7 +14,7 @@ namespace Game.Tools;
 /// write, <c>--sound</c> the WAV file to write its sound to, <c>--index</c> the JSON file to write the index of its
 /// rooms to (<see cref="RoomIndex"/>); <c>--movie</c> the folder of a movie's trace to record that
 /// movie, optionally with <c>--until N</c> to stop after its update N, or else optionally <c>--demos N</c> to stop the
-/// attract sequence after its first N demos; <c>--overlay true</c> to show over the picture, to find a moment of the
+/// attract sequence after its first N demos; or <c>--ending true</c> to record the ending by itself; <c>--overlay true</c> to show over the picture, to find a moment of the
 /// video by, its frame, the game's update, where in the movie it is and the room in play (or, where there is none, the
 /// mode in control); and optionally <c>--timeline</c> a CSV file to write a row to once a second of how long the frames
 /// took and the lights in the scene (<see cref="LightCensus"/>). The window is made the recording's size, 1920 by 1080,
@@ -52,8 +52,8 @@ public partial class Recorder : Node
             DisplayServer.WindowSetSize(Size);
 
             _recording = new Recording(GetViewport(), Size, arguments.Ffmpeg, arguments.Video, arguments.Sound);
-            _play = arguments.Movie is { } movie
-                ? new MoviePlay(this, _recording.Sound, movie, arguments.Until)
+            _play = arguments.Movie is { } movie ? new MoviePlay(this, _recording.Sound, movie, arguments.Until)
+                : arguments.Ending ? new EndingPlay(this, _recording.Sound)
                 : new AttractPlay(this, _recording.Sound, arguments.Demos);
             if (arguments.Overlay)
                 _overlay = AddOverlay();
@@ -146,14 +146,14 @@ public partial class Recorder : Node
     }
 
     /// <summary>What it was asked to record, read from its arguments.</summary>
-    private sealed record Arguments(string Ffmpeg, string Video, string Sound, string Index, string? Movie, int Until, int Demos, bool Overlay, string? Timeline)
+    private sealed record Arguments(string Ffmpeg, string Video, string Sound, string Index, string? Movie, int Until, int Demos, bool Ending, bool Overlay, string? Timeline)
     {
         /// <exception cref="ArgumentException">An argument is not known, lacks its value, or one it needs is not given.</exception>
         public static Arguments Read(string[] arguments)
         {
             string? ffmpeg = null, video = null, sound = null, indexFile = null, movie = null, timeline = null;
             int until = int.MaxValue, demos = int.MaxValue;
-            bool overlay = false, untilGiven = false, demosGiven = false;
+            bool overlay = false, untilGiven = false, demosGiven = false, ending = false;
             for (int index = 0; index < arguments.Length; index++)
             {
                 string name = arguments[index];
@@ -170,6 +170,7 @@ public partial class Recorder : Node
                     case "--until": until = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture); untilGiven = true; break;
                     case "--demos": demos = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture); demosGiven = true; break;
                     case "--overlay": overlay = bool.Parse(value); break;
+                    case "--ending": ending = bool.Parse(value); break;
                     case "--timeline": timeline = value; break;
                     default: throw new ArgumentException($"The argument \"{name}\" is not known.");
                 }
@@ -179,6 +180,8 @@ public partial class Recorder : Node
                 throw new ArgumentException("--until is a movie's update; it is given with --movie.");
             if (movie is not null && demosGiven)
                 throw new ArgumentException("--demos is the attract sequence's; a movie is recorded without it.");
+            if (ending && (movie is not null || demosGiven))
+                throw new ArgumentException("--ending records the ending by itself; it is given without --movie and --demos.");
             return new Arguments(
                 ffmpeg ?? throw new ArgumentException("No --ffmpeg was given."),
                 video ?? throw new ArgumentException("No --video was given."),
@@ -187,6 +190,7 @@ public partial class Recorder : Node
                 movie,
                 until,
                 demos,
+                ending,
                 overlay,
                 timeline);
         }

@@ -246,7 +246,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         Age++;
         // The order of its two parts is the cartridge's, which runs the enemies' projectiles and the player's apart. One
         // of the enemies' moves and then plays its timeline's step: the cues of a step come once it has moved, and a
-        // timeline its move turns it to begins on this same update. One of the player's plays its step and then moves.
+        // timeline its move turns it to begins on this same update. One of the player's plays its step and then moves;
+        // a timeline its move turns it to begins on this same update all the same, as the cartridge animates the
+        // player's shots once they have moved.
         if (Side == HitSide.Enemies)
         {
             MoveForUpdate(room);
@@ -255,7 +257,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         }
         else if (StepTimeline(room))
         {
+            TimelinePlayer? stepped = _timeline;
             MoveForUpdate(room);
+            if (!HasEnded && _timeline is not null && !ReferenceEquals(_timeline, stepped))
+                StepTimeline(room);
         }
     }
 
@@ -387,12 +392,14 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>
     /// Makes the projectile a shot of another type from now on, where it is and going as it goes: its hit's damage
     /// and kinds, its size and its timeline or picture become that type's. Its side, whoever launched it and how it
-    /// otherwise behaves stay.
+    /// otherwise behaves stay. A size its old timeline gave it on this update, still to be taken, is not taken: the new
+    /// type's is its size from now.
     /// </summary>
     protected void BecomeShotOf(ShotType type)
     {
         ArgumentNullException.ThrowIfNull(type);
         _hit = new Hit(type.Damage, Hit.Side, [.. type.Kinds]) { Source = Hit.Source, Direction = Hit.Direction };
+        _sizeToCome = null;
         (_width, _height) = (type.Settings.Width, type.Settings.Height);
         if (_hurtbox is not null)
             _hurtbox.Rect = new PixelRect(-_width / 2, -_height / 2, _width, _height);

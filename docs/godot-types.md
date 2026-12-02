@@ -1898,7 +1898,7 @@ its hit lands on the tiles reached and on what stands on them: this game's `Wave
 Beam's shots, reads the blocks its edge spans as it moves up or down in the room's reading order, as the cartridge's
 Wave scan does, so that by a side edge of the room it strikes blocks, and a door's cap, along the far side.
 
-A projectile's update has two parts, its move and its timeline's step, in the order the cartridge runs them, which runs the enemies' projectiles and the player's apart. One of the enemies' moves and then plays its step: the cues of a step come once it has moved, so a cue that sets it going takes effect with its next move, and a timeline its move turns it to, as a sonic boom's burst at the wall it meets, begins on that same update. One of the player's plays its step and then moves.
+A projectile's update has two parts, its move and its timeline's step, in the order the cartridge runs them, which runs the enemies' projectiles and the player's apart. One of the enemies' moves and then plays its step: the cues of a step come once it has moved, so a cue that sets it going takes effect with its next move, and a timeline its move turns it to, as a sonic boom's burst at the wall it meets, begins on that same update. One of the player's plays its step and then moves; a timeline its move turns it to begins on that same update too, its first step played once it has moved, as the cartridge animates the player's shots after their moves.
 
 ### Pickup (base), Effect (base) and Remains
 
@@ -1925,8 +1925,9 @@ A projectile's update has two parts, its move and its timeline's step, in the or
   not under it. An enemy with no death to play leaves its drop at once.
 
 **A projectile may become a shot of another type** where it is and going as it goes (`Projectile.BecomeShotOf`):
-its hit's damage and kinds, its size and its timeline or picture become that type's. The spazer attack's leading
-lights become the trailing pair's shot so as they start to fall.
+its hit's damage and kinds, its size and its timeline or picture become that type's, and a size its old timeline
+had still to give it on that update is not taken. The spazer attack's leading lights become the trailing pair's
+shot so as they start to fall, at the echo's first size and its animation begun on that update.
 
 **A projectile that stops shots** (`"met_by_shot": "stops"`) takes nothing from a shot of the other side that meets
 it: the shot is spent on it as on anything it is stopped by, and it stays as it was, as this game's Botwoon's segments

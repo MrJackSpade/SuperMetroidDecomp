@@ -17,8 +17,8 @@ namespace Game.Tools;
 /// attract sequence after its first N demos; <c>--overlay true</c> to show over the picture, to find a moment of the
 /// video by, its frame, the game's update, where in the movie it is and the room in play (or, where there is none, the
 /// mode in control); and optionally <c>--timeline</c> a CSV file to write a row to once a second of how long the frames
-/// took and the lights in the scene (<see cref="LightCensus"/>). The window must be the recording's size, 1920 by 1080
-/// (Godot's <c>--resolution</c>), and the game run a fixed sixtieth of a second a frame (Godot's <c>--fixed-fps 60</c>).
+/// took and the lights in the scene (<see cref="LightCensus"/>). The window is made the recording's size, 1920 by 1080,
+/// without a frame and at its screen's corner, so a screen of just that size holds it whole; and the game run a fixed sixtieth of a second a frame (Godot's <c>--fixed-fps 60</c>).
 /// It ends with 0 once the recording is written, and 1 on an error, which it prints in full.
 /// </remarks>
 public partial class Recorder : Node
@@ -44,6 +44,12 @@ public partial class Recorder : Node
 
             // Drawn as fast as it can be: never held to the display's refresh.
             DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+
+            // The window is the recording's size whatever the screen leaves room for: without a frame, Windows keeps a window
+            // whole on a screen no bigger than it, where a framed one is shrunk to fit beneath its title bar.
+            DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, true);
+            DisplayServer.WindowSetPosition(DisplayServer.ScreenGetPosition(DisplayServer.WindowGetCurrentScreen()));
+            DisplayServer.WindowSetSize(Size);
 
             _recording = new Recording(GetViewport(), Size, arguments.Ffmpeg, arguments.Video, arguments.Sound);
             _play = arguments.Movie is { } movie

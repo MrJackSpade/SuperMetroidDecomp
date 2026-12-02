@@ -151,6 +151,27 @@ public sealed class BossChecks
     [Check]
     public void SteelPirateXPlasmaMatchesTheCartridge() => RunBossFights("steel-fired-native.csv", 3, SteelPirateFight);
 
+    /// <summary>
+    /// The angle the enemies aim by, from a place to a point at 225 offsets across and down, from nothing and a pixel
+    /// to 255, 256, 260 and 512 either way and the words' ends: the angle matches the original CPU's routine ($A0:C0AF),
+    /// whose division reads only a byte of an offset of 256 or more and answers a division by nothing with $FFFF.
+    /// The cartridge's angle counts from up, clockwise; the game's from right, toward up. Classic's enemy angle
+    /// division (#402, its native capture <c>enemy-angle-402.csv</c>).
+    /// </summary>
+    [Check]
+    public void EnemyAimMatchesTheCartridge()
+    {
+        string[] lines = Lines("boss-x-plasma-402.zip", "enemy-angle-402.csv");
+        Expect.Equal("x,y,angle", lines[0]);
+        foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
+        {
+            (int across, int down, int angle) = (int.Parse(fields[0]), int.Parse(fields[1]), int.Parse(fields[2]));
+            Expect.Equal(angle, Turns.Wrap(Turns.PerTurn / 4 - Compatibility.CartridgeAngles.AimAngle(across, down)), $"the aim at {across},{down}");
+        }
+
+        Expect.Equal(226, lines.Length, "the capture's rows");
+    }
+
     /// <summary>A boss's room as Classic's probes set it up: where Samus stands facing right, the view, what she has, and the boss.</summary>
     private sealed record BossFight(string Room, PixelPosition At, (int X, int Y) View, Action<Samus> Equip, Func<Room, Enemy> Boss);
 

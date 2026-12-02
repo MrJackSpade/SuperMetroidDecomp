@@ -270,6 +270,15 @@ public partial class FxShots : Node
                 GD.Print($"[fall] {Rooms[_index].Name} {_frames} upd {session.Clock.Updates} samus {session.Player.Position.X.Whole},{session.Player.Position.Y.Whole} view {session.Camera.Left},{session.Camera.Top} display {session.Shown.RectOf(session.Camera).Left},{session.Shown.RectOf(session.Camera).Top}");
             }
 
+            // A capture named "_bdlog" prints each backdrop and colour effect of the room as it stands, every update.
+            if (Rooms[_index].Name.Contains("_bdlog", StringComparison.Ordinal))
+            {
+                foreach (Engine.World.Backdrop backdrop in Everything(_loop).OfType<Engine.World.Backdrop>())
+                    GD.Print($"[bd] {_frames} {backdrop.Name} {backdrop.GetType().Name} shown {backdrop.IsVisibleInTree()} self {backdrop.SelfModulate} z {backdrop.ZIndex} {backdrop.Picture}");
+                foreach (Engine.World.ColourEffect effect in Everything(_loop).OfType<Engine.World.ColourEffect>())
+                    GD.Print($"[ce] {_frames} {effect.Name} active {effect.IsActive} in {effect.IsInsideTree()}");
+            }
+
             // A capture named "_off" is the same without the visor's light, to tell what the light alone lights.
             if (Rooms[_index].Name.EndsWith("_off", StringComparison.Ordinal))
             {

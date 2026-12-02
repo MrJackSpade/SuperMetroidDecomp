@@ -16,8 +16,13 @@ VISUAL = 'res://engine/actors/components/ActorVisual.cs'
 OVERLAY = 'res://engine/world/OverlayEffect.cs'
 BACKDROP = 'res://engine/world/Backdrop.cs'
 BANDED_BACKDROP = 'res://engine/world/BandedBackdrop.cs'
-# The setup of a room state whose background is the scrolling sky with its bands drifting, and the bands' file.
-SKY_BANDS_SETUP = 'SpawnScrollingSkyBands'
+# The setups of a room state whose background is the scrolling sky with its bands drifting: the sky's own, and the
+# Landing Site's escape, which lays the same bands before its quake (pinned to the view, it showed the sky's darkest
+# rows, #4285); and the bands' file.
+SKY_BANDS_SETUPS = {'SpawnScrollingSkyBands', 'LandSkyWithLandingSiteQuake'}
+# The open sky over the escape, flashing red and lit by lightning, is the light of the scene: it shines through the
+# world's dark (the owner's, 2026-12-01: dimmed, it was all but gone).
+SHINING_SKY_SETUPS = {'LandSkyWithLandingSiteQuake'}
 SKY_BANDS_FILE = 'backdrops/scrolling_sky_bands.json'
 TURNING_FLOOR = 'res://engine/world/TurningFloor.cs'
 TRIGGER = 'res://engine/world/Trigger.cs'
@@ -146,14 +151,15 @@ class Sequences:
         whole = f'Vector2i({room.screens[0] * SCREEN}, {room.screens[1] * SCREEN})'
 
         # The background, where the room has a picture of its own for one; a room's layout draws the others.
-        if state.background not in NOT_PICTURES and 'TurningFloor' not in state.properties and state.setup == SKY_BANDS_SETUP:
+        if state.background not in NOT_PICTURES and 'TurningFloor' not in state.properties and state.setup in SKY_BANDS_SETUPS:
             # The scrolling sky: its rows are the room's rows, so it moves down the screen with the room, and it does
             # not follow the view across; each band of it drifts by itself. The scroll the state gives its background
             # is not what its lines are shown by.
             self.placed.append(Placed(BANDED_BACKDROP, 'Backdrop', {
                 'Picture': quoted(f'backdrops/{{graphics}}/{snake(state.background)}.png'),
                 'ScrollShare': 'Vector2(0, 1)',
-                'BandsFile': quoted(SKY_BANDS_FILE)}, at=(0, 0), enemy=False))
+                'BandsFile': quoted(SKY_BANDS_FILE),
+                **({'Shines': 'true'} if state.setup in SHINING_SKY_SETUPS else {})}, at=(0, 0), enemy=False))
 
         elif state.background not in NOT_PICTURES and 'TurningFloor' not in state.properties:
             modes = legacy.call_arguments(state.background_scroll)
@@ -161,8 +167,7 @@ class Sequences:
                 # A background is coloured by the room's set of graphics, so its picture is kept once for each set.
                 'Picture': quoted(f'backdrops/{{graphics}}/{snake(state.background)}.png'),
                 'ScrollShare': f'Vector2({share(modes[0])}, {share(modes[1])})',
-                # The open sky over the escape, flashing red and lit by lightning, is the light of the scene: it shines
-                # through the world's dark (the owner's, 2026-12-01: dimmed, it was all but gone).
+                # The escape's open sky elsewhere shines as the Landing Site's does (SHINING_SKY_SETUPS).
                 **({'Shines': 'true'} if snake(state.background).startswith('scrolling_sky') else {})}, at=(0, 0), enemy=False))
 
         elif state.background == 'null':

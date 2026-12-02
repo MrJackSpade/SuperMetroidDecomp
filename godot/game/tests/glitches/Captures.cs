@@ -50,7 +50,7 @@ internal static class Captures
     /// </summary>
     internal static void RunPositionMatrix(string zip, string entry, int cases, int keyColumns,
         Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp)
-        => RunPositionMatrix(zip, entry, cases, header => [.. Enumerable.Range(0, keyColumns)], CasePlay.Fresh, setUp, []);
+        => RunPositionMatrix(zip, entry, cases, header => [.. Enumerable.Range(0, keyColumns)], CaptureRun.Whole, setUp, []);
 
     /// <summary>
     /// Plays each case of a native capture, keyed by the columns <paramref name="keyColumns"/> names (in the order it
@@ -59,24 +59,24 @@ internal static class Captures
     internal static void RunPositionMatrix(string zip, string entry, int cases, string[] keyColumns,
         Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp,
         params (string Column, Func<Samus, string> Actual)[] also)
-        => RunPositionMatrix(zip, entry, cases, keyColumns, CasePlay.Fresh, setUp, also);
+        => RunPositionMatrix(zip, entry, cases, keyColumns, CaptureRun.Whole, setUp, also);
 
     /// <summary>
     /// Plays each case of a native capture as <see cref="RunPositionMatrix(string, string, int, string[], Func{int[], CaptureCase, ValueTuple{GlitchRoom, PixelPosition, bool, Action{GlitchPlay, Samus}, Func{GlitchPlay, int, GameAction[]}}?}, ValueTuple{string, Func{Samus, string}}[])"/>
-    /// does, each case's play begun as <paramref name="plays"/> says.
+    /// does, each case played as <paramref name="run"/> says.
     /// </summary>
-    internal static void RunPositionMatrix(string zip, string entry, int cases, string[] keyColumns, CasePlay plays,
+    internal static void RunPositionMatrix(string zip, string entry, int cases, string[] keyColumns, CaptureRun run,
         Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp,
         params (string Column, Func<Samus, string> Actual)[] also)
         => RunPositionMatrix(zip, entry, cases, header => [.. keyColumns.Select(name => Array.IndexOf(header, name) is var column and >= 0
-            ? column : throw new InvalidOperationException($"The capture {entry} has no column \"{name}\"."))], plays, setUp, also);
+            ? column : throw new InvalidOperationException($"The capture {entry} has no column \"{name}\"."))], run, setUp, also);
 
     /// <param name="also">
     /// Further columns compared on every update with her place, each with what of her the check reads for it, written
     /// as the capture writes the column.
     /// </param>
-    /// <param name="plays">Whether each case is played in a play of its own, or the cases of one room in one play restarted.</param>
-    internal static void RunPositionMatrix(string zip, string entry, int cases, Func<string[], int[]> keyColumnsOf, CasePlay plays,
+    /// <param name="run">How each case is played, and how much of it.</param>
+    internal static void RunPositionMatrix(string zip, string entry, int cases, Func<string[], int[]> keyColumnsOf, CaptureRun run,
         Func<int[], CaptureCase, (GlitchRoom Room, PixelPosition At, bool Left, Action<GlitchPlay, Samus> Settle, Func<GlitchPlay, int, GameAction[]> Input)?> setUp,
         params (string Column, Func<Samus, string> Actual)[] also)
     {
@@ -97,10 +97,12 @@ internal static class Captures
         {
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
             // A case the check leaves out, under a ticket of its own, is given no setting.
-            if (setUp(key, new CaptureCase(header, [.. group])) is not var (room, at, left, settle, input))
+            var recorded = new CaptureCase(header, [.. group]);
+            if (setUp(key, recorded) is not var (room, at, left, settle, input))
                 continue;
+            int? lastFrame = run.LastFrame?.Invoke(recorded);
             Facing facing = left ? Facing.Left : Facing.Right;
-            using GlitchPlay? own = plays == CasePlay.Fresh ? new GlitchPlay(room, at, facing, assets: assets) : null;
+            using GlitchPlay? own = run.Plays == CasePlay.Fresh ? new GlitchPlay(room, at, facing, assets: assets) : null;
             GlitchPlay play = own ?? restarted.In(room, at, facing);
             Samus samus = play.Samus;
             settle(play, samus);
@@ -109,10 +111,14 @@ internal static class Captures
             foreach (string[] fields in group)
             {
                 int frame = int.Parse(fields[frameColumn], System.Globalization.CultureInfo.InvariantCulture);
+                if (frame > lastFrame)
+                    break;
                 play.Step(input(play, frame));
                 PixelPosition place = samus.Position;
-                string actual = string.Join(",", [$"{Hex(place.X.Whole)}{Hex(place.X.Fraction)}", $"{Hex(place.Y.Whole)}{Hex(place.Y.Fraction)}", .. also.Select(column => column.Actual(samus))]);
-                string expected = string.Join(",", [fields[xColumn], fields[yColumn], .. alsoColumns.Select(column => fields[column])]);
+                string Part(Pixels pixels) => run.Parts ? Hex(pixels.Fraction) : "";
+                string Recorded(string word) => run.Parts ? word : word[..4];
+                string actual = string.Join(",", [$"{Hex(place.X.Whole)}{Part(place.X)}", $"{Hex(place.Y.Whole)}{Part(place.Y)}", .. also.Select(column => column.Actual(samus))]);
+                string expected = string.Join(",", [Recorded(fields[xColumn]), Recorded(fields[yColumn]), .. alsoColumns.Select(column => fields[column])]);
                 string played = $"frame {frame}: {actual} in {samus.State.GetType().Name}, moving {samus.Velocity.X},{samus.Velocity.Y} {samus.Steering}{(samus.HasMomentum ? " with momentum" : "")}{(samus.IsRising ? " rising" : "")}{(samus.IsAdrift ? " adrift" : "")}";
                 if (actual != expected)
                 {
@@ -154,7 +160,27 @@ internal static class Captures
         }
     }
 
-    /// <summary>How each case of a capture is played.</summary>
+    /// <summary>How each case of a capture is played, and how much of it.</summary>
+    /// <param name="Plays">Whether each case has a play of its own, or a room's cases share one.</param>
+    internal sealed record CaptureRun(CasePlay Plays = CasePlay.Fresh)
+    {
+        /// <summary>Every update of each case, each in a play of its own.</summary>
+        public static CaptureRun Whole { get; } = new();
+
+        /// <summary>
+        /// The last update of a case the check plays and compares, where the probe stopped modelling what the
+        /// cartridge does after it; every update when there is none.
+        /// </summary>
+        public Func<CaptureCase, int>? LastFrame { get; init; }
+
+        /// <summary>
+        /// Whether her place is compared to its parts of a pixel, or in whole pixels only, where the probe's parts are
+        /// what it left out of the cartridge's update.
+        /// </summary>
+        public bool Parts { get; init; } = true;
+    }
+
+    /// <summary>Whether a case of a capture is played in a play of its own.</summary>
     internal enum CasePlay
     {
         /// <summary>In a play of its own, begun afresh: nothing of one case is left to the next.</summary>

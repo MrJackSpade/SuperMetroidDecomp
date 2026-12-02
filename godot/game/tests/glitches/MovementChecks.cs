@@ -1634,6 +1634,46 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Samus crouched in the X-ray Scope, its beam looked along, either way, dry or under water, turning on update 16
+    /// and letting go of Run from 8 updates before the turn to 12 after: her place matches the original CPU's every
+    /// update of 48, and whether time stands still: Classic's X-ray climb timing (#437, its native capture
+    /// <c>xray-climb-timing-437.zip</c>, 84 cases). Let go within the turn's window, the scope ends with her standing,
+    /// five pixels higher; let go before it she crouches as she was, after it crouches turned. The probe's room had no
+    /// blocks and ran no movement once time ran again; the check's room has a floor under her feet, along row 33, which
+    /// holds her where she is, and the check compares her as far as the update time runs again, in whole pixels: the
+    /// probe ran none of her movement on that update either, where the floor holds her a part of a pixel into it. The check opens the scope
+    /// by its input, then plays the input the probe recorded.
+    /// </summary>
+    [Check]
+    public void XrayClimbsMatchTheCartridge()
+    {
+        GlitchRoom dry = GlitchRoom.Open("xray_climb", 32, 64, (_, row) => row == 33);
+        GlitchRoom wet = dry with { Name = "xray_climb_water", Liquid = ("liquids/water.json", 8) };
+        // The probe ran no movement once time ran again, on that update too, where the cartridge presses her to the
+        // floor: its rows go as far as that update, in whole pixels.
+        var run = new CaptureRun
+        {
+            Parts = false,
+            LastFrame = recorded => recorded.Rows.First(row => row[Array.IndexOf(recorded.Header, "frozen")] == "0000") is var thawed
+                ? int.Parse(thawed[Array.IndexOf(recorded.Header, "frame")]) : throw new CheckFailedException("Time never ran again."),
+        };
+        RunPositionMatrix("xray-climb-timing-437.zip", "xray-timing-437-v4.csv", 84, ["left", "water", "offset"], run, (key, recorded) =>
+            (key[1] == 1 ? wet : dry, PixelPosition.FromWhole(256, 507), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.XrayScope);
+                samus.ChangeState(new CrouchingState());
+                play.Step(Actions.ItemSelect);
+                for (int update = 0; update < 40; update++)
+                    play.Step(Actions.Run);
+                Expect.True(samus.State is XrayState, $"the scope is open, in {samus.State.GetType().Name}");
+                Expect.Equal(512, samus.Position.Y.Whole);
+
+                play.HoldAlready(Actions.Run);
+            }, (play, frame) => recorded.Held(frame)),
+            ("frozen", samus => samus.State is XrayState ? "0001" : "0000"));
+    }
+
+    /// <summary>
     /// Plays one of Classic's bomb chain captures: the ball at rest, bombs laid and the way taken by the input the probe
     /// recorded, her place compared with the original CPU's on every update. The room is the probe's, 16 blocks by 32
     /// with a floor along row 16, walls at its ends, and a ceiling along row 12 in the cases that have one.

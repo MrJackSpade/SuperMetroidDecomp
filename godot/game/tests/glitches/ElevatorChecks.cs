@@ -110,7 +110,7 @@ public sealed class ElevatorChecks
         bool goesDownNow = false;
         GlitchRoom room = WithElevator(GlitchRoom.Open("elevator_ride", 16, 32, (_, row) => row == 16), () => goesDownNow);
         RunPositionMatrix("elevator-grab-timeline-454.zip", "elevator-grab-timeline-454-v3.csv", 5376,
-            ["up", "parity", "left", "scenario", "start", "delay"], CasePlay.Restarted, (key, recorded) =>
+            ["up", "parity", "left", "scenario", "start", "delay"], new CaptureRun(CasePlay.Restarted), (key, recorded) =>
             {
                 (int parity, bool left, int scenario, int start) = (key[1], key[2] == 1, key[3], key[4]);
                 goesDownNow = key[0] == 0;

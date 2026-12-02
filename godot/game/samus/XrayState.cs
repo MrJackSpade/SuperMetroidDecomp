@@ -63,9 +63,20 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
 
     /// <summary>
     /// The update after the last of its closing lets go as it begins, so she is in her own hands and time runs for
-    /// the whole of it: the cartridge's scope ends at the start of her input on that update.
+    /// the whole of it: the cartridge's scope ends at the start of her input on that update. Let go in the midst of a
+    /// turn, she is left standing, the way the turn took her, whatever her stance in the scope: the cartridge's
+    /// teardown gives a turn's pose its standing pose outright, her feet where they were and no room felt for her, so
+    /// from a crouch she stands as much higher, into whatever is above her (the X-ray climb).
     /// </summary>
-    public override PlayerState? AsUpdateBegins(Player owner) => ((Samus)owner).Xray is { HasClosed: true } ? AtRest(owner) : null;
+    public override PlayerState? AsUpdateBegins(Player owner)
+    {
+        if (((Samus)owner).Xray is not { HasClosed: true })
+            return null;
+        if (!_turn.IsRunning)
+            return AtRest(owner);
+        owner.TakeFormOutright(Player.Standing, feetKept: true, atOnce: true);
+        return new StandingState();
+    }
 
     /// <summary>
     /// The room's opening of that update still waits: the cartridge moves the room's liquid before her input, with

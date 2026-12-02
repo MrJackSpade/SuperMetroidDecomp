@@ -190,6 +190,74 @@ public sealed class BodyPowerChecks
         }
     }
 
+    /// <summary>
+    /// A shown enemy nowhere near her taking its turn while her body is no attack, the Screw Attack or the pseudo screw,
+    /// she safe from harm for nine updates or not: whether she is still safe after it matches the original CPU's. While
+    /// her body is an attack, the turn of any enemy that shows a picture ends her safety before it looks for a touch,
+    /// though the two never meet. Classic's collision entries (#421, its native captures <c>pseudo-reset-421.zip</c> and
+    /// <c>pseudo-extended-reset-421.zip</c>, the cartridge's ordinary and frame-hitbox entries run on a made-up enemy far
+    /// from her). The game's enemy is a real Boyon, a hundred pixels off. The captures' enemy showing no frame keeps her
+    /// safe, as the game's showing no picture does; their frame-hitbox enemy whose touch is withheld keeps her safe too,
+    /// and the cartridge withholds the touch only of parts of bosses whose bodies end her safety all the same, or of
+    /// things the game makes as room objects, never enemies: no lone enemy of the game is one.
+    /// </summary>
+    [Check]
+    public void AShownEnemysTurnEndsHerSafetyWhileHerBodyIsAnAttack()
+    {
+        string[] ordinary = Lines("pseudo-reset-421.zip", "pseudo-reset-421-v1.csv");
+        string[] extended = Lines("pseudo-extended-reset-421.zip", "pseudo-extended-reset-421-v2.csv");
+        Expect.Equal("contact,map,noop,invincibility,result", ordinary[0]);
+        Expect.Equal("contact,map,noop,invincibility,result", extended[0]);
+        // A shown enemy with a touch of its own: the same in both entries.
+        var records = ordinary[1..].Concat(extended[1..]).Select(line => line.Split(','))
+            .Where(fields => fields[1] == "1" && fields[2] == "0")
+            .GroupBy(fields => (fields[0], fields[3]))
+            .ToDictionary(group => group.Key, group => group.Select(fields => fields[4]).Distinct().Single());
+        Expect.Equal(6, records.Count);
+
+        PixelPosition boyonAt = PixelPosition.FromWhole(600, 168), beside = PixelPosition.FromWhole(500, 168);
+        foreach (((string contact, string safety), string result) in records)
+        {
+            using var play = new GlitchPlay("res://game/rooms/brinstar/alpha_power_bomb.tscn", beside, Facing.Right);
+            Samus samus = play.Samus;
+            Enemy boyon = play.Room.Enemies.Single(found => found.Name == "Boyon");
+            foreach (Enemy other in play.Room.Enemies.Where(found => found != boyon).ToList())
+                play.Room.Remove(other);
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            if (contact == "3")
+                samus.Inventory.Grant(Equipment.ScrewAttack);
+
+            // Her charge built, kept from harm meanwhile, held off from the Boyon.
+            samus.BeInvincibleFor(1000);
+            for (int update = 0; update < 120; update++)
+            {
+                samus.Position = beside;
+                boyon.Position = boyonAt;
+                play.Step(GameAction.Attack);
+            }
+
+            // Standing with the attack held, her body no attack; or a spin with the attack let go. Its movement makes
+            // her body the attack, and the Boyon's turn of the next update meets it.
+            GameAction[] held = [GameAction.Attack];
+            if (contact != "0")
+            {
+                samus.ChangeState(new SpinJumpingState(SpinJumpingState.Start.FromGround));
+                play.HoldAlready(GameAction.Attack, GameAction.Jump);
+                held = [GameAction.Jump];
+            }
+            samus.BeInvincibleFor(int.Parse(safety, System.Globalization.CultureInfo.InvariantCulture));
+            for (int update = 0; update < 2; update++)
+            {
+                samus.Position = beside;
+                boyon.Position = boyonAt;
+                play.Step(held);
+            }
+            bool safe = result != "0000";
+            if (samus.IsInvincible != safe)
+                throw new CheckFailedException($"Contact {contact}, safe for {safety}: expected her {(safe ? "safe" : "not safe")} after the Boyon's turn, got the other.");
+        }
+    }
+
     /// <summary>The liquid's surface, a room's pixel row, that each case puts the top of her body about.</summary>
     private const int Surface = 400;
 

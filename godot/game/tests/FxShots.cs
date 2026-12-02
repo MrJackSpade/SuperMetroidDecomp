@@ -682,7 +682,7 @@ public partial class FxShots : Node
                     .Where(v => v.IsVisibleInTree() && v.ShownPicture is not null && v.GetParent() is Node2D thing && thing is not Game.Samus
                         && display.Contains((int)thing.Position.X, (int)thing.Position.Y))
                     .Select(v => $"{v.GetParent().Name}:{System.IO.Path.GetFileNameWithoutExtension(v.Picture)}@{(int)((Node2D)v.GetParent()).Position.X},{(int)((Node2D)v.GetParent()).Position.Y}").Distinct();
-                GD.Print($"[seen] {name} display {display.Left},{display.Top} {string.Join(" ", seen)}");
+                GD.Print($"[seen] {name} display {display.Left},{display.Top} view {_loop.Session.Camera.Left},{_loop.Session.Camera.Top} {string.Join(" ", seen)}");
             }
             foreach (Engine.World.TerrainShadows shadows in Everything(_loop).OfType<Engine.World.TerrainShadows>())
             {

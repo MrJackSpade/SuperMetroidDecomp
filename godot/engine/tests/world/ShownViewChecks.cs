@@ -283,6 +283,46 @@ public sealed class ShownViewChecks
     }
 
     [Check]
+    public void ARoomHidingBelowTheViewsRestShowsNothingBelowItBetweenClosedScreens()
+    {
+        using var assets = new TempAssets();
+        var cells = new RoomScrollCells();
+        cells.Load(1, 3, [ScreenScroll.Closed, ScreenScroll.Open, ScreenScroll.Closed], "", assets.Library);
+        var camera = new Camera(Standard.X, Standard.Y);
+        camera.EnterRoom(cells, 1, 3);
+        camera.Place(0, 256 + camera.LowerRest);
+        var shown = new ShownView(Standard);
+        shown.Resize(new Vector2I(256, 270));
+        shown.EnterRoom(cells, 1, 3, viewOnly: false, hidesBelowViewRest: true, priority: []);
+
+        shown.Follow(camera, null);
+
+        // The open screen between two closed ones is shorter than the display, and reaches neither of the room's edges:
+        // what the display has over goes above it, not into the rows below the view's rest (#4091).
+        Expect.Equal(new PixelRect(0, 512 - 270, 256, 270), shown.RectOf(camera));
+    }
+
+    [Check]
+    public void ARoomHidingBelowTheViewsRestCountsOnlyTheColumnTheCameraChecksDown()
+    {
+        using var assets = new TempAssets();
+        var cells = new RoomScrollCells();
+        cells.Load(2, 3, [ScreenScroll.Closed, ScreenScroll.Closed, ScreenScroll.Open, ScreenScroll.Open, ScreenScroll.Closed, ScreenScroll.Open], "", assets.Library);
+        var camera = new Camera(Standard.X, Standard.Y);
+        camera.EnterRoom(cells, 2, 3);
+        camera.Place(32, 256 + camera.LowerRest);
+        var shown = new ShownView(Standard);
+        shown.Resize(new Vector2I(256, 270));
+        shown.EnterRoom(cells, 2, 3, viewOnly: false, hidesBelowViewRest: true, priority: []);
+
+        shown.Follow(camera, null);
+
+        // The view reaches into the right column, open below, but goes down by the left one, closed below: the display
+        // shows nothing of the left column's rows below the view's rest (#4091).
+        Expect.Equal(new PixelRect(32, 512 - 270, 256, 270), shown.RectOf(camera));
+    }
+
+    [Check]
     public void AnyOtherRoomShowsTheScreensWholeHeightBelowTheView()
     {
         (Camera camera, ShownView shown, TempAssets assets) = AlignedToTopAboveClosed(hidesBelowViewRest: false);

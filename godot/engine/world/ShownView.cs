@@ -236,13 +236,14 @@ public sealed class ShownView
         if (_viewOnly)
             return Vector2I.Zero;
         return new Vector2I(
-            Along(view.Left, view.Width, Size.X, Margin.X, across, pastRoomEdge: false),
-            Along(view.Top, view.Height, Size.Y, Margin.Y, down, pastRoomEdge: _hidesBelowViewRest));
+            Along(view.Left, view.Width, Size.X, Margin.X, across, hidesPastEnd: false),
+            Along(view.Top, view.Height, Size.Y, Margin.Y, down, hidesPastEnd: _hidesBelowViewRest));
     }
 
     /// <summary>
     /// The stretch it might show across and down about a camera's view at <paramref name="view"/>. Down, it ends with
-    /// the last open screen; in a room that hides what lies below the camera's rest, where the camera's own view can
+    /// the last open screen; in a room that hides what lies below the camera's rest, the last of the column the camera
+    /// checks as it goes down, and where the camera's own view can
     /// reach in that screen: no lower than <paramref name="lowerRest"/> below its top, or not below its top at all for
     /// one that aligns the view to its top.
     /// </summary>
@@ -257,7 +258,11 @@ public sealed class ShownView
         int shownLeft = Camera.ScreenOf(shown.Left), shownRight = Camera.ScreenOf(shown.Right - 1);
         Stretch across = Run(view.Left, view.Left + view.Width, left, right, _columns, column => AnyOpen(column, top, bottom, across: true),
             last => (last + 1) * Camera.Screen, column => AnyPriority(column, shownTop, shownBottom, across: true));
-        Stretch down = Run(view.Top, view.Top + view.Height, top, bottom, _rows, row => AnyOpen(row, left, right, across: false),
+        // In a room that hides what lies below the camera's rest, a screen counts down only in the column the camera
+        // itself checks as it goes down: the view goes no lower than that column lets it, whatever the columns beside
+        // it under the view let them (#4091).
+        Stretch down = Run(view.Top, view.Top + view.Height, top, bottom, _rows,
+            row => _hidesBelowViewRest ? IsOpen(checkedColumn, row) : AnyOpen(row, left, right, across: false),
             last => !_hidesBelowViewRest ? (last + 1) * Camera.Screen
                 : last * Camera.Screen + (Cells.Read(checkedColumn, last) == ScreenScroll.OpenAlignedToTop ? 0 : lowerRest) + view.Height,
             row => AnyPriority(row, shownLeft, shownRight, across: false));
@@ -334,20 +339,21 @@ public sealed class ShownView
     /// <summary>
     /// The shift one way. The display stands with the view in its middle, moved to keep within the stretch it may show.
     /// In a stretch narrower than the display it stands about the stretch's middle, but against a closed screen with
-    /// priority on one side and not the other, so that what it shows of closed screens is the other side's; and where <paramref name="pastRoomEdge"/>, as down in a
-    /// room that hides what lies below the camera's rest, what such a stretch leaves over goes past the room's own edge
-    /// where the stretch reaches one and not the other, where there is nothing of the room. Never so far that the view
-    /// is off it.
+    /// priority on one side and not the other, so that what it shows of closed screens is the other side's. Where
+    /// <paramref name="hidesPastEnd"/>, as down in a room that hides what lies below the camera's rest, what such a stretch
+    /// leaves over never goes past its end: it goes past the room's own end where the stretch reaches that and not the
+    /// room's start, where there is nothing of the room, and otherwise before the stretch (#4091). Never so far that the
+    /// view is off it.
     /// </summary>
-    private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, bool pastRoomEdge)
+    private static int Along(int viewStart, int viewLength, int shownLength, int margin, Stretch stretch, bool hidesPastEnd)
     {
         int start = viewStart - margin;
         if (stretch.Length >= shownLength)
             start = Math.Clamp(start, stretch.Start, stretch.End - shownLength);
-        else if (pastRoomEdge && stretch.AtRoomStart)
-            start = stretch.End - shownLength;
-        else if (pastRoomEdge && stretch.AtRoomEnd && !stretch.AtRoomStart)
+        else if (hidesPastEnd && stretch.AtRoomEnd && !stretch.AtRoomStart)
             start = stretch.Start;
+        else if (hidesPastEnd)
+            start = stretch.End - shownLength;
         else if (stretch.PriorityBefore && !stretch.PriorityAfter)
             start = stretch.Start;
         else if (stretch.PriorityAfter && !stretch.PriorityBefore)

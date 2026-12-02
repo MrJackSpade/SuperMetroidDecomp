@@ -240,8 +240,9 @@ FROZEN_UPDATES = {'Norfair': 300}
 
 # Rooms where a display taller than the camera's view shows nothing below what the view itself can reach: each hides
 # something in a screen's rows the view rests short of. Elsewhere the display shows those rows. Kraid's room hides
-# his body below its floor until he rises.
-HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley', 'Kraid', 'ThePrecious'}
+# his body below its floor until he rises. The Plasma Spark Room's green door has the Toilet's purple tube below it,
+# in rows the cartridge never shows, under the doorway frame's grey: shown, the tube changed colour partway (#4091).
+HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley', 'Kraid', 'ThePrecious', 'PlasmaSpark'}
 
 # Not the cartridge's: closed screens whose closing wins over another's on a display wider than the camera's view
 # (Room.PriorityScreens): where an open stretch is narrower than the display, it shows the closed side without these.

@@ -82,11 +82,76 @@ public partial class TerrainShadows : Node2D
         Depth = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, depth));
         // Rock at least so deep stops light from going on through it, from either side; the rock's outline stops what
         // has gone into the rock where it would come out again.
-        bool[] deep = [.. apart.Select(distance => distance >= Reach * 3)];
+        var deep = new bool[apart.Length];
+        for (int i = 0; i < apart.Length; i++)
+            deep[i] = apart[i] >= Reach * 3;
         foreach ((Vector2[] points, bool closed) in Contours(deep, width, height))
             Cast(points, closed, OccluderPolygon2D.CullModeEnum.Disabled);
-        foreach ((Vector2[] points, bool closed) in Contours(solid, width, height))
+        bool[] specks = WithoutSpecks(solid, width, height);
+        foreach ((Vector2[] points, bool closed) in Contours(specks, width, height))
             Cast(points, closed, FarSide);
+    }
+
+    /// <summary>The largest open speck within rock, in pixels, that the rock's outline leaves out.</summary>
+    private const int LargestSpeck = 64;
+
+    /// <summary>
+    /// <paramref name="solid"/> with every open speck shut that lies wholly within rock and is no larger than
+    /// <see cref="LargestSpeck"/>: the holes of a dithered tile, drawn only where its pixels are (the Green Bubbles
+    /// Missile Room's bubbles). Each was an outline of its own, nearly two thousand in a room, each drawn again for every
+    /// light casting shadows about it every frame; light reaches into none of them to be seen.
+    /// </summary>
+    private static bool[] WithoutSpecks(bool[] solid, int width, int height)
+    {
+        bool[] shut = (bool[])solid.Clone();
+        var seen = new bool[solid.Length];
+        var speck = new List<int>();
+        var waiting = new Stack<int>();
+        void Visit(int next)
+        {
+            if (!solid[next] && !seen[next])
+            {
+                seen[next] = true;
+                waiting.Push(next);
+            }
+        }
+
+        for (int start = 0; start < solid.Length; start++)
+        {
+            if (solid[start] || seen[start])
+                continue;
+            speck.Clear();
+            bool small = true, enclosed = true;
+            seen[start] = true;
+            waiting.Push(start);
+            while (waiting.Count > 0)
+            {
+                int at = waiting.Pop();
+                if (small)
+                    speck.Add(at);
+                if (speck.Count > LargestSpeck)
+                    small = false;
+                int x = at % width, y = at / width;
+                if (x == 0 || y == 0 || x == width - 1 || y == height - 1)
+                    enclosed = false;
+                if (x > 0)
+                    Visit(at - 1);
+                if (x < width - 1)
+                    Visit(at + 1);
+                if (y > 0)
+                    Visit(at - width);
+                if (y < height - 1)
+                    Visit(at + width);
+            }
+
+            if (small && enclosed)
+            {
+                foreach (int at in speck)
+                    shut[at] = true;
+            }
+        }
+
+        return shut;
     }
 
     /// <summary>
@@ -95,30 +160,62 @@ public partial class TerrainShadows : Node2D
     /// </summary>
     private static int[] Apart(bool[] solid, int width, int height)
     {
+        // Past the room's edges is solid, as far as can be: each pass reads only what lies within the room. Plain loops
+        // over the room's every pixel, without a call for each neighbour: a large room's shadows were built in a quarter
+        // of a second on the update the room came in, a hitch at every door.
         const int Far = int.MaxValue / 2;
         var apart = new int[solid.Length];
         for (int i = 0; i < apart.Length; i++)
             apart[i] = solid[i] ? Far : 0;
-        int At(int x, int y) => x < 0 || y < 0 || x >= width || y >= height ? Far : apart[y * width + x];
         for (int y = 0; y < height; y++)
         {
+            int row = y * width;
             for (int x = 0; x < width; x++)
             {
-                int i = y * width + x;
-                if (apart[i] == 0)
+                int i = row + x;
+                int best = apart[i];
+                if (best == 0)
                     continue;
-                apart[i] = Math.Min(apart[i], Math.Min(Math.Min(At(x - 1, y) + 3, At(x, y - 1) + 3), Math.Min(At(x - 1, y - 1) + 4, At(x + 1, y - 1) + 4)));
+                if (x > 0 && apart[i - 1] + 3 < best)
+                    best = apart[i - 1] + 3;
+                if (y > 0)
+                {
+                    int above = i - width;
+                    if (apart[above] + 3 < best)
+                        best = apart[above] + 3;
+                    if (x > 0 && apart[above - 1] + 4 < best)
+                        best = apart[above - 1] + 4;
+                    if (x < width - 1 && apart[above + 1] + 4 < best)
+                        best = apart[above + 1] + 4;
+                }
+
+                apart[i] = best;
             }
         }
 
         for (int y = height - 1; y >= 0; y--)
         {
+            int row = y * width;
             for (int x = width - 1; x >= 0; x--)
             {
-                int i = y * width + x;
-                if (apart[i] == 0)
+                int i = row + x;
+                int best = apart[i];
+                if (best == 0)
                     continue;
-                apart[i] = Math.Min(apart[i], Math.Min(Math.Min(At(x + 1, y) + 3, At(x, y + 1) + 3), Math.Min(At(x + 1, y + 1) + 4, At(x - 1, y + 1) + 4)));
+                if (x < width - 1 && apart[i + 1] + 3 < best)
+                    best = apart[i + 1] + 3;
+                if (y < height - 1)
+                {
+                    int below = i + width;
+                    if (apart[below] + 3 < best)
+                        best = apart[below] + 3;
+                    if (x < width - 1 && apart[below + 1] + 4 < best)
+                        best = apart[below + 1] + 4;
+                    if (x > 0 && apart[below - 1] + 4 < best)
+                        best = apart[below - 1] + 4;
+                }
+
+                apart[i] = best;
             }
         }
 

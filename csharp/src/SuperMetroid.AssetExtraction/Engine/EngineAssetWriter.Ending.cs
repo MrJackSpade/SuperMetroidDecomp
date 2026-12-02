@@ -323,7 +323,10 @@ public sealed partial class EngineAssetWriter
             string font = $"{folder}/{EngineSheets.FileName(style.ToString())}_font.json";
             (int _, int glyphHeight, int _, int _) = _sheets.SpriteSize(SpriteSheetId.EndingPostCreditsPictures, glyphs[0].Item2);
             // Rows are counted in cells, whatever the height of the glyphs on them.
-            _sheets.WriteFont(_tree, font, SpriteSheetId.EndingPostCreditsPictures, glyphs, glyphHeight == cell ? null : cell, after);
+            // The sign-off's large letters are in the colours the credits' large letters are, light over a dark shade: in
+            // the colours loaded after the credits both of theirs are white, and each letter was drawn a solid block.
+            string shade = sequence == EndingTextSequence.FinalMessage ? EndingShades.Loaded(EndingColourLoad.Credits).Key : after;
+            _sheets.WriteFont(_tree, font, SpriteSheetId.EndingPostCreditsPictures, glyphs, glyphHeight == cell ? null : cell, shade);
             words[Words(name, text.ToString())] = new JsonObject { ["font"] = font, ["y"] = characters[0].Row * cell };
         }
 

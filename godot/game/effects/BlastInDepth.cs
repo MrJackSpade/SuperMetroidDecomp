@@ -346,6 +346,24 @@ public sealed class BlastInDepth
     /// <summary>Takes it out of the scene.</summary>
     public void Free() => _root.QueueFree();
 
+    /// <summary>
+    /// One blast of every kind, made in <paramref name="scene"/> and shown far out of its camera's sight, to be drawn
+    /// once and freed: the first blast of a kind made its shaders and meshes ready on the update it burst, and a bomb's
+    /// first blast took three updates' time (the owner's, 2026-12-01: a bomb's blast lagged heavily).
+    /// </summary>
+    public static List<BlastInDepth> WarmUp(Node scene)
+    {
+        var made = new List<BlastInDepth>();
+        foreach (Kind kind in Enum.GetValues<Kind>())
+        {
+            var blast = new BlastInDepth(scene, kind, Colors.White, 1f);
+
+            made.Add(blast);
+        }
+
+        return made;
+    }
+
     /// <summary>The orb swells fast, flashes, crackles, then thins to a shell that dims away.</summary>
     private void ShowEnergy(float life)
     {

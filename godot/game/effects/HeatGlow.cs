@@ -45,6 +45,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     /// <summary>The name of each effect it glows with, by the name the effect shows its colours under.</summary>
     private readonly Dictionary<string, string> _effectOf = [];
 
+    /// <summary>Each effect it glows with, by the name it shows its colours under.</summary>
+    private readonly Dictionary<string, ColourEffect> _effects = [];
+
     /// <summary>Each effect's glow, by the name it shows its colours under.</summary>
     private readonly Dictionary<string, Glowing> _glows = [];
 
@@ -97,6 +100,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             {
                 ColourEffect effect = GetNode<ColourEffect>(path);
                 _effectOf[effect.Name] = effect.EffectName;
+                _effects[effect.Name] = effect;
                 effect.ShowOn(this);
             }
 
@@ -124,8 +128,10 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         if (_room is not { } room)
             throw new InvalidOperationException($"The heat glow \"{Name}\" is shown colours before it is in a room.");
 
-        // Its colours taken back, the effect's glow goes out.
-        if (swaps.Count == 0)
+        // Its colours taken back as the effect ends, the effect's glow goes out. A step of a running effect that changes
+        // no colour shows them as pictured, at their brightest: Mother Brain's room's red orbs at the top of their pulse,
+        // which went dark there.
+        if (swaps.Count == 0 && !(_effects.TryGetValue(source, out ColourEffect? running) && running.IsActive))
         {
             if (_glows.Remove(source, out Glowing? gone))
                 gone.Free();
@@ -157,7 +163,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             glow.Changed();
         }
 
-        glow.Brightness = BrightnessOf(swaps);
+        glow.Brightness = swaps.Count == 0 ? 1 : BrightnessOf(swaps);
     }
 
     /// <inheritdoc/>

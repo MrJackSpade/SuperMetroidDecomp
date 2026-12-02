@@ -72,7 +72,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         _emissionTexture = shows ? _content!.LoadMapOf(Picture, ContentLibrary.EmissionMap) : null;
         if (_frontTexture is not null && _front is null)
         {
-            _front = new VisualFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = World.RoomDepth.TilesInFront, UseParentMaterial = true };
+            _front = new VisualFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = World.RoomDepth.TilesInFront - (FrontUnderCaps ? 1 : 0), UseParentMaterial = true };
             AddChild(_front, forceReadableName: false, InternalMode.Back);
         }
 
@@ -173,6 +173,22 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
             _givingLight.Remove(giver);
     }
 
+    /// <summary>
+    /// Whether the part of its picture drawn in front of the room's things lies under the doors' caps there, as a Draygon
+    /// cannon's sparks do, which the cartridge draws behind the cap beside them.
+    /// </summary>
+    [Export]
+    public bool FrontUnderCaps { get; set; }
+
+    /// <summary>
+    /// Whether it is lit as one body with its thing's other pictures wherever it is drawn: drawn in front of the player,
+    /// it is still lit all over, not about its outline alone. Kraid's head, arm and foot, drawn over Samus as the
+    /// cartridge draws them, are lit as his body behind her is; lit about their outlines, his head showed a flat shade
+    /// against his body, flashing grey where his body flashed white.
+    /// </summary>
+    [Export]
+    public bool LitAsOneBody { get; set; }
+
     /// <inheritdoc/>
     public override void _Process(double delta)
     {
@@ -183,7 +199,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         // of the wall, as a door is (its thing stops light as rock does, BlocksLight): the light falls on
         // its face as on the rock's.
         _partOfWall ??= GetParent()?.GetChildren().OfType<BlocksLight>().Any() == true;
-        bool inFront = Depth() >= World.RoomDepth.InFrontOfThings && !_partOfWall.Value;
+        bool inFront = Depth() >= World.RoomDepth.InFrontOfThings && !_partOfWall.Value && !LitAsOneBody;
         LightMask = GivesOwnLight || inFront ? 0 : GlowsInPart ? World.BehindFront.Lit & ~World.GlowLight.Mask : World.BehindFront.Lit;
         bool edged = !GivesOwnLight && inFront;
         if (edged && _edges is null)

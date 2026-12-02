@@ -11,6 +11,7 @@ DataFile = "bosses/draygon_cannon.json"
 
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("3")
+FrontUnderCaps = true
 
 [node name="Solid" type="Node2D" parent="."]
 script = ExtResource("2")

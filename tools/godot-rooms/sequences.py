@@ -160,7 +160,10 @@ class Sequences:
             self.placed.append(Placed(BACKDROP, 'Backdrop', {
                 # A background is coloured by the room's set of graphics, so its picture is kept once for each set.
                 'Picture': quoted(f'backdrops/{{graphics}}/{snake(state.background)}.png'),
-                'ScrollShare': f'Vector2({share(modes[0])}, {share(modes[1])})'}, at=(0, 0), enemy=False))
+                'ScrollShare': f'Vector2({share(modes[0])}, {share(modes[1])})',
+                # The open sky over the escape, flashing red and lit by lightning, is the light of the scene: it shines
+                # through the world's dark (the owner's, 2026-12-01: dimmed, it was all but gone).
+                **({'Shines': 'true'} if snake(state.background).startswith('scrolling_sky') else {})}, at=(0, 0), enemy=False))
 
         elif state.background == 'null':
             # What the level draws behind itself, which is kept as one picture for each set of graphics it is drawn in.

@@ -15,12 +15,15 @@ script = ExtResource("3")
 
 [node name="Head" type="Node2D" parent="."]
 script = ExtResource("3")
+LitAsOneBody = true
 
 [node name="Foot" type="Node2D" parent="."]
 script = ExtResource("3")
+LitAsOneBody = true
 
 [node name="Arm" type="Node2D" parent="."]
 script = ExtResource("3")
+LitAsOneBody = true
 
 [node name="Mouth" type="Node2D" parent="."]
 script = ExtResource("2")

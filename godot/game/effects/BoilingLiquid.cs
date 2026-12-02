@@ -204,8 +204,8 @@ public partial class BoilingLiquid : Node2D, IPlaced
     /// <summary>The look, compiled once for every hot liquid.</summary>
     private static readonly Shader Look = new() { Code = Code };
 
-    /// <summary>How far apart the lamps along its surface stand, in the room's pixels.</summary>
-    private const int LampsApart = 72;
+    /// <summary>How far apart the lamps along its surface stand, in the room's pixels: about half how far each reaches, so their light meets, and few enough that a long lake of lava does not cast a dozen lamps' shadows every frame.</summary>
+    private const int LampsApart = 128;
 
     /// <summary>How far each lamp's light reaches, as a share of its picture: some two hundred pixels about it.</summary>
     private const float LampReach = 1.7f;
@@ -229,7 +229,15 @@ public partial class BoilingLiquid : Node2D, IPlaced
     private readonly List<PointLight2D> _lamps = [];
 
     /// <summary>Where along the surface its lamps stand, worked out for the surface's height (<see cref="_placedFor"/>).</summary>
-    private List<float> _lampsAt = [];
+    private List<(float X, bool Shadows)> _lampsAt = [];
+
+    /// <summary>
+    /// The narrowest stretch of open surface whose lamp casts the rock's shadows, in pixels. Every lamp casting shadows
+    /// is drawn again for each occluder about it; over lava broken into many short stretches (the Green Bubbles Missile
+    /// Room's, thirty lamps on screen) the frame took a twentieth of a second. A lamp over a narrower stretch lights all
+    /// about it evenly.
+    /// </summary>
+    private const int NarrowestShadowed = 48;
 
     /// <summary>How far over its resting level the posts of a floor it lies under are looked for, in pixels: six tiles.</summary>
     private const int PostsReach = 96;
@@ -305,7 +313,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
         {
             // Lying under a floor of posts, a lamp stands under the middle of every gap between them, the gaps the floor
             // closes over too (the owner's, 2026-12-01); else they are spread along its surface.
-            _lampsAt = GapsBetweenPosts(room.Terrain, restsAt) ?? LampsAlong(room.Terrain, restsAt - LampsOver);
+            _lampsAt = GapsBetweenPosts(room.Terrain, restsAt)?.Select(x => (x, true)).ToList() ?? LampsAlong(room.Terrain, restsAt - LampsOver);
             _placedFor = restsAt;
         }
 
@@ -314,7 +322,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
         int used = 0;
         for (int at = 0; lit && at < _lampsAt.Count; at++)
         {
-            float x = _lampsAt[at];
+            (float x, bool shadows) = _lampsAt[at];
             if (x < shown.Left - reach || x > shown.Left + shown.Width + reach)
                 continue;
             if (used == _lamps.Count)
@@ -331,6 +339,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
 
             PointLight2D lamp = _lamps[used++];
             lamp.Enabled = true;
+            lamp.ShadowEnabled = shadows;
             // It rises and falls with the surface, over the same place along it.
             lamp.Position = new Vector2(x, surfaceY - LampsOver) - Position;
             lamp.Color = _lightColour;
@@ -405,12 +414,14 @@ public partial class BoilingLiquid : Node2D, IPlaced
 
     /// <summary>
     /// Where along a height lamps stand: over each stretch of it open to the air (where light does not meet rock),
-    /// spread evenly about <see cref="LampsApart"/> apart, one at the least over each, however short.
+    /// spread evenly about <see cref="LampsApart"/> apart, one at the least over each, however short, but none over a
+    /// stretch narrower than <see cref="NarrowestShadowed"/> within half <see cref="LampsApart"/> of the lamp before it;
+    /// each saying whether it casts shadows, as one over a stretch at least that wide does.
     /// </summary>
-    private List<float> LampsAlong(Terrain terrain, int y)
+    private List<(float X, bool Shadows)> LampsAlong(Terrain terrain, int y)
     {
         Transform2D canvas = terrain.GetGlobalTransform();
-        var at = new List<float>();
+        var at = new List<(float X, bool Shadows)>();
         int? from = null;
         for (int x = 0; x <= terrain.WidthInPixels; x++)
         {
@@ -420,10 +431,13 @@ public partial class BoilingLiquid : Node2D, IPlaced
             if (open || from is not { } start)
                 continue;
             float length = x - start;
+            from = null;
+            bool wide = length >= NarrowestShadowed;
+            if (!wide && at.Count > 0 && start + length / 2 - at[^1].X < LampsApart / 2f)
+                continue;
             int lamps = Math.Max(1, (int)Math.Round(length / LampsApart));
             for (int i = 0; i < lamps; i++)
-                at.Add(start + (i + 0.5f) * length / lamps);
-            from = null;
+                at.Add((start + (i + 0.5f) * length / lamps, wide));
         }
 
         return at;

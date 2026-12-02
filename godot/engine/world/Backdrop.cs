@@ -54,6 +54,28 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     private int _movingUpdates = 1;
     private long _updates;
 
+    /// <summary>
+    /// Whether it shines through the world's dark (the experiment of #3999), as what gives off light does: the open
+    /// sky over the escape, flashing red, the light of the scene. Otherwise it is darkened as everything is.
+    /// </summary>
+    [Export]
+    public bool Shines { get; set; }
+
+    /// <inheritdoc/>
+    public override void _Process(double delta)
+    {
+        if (!Shines || Godot.Engine.IsEditorHint())
+            return;
+        for (Node? node = GetParent(); node is not null; node = node.GetParent())
+        {
+            if (node is Room room)
+            {
+                SelfModulate = room.Session.Light.Shining;
+                return;
+            }
+        }
+    }
+
     /// <summary>Whether the picture repeats to fill the room.</summary>
     [Export]
     public bool Repeats { get; set; } = true;

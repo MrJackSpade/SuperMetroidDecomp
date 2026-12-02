@@ -169,16 +169,43 @@ public partial class ShotsInDepth : Node2D
         _spitsLayer.Shown.ZIndex = RoomDepth.BehindAllThings;
     }
 
+    /// <summary>A blast of every kind, made as the scene of blasts is and freed once drawn (<see cref="BlastInDepth.WarmUp"/>).</summary>
+    private List<BlastInDepth>? _warming;
+
+    /// <summary>How many frames the blasts made ready have been drawn.</summary>
+    private int _warmed;
+
     /// <inheritdoc/>
     public override void _Ready()
     {
         _shotsLayer.Camera.Current = true;
         _blastsLayer.Camera.Current = true;
+        _warming = BlastInDepth.WarmUp(_blastsLayer.Scene);
     }
 
     /// <inheritdoc/>
     public override void _Process(double delta)
     {
+        // The blasts made ready are drawn in the middle of the scene of blasts, which shows nothing of them, and freed
+        // once they have been drawn twice.
+        if (_warming is { } warming)
+        {
+            if (++_warmed > 2)
+            {
+                foreach (BlastInDepth blast in warming)
+                    blast.Free();
+                _warming = null;
+                _blastsLayer.Shown.Modulate = Colors.White;
+            }
+            else
+            {
+                Vector2 size = _blastsLayer.Scene.Size;
+                foreach (BlastInDepth blast in warming)
+                    blast.Show(new Vector3(size.X / 2, -size.Y / 2, 0), (float)delta);
+                _blastsLayer.Shown.Modulate = new Color(1, 1, 1, 0);
+            }
+        }
+
         if (Of is not { } samus || samus.GetParent() is not Room room)
         {
             _shotsLayer.Shown.Visible = false;

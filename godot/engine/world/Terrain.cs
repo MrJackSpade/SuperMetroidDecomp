@@ -730,7 +730,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         if (x < 0 || y < 0 || x >= WidthInPixels || y >= HeightInPixels)
             return false;
         (int row, int column) = (y / size, x / size);
-        if (_tiles[row][column].SeenPicture is null)
+        // A tile the scope sees as nothing that is no block either, only a picture of the room's background (the wall of
+        // Spore Spawn's room, its face), keeps its picture: seen as nothing, it left the room's black behind it, and the
+        // room's background was gone wherever the scope looked (the owner's, 2026-12-01).
+        TileDefinition looked = _tiles[row][column];
+        if (looked.SeenPicture is null || (looked.SeenPicture.Length == 0 && looked.Kind == TileKind.Empty))
             return false;
         if (!_seenTiles.ContainsKey((row, column)))
             Redraw();

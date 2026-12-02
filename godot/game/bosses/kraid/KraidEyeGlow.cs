@@ -67,7 +67,9 @@ public partial class KraidEyeGlow : Node2D
     {
         Material = _look;
         LightMask = 0;
-        Engine.World.AirLight.ShowIn(_light);
+        // His eyes light what is about them, his own body and the room's rock, and do not show in the room's air: there
+        // they hung a red light over the dark before him, from nothing to be seen (the owner's, 2026-12-02).
+        _light.RangeItemCullMask = Engine.World.BehindFront.Lit;
         AddChild(_light);
     }
 

@@ -107,15 +107,27 @@ public partial class SurfaceEmission : Node2D
         if (colours.Length == 0)
             return 0;
         float sum = 0;
+        float pictured = 0;
         foreach ((Color colour, int region) in colours)
         {
             Color now = visual.ShownAs(colour, region);
-            float apart = Math.Abs(now.H * 360 - RampsWithHue);
-            if (Math.Min(apart, 360 - apart) <= RampHueReach)
+            if (InRampHue(now))
                 sum += now.S;
+            if (InRampHue(colour))
+                pictured += colour.S;
         }
 
-        return Math.Clamp(sum / colours.Length / RampFullAt, 0, 1);
+        // Full once its colours are shown as colourfully as its pictures draw them in the hue, where they draw them so (a
+        // gold pirate's pale gold), or no less than half so (the Golden Torizo, pictured a grey statue).
+        float full = pictured > 0 ? Math.Min(pictured / colours.Length, RampFullAt) : RampFullAt;
+        return Math.Clamp(sum / colours.Length / full, 0, 1);
+    }
+
+    /// <summary>Whether a colour's hue lies within reach of the one its glow ramps with (<see cref="RampsWithHue"/>).</summary>
+    private bool InRampHue(Color colour)
+    {
+        float apart = Math.Abs(colour.H * 360 - RampsWithHue);
+        return Math.Min(apart, 360 - apart) <= RampHueReach;
     }
 
     /// <summary>The most colours a map that follows its visual's colours may hold.</summary>

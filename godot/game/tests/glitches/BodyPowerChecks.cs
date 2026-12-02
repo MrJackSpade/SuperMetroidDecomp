@@ -35,6 +35,88 @@ public sealed class BodyPowerChecks
         Jump,
     }
 
+    /// <summary>
+    /// A spin striking an enemy as the Screw Attack or as the pseudo screw, charged for 120 updates and safe from harm
+    /// for nine, over the update that makes her body the attack and the enemy's turn that meets it: what it takes from the enemy, what is left of her charge, and whether she is still safe, match the
+    /// original CPU's touch of an enemy vulnerable to it in full or not at all. The pseudo screw spends her charge on
+    /// any enemy it touches, harmed or not, and does 200; the Screw Attack keeps the charge and does 2,000; a blow that
+    /// harms ends her safety. Classic's pseudo screw touch (#421, its native capture <c>pseudo-touch-421.zip</c>, the
+    /// handler run on a made-up enemy of 5,000 health at vulnerabilities 0, 1, 2 and $82). The game's enemies are real
+    /// ones whose touch is the cartridge's generic one: a Jet Ripper, harmed in full by the Screw Attack and not at all
+    /// by the pseudo screw; a Boyon, the other way about; a Fune, harmed by neither. (An enemy with a touch of its own,
+    /// as a baby turtle's turning away from her, never reaches this touch, and spends no charge.) No enemy of the game takes half from her body, the capture's
+    /// vulnerability 1, and $82 is 2 with the bit that keeps an enemy from freezing, which a body's blow never does:
+    /// the capture's own records show it the same as 2. A blow of 2,000 destroys the Jet Ripper, so the check takes
+    /// what the blow would do as no more than the health the enemy had.
+    /// </summary>
+    [Check]
+    public void APseudoScrewsTouchMatchesTheCartridge()
+    {
+        // contact,vulnerability,health,flash,ai,flare,chargePalette,flareFrame,flareTimer,invincibility,knockback
+        string[] lines = Lines("pseudo-touch-421.zip", "pseudo-touch-421-v1.csv");
+        Expect.Equal("contact,vulnerability,health,flash,ai,flare,chargePalette,flareFrame,flareTimer,invincibility,knockback", lines[0]);
+        var records = lines[1..].Select(line => line.Split(',')).ToDictionary(fields => (fields[0], fields[1]));
+        foreach (string contact in new[] { "3", "4" })
+            Expect.Equal(string.Join(",", records[(contact, "02")][2..]), string.Join(",", records[(contact, "82")][2..]));
+
+        // Each enemy with the place its room puts it, where she begins, so that it is in view and acts.
+        (string Room, string Enemy, PixelPosition At, string ScrewVulnerability, string PseudoVulnerability)[] enemies =
+        [
+            ("res://game/rooms/brinstar/green_brinstar_main_shaft.tscn", "JetRipper", PixelPosition.FromWhole(108, 1014), "02", "00"),
+            ("res://game/rooms/brinstar/alpha_power_bomb.tscn", "Boyon", PixelPosition.FromWhole(600, 168), "00", "02"),
+            ("res://game/rooms/norfair/double_chamber.tscn", "Fune", PixelPosition.FromWhole(48, 208), "00", "00"),
+        ];
+        foreach (var (roomPath, name, at, screwVulnerability, pseudoVulnerability) in enemies)
+        {
+            foreach (bool screw in new[] { true, false })
+            {
+                string[] expected = records[(screw ? "3" : "4", screw ? screwVulnerability : pseudoVulnerability)];
+                using var play = new GlitchPlay(roomPath, at, Facing.Right);
+                Samus samus = play.Samus;
+                Enemy enemy = play.Room.Enemies.Single(found => found.Name == name);
+                foreach (Enemy other in play.Room.Enemies.Where(found => found != enemy).ToList())
+                    play.Room.Remove(other);
+                samus.Inventory.Grant(Equipment.ChargeBeam);
+                if (screw)
+                    samus.Inventory.Grant(Equipment.ScrewAttack);
+
+                // Her charge built up to the probe's, kept from harm meanwhile, beside the enemy.
+                samus.BeInvincibleFor(1000);
+                samus.Position = enemy.Position;
+                for (int update = 0; update < 120; update++)
+                {
+                    samus.Position = enemy.Position;
+                    play.Step(GameAction.Attack);
+                }
+                Expect.Equal(120, samus.Weapons.ChargedFor);
+
+                // A spin through it, with the attack let go and her safety the probe's: its movement makes her body the
+                // attack, and the enemy's own turn of the next update meets it, as the cartridge's enemies go by what
+                // her last movement left.
+                samus.ChangeState(new SpinJumpingState(SpinJumpingState.Start.FromGround));
+                samus.BeInvincibleFor(9);
+                play.HoldAlready(GameAction.Jump);
+                int before = enemy.Health.Current;
+                for (int update = 0; update < 2; update++)
+                {
+                    samus.Position = enemy.Position;
+                    play.Step(GameAction.Jump);
+                }
+                bool destroyed = play.Room.IsLeaving(enemy) || !play.Room.Enemies.Contains(enemy);
+                int taken = before - (destroyed ? 0 : enemy.Health.Current);
+                int wouldTake = Math.Min(5000 - Convert.ToInt32(expected[2], 16), before);
+                // A blow that harms ends her safety in the touch itself. Where it harms nothing the touch leaves her safety
+                // alone, and whether she stays safe is the enemies' pass's to say, which ends it first for an enemy whose
+                // touch it does not withhold (Classic: ResolveOrdinarySamusContact): that is not this capture's.
+                bool harms = expected[9] == "0000";
+                string actual = $"took {taken}, charge {samus.Weapons.ChargedFor}" + (harms ? $", safe {samus.IsInvincible}" : "");
+                string wanted = $"took {wouldTake}, charge {Convert.ToInt32(expected[5], 16)}" + (harms ? ", safe False" : "");
+                if (actual != wanted)
+                    throw new CheckFailedException($"{name} struck as the {(screw ? "Screw Attack" : "pseudo screw")}: expected {wanted}, got {actual}.");
+            }
+        }
+    }
+
     /// <summary>The liquid's surface, a room's pixel row, that each case puts the top of her body about.</summary>
     private const int Surface = 400;
 

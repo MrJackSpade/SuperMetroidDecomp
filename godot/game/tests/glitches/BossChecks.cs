@@ -14,9 +14,6 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class BossChecks
 {
-    /// <summary>The scene of Phantoon's room.</summary>
-    private const string PhantoonRoom = "res://game/rooms/wrecked_ship/phantoon.tscn";
-
     /// <summary>
     /// Phantoon's fight from his room's start: Up held, a turn right, a jump and two missiles up into his opening, then
     /// from 1640, 1650 or 1660 the way left held and a missile tried every 8 to 12 updates, with a jump held for 20 or
@@ -117,23 +114,118 @@ public sealed class BossChecks
         });
 
     /// <summary>
-    /// Plays each case of one of Classic's Phantoon captures (in <c>phantoon.zip</c>), keyed by its first three
-    /// columns: his room from its start as the probe set it up, the random number at $61, Samus at 128,187 facing right
-    /// with the Varia Suit, no beams, 100 missiles and 999 energy, or as <paramref name="setUp"/> changes them, and the
-    /// input the probe recorded on each update. Her place and energy, his place and health, and the places of what the
-    /// enemies launch and leave match the original CPU's on every update.
+    /// Charged Plasma let go at 296 or 304 updates into Botwoon's room, from 192 facing right with the X-ray Scope, the
+    /// Charge and Plasma Beams and 999 energy, then the scope held up for 60 of every 64 updates once it has hit: once
+    /// late, the shot passes him; on time, it stays in his head and hits each time the scope lets time run. Classic's
+    /// X-Plasma on Botwoon (#402, <c>botwoon-fired-native-final.csv</c>, 2 cases).
     /// </summary>
-    private static void RunPhantoonFights(string entry, int cases, Action<int[], Samus, Phantoon>? setUp = null)
+    [Check]
+    public void BotwoonXPlasmaMatchesTheCartridge() => RunBossFights("botwoon-fired-native-final.csv", 2, BotwoonFight);
+
+    /// <summary>
+    /// The Hyper Beam fired at Botwoon at 296 or 300 updates, with the scope then held as for the charged Plasma, or not:
+    /// the Hyper Beam's shot stays in his head as a charged Plasma's does. Classic's Hyper X-Plasma on Botwoon (#402,
+    /// <c>botwoon-hyper-native-1.csv</c>, 3 cases).
+    /// </summary>
+    [Check]
+    public void BotwoonHyperXPlasmaMatchesTheCartridge() =>
+        RunBossFights("botwoon-hyper-native-1.csv", 3, BotwoonFight with { Equip = samus => { BotwoonFight.Equip(samus); DrainedState.GiveHyperBeam(samus); } });
+
+    /// <summary>
+    /// Charged Plasma let go at 1574 to 1581 updates into Draygon's room, from 256,443 facing right with the Gravity
+    /// Suit, the X-ray Scope, the Charge and Plasma Beams and 999 energy, Up held, then the scope held up for 60 of
+    /// every 64 updates once it has hit, but in one case: his swoops, his cannons' shots and his hits match. Classic's
+    /// X-Plasma on Draygon (#402, <c>draygon-fired-native-effects.csv</c>, 5 cases).
+    /// </summary>
+    [Check]
+    public void DraygonXPlasmaMatchesTheCartridge() => RunBossFights("draygon-fired-native-effects.csv", 5, DraygonFight);
+
+    /// <summary>
+    /// An uncharged Plasma shot at 16 or 17 updates into the Metal Pirates' room, from 328 facing right with the Varia
+    /// Suit, the X-ray Scope, the Plasma Beam and 999 energy, at the steel Pirate to her left, then the scope held up
+    /// for 60 of every 64 updates once it has hit, but in one case: on time, the shot stays in him and hits again as
+    /// the scope lets time run; an update late, it does not. Classic's X-Plasma on a steel Pirate (#402, its native
+    /// capture <c>steel-fired-native.csv</c>, 3 cases, made again from Classic's probe
+    /// <c>native-steel-fired-probe.h</c> on the original CPU, whose capture was not kept).
+    /// </summary>
+    [Check]
+    public void SteelPirateXPlasmaMatchesTheCartridge() => RunBossFights("steel-fired-native.csv", 3, SteelPirateFight);
+
+    /// <summary>A boss's room as Classic's probes set it up: where Samus stands facing right, the view, what she has, and the boss.</summary>
+    private sealed record BossFight(string Room, PixelPosition At, (int X, int Y) View, Action<Samus> Equip, Func<Room, Enemy> Boss);
+
+    /// <summary>Phantoon's room: Samus at 128,187 with the Varia Suit, no beams, 100 missiles and 999 energy.</summary>
+    private static BossFight PhantoonFight { get; } = new("res://game/rooms/wrecked_ship/phantoon.tscn", PixelPosition.FromWhole(128, 187), (32, 21),
+        samus =>
+        {
+            samus.Inventory.Grant(Equipment.VariaSuit);
+            Fill(samus, Amounts.Energy, 999);
+            Fill(samus, Amounts.Missiles, 100);
+        },
+        room => room.Enemies.OfType<Phantoon>().Single());
+
+    /// <summary>Botwoon's room: Samus at 192,187 with the X-ray Scope, the Charge and Plasma Beams, and 999 energy.</summary>
+    private static BossFight BotwoonFight { get; } = new("res://game/rooms/maridia/botwoon.tscn", PixelPosition.FromWhole(192, 187), (96, 21),
+        samus =>
+        {
+            foreach (string equipment in new[] { Equipment.XrayScope, Equipment.ChargeBeam, Equipment.PlasmaBeam })
+                samus.Inventory.Grant(equipment);
+            Fill(samus, Amounts.Energy, 999);
+        },
+        room => room.Enemies.OfType<Botwoon>().Single());
+
+    /// <summary>Draygon's room: Samus at 256,443 with the Gravity Suit, the X-ray Scope, the Charge and Plasma Beams, and 999 energy.</summary>
+    private static BossFight DraygonFight { get; } = new("res://game/rooms/maridia/draygon.tscn", PixelPosition.FromWhole(256, 443), (160, 277),
+        samus =>
+        {
+            foreach (string equipment in new[] { Equipment.GravitySuit, Equipment.XrayScope, Equipment.ChargeBeam, Equipment.PlasmaBeam })
+                samus.Inventory.Grant(equipment);
+            Fill(samus, Amounts.Energy, 999);
+        },
+        room => room.Enemies.OfType<Draygon>().Single());
+
+    /// <summary>The Metal Pirates' room: Samus at 328,187 with the Varia Suit, the X-ray Scope, the Plasma Beam and 999 energy; the first of its Pirates.</summary>
+    private static BossFight SteelPirateFight { get; } = new("res://game/rooms/norfair/metal_pirates.tscn", PixelPosition.FromWhole(328, 187), (232, 21),
+        samus =>
+        {
+            foreach (string equipment in new[] { Equipment.VariaSuit, Equipment.XrayScope, Equipment.PlasmaBeam })
+                samus.Inventory.Grant(equipment);
+            Fill(samus, Amounts.Energy, 999);
+        },
+        room => room.Enemies.Single(enemy => enemy.Name == "PirateGoldNinja"));
+
+    /// <summary>Gives her <paramref name="amount"/> of <paramref name="name"/>, and as much to hold.</summary>
+    private static void Fill(Samus samus, string name, int amount)
     {
-        const string zip = "phantoon.zip";
+        samus.Inventory.SetCapacity(name, amount);
+        samus.Inventory.Fill(name);
+    }
+
+    /// <summary>Plays each case of one of Classic's Phantoon captures (in <c>phantoon.zip</c>) as <see cref="RunBossFights"/> does.</summary>
+    private static void RunPhantoonFights(string entry, int cases, Action<int[], Samus, Enemy>? setUp = null) =>
+        RunBossFights(entry, cases, PhantoonFight, setUp, "phantoon.zip");
+
+    /// <summary>
+    /// Plays each case of one of Classic's boss captures (in <paramref name="zip"/>), keyed by its columns before the
+    /// update's: the boss's room from its start as the probe set it up (<paramref name="fight"/>, then
+    /// <paramref name="setUp"/>), the random number at $61, and the input the probe recorded on each update. Her place,
+    /// and her energy where the capture has it; the boss's place and health; and, where the capture has them, the places
+    /// of what the enemies launch and leave: all match the original CPU's on every update.
+    /// </summary>
+    private static void RunBossFights(string entry, int cases, BossFight fight, Action<int[], Samus, Enemy>? setUp = null, string zip = "boss-x-plasma-402.zip")
+    {
         string[] lines = Lines(zip, entry);
         string[] header = lines[0].Split(',');
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
-        int[] keys = [0, 1, 2];
-        (int Id, int X, int Y)[] flameColumns = [.. Enumerable.Range(0, 18).Select(place => (Column($"p{place}_id"), Column($"p{place}_x"), Column($"p{place}_y")))];
-        (int frameColumn, int healthColumn, int xColumn, int yColumn, int samusXColumn, int samusYColumn, int samusHealthColumn) =
-            (Column("frame"), Column("health"), Column("x"), Column("y"), Column("samusX"), Column("samusY"), Column("samusHealth"));
+        int frameColumn = Column("frame");
+        int[] keys = [.. Enumerable.Range(0, frameColumn)];
+        bool energyRecorded = header.Contains("samusHealth"), placesRecorded = header.Contains("p0_id");
+        (int Id, int X, int Y)[] placeColumns = placesRecorded
+            ? [.. Enumerable.Range(0, 18).Select(place => (Column($"p{place}_id"), Column($"p{place}_x"), Column($"p{place}_y")))]
+            : [];
+        (int healthColumn, int xColumn, int yColumn, int samusXColumn, int samusYColumn) =
+            (Column("health"), Column("x"), Column("y"), Column("samusX"), Column("samusY"));
         // The probe wrote its input word in decimal, where the captures' readers take it in hexadecimal.
         int inputColumn = Column("input");
         var groups = lines.Skip(1).Select(line => line.Split(','))
@@ -144,35 +236,39 @@ public sealed class BossChecks
         {
             var recorded = new CaptureCase(header, [.. group]);
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
-            using var play = new GlitchPlay(PhantoonRoom, PixelPosition.FromWhole(128, 187), Facing.Right, viewAt: (32, 21));
+            using var play = new GlitchPlay(fight.Room, fight.At, Facing.Right, viewAt: fight.View);
             Samus samus = play.Samus;
-            samus.Inventory.Grant(Equipment.VariaSuit);
-            samus.Inventory.SetCapacity(Amounts.Energy, 999);
-            samus.Inventory.Fill(Amounts.Energy);
-            samus.Inventory.SetCapacity(Amounts.Missiles, 100);
-            samus.Inventory.Fill(Amounts.Missiles);
-            // The play's first update enters the room's enemies, which the probe's set-up did before its first row.
-            play.Step();
+            fight.Equip(samus);
+            // A boss sleeps until its room's encounter finds Samus in the fight's region, which it does on the play's
+            // first update, after the enemies' turns; a door's passage does it before play. The probe's boss was awake
+            // from its first row, so that update is played first wherever the boss sleeps.
+            Enemy boss = fight.Boss(play.Room);
+            if (boss.IsAsleep)
+                play.Step();
+            Expect.False(boss.IsAsleep, $"{entry}: the boss is awake as the probe's first row is played");
             play.Session.Random.Restart(0x61);
-            Phantoon phantoon = play.Room.Enemies.OfType<Phantoon>().Single();
-            setUp?.Invoke(key, samus, phantoon);
+            setUp?.Invoke(key, samus, boss);
             foreach (string[] fields in recorded.Rows)
             {
                 int frame = int.Parse(fields[frameColumn], System.Globalization.CultureInfo.InvariantCulture);
                 play.Step(recorded.Held(frame));
-                // The cartridge's enemy projectile places hold his flames, the drops they leave and a drop's empty pause:
-                // the game's places of what the enemies launch and leave.
-                string held = string.Join(" ", play.Room.PlaceHolders.Select(PlaceHolderAt).Select(at => (X: at.X.Whole & 0xffff, Y: at.Y.Whole & 0xffff)).Order());
-                string recordedHeld = string.Join(" ", flameColumns.Where(column => fields[column.Id] != "0")
+                // The cartridge's enemy projectile places hold what the enemies launch, the drops they leave and a
+                // drop's empty pause: the game's places of what the enemies launch and leave.
+                string held = placesRecorded
+                    ? string.Join(" ", play.Room.PlaceHolders.Select(PlaceHolderAt).Select(at => (X: at.X.Whole & 0xffff, Y: at.Y.Whole & 0xffff)).Order())
+                    : "";
+                string recordedHeld = string.Join(" ", placeColumns.Where(column => fields[column.Id] != "0")
                     .Select(column => (X: int.Parse(fields[column.X]), Y: int.Parse(fields[column.Y]))).Order());
                 // Places are written as the cartridge writes its words: one left of the room is a word near 65536.
-                string actual = $"{samus.Position.X.Whole & 0xffff},{samus.Position.Y.Whole & 0xffff},{samus.Inventory.Amount(Amounts.Energy)}," +
-                    $"{phantoon.Position.X.Whole & 0xffff},{phantoon.Position.Y.Whole & 0xffff},{phantoon.Health.Current},[{held}]";
-                string expected = $"{fields[samusXColumn]},{fields[samusYColumn]},{fields[samusHealthColumn]},{fields[xColumn]},{fields[yColumn]},{fields[healthColumn]},[{recordedHeld}]";
+                string actual = $"{samus.Position.X.Whole & 0xffff},{samus.Position.Y.Whole & 0xffff}," +
+                    $"{(energyRecorded ? samus.Inventory.Amount(Amounts.Energy) : "")}," +
+                    $"{boss.Position.X.Whole & 0xffff},{boss.Position.Y.Whole & 0xffff},{boss.Health.Current},[{held}]";
+                string expected = $"{fields[samusXColumn]},{fields[samusYColumn]},{(energyRecorded ? fields[Column("samusHealth")] : "")}," +
+                    $"{fields[xColumn]},{fields[yColumn]},{fields[healthColumn]},[{recordedHeld}]";
                 if (actual != expected)
                 {
-                    throw new CheckFailedException($"{zip} case {group.Key} frame {frame}: samusX,samusY,samusHealth,x,y,health,[places] expected {expected}, " +
-                        $"got {actual}, Samus in {samus.State.GetType().Name}.");
+                    throw new CheckFailedException($"{zip} {entry} case {group.Key} frame {frame}: samusX,samusY,samusHealth,x,y,health,[places] " +
+                        $"expected {expected}, got {actual}, Samus in {samus.State.GetType().Name}.");
                 }
             }
         }

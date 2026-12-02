@@ -1134,6 +1134,33 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A jump under a low ceiling and the way behind taken at eleven delays, the ceiling taken away at one of thirteen
+    /// updates or never: her place matches the original CPU's every update of 80: Classic's Quick Drop and its
+    /// turnaround against a ceiling (#456, its native capture <c>quick-drop-timeline-456.zip</c>, 308 cases). The
+    /// check plays the input the probe recorded, and takes the ceiling away before the update the probe did. The room
+    /// is the probe's, 144 blocks by 80 with a floor along row 16 and a ceiling along row 12.
+    /// </summary>
+    [Check]
+    public void QuickDropsUnderACeilingMatchTheCartridge()
+    {
+        const string Opened = "ceiling_gone";
+        GlitchRoom room = GlitchRoom.Open("quick_drop", 144, 80, (column, row) => row is 12 or 16) with
+        {
+            Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { [Opened] = (0, 12, [new string('.', 144)]) },
+        };
+        RunPositionMatrix("quick-drop-timeline-456.zip", "quick-drop-timeline-456-v1.csv", 308, ["left", "delay", "remove"], (key, recorded) =>
+        {
+            (bool left, int remove) = (key[0] == 1, key[2]);
+            return (room, PixelPosition.FromWhole(1024, 235), left, (play, samus) => samus.Inventory.Grant(Equipment.MorphBall), (play, frame) =>
+            {
+                if (remove < 13 && frame == 8 + remove)
+                    play.Room.Terrain.ApplyPatch(Opened);
+                return recorded.Held(frame);
+            });
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

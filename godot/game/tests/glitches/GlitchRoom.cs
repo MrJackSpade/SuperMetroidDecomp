@@ -38,6 +38,13 @@ public sealed record GlitchRoom(string Name, IReadOnlyList<string> Rows)
     /// <summary>Whether its liquid is held back from her, as behind glass (<see cref="Engine.World.Liquid.HeldBack"/>).</summary>
     public bool LiquidHeldBack { get; init; }
 
+    /// <summary>
+    /// Named patches of its layout, each rows of tiles put in place at a column and row when applied
+    /// (<see cref="Engine.World.Terrain.ApplyPatch"/>), as a layout writes a patch.
+    /// </summary>
+    public IReadOnlyDictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> Patches { get; init; } =
+        new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)>();
+
     /// <summary>Tiles of its own beside "#" and ".", by the character its rows write them with, as a layout writes a tile.</summary>
     public IReadOnlyDictionary<char, Dictionary<string, object>> Tiles { get; init; } = new Dictionary<char, Dictionary<string, object>>();
 

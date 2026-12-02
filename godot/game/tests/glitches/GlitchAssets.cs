@@ -59,6 +59,15 @@ public sealed class GlitchAssets : IDisposable
             ["rows"] = room.Rows,
             ["backdrop"] = "000000",
         };
+        if (room.Patches.Count > 0)
+        {
+            layout["patches"] = room.Patches.ToDictionary(patch => patch.Key, patch => (object)new Dictionary<string, object>
+            {
+                ["column"] = patch.Value.Column,
+                ["row"] = patch.Value.Row,
+                ["rows"] = patch.Value.Rows,
+            });
+        }
         string path = $"{LayoutFolder}/{room.Name}.json";
         File.WriteAllText(Path.Combine(Root, path), JsonSerializer.Serialize(layout));
         return path;

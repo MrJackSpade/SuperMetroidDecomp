@@ -963,10 +963,11 @@ public partial class Samus : Player
         get
         {
             // A shot leaves her arm from a whole pixel: the fraction of a pixel her own place has is not the shot's.
-            // What she lays as a ball is laid where she is.
+            // What she lays as a ball is laid at the whole pixel she is at, as the cartridge's bomb and Power Bomb
+            // take her place's whole words.
             // A shot handed out of a moonwalk's turn leaves from the muzzle of the way it is handed.
             PixelPosition at = Origin(_muzzles, way: HandedWay);
-            return Form == Crawling ? at : PixelPosition.FromWhole(at.X.Whole, at.Y.Whole);
+            return PixelPosition.FromWhole(at.X.Whole, at.Y.Whole);
         }
     }
 

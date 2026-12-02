@@ -600,9 +600,30 @@ public sealed partial class ComboChecks
     /// own kind (<see cref="StoppingZoomer"/>), as the cartridge's enemies flagged to stop a plasma beam do.
     /// </summary>
     [Check]
-    public void SpazerAndPlasmaShieldHitsMatchTheCartridge()
+    public void SpazerAndPlasmaShieldHitsMatchTheCartridge() => RunShieldHits("shield-hit-419.zip", "shield-hit-419.csv", 40);
+
+    /// <summary>
+    /// Each of the four special attacks let loose, and an enemy of 10,000 health put where one of its four lights is once
+    /// they have flown 8 updates, or 32 pixels beside it, stopping a plasma beam or not: the enemy's health, freeze,
+    /// flash and how long it cannot be hit, and the lights out, their places and reach, match the original CPU's on the
+    /// update it is put there and the 29 after: Classic's Charge Beam combo contact (#416, its 64 cases, made again on
+    /// the original CPU with the Spazer and Plasma contacts' probe, <c>combo-contact-416.zip</c>). The Wave, Ice and
+    /// Spazer lights end on the enemy they strike, the Ice light freezing it; the Plasma lights pass it unless it stops a
+    /// beam. The enemy is the Spazer and Plasma contacts' (<see cref="SpazerAndPlasmaShieldHitsMatchTheCartridge"/>).
+    /// </summary>
+    [Check]
+    public void ComboContactsMatchTheCartridge() => RunShieldHits("combo-contact-416.zip", "combo-contact-416.csv", 64);
+
+    /// <summary>
+    /// Plays a capture of the special attacks' lights meeting enemies of 10,000 health: each case's attack let loose
+    /// from play, its lights flown as many updates as its age, and its enemies (two for the Plasma Beam's repeat, else
+    /// as its <c>enemies</c> column says) put where its record puts them; the enemies' health, flash and how long they
+    /// cannot be hit, and their freeze where the capture writes one, and the lights out, their places and reach, are
+    /// compared on every update it records.
+    /// </summary>
+    private static void RunShieldHits(string zip, string entry, int expectedCases)
     {
-        string[] lines = Lines("shield-hit-419.zip", "shield-hit-419.csv");
+        string[] lines = Lines(zip, entry);
         string[] header = lines[0].Split(',');
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
@@ -611,6 +632,12 @@ public sealed partial class ComboChecks
             (Column("frame"), Column("ex"), Column("ey"), Column("count"), Column("lightsAt"));
         (int Alive, int Health, int Flash, int Unhittable)[] enemyColumns =
             [(Column("alive"), Column("health"), Column("flash"), Column("inv")), (-1, Column("health1"), Column("flash1"), Column("inv1"))];
+        (int enemiesColumn, int freezeColumn, int frozenColumn) =
+            (Array.IndexOf(header, "enemies"), Array.IndexOf(header, "freeze"), Array.IndexOf(header, "frozen"));
+        var families = new Dictionary<string, string>
+        {
+            ["wave"] = Equipment.WaveBeam, ["ice"] = Equipment.IceBeam, ["spazer"] = Equipment.Spazer, ["plasma"] = Equipment.PlasmaBeam,
+        };
 
         PixelPosition stood = PixelPosition.FromWhole(128, 128);
         (Dictionary<string, object> floorTile, Func<int, int, char?> floor) = StandingFloor(stood);
@@ -624,6 +651,9 @@ public sealed partial class ComboChecks
         using var assets = new GlitchAssets();
         System.Text.Json.Nodes.JsonNode data = GlitchAssets.ReadProjectData("enemies/zoomer.json");
         data["health"] = 10_000;
+        // The probes ran none of Samus's own updates, so their enemy never touched her; this one does her no harm, so
+        // that an enemy put against her does not throw her and the lights circling her with her.
+        data["contact_damage"] = 0;
         // The probes' enemy reached 16 pixels each way from its middle. It takes the lights as a Zoomer does, as an
         // enemy of the cartridge's ordinary vulnerabilities does: in full, and unhittable for a while after a plasma hit.
         data["colliders"] = System.Text.Json.Nodes.JsonNode.Parse(
@@ -633,22 +663,25 @@ public sealed partial class ComboChecks
         foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", keys.Select(key => cells[key]))))
         {
             string[] key = group.Key.Split(',');
-            (bool plasma, int age, bool blocking) = (key[0] == "plasma", int.Parse(key[1]), key[4] == "1");
+            (string beam, int age, bool blocking) = (families[key[0]], int.Parse(key[1]), key[4] == "1");
+            int enemies = enemiesColumn >= 0 ? int.Parse(group.First()[enemiesColumn]) : key[0] == "plasma" ? 2 : 1;
             string label = $"case {group.Key}";
             using var play = new GlitchPlay(room, stood, Facing.Right, viewAt: (0, 0), assets: assets);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.ChargeBeam);
-            samus.Inventory.Grant(plasma ? Equipment.PlasmaBeam : Equipment.Spazer);
+            samus.Inventory.Grant(beam);
             samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
             samus.Inventory.Fill(Amounts.PowerBombs);
 
-            // The enemies, a corner of the room away until they are put where the light is.
-            Enemy[] targets = [.. Enumerable.Range(0, plasma ? 2 : 1).Select(index =>
+            // The enemies wait in view, out of the lights' reach, until they are put where the light is: an enemy put in
+            // the room takes its first turn on the update after, and one beyond the view takes none. The Wave lights
+            // sweep out to the room's corners, so its enemy waits at the top's middle; the others' at the top-left corner.
+            Enemy[] targets = [.. Enumerable.Range(0, enemies).Select(index =>
             {
                 Enemy target = blocking && index == 0 ? StoppingZoomer.Make()
                     : Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/crawler/crawler.tscn").Instantiate<Enemy>();
                 target.Set("DataFile", definition);
-                target.Position = PixelPosition.FromWhole(16 + 16 * index, 16);
+                target.Position = PixelPosition.FromWhole((key[0] == "wave" ? 128 : 16) + 16 * index, 16);
                 Expect.True(play.Room.Spawn(target), $"{label}: the enemy placed");
                 target.HoldOff(100_000);
                 return target;
@@ -685,6 +718,13 @@ public sealed partial class ComboChecks
                     actual.Add($"{Hex(alive ? target.Health.Current : 0)},{Hex(after.FlashUpdates)},{Hex(after.UnhittableUpdates)}");
                     (int _, int health, int flash, int unhittable) = enemyColumns[index];
                     expected.Add($"{fields[health]},{fields[flash]},{fields[unhittable]}");
+                    if (index == 0 && freezeColumn >= 0)
+                    {
+                        bool isFrozen = alive && target.IsFrozen;
+                        actual.Add($"{Hex(isFrozen ? after.StatusUpdates : 0)},{(isFrozen ? "frozen" : "-")}");
+                        bool recordedFrozen = fields[frozenColumn] == "1";
+                        expected.Add($"{(recordedFrozen ? fields[freezeColumn] : "0000")},{(recordedFrozen ? "frozen" : "-")}");
+                    }
                 }
 
                 actual.Add(Hex(play.Room.Projectiles.Count(projectile => projectile is SpecialAttack && !play.Room.IsLeaving(projectile))));
@@ -701,7 +741,7 @@ public sealed partial class ComboChecks
             cases++;
         }
 
-        Expect.Equal(40, cases, "the cases played");
+        Expect.Equal(expectedCases, cases, $"{entry}: the cases played");
     }
 
     /// <summary>

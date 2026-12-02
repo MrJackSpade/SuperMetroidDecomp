@@ -144,9 +144,15 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
         ZIndex = Standing is { } standing ? RoomDepth.Of(standing) : RoomDepth.Launched;
         FrameTimeline timeline = _timeline ?? throw new InvalidOperationException("The effect has no timeline.");
         _player = new TimelinePlayer(timeline);
-        _visual = new ActorVisual { PictureOffset = PictureOffset };
+        _visual = new ActorVisual { Name = "Visual", PictureOffset = PictureOffset };
         AddChild(_visual);
         _visual.Bind(room.Content);
+
+        // It glows, and lights the room about it, by its pictures' emission maps where they have them, or shines
+        // lighting nothing by their maps to shine by, as what an enemy launches does: Mother Brain's breath (#4282).
+        // A picture with neither shows as it is.
+        AddChild(new SurfaceEmission { Name = "Glow", GlowsByMap = true, ShinesPast = true });
+        AddChild(new SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
 
         // Being left is the first update of its first picture, what comes with that picture coming now, for one that
         // holds no place and one that goes on from what held its place. One left in a free place plays it on its first

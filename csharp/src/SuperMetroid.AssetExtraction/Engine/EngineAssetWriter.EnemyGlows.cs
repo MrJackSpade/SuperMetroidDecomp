@@ -196,6 +196,11 @@ public sealed partial class EngineAssetWriter
         new("items", [0xbd7300, 0xffb500], InSets: true, Named: "energy_tank_"),
         new("items", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "power_bomb_tank_"),
         new("objects/item_shell", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "chozo_orb_"),
+        // The bombs Mother Brain spits, lit as the orb a statue holds is: their glowing sections, red to yellow, lighting
+        // the room (#4278); the fire they leave, fire all through (#4279); and her purple breath, all through by the map
+        // it shines by, lighting nothing (#4282).
+        new("bosses/mother_brain/bomb", [0xff0000, 0xff5200, 0xffad00, 0xffff00]), new("bosses/mother_brain/bomb_fire", null),
+        new("bosses/mother_brain/breath_big", null, Map: "shine"), new("bosses/mother_brain/breath_small", null, Map: "shine"),
         // The orbs the Torizos spit, lit as the orb a statue holds is (the owner's, 2026-12-01): their yellow sections,
         // in their own yellows, lighting the room.
         new("bosses/bomb_torizo/orb_left", TorizoOrb), new("bosses/bomb_torizo/orb_right", TorizoOrb),

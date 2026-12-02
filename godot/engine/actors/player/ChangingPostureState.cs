@@ -125,10 +125,11 @@ public sealed class ChangingPostureState : PlayerState
                 _inAir = false;
             }
         }
-        else if (!owner.PressToGround())
+        else if (!owner.PressToGround() && !owner.IsAdrift)
         {
             // Pressed down with the ground gone they are in the air neither rising nor falling: adrift, and the state
-            // the change leads to takes them as it takes anyone adrift.
+            // the change leads to takes them as it takes anyone adrift. One adrift already keeps the speed up or down
+            // they had, as the cartridge's change leaves it alone: what they are changed into goes on with it.
             owner.Drift();
         }
 

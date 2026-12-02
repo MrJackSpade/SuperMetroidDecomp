@@ -999,7 +999,11 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   values for as long as the turn lasts, ending the player's momentum on each of its updates; it ends standing, or in
   whatever state it was given to lead to (`TurningState(then)`), and its end gives way to a jump asked for on its
   last update. Letting the new direction go during a turn makes the
-  player steered for the rest of it. With no turn time set the player turns at once and runs on, reversing.
+  player steered for the rest of it. With no turn time set the player turns at once and runs on, reversing. A turn
+  that leads to standing, begun standing in one of the player's jumpless aims (`Player.JumplessTurnAims`,
+  `jumpless_turn_aims`), takes no jump (`TurningState.TakesJump`): a jump pressed during it starts none, and the
+  game's own rules for a turn start nothing either; the way held still keeps it reversing. This game's is the turn
+  aiming diagonally up, whose pose the cartridge gives no input list.
 - As a change the input asked for (or the state's unasked carrying on) is about to take effect, the game's player
   is told (`Entering`) and may do something of its own or name another state. Of every change of state, however it
   comes about (asked for, met by the movement, or an interruption), the game's player is told as the state is

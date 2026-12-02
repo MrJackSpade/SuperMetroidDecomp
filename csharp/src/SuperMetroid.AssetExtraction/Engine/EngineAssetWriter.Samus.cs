@@ -50,6 +50,21 @@ public sealed partial class EngineAssetWriter
         ("down", SamusProjectileDirection.DownFacingRight, SamusProjectileDirection.DownFacingLeft),
     ];
 
+    /// <summary>
+    /// The aims in which her turn begun standing takes no jump: those whose turning pose the cartridge gives no input
+    /// list at all (<see cref="SamusPoseInputList.NoInputTransitions"/>), so that nothing changes her pose until the
+    /// turn ends, as the engine names them. Her movement through the turn still reads the way held.
+    /// </summary>
+    private static JsonArray JumplessTurnAims() => EngineNames.List(new (P Pose, string Aim)[]
+        {
+            (P.TurningRightToLeftPose, "forward"),
+            (P.TurningRightToLeftAimUpPose, "up"),
+            (P.TurningRightToLeftAimDiagonalUpPose, "diagonal_up"),
+            (P.TurningRightToLeftAimDiagonalDownPose, "diagonal_down"),
+        }
+        .Where(turn => SamusPoseDefinitions.Poses[turn.Pose].Inputs == SamusPoseInputList.NoInputTransitions)
+        .Select(turn => (JsonNode)JsonValue.Create(turn.Aim)));
+
     /// <summary>How many updates each picture of one segment of a pose's animation is held, in order: what a timed change of hers is counted by.</summary>
     private static JsonArray SamusPictureUpdates(P pose, Seg segment) => EngineNames.List(SamusPoseTraits.Of(pose).Animation.Segment(segment).Delays);
 
@@ -200,6 +215,7 @@ public sealed partial class EngineAssetWriter
             .Value("room_damage_sound_every", SamusCadenceDefinitions.LiquidDamageSound.Period)
             .Value("room_damage_sound_least_energy", SamusLiquidDamageDefinitions.DamageSoundLeastEnergy)
             .Value("turn_pictures", SamusPictureUpdates(P.TurningRightToLeftPose, Seg.Main))
+            .Value("jumpless_turn_aims", JumplessTurnAims())
             .Value("fast_fall_look_speed", SamusMovementDefinitions.FastFallAnimationSpeed)
             .Value("land_effect", SamusParticleFile(SamusParticleKind.Dust))
 

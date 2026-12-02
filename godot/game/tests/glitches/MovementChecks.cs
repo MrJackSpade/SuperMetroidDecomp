@@ -1008,6 +1008,41 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A moonwalk off a ledge into a deep shaft, aiming down or up, in thirteen scenarios of the jump, the shot, the
+    /// angle let go, the way turned, down tapped, up pressed and blocks below, with the Moonwalk option on or off, dry,
+    /// under water and under water with the Gravity Suit: her place matches the original CPU's every update of 240:
+    /// Classic's Moonfall (#468, its native capture <c>moonfall-468.zip</c>, 156 cases). The check plays the input the
+    /// probe recorded. The room is the probe's, 48 blocks by 144 with a floor from row 138, a ledge along row 16 ending
+    /// at column 24 (from column 23 to the right), a block row at 125 in scenario 7 and 126 in scenario 9, and water
+    /// from pixel 8 down.
+    /// </summary>
+    [Check]
+    public void MoonfallsMatchTheCartridge()
+    {
+        RunPositionMatrix("moonfall-468.zip", "moonfall-468-v6.csv", 156, ["left", "enabled", "medium", "scenario"], (key, recorded) =>
+        {
+            (bool left, bool enabled, int medium, int scenario) = (key[0] == 1, key[1] == 1, key[2], key[3]);
+            int sequence = scenario >= 10 ? scenario - 10 : scenario;
+            GlitchRoom room = GlitchRoom.Open($"moonfall_{left}_{scenario}_{medium > 0}", 48, 144, (column, row) =>
+                row >= 138 || (row == 16 && (left ? column <= 24 : column >= 23)) || (scenario == 7 && row == 125) || (scenario == 9 && row == 126)) with
+            {
+                Liquid = medium > 0 ? ("liquids/water.json", 8) : null,
+            };
+            int x = scenario == 8 ? (left ? 403 : 364) : (left ? 400 : 367);
+            return (room, PixelPosition.FromWhole(x, 235), left, (play, samus) =>
+            {
+                play.Session.Options.Toggles[Toggles.Moonwalk] = enabled;
+                samus.Inventory.Grant(Equipment.MorphBall);
+                if (medium == 2)
+                    samus.Inventory.Grant(Equipment.GravitySuit);
+                // The second sequence's jump was held already as the probe began.
+                if (sequence == 2)
+                    play.HoldAlready(GameAction.Jump);
+            }, (play, frame) => recorded.Held(frame));
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.
@@ -1069,6 +1104,7 @@ public sealed class MovementChecks
             using var play = new GlitchPlay(room, at, left ? Facing.Left : Facing.Right, assets: assets);
             Samus samus = play.Samus;
             settle(play, samus);
+            string stateBefore = samus.State.GetType().Name;
             foreach (string[] fields in group)
             {
                 int frame = int.Parse(fields[frameColumn], System.Globalization.CultureInfo.InvariantCulture);
@@ -1077,7 +1113,8 @@ public sealed class MovementChecks
                 string actual = string.Join(",", [$"{Hex(place.X.Whole)}{Hex(place.X.Fraction)}", $"{Hex(place.Y.Whole)}{Hex(place.Y.Fraction)}", .. also.Select(column => column.Actual(samus))]);
                 string expected = string.Join(",", [fields[xColumn], fields[yColumn], .. alsoColumns.Select(column => fields[column])]);
                 if (actual != expected)
-                    throw new CheckFailedException($"{zip} case {group.Key} frame {frame}: {string.Join(",", ["x", "y", .. also.Select(column => column.Column)])} expected {expected}, got {actual}.");
+                    throw new CheckFailedException($"{zip} case {group.Key} frame {frame}: {string.Join(",", ["x", "y", .. also.Select(column => column.Column)])} expected {expected}, got {actual}, in {samus.State.GetType().Name} after {stateBefore}, moving {samus.Velocity}{(samus.IsRising ? " rising" : "")}{(samus.IsAdrift ? " adrift" : "")}.");
+                stateBefore = samus.State.GetType().Name;
             }
         }
     }

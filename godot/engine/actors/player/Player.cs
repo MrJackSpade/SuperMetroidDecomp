@@ -80,6 +80,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     [Export, DataValue("turn_pictures")]
     public int[] TurnPictures { get; set; } = [];
 
+    /// <summary>
+    /// The aims in which a turn begun standing takes no jump: a jump pressed during it starts none, and the turn runs
+    /// its time out. The way held still keeps it reversing, as in any turn.
+    /// </summary>
+    [Export, DataValue("jumpless_turn_aims")]
+    public Godot.Collections.Array<Aim> JumplessTurnAims { get; set; } = [];
+
     /// <summary>The effect left at the player's feet on landing, by the data file of its timeline; empty for none.</summary>
     [Export(PropertyHint.File), DataValue("land_effect")]
     public string LandEffect { get; set; } = "";

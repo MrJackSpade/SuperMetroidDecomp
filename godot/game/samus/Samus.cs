@@ -1752,14 +1752,16 @@ public partial class Samus : Player
                     againstWall.Fire(this);
                 return null;
 
-            case TurningState { Crouched: false }:
+            case TurningState { Crouched: false } turn:
                 // A turn holding a shot handed out of a moonwalk takes a fresh press of the attack, with the grapple
                 // beam selected, as a firing of it, which the turn's pose, aiming nowhere, gives up at once.
                 if (HandedWay is not null && Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } fromTurn)
                     fromTurn.FireAimingNowhere(this);
 
                 // A turn becomes a spin jump while the jump and the way she now faces are held; a turn begun aiming
-                // needs the jump pressed afresh.
+                // needs the jump pressed afresh. One that takes no jump, begun aiming diagonally up, becomes no spin.
+                if (!turn.TakesJump)
+                    return null;
                 bool towardFacing = Intent != 0 && Intent > 0 == (Facing == Facing.Right);
                 bool jumps = Aim == Aim.Forward ? input.IsHeld(GameAction.Jump) : JumpPressed;
                 return towardFacing && jumps ? new SpinJumpingState() : null;

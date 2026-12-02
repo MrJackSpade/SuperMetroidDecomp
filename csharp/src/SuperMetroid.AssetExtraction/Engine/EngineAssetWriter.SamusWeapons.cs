@@ -339,7 +339,15 @@ public sealed partial class EngineAssetWriter
             return kinds;
         }
 
-        JsonArray Shots(JsonObject projectile) => [new JsonObject { ["side"] = 0, ["projectile"] = projectile }];
+        // A shot that passes through walls and strikes what it passes, the Wave Beam's and the Hyper Beam's, reads the
+        // blocks it strikes moving up or down as the cartridge's Wave scan does (the game's WaveShot).
+        JsonArray Shots(JsonObject projectile)
+        {
+            var shot = new JsonObject { ["side"] = 0, ["projectile"] = projectile };
+            if ((string?)projectile["meeting_terrain"] == "passes_through_and_hits")
+                shot["scene"] = "res://game/samus/wave_shot.tscn";
+            return [shot];
+        }
         // Nothing turns a beam's shot away.
         string? Sound(SamusBeamCombination beams, bool charged) => SamusProjectileSoundRouting.Resolve(charged, beams) is { } sound
             ? EngineNames.Sound(sound, SoundRequestPriority.Essential)

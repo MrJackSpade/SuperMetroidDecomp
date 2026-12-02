@@ -1859,6 +1859,14 @@ A projectile needs its own class only for behaviour no setting gives it. One who
 turned on and off, stopped, shifted, scattered by `GameRandom.Scatter`, ended, each by a cue) and that moves its own way is a
 `CuedProjectile`, the engine's: by itself a burst that plays out where it is, and the base of those that fly. A cue of its timeline may say that it stays through every touch of its target from then on ("stays"), shot down or not, as the bursts of this game's Torizos' orbs and the Golden Torizo's super missile do.
 
+A weapon's projectile is of a class of its own where its data names the scene it is made from: the weapon's
+"scene", or a shot's own "scene" in a variant (`WeaponShot.Scene`), which comes first, so that one equipment's shots
+can be of a class the weapon's others are not. A projectile that meets terrain by its front edge and reads the
+blocks that edge reaches some way other than the room's scan of the edge overrides `StrikeWithEdge`, through which
+its hit lands on the tiles reached and on what stands on them: this game's `WaveShot`, the Wave Beam's and the Hyper
+Beam's shots, reads the blocks its edge spans as it moves up or down in the room's reading order, as the cartridge's
+Wave scan does, so that by a side edge of the room it strikes blocks, and a door's cap, along the far side.
+
 A projectile's update has two parts, its move and its timeline's step, in the order the cartridge runs them, which runs the enemies' projectiles and the player's apart. One of the enemies' moves and then plays its step: the cues of a step come once it has moved, so a cue that sets it going takes effect with its next move, and a timeline its move turns it to, as a sonic boom's burst at the wall it meets, begins on that same update. One of the player's plays its step and then moves.
 
 ### Pickup (base), Effect (base) and Remains

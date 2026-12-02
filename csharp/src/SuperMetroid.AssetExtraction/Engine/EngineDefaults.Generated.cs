@@ -203,6 +203,7 @@ internal static partial class EngineDefaults
         ["TypedWarning"] = "RoomSequence",
         ["WalkingPirate"] = "SpacePirate",
         ["WallPirate"] = "SpacePirate",
+        ["WaveShot"] = "Projectile",
         ["Waver"] = "Enemy",
         ["WorkRobot"] = "Enemy",
         ["YappingMaw"] = "Enemy",

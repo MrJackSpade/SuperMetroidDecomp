@@ -421,7 +421,7 @@ public sealed class Weapons
             PixelOffset side = across != 0 && down == 0
                 ? PixelOffset.FromWhole(0, shot.Side)
                 : down != 0 && across == 0 ? PixelOffset.FromWhole(shot.Side, 0) : PixelOffset.FromWhole(shot.Side * -across * down, shot.Side);
-            Projectile projectile = Make(weapon, player.Room.Content);
+            Projectile projectile = Make(weapon, shot, player.Room.Content);
             projectile.Launch(hit, player.MuzzlePoint + side, velocity, shot.Projectile, player);
             player.Room.Spawn(projectile);
             live.Add(projectile);
@@ -489,7 +489,7 @@ public sealed class Weapons
         Hit hit = weapon.HitFor(on.Contains, charged) with { Direction = velocity.OverOneUpdate, Source = player };
         IReadOnlyList<WeaponShot> shots = weapon.ShotsFor(on.Contains, charged);
         WeaponShot shot = shots.FirstOrDefault(one => one.Side == 0) ?? shots[0];
-        Projectile projectile = Make(weapon, player.Room.Content);
+        Projectile projectile = Make(weapon, shot, player.Room.Content);
         projectile.Launch(hit, from.Position, velocity, shot.Projectile, player);
         player.Room.Spawn(projectile);
         live.Add(projectile);
@@ -524,13 +524,23 @@ public sealed class Weapons
         return projectile;
     }
 
+    /// <summary>
+    /// Makes a weapon's projectile for <paramref name="shot"/>: one of the shot's scene, or of the weapon's, which
+    /// <paramref name="content"/> loads once and keeps, or a plain one.
+    /// </summary>
+    private static Projectile Make(WeaponStats weapon, WeaponShot shot, ContentLibrary content) =>
+        Make(weapon, shot.Scene.Length > 0 ? shot.Scene : weapon.Scene, content);
+
     /// <summary>Makes a weapon's projectile: one of its scene, which <paramref name="content"/> loads once and keeps, or a plain one.</summary>
-    private static Projectile Make(WeaponStats weapon, ContentLibrary content)
+    private static Projectile Make(WeaponStats weapon, ContentLibrary content) => Make(weapon, weapon.Scene, content);
+
+    /// <summary>Makes a projectile of <paramref name="weapon"/>'s: one of <paramref name="scene"/>, or a plain one where it names none.</summary>
+    private static Projectile Make(WeaponStats weapon, string scene, ContentLibrary content)
     {
-        if (weapon.Scene.Length == 0)
+        if (scene.Length == 0)
             return new Projectile { Name = "Projectile" };
-        Node root = content.LoadScene(weapon.Scene).Instantiate();
+        Node root = content.LoadScene(scene).Instantiate();
         return root as Projectile
-            ?? throw new InvalidOperationException($"The weapon \"{weapon.Name}\"'s projectile scene has a {root.GetType().Name} at its root, not a Projectile.");
+            ?? throw new InvalidOperationException($"The weapon \"{weapon.Name}\"'s projectile scene \"{scene}\" has a {root.GetType().Name} at its root, not a Projectile.");
     }
 }

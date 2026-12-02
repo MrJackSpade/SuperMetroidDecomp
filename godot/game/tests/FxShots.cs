@@ -91,12 +91,14 @@ public partial class FactThen(string fact, Func<GameMode> next) : GameMode
 public partial class FxShots : Node
 {
     private const string Assets = @"C:\Users\Service Account\SuperMetroidDecomp\.worktrees\widescreen\godot\assets";
-    private static readonly string Out = @"C:/Users/Service Account/Videos/ticket-shots/after7";
+    private static readonly string Out = @"C:/Users/Service Account/Videos/ticket-shots/looks";
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        ("blast_t4244_pirates_f150", "res://game/rooms/norfair/metal_pirates.tscn", "-", -1, -1, Facing.Right, false, 150),
-        ("blast_t4244_pirates_f230", "res://game/rooms/norfair/metal_pirates.tscn", "-", -1, -1, Facing.Right, false, 230),
+        ("blast_t4234_shots_all_on", "res://game/rooms/crateria/green_brinstar_elevator.tscn", "-", 80, 96, Facing.Right, false, 40),
+        ("blast_t4234_shots_looksoff-InDepth", "res://game/rooms/crateria/green_brinstar_elevator.tscn", "-", 80, 96, Facing.Right, false, 40),
+        ("bomb_power_t4234_all_on", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 140),
+        ("bomb_power_t4234_looksoff-InDepth", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 140),
     ];
 
     private int _index = -1;
@@ -151,6 +153,9 @@ public partial class FxShots : Node
                 Func<GameMode> play = () => room.X == -2 ? new PlayingMode(room.Scene, new RoomEntry(entry, PixelVelocity.Zero, room.Facing))
                     : room.X < 0 ? new PlayingMode(room.Scene, entry)
                     : new PlayingMode(room.Scene, new RoomEntry(entry, PixelVelocity.Zero, room.Facing) { At = PixelPosition.FromWhole(room.X, room.Y) });
+                // A row "debugmenu" opens the debug menu over the room, at the page "_page<N>" names.
+                if (room.Name.StartsWith("debugmenu", StringComparison.Ordinal))
+                    return new Game.Assists.DebugMenuMode(play(), room.Scene);
                 if (room.Name.StartsWith("title", StringComparison.Ordinal))
                     return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
                 // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.
@@ -620,6 +625,23 @@ public partial class FxShots : Node
                 }
                 else if (_frames == 0)
                     _perfFrom = now;
+            }
+
+            // A row "_looksoff-<Look>+<Look>" switches those looks off on its first update, as the debug menu does.
+            if (System.Text.RegularExpressions.Regex.Match(name, "_looksoff-([A-Za-z+]+)") is { Success: true } off && _frames == 1)
+            {
+                var assists = Game.Assists.TesterAssists.Of(_loop.Session);
+                foreach (string look in off.Groups[1].Value.Split('+'))
+                    assists.Settings.LooksOff.Add(Enum.Parse<Engine.World.Look>(look));
+                assists.ShowLooks(_loop.Session);
+            }
+
+            // A row "debugmenu_page<N>" turns the debug menu to its page N on its first update.
+            if (System.Text.RegularExpressions.Regex.Match(name, "^debugmenu_page([0-9]+)") is { Success: true } page && _frames == 1)
+            {
+                Game.Assists.DebugMenuMode menu = Everything(_loop).OfType<Game.Assists.DebugMenuMode>().First();
+                typeof(Game.Assists.DebugMenuMode).GetField("_page", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(menu, int.Parse(page.Groups[1].Value) - 1);
+                typeof(Game.Assists.DebugMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, null);
             }
 
             // A row "_drops" lays a big energy, a small energy, a missile and a power bomb before Samus on its fifth update.

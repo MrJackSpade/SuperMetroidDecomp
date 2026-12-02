@@ -123,6 +123,10 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         // The throw gives her input back, which a crystal flash cut short had locked.
         owner.UnlockInputToState();
 
+        // The ball's landing on this update is not taken: the cartridge's bomb jump outranks the landing pose, and the
+        // ball goes on as it was in the air.
+        Ball?.TakeBackLanding();
+
         // Thrown upright, she is put in a jump's pose, whose setup steers her afresh: unsteered while a dash still
         // carries her, so that the throw slows her speed across where it would otherwise gain.
         if (!Upright)
@@ -247,12 +251,10 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             owner.MoveAcross();
         }
 
-        // Asked nothing, the ball in the ground's pose comes to rest across; the ball in the air's does what the low
-        // form does there when asked nothing, once the throw has moved it, unless a ceiling met ends the throw: the
-        // meeting outranks the answer, as the cartridge's pose taken from a collision does its pose for no input.
-        bool answersInAir = _unasked && MovesAsAirborne;
-        if (_unasked && !MovesAsAirborne)
-            Ball!.ComeToRestAcross(owner);
+        // Asked nothing, the ball answers once the throw has moved it (AnswerNothingAsked), unless a ceiling met ends
+        // the throw: the meeting outranks the answer, as the cartridge's pose taken from a collision does its pose for
+        // no input.
+        (bool answers, bool answersInAir) = (_unasked, MovesAsAirborne);
 
         // Thrown upright and asked nothing, the jump pose's own pose for no input takes her speed once she has moved,
         // as the cartridge's does: with speed across as the update began she goes on unsteered, slowing, her dash
@@ -276,8 +278,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         // it goes on unsteered.
         if (owner.TurnAtTop())
         {
-            if (answersInAir)
-                Ball!.Unasked(owner);
+            if (answers)
+                AnswerNothingAsked(owner, answersInAir);
             if (_across != 0)
                 owner.Steering = Steering.Unsteered;
             return RiseEnded(owner);
@@ -289,8 +291,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             _inputBack = true;
         if (!owner.IsRising)
         {
-            if (answersInAir)
-                Ball!.Unasked(owner);
+            if (answers)
+                AnswerNothingAsked(owner, answersInAir);
             ((Samus)owner).WithdrawBombThrow();
             return Thrown();
         }
@@ -307,14 +309,27 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         MoveResult up = owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
         if (!up.Blocked)
         {
-            if (answersInAir)
-                Ball!.Unasked(owner);
+            if (answers)
+                AnswerNothingAsked(owner, answersInAir);
             return null;
         }
 
         if (!Upright && MovesAsAirborne)
             owner.FallFromRest();
         return RiseEnded(owner);
+    }
+
+    /// <summary>
+    /// The ball's answer to its input asking nothing, once the throw has moved it: in the ground's pose it comes to rest
+    /// across; in the air's it does what the low form does there when asked nothing, whose change of steering slows
+    /// the throw's speed across from the next update. The pose is the one it had as the update began.
+    /// </summary>
+    private void AnswerNothingAsked(Player owner, bool inAir)
+    {
+        if (inAir)
+            Ball!.Unasked(owner);
+        else
+            Ball!.ComeToRestAcross(owner);
     }
 
     /// <summary>

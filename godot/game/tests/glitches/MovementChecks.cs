@@ -2184,6 +2184,14 @@ public sealed class MovementChecks
     [Check]
     public void HorizontalBombChainsMatchTheCartridge() => RunBombChain("horizontal-bomb-chain-412.zip", "horizontal-bomb-chain-412.csv", 624);
 
+    /// <summary>Bomb jumps steered along a low ceiling (#412, <c>ceiling-steering-bomb-chain-412.zip</c>, 288 cases).</summary>
+    [Check]
+    public void CeilingSteeredBombChainsMatchTheCartridge() => RunBombChain("ceiling-steering-bomb-chain-412.zip", "ceiling-travel-bomb-chain-412-v2.csv", 288);
+
+    /// <summary>Bomb jumps climbed by a second bomb laid at each top (#412, <c>ladder-bomb-chain-412.zip</c>, 60 cases).</summary>
+    [Check]
+    public void LadderBombChainsMatchTheCartridge() => RunBombChain("ladder-bomb-chain-412.zip", "ladder-bomb-chain-412.csv", 60);
+
     /// <summary>Three bombs laid at spacings across a bomb jump (#412, <c>triple-bomb-chain-412.zip</c>, 408 cases).</summary>
     [Check]
     public void TripleBombChainsMatchTheCartridge() => RunBombChain("triple-bomb-chain-412.zip", "triple-bomb-chain-412.csv", 408);

@@ -302,6 +302,7 @@ public sealed class CrawlingState : PlayerState
     /// </summary>
     public override PlayerState? Move(Player owner)
     {
+        _beforeLanding = null;
         bool afterThrow = _thrown;
         _thrown = false;
         if (afterThrow)
@@ -326,13 +327,14 @@ public sealed class CrawlingState : PlayerState
         {
             // Taken to be on the ground in the air: across by the ground's rule, and on up or down as it was. A move
             // that is not up and meets nothing finds no floor under the ground's pose: it falls from rest from there,
-            // in the air as any low form is.
+            // in the air as any low form is, and that outranks what the input asked, as rolling off a floor does: the
+            // cartridge's ball is put in the falling pose by its movement, ahead of a turn its input asked for.
             _rolledInAir = !RollAcross(owner);
             settled = RiseOrFall(owner, out bool wentDown);
             if (wentDown && !settled)
             {
                 owner.FallFromRest();
-                _asOnGround = false;
+                (_asOnGround, settled) = (false, true);
             }
         }
         else
@@ -435,12 +437,28 @@ public sealed class CrawlingState : PlayerState
         return true;
     }
 
+    /// <summary>What it was in the air before this update's move came down, while that landing may yet be left untaken; null otherwise.</summary>
+    private (bool Airborne, bool Jumping, int Bounces, bool Rolling, bool AsOnGround)? _beforeLanding;
+
+    /// <summary>
+    /// Takes back a landing this update's move made, for what takes the player in its place and keeps the low form as
+    /// it was in the air, as the cartridge's bomb jump outranks the ball's landing pose and the ball keeps the air's.
+    /// With no landing made on this update it does nothing.
+    /// </summary>
+    public void TakeBackLanding()
+    {
+        if (_beforeLanding is { } before)
+            (_airborne, _jumping, _bounces, _rolling, _asOnGround) = before;
+        _beforeLanding = null;
+    }
+
     /// <summary>
     /// Comes down: a low form that can jump, with the jump held, jumps again at once; one coming down fast enough
     /// bounces, and bounces once more, lower; otherwise it is on the ground, at rest across.
     /// </summary>
     private void Land(Player owner)
     {
+        _beforeLanding = (_airborne, _jumping, _bounces, _rolling, _asOnGround);
         _asOnGround = false;
         owner.CameDownAt(owner.Velocity.Y);
         if (owner.MayJumpWhileCrawling && owner.Input.IsHeld(GameAction.Jump))

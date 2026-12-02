@@ -962,7 +962,7 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   what the blocks they are in do to them, the room's ongoing damage); and only then does a change take effect, by
   this rank: the state's own end (`Ended`, a turn done); something that interrupts the player (`Player.Interrupt`:
   a knockback, and whatever else a game throws them with), which stays waiting when the state's end comes first;
-  what the movement itself met (a landing, a floor walked off, or a ceiling met in the air, which leaves them in the state they are in; a landing an interruption outranks is not taken, and the player's speed across is not brought to rest by it: `Player.LeaveLandingUntaken`); what the input asked for; and last, when the input
+  what the movement itself met (a landing, a floor walked off, or a ceiling met in the air, which leaves them in the state they are in; a landing an interruption outranks is not taken, and the player's speed across is not brought to rest by it: `Player.LeaveLandingUntaken`; a state entered in its place may take back what the landing did of the state it interrupts, as this game's bomb jump has the low form take its landing back (`CrawlingState.TakeBackLanding`), the cartridge's ball keeping the air's pose under a bomb jump, where under a knockback its landing stands); what the input asked for; and last, when the input
   asked for nothing, what the state does unasked (`Unasked`). The state entered sets itself up as the update ends
   and first moves on the next, so a jump asked for while running still runs that update and rises on the next. A
   game's player asks for states of its own through `ChooseState`, ahead of the state's own asking. `ChangeState`

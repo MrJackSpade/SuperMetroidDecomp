@@ -1965,9 +1965,6 @@ public partial class Samus : Player
         if (!_shotHandedNow && weapon == Arsenal.Beam && held && Weapons.Selected?.Name == Arsenal.Beam && Weapons.ChargedFor >= SpecialAttackUpdates &&
             Selected == Amounts.PowerBombs)
         {
-            // Every try at a special attack forgets the item that was to cancel itself, whether or not her beams
-            // have an attack to let loose.
-            _autoCancel = false;
             if (SpecialAttackBeam() is { } special)
             {
                 LetLooseSpecialAttack(special);

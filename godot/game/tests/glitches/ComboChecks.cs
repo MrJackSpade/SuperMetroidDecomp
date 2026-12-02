@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Input;
 using Engine.Shared;
 using Engine.Tests;
+using Engine.World;
 using Game.Data;
 using static Game.Tests.Glitches.Captures;
 
@@ -149,5 +150,95 @@ public sealed class ComboChecks
         }
 
         Expect.Equal(12 * 2 * 3 + 4, played, "the cases played");
+    }
+
+    /// <summary>
+    /// The Ice Beam's special attack, let loose facing right or left, with Samus moved across by up to eight pixels
+    /// and back over and over: its lights' places match the original CPU's every update of 640, and how many there are:
+    /// Classic's Ice combo motion (#417, its native capture <c>ice-combo-417.zip</c>, the 2 sequences with no hit).
+    /// </summary>
+    [Check]
+    public void IceComboMotionsMatchTheCartridge() =>
+        RunComboMotion("ice-combo-417.zip", "ice-combo-417-v1.csv", Equipment.IceBeam, (left, frame) => (128 + frame % 9, 128));
+
+    /// <summary>
+    /// Plays one of Classic's combo motion captures: the special attack of <paramref name="beam"/> let loose with Samus
+    /// at (128, 128), then on each update her place set where the probe's script put her, <paramref name="script"/>,
+    /// before her shots step, comparing the lights' places, slot by slot in their order, with the capture's on every
+    /// update. The probe let the attack loose and then stepped the lights alone, from its update 0; the game's lead-in
+    /// charges the beam with Power Bombs chosen, standing on a floor at her feet, and the attack comes on update 0, the
+    /// update after the charge is full, its lights taking their first step on it.
+    /// The room is one screen, aligned to its top, so that the view stands at its top, where the probe's did, wherever
+    /// the script puts her. The sequences in which the
+    /// probe marked a light as having struck something are left out here.
+    /// </summary>
+    private static void RunComboMotion(string zip, string entry, string beam, Func<bool, int, (int X, int Y)> script)
+    {
+        string[] lines = Lines(zip, entry);
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int frameColumn, int countColumn, int slotsColumn) = (Column("frame"), Column("count"), Column("slots"));
+        PixelPosition stood = PixelPosition.FromWhole(128, 128);
+        (Dictionary<string, object> floorTile, Func<int, int, char?> floor) = StandingFloor(stood);
+        var room = new GlitchRoom($"combo_motion_{beam}", [.. Enumerable.Range(0, 14).Select(row =>
+            string.Concat(Enumerable.Range(0, 16).Select(column => floor(column, row) ?? '.')))])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
+            Screens = [(int)ScreenScroll.OpenAlignedToTop],
+        };
+
+        using var assets = new GlitchAssets();
+        int sequences = 0;
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Left: cells[0] == "1", Hit: int.Parse(cells[1]))))
+        {
+            (bool left, int hit) = group.Key;
+            if (hit >= 0)
+                continue;
+            using var play = new GlitchPlay(room, stood, left ? Facing.Left : Facing.Right, viewAt: (0, 0), assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            samus.Inventory.Grant(beam);
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+            string label = $"{entry} case {(left ? 1 : 0)},{hit}";
+            play.Step(Actions.ItemSelect);
+            play.Step();
+            for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
+            {
+                if (update == 200)
+                    throw new CheckFailedException($"{label}: the beam did not charge.");
+                play.Step(GameAction.Attack);
+            }
+
+            foreach (string[] fields in group)
+            {
+                int frame = int.Parse(fields[frameColumn]);
+                (int x, int y) = script(left, frame);
+                samus.Position = PixelPosition.FromWhole(x, y);
+                samus.Velocity = PixelVelocity.Zero;
+
+                // The attack comes on update 0, the charge full and held: its lights take their first step on it.
+                play.Step(frame == 0 ? [GameAction.Attack] : []);
+                if (frame == 0)
+                    Expect.Equal(1, samus.Inventory.Amount(Amounts.PowerBombs), $"{label}: the Power Bomb the attack spends");
+
+                // Each slot's place as the capture writes it, the first two words of a live slot's record; none for
+                // an empty one.
+                string expected = string.Join("/", fields[slotsColumn].Split('/').Where(slot => slot != "0").Select(slot => slot[..8]));
+                string actual = string.Join("/", play.Room.Projectiles
+                    .Where(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile))
+                    .Select(light => $"{Hex(light.Position.X.Whole)}{Hex(light.Position.Y.Whole)}"));
+                if (actual != expected)
+                {
+                    throw new CheckFailedException($"{label} frame {frame}: the lights' places expected {expected}, got {actual} " +
+                        $"(the capture counts {Convert.ToInt32(fields[countColumn], 16)}), the view at {play.Session.Camera.Left},{play.Session.Camera.Top}.");
+                }
+            }
+
+            sequences++;
+        }
+
+        Expect.Equal(2, sequences, $"{entry}: the sequences with no hit");
     }
 }

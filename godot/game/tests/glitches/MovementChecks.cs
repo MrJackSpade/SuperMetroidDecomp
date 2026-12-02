@@ -2232,7 +2232,7 @@ public sealed class MovementChecks
     /// <summary>
     /// A bomb laid by the ball at rest, a stand out of the ball, a shot at one of 26 updates or none, and a curl into a
     /// low tunnel or not: her place matches the original CPU's every update of 100: Classic's shot animation holding a
-    /// bomb jump off (#458, its native capture <c>shot-bomb-458.zip</c>, 208 cases, the 104 tunnel ones under #4262). The check plays the input the probe
+    /// bomb jump off (#458, its native capture <c>shot-bomb-458.zip</c>, 208 cases). The check plays the input the probe
     /// recorded. The room is the probe's, 16 blocks by 32 with a ceiling along row 0, a floor along row 16, walls at its
     /// ends, and in the tunnel cases a ledge along row 14 over columns 9 to 14 (1 to 6 to the left).
     /// </summary>
@@ -2242,9 +2242,6 @@ public sealed class MovementChecks
         RunPositionMatrix("shot-bomb-458.zip", "shot-bomb-458-v3.csv", 208, 4, (key, recorded) =>
         {
             (bool left, bool tunnel) = (key[0] == 1, key[1] == 1);
-            // Bomb-jumped upright out of the tunnel, her speed across after the top differs, under #4262.
-            if (tunnel)
-                return null;
             GlitchRoom room = GlitchRoom.Open($"shot_bomb_{left}_{tunnel}", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15)
                 || (tunnel && row == 14 && (left ? 15 - column : column) is >= 9 and < 15));
             return (room, PixelPosition.FromWhole(128, 235), left, (play, samus) =>

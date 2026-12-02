@@ -1051,7 +1051,9 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   from something else starts in the stance it is given (`JumpingState(AirStance)`), or failing that the one the
   input asks for as it begins, and sets the player's steering afresh unless it is made to keep the steering the
   player has (`keepsSteering`): for a jump that only takes over the moving of a player already shown jumping,
-  whose speed across was being carried. A change of stance within a jump takes effect only when the body can take the form
+  whose speed across was being carried, as this game's upright bomb jump that its own movement ends leaves her in
+  the jump's pose it threw her in, steered or unsteered as the throw had her, as the cartridge's jump pose keeps its
+  acceleration mode with no setup of its own. A change of stance within a jump takes effect only when the body can take the form
   of the new one, and the jump says so for that update (`TookUpStance`), which the game's player can read as it is
   told (`Entering`). An update with nothing at all held, or with the jump alone held by a jumper whose arm is held
   out, makes a jumper who still has speed unsteered
@@ -1241,10 +1243,12 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   this game's upright bomb jump does, as the cartridge keeps a bomb's request until her pose handling takes it or
   turns it down.
   A state about to interrupt is told what that update's input asked of the state the player moved as
-  (`PlayerState.StillInterrupts`), and may give way to it: this game's upright bomb jump is given up for good on
-  an update whose input asks her for another pose (`Samus.AsksAnotherPose`: another state, another aim, or a
-  taller form a crouch had no room for, `CrouchingState.RefusedTaller`), and what the input asked is done, as the
-  cartridge drops a bomb's request when her input names a pose she is not in.
+  (`PlayerState.StillInterrupts`), and may give way to it: this game's upright bomb jump, having waited, is given
+  up for good on an update whose input asks her for another pose (`Samus.AsksAnotherPose`: another state, another
+  aim, or a taller form a crouch had no room for, `CrouchingState.RefusedTaller`), and what the input asked is
+  done, as the cartridge drops a bomb's request already waiting when her input names a pose she is not in; one
+  asked on that update, by a blast that comes after her input is read, outranks the pose the input asked, as the
+  cartridge's bomb jump does.
   A form may also be taken outright in the midst of a state, or just before a state whose form it is
   (`Player.TakeFormOutright`), the middle kept or the feet: this game's Draygon lets Samus go standing where she is,
   and her shinespark's crash ends with her stood by her feet, each with no room felt for, as the cartridge sets those

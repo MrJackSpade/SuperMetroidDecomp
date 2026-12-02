@@ -102,12 +102,14 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
 
     /// <summary>
     /// Each time it is tried, an upright throw is turned down for good if what she is doing by then refuses a bomb's
-    /// throw, as a jump or a turn does (<see cref="Samus.TakesUprightBombJump"/>), or if that update's input asks
-    /// her for another pose (<see cref="Samus.AsksAnotherPose"/>): the cartridge drops the bomb's request as her
-    /// input names a pose that is not the one she is in, and that pose is hers. The ball's is never turned down.
+    /// throw, as a jump or a turn does (<see cref="Samus.TakesUprightBombJump"/>), or if, having waited, that update's
+    /// input asks her for another pose (<see cref="Samus.AsksAnotherPose"/>): the cartridge drops a bomb's request
+    /// already waiting as her input names a pose that is not the one she is in, and that pose is hers. A bomb's blast
+    /// comes after her input is read, so a throw asked on the update her input asks another pose outranks that pose,
+    /// as the cartridge's bomb jump does the pose her input named. The ball's is never turned down.
     /// </summary>
     public override bool StillInterrupts(Player owner, int waited, PlayerState? asked) =>
-        !Upright || (owner is Samus { TakesUprightBombJump: true } samus && !samus.AsksAnotherPose(asked));
+        !Upright || (owner is Samus { TakesUprightBombJump: true } samus && (waited == 0 || !samus.AsksAnotherPose(asked)));
 
     /// <summary>
     /// Upright she is thrown in the jump's body, fitted as the cartridge fits a larger pose: with no room for it she
@@ -179,7 +181,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
 
         // She is the jump the input asks for, aiming as it asks, as the cartridge's jump pose is the one it names.
         owner.AimFromInput();
-        return Thrown();
+        return Thrown(poseKept: false);
     }
 
     /// <summary>
@@ -209,7 +211,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             return null;
         _ballCarriesOn = true;
         if (MovesAsAirborne)
-            return Thrown();
+            return Thrown(poseKept: false);
         // Let go while it still rises, the ball of the ground's pose goes on rising under gravity, as the
         // cartridge's moves one with a speed up.
         if (!(owner.MayJumpWhileCrawling && owner.JumpPressed))
@@ -219,9 +221,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
 
     /// <summary>
     /// What she is once the throw is over: the jump she was thrown in, falling, or the ball, in the air where the
-    /// throw carried it as one in the air, whatever lies under it.
+    /// throw carried it as one in the air, whatever lies under it. A throw her movement ends leaves her in the pose
+    /// she was thrown in, so the jump goes on steered or unsteered as the throw had her
+    /// (<paramref name="poseKept"/>), as the cartridge's jump pose keeps its acceleration mode with no setup of its
+    /// own; one her input ends puts her in the pose it asks for, whose setup steers her afresh.
     /// </summary>
-    private PlayerState Thrown() => Upright ? new JumpingState(keepsSpeed: true) : new CrawlingState(inAir: MovesAsAirborne);
+    private PlayerState Thrown(bool poseKept) => Upright ? new JumpingState(keepsSpeed: true, keepsSteering: poseKept) : new CrawlingState(inAir: MovesAsAirborne);
 
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
@@ -294,7 +299,7 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             if (answers)
                 AnswerNothingAsked(owner, answersInAir);
             ((Samus)owner).WithdrawBombThrow();
-            return Thrown();
+            return Thrown(poseKept: true);
         }
 
         // A rise exactly at rest as its move begins is moved as a fall of nothing: the ball is in the air from here,
@@ -348,6 +353,6 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
             return ball;
         }
 
-        return Thrown();
+        return Thrown(poseKept: true);
     }
 }

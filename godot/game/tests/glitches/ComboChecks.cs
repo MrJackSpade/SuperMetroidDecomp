@@ -153,6 +153,156 @@ public sealed class ComboChecks
     }
 
     /// <summary>
+    /// The special attack of each of the four beams let loose with two Power Bombs, then the grapple beam chosen and the
+    /// attack pressed: the grapple fires, the attack's four lights go on, and no Power Bomb more is spent, as the
+    /// original CPU's records have it: Classic's grapple admission under a combo (#416, its native capture
+    /// <c>combo-grapple-416.zip</c>). The cartridge fires the grapple from the item chosen without asking for a place
+    /// among the shots or waiting out their cooldown: in every one of its 32 cases with the attack pressed it fires, the
+    /// four lights kept as they were and one Power Bomb left, the cooldown at nought or two alike. The probe set the
+    /// attack off and fired the grapple by their own routines; the check lets the attack loose as play does and presses
+    /// the attack with the grapple chosen, comparing what the cartridge's records say of each beam.
+    /// </summary>
+    [Check]
+    public void GrappleFiredUnderACombosLightsMatchesTheCartridge()
+    {
+        string[] lines = Lines("combo-grapple-416.zip", "combo-grapple-416-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int beamColumn, int edgeColumn, int firingColumn, int countColumn, int pbColumn) =
+            (Column("beam"), Column("edge"), Column("firing"), Column("count"), Column("pb"));
+        string[][] pressed = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => cells[edgeColumn] == "1")];
+        Expect.Equal(16, pressed.Length, "the cases with the attack pressed");
+
+        PixelPosition stood = PixelPosition.FromWhole(128, 128);
+        (Dictionary<string, object> floorTile, Func<int, int, char?> floor) = StandingFloor(stood);
+        var room = new GlitchRoom("combo_grapple", [.. Enumerable.Range(0, 14).Select(row =>
+            string.Concat(Enumerable.Range(0, 16).Select(column => floor(column, row) ?? '.')))])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
+            Screens = [(int)ScreenScroll.OpenAlignedToTop],
+        };
+
+        using var assets = new GlitchAssets();
+        foreach ((string beam, int bit) in new[] { (Equipment.WaveBeam, 1), (Equipment.IceBeam, 2), (Equipment.Spazer, 4), (Equipment.PlasmaBeam, 8) })
+        {
+            string[][] cases = [.. pressed.Where(cells => int.Parse(cells[beamColumn]) == bit)];
+            Expect.True(cases.Length == 4 && cases.All(cells => cells[firingColumn] == "1"), $"{beam}: the cartridge fires the grapple in every case pressed");
+            (int lights, int powerBombs) = (Convert.ToInt32(cases[0][countColumn], 16), Convert.ToInt32(cases[0][pbColumn], 16));
+
+            using var play = new GlitchPlay(room, stood, Facing.Right, viewAt: (0, 0), assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            samus.Inventory.Grant(beam);
+            samus.Inventory.Grant(Equipment.GrappleBeam);
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+
+            // Power Bombs chosen, the beam charged full and the attack let loose as the charge is held.
+            play.Step(Actions.ItemSelect);
+            play.Step();
+            Expect.Equal(Amounts.PowerBombs, samus.Selected, $"{beam}: the item chosen");
+            for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
+            {
+                if (update == 200)
+                    throw new CheckFailedException($"{beam}: the beam did not charge.");
+                play.Step(GameAction.Attack);
+            }
+
+            play.Step(GameAction.Attack);
+            Projectile[] before = [.. play.Room.Projectiles.Where(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile))];
+            Expect.Equal(lights, before.Length, $"{beam}: the attack's lights");
+
+            // The grapple chosen, the attack let go, and pressed again.
+            play.Step(GameAction.Attack, Actions.ItemSelect);
+            play.Step();
+            Expect.Equal(Equipment.GrappleBeam, samus.Selected, $"{beam}: the grapple chosen");
+            play.Step(GameAction.Attack);
+
+            SamusGrapple grapple = samus.Grapple ?? throw new CheckFailedException("Samus has no grapple beam.");
+            Expect.True(grapple.IsOut, $"{beam}: the grapple fires");
+            Expect.True(before.All(light => !light.HasEnded), $"{beam}: the attack's lights go on");
+            Expect.Equal(powerBombs, samus.Inventory.Amount(Amounts.PowerBombs), $"{beam}: the Power Bombs left");
+        }
+    }
+
+    /// <summary>
+    /// The Wave Beam's special attack let loose, its four lights out, and then a Missile or a Super Missile chosen, one of
+    /// each held, and the attack pressed afresh: as the original CPU's records have it, neither fires and both are kept,
+    /// the lights holding the wait before the next shot at two on every update they live: Classic's missile admission
+    /// under a combo (#416, its native capture <c>missile-admission-416.zip</c>, its cases of four places taken, the
+    /// cooldown at two, one of each and the attack pressed). The probe filled the places with the attack's lights itself
+    /// and pressed by its own routine; the check lets the attack loose as play does, chooses each kind and presses the
+    /// attack while the lights are out. Its other cooldowns, its cases of no ammunition left and its places filled
+    /// otherwise than by the attack's four lights are left out: play reaches none of them while the lights live, as the
+    /// lights hold the wait, a kind with none is not chosen, and the attack's lights are four.
+    /// </summary>
+    [Check]
+    public void MissilesUnderACombosLightsMatchTheCartridge()
+    {
+        string[] lines = Lines("missile-admission-416.zip", "missile-admission-416-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        int[] columns = [Column("selected"), Column("count"), Column("cooldown"), Column("ammo"), Column("edge")];
+        (int resultColumn, int missilesColumn, int supersColumn) = (Column("result_count"), Column("missiles"), Column("supers"));
+
+        PixelPosition stood = PixelPosition.FromWhole(128, 128);
+        (Dictionary<string, object> floorTile, Func<int, int, char?> floor) = StandingFloor(stood);
+        var room = new GlitchRoom("combo_missiles", [.. Enumerable.Range(0, 14).Select(row =>
+            string.Concat(Enumerable.Range(0, 16).Select(column => floor(column, row) ?? '.')))])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
+            Screens = [(int)ScreenScroll.OpenAlignedToTop],
+        };
+
+        using var assets = new GlitchAssets();
+        foreach ((int selected, string kind) in new[] { (1, Amounts.Missiles), (2, Amounts.SuperMissiles) })
+        {
+            string[] recorded = lines.Skip(1).Select(line => line.Split(','))
+                .Single(cells => columns.Select(column => int.Parse(cells[column])).SequenceEqual([selected, 4, 2, 1, 1]));
+            (int shots, int missiles, int supers) = (Convert.ToInt32(recorded[resultColumn], 16), Convert.ToInt32(recorded[missilesColumn], 16),
+                Convert.ToInt32(recorded[supersColumn], 16));
+
+            using var play = new GlitchPlay(room, stood, Facing.Right, viewAt: (0, 0), assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            samus.Inventory.Grant(Equipment.WaveBeam);
+            foreach (string ammunition in new[] { Amounts.Missiles, Amounts.SuperMissiles })
+            {
+                samus.Inventory.SetCapacity(ammunition, 1);
+                samus.Inventory.Fill(ammunition);
+            }
+
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+            samus.Select(Amounts.PowerBombs);
+            play.Step();
+            for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
+            {
+                if (update == 200)
+                    throw new CheckFailedException($"{kind}: the beam did not charge.");
+                play.Step(GameAction.Attack);
+            }
+
+            play.Step(GameAction.Attack);
+            int Shots() => play.Room.Projectiles.Count(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile));
+            Expect.Equal(4, Shots(), $"{kind}: the attack's lights");
+
+            // The kind chosen, the attack let go, and pressed afresh while the lights hold the wait.
+            samus.Select(kind);
+            for (int update = 0; update < 10; update++)
+                play.Step();
+            Expect.Equal(4, Shots(), $"{kind}: the lights still out");
+            play.Step(GameAction.Attack);
+
+            Expect.Equal(shots, Shots(), $"{kind}: the shots out");
+            Expect.Equal(missiles, samus.Inventory.Amount(Amounts.Missiles), $"{kind}: the Missiles left");
+            Expect.Equal(supers, samus.Inventory.Amount(Amounts.SuperMissiles), $"{kind}: the Super Missiles left");
+        }
+    }
+
+    /// <summary>
     /// The Ice Beam's special attack, let loose facing right or left, with Samus moved across by up to eight pixels
     /// and back over and over: its lights' places match the original CPU's every update of 640, and how many there are:
     /// Classic's Ice combo motion (#417, its native capture <c>ice-combo-417.zip</c>, the 2 sequences with no hit).

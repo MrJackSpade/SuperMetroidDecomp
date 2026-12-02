@@ -1445,6 +1445,24 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A boosted run into a speedball, at the speedball capture's timings: her place matches the original CPU's every
+    /// update: Classic's speedball to a temporary Blue Suit (#470, its native capture <c>temporary-blue-470.zip</c>,
+    /// 128 cases). The check plays the input the probe recorded. The room is the probe's speedball room, 144 blocks by
+    /// 80 with a floor along row 32 and walls at its ends.
+    /// </summary>
+    [Check]
+    public void TemporaryBlueSuitsMatchTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("temporary_blue", 144, 80, (column, row) => row == 32 || (row < 32 && column is 0 or 143));
+        RunPositionMatrix("temporary-blue-470.zip", "temporary-blue-470-v2.csv", 128, (key, recorded) =>
+            (room, PixelPosition.FromWhole(key[0] == 1 ? 2176 : 128, 491), key[0] == 1, samus =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+            }, frame => recorded.Held(frame)));
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

@@ -1085,6 +1085,55 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Falling aiming down, rising in a jump aiming down, or spinning, at a ledge block's corner from above or from
+    /// beside it, at three speeds and nine gaps, the way ahead taken for four updates (aimed down) or an angle up taken
+    /// (spinning) at seven delays or none: her place matches the original CPU's every update of 128: Classic's early
+    /// landings and ledge grabs (#459, its native capture <c>ledge-grab-459.zip</c>, 1,728 cases, the 864 rising ones left
+    /// to #4259). The check plays the
+    /// input the probe recorded; each start is the state it seeded, with the input that set it up held into it. The
+    /// room is the probe's, 144 blocks by 80 with a floor along row 48 and the ledge's block at row 32 of column 64
+    /// (63 to the left).
+    /// </summary>
+    [Check]
+    public void LedgeGrabsMatchTheCartridge()
+    {
+        RunPositionMatrix("ledge-grab-459.zip", "ledge-grab-459-v1.csv", 1728, 6, (key, recorded) =>
+        {
+            (bool left, bool spin, bool rising, int speed, int gap) = (key[0] == 1, key[1] == 1, key[2] == 1, key[3], key[4]);
+            // The rising starts were seeded with the speed across the cartridge's pose set-up gave them (1.25 for the jump
+            // aiming down, 1.375 for the spin) in its unsteered mode, which no rise of the game's play holds: #4259 has
+            // those cases, as it has downback's.
+            if (rising)
+                return null;
+            GlitchRoom room = GlitchRoom.Open($"ledge_grab_{left}", 144, 80,
+                (column, row) => row == 48 || (row == 32 && column == (left ? 63 : 64)));
+            int x = left ? (rising ? 1029 : 1028) : (rising ? 1019 : 1020);
+            return (room, PixelPosition.FromWhole(x, 400), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                if (spin)
+                {
+                    samus.ChangeState(new SpinJumpingState(SpinJumpingState.Start.FromGround));
+                }
+                else
+                {
+                    samus.Aim = Aim.Down;
+                    samus.ChangeState(rising ? new JumpingState(new AirStance(Aim.Down)) : new FallingState());
+                    Expect.True(samus.TrySetForm(Player.AimingDown));
+                }
+
+                samus.Position = PixelPosition.FromWhole(x, 512 - samus.HalfHeight + (rising ? gap - 4 : -gap));
+                Pixels pace = Pixels.FromWhole(speed == 2 ? 3 : speed);
+                if (rising)
+                    samus.Rise(pace);
+                else
+                    samus.Velocity = new PixelVelocity(Pixels.Zero, pace);
+                play.HoldAlready(spin ? [GameAction.Jump] : rising ? [GameAction.Jump, GameAction.Down] : [GameAction.Down]);
+            }, (play, frame) => recorded.Held(frame));
+        });
+    }
+
+    /// <summary>
     /// Plays each case of a native capture, <paramref name="cases"/> of them keyed by their first four columns, in
     /// the room, place, facing, setting and input <paramref name="setUp"/> gives, comparing her place across and down,
     /// to its parts of a pixel, with the capture's x and y columns on every update.

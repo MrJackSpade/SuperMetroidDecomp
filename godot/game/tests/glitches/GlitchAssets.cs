@@ -8,13 +8,17 @@ namespace Game.Tests.Glitches;
 /// <summary>
 /// The project's assets with a synthetic room's layout beside them, for a check that sets a glitch up in a room no
 /// scene has, as Classic's verifications built theirs: a folder of its own whose every folder is a junction to the
-/// project's, with the layouts written in a folder of their own. Disposed, it takes its junctions away without
+/// project's, with the layouts written in a folder of their own, and the data a check authors for what it puts in the
+/// room, as an enemy made to a probe's definition, in another. Disposed, it takes its junctions away without
 /// reaching through them, and then its own files.
 /// </summary>
 public sealed class GlitchAssets : IDisposable
 {
     /// <summary>The folder, within the assets, that the synthetic layouts are written to.</summary>
     private const string LayoutFolder = "glitch_rooms";
+
+    /// <summary>The folder, within the assets, that the data a check authors is written to.</summary>
+    private const string DataFolder = "glitch_data";
 
     private readonly List<string> _junctions = [];
 
@@ -34,6 +38,7 @@ public sealed class GlitchAssets : IDisposable
         }
 
         Directory.CreateDirectory(Path.Combine(Root, LayoutFolder));
+        Directory.CreateDirectory(Path.Combine(Root, DataFolder));
         Library = new ContentLibrary(Root);
     }
 
@@ -73,6 +78,24 @@ public sealed class GlitchAssets : IDisposable
         return path;
     }
 
+    /// <summary>
+    /// Writes <paramref name="data"/> as the data file <paramref name="name"/>, as the check authors it, and returns its
+    /// path within the assets.
+    /// </summary>
+    public string WriteData(string name, System.Text.Json.Nodes.JsonNode data)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(data);
+        string path = $"{DataFolder}/{name}.json";
+        File.WriteAllText(Path.Combine(Root, path), data.ToJsonString());
+        return path;
+    }
+
+    /// <summary>Reads the project's data file <paramref name="path"/>, for a check to author its own from.</summary>
+    public static System.Text.Json.Nodes.JsonNode ReadProjectData(string path) =>
+        System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(ProjectSettings.GlobalizePath($"res://assets/{path}")))
+            ?? throw new InvalidOperationException($"The data file {path} holds nothing.");
+
     /// <summary>Takes away the junctions, each by itself, leaving what they lead to as it is, and then the folder's own files.</summary>
     public void Dispose()
     {
@@ -80,6 +103,7 @@ public sealed class GlitchAssets : IDisposable
             Directory.Delete(link);
         _junctions.Clear();
         Directory.Delete(Path.Combine(Root, LayoutFolder), recursive: true);
+        Directory.Delete(Path.Combine(Root, DataFolder), recursive: true);
         Directory.Delete(Root);
     }
 

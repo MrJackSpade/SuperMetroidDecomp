@@ -5,6 +5,7 @@ using Engine.Tests;
 using Engine.World;
 using Game.Data;
 using Game.Enemies;
+using Godot;
 using static Game.Tests.Glitches.Captures;
 
 namespace Game.Tests.Glitches;
@@ -301,6 +302,138 @@ public sealed partial class ComboChecks
             Expect.Equal(missiles, samus.Inventory.Amount(Amounts.Missiles), $"{kind}: the Missiles left");
             Expect.Equal(supers, samus.Inventory.Amount(Amounts.SuperMissiles), $"{kind}: the Super Missiles left");
         }
+    }
+
+    /// <summary>
+    /// The Ice Beam's special attack let loose, and its first light meeting an enemy of 45, 90, 91 or 180 health that
+    /// takes the light as most do, frozen instead of dying (the cartridge's vulnerability 2), as one that cannot be
+    /// frozen ($82), or as one the light does not hurt and freezes all the same ($FF); the Ice Beam kept on or switched
+    /// off after the attack; in Crateria or Norfair; the enemy frozen for 20 updates before the hit or not: whether it
+    /// lives, its health, its freeze, its flash and how long it cannot be hit match the original CPU's on the update of
+    /// the hit and the 29 after; and through the whole freeze, 420 updates, of one of 90 health taking the light as most
+    /// do or not hurt by it, the Ice Beam kept on or switched off on update 0, 6 or 20, which thaws it on its next turn;
+    /// and one of 180 health frozen with 0, 1, 2 or 400 updates of its freeze left, struck by the light without dying or
+    /// not, the Ice Beam on or off: Classic's Ice Shield contact, thaw and frozen AI (#417, their probes made again on
+    /// the original CPU as one, the light meeting the enemy within the cartridge's own enemy update as in play, each
+    /// state of the frozen AI's given its real cause, <c>ice-hit-417.zip</c>, 96, 8 and 16 cases). The probe's enemy was one of its own,
+    /// its definition and its vulnerabilities written into the ROM image and its own AI doing nothing; the check's is a
+    /// Zoomer whose data the check authors to the probe's health and vulnerability, held off its own movement as the
+    /// probe's did nothing, put where the light will meet it and taken out of the lights' way after the hit, as the
+    /// probe moved the lights off. Norfair's freezes are the room's, as Norfair's rooms give them.
+    /// </summary>
+    [Check]
+    public void IceShieldHitsMatchTheCartridge()
+    {
+        string[] lines = Lines("ice-hit-417.zip", "ice-hit-417.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        int[] keys = [Column("health"), Column("vuln"), Column("ice"), Column("area"), Column("frozen"), Column("struck"), Column("remove")];
+        (int frameColumn, int aliveColumn, int healthColumn, int freezeColumn, int aiColumn, int flashColumn, int invColumn) =
+            (Column("frame"), Column("alive"), Column("next_health"), Column("freeze"), Column("ai"), Column("flash"), Column("inv"));
+
+        PixelPosition stood = PixelPosition.FromWhole(128, 128), aside = PixelPosition.FromWhole(16, 16);
+        (Dictionary<string, object> floorTile, Func<int, int, char?> floor) = StandingFloor(stood);
+        var room = new GlitchRoom("ice_hits", [.. Enumerable.Range(0, 14).Select(row =>
+            string.Concat(Enumerable.Range(0, 16).Select(column => floor(column, row) ?? '.')))])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
+            Screens = [(int)ScreenScroll.OpenAlignedToTop],
+        };
+
+        using var assets = new GlitchAssets();
+        int cases = 0;
+        // Each case is a run of the capture's rows from its update 0: a thaw case kept on to its end shares its settings
+        // with a contact case, and is a run of its own after it.
+        var runs = new List<List<string[]>>();
+        foreach (string[] cells in lines.Skip(1).Select(line => line.Split(',')))
+        {
+            if (cells[frameColumn] == "0")
+                runs.Add([]);
+            runs[^1].Add(cells);
+        }
+
+        foreach (List<string[]> group in runs)
+        {
+            string settings = string.Join(",", keys.Select(key => group[0][key]));
+            int[] key = [.. settings.Split(',').Select(int.Parse)];
+            (int health, int vulnerability, bool ice, bool norfair, int frozenFor, bool struck, int removal) =
+                (key[0], key[1], key[2] == 1, key[3] == 2, key[4], key[5] == 1, key[6]);
+            string label = $"case {settings} of {group.Count} updates";
+
+            // The enemy as the probe defined it: a Zoomer's data with the probe's health and its reaction to the light.
+            System.Text.Json.Nodes.JsonNode data = GlitchAssets.ReadProjectData("enemies/zoomer.json");
+            data["health"] = health;
+            data["reactions"] = System.Text.Json.Nodes.JsonNode.Parse(vulnerability switch
+            {
+                2 => """[{"kinds": ["ice"], "damage": "full", "status": "frozen", "status_when": "instead_of_dying", "status_updates": 400, "status_unhittable_updates": 10}]""",
+                0x82 => """[{"kinds": ["ice"], "damage": "full"}]""",
+                0xFF => """[{"kinds": ["ice"], "damage": "none", "status": "frozen", "status_when": "always", "status_updates": 400, "status_unhittable_updates": 10}]""",
+                _ => throw new CheckFailedException($"{label}: the probe has no vulnerability {vulnerability}."),
+            });
+            string definition = assets.WriteData($"ice_target_{health}_{vulnerability}", data);
+
+            using var play = new GlitchPlay(room, stood, Facing.Right, viewAt: (0, 0), assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            samus.Inventory.Grant(Equipment.IceBeam);
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+            var target = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/crawler/crawler.tscn").Instantiate<Enemy>();
+            target.Set("DataFile", definition);
+            target.Position = aside;
+            Expect.True(play.Room.Spawn(target), $"{label}: the enemy placed");
+            target.HoldOff(100_000);
+
+            // The attack let loose as the charge comes full, and its lights let fly for eight updates.
+            play.Step(Actions.ItemSelect);
+            play.Step();
+            for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
+            {
+                if (update == 200)
+                    throw new CheckFailedException($"{label}: the beam did not charge.");
+                play.Step(GameAction.Attack);
+            }
+
+            play.Step(GameAction.Attack);
+            for (int update = 0; update < 8; update++)
+                play.Step();
+
+            // The case as the probe set it before the hit, and the enemy where the first light will meet it.
+            if (!ice)
+                samus.Inventory.Switch(Equipment.IceBeam, false);
+            if (norfair)
+                play.Room.StatusUpdates[Enemy.Frozen] = 300;
+            if (frozenFor >= 0)
+                target.BeginStatus(Enemy.Frozen, frozenFor);
+            if (struck)
+                target.Position = play.Room.Projectiles.First(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile)).Position;
+
+            foreach (string[] fields in group)
+            {
+                int frame = int.Parse(fields[frameColumn]);
+                if (frame > 0 && GodotObject.IsInstanceValid(target) && play.Room.Enemies.Contains(target))
+                    target.Position = aside;
+                if (frame == removal)
+                    samus.Inventory.Switch(Equipment.IceBeam, false);
+                play.Step();
+
+                bool alive = GodotObject.IsInstanceValid(target) && play.Room.Enemies.Contains(target) && !target.IsDead;
+                HitAftermath after = alive ? target.AftermathOfHit : default;
+                bool isFrozen = alive && target.IsFrozen;
+                string actual = string.Join(",", alive ? "1" : "0", Hex(alive ? target.Health.Current : 0), Hex(isFrozen ? after.StatusUpdates : 0),
+                    isFrozen ? "frozen" : "-", Hex(after.FlashUpdates), Hex(after.UnhittableUpdates));
+                int ai = Convert.ToInt32(fields[aiColumn], 16);
+                string expected = string.Join(",", fields[aliveColumn], fields[healthColumn], (ai & 4) != 0 ? fields[freezeColumn] : "0000",
+                    (ai & 4) != 0 ? "frozen" : "-", fields[flashColumn], fields[invColumn]);
+                if (actual != expected)
+                    throw new CheckFailedException($"{label} frame {frame}: alive, health, freeze, frozen, flash, unhittable expected {expected}, got {actual}.");
+            }
+
+            cases++;
+        }
+
+        Expect.Equal(120, cases, "the cases played");
     }
 
     /// <summary>

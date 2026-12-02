@@ -1777,6 +1777,91 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Samus standing under water with the Gravity Suit on, pausing, jumping on one of the last updates of the pause's
+    /// darkening or the first after it, and in the pause keeping the suit on, switching it off on the equipment page,
+    /// or never having had it: her place matches the original CPU's on every update of play, and whether the suit is on,
+    /// through the darkening, after the pause and through the jump: Classic's Gravity Jump (#439, its capture
+    /// <c>gravity-jump-439.zip</c>, 15 cases). A jump begun with the suit on and finished without it keeps the suit's
+    /// speed up and loses the water's pull down. The room is the probe's, 144 blocks by 80 with a floor along row 32,
+    /// under water from 8 down. The check plays the probe's input on each update of play, and drives the pause screen
+    /// between: angle up to the equipment page, confirm on the suit where the case switches it off, and pause held to
+    /// leave, the jump held through where it was begun before.
+    /// </summary>
+    [Check]
+    public void GravityJumpsMatchTheCartridge()
+    {
+        string[] lines = Lines("gravity-jump-439.zip", "gravity-jump-439.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int frameColumn, int xColumn, int yColumn, int itemsColumn) = (Column("frame"), Column("x"), Column("y"), Column("items"));
+        GlitchRoom room = GlitchRoom.Open("gravity_jump", 144, 80, (_, row) => row >= 32) with { Liquid = ("liquids/water.json", 8) };
+        var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Mode: int.Parse(cells[0]), Jump: int.Parse(cells[1]))).ToList();
+        Expect.Equal(15, cases.Count);
+        using var assets = new GlitchAssets();
+        foreach (var group in cases)
+        {
+            (int mode, int jump) = group.Key;
+            var recorded = new CaptureCase(header, [.. group]);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(1000, 491), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            if (mode != 2)
+                samus.Inventory.Grant(Equipment.GravitySuit);
+
+            // In the pause: the jump stays held where it was begun before it; angle up turns to the equipment page;
+            // confirm, pressed afresh, switches off the suit the selector begins on; pause held leaves. The jump's
+            // button is the one that confirms: held, both are held.
+            bool jumpHeld = jump <= 30;
+            int inUse = 0;
+            GameAction[] InThePause(PauseScreen screen)
+            {
+                var held = new List<GameAction>();
+                if (screen.Doing == PauseScreen.Phase.InUse)
+                {
+                    inUse++;
+                    if (inUse <= 40)
+                        held.Add(Actions.AngleUp);
+                    if (inUse > 220)
+                        held.Add(GameAction.Pause);
+                    if (mode == 1 && inUse == 200)
+                        return [.. held, GameAction.Jump, GameAction.Confirm];
+                    if (mode == 1 && inUse == 199)
+                        return [.. held];
+                }
+
+                if (jumpHeld)
+                    held.AddRange([GameAction.Jump, GameAction.Confirm]);
+                return [.. held];
+            }
+
+            long passes = play.Session.EnemyPasses;
+            int row = 0;
+            for (int update = 0; row < recorded.Rows.Count; update++)
+            {
+                if (update == 2000)
+                    throw new CheckFailedException($"case {mode},{jump}: play did not come back from the pause.");
+                string[] fields = recorded.Rows[row];
+                int frame = int.Parse(fields[frameColumn]);
+                bool playing = play.Session.Mode is not PauseScreen { Doing: not (PauseScreen.Phase.Darkening or PauseScreen.Phase.Brightening) };
+                play.Step(playing ? recorded.Held(frame) : InThePause((PauseScreen)play.Session.Mode));
+                if (play.Session.EnemyPasses == passes)
+                    continue;
+                passes = play.Session.EnemyPasses;
+                PixelPosition place = samus.Position;
+                string actual = $"{Hex(place.X.Whole)}{Hex(place.X.Fraction)},{Hex(place.Y.Whole)}{Hex(place.Y.Fraction)},{(samus.Inventory.IsOn(Equipment.GravitySuit) ? "0020" : "0000")}";
+                string expected = $"{fields[xColumn]},{fields[yColumn]},{fields[itemsColumn]}";
+                if (actual != expected)
+                {
+                    throw new CheckFailedException($"case {mode},{jump} frame {frame}: x,y,items expected {expected}, got {actual}, in {samus.State.GetType().Name}, " +
+                        $"moving {samus.Velocity.X},{samus.Velocity.Y}.");
+                }
+
+                row++;
+            }
+        }
+    }
+
+    /// <summary>
     /// Plays one of Classic's bomb chain captures: the ball at rest, bombs laid and the way taken by the input the probe
     /// recorded, her place compared with the original CPU's on every update. The room is the probe's, 16 blocks by 32
     /// with a floor along row 16, walls at its ends, and a ceiling along row 12 in the cases that have one.

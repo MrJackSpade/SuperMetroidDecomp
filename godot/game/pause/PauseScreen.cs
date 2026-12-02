@@ -70,7 +70,7 @@ public partial class PauseScreen : GameMode
     public string DataFile { get; set; } = "pause/pause.json";
 
     /// <summary>What the pause is doing.</summary>
-    private enum Phase
+    internal enum Phase
     {
         Darkening,
         Preparing,
@@ -116,7 +116,10 @@ public partial class PauseScreen : GameMode
     private Sprite2D? _selector;
     private Sprite2D? _reserveArrow;
     private int _hudLayer;
-    private Phase _phase;
+
+    /// <summary>What the pause is doing: play goes on beneath it while it darkens and while it brightens.</summary>
+    internal Phase Doing { get; private set; }
+
     private PageTurn _turn;
     private Lit _lit;
     private int _levels;
@@ -170,7 +173,7 @@ public partial class PauseScreen : GameMode
             Session.Darkness.SetPace(wait, wait);
         }
 
-        _phase = Phase.Darkening;
+        Doing = Phase.Darkening;
     }
 
     /// <summary>
@@ -189,7 +192,7 @@ public partial class PauseScreen : GameMode
     /// <inheritdoc/>
     public override GameMode Step(GameInput input)
     {
-        switch (_phase)
+        switch (Doing)
         {
             case Phase.Darkening:
             {
@@ -206,7 +209,7 @@ public partial class PauseScreen : GameMode
                 if (next is not null)
                     return black ? AfterDarkening(next) : next;
                 if (black)
-                    _phase = Phase.Preparing;
+                    Doing = Phase.Preparing;
                 return this;
             }
 
@@ -217,7 +220,7 @@ public partial class PauseScreen : GameMode
                 Session.Sounds.StopAll();
                 Prepare();
                 BeginFade(dark: Session.Darkness.Levels);
-                _phase = Phase.FadingIn;
+                Doing = Phase.FadingIn;
                 return this;
 
             case Phase.FadingIn:
@@ -227,7 +230,7 @@ public partial class PauseScreen : GameMode
                 Session.OpenUpdate();
                 StepAnimations(inUse: false);
                 if (StepFade(darker: false))
-                    _phase = Phase.InUse;
+                    Doing = Phase.InUse;
                 return this;
 
             case Phase.InUse:
@@ -240,7 +243,7 @@ public partial class PauseScreen : GameMode
                 if (StepInUse(input))
                 {
                     BeginFade(dark: 0);
-                    _phase = Phase.FadingOut;
+                    Doing = Phase.FadingOut;
                 }
 
                 return this;
@@ -250,7 +253,7 @@ public partial class PauseScreen : GameMode
                 Session.OpenUpdate();
                 StepAnimations(inUse: false);
                 if (StepFade(darker: true))
-                    _phase = Phase.Restoring;
+                    Doing = Phase.Restoring;
                 return this;
 
             case Phase.Restoring:
@@ -262,7 +265,7 @@ public partial class PauseScreen : GameMode
                 // door disarmed begins the door's passage without the wait.
                 ElevatorJourney.Of(Session).Disarm();
                 BeginFade(dark: Session.Darkness.Levels);
-                _phase = Phase.Brightening;
+                Doing = Phase.Brightening;
                 return this;
 
             case Phase.Brightening:
@@ -284,7 +287,7 @@ public partial class PauseScreen : GameMode
             }
 
             default:
-                throw new InvalidOperationException($"The pause is doing {_phase}, which is nothing it can do.");
+                throw new InvalidOperationException($"The pause is doing {Doing}, which is nothing it can do.");
         }
     }
 
@@ -295,7 +298,7 @@ public partial class PauseScreen : GameMode
     protected internal override void Resume()
     {
         _map?.Reveal(Assists.TesterAssists.Of(Session).Now(Session).MapReveal);
-        if (_phase == Phase.InUse && !_showsMap)
+        if (Doing == Phase.InUse && !_showsMap)
         {
             ChooseFirst();
             ShowEquipment();
@@ -322,9 +325,9 @@ public partial class PauseScreen : GameMode
     /// <summary>The fade goes on beneath a message, a step on each of its updates, until it is done.</summary>
     public override void StepCovered()
     {
-        if (_phase is not (Phase.Darkening or Phase.Brightening) || _fadeDone)
+        if (Doing is not (Phase.Darkening or Phase.Brightening) || _fadeDone)
             return;
-        _fadeDone = StepFade(darker: _phase == Phase.Darkening);
+        _fadeDone = StepFade(darker: Doing == Phase.Darkening);
         if (_fadeDone)
             Session.Darkness.SetPace(0, 0);
     }
@@ -339,7 +342,7 @@ public partial class PauseScreen : GameMode
     /// </summary>
     public override GameMode TakeBack(GameInput input)
     {
-        if (_phase is not (Phase.Darkening or Phase.Brightening))
+        if (Doing is not (Phase.Darkening or Phase.Brightening))
             return this;
         GameMode back = _playing.TakeBack(input);
         if (back is MessageBoxMode message)
@@ -349,14 +352,14 @@ public partial class PauseScreen : GameMode
         }
 
         GameMode? next = ReferenceEquals(back, _playing) ? null : back;
-        if (_phase == Phase.Darkening)
+        if (Doing == Phase.Darkening)
         {
             if (SavedBeneath && next is null)
                 return _playing;
             if (next is not null)
                 return _fadeDone ? AfterDarkening(next) : next;
             if (_fadeDone)
-                _phase = Phase.Preparing;
+                Doing = Phase.Preparing;
             return this;
         }
 

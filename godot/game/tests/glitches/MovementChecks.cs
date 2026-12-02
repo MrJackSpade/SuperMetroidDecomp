@@ -1515,6 +1515,39 @@ public sealed class MovementChecks
     public void RepeatedBombChainsMatchTheCartridge() => RunBombChain("repeated-bomb-chain-412.zip", "repeated-bomb-chain-412.csv", 108);
 
     /// <summary>
+    /// A recorded run of bomb jumps along a low ceiling, both ways: her place matches the original CPU's every update
+    /// of 600: Classic's ceiling bomb traversal (#412, <c>ceiling-traversal-bomb-412.zip</c>, 2 cases).
+    /// </summary>
+    [Check]
+    public void CeilingBombTraversalsMatchTheCartridge() =>
+        RunBombTraversal("ceiling-traversal-bomb-412.zip", "bomb-traversal-412-native.csv");
+
+    /// <summary>
+    /// As <see cref="CeilingBombTraversalsMatchTheCartridge"/>, the recorded run that misses its chain (#412,
+    /// <c>ceiling-traversal-bomb-miss-412.zip</c>, 2 cases).
+    /// </summary>
+    [Check]
+    public void MissedCeilingBombTraversalsMatchTheCartridge() =>
+        RunBombTraversal("ceiling-traversal-bomb-miss-412.zip", "bomb-traversal-412-native-miss.csv");
+
+    /// <summary>
+    /// Plays one of Classic's bomb traversal captures: the ball at rest at (128, 249) with the Morph Ball and Bombs, the
+    /// input the probe recorded, in the probe's room, 144 blocks by 80 with a ceiling along row 12 and a floor along row 16.
+    /// </summary>
+    private static void RunBombTraversal(string zip, string entry)
+    {
+        GlitchRoom room = GlitchRoom.Open("bomb_traversal", 144, 80, (column, row) => row is 12 or 16);
+        RunPositionMatrix(zip, entry, 2, ["left"], (key, recorded) =>
+            (room, PixelPosition.FromWhole(128, 235), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.Bombs);
+                samus.ChangeState(new CrawlingState());
+                Expect.Equal(249, samus.Position.Y.Whole);
+            }, (play, frame) => recorded.Held(frame)));
+    }
+
+    /// <summary>
     /// Plays one of Classic's bomb chain captures: the ball at rest, bombs laid and the way taken by the input the probe
     /// recorded, her place compared with the original CPU's on every update. The room is the probe's, 16 blocks by 32
     /// with a floor along row 16, walls at its ends, and a ceiling along row 12 in the cases that have one.

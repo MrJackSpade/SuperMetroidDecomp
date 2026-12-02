@@ -155,6 +155,120 @@ public sealed partial class ComboChecks
     }
 
     /// <summary>
+    /// The special attack's dispatch in every one of Classic's 432 cases of it (#416, its activation slice, made again as
+    /// whole updates on the original CPU, <c>combo-activation-416.zip</c>): Samus standing with the Charge Beam and one of
+    /// twelve sets of the Wave (1), Ice (2), Spazer (4) and Plasma (8) beams, 0, 1 or 2 Power Bombs, the Power Bombs
+    /// chosen or not, facing either way, and nothing out, or an Ice or a Plasma attack's four lights out. With nothing
+    /// out she holds the attack from update 0, the Power Bombs chosen with item cancel held, so the dispatch is asked as
+    /// the charge comes full on update 120; chosen with none, as a Crystal Flash from exactly ten leaves them. With lights
+    /// out, which play never brings about (they set the charge to nought on every update they live), the case is
+    /// hand-authored: she charges with nothing chosen and the Ice or Plasma Beam alone, and as update 125 begins that
+    /// attack's own lights are put out, then the case's beams, Power Bombs and choice set. Her place, her Power Bombs,
+    /// the choice, the charge as the cartridge counts it, her shots out and every shot's place match from update 110 to
+    /// 40 after the asking. As the technique's page has it (https://wiki.supermetroid.run/Charge_Beam_Combos), only one
+    /// of the four beams lets its attack loose, for a Power Bomb; with none it is had for nothing, and the choice goes
+    /// back to the beam as the last is spent. The Power Bomb is spent before the attack is tried, so an Ice or a Plasma
+    /// attack pressed while its own lights are out spends one and starts nothing; a Wave or Spazer attack takes the
+    /// places over.
+    /// </summary>
+    [Check]
+    public void ComboActivationsMatchTheCartridge()
+    {
+        string[] lines = Lines("combo-activation-416.zip", "combo-activation-416.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int frameColumn, int xColumn, int yColumn, int pbColumn, int hudColumn, int chargeColumn, int countColumn, int lightsColumn) =
+            (Column("frame"), Column("x"), Column("y"), Column("pb"), Column("hud"), Column("charge"), Column("count"), Column("lights"));
+        const int FirstCompared = 110;
+        PixelPosition stood = PixelPosition.FromWhole(128, 123);
+        GlitchRoom room = GlitchRoom.Open("combo_activation", 16, 14, (_, row) => row == 9) with { Screens = [(int)ScreenScroll.OpenAlignedToTop] };
+        (string Equipment, int Bit)[] beams = [(Equipment.WaveBeam, 1), (Equipment.IceBeam, 2), (Equipment.Spazer, 4), (Equipment.PlasmaBeam, 8)];
+        static string Places(IEnumerable<string> places) => string.Join(";", places.Order(StringComparer.Ordinal));
+        int played = 0;
+        using var assets = new GlitchAssets();
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..5])))
+        {
+            int[] key = [.. group.Key.Split(',').Select(int.Parse)];
+            (int beam, int ammo, bool selected, bool left, int existing) = (key[0], key[1], key[2] == 1, key[3] == 1, key[4]);
+            string label = $"case {group.Key}";
+            using var play = new GlitchPlay(room, stood, left ? Facing.Left : Facing.Right, viewAt: (0, 0), assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            void Equip(int bits)
+            {
+                foreach ((string equipment, int bit) in beams)
+                {
+                    if ((bits & bit) != 0)
+                        samus.Inventory.Grant(equipment);
+                    if (samus.Inventory.Owns(equipment))
+                        samus.Inventory.Switch(equipment, (bits & bit) != 0);
+                }
+            }
+
+            int asked = existing == 0 ? 120 : 125;
+            if (existing == 0)
+            {
+                Equip(beam);
+                samus.Inventory.Fill(Amounts.PowerBombs);
+                if (selected)
+                {
+                    // Chosen with item cancel held, as the cartridge then puts the item away once it is used.
+                    play.Step(Actions.ItemCancel);
+                    play.Step(Actions.ItemCancel, Actions.ItemSelect);
+                    Expect.Equal(Amounts.PowerBombs, samus.Selected, $"{label}: the item chosen");
+                }
+
+                samus.Inventory.Restore(Amounts.PowerBombs, ammo);
+            }
+            else
+            {
+                Equip(existing == 1 ? 2 : 8);
+            }
+
+            foreach (string[] fields in group)
+            {
+                int frame = int.Parse(fields[frameColumn]);
+                if (existing != 0 && frame == asked)
+                {
+                    // Hand-authored: the attack's lights put out with the charge full, then the case set.
+                    Expect.True(samus.Weapons.ChargedFor >= samus.SpecialAttackUpdates, $"{label}: the charge full before the lights");
+                    Expect.True(samus.PutOutSpecialAttack(existing == 1 ? Equipment.IceBeam : Equipment.PlasmaBeam), $"{label}: the lights put out");
+                    Equip(beam);
+                    samus.Inventory.Fill(Amounts.PowerBombs);
+                    if (selected)
+                        samus.Select(Amounts.PowerBombs);
+                    else
+                        samus.SelectBeam();
+                    samus.Inventory.Restore(Amounts.PowerBombs, ammo);
+                }
+
+                play.Step(GameAction.Attack);
+                if (frame < FirstCompared)
+                    continue;
+
+                // Her shots out besides her bombs, as the cartridge counts its projectiles, and their places.
+                Projectile[] shots = [.. play.Room.Projectiles.Where(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile))];
+                string actual = string.Join(",", Hex(samus.Position.X.Whole), Hex(samus.Position.Y.Whole), Hex(samus.Inventory.Amount(Amounts.PowerBombs)),
+                    Hex(samus.Selected == Amounts.PowerBombs ? 3 : samus.Selected.Length == 0 ? 0 : -1),
+                    Hex(Math.Min(samus.Weapons.ChargedFor, samus.SpecialAttackUpdates)), Hex(shots.Length),
+                    Places(shots.Select(shot => $"{Hex(shot.Position.X.Whole)}:{Hex(shot.Position.Y.Whole)}")));
+                string expected = string.Join(",", fields[xColumn][..4], fields[yColumn][..4], fields[pbColumn], fields[hudColumn], fields[chargeColumn], fields[countColumn],
+                    Places(fields[lightsColumn].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(slot => string.Join(":", slot.Split(':')[2..]))));
+                if (actual != expected)
+                {
+                    throw new CheckFailedException($"{label} frame {frame}: x,y,pb,hud,charge,count,places expected {expected}, got {actual}, in {samus.State.GetType().Name}.");
+                }
+            }
+
+            played++;
+        }
+
+        Expect.Equal(432, played, "the cases played");
+    }
+
+    /// <summary>
     /// The special attack of each of the four beams let loose with two Power Bombs, then the grapple beam chosen and the
     /// attack pressed: the grapple fires, the attack's four lights go on, and no Power Bomb more is spent, as the
     /// original CPU's records have it: Classic's grapple admission under a combo (#416, its native capture

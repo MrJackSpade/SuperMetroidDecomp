@@ -117,6 +117,79 @@ public sealed class BodyPowerChecks
         }
     }
 
+    /// <summary>
+    /// An enemy's shot on her, her body no attack, the Screw Attack or the pseudo screw, safe from harm or not: whether
+    /// it hurts her, whether the shot lives on, and whether her charge is kept match the original CPU's. While her body
+    /// is any attack, the pseudo screw among them, or she is safe, no shot is tried against her: it passes, alive, and
+    /// her charge stands; otherwise it hurts her and is spent. Classic's enemy shots against the pseudo screw (#421, its
+    /// native capture <c>pseudo-projectile-421.zip</c>, the pass run on a made-up shot over her, charged for 120). The
+    /// game's shot is a real one, a fireball of Double Chamber's Fune, which is spent where it hurts, as the capture's
+    /// shot that does not last; the capture's other shots, lasting, harmless or beside her, are its own.
+    /// </summary>
+    [Check]
+    public void AnEnemysShotPassesHerBodyAsAnAttackAsOnTheCartridge()
+    {
+        // contact,inv,persist,disabled,offset,radius,health,timer,knock,flare,id,list,listTimer
+        string[] lines = Lines("pseudo-projectile-421.zip", "pseudo-projectile-421-v1.csv");
+        Expect.Equal("contact,inv,persist,disabled,offset,radius,health,timer,knock,flare,id,list,listTimer", lines[0]);
+        var records = lines[1..].Select(line => line.Split(','))
+            .Where(fields => fields[2] == "0" && fields[3] == "0" && fields[4] == "0" && fields[5] == "0404")
+            .ToDictionary(fields => (fields[0], fields[1] == "1"));
+        Expect.Equal(6, records.Count);
+
+        foreach (((string contact, bool safe), string[] expected) in records)
+        {
+            PixelPosition beside = PixelPosition.FromWhole(120, 208);
+            using var play = new GlitchPlay("res://game/rooms/norfair/double_chamber.tscn", beside, Facing.Left);
+            Samus samus = play.Samus;
+            Enemy fune = play.Room.Enemies.Single(found => found.Name == "Fune");
+            foreach (Enemy other in play.Room.Enemies.Where(found => found != fune).ToList())
+                play.Room.Remove(other);
+            // The room's heat is none of the probe's: the Varia Suit keeps it off her.
+            foreach (string equipment in new[] { Equipment.ChargeBeam, Equipment.VariaSuit })
+                samus.Inventory.Grant(equipment);
+            if (contact == "3")
+                samus.Inventory.Grant(Equipment.ScrewAttack);
+
+            // Her charge built, kept from harm meanwhile, held level with the Fune so that it is in view and acts,
+            // until it has spat a fireball and the fireball is well clear of it, so that only the shot meets her.
+            samus.BeInvincibleFor(1000);
+            Projectile? shot = null;
+            for (int update = 0; shot is null || samus.Weapons.ChargedFor < 120 || Math.Abs(shot.Position.X.Whole - fune.Position.X.Whole) < 48; update++)
+            {
+                if (update == 1000)
+                    throw new CheckFailedException($"In 1,000 updates: fireball {(shot is null ? "none" : "spat")}, charge {samus.Weapons.ChargedFor}, she in {samus.State.GetType().Name} at {samus.Position}, the Fune at {fune.Position}, shots {play.Room.Projectiles.Count}.");
+                samus.Position = beside;
+                play.Step(GameAction.Attack);
+                shot ??= play.Room.Projectiles.FirstOrDefault(projectile => projectile.Side != HitSide.Player);
+            }
+
+            // On it: no attack of her body, standing with the attack still held; or a spin with the attack let go,
+            // whose charge stands.
+            GameAction[] held = [GameAction.Attack];
+            if (contact != "0")
+            {
+                samus.ChangeState(new SpinJumpingState(SpinJumpingState.Start.FromGround));
+                play.HoldAlready(GameAction.Attack, GameAction.Jump);
+                held = [GameAction.Jump];
+            }
+            samus.BeInvincibleFor(safe ? 9 : 0);
+            samus.Position = shot.Position;
+            int energy = samus.Inventory.Amount(Amounts.Energy);
+            play.Step(held);
+            bool alive = play.Room.Projectiles.Contains(shot) && !play.Room.IsLeaving(shot);
+            int lost = energy - samus.Inventory.Amount(Amounts.Energy);
+            string actual = $"hurt {lost > 0}, shot alive {alive}, charge kept {samus.Weapons.ChargedFor > 0}";
+            string wanted = $"hurt {expected[6] != "0063"}, shot alive {expected[10] != "0000"}, charge kept {expected[9] == "0078"}";
+            if (actual != wanted)
+            {
+                play.Step(held);
+                bool later = play.Room.Projectiles.Contains(shot) && !play.Room.IsLeaving(shot);
+                throw new CheckFailedException($"Contact {contact}, safe {safe}: expected {wanted}, got {actual} (lost {lost}); the shot alive an update later {later}.");
+            }
+        }
+    }
+
     /// <summary>The liquid's surface, a room's pixel row, that each case puts the top of her body about.</summary>
     private const int Surface = 400;
 

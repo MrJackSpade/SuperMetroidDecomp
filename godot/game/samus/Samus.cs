@@ -623,16 +623,14 @@ public partial class Samus : Player
     /// <summary>Whether the enemies' shots are being tried against her, all of which land once the trying has begun.</summary>
     private bool _shotsLand;
 
-    /// <summary>The body powers under which no enemy's shot is tried against her. A charged spin is not one of them.</summary>
-    private static readonly string[] ShotProofPowers = [HitKinds.SpeedBoost, HitKinds.Shinespark, HitKinds.ScrewAttack];
-
     /// <summary>
     /// The cartridge looks once at whether she was lately hurt before it tries the enemies' shots against her, and
-    /// tries none while her body is a weapon: speed boosting, shinesparking or screw attacking.
+    /// tries none while her body is a weapon: speed boosting, shinesparking, screw attacking or spinning charged, the
+    /// pseudo screw among them (Classic: <c>ResolveEnemyProjectileSamusHits</c>, any contact damage at all).
     /// </summary>
     protected internal override bool BeginEnemyShots()
     {
-        if (!base.BeginEnemyShots() || IsInvincible || ShotProofPowers.Any(name => Power(name) is { IsActive: true }))
+        if (!base.BeginEnemyShots() || IsInvincible || BodyPowers.Any(power => power.IsActive))
             return false;
         _shotsLand = true;
         return true;

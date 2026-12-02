@@ -2010,36 +2010,67 @@ public sealed class MovementChecks
     /// bomb block a pixel ahead, with no boost, a boost three stages on, or the full boost: after an update her place,
     /// her speed across and dash, whether the block stands and her boost match the original CPU's. The full boost rolls
     /// through the block and breaks it, keeping everything; short of it she is stopped against it, her speed and boost
-    /// gone: Classic's speedball block contact (#470, its native capture <c>speedball-block-470.zip</c>, 48 cases). The
-    /// room is the probe's, 16 blocks by 32 with a floor along row 16, the block in row 15, column 8 (7 leftward). The
-    /// probe ran the ball's movement once, with no input; the game's ball, asked nothing, would stop, so the way ahead
-    /// is held. The game's boost is full or not: the probe's boost three stages on is played as none.
+    /// gone: Classic's speedball block contact (#470, its native capture <c>speedball-block-470.zip</c>, 48 cases).
     /// </summary>
     [Check]
-    public void SpeedballBlockContactsMatchTheCartridge()
+    public void SpeedballBlockContactsMatchTheCartridge() =>
+        RunSpeedballContacts("speedball-block-470.csv", 48,
+        [
+            "bomb_block_respawning_break1x1", "bomb_block_respawning_break2x1", "bomb_block_respawning_break1x2", "bomb_block_respawning_break2x2",
+            "bomb_block_permanent_break1x1", "bomb_block_permanent_break2x1", "bomb_block_permanent_break1x2", "bomb_block_permanent_break2x2",
+        ]);
+
+    /// <summary>
+    /// The same roll into each of nineteen kinds of tile: air, solid ground, the speed blocks, shot blocks, the grapple's
+    /// anchor, a bomb block, and the tiles whose reaction the cartridge skips. Air lets her through at every stage,
+    /// keeping her speed; the speed blocks and the bomb block give way to the full boost alone; the rest stop her:
+    /// Classic's speedball block families (#470, its native capture <c>speedball-families-470-v2.csv</c>, 114 cases).
+    /// Nine of the probe's kinds are in no room of the cartridge's, so the game has no such tile and they are not
+    /// played: the air a bomb breaks (type 7 with a reaction, eight kinds) and the shot block that only a power bomb
+    /// breaks and that grows back. The air whose reaction is skipped is air to the game, and the solid tile whose
+    /// reaction is skipped is solid ground.
+    /// </summary>
+    [Check]
+    public void SpeedballBlockFamiliesMatchTheCartridge() =>
+        RunSpeedballContacts("speedball-families-470-v2.csv", 60,
+        [
+            ".", null, "#", "special_respawning_speed_block", "shot_block_respawning_break1x1", null,
+            "shot_block_permanent_power_bomb_block", "grapple_anchor", "bomb_block_respawning_break1x1",
+            null, null, null, null, null, null, null, ".", "#", "special_permanent_speed_block",
+        ]);
+
+    /// <summary>
+    /// Plays one of Classic's speedball contact captures (#470), each of its rows a roll into the tile
+    /// <paramref name="tiles"/> names by the row's index: a block kind, "." for air or "#" for solid ground, or null for
+    /// a kind the game has none of, whose rows are not played. The room is the probe's, 16 blocks by 32 with a floor
+    /// along row 16, the tile in row 15, column 8 (7 leftward). The probe ran the ball's movement once, with no input;
+    /// the game's ball, asked nothing, would stop, so the way ahead is held. The game's boost is full or not: the
+    /// probe's boost three stages on is played as none. A tile is broken when the probe's level word lost its kind.
+    /// </summary>
+    private static void RunSpeedballContacts(string capture, int played, string?[] tiles)
     {
-        string[] lines = Lines("speedball-block-470.zip", "speedball-block-470.csv");
+        string[] lines = Lines("speedball-block-470.zip", capture);
         string[] header = lines[0].Split(',');
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
         (int leftColumn, int btsColumn, int stageColumn, int xColumn, int yColumn, int baseColumn, int extraColumn, int levelColumn, int boostColumn) =
             (Column("left"), Column("bts"), Column("stage"), Column("x"), Column("y"), Column("base"), Column("extra"), Column("level"), Column("boost"));
-        string[] blocks =
-        [
-            "bomb_block_respawning_break1x1", "bomb_block_respawning_break2x1", "bomb_block_respawning_break1x2", "bomb_block_respawning_break2x2",
-            "bomb_block_permanent_break1x1", "bomb_block_permanent_break2x1", "bomb_block_permanent_break1x2", "bomb_block_permanent_break2x2",
-        ];
         using var assets = new GlitchAssets();
         int cases = 0;
         var failures = new List<string>();
         foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
         {
-            (bool left, int bts, int stage) = (fields[leftColumn] == "1", int.Parse(fields[btsColumn]), int.Parse(fields[stageColumn]));
+            (bool left, int index, int stage) = (fields[leftColumn] == "1", int.Parse(fields[btsColumn]), int.Parse(fields[stageColumn]));
+            if (tiles[index] is not { } tile)
+                continue;
             int column = left ? 7 : 8;
-            var room = new GlitchRoom($"speedball_{bts}_{left}", [.. Enumerable.Range(0, 32).Select(row =>
-                string.Concat(Enumerable.Range(0, 16).Select(at => row == 16 ? '#' : row == 15 && at == column ? 'B' : '.')))])
+            char mark = tile is "." or "#" ? tile[0] : 'B';
+            var room = new GlitchRoom($"speedball_{index}_{left}", [.. Enumerable.Range(0, 32).Select(row =>
+                string.Concat(Enumerable.Range(0, 16).Select(at => row == 16 ? '#' : row == 15 && at == column ? mark : '.')))])
             {
-                Tiles = new Dictionary<char, Dictionary<string, object>> { ['B'] = new() { ["kind"] = "block", ["block"] = $"blocks/{blocks[bts]}.json" } },
+                Tiles = mark == 'B'
+                    ? new Dictionary<char, Dictionary<string, object>> { ['B'] = new() { ["kind"] = "block", ["block"] = $"blocks/{tile}.json" } }
+                    : new Dictionary<char, Dictionary<string, object>>(),
             };
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(left ? 132 : 124, 235), left ? Facing.Left : Facing.Right, assets: assets);
             Samus samus = play.Samus;
@@ -2047,7 +2078,7 @@ public sealed class MovementChecks
             samus.Inventory.Grant(Equipment.SpeedBooster);
             samus.ChangeState(new CrawlingState());
             // The probe's pose is the rolling ball's: the game's ball rolls once a way has been held, so it is rolled
-            // one update far from the block before it is put where the probe had it.
+            // one update far from the tile before it is put where the probe had it.
             GameAction forward = left ? GameAction.Left : GameAction.Right;
             samus.Position = PixelPosition.FromWhole(left ? 200 : 56, 249);
             play.HoldAlready(forward);
@@ -2060,21 +2091,23 @@ public sealed class MovementChecks
                 samus.BoostFully();
             else
                 samus.EndBoost();
+            var cell = new PixelRect(column * 16, 15 * 16, 16, 16);
+            bool stoodBefore = play.Room.Terrain.IsSolidIn(cell, Engine.Collision.SlopeTreatment.Ignore);
             play.Step(forward);
 
-            bool stands = play.Room.Terrain.IsSolidIn(new PixelRect(column * 16, 15 * 16, 16, 16), Engine.Collision.SlopeTreatment.Ignore);
+            bool kept = play.Room.Terrain.IsSolidIn(cell, Engine.Collision.SlopeTreatment.Ignore) == stoodBefore;
             string actual = string.Join(",",
                 $"{Hex(samus.Position.X.Whole)}{Hex(samus.Position.X.Fraction)}", $"{Hex(samus.Position.Y.Whole)}{Hex(samus.Position.Y.Fraction)}",
                 $"{Hex(samus.Velocity.X.Abs().Whole)}{Hex(samus.Velocity.X.Abs().Fraction)}", $"{Hex(samus.DashSpeed.Whole)}{Hex(samus.DashSpeed.Fraction)}",
-                stands ? "stands" : "broken", samus.IsBoosting ? "full" : "none");
+                kept ? "kept" : "broken", samus.IsBoosting ? "full" : "none");
             string expected = string.Join(",", fields[xColumn], fields[yColumn], fields[baseColumn], fields[extraColumn],
-                fields[levelColumn] == "F123" ? "stands" : "broken", fields[boostColumn] == "0400" ? "full" : "none");
+                fields[levelColumn].EndsWith("123", StringComparison.Ordinal) ? "kept" : "broken", fields[boostColumn] == "0400" ? "full" : "none");
             if (actual != expected)
-                failures.Add($"case {(left ? 1 : 0)},{bts},{stage}: x,y,speed,dash,block,boost expected {expected}, got {actual}, in {samus.State.GetType().Name}");
+                failures.Add($"case {(left ? 1 : 0)},{index},{stage}: x,y,speed,dash,tile,boost expected {expected}, got {actual}, in {samus.State.GetType().Name}");
             cases++;
         }
 
-        Expect.Equal(48, cases, "the capture's cases");
+        Expect.Equal(played, cases, "the capture's cases played");
         if (failures.Count > 0)
             throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
     }

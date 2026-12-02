@@ -222,6 +222,26 @@ public sealed class BossChecks
         samus.Inventory.Fill(name);
     }
 
+    /// <summary>
+    /// The Phantoon fight of Classic's probes with Samus holding the Wave and Charge Beams and two Power Bombs, chosen,
+    /// and the attack held from one of 21 updates from 1280 to 1680, so that the charge comes full and lets the Wave
+    /// Beam's special attack loose into Phantoon in whatever state he is in then, its eye closed, open in its window,
+    /// in his swoop or gone; held on, the charge comes full again and the second Power Bomb goes too: the play matches
+    /// the original CPU's on every update, his health among it, as <see cref="RunBossFights"/> says, with the lights out
+    /// and her Power Bombs. Classic's Wave attack against Phantoon (#418) was a slice of his collision with the lights
+    /// set where he stood and his state written; this is the same meeting in play, made on the original CPU
+    /// (<c>wave-phantoon-418.zip</c>, 21 cases).
+    /// </summary>
+    [Check]
+    public void WaveAttacksIntoPhantoonMatchTheCartridge() =>
+        RunBossFights("wave-phantoon-play-418.csv", 21, PhantoonFight, (key, samus, phantoon) =>
+        {
+            Fill(samus, Amounts.Missiles, 0);
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            samus.Inventory.Grant(Equipment.WaveBeam);
+            Fill(samus, Amounts.PowerBombs, 2);
+        }, "wave-phantoon-418.zip");
+
     /// <summary>Plays each case of one of Classic's Phantoon captures (in <c>phantoon.zip</c>) as <see cref="RunBossFights"/> does.</summary>
     private static void RunPhantoonFights(string entry, int cases, Action<int[], Samus, Enemy>? setUp = null) =>
         RunBossFights(entry, cases, PhantoonFight, setUp, "phantoon.zip");
@@ -231,7 +251,8 @@ public sealed class BossChecks
     /// update's: the boss's room from its start as the probe set it up (<paramref name="fight"/>, then
     /// <paramref name="setUp"/>), the random number at $61, and the input the probe recorded on each update. Her place,
     /// and her energy where the capture has it; the boss's place and health; and, where the capture has them, the places
-    /// of what the enemies launch and leave: all match the original CPU's on every update.
+    /// of what the enemies launch and leave, the lights of her special attack out, where they are, in no order, and her
+    /// Power Bombs: all match the original CPU's on every update.
     /// </summary>
     private static void RunBossFights(string entry, int cases, BossFight fight, Action<int[], Samus, Enemy>? setUp = null, string zip = "boss-x-plasma-402.zip")
     {
@@ -242,6 +263,8 @@ public sealed class BossChecks
         int frameColumn = Column("frame");
         int[] keys = [.. Enumerable.Range(0, frameColumn)];
         bool energyRecorded = header.Contains("samusHealth"), placesRecorded = header.Contains("p0_id");
+        bool lightsRecorded = header.Contains("lights"), powerBombsRecorded = header.Contains("powerBombs");
+        bool lightPlacesRecorded = header.Contains("lightsAt");
         (int Id, int X, int Y)[] placeColumns = placesRecorded
             ? [.. Enumerable.Range(0, 18).Select(place => (Column($"p{place}_id"), Column($"p{place}_x"), Column($"p{place}_y")))]
             : [];
@@ -283,12 +306,18 @@ public sealed class BossChecks
                 // Places are written as the cartridge writes its words: one left of the room is a word near 65536.
                 string actual = $"{samus.Position.X.Whole & 0xffff},{samus.Position.Y.Whole & 0xffff}," +
                     $"{(energyRecorded ? samus.Inventory.Amount(Amounts.Energy) : "")}," +
-                    $"{boss.Position.X.Whole & 0xffff},{boss.Position.Y.Whole & 0xffff},{boss.Health.Current},[{held}]";
+                    $"{boss.Position.X.Whole & 0xffff},{boss.Position.Y.Whole & 0xffff},{boss.Health.Current},[{held}]," +
+                    $"{(lightsRecorded ? play.Room.Projectiles.Count(projectile => projectile is SpecialAttack && !play.Room.IsLeaving(projectile)) : "")}," +
+                    $"{(powerBombsRecorded ? samus.Inventory.Amount(Amounts.PowerBombs) : "")}," +
+                    (lightPlacesRecorded ? string.Join(" ", play.Room.Projectiles.Where(projectile => projectile is SpecialAttack && !play.Room.IsLeaving(projectile))
+                        .Select(light => $"{light.Position.X.Whole & 0xffff}:{light.Position.Y.Whole & 0xffff}").Order(StringComparer.Ordinal)) : "");
                 string expected = $"{fields[samusXColumn]},{fields[samusYColumn]},{(energyRecorded ? fields[Column("samusHealth")] : "")}," +
-                    $"{fields[xColumn]},{fields[yColumn]},{fields[healthColumn]},[{recordedHeld}]";
+                    $"{fields[xColumn]},{fields[yColumn]},{fields[healthColumn]},[{recordedHeld}]," +
+                    $"{(lightsRecorded ? fields[Column("lights")] : "")},{(powerBombsRecorded ? fields[Column("powerBombs")] : "")}," +
+                    (lightPlacesRecorded ? string.Join(" ", fields[Column("lightsAt")].Split('/').Where(light => light != "0").Order(StringComparer.Ordinal)) : "");
                 if (actual != expected)
                 {
-                    throw new CheckFailedException($"{zip} {entry} case {group.Key} frame {frame}: samusX,samusY,samusHealth,x,y,health,[places] " +
+                    throw new CheckFailedException($"{zip} {entry} case {group.Key} frame {frame}: samusX,samusY,samusHealth,x,y,health,[places],lights,powerBombs,lightsAt " +
                         $"expected {expected}, got {actual}, Samus in {samus.State.GetType().Name}.");
                 }
             }

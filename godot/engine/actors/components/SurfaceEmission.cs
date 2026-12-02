@@ -209,7 +209,7 @@ public partial class SurfaceEmission : Node2D
         Material = _look;
         _look.SetShaderParameter("glow", Glow);
         // Its light shows in the room's air about it, as a lamp's does.
-        World.AirLight.ShowIn(_light);
+        World.GlowLight.Throw(_light);
         AddChild(_light);
         // Nothing glows until its first update has seen its thing (dark for a door held shut, at the world's light),
         // which comes before its first frame is drawn: lit as it was made, a room coming into view through a door
@@ -235,6 +235,9 @@ public partial class SurfaceEmission : Node2D
         // of it (an eye, a flame) leaves the rest of it lit by the room's lights as anything is.
         bool allOver = !dark && _of?.ShownPicture is { } whole && GlowsAllOver(whole, _of.ShownMap(Map));
         _of?.GivesOwnLightBy(this, allOver);
+        // A glow over part of it leaves the rest of the picture to the room's lights, but not to its own: thrown from its
+        // middle, it fell hardest on the picture itself (a sova's legs shone in its flames' light).
+        _of?.GlowsInPartBy(this, !dark && _of.ShownPicture is not null && !allOver);
         _look.SetShaderParameter("whole", allOver);
         if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || dark)
         {

@@ -34,3 +34,4 @@ StandsAsTerrain = true
 script = ExtResource("4")
 Visual = NodePath("../Visual")
 GlowsByMap = true
+Glow = 0.7

@@ -76,7 +76,7 @@ public partial class FallingSpores : OverlayEffect
     protected override int OwnDepth => _ownDepth;
 
     /// <summary>The petals are lit by the room's lights as anything in it is.</summary>
-    protected override int OwnLightMask => 1;
+    protected override int OwnLightMask => 1 | Engine.World.GlowLight.Mask;
 
     /// <summary>
     /// The petals in the overlay's pictures: each separate mark of the first picture, with the marks at the same place

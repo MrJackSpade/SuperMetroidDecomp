@@ -14,6 +14,9 @@ namespace Engine.World;
 /// </summary>
 public partial class EdgeLight : Node2D
 {
+    /// <summary>Lit by every light but her visor's (<see cref="BehindFront"/>), glows' too (<see cref="GlowLight"/>).</summary>
+    public EdgeLight() => LightMask = 1 | GlowLight.Mask;
+
     private const string Code = """
         shader_type canvas_item;
         render_mode blend_add;

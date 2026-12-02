@@ -94,7 +94,7 @@ public partial class ParticleRain : OverlayEffect
     protected override Look? Own => Look.Rain;
 
     /// <summary>The drops are lit by the room's lights like anything else in it.</summary>
-    protected override int OwnLightMask => 1;
+    protected override int OwnLightMask => 1 | Engine.World.GlowLight.Mask;
 
     /// <inheritdoc/>
     public override void _Process(double delta)

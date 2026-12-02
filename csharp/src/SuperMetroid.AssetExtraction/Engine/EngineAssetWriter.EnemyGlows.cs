@@ -109,6 +109,9 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static readonly int[] SovaFireAndEyes = [0x8c0000, 0xd62900, 0xde4200, 0xff6b00, 0xffbd00, 0x006329, 0x00a54a, 0x00ff73];
 
+    /// <summary>The yellow sections of an orb a Torizo spits, dark to bright.</summary>
+    private static readonly int[] TorizoOrb = [0x9c4200, 0xb58400, 0xdece00, 0xffff00];
+
     /// <summary>A dragon's eye, the lava horse's: no other part of it is in these colours (the owner's, 2026-12-01).</summary>
     private static readonly int[] DragonEye = [0xb55a84, 0xe7b584, 0xffff84];
 
@@ -146,11 +149,10 @@ public sealed partial class EngineAssetWriter
         // fire all through.
         new("enemies/alcoon_single_chamber", [0x8c3100, 0xbd8c00, 0xffff00]), new("enemies/alcoon_crateria_power_bombs", [0x7b0000, 0xc60000, 0xffb57b]),
         new("enemies/alcoon/fireball", null),
+        // The Wrecked Ship's falling sparks, their electricity all through.
+        new("enemies/spark/falling_spark", null), new("enemies/spark/falling_spark_skitter", null),
         // The tripper, the platform with a jet: its jet's blue and the yellow of its little side thrusters.
         new("enemies/tripper", [0x00b5ff, 0xd6d6ff], AlsoColours: [0xbd8c00, 0xffff00], Graded: false),
-        // The dessgeegas' green flares at the ends of their legs, and their eyes and the tips of their feelers, the same
-        // greens, lighting the room.
-        new("enemies/dessgeega", [0x005200, 0x00ad00, 0x00ff00], Graded: false), new("enemies/dessgeega_large", [0x005200, 0x00ad00, 0x00ff00], Graded: false),
         // The lava jumper's flame, drawn apart from it: fire all through.
         new("enemies/squeept", null, Named: "norfair_lava_jumper_flame_"),
         // The fire fly: its fiery body, not its green legs nor its purple belly, by a map of its own beside the mellow's
@@ -158,7 +160,7 @@ public sealed partial class EngineAssetWriter
         new("enemies/mella", [0x8c0000, 0xd62900, 0xff8400, 0xffe700], Map: "fire"),
         // The platforms with a pulsing light (the kamer, and the suspensor's of Tourian): its greens, dark to bright, and the
         // white of its brightest, lighting nothing.
-        new("enemies/kamer", [0x004a10, 0x00a54a, 0x00ff73, 0xd6d6ff]), new("enemies/suspensor_platform", [0x004a10, 0x00a54a, 0x00ff73, 0xd6d6ff]),
+        new("enemies/kamer", [0x004a10, 0x00a54a, 0x00ff73]), new("enemies/suspensor_platform", [0x004a10, 0x00a54a, 0x00ff73]),
         // Red eyes, lighting nothing: Mini Kraid's (where it lies, its colours his maw's), the holtz's, Shaktool's.
         new("enemies/fake_kraid", KraidEyeColours, Only: FakeKraidEyeAt, Graded: false),
         new("enemies/holtz", [0x520010, 0xa50021, 0xff8400], Named: "lower_norfair_rio_wings_", Graded: false),
@@ -177,8 +179,8 @@ public sealed partial class EngineAssetWriter
         // Mother Brain's red gates: their reds and the white of their middle, not their grey frame, in every stage of
         // their draining.
         new("enemies/zebetite", [0xbd0800, 0xff1000, 0xfff7de], Graded: false),
-        // The stations, in every set they are drawn in but the Wrecked Ship's while it has no power, where they are dark
-        //. A map station's screen, wherever its colours (they differ from set to set), lighting
+        // The stations, in every set they are drawn in but the Wrecked Ship's while it has no power, where they are dark.
+        // A map station's screen, wherever its colours (they differ from set to set), lighting
         // the room; an energy station's yellow and a missile station's pink, lighting it; a save station's yellow
         // lights about its rim, top and bottom, lighting nothing.
         new("objects/station", null, InSets: true, Named: "map_", NotInSets: UnpoweredShip,
@@ -188,11 +190,15 @@ public sealed partial class EngineAssetWriter
         new("objects/station", [0xbd7300, 0xffb500], InSets: true, Named: "save_", NotInSets: UnpoweredShip, Map: "shine",
             Only: [("save_dark", 0, 5, 31, 10), ("save_dark", 0, 85, 31, 90), ("save_idle", 0, 5, 31, 10), ("save_idle", 0, 85, 31, 90),
                 ("save_lit", 0, 5, 31, 10), ("save_lit", 0, 85, 31, 90)]),
-        // The energy tank and the power bomb tank waiting to be taken, their yellows and oranges, lighting the room
-        //; the item orb a Chozo statue holds, its yellow sections pulsing.
+        // The energy tank and the power bomb tank waiting to be taken, their yellows and oranges, lighting the room; the
+        // item orb a Chozo statue holds, its yellow sections pulsing.
         new("items", [0xbd7300, 0xffb500], InSets: true, Named: "energy_tank_"),
         new("items", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "power_bomb_tank_"),
         new("objects/item_shell", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "chozo_orb_"),
+        // The orbs the Torizos spit, lit as the orb a statue holds is (the owner's, 2026-12-01): their yellow sections,
+        // in their own yellows, lighting the room.
+        new("bosses/bomb_torizo/orb_left", TorizoOrb), new("bosses/bomb_torizo/orb_right", TorizoOrb),
+        new("bosses/golden_torizo/orb_left", TorizoOrb), new("bosses/golden_torizo/orb_right", TorizoOrb),
         // The weapon pickups enemies drop: all through on the updates they flash, by the map they shine by, lighting
         // nothing. Their pictures not flashing have none.
         new("pickups/missile_timeline", null, Map: "shine", Only: [("projectile_enemy_pickup_missile_flashing", 0, 0, 255, 255)]),
@@ -200,9 +206,8 @@ public sealed partial class EngineAssetWriter
         new("enemies/nuclear_waffle", null), new("enemies/nuclear_waffle/link", null),
         // What the red kihunters spit, the fire of the Three Musketeers' room, and its splash: fire all through.
         new("enemies/ki_hunter_red/acid_left", null), new("enemies/ki_hunter_red/acid_right", null), new("enemies/ki_hunter_red/acid_splash", null),
-        // Crocomire's skin, its reds alone, not its pale bones nor the skull it leaves; and its tongue, all through
-        //.
-        new("bosses/crocomire", [0x391008, 0x631810, 0xad2110, 0xff2910, 0xff7b18], Named: "crocomire_"),
+        // Crocomire's skin, its reds alone, not its pale bones nor the skull it leaves; and its tongue, all through.
+        new("bosses/crocomire", [0x391008, 0x631810, 0xad2110, 0xff2910, 0xff7b18], Named: "crocomire_", Graded: false),
         new("bosses/crocomire", null, Named: "crocomire_tongue_"),
         new("pickups/super_missile_timeline", null, Map: "shine", Only: [("projectile_enemy_pickup_super_missile_flashing", 0, 0, 255, 255)]),
         new("pickups/power_bomb_timeline", null, Map: "shine", Only: [("projectile_enemy_pickup_power_bomb_flashing", 0, 0, 255, 255)]),

@@ -5,16 +5,15 @@ using Godot;
 namespace Game.Effects;
 
 /// <summary>
-/// The Wrecked Ship's sparks as particles (the experiment of #3999), in place of their pictures, which are made clear and
-/// go on being read by everything of play as before: while the spark's picture shows a crackle, hot motes of electricity
-/// spit out of it every way, white at first and burning down through yellow to orange as they fly, falling a little,
-/// and the room about it is lit in quick flickers; a falling spark trails them as it falls. As many leave as the
-/// crackle is large. It is one of the effects drawn otherwise than by their pictures (<see cref="Look.InDepth"/>): with
-/// those switched off the spark's own pictures show. Presentation alone: nothing of play reads it.
+/// The Wrecked Ship's sparks' falling motes (the experiment of #3999): the spark's own picture shows and glows (its scene's
+/// glow), and while it shows a crackle, motes of its electricity drop from it, white at first and fading through its
+/// green as they fall, and the room about it is lit green in quick flickers; a falling spark trails them as it falls.
+/// As many leave as the crackle is large. With the effects drawn otherwise than by their pictures switched off
+/// (<see cref="Look.InDepth"/>) no motes fall. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class SparkParticles : Node2D
 {
-    /// <summary>The visual whose pictures it stands in for.</summary>
+    /// <summary>The visual whose crackle the motes fall from.</summary>
     [Export]
     public NodePath Visual { get; set; } = "../Visual";
 
@@ -26,8 +25,8 @@ public partial class SparkParticles : Node2D
 
     private readonly CpuParticles2D _motes = new()
     {
-        Name = "Motes", Amount = LargeAmount, Lifetime = 0.35, Emitting = false, LocalCoords = false, Spread = 180,
-        InitialVelocityMin = 30, InitialVelocityMax = 110, Gravity = new Vector2(0, 160), DampingMin = 40, DampingMax = 90,
+        Name = "Motes", Amount = LargeAmount, Lifetime = 0.7, Emitting = false, LocalCoords = false, Direction = Vector2.Down, Spread = 50,
+        InitialVelocityMin = 5, InitialVelocityMax = 25, Gravity = new Vector2(0, 220),
         ScaleAmountMin = 0.8f, ScaleAmountMax = 1.6f, EmissionShape = CpuParticles2D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 3,
         LightMask = 0,
     };
@@ -37,15 +36,15 @@ public partial class SparkParticles : Node2D
 
     public SparkParticles()
     {
-        // Each mote a speck of light, white-hot, burning down to orange and out.
-        var burn = new Gradient();
-        burn.SetColor(0, new Color(1f, 1f, 0.95f, 1f));
-        burn.AddPoint(0.35f, new Color(1f, 0.92f, 0.35f, 1f));
-        burn.SetColor(burn.GetPointCount() - 1, new Color(1f, 0.45f, 0.1f, 0f));
-        _motes.ColorRamp = burn;
+        // Each mote a speck of the spark's light: white, fading through its bright green and its dark green and out.
+        var fade = new Gradient();
+        fade.SetColor(0, Colors.White);
+        fade.AddPoint(0.3f, Color.Color8(0x00, 0xff, 0x73));
+        fade.SetColor(fade.GetPointCount() - 1, Color.Color8(0x00, 0x63, 0x29, 0));
+        _motes.ColorRamp = fade;
         _motes.Texture = Mote;
         _motes.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
-        _light.Color = new Color(1f, 0.9f, 0.55f);
+        _light.Color = Color.Color8(0x00, 0xff, 0x73);
         AirLight.ShowIn(_light);
         AddChild(_motes);
         AddChild(_light);
@@ -58,16 +57,14 @@ public partial class SparkParticles : Node2D
         if (GetNodeOrNull<ActorVisual>(Visual) is not { } visual || FindRoom() is not { } room)
             return;
 
-        // With these effects switched off, the spark's own pictures show, and no motes.
+        // With these effects switched off, no motes fall.
         if (!room.Session.Light.Shows(Look.InDepth))
         {
-            visual.Modulate = Colors.White;
             _motes.Emitting = false;
             _light.Enabled = false;
             return;
         }
 
-        visual.Modulate = new Color(1, 1, 1, 0);
         bool crackles = visual.IsVisibleInTree() && visual.ShownPicture is not null;
         _motes.Emitting = crackles;
         _light.Enabled = crackles;

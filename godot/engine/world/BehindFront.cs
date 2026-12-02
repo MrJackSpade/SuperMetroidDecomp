@@ -15,8 +15,11 @@ public static class BehindFront
     /// <summary>The light mask a light thrown from behind the front reaches: none of what is drawn in front of the player has it.</summary>
     public const int Mask = 32;
 
-    /// <summary>The light mask of what is lit and drawn behind the front: lit by every light, those thrown from behind the front too.</summary>
-    public const int Lit = 1 | Mask;
+    /// <summary>
+    /// The light mask of what is lit and drawn behind the front: lit by every light, those thrown from behind the front
+    /// and glows' too (<see cref="GlowLight"/>).
+    /// </summary>
+    public const int Lit = 1 | Mask | GlowLight.Mask;
 
     /// <summary>
     /// Has <paramref name="lamp"/> light only what stands behind the front, and show only in the air there

@@ -213,13 +213,6 @@ public partial class BoilingLiquid : Node2D, IPlaced
     /// <summary>How high over the surface its lamps stand, in pixels: over it, so the rock at its banks casts their shadows.</summary>
     private const int LampsOver = 5;
 
-    /// <summary>
-    /// The narrowest stretch of its surface open to the air that has a lamp over it, in pixels: through a narrower
-    /// gap (between the pillars of a floor it lies just under) a lamp shone up in a hard shaft, its gap's sides
-    /// casting wedges of shadow across the room, and lit the pillars about that gap alone.
-    /// </summary>
-    private const int NarrowestLit = 48;
-
     /// <summary>The liquid whose look it is.</summary>
     [Export]
     public NodePath Liquid { get; set; } = "";
@@ -238,7 +231,20 @@ public partial class BoilingLiquid : Node2D, IPlaced
     /// <summary>Where along the surface its lamps stand, worked out for the surface's height (<see cref="_placedFor"/>).</summary>
     private List<float> _lampsAt = [];
 
-    /// <summary>The height of the surface its lamps were placed for; none yet.</summary>
+    /// <summary>How far over its resting level the posts of a floor it lies under are looked for, in pixels: six tiles.</summary>
+    private const int PostsReach = 96;
+
+    /// <summary>The narrowest gap between posts that has a lamp, in pixels.</summary>
+    private const int NarrowestGap = 4;
+
+    /// <summary>The fewest gaps between posts there must be to be taken for a floor of posts over it.</summary>
+    private const int FewestGaps = 3;
+
+    /// <summary>
+    /// The resting level its lamps were placed for, its tide left out; none yet. Placed again at every height of its
+    /// surface, the tide rising and falling across a floor of pillars it lies just under opened and shut the gaps the
+    /// lamps stand over, and its lamps, and the light on the pillars, went on and off with every swell.
+    /// </summary>
     private int? _placedFor;
 
     /// <summary>The colour of its light: its brightest colour.</summary>
@@ -269,16 +275,8 @@ public partial class BoilingLiquid : Node2D, IPlaced
         if (_liquid is not { } liquid || _room is not { } room || _look is not { } look)
             return;
 
-        // With boiling liquids switched off, the liquid draws itself as the cartridge's does, and none of this shows.
-        bool boils = room.Session.Light.Shows(Engine.World.Look.BoilingLiquid);
-        Visible = boils;
-        liquid.Visible = !boils;
-        if (!boils)
-            return;
-
-        look.SetShaderParameter("warble", room.Session.Light.Shows(Engine.World.Look.UnderwaterWarble) ? 1f : 0f);
-
         // The liquid draws itself no more; its colours, once it is set up, are this one's.
+        liquid.Visible = false;
         if (look.GetShaderParameter("body").VariantType == Variant.Type.Nil)
         {
             _isLava = liquid.Type.Name switch
@@ -302,10 +300,13 @@ public partial class BoilingLiquid : Node2D, IPlaced
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
         bool lit = !liquid.LiesBelowRoom && liquid.Surface.Whole > room.Terrain.TileSize && room.Terrain.HasShadows;
         int surfaceY = liquid.Surface.Whole;
-        if (lit && _placedFor != surfaceY)
+        int restsAt = liquid.Level.Whole;
+        if (lit && _placedFor != restsAt)
         {
-            _lampsAt = LampsAlong(room.Terrain, surfaceY - LampsOver);
-            _placedFor = surfaceY;
+            // Lying under a floor of posts, a lamp stands under the middle of every gap between them, the gaps the floor
+            // closes over too (the owner's, 2026-12-01); else they are spread along its surface.
+            _lampsAt = GapsBetweenPosts(room.Terrain, restsAt) ?? LampsAlong(room.Terrain, restsAt - LampsOver);
+            _placedFor = restsAt;
         }
 
         float reach = LightPictures.Round.GetWidth() / 2f * LampReach;
@@ -330,6 +331,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
 
             PointLight2D lamp = _lamps[used++];
             lamp.Enabled = true;
+            // It rises and falls with the surface, over the same place along it.
             lamp.Position = new Vector2(x, surfaceY - LampsOver) - Position;
             lamp.Color = _lightColour;
             // Each flickers a little on its own, as the surface it stands over burns.
@@ -359,9 +361,51 @@ public partial class BoilingLiquid : Node2D, IPlaced
     }
 
     /// <summary>
+    /// The middles of the gaps between the posts of a floor over <paramref name="restsAt"/>, within
+    /// <see cref="PostsReach"/> of it: each column across the room counted as a gap's where no tile is drawn on most of
+    /// that height and a post's where one is, and the middle of each run of gap columns at least
+    /// <see cref="NarrowestGap"/> across taken, whether the gap is open or closed (a closed gap is rock drawn as nothing,
+    /// which stops light as a post does, so where light stops cannot tell the two apart). A row alone misled: the
+    /// posts' feet are notched, and their notches were taken for gaps. None where there are fewer than
+    /// <see cref="FewestGaps"/>: no floor of posts lies over it.
+    /// </summary>
+    private static List<float>? GapsBetweenPosts(Terrain terrain, int restsAt)
+    {
+        int top = Math.Max(0, restsAt - PostsReach), bottom = restsAt - LampsOver;
+        if (bottom <= top)
+            return null;
+        var middles = new List<float>();
+        int? from = null;
+        for (int x = 0; x <= terrain.WidthInPixels; x++)
+        {
+            bool gap = false;
+            if (x < terrain.WidthInPixels)
+            {
+                int open = 0;
+                for (int y = top; y < bottom; y++)
+                {
+                    if (!terrain.ShowsTileAt(x, y))
+                        open++;
+                }
+
+                gap = open * 2 > bottom - top;
+            }
+
+            if (gap && from is null)
+                from = x;
+            if (gap || from is not { } start)
+                continue;
+            if (x - start >= NarrowestGap)
+                middles.Add((start + x) / 2f);
+            from = null;
+        }
+
+        return middles.Count >= FewestGaps ? middles : null;
+    }
+
+    /// <summary>
     /// Where along a height lamps stand: over each stretch of it open to the air (where light does not meet rock),
-    /// spread evenly about <see cref="LampsApart"/> apart, one at the least over each at least
-    /// <see cref="NarrowestLit"/> across, and none over a narrower one.
+    /// spread evenly about <see cref="LampsApart"/> apart, one at the least over each, however short.
     /// </summary>
     private List<float> LampsAlong(Terrain terrain, int y)
     {
@@ -376,12 +420,10 @@ public partial class BoilingLiquid : Node2D, IPlaced
             if (open || from is not { } start)
                 continue;
             float length = x - start;
-            from = null;
-            if (length < NarrowestLit)
-                continue;
             int lamps = Math.Max(1, (int)Math.Round(length / LampsApart));
             for (int i = 0; i < lamps; i++)
                 at.Add(start + (i + 0.5f) * length / lamps);
+            from = null;
         }
 
         return at;

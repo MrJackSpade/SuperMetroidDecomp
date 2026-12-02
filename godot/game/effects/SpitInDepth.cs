@@ -114,9 +114,19 @@ public sealed class SpitInDepth
             _shell.MaterialOverride = Rough(OrbRough);
             _ring.MaterialOverride = Rough(RingRough);
         }
+        else if (kind == Kind.Orb)
+        {
+            // A cannon's orb boils over all its outside, its heart too (the owner's, 2026-12-01: a smooth ball had not
+            // nearly enough to it).
+            _core.MaterialOverride = Rough(TurretRough);
+            _shell.MaterialOverride = Rough(TurretRough);
+        }
         _flame = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(FlameLength, FlameHeight) }, MaterialOverride = _flameLook, Visible = kind is Kind.Fireball or Kind.Blaze or Kind.Flame };
         _flameLook.SetShaderParameter("seed", _random.RandfRange(0, 100));
-        _ring.Mesh = new TorusMesh { InnerRadius = 4, OuterRadius = 5.6f, Rings = 32, RingSegments = 12 };
+        // A rinka's ring is thicker than the eye door's (the owner's, 2026-12-01).
+        _ring.Mesh = kind == Kind.Ring
+            ? new TorusMesh { InnerRadius = 3.3f, OuterRadius = 6.1f, Rings = 32, RingSegments = 12 }
+            : new TorusMesh { InnerRadius = 4, OuterRadius = 5.6f, Rings = 32, RingSegments = 12 };
         // A torus lies flat; stood up, it faces the camera.
         _ring.Rotation = new Vector3(Mathf.Pi / 2, 0, 0);
         _root.AddChild(_halo);
@@ -272,6 +282,8 @@ public sealed class SpitInDepth
     private readonly List<MeshInstance3D> _motes = [];
 
     /// <summary>A rinka: a ring of fire as large as its picture, turning slowly, glowing in its picture's colours. How bright its light is.</summary>
+    private static readonly Color RinkaYellow = new(1f, 0.85f, 0.2f);
+
     private float ShowRing(Texture2D shown, Colours colours, float flicker)
     {
         _flame.Visible = false;
@@ -281,7 +293,8 @@ public sealed class SpitInDepth
         _ring.Visible = true;
         _ring.Scale = new Vector3(size, size, size);
         _ring.Rotation = new Vector3(Mathf.Pi / 2 + 0.35f * Mathf.Sin(_age * 2.1f), 0.35f * Mathf.Cos(_age * 1.7f), 0);
-        Tint(_ring, Shown(colours.Mid.Lerp(colours.Hot, 0.4f), flicker) with { A = 0.85f });
+        // Yellower than its picture's own fire (the owner's, 2026-12-01).
+        Tint(_ring, Shown(colours.Mid.Lerp(RinkaYellow, 0.6f), flicker) with { A = 0.9f });
         // A ring and nothing in its middle: no soft glow over it, which filled the hole (the owner's: a "cheerio").
         _halo.Scale = Vector3.Zero;
         return 0.8f;
@@ -409,8 +422,8 @@ public sealed class SpitInDepth
         return light;
     }
 
-    /// <summary>How rough the eye door's spit's orb and ring are, in game pixels: a shot's full, and half of it.</summary>
-    private const float OrbRough = 3f, RingRough = 1.5f;
+    /// <summary>How rough the eye door's spit's orb and ring are, in game pixels (a shot's full, and half of it), and a cannon's orb.</summary>
+    private const float OrbRough = 3f, RingRough = 1.5f, TurretRough = 5f;
 
     /// <summary>A rough glow (<see cref="EffectNoise.RoughGlow"/>) as rough as <paramref name="pixels"/>.</summary>
     private ShaderMaterial Rough(float pixels)

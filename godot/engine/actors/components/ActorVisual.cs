@@ -144,6 +144,25 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <summary>What glows of it and says it gives off light now.</summary>
     private readonly HashSet<object> _givingLight = [];
 
+    /// <summary>
+    /// Whether part of its picture glows now (an eye, a flame): the rest is lit by the room's lights but not by that
+    /// glow's own (<see cref="World.GlowLight"/>), which stands nearer to it than to anything.
+    /// </summary>
+    public bool GlowsInPart => _glowingInPart.Count > 0;
+
+    /// <summary>What glows of it over part of its picture now.</summary>
+    private readonly HashSet<object> _glowingInPart = [];
+
+    /// <summary>Says whether <paramref name="glow"/>, something that glows of it, glows over part of its picture now.</summary>
+    public void GlowsInPartBy(object glow, bool glows)
+    {
+        ArgumentNullException.ThrowIfNull(glow);
+        if (glows)
+            _glowingInPart.Add(glow);
+        else
+            _glowingInPart.Remove(glow);
+    }
+
     /// <summary>Says whether <paramref name="giver"/>, something that glows of it, gives off light now.</summary>
     public void GivesOwnLightBy(object giver, bool gives)
     {
@@ -165,7 +184,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         // its face as on the rock's.
         _partOfWall ??= GetParent()?.GetChildren().OfType<BlocksLight>().Any() == true;
         bool inFront = Depth() >= World.RoomDepth.InFrontOfThings && !_partOfWall.Value;
-        LightMask = !GivesOwnLight && !inFront ? World.BehindFront.Lit : 0;
+        LightMask = GivesOwnLight || inFront ? 0 : GlowsInPart ? World.BehindFront.Lit & ~World.GlowLight.Mask : World.BehindFront.Lit;
         bool edged = !GivesOwnLight && inFront;
         if (edged && _edges is null)
         {

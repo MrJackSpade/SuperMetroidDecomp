@@ -29,3 +29,4 @@ script = ExtResource("4")
 Visual = NodePath("../Visual")
 GlowsByMap = true
 Strength = 0.0
+Glow = 0.4

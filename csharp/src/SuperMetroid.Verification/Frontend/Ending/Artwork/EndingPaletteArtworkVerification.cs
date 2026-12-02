@@ -122,7 +122,8 @@ internal static class EndingPaletteArtworkVerification
             new EndingBackdropScene(EndingPaletteId.Escape, backdrops.Escape),
             new EndingBackdropScene(EndingPaletteId.Explosion, backdrops.Explosion),
             new EndingBackdropScene(EndingPaletteId.Credits, backdrops.Credits),
-            new EndingBackdropScene(EndingPaletteId.PostCredits, backdrops.PostCredits),
+            // The post-credits colours are loaded from their fifth on ($8B:F6FE): the credits' backdrop stays.
+            new EndingBackdropScene(EndingPaletteId.Credits, backdrops.PostCredits),
         })
         {
             byte[] native = EndingPaletteImport.ReadNativePalette(nativeBus, scene.Screen, EndingPaletteDefinitions.Palettes[scene.Screen].ColorCount);

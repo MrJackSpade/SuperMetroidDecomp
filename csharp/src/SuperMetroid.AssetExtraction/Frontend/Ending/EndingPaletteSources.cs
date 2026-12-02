@@ -14,6 +14,9 @@ internal static partial class EndingPaletteSources
     /// <summary>The bytes of one sixteen-colour palette.</summary>
     private const int PaletteBytes = 16 * sizeof(ushort);
 
+    /// <summary>The first colour $8B:F6FE copies of the post-credits colours over the credits' (its copy starts at byte 8).</summary>
+    internal const int PostCreditsFirstLoadedColour = 4;
+
     /// <summary>The contiguous source of a palette role. The crossfade has two interleaved sources per step and no single source.</summary>
     public static int Source(EndingPaletteId id) => id switch
     {

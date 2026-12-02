@@ -3,6 +3,7 @@ using SuperMetroid.AssetExtraction.Video;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core;
 using System.Buffers.Binary;
+using System.Collections.Immutable;
 using SuperMetroid.Core.Frontend.Ending;
 using SuperMetroid.AssetExtraction.Cartridge;
 using SuperMetroid.AssetExtraction.CartridgeTables;
@@ -22,9 +23,22 @@ internal static partial class EndingPaletteImport
     internal static EndingPaletteSet Read(ISnesAddressSpace bus)
     {
         Ensure.NotNull(bus);
-        return new EndingPaletteSet(ReadOne(bus, EndingPaletteId.Escape), ReadOne(bus, EndingPaletteId.PostCredits),
-            ReadOne(bus, EndingPaletteId.Credits), ReadOne(bus, EndingPaletteId.Explosion), ReadOne(bus, EndingPaletteId.FinalGunship),
+        EndingPalette credits = ReadOne(bus, EndingPaletteId.Credits);
+        return new EndingPaletteSet(ReadOne(bus, EndingPaletteId.Escape), PostCreditsOver(credits, ReadOne(bus, EndingPaletteId.PostCredits)),
+            credits, ReadOne(bus, EndingPaletteId.Explosion), ReadOne(bus, EndingPaletteId.FinalGunship),
             ReadOne(bus, EndingPaletteId.LogoInitial), ReadOne(bus, EndingPaletteId.LogoCrossfade));
+    }
+
+    /// <summary>
+    /// The screen's colours once the post-credits colours are loaded over the credits': $8B:F6FE copies them from colour
+    /// <see cref="EndingPaletteSources.PostCreditsFirstLoadedColour"/> on, so the colours before it, the backdrop's and the
+    /// credits' white letters', stay the credits' (#4307), where the post-credits resource holds white for them all.
+    /// </summary>
+    private static EndingPalette PostCreditsOver(EndingPalette credits, EndingPalette postCredits)
+    {
+        ImmutableArray<RgbColor> kept = credits.RequireScreen(), loaded = postCredits.RequireScreen();
+        return EndingPaletteResources.FromScreen([.. kept.Take(EndingPaletteSources.PostCreditsFirstLoadedColour),
+            .. loaded.Skip(EndingPaletteSources.PostCreditsFirstLoadedColour)]);
     }
 
     /// <summary>Decodes resource <paramref name="id"/>: a whole screen's, a run's or the logo crossfade's colours.</summary>

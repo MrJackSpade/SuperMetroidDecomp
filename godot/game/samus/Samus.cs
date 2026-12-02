@@ -1473,6 +1473,24 @@ public partial class Samus : Player
         _autoCancel = false;
     }
 
+    /// <summary>
+    /// Takes one of a count that holds any, as Mother Brain's beam drains her: one run below nought, as a crystal flash
+    /// can leave it, is emptied. Emptying a count puts that item away where it is chosen, and forgets the item chosen
+    /// with cancel held whatever it is, as the cartridge's drain does as it takes the last.
+    /// </summary>
+    public void LoseOneToDrain(string amount)
+    {
+        int left = Inventory.Amount(amount);
+        if (left == 0)
+            return;
+        Inventory.Lose(amount, 1);
+        if (left >= 2)
+            return;
+        if (Selected == amount)
+            SelectBeam();
+        _autoCancel = false;
+    }
+
     /// <summary>Stores a shine, as crouching at full boost does.</summary>
     public void StoreShine()
     {
@@ -1998,6 +2016,7 @@ public partial class Samus : Player
 
         Weapons.Select(weapon);
         Engine.Actors.Projectile[] liveBefore = [.. Weapons.LiveOf(weapon)];
+        int chosenBefore = Amounts.All.Contains(Selected) ? Inventory.Amount(Selected) : 0;
         bool fullyCharged = Weapons.IsCharged;
         if (_shotHandedNow && weapon == Arsenal.Beam && Weapons.Selected is { } beam && beam.Charges(Inventory))
         {
@@ -2065,9 +2084,12 @@ public partial class Samus : Player
                 Room.Session.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.Essential);
             _chargeSounds = false;
         }
-        if (fired && _autoCancel && weapon != Arsenal.Beam)
-            SelectBeam();
-        if (Amounts.All.Contains(Selected) && Inventory.Amount(Selected) == 0)
+        // An item used puts itself away where it was chosen with cancel held, or where that was the last of it, as
+        // the cartridge's missile and Power Bomb routines do as they fire, a shot that ends at once as much as one
+        // that flies. Besides these only Mother Brain's drain puts it away (LoseOneToDrain): what a crystal flash
+        // drains leaves it chosen, as the cartridge's does.
+        bool usedUp = Amounts.All.Contains(Selected) && Inventory.Amount(Selected) == 0 && chosenBefore > 0;
+        if (fired && _autoCancel && weapon != Arsenal.Beam || usedUp)
             SelectBeam();
     }
 

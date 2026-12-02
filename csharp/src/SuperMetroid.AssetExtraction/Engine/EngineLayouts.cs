@@ -642,7 +642,13 @@ internal sealed partial class EngineLayouts
                         ? put
                         : Tile(terrain, behavior, elevatorBlocks.Contains(new Position16<RoomBlocks>(x, y)), tileset);
                 if (terrain.Collision is RoomCollisionType.HorizontalExtension or RoomCollisionType.VerticalExtension && !capCells.ContainsKey(cell) && !placed.ContainsKey(cell))
+                {
                     RequireNoHoleAt(level, room, x, y, path);
+                    // One that continues open air is met as that cell, where a room object may stand (a scroll
+                    // trigger, which the cell's touch sets off on the cartridge: the Crab Hole's hole, #4097).
+                    if (Continued(level, room, x, y, path) is { } into && level.Foreground[into.Row * level.Size.X + into.Column].Collision == RoomCollisionType.Air)
+                        tile["continues"] = new JsonArray(into.Column - x, into.Row - y);
+                }
                 row.Append(Letter(layout, tile, path));
             }
 
@@ -670,6 +676,28 @@ internal sealed partial class EngineLayouts
     /// <exception cref="InvalidDataException">The cell stands for a block it is not covered by, or its links leave the level or never end.</exception>
     private void RequireNoHoleAt(InstalledRoomLevel level, RoomDefinition room, int x, int y, string path)
     {
+        if (Continued(level, room, x, y, path) is not { } into)
+            return;
+        int at = into.Row * level.Size.X + into.Column;
+        RoomTerrainBlock here = level.Foreground[at];
+        RoomBlockBehavior does = level.Behaviors[at].In(room.Area);
+        if (here.Collision == RoomCollisionType.Air)
+            return;
+        if (here.Collision == RoomCollisionType.SpecialAir && does.SpecialAir is { } air && PlantOf(air) is not null)
+            return;
+        if (Reacting(here.Collision, does) is { } whole && x >= into.Column && x < into.Column + whole.Width && y >= into.Row && y < into.Row + whole.Height)
+            return;
+        throw new InvalidDataException(
+            $"The block {x} across and {y} down of the layout {path} continues the block {into.Column} across and {into.Row} down, a {here.Collision} that does not cover it: it would be a hole.");
+    }
+
+    /// <summary>
+    /// The block a cell that continues another leads to, following its links to the first that continues none; null
+    /// where its links end in nothing.
+    /// </summary>
+    /// <exception cref="InvalidDataException">Its links leave the level or never end.</exception>
+    private static (int Column, int Row)? Continued(InstalledRoomLevel level, RoomDefinition room, int x, int y, string path)
+    {
         int width = level.Size.X, cells = width * level.Size.Y;
         int at = y * width + x;
         for (int hops = 0; hops < cells; hops++)
@@ -677,20 +705,9 @@ internal sealed partial class EngineLayouts
             RoomTerrainBlock here = level.Foreground[at];
             RoomBlockBehavior does = level.Behaviors[at].In(room.Area);
             if (here.Collision is not (RoomCollisionType.HorizontalExtension or RoomCollisionType.VerticalExtension))
-            {
-                int column = at % width, row = at / width;
-                if (here.Collision == RoomCollisionType.Air)
-                    return;
-                if (here.Collision == RoomCollisionType.SpecialAir && does.SpecialAir is { } air && PlantOf(air) is not null)
-                    return;
-                if (Reacting(here.Collision, does) is { } whole && x >= column && x < column + whole.Width && y >= row && y < row + whole.Height)
-                    return;
-                throw new InvalidDataException(
-                    $"The block {x} across and {y} down of the layout {path} continues the block {column} across and {row} down, a {here.Collision} that does not cover it: it would be a hole.");
-            }
-
+                return (at % width, at / width);
             if (does.EndsExtension)
-                return;
+                return null;
 
             // A link along a row counts blocks in the room's reading order; one along a column counts rows.
             at += here.Collision == RoomCollisionType.HorizontalExtension ? does.ExtensionOffset : does.ExtensionOffset * width;

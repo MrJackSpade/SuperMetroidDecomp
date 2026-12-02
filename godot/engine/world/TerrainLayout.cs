@@ -17,7 +17,8 @@ namespace Engine.World;
 ///     "/": { "kind": "slope", "solid": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], "share": 192, "holds": "middle" },
 ///     "S": { "kind": "block", "block": "blocks/shot.json" },
 ///     "~": { "kind": "empty", "pictures": ["tiles/lava_1.png", "tiles/lava_2.png"], "updates": 10 },
-///     "w": { "kind": "empty", "picture": "tiles/rock.png", "seen": "" }
+///     "w": { "kind": "empty", "picture": "tiles/rock.png", "seen": "" },
+///     "e": { "kind": "empty", "continues": [1, 0] }
 ///   },
 ///   "rows": [
 ///     "........",
@@ -95,6 +96,15 @@ public sealed class TerrainLayout
             // A tile may look otherwise to a revealing ability: a wall that is air shows as nothing.
             if (tile.Has("seen"))
                 read = read with { SeenPicture = tile.Text("seen") };
+
+            // An open tile may continue another, as the cartridge's extension cells do: met as the tile it leads to.
+            if (tile.Has("continues"))
+            {
+                int[] way = tile.List("continues").Select(step => step.AsInt()).ToArray();
+                if (read.Kind != TileKind.Empty || way.Length != 2 || (way[0] == 0 && way[1] == 0))
+                    throw tile.Get("continues").Problem("must be an open tile's two steps, across and down, to another tile");
+                read = read with { Continues = new Godot.Vector2I(way[0], way[1]) };
+            }
 
             legend[letter[0]] = read;
         }

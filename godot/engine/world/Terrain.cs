@@ -202,6 +202,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     private void ShowTilesInPlace()
     {
+        _continuedBy = null;
         _hasMovingTiles = _tiles.Any(row => row.Any(tile => tile.Frames.Count > 0));
         _showsPicturesIn.Clear();
         RebuildBlocks();
@@ -1046,6 +1047,45 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
     /// <summary>How many rows of tiles the layout has.</summary>
     internal int Rows => Layout.Rows;
+
+    /// <summary>For each tile that open tiles continue (<see cref="TileDefinition.Continues"/>), those tiles; made when first asked after the tiles change.</summary>
+    private Dictionary<Vector2I, List<Vector2I>>? _continuedBy;
+
+    /// <summary>
+    /// The places, in the room's pixels, of the open tiles that continue a tile lying within <paramref name="area"/>:
+    /// on the cartridge such a cell is met as the block it continues, so what stands on that block reaches over it.
+    /// </summary>
+    internal IEnumerable<PixelRect> ContinuingInto(PixelRect area)
+    {
+        if (_continuedBy is null)
+        {
+            _continuedBy = [];
+            for (int row = 0; row < _tiles.Length; row++)
+            {
+                for (int column = 0; column < _tiles[row].Length; column++)
+                {
+                    if (_tiles[row][column].Continues is not { } way)
+                        continue;
+                    var into = new Vector2I(column + way.X, row + way.Y);
+                    if (!_continuedBy.TryGetValue(into, out List<Vector2I>? cells))
+                        _continuedBy[into] = cells = [];
+                    cells.Add(new Vector2I(column, row));
+                }
+            }
+        }
+
+        int size = TileSize;
+        for (int row = Math.Max(0, area.Top / size); row <= (area.Top + area.Height - 1) / size; row++)
+        {
+            for (int column = Math.Max(0, area.Left / size); column <= (area.Left + area.Width - 1) / size; column++)
+            {
+                if (!_continuedBy.TryGetValue(new Vector2I(column, row), out List<Vector2I>? cells))
+                    continue;
+                foreach (Vector2I cell in cells)
+                    yield return new PixelRect(cell.X * size, cell.Y * size, size, size);
+            }
+        }
+    }
 
     /// <summary>How many columns of tiles the layout has.</summary>
     internal int Columns => Layout.Columns;

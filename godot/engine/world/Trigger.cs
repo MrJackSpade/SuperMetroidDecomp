@@ -96,9 +96,11 @@ public partial class Trigger : Node2D, IPlaced
         {
             // A state that gives the triggers a reach of its own, not the body, touches by that reach alone; in any
             // other the player touches by their own place and by the moves of their body.
+            // Open tiles that continue a tile of its area are met as that tile (the cartridge's extension cells).
             bool touched = playerBody != player.BodyRect
-                ? Area.Overlaps(playerBody)
-                : middleInside || player.MovesReached(Area);
+                ? Area.Overlaps(playerBody) || room.Terrain.ContinuingInto(Area).Any(cell => cell.Overlaps(playerBody))
+                : middleInside || player.MovesReached(Area) || room.Terrain.ContinuingInto(Area).Any(cell
+                    => cell.Contains(player.Position.X.Whole, player.Position.Y.Whole) || player.MovesReached(cell));
             if (touched && (OnlyWhen is null || OnlyWhen.IsTrue(room)))
                 Fire();
             return;

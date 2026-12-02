@@ -702,6 +702,10 @@ of a pixel below a half, as the cartridge's quicksand surface does), and be ease
   scenery.
 - `Terrain` hands the room the sounds of the blocks that broke each update, one for each block in the order they
   broke, and the room asks for each: several blocks broken together ask several times.
+- An open tile may continue another (`TileDefinition.Continues`), as the cartridge's extension cells do, and is then
+  met as the tile it continues: `Terrain` gives the places of the tiles continuing any within an area
+  (`ContinuingInto`), and a `Trigger` standing on that tile is touched over them too (the Crab Hole's hole, whose
+  scroll triggers stand on its right tile only).
 - `Terrain` does not know the player, enemies or weapons by name. It is told "this rectangle touched you" or "this
   `Hit` landed here" and answers from the block's rules. The player's body breaking a block is a `Hit` like any
   other (section 6, "The body as a weapon").

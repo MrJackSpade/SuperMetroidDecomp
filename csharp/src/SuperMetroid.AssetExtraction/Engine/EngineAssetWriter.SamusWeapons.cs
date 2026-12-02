@@ -763,6 +763,9 @@ public sealed partial class EngineAssetWriter
                 ["width"] = width,
                 ["height"] = height,
                 ["meeting_terrain"] = "passes_through",
+                // The old game's special attack lights, falling as an echo too, are moved by their own routines, which
+                // test no blocks: a door's cap, a gate or anything else of the room is never met.
+                ["meets_room_things"] = false,
                 ["meeting_target"] = beams.HasPlasma ? "passes_through_and_rehits" : "ends",
                 ["view_margin"] = -1,
                 // A light of a special attack is a shot of hers, and lies where her shots do.
@@ -809,6 +812,9 @@ public sealed partial class EngineAssetWriter
                     ["width"] = width,
                     ["height"] = height,
                     ["meeting_terrain"] = "passes_through",
+                    // The old game's special attack lights are moved by their own routines, which test no blocks: a
+                    // door's cap, a gate or anything else of the room is never met.
+                    ["meets_room_things"] = false,
                     ["meeting_target"] = beams.HasPlasma ? "passes_through_and_rehits" : "ends",
                     ["view_margin"] = -1,
                     ["standing"] = "just_behind",

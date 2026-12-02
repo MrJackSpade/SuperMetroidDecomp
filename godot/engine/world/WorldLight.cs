@@ -25,6 +25,7 @@ public sealed class WorldLight
     private bool _watching;
     private bool _drawn;
     private float _roomDark;
+    private bool _roomLit;
 
     /// <summary>The world's light, drawn under <paramref name="host"/>.</summary>
     public WorldLight(Node host)
@@ -91,10 +92,27 @@ public sealed class WorldLight
     }
 
     /// <summary>
-    /// How much light is left on the world, as a share of every colour: the light every light is measured against. All of
-    /// it while the dark is switched off.
+    /// Whether the room in play is lit, so that no dark lies over it at all, the world's own nor any of the room's: as
+    /// inside the Wrecked Ship once its power is back (<see cref="RoomVersion.Lit"/>).
     /// </summary>
-    public float Left => Shows(Look.RoomDarkness) ? (1 - WorldDark) * (1 - _roomDark) : 1;
+    public bool RoomLit
+    {
+        get => _roomLit;
+        set
+        {
+            _roomLit = value;
+            Show();
+        }
+    }
+
+    /// <summary>Whether a dark lies over the world: while its look is shown and the room in play is not lit.</summary>
+    private bool Darkened => Shows(Look.RoomDarkness) && !_roomLit;
+
+    /// <summary>
+    /// How much light is left on the world, as a share of every colour: the light every light is measured against. All of
+    /// it while the dark is switched off, and in a lit room.
+    /// </summary>
+    public float Left => Darkened ? (1 - WorldDark) * (1 - _roomDark) : 1;
 
     /// <summary>Whether the look <paramref name="look"/> is shown: every look is, until it is switched off.</summary>
     public bool Shows(Look look) => !_off.Contains(look);
@@ -137,6 +155,6 @@ public sealed class WorldLight
     {
         float left = Left;
         _cover.Color = new Color(left, left, left);
-        _cover.Visible = _drawn && Shows(Look.RoomDarkness);
+        _cover.Visible = _drawn && Darkened;
     }
 }

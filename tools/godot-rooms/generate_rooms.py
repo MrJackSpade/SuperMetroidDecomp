@@ -1013,6 +1013,11 @@ class Generator:
             listed = any(placement.enemy in self.boss_kinds for placement in self.populations[state.enemies])
             return {'HasBoss': 'true'} if listed else {}
 
+        def lit_of(expression: str) -> dict[str, str]:
+            # Inside the Wrecked Ship, once its power is back with Phantoon beaten, the room is lit: no dark over it
+            # (#4274).
+            return {'Lit': 'true'} if snake(room.area) == 'wrecked_ship' and 'BossDead' in expression else {}
+
         versions = []
         base_state = self.states[default]
         for expression, state_name in conditional:
@@ -1024,6 +1029,7 @@ class Generator:
                 **music_of(state, self.nearby_music_set(key)),
                 **sight_of(state),
                 **boss_of(state),
+                **lit_of(expression),
             }
             patches = []
             if state.setup in sequences.ESCAPE_PATCHES:

@@ -107,6 +107,8 @@ public partial class Metroid : Enemy
         Play("chasing");
         _electricity = new TimelinePlayer(Timelines.Get("electricity"));
         _shell = new TimelinePlayer(Timelines.Get("shell"));
+        // Its shell shows from its first update in the room, before its first turn (#4276).
+        ShowShell();
     }
 
     /// <inheritdoc/>
@@ -398,9 +400,15 @@ public partial class Metroid : Enemy
     /// </summary>
     private void StepShell()
     {
+        _shell?.Step();
+        ShowShell();
+    }
+
+    /// <summary>Shows its shell as its timeline stands, at half its strength, holding the picture it last showed over a step that shows none.</summary>
+    private void ShowShell()
+    {
         if (_shell is null || GetNodeOrNull<ActorVisual>("Shell") is not { } shell)
             return;
-        _shell.Step();
         if (_shell.Shown.Picture.Length > 0)
             shell.Show(_shell.Shown);
         shell.SelfModulate = shell.SelfModulate with { A = SeenThrough };

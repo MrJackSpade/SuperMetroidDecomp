@@ -596,6 +596,10 @@ public partial class FxShots : Node
                     cap.Open();
             }
 
+            // A row "_storeshine" stores a shine in Samus on its second update.
+            if (name.Contains("_storeshine", StringComparison.Ordinal) && _frames == 2)
+                ((Game.Samus)_loop.Session.Player).StoreShine();
+
             // A row "_hyper" gives Samus the hyper beam on its second update.
             if (name.Contains("_hyper", StringComparison.Ordinal) && _frames == 2)
                 Game.DrainedState.GiveHyperBeam(_loop.Session.Player);

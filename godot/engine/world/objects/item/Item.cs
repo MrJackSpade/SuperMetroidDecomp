@@ -92,8 +92,10 @@ public partial class Item : RoomObject, IFinishesAfterMessages
             AddChild(visual);
             visual.Bind(Room.Content);
             // An item whose pictures have emission maps glows by them and lights the room about it (the experiment of
-            // #3999): an energy tank, a power bomb tank.
+            // #3999): an energy tank, a power bomb tank; one whose pictures have maps to shine by shines, lighting
+            // nothing: the Varia Suit (#4272).
             AddChild(new Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true });
+            AddChild(new Actors.Components.SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
         }
 
         _timeline = _type.Timeline.Length > 0 ? new TimelinePlayer(FrameTimeline.Read(Room.Content.ReadData(_type.Timeline))) : null;

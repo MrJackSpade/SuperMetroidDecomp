@@ -24,6 +24,7 @@ LayoutFile = "rooms/wrecked_ship/wrecked_ship_west_super_in_wrecked_ship_power_o
 Screens = PackedInt32Array(2)
 ScrollLayout = "WreckedShipWestSuper"
 KeepsMusic = true
+Lit = true
 
 [sub_resource type="Resource" id="r3"]
 script = ExtResource("2")

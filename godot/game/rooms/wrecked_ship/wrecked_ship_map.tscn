@@ -22,6 +22,7 @@ When = SubResource("r1")
 LayoutFile = "rooms/wrecked_ship/map_station_room_door_on_right_in_map_statues.json"
 Screens = PackedInt32Array(2)
 KeepsMusic = true
+Lit = true
 
 [sub_resource type="Resource" id="r3"]
 script = ExtResource("2")

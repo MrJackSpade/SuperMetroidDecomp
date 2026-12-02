@@ -77,6 +77,9 @@ public partial class Samus
     /// <summary>The glow a charged shot or a hyper shot started, until it has shown its last colouring; none otherwise.</summary>
     private SamusGlowPlay? _shotGlow;
 
+    /// <summary>Whether the shot's glow is the hyper beam's rainbow, which shines and lights what is about her (#4280).</summary>
+    private bool _shotGlowIsRainbow;
+
     /// <summary>The glow of her suit coming to its colours as she appears where a saved game is taken up, until it has shown its last colouring; none otherwise.</summary>
     private SamusGlowPlay? _appearanceGlow;
 
@@ -180,8 +183,11 @@ public partial class Samus
     /// <summary>A shinespark flying or crashing keeps its glow going for <paramref name="updates"/> more updates.</summary>
     public void KeepSparkGlow(int updates) => _sparkGlow = Countdown.Of(updates);
 
-    /// <summary>A shot of hers starts a glow of her suit: a charged shot's flash, or a hyper shot's glow. It takes the place of one still playing.</summary>
-    private void BeginShotGlow(string glow) => _shotGlow = new SamusGlowPlay(Colours.Glow(glow));
+    /// <summary>
+    /// A shot of hers starts a glow of her suit: a charged shot's flash, or a hyper shot's rainbow
+    /// (<paramref name="rainbow"/>). It takes the place of one still playing.
+    /// </summary>
+    private void BeginShotGlow(string glow, bool rainbow) => (_shotGlow, _shotGlowIsRainbow) = (new SamusGlowPlay(Colours.Glow(glow)), rainbow);
 
     /// <summary>
     /// Has her appear where a saved game is taken up (<see cref="AppearingState"/>): she faces out of the screen in
@@ -237,9 +243,12 @@ public partial class Samus
         StepCrystalFlashColouring();
         // The screw attack's energy shines as the shinespark's does, and lights what is about her.
         bool screwing = screw is not null && shown == screw;
-        // The hyper beam's rainbow, as the baby's energy fills her, shines too, each of its colours as it cycles.
-        bool rainbow = drained is not null && shown == drained;
-        BodyShines = State is ShinesparkState or CrystalFlashState || screwing || rainbow;
+        // The hyper beam's rainbow, as the baby's energy fills her and as a hyper shot leaves her (#4280), shines too, each
+        // of its colours as it cycles, and lights what is about her.
+        bool rainbow = (drained is not null && shown == drained) || (_shotGlowIsRainbow && shot is not null && shown == shot);
+        // A stored shine's flash shines on the updates it colours her, lighting nothing (#4271).
+        bool storedFlash = shine is not null && shown == shine && State is not ShinesparkState && Colours.Tint(shine) is not null;
+        BodyShines = State is ShinesparkState or CrystalFlashState || screwing || rainbow || storedFlash;
         BodyGlowShade = State is CrystalFlashState ? _flashBubble?.Shown ?? _flashBody?.Shown
             : rainbow || (speed is not null && shown == speed) || (pseudoScrew && shown == pulse) || (shine is not null && shown == shine && State is ShinesparkState) || screwing ? shown
             : null;

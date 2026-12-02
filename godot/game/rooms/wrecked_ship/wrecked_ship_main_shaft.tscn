@@ -31,6 +31,7 @@ Screens = PackedInt32Array(0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0,
 ScrollLayout = "WreckedShipMainShaft"
 Music = "wrecked_ship_powered_up"
 MusicSet = "wrecked_ship"
+Lit = true
 
 [sub_resource type="Resource" id="r3"]
 script = ExtResource("2")

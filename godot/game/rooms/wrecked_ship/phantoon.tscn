@@ -21,6 +21,7 @@ LayoutFile = "rooms/wrecked_ship/phantoon_in_wrecked_ship_power_on.json"
 Screens = PackedInt32Array(2)
 ScrollLayout = "Phantoon"
 Music = "elevator"
+Lit = true
 
 [sub_resource type="Resource" id="r3"]
 script = ExtResource("2")

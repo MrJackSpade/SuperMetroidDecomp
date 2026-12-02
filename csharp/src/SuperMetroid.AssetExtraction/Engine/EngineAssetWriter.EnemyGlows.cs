@@ -177,6 +177,10 @@ public sealed partial class EngineAssetWriter
         new("enemies/metroid/shell", null),
         new("enemies/metroid", [0x210008, 0x520010, 0xa50021, 0xff0831], Named: "metroid_nuclei_", Graded: false),
         new("enemies/mochtroid", [0x105200, 0x216310, 0x317321, 0x6bad5a, 0x84c673, 0xbdef7b, 0xce294a, 0xff315a, 0xffbde7], Graded: false),
+        // The baby Metroid, all through and ungraded so its glow is plain, in every shade it is drawn in and as it comes to
+        // Mother Brain, by the map it shines by, lighting nothing (#4277).
+        new("enemies/baby_metroid", null, Graded: false, Map: "shine"), .. Enumerable.Range(0, 8).Select(shade => new GlowingEnemy($"enemies/baby_metroid_{shade}", null, Graded: false, Map: "shine")),
+        new("bosses/mother_brain_baby", null, Graded: false, Map: "shine"),
         // Mother Brain's red gates: their reds and the white of their middle, not their grey frame, in every stage of
         // their draining.
         new("enemies/zebetite", [0xbd0800, 0xff1000, 0xfff7de], Graded: false),
@@ -196,6 +200,8 @@ public sealed partial class EngineAssetWriter
         new("items", [0xbd7300, 0xffb500], InSets: true, Named: "energy_tank_"),
         new("items", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "power_bomb_tank_"),
         new("objects/item_shell", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "chozo_orb_"),
+        // The Varia Suit waiting to be taken, all through by the map it shines by, lighting nothing (#4272).
+        new("items", null, InSets: true, Named: "varia_suit_", Map: "shine"),
         // The bombs Mother Brain spits, lit as the orb a statue holds is: their glowing sections, red to yellow, lighting
         // the room (#4278); the fire they leave, fire all through (#4279); and her purple breath, all through by the map
         // it shines by, lighting nothing (#4282).

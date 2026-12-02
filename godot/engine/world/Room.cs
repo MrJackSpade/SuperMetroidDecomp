@@ -259,6 +259,7 @@ public partial class Room : Node2D
         _world = new CollisionWorld(_terrain);
         _mover = new Mover(_world);
         Version = Versions.FirstOrDefault(version => version.When is null || version.When.IsTrue(this));
+        session.Light.RoomLit = Version is { Lit: true };
         if (Version is not null && Version.LayoutFile.Length > 0)
             _terrain.LayoutFile = Version.LayoutFile;
         _terrain.Load(Session.Content);

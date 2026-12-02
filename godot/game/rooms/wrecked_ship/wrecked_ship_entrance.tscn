@@ -26,6 +26,7 @@ LayoutFile = "rooms/wrecked_ship/wrecked_ship_entrance_in_wrecked_ship_power_on.
 Screens = PackedInt32Array(2, 2, 2, 2)
 Music = "wrecked_ship_powered_up"
 MusicSet = "wrecked_ship"
+Lit = true
 
 [sub_resource type="Resource" id="r3"]
 script = ExtResource("2")

@@ -266,6 +266,10 @@ public partial class ShotsInDepth : Node2D
                 Show(shot, visual);
             else if (IsPirateBeam(visual.Picture))
                 Zap(shot, visual);
+            else if (shot is Enemies.DraygonCannonShot { IsLetLoose: false })
+                // A wall cannon's shot gathering in its cannon shows nothing: no electricity shows on a turret until it
+                // is broken (#4275).
+                visual.Modulate = new Color(1, 1, 1, 0);
             else if (!BlastInDepth.IsBlast(visual.Picture, room.Content) && SpitInDepth.Of(visual.Picture) is { } spat)
                 Spit(shot, visual, spat, _spitsLayer);
         }

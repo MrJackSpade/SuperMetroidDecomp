@@ -354,79 +354,105 @@ public sealed partial class ComboChecks
     }
 
     /// <summary>
-    /// The Wave Beam's special attack let loose, its four lights out, and then a Missile or a Super Missile chosen, one of
-    /// each held, and the attack pressed afresh: as the original CPU's records have it, neither fires and both are kept,
-    /// the lights holding the wait before the next shot at two on every update they live: Classic's missile admission
-    /// under a combo (#416, its native capture <c>missile-admission-416.zip</c>, its cases of four places taken, the
-    /// cooldown at two, one of each and the attack pressed). The probe filled the places with the attack's lights itself
-    /// and pressed by its own routine; the check lets the attack loose as play does, chooses each kind and presses the
-    /// attack while the lights are out. Its other cooldowns, its cases of no ammunition left and its places filled
-    /// otherwise than by the attack's four lights are left out: play reaches none of them while the lights live, as the
-    /// lights hold the wait, a kind with none is not chosen, and the attack's lights are four.
+    /// Missiles and Super Missiles under a Charge Beam combo's lights in every one of Classic's 96 cases of it (#416, its
+    /// missile admission slice, made again as whole updates on the original CPU, <c>missile-admission-416.zip</c>): Samus
+    /// with the Charge and Wave beams lets the Wave attack loose from play on update 120, its four lights out; with three
+    /// of them (the fourth place cleared as 126 begins) or with a fifth shot (an uncharged one fired on 123, her wait set
+    /// to nought), as 126 begins the Missiles or Super Missiles are chosen with 0 or 1 of each and her wait set to one
+    /// more than the case's cooldown, 0, 1, 2 or 40; and on 126 the attack is pressed or not. Classic's slice took 256 for
+    /// the last, to test that the cartridge reads only the wait's low byte; no writer of the wait ever sets its high byte
+    /// (every one sets 0 to 40, and a count run below nought is cleared), so in every state the cartridge reaches its byte
+    /// is the whole wait, and the case is played with the longest wait it sets, 40. Her place, her Missiles,
+    /// Super Missiles and Power Bombs, the choice, her shots out and their places match from update 110 to 156. A Missile
+    /// goes with fewer than five shots out and a Super Missile with fewer than four, the wait at nought, the last of
+    /// either putting it away.
     /// </summary>
     [Check]
     public void MissilesUnderACombosLightsMatchTheCartridge()
     {
-        string[] lines = Lines("missile-admission-416.zip", "missile-admission-416-v1.csv");
+        string[] lines = Lines("missile-admission-416.zip", "missile-admission-416.csv");
         string[] header = lines[0].Split(',');
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
-        int[] columns = [Column("selected"), Column("count"), Column("cooldown"), Column("ammo"), Column("edge")];
-        (int resultColumn, int missilesColumn, int supersColumn) = (Column("result_count"), Column("missiles"), Column("supers"));
-
-        PixelPosition stood = PixelPosition.FromWhole(128, 128);
-        (Dictionary<string, object> floorTile, Func<int, int, char?> floor) = StandingFloor(stood);
-        var room = new GlitchRoom("combo_missiles", [.. Enumerable.Range(0, 14).Select(row =>
-            string.Concat(Enumerable.Range(0, 16).Select(column => floor(column, row) ?? '.')))])
+        (int frameColumn, int xColumn, int yColumn, int missilesColumn, int supersColumn, int pbColumn, int hudColumn, int countColumn, int shotsColumn) =
+            (Column("frame"), Column("x"), Column("y"), Column("missiles"), Column("supers"), Column("pb"), Column("hud"), Column("count_out"), Column("shots"));
+        const int FirstCompared = 110, Asked = 126, FifthShot = 123;
+        PixelPosition stood = PixelPosition.FromWhole(128, 123);
+        GlitchRoom room = GlitchRoom.Open("missile_admission", 16, 14, (_, row) => row == 9) with { Screens = [(int)ScreenScroll.OpenAlignedToTop] };
+        // A Super Missile holds two of her shot places, as the cartridge's takes two slots: the places held are compared
+        // with the cartridge's count. Its second slot is the cartridge's unseen link, which the game's Super Missile
+        // keeps as a point it tries the terrain at, no body of its own: of the cartridge's Super Missile slots ($x2xx)
+        // the one furthest along is the missile, each shot here flying right, and its place is compared.
+        static string Places(IEnumerable<string> places) => string.Join(";", places.Distinct().Order(StringComparer.Ordinal));
+        static IEnumerable<string> Recorded(string slots)
         {
-            Tiles = new Dictionary<char, Dictionary<string, object>> { ['f'] = floorTile },
-            Screens = [(int)ScreenScroll.OpenAlignedToTop],
-        };
-
+            string[][] entries = [.. slots.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(slot => slot.Split(':'))];
+            bool IsSuper(string[] entry) => (Convert.ToInt32(entry[1], 16) & 0x0F00) == 0x0200;
+            string[][] supers = [.. entries.Where(IsSuper)];
+            IEnumerable<string[]> kept = entries.Where(entry => !IsSuper(entry));
+            if (supers.Length > 0)
+                kept = kept.Append(supers.MaxBy(entry => Convert.ToInt32(entry[2], 16))!);
+            return kept.Select(entry => $"{entry[2]}:{entry[3]}");
+        }
+        int played = 0;
         using var assets = new GlitchAssets();
-        foreach ((int selected, string kind) in new[] { (1, Amounts.Missiles), (2, Amounts.SuperMissiles) })
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..5])))
         {
-            string[] recorded = lines.Skip(1).Select(line => line.Split(','))
-                .Single(cells => columns.Select(column => int.Parse(cells[column])).SequenceEqual([selected, 4, 2, 1, 1]));
-            (int shots, int missiles, int supers) = (Convert.ToInt32(recorded[resultColumn], 16), Convert.ToInt32(recorded[missilesColumn], 16),
-                Convert.ToInt32(recorded[supersColumn], 16));
-
+            int[] key = [.. group.Key.Split(',').Select(int.Parse)];
+            (string chosen, int count, int cooldown, int ammo, bool edge) = (key[0] == 1 ? Amounts.Missiles : Amounts.SuperMissiles, key[1], key[2], key[3], key[4] == 1);
+            string label = $"case {group.Key}";
             using var play = new GlitchPlay(room, stood, Facing.Right, viewAt: (0, 0), assets: assets);
             Samus samus = play.Samus;
             samus.Inventory.Grant(Equipment.ChargeBeam);
             samus.Inventory.Grant(Equipment.WaveBeam);
-            foreach (string ammunition in new[] { Amounts.Missiles, Amounts.SuperMissiles })
-            {
-                samus.Inventory.SetCapacity(ammunition, 1);
-                samus.Inventory.Fill(ammunition);
-            }
-
             samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
             samus.Inventory.Fill(Amounts.PowerBombs);
+            samus.Inventory.SetCapacity(Amounts.Missiles, 1);
+            samus.Inventory.Fill(Amounts.Missiles);
+            samus.Inventory.SetCapacity(Amounts.SuperMissiles, 1);
+            samus.Inventory.Fill(Amounts.SuperMissiles);
             samus.Select(Amounts.PowerBombs);
-            play.Step();
-            for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
+            foreach (string[] fields in group)
             {
-                if (update == 200)
-                    throw new CheckFailedException($"{kind}: the beam did not charge.");
-                play.Step(GameAction.Attack);
+                int frame = int.Parse(fields[frameColumn]);
+                if (frame == FifthShot && count == 5)
+                    samus.Weapons.SetWait(0);
+                if (frame == Asked)
+                {
+                    if (count == 3)
+                        samus.ClearShotPlace(3);
+                    samus.Inventory.Fill(Amounts.Missiles);
+                    samus.Inventory.Fill(Amounts.SuperMissiles);
+                    samus.Select(chosen);
+                    samus.Inventory.Restore(Amounts.Missiles, ammo);
+                    samus.Inventory.Restore(Amounts.SuperMissiles, ammo);
+                    samus.Weapons.SetWait(cooldown + 1);
+                }
+
+                bool attack = frame <= 120 || frame == FifthShot && count == 5 || frame >= Asked && edge;
+                play.Step(attack ? [GameAction.Attack] : []);
+                if (frame < FirstCompared)
+                    continue;
+
+                Projectile[] shots = [.. play.Room.Projectiles.Where(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile))];
+                string hud = samus.Selected.Length == 0 ? Hex(0) : samus.Selected == Amounts.Missiles ? Hex(1) : samus.Selected == Amounts.SuperMissiles ? Hex(2)
+                    : samus.Selected == Amounts.PowerBombs ? Hex(3) : "?";
+                string actual = string.Join(",", Hex(samus.Position.X.Whole), Hex(samus.Position.Y.Whole), Hex(samus.Inventory.Amount(Amounts.Missiles)),
+                    Hex(samus.Inventory.Amount(Amounts.SuperMissiles)), Hex(samus.Inventory.Amount(Amounts.PowerBombs)), hud,
+                    Hex(samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Beam).Pool)),
+                    Places(shots.Select(shot => $"{Hex(shot.Position.X.Whole)}:{Hex(shot.Position.Y.Whole)}")));
+                string expected = string.Join(",", fields[xColumn][..4], fields[yColumn][..4], fields[missilesColumn], fields[supersColumn], fields[pbColumn], fields[hudColumn],
+                    fields[countColumn], Places(Recorded(fields[shotsColumn])));
+                if (actual != expected)
+                {
+                    throw new CheckFailedException($"{label} frame {frame}: x,y,missiles,supers,pb,hud,count,places expected {expected}, got {actual}, in {samus.State.GetType().Name}.");
+                }
             }
 
-            play.Step(GameAction.Attack);
-            int Shots() => play.Room.Projectiles.Count(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile));
-            Expect.Equal(4, Shots(), $"{kind}: the attack's lights");
-
-            // The kind chosen, the attack let go, and pressed afresh while the lights hold the wait.
-            samus.Select(kind);
-            for (int update = 0; update < 10; update++)
-                play.Step();
-            Expect.Equal(4, Shots(), $"{kind}: the lights still out");
-            play.Step(GameAction.Attack);
-
-            Expect.Equal(shots, Shots(), $"{kind}: the shots out");
-            Expect.Equal(missiles, samus.Inventory.Amount(Amounts.Missiles), $"{kind}: the Missiles left");
-            Expect.Equal(supers, samus.Inventory.Amount(Amounts.SuperMissiles), $"{kind}: the Super Missiles left");
+            played++;
         }
+
+        Expect.Equal(96, played, "the cases played");
     }
 
     /// <summary>

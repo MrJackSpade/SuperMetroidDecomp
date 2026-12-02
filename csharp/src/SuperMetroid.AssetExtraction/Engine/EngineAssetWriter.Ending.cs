@@ -153,8 +153,10 @@ public sealed partial class EngineAssetWriter
             throw new InvalidDataException("Samus lands without firing, which the Godot ending waits for.");
         timelines["landing"] = landing;
 
-        // Her emblem.
+        // Her emblem, its pieces pictured in their sheet's own colours, each of its colours apart, which the colours they
+        // are loaded with and the crossfade to the finished emblem show (#4312).
         PictureShade emblem = EndingShade(EndingLogoDefinitions.Colouring, EndingColourLoad.LogoInitial);
+        var logoPiecePlaces = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         (string Name, EndingLogoActorDefinition Part)[] parts =
         [
             ("logo_upper_s", EndingLogoDefinitions.UpperS), ("logo_lower_s", EndingLogoDefinitions.LowerS),
@@ -162,10 +164,14 @@ public sealed partial class EngineAssetWriter
         ];
         foreach ((string name, EndingLogoActorDefinition part) in parts)
         {
-            timelines[name] = SpriteTimeline(
+            JsonObject piece = SpriteTimeline(
                 EndingLogoAnimations.Logo.Segments, EndingLogoAnimations.Logo.StartingWith(part.Animation), EndingSpriteSheets.FallingSamusAndLogo,
-                CinematicSpriteFamily.EndingLogo, $"{folder}/{name}", emblem,
+                CinematicSpriteFamily.EndingLogo, $"{folder}/{name}", null,
                 static (EndingLogoCue cue) => cue == EndingLogoCue.GreyOut ? "grey_out" : throw new InvalidDataException($"The emblem raises {cue}, which this does not know."));
+            // A step that shows nothing names no picture.
+            foreach (string picture in piece["steps"]!.AsArray().Select(step => step!["picture"]!.GetValue<string>()).Where(picture => picture.Length > 0))
+                logoPiecePlaces[picture] = [EngineSheets.SheetOf(EndingSpriteSheets.FallingSamusAndLogo)];
+            timelines[name] = piece;
         }
 
         // The shooting stars, from faintest to fullest.
@@ -203,6 +209,26 @@ public sealed partial class EngineAssetWriter
         }
 
         var blastPlaces = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var logoPlace = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        string logo = Recolourable(SpriteSheetId.EndingPostCreditsPictures, EndingPictureNames.Logo, "logo", logoPlace);
+
+        // The crossfade from the emblem's pieces to its finished picture ($8B:E58A): a step an update, the picture's
+        // colours brought up from black to grey and the pieces' taken down from their own to black.
+        JsonObject LogoCrossfade()
+        {
+            var steps = new JsonArray();
+            foreach (EndingLogoCrossfadeStep step in EndingLogoCrossfadeStep.All)
+            {
+                PictureShade shade = EndingShades.LogoCrossfade(step);
+                JsonObject colours = ShadeChange(shade.Key, SpriteFamily, logoPlace);
+                foreach ((string piece, JsonNode? pieceColours) in ShadeChange(
+                    EndingShades.Under(EndingShades.Drawn(EndingLogoDefinitions.Colouring), shade).Key, SpriteFamily, logoPiecePlaces).ToList())
+                    colours[piece] = pieceColours!.DeepClone();
+                steps.Add(new JsonObject { ["updates"] = 1, ["colours"] = colours });
+            }
+
+            return new JsonObject { ["steps"] = steps };
+        }
         string Blast(EndingExplosionPicture picture, string name) =>
             Recolourable(SpriteSheetId.EndingExplosionPictures, EndingPictureNames.ExplosionPicture(picture), name, blastPlaces);
 
@@ -272,7 +298,9 @@ public sealed partial class EngineAssetWriter
             ["wavy_samus"] = Whole(SpriteSheetId.EndingWavySamusPicture, EndingPictureNames.WavySamus, "wavy_samus", EndingColourLoad.PostCredits),
             ["result_panel"] = After(EndingPictureNames.ResultPanel, "result_panel"),
             ["copyright_panel"] = After(EndingPictureNames.CopyrightPanel, "copyright_panel"),
-            ["logo"] = After(EndingPictureNames.Logo, "logo"),
+            ["logo"] = logo,
+            ["logo_piece_colours"] = ShadeChange(emblem.Key, SpriteFamily, logoPiecePlaces),
+            ["logo_crossfade"] = LogoCrossfade(),
             ["shooting_star"] = starPictures,
             ["shooting_star_offset"] = At(stars.OffsetX, stars.OffsetY),
             ["shot_sound"] = EngineNames.Sound(EndingPostShotDefinitions.ShotSound),

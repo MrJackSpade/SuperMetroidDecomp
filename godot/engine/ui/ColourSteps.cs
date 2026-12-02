@@ -55,6 +55,9 @@ public sealed class ColourSteps
     /// <summary>The step shown now, counted from the first; -1 before it has begun.</summary>
     public int At => _at;
 
+    /// <summary>Whether it shows its last step.</summary>
+    public bool IsOnLastStep => _at == _steps.Count - 1;
+
     /// <summary>Shows the steps on <paramref name="target"/> as well, from the next step begun on.</summary>
     public void ShowOn(IRecoloured target)
     {

@@ -1,3 +1,4 @@
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Core;
 using Engine.Shared;
@@ -60,8 +61,16 @@ public partial class Ending
     private int _whiteLeft;
     private readonly List<(CinematicSprite Half, int LandX, int LandY, int Way, int Speed, bool Settled)> _logoHalves = [];
     private readonly List<CinematicSprite> _logoCircles = [];
-    private Sprite2D? _logoPicture;
-    private int _logoFade = -1;
+    private ActorVisual? _logoPicture;
+
+    /// <summary>The colours the emblem's pieces are loaded with, shown on each piece as it plays.</summary>
+    private ColourChange? _logoPieceColours;
+
+    /// <summary>The crossfade from the emblem's pieces to its finished picture, begun on the grey-out; null before it.</summary>
+    private ColourSteps? _logoCrossfade;
+
+    /// <summary>What the emblem's colours are kept under on its pieces and picture: those they are loaded with, and the crossfade's.</summary>
+    private const string LogoColoursSource = "LogoColours", LogoCrossfadeSource = "LogoCrossfade";
     private PixelText? _lastWords;
 
     /// <summary>How far the share of items found has been moved down the screen, which her sign-off is laid down by too.</summary>
@@ -373,14 +382,14 @@ public partial class Ending
         _logoHalves.Add((LogoPart(sprites, "logo_lower_s", -10, 263), 126, 127, 1, 8, false));
         _logoCircles.Add(LogoPart(sprites, "logo_upper_circle", 129, 110));
         _logoCircles.Add(LogoPart(sprites, "logo_lower_circle", 135, 128));
-        _logoPicture = new Sprite2D
-        {
-            Name = "Logo", Centered = false, Modulate = new Color(1, 1, 1, 0), Texture = Session.Content.LoadTexture(Data().Text("logo")),
-        };
-        // The finished picture lies in front of the stars and behind the emblem's pieces.
+        // The finished picture lies in front of the stars and behind the emblem's pieces, unseen until the crossfade.
+        _logoPicture = new ActorVisual { Name = "Logo", Visible = false };
         sprites.AddChild(_logoPicture);
         sprites.MoveChild(_logoPicture, StarField().GetIndex() + 1);
-        _logoFade = -1;
+        _logoPicture.Bind(Session.Content);
+        _logoPicture.Show(Data().Text("logo"));
+        _logoCrossfade = null;
+        _logoPieceColours = ColourChange.Read(Data().Get("logo_piece_colours"));
         _phase = Phase.Logo;
     }
 
@@ -399,14 +408,11 @@ public partial class Ending
     {
         // The crossfade takes a step from the update after the grey-out, before the pieces move and play, which they go
         // on doing until its last step.
-        if (_logoFade >= 0)
+        if (_logoCrossfade is { } crossfade)
         {
-            _logoFade++;
-            float shown = _logoFade / 16f;
-            (_logoPicture ?? throw NotEntered()).Modulate = new Color(1, 1, 1, shown);
-            foreach (CinematicSprite piece in _logoHalves.Select(half => half.Half).Concat(_logoCircles))
-                piece.Tint(new Color(1, 1, 1, 1 - shown));
-            if (_logoFade >= 16)
+            crossfade.Step();
+            (_logoPicture ?? throw NotEntered()).Visible = true;
+            if (crossfade.IsOnLastStep)
             {
                 foreach (CinematicSprite piece in _logoHalves.Select(half => half.Half).Concat(_logoCircles))
                     piece.QueueFree();
@@ -437,11 +443,32 @@ public partial class Ending
             {
                 if (cue != "grey_out")
                     throw new InvalidOperationException($"The emblem gives the cue \"{cue}\", which the ending does not know.");
-                _logoFade = 0;
+                BeginLogoCrossfade();
             }
         }
 
+        // Until the crossfade takes them over, each piece shows the colours it is loaded with on whatever picture it now shows.
+        if (_logoCrossfade is null)
+        {
+            ColourChange pieceColours = _logoPieceColours ?? throw NotEntered();
+            foreach (CinematicSprite piece in _logoHalves.Select(half => half.Half).Concat(_logoCircles))
+                pieceColours.ShowOn(piece, LogoColoursSource);
+        }
+
         return false;
+    }
+
+    /// <summary>
+    /// Sets the crossfade from the emblem's pieces to its finished picture going on its pieces and picture, its first step
+    /// shown on the next update.
+    /// </summary>
+    private void BeginLogoCrossfade()
+    {
+        var crossfade = new ColourSteps(Data().Get("logo_crossfade"), LogoCrossfadeSource);
+        crossfade.ShowOn(_logoPicture ?? throw NotEntered());
+        foreach (CinematicSprite piece in _logoHalves.Select(half => half.Half).Concat(_logoCircles))
+            crossfade.ShowOn(piece);
+        _logoCrossfade = crossfade;
     }
 
     /// <summary>

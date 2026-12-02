@@ -135,6 +135,12 @@ public partial class Ending : Cinematic
     private TurningFloor? _floor;
     private Node2D? _sprites;
 
+    /// <summary>
+    /// The things put up that are drawn in front of the floor wherever it shows, as the cartridge's highest-priority sprites
+    /// are drawn over its mode 7 picture: the clear time's figures in front of the departing gunship.
+    /// </summary>
+    private Node2D? _spritesOverFloor;
+
     /// <summary>Where the things put up are drawn among the picture's parts, over the floor and the blast's picture, unless a floor is in front of them.</summary>
     private int _spritesPlace;
     private ActorVisual? _explosionPicture;
@@ -190,6 +196,8 @@ public partial class Ending : Cinematic
         _sprites = new Node2D { Name = "Sprites" };
         _picture.AddChild(_sprites);
         _spritesPlace = _sprites.GetIndex();
+        _spritesOverFloor = new Node2D { Name = "SpritesOverFloor" };
+        _picture.AddChild(_spritesOverFloor);
         _explosionGlow = new ActorVisual
         {
             Name = "Glow", Visible = false, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
@@ -259,15 +267,18 @@ public partial class Ending : Cinematic
     /// <summary>
     /// Puts up something the data has a timeline for, at a place, with the way it moves: behind every other thing put up,
     /// as the old game's later actors are drawn behind its earlier ones (#4296), the planet in front of its lava, its glow
-    /// and the stars.
+    /// and the stars. Over the floor (<paramref name="overFloor"/>) it is drawn in front of the floor even where the others
+    /// pass behind it.
     /// </summary>
-    private Actor Spawn(string role, string timeline, int x, int y, Motion motion, MirroredSides mirroredBeyond = MirroredSides.None)
+    private Actor Spawn(string role, string timeline, int x, int y, Motion motion, MirroredSides mirroredBeyond = MirroredSides.None,
+        bool overFloor = false)
     {
         CinematicSprite sprite = CinematicSprite.Of(Session.Content, _timelines.Get(timeline), PixelPosition.FromWhole(x, y));
         sprite.Name = role;
         sprite.MirroredBeyond = mirroredBeyond;
-        Node2D sprites = _sprites ?? throw NotEntered();
-        int? behindAll = _actors.Count > 0 ? _actors.Min(actor => actor.Sprite.GetIndex()) : null;
+        Node2D sprites = (overFloor ? _spritesOverFloor : _sprites) ?? throw NotEntered();
+        int[] beside = _actors.Where(actor => actor.Sprite.GetParent() == sprites).Select(actor => actor.Sprite.GetIndex()).ToArray();
+        int? behindAll = beside.Length > 0 ? beside.Min() : null;
         sprites.AddChild(sprite);
         if (behindAll is int place)
             sprites.MoveChild(sprite, place);

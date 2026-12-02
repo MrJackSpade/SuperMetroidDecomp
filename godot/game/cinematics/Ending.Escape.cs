@@ -435,9 +435,6 @@ public partial class Ending
         TurningFloor gunship = _floor ?? throw NotEntered();
         gunship.Modulate = Colors.White;
 
-        // The gunship passes in front of everything else from here on.
-        gunship.GetParent().MoveChild(gunship, -1);
-
         // It takes the colours of its flight out of the blast, step for step, from now on (#4281).
         _gunshipEmergence = new ColourSteps(Data().Get("gunship_emergence"), GunshipEmergenceSource);
         _gunshipEmergence.ShowOn(gunship);
@@ -556,8 +553,8 @@ public partial class Ending
                     [
                         $"digit_{ClearHours / 10 % 10}", $"digit_{ClearHours % 10}", "colon", $"digit_{ClearMinutes / 10}", $"digit_{ClearMinutes % 10}",
                     ];
-                    // A figure shows its first look on the update it is put up.
-                    Spawn("clear_time_figure", figures[_digitsShown], FigureX[_digitsShown], 160, Motion.Still).Sprite.Step();
+                    // A figure shows its first look on the update it is put up, in front of the gunship.
+                    Spawn("clear_time_figure", figures[_digitsShown], FigureX[_digitsShown], 160, Motion.Still, overFloor: true).Sprite.Step();
                     _digitsShown++;
                     _typeWait = _digitsShown < FigureX.Length ? FigureUpdates : ClearTimeUpdates;
                     break;

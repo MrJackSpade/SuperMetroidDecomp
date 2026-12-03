@@ -1412,6 +1412,114 @@ public sealed class MovementChecks
     /// own store, as the game's <see cref="Samus.StoreShine"/> stores one, and the check plays the input it recorded.
     /// The room is the probe's, 16 blocks by 32 with a floor along row 16, and water from pixel 8 down in its media.
     /// </summary>
+    /// <summary>
+    /// A shine stored by crouching at full boost lasts as on the cartridge, its sound heard on the update the cartridge
+    /// asks for it, and crouching one stage short of full boost, or with none, stores none: Classic's shinespark storage
+    /// (#465, its capture <c>shine-storage-465.zip</c>, the Power Suit's cases of the counters play reaches: none,
+    /// $03FF and $0400). The capture ran the cartridge's crouch routine on a seeded counter and then its stored-shine
+    /// palette handler; its first record is the store, before the handler's first count, so the update of the crouch
+    /// in play is its second. The counters play never reaches ($04FF, $0500 and the negative ones) and the suits, which
+    /// change only the palette, are not played. The room is 144 blocks by 32 with a floor along row 16.
+    /// </summary>
+    [Check]
+    public void StoredShinesLastAsOnTheCartridge()
+    {
+        string[] lines = Lines("shine-storage-465.zip", "shine-storage-465-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int counterColumn, int suitColumn, int frameColumn, int kindColumn, int soundColumn) =
+            (Column("counter"), Column("suit"), Column("frame"), Column("kind"), Column("sound"));
+        GlitchRoom room = GlitchRoom.Open("shine_storage", 144, 32, (column, row) => row == 16 || (row < 16 && column is 0 or 143));
+        using var assets = new GlitchAssets();
+        foreach (string counter in (string[])["0000", "03FF", "0400"])
+        {
+            string[][] rows = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => cells[counterColumn] == counter && cells[suitColumn] == "0")
+                .OrderBy(cells => int.Parse(cells[frameColumn], System.Globalization.CultureInfo.InvariantCulture))];
+            Expect.Equal(183, rows.Length);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(64, 235), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.SpeedBooster);
+
+            // A run from rest to the boost's stage the counter's high byte names, then a crouch.
+            int stage = counter == "0000" ? 0 : int.Parse(counter[..2], System.Globalization.NumberStyles.HexNumber);
+            Expect.Equal(4, samus.BoostStrideCounts.Length - 1);
+            for (int update = 0; samus.BoostStage < stage; update++)
+            {
+                if (update == 1000)
+                    throw new CheckFailedException($"counter {counter}: the boost never reached stage {stage}.");
+                play.Step(GameAction.Right, Actions.Run);
+            }
+
+            play.Session.Sounds.TakeAccepted();
+            for (int update = 0; update < rows.Length - 1; update++)
+            {
+                play.Step(update == 0 ? [GameAction.Down] : []);
+                bool heard = play.Session.Sounds.TakeAccepted().Any(sound => sound.Sound == Sounds.StoredShine);
+                string[] row = rows[update + 1];
+                string label = $"counter {counter} update {update} of the crouch";
+                Expect.Equal(row[kindColumn] != "0000", samus.HasStoredShine, $"{label}: whether a shine is stored");
+                Expect.Equal(row[soundColumn] != "0000", heard, $"{label}: whether the stored shine's sound starts");
+            }
+        }
+    }
+
+    /// <summary>
+    /// A charged shot's glow ending while a shine is stored holds the shine's count back for that update, as on the
+    /// cartridge, so each glow that ends before the shine runs out lengthens it by an update: Classic's charged-shot
+    /// storage extension (#465, its capture <c>shine-charge-465.zip</c>, the Power Suit's cases of none to three
+    /// glows). The probe seeded the glows on updates 20, 70 and 120; play cannot charge a beam that quickly, so the check
+    /// fires its charged shots on update 20 and then as soon as each new charge is full, all of their glows ending well
+    /// before the shine would run out, and compares, update by update, whether the shine is still stored, which
+    /// depends only on how many glows have ended. Standing on the floor of a room 16 blocks by 32, the beam charged
+    /// before the shine is stored.
+    /// </summary>
+    [Check]
+    public void ChargedShotGlowsLengthenAStoredShineAsOnTheCartridge()
+    {
+        string[] lines = Lines("shine-charge-465.zip", "shine-charge-465-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int shotsColumn, int suitColumn, int frameColumn, int kindColumn) = (Column("shots"), Column("suit"), Column("frame"), Column("kind"));
+        GlitchRoom room = GlitchRoom.Open("shine_charge", 16, 32, (_, row) => row == 16);
+        using var assets = new GlitchAssets();
+        for (int shots = 0; shots <= 3; shots++)
+        {
+            string[][] rows = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => cells[shotsColumn] == $"{shots}" && cells[suitColumn] == "0")
+                .OrderBy(cells => int.Parse(cells[frameColumn], System.Globalization.CultureInfo.InvariantCulture))];
+            Expect.Equal(190, rows.Length);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 235), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.SpeedBooster);
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            for (int update = 0; shots > 0 && samus.Weapons.ChargedFor < 60; update++)
+            {
+                if (update == 200)
+                    throw new CheckFailedException("The beam did not charge.");
+                play.Step(GameAction.Attack);
+            }
+
+            samus.StoreShine();
+            int fired = 0;
+            for (int update = 0; update < rows.Length; update++)
+            {
+                // The charge is held until it is full, and from update 20 let go to fire it; the next is begun at once.
+                bool holds = fired < shots && (samus.Weapons.ChargedFor < 60 || (fired == 0 && update < 20));
+                play.Step(holds ? [GameAction.Attack] : []);
+                if (!holds && fired < shots)
+                {
+                    fired++;
+                    Expect.True(update < 160, $"glows {shots}: shot {fired} fired on update {update}, its glow ending before the shine runs out");
+                }
+
+                Expect.Equal(rows[update][kindColumn] != "0000", samus.HasStoredShine, $"glows {shots} update {update}: whether the shine is still stored");
+            }
+
+            Expect.Equal(shots, fired);
+        }
+    }
+
     private static void RunSparkWindow(string zip, string entry, int cases)
     {
         RunPositionMatrix(zip, entry, cases, ["medium", "left", "offset"], (key, recorded) =>

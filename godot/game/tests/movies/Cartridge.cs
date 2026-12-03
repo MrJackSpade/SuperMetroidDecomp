@@ -9,6 +9,12 @@ public static class Cartridge
     /// <summary>The count of the cartridge's own frames.</summary>
     public const int NmiCounter = 0x05b6;
 
+    /// <summary>
+    /// The count of updates played, as a word, which the game's clock counts (<c>GameClock.Updates</c>); and its short
+    /// count, as a byte, which a door starts over (<c>GameClock.ShortUpdates</c>).
+    /// </summary>
+    public const int UpdateCount = NmiCounter, ShortUpdateCount = 0x05b5;
+
     /// <summary>The random number.</summary>
     public const int Random = 0x05e5;
 

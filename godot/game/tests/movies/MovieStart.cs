@@ -125,6 +125,15 @@ public static class MovieStart
         // by them, as Mother Brain's drain of Samus's ammunition, goes on from the snapshot's count.
         session.EnemyPasses = Word(Cartridge.EnemyPasses);
 
+        // The clock as the snapshot's, once nothing more is played on the way here: its count of updates, the
+        // cartridge's word, and its short count, the cartridge's byte, which a door starts over. Both counts move on
+        // together, so the long is brought to where the short then makes it up.
+        int updates = Word(Cartridge.UpdateCount), shortUpdates = memory[Cartridge.ShortUpdateCount];
+        session.Clock.Restart();
+        session.Clock.Pass((updates - shortUpdates) & 0xffff);
+        session.Clock.RestartShort();
+        session.Clock.Pass(shortUpdates);
+
         // Last, so that nothing of the way here has drawn from it.
         session.Random.Restart((uint)Word(Cartridge.Random));
         return [.. save.NotCarried, .. NotCarried];
@@ -289,6 +298,8 @@ public static class MovieStart
     {
         List<Enemy> listed = [.. room.Enemies.Where(CartridgeEnemies.IsListed)];
         int next = 0;
+        // The places of the next listed enemy's parts still to pass before its own, once it has been reached.
+        int? partsLeft = null;
         for (int place = 0; place < Cartridge.EnemyPlaces; place++)
         {
             int at = Cartridge.Enemies + place * Cartridge.EnemyStride;
@@ -305,7 +316,16 @@ public static class MovieStart
                 continue;
             }
 
-            Enemy enemy = listed[next++];
+            Enemy enemy = listed[next];
+            partsLeft ??= CartridgeEnemies.PartsBefore(enemy);
+            if (partsLeft > 0)
+            {
+                // A part's place, carried with its enemy: empty only where the enemy is gone.
+                partsLeft--;
+                continue;
+            }
+
+            (partsLeft, next) = (null, next + 1);
             if (kind == 0)
             {
                 room.Remove(enemy);
@@ -328,6 +348,9 @@ public static class MovieStart
                 case PipeBug bug:
                     CarryPipeBug(bug, words, word(at + Cartridge.EnemyX), word(at + Cartridge.EnemyY));
                     break;
+                case Powamp powamp:
+                    CarryPowamp(powamp, words);
+                    break;
                 case MotherBrain mother:
                     CarryMotherBrain(room, mother, word, at);
                     break;
@@ -349,6 +372,10 @@ public static class MovieStart
     /// <exception cref="NotSupportedException">It was settling, falling, or doing something else not carried yet.</exception>
     private static void CarryCrawler(Crawler crawler, int[] words)
     {
+        // One the cartridge has never run still has the routine its setting up gave it, which does nothing until its
+        // first instruction names its crawl: it is as the room placed it, not settled, as the game's is.
+        if (words[5] == CrawlerNotRunYet)
+            return;
         bool leftward = (short)words[0] < 0, upward = (short)words[1] < 0;
         SurfaceCrawl.Clings side = words[5] switch
         {
@@ -358,6 +385,25 @@ public static class MovieStart
         };
         crawler.CrawlFrom(side, leftward, upward, settled: true);
     }
+
+    /// <summary>
+    /// A Powamp's body's own words: its speed up or down, whole pixels then the part of a pixel (A and B); the step of
+    /// its wobble and the updates left of it (C and D); and the routine it runs (F). Only one sinking back to rest, its
+    /// balloon emptied, is carried so far.
+    /// </summary>
+    /// <exception cref="NotSupportedException">It was doing something else.</exception>
+    private static void CarryPowamp(Powamp powamp, int[] words)
+    {
+        if (words[5] != PowampSinking)
+            throw new NotSupportedException($"The snapshot's Powamp \"{powamp.Name}\" runs {words[5]:X4}, which the start does not carry yet.");
+        powamp.SinkFrom(Pixels.FromParts(words[0], words[1]), wiggleStep: words[2], wiggleWait: words[3]);
+    }
+
+    /// <summary>The routine of a Powamp's body that sinks it back to rest.</summary>
+    private const int PowampSinking = 0xc51d;
+
+    /// <summary>The routine a crawler's setting up gives it, which does nothing, before it has ever been run.</summary>
+    private const int CrawlerNotRunYet = 0xe6c1;
 
     /// <summary>The routines of a crawler that crawls it along a floor or a ceiling, and up or down a wall.</summary>
     private const int CrawlingAcross = 0xe7f2, CrawlingUpAndDown = 0xe6c8;

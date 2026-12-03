@@ -22,13 +22,45 @@ public static class CartridgeEnemies
 {
     /// <summary>
     /// How one kind is compared: the name of the game's type that plays it (<c>nameof</c> the enemy's class), or none
-    /// with <paramref name="PlayedBy"/> saying what plays it instead.
+    /// with <paramref name="PlayedBy"/> saying what plays it instead; and how many places of the same kind the
+    /// cartridge's list holds just before each such enemy's own, for parts of it that the game's enemy plays itself
+    /// (<paramref name="PartsBefore"/>, as the Powamp's balloon). A part's place is not compared.
     /// </summary>
-    public sealed record Kind(string? GameType, string PlayedBy = "");
+    public sealed record Kind(string? GameType, string PlayedBy = "", int PartsBefore = 0);
 
     /// <summary>Whether <paramref name="enemy"/> is of a type of the game's that plays a kind of the cartridge's list.</summary>
     public static bool IsListed(Engine.Actors.Enemy enemy) =>
         Kinds.Values.Any(kind => kind.GameType == enemy.GetType().Name);
+
+    /// <summary>How many places of its parts the cartridge's list holds just before the place of an enemy of <paramref name="enemy"/>'s type.</summary>
+    /// <exception cref="InvalidOperationException">The type's kinds disagree about it.</exception>
+    public static int PartsBefore(Engine.Actors.Enemy enemy)
+    {
+        ArgumentNullException.ThrowIfNull(enemy);
+        int[] counts = [.. Kinds.Values.Where(kind => kind.GameType == enemy.GetType().Name).Select(kind => kind.PartsBefore).Distinct()];
+        return counts.Length == 1 ? counts[0]
+            : throw new InvalidOperationException($"The kinds the game's {enemy.GetType().Name} plays disagree about the places of its parts.");
+    }
+
+    /// <summary>
+    /// Tells the places of parts from the places of the enemies they belong to, walking the cartridge's list in order:
+    /// one of a kind with parts before its enemy's own is a part until that many have passed.
+    /// </summary>
+    public sealed class PartsWalk
+    {
+        private readonly Dictionary<int, int> _partsSeen = [];
+
+        /// <summary>Whether the next place, of <paramref name="kind"/> as decided by <paramref name="how"/>, is a part's.</summary>
+        public bool IsPart(int kind, Kind how)
+        {
+            ArgumentNullException.ThrowIfNull(how);
+            if (how.PartsBefore == 0)
+                return false;
+            int seen = _partsSeen.GetValueOrDefault(kind);
+            _partsSeen[kind] = seen < how.PartsBefore ? seen + 1 : 0;
+            return seen < how.PartsBefore;
+        }
+    }
 
     /// <summary>The kinds decided so far, by the address of the kind's header.</summary>
     public static IReadOnlyDictionary<int, Kind> Kinds { get; } = new Dictionary<int, Kind>
@@ -90,5 +122,9 @@ public static class CartridgeEnemies
 
         // The Zebetite standing, and the lower stub of a pair, which the standing one makes on its first turn.
         [0xE27F] = new(nameof(Game.Enemies.Zebetite)),
+
+        // The Powamp: its balloon holds the place just before its body's, of the same kind. The game's Powamp is the
+        // body and plays the balloon itself.
+        [0xE8BF] = new(nameof(Game.Enemies.Powamp), PartsBefore: 1),
     };
 }

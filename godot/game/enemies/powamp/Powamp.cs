@@ -154,6 +154,23 @@ public partial class Powamp : Enemy, ILatchable
         ShowBalloon();
     }
 
+    /// <summary>
+    /// Has it sinking back to rest by <paramref name="downSpeed"/> an update, its balloon emptied and its wobble on
+    /// <paramref name="wiggleStep"/> with <paramref name="wiggleWait"/> updates of that step's wait left, as play begun
+    /// where a Powamp is under way meets one sinking.
+    /// </summary>
+    internal void SinkFrom(Pixels downSpeed, int wiggleStep, int wiggleWait)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(wiggleStep);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(wiggleStep, _wiggle.Count);
+        ArgumentOutOfRangeException.ThrowIfLessThan(wiggleWait, 1);
+        (_doing, _downSpeed) = (Doing.Sinking, downSpeed);
+        (_wiggleStep, _wiggleWait) = (wiggleStep, Countdown.Of(wiggleWait));
+        Play("body_fast");
+        StartBalloon("deflated", sinking: true, pose: "deflated");
+        ShowBalloon();
+    }
+
     /// <inheritdoc/>
     protected override bool DiesAtOnce(Hit hit)
     {

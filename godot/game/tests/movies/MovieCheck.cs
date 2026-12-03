@@ -192,6 +192,7 @@ public sealed class MovieCheck
                 kept.TryAdd(type, []);
         }
 
+        var parts = new CartridgeEnemies.PartsWalk();
         for (int place = 0; place < Cartridge.EnemyPlaces; place++)
         {
             int at = Cartridge.Enemies + place * Cartridge.EnemyStride;
@@ -201,7 +202,7 @@ public sealed class MovieCheck
                 continue;
             if (!CartridgeEnemies.Kinds.TryGetValue(kind, out CartridgeEnemies.Kind? how))
                 _undecided.Add(kind);
-            else if (how.GameType is { } type)
+            else if (how.GameType is { } type && !parts.IsPart(kind, how))
                 kept[type].Add((_trace.Word(at + Cartridge.EnemyX), _trace.Word(at + Cartridge.EnemyY)));
         }
 

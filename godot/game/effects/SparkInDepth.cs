@@ -65,6 +65,12 @@ public sealed class SparkInDepth
     private readonly RandomNumberGenerator _random = new();
     private readonly PointLight2D _light = new() { Texture = LightPictures.Round, Height = 40, Enabled = false };
     private string _lastPicture = "";
+
+    /// <summary>
+    /// The colours its spray and its burst are tinted for, kept as they are tinted: read back from the sparks' ramp, they
+    /// were a new array each update (#4326).
+    /// </summary>
+    private Color? _sprayTint, _burstTint;
     private float _sinceArcs = ArcHolds;
 
     /// <summary>A spark of a kind, put into <paramref name="scene"/>, its light among <paramref name="lights"/>.</summary>
@@ -102,7 +108,7 @@ public sealed class SparkInDepth
         // A large crackle beginning bursts out a shower of sparks.
         if (changed && large && !_lastPicture.Contains("_large_", StringComparison.Ordinal))
         {
-            Tint(_burst, colour);
+            Tint(_burst, ref _burstTint, colour);
             _burst.Position = at;
             _burst.Restart();
         }
@@ -140,7 +146,7 @@ public sealed class SparkInDepth
             _arcs[arc].Show(at, at + way * reach, large ? 1.1f : 0.85f, colour, _random.RandfRange(0.6f, 1f), 0, delta);
         }
 
-        Tint(_spray, colour);
+        Tint(_spray, ref _sprayTint, colour);
         _spray.Position = at;
         _spray.Emitting = true;
 
@@ -193,11 +199,12 @@ public sealed class SparkInDepth
     };
 
     /// <summary>Its sparks' colours: white-hot as they leave, cooling through the spark's colour and out.</summary>
-    private static void Tint(CpuParticles3D sparks, Color colour)
+    private static void Tint(CpuParticles3D sparks, ref Color? tinted, Color colour)
     {
-        Color hot = colour.Lightened(0.35f);
-        if (sparks.ColorRamp is { } known && known.Colors[1].IsEqualApprox(hot))
+        if (tinted is { } known && known.IsEqualApprox(colour))
             return;
+        tinted = colour;
+        Color hot = colour.Lightened(0.35f);
         sparks.ColorRamp = new Gradient
         {
             Offsets = [0, 0.25f, 1],

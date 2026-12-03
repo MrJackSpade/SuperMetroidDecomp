@@ -224,25 +224,25 @@ public partial class SurfaceEmission : Node2D
     {
         Texture2D? regions = picture is CanvasTexture { SpecularTexture: { } held } ? held : null;
         (Color Colour, int Region)[] colours = FollowedIn(map, regions);
-        var pictured = new Vector3[MostFollowed];
-        var pictuedRegions = new int[MostFollowed];
-        var shown = new Vector3[MostFollowed];
+        Array.Clear(_pictured);
+        Array.Clear(_picturedRegions);
+        Array.Clear(_shown);
         Color brightest = Colors.Black;
         for (int i = 0; i < colours.Length; i++)
         {
             Color now = visual.ShownAs(colours[i].Colour, colours[i].Region);
-            pictured[i] = new Vector3(colours[i].Colour.R, colours[i].Colour.G, colours[i].Colour.B);
-            pictuedRegions[i] = colours[i].Region;
-            shown[i] = new Vector3(now.R, now.G, now.B);
+            _pictured[i] = new Vector3(colours[i].Colour.R, colours[i].Colour.G, colours[i].Colour.B);
+            _picturedRegions[i] = colours[i].Region;
+            _shown[i] = new Vector3(now.R, now.G, now.B);
             if (Math.Max(now.R, Math.Max(now.G, now.B)) > Math.Max(brightest.R, Math.Max(brightest.G, brightest.B)))
                 brightest = now;
         }
 
         _look.SetShaderParameter(FollowsUniform, true);
         _look.SetShaderParameter(FollowedUniform, colours.Length);
-        _look.SetShaderParameter(PicturedUniform, pictured);
-        _look.SetShaderParameter(PicturedRegionUniform, pictuedRegions);
-        _look.SetShaderParameter(ShownUniform, shown);
+        _look.SetShaderParameter(PicturedUniform, _pictured);
+        _look.SetShaderParameter(PicturedRegionUniform, _picturedRegions);
+        _look.SetShaderParameter(ShownUniform, _shown);
         _look.SetShaderParameter(HasRegionsUniform, regions is not null);
         if (regions is not null)
             _look.SetShaderParameter(RegionsUniform, regions);
@@ -287,6 +287,14 @@ public partial class SurfaceEmission : Node2D
     private World.LightPerPicture Lights => _lights ??= new World.LightPerPicture(this, MakeLight);
 
     /// <summary>
+    /// The colours it hands its shader to follow (<see cref="Follow"/>), each as its map holds it, the region it is read
+    /// in and as it is shown now: kept and filled again each frame, not made anew for the collector (#4326).
+    /// </summary>
+    private readonly Vector3[] _pictured = new Vector3[MostFollowed], _shown = new Vector3[MostFollowed];
+
+    private readonly int[] _picturedRegions = new int[MostFollowed];
+
+    /// <summary>
     /// A light of its own, off until shown, made as each picture it is shaped as is first shown: its softened shape spread
     /// twice as far again, so it reaches well past the picture, and showing in the room's air, as a lamp's does.
     /// </summary>
@@ -314,6 +322,22 @@ public partial class SurfaceEmission : Node2D
 
     /// <inheritdoc/>
     public override void _Process(double delta) => Follow();
+
+    /// <summary>
+    /// What blocks light beside it, under its parent, if anything does: read a child at a time each frame, not as a new
+    /// Godot array of them (#4326).
+    /// </summary>
+    private BlocksLight? BlocksBeside()
+    {
+        Node parent = GetParent();
+        for (int i = 0; i < parent.GetChildCount(); i++)
+        {
+            if (parent.GetChild(i) is BlocksLight blocks)
+                return blocks;
+        }
+
+        return null;
+    }
 
     /// <summary>Follows its visual and its thing as they are now: what glows, how brightly, and its light.</summary>
     private void Follow()
@@ -392,7 +416,7 @@ public partial class SurfaceEmission : Node2D
 
         // A thing that blocks light, as a closed door, lights only what lies before its surface: the light stands
         // just outside what it blocks, on its surface's side, and takes its shadow, so nothing behind it is lit.
-        if (GetParent().GetChildren().OfType<BlocksLight>().FirstOrDefault() is { } blocks && visual.ShownMap(Map) is not null)
+        if (BlocksBeside() is { } blocks && visual.ShownMap(Map) is not null)
         {
             Vector2 surfaceMiddle = middle + (visual.ShownMirrored ? new Vector2(-drawn.X, drawn.Y) : drawn);
             PixelRect covers = blocks.Covers;

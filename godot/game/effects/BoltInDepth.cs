@@ -83,17 +83,25 @@ public sealed class BoltInDepth
     private readonly RandomNumberGenerator _random = new();
     private readonly Shape _shape;
     private float _sinceJump;
-    private List<List<Vector2>>? _paths;
     private Vector3 _from, _to;
 
-    /// <summary>The sparks forking off its strands now, each a short path.</summary>
-    private List<List<Vector2>> _sparks = [];
+    /// <summary>
+    /// Its strands' paths, one for each, laid anew as it jumps; and the sparks forking off them now, the first
+    /// <see cref="_sparksShown"/> of those kept, each a short path. The lists are kept and laid again, not made anew: a
+    /// bolt that jumps every update, as a spark's arcs do, made a dozen lists each update for the collector (#4326).
+    /// </summary>
+    private readonly List<List<Vector2>> _paths = [];
+    private readonly List<List<Vector2>> _sparks = [];
+    private int _sparksShown;
+    private bool _laid;
 
     /// <summary>A bolt of a shape in <paramref name="scene"/>.</summary>
     public BoltInDepth(Node scene, Shape shape)
     {
         _shape = shape;
         _sinceJump = shape.Jumps;
+        for (int strand = 0; strand < shape.Strands; strand++)
+            _paths.Add([]);
         _random.Randomize();
         _ribbon = new MeshInstance3D { Mesh = _mesh, MaterialOverride = _look, Name = "Bolt" };
         _knot = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = _knotLook, Name = "Knot", Visible = false };
@@ -119,11 +127,12 @@ public sealed class BoltInDepth
 
         // It jumps to a new path every so often, and whenever its ends move far.
         _sinceJump += delta;
-        if (_paths is null || _sinceJump >= _shape.Jumps || (from - _from).Length() > 3 || (to - _to).Length() > 3)
+        if (!_laid || _sinceJump >= _shape.Jumps || (from - _from).Length() > 3 || (to - _to).Length() > 3)
         {
-            (_from, _to, _sinceJump) = (from, to, 0);
-            _paths = [.. Enumerable.Range(0, _shape.Strands).Select(_ => Jagged(new Vector2(from.X, from.Y), new Vector2(to.X, to.Y)))];
-            _sparks = _shape.Arcs ? Sparks(_paths) : [];
+            (_from, _to, _sinceJump, _laid) = (from, to, 0, true);
+            foreach (List<Vector2> path in _paths)
+                Jagged(new Vector2(from.X, from.Y), new Vector2(to.X, to.Y), path);
+            _sparksShown = _shape.Arcs ? Sparks() : 0;
         }
 
         _mesh.ClearSurfaces();
@@ -135,8 +144,8 @@ public sealed class BoltInDepth
                 Ribbon(_paths[strand], width * flicker);
         }
 
-        foreach (List<Vector2> spark in _sparks)
-            Ribbon(spark, width * 0.55f);
+        for (int spark = 0; spark < _sparksShown; spark++)
+            Ribbon(_sparks[spark], width * 0.55f);
     }
 
     /// <summary>Shows nothing.</summary>
@@ -158,15 +167,20 @@ public sealed class BoltInDepth
     /// its reach, by turns either way for a zigzag (each shivering a little) and at random for lightning; the ends on
     /// the line, lightning reaching least near them.
     /// </summary>
-    private List<Vector2> Jagged(Vector2 from, Vector2 to)
+    private void Jagged(Vector2 from, Vector2 to, List<Vector2> path)
     {
+        path.Clear();
+        path.Add(from);
         Vector2 along = to - from;
         float length = along.Length();
         if (length < 0.5f)
-            return [from, to];
+        {
+            path.Add(to);
+            return;
+        }
+
         Vector2 across = new Vector2(-along.Y, along.X) / length;
         int count = Math.Max(2, (int)Math.Round(length / _shape.Spacing));
-        var path = new List<Vector2> { from };
         for (int i = 1; i < count; i++)
         {
             float at = (float)i / count;
@@ -179,14 +193,13 @@ public sealed class BoltInDepth
         }
 
         path.Add(to);
-        return path;
     }
 
     /// <summary>Short sparks forking off the strands at random points: a few each update, each a crooked little path.</summary>
-    private List<List<Vector2>> Sparks(List<List<Vector2>> paths)
+    private int Sparks()
     {
-        var sparks = new List<List<Vector2>>();
-        foreach (List<Vector2> path in paths)
+        int laid = 0;
+        foreach (List<Vector2> path in _paths)
         {
             if (path.Count < 4 || _random.Randf() > 0.45f)
                 continue;
@@ -194,10 +207,16 @@ public sealed class BoltInDepth
             Vector2 start = path[at], way = Vector2.FromAngle(_random.RandfRange(0, Mathf.Tau));
             float reach = _random.RandfRange(1.5f, 3f);
             Vector2 bend = start + way * reach * 0.5f + new Vector2(_random.RandfRange(-1, 1), _random.RandfRange(-1, 1));
-            sparks.Add([start, bend, start + way * reach]);
+            if (laid == _sparks.Count)
+                _sparks.Add([]);
+            List<Vector2> spark = _sparks[laid++];
+            spark.Clear();
+            spark.Add(start);
+            spark.Add(bend);
+            spark.Add(start + way * reach);
         }
 
-        return sparks;
+        return laid;
     }
 
     /// <summary>Lays a ribbon along a path, so wide, facing the camera, its across from one edge (0) to the other (1).</summary>

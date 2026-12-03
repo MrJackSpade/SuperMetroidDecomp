@@ -49,7 +49,12 @@ public partial class ShotsInDepth : Node2D
     private sealed record Made(ShotModel.Form Form, Color Colour, float Reach);
 
     private static readonly HitKind Beam = new("beam");
-    private static readonly PerPicture<Made> Solids = new();
+    /// <summary>
+    /// Each shot picture's body, by the picture's path: worked out once a session. Kept by the picture's texture, it was
+    /// worked out again in every room, the texture let go of with the room before (a missile's first flight in a room
+    /// held its frame 15 to 30 ms); a shot's pictures are few.
+    /// </summary>
+    private static readonly Dictionary<string, Made> Solids = new(StringComparer.Ordinal);
 
     /// <summary>The Samus whose shots and charge these are.</summary>
     internal Samus? Of { get; set; }
@@ -500,7 +505,7 @@ public partial class ShotsInDepth : Node2D
                 return;
             }
 
-            Made made = SolidOf(picture);
+            Made made = SolidOf(room.Content.Named(visual.Picture), picture);
             Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
             solid.Body.Visible = true;
             ShotModel.Dress(solid.Body, made.Form);
@@ -685,9 +690,9 @@ public partial class ShotsInDepth : Node2D
     /// A picture's 3D body, worked out once (<see cref="ShotModel"/>); its most coloured pixel's colour for its light;
     /// and how far its pixels reach from its middle.
     /// </summary>
-    private static Made SolidOf(Texture2D picture)
+    private static Made SolidOf(string path, Texture2D picture)
     {
-        if (Solids.TryGetValue(picture, out Made? known))
+        if (Solids.TryGetValue(path, out Made? known))
             return known;
         Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
         Image image = own.GetImage();
@@ -712,6 +717,6 @@ public partial class ShotsInDepth : Node2D
             }
         }
 
-        return Solids[picture] = new Made(ShotModel.Build(image), coloured, reach);
+        return Solids[path] = new Made(ShotModel.Build(image), coloured, reach);
     }
 }

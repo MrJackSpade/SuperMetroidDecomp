@@ -121,15 +121,16 @@ public static class ShotModel
     /// <summary>The picture modelled.</summary>
     public static Form Build(Image picture)
     {
+        var pixels = new Pixels(picture);
         var look = new ShaderMaterial { Shader = Look };
-        look.SetShaderParameter("colours", ImageTexture.CreateFromImage(Smoothed(picture)));
+        look.SetShaderParameter("colours", ImageTexture.CreateFromImage(Smoothed(pixels)));
         look.SetShaderParameter("size", new Vector2(picture.GetWidth(), picture.GetHeight()));
         var calmer = (ShaderMaterial)look.Duplicate();
         calmer.SetShaderParameter("rough", Calmer);
         var looks = new Looks(look, calmer);
         var mesh = new ArrayMesh();
         var jets = new List<Jet>();
-        foreach (List<Vector2I> piece in PiecesOf(picture))
+        foreach (List<Vector2I> piece in PiecesOf(pixels))
             Model(mesh, jets, picture, piece, looks);
         return new Form(mesh, jets);
     }
@@ -199,33 +200,74 @@ public static class ShotModel
         };
     }
 
-    private static bool Opaque(Image picture, int x, int y) =>
-        x >= 0 && y >= 0 && x < picture.GetWidth() && y < picture.GetHeight() && picture.GetPixel(x, y).A >= 0.5f;
+    /// <summary>
+    /// A picture's pixels, read once (four bytes a pixel), each as Godot reads a pixel's colour, and which of them are
+    /// opaque: the picture is read here, not a pixel at a time across to Godot.
+    /// </summary>
+    private sealed class Pixels
+    {
+        public int Width { get; }
+
+        public int Height { get; }
+
+        private readonly Color[] _colours;
+        private readonly bool[] _opaque;
+
+        public Pixels(Image picture)
+        {
+            if (picture.IsCompressed() || picture.GetFormat() != Image.Format.Rgba8)
+                throw new ArgumentException($"A shot is modelled from a picture of four bytes a pixel, not {picture.GetFormat()}.", nameof(picture));
+            (Width, Height) = (picture.GetWidth(), picture.GetHeight());
+            byte[] data = picture.GetData();
+            _colours = new Color[Width * Height];
+            _opaque = new bool[Width * Height];
+            for (int i = 0; i < _colours.Length; i++)
+            {
+                _colours[i] = new Color(Level(data[i * 4]), Level(data[i * 4 + 1]), Level(data[i * 4 + 2]), Level(data[i * 4 + 3]));
+                _opaque[i] = _colours[i].A >= 0.5f;
+            }
+        }
+
+        /// <summary>A byte's level, as Godot's own reading of a pixel works it.</summary>
+        private static float Level(byte value) => (float)(value / 255.0);
+
+        public Color this[int x, int y] => _colours[y * Width + x];
+
+        public bool Opaque(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && _opaque[y * Width + x];
+    }
 
     /// <summary>
     /// The picture's colours spread into its empty pixels (each empty pixel taking its filled neighbours' mean, ring by
     /// ring outward), so nothing at a form's edge is mixed with the empty black, then enlarged smoothly.
     /// </summary>
-    private static Image Smoothed(Image picture)
+    private static Image Smoothed(Pixels picture)
     {
-        int width = picture.GetWidth(), height = picture.GetHeight();
-        var colours = new Color?[width, height];
+        int width = picture.Width, height = picture.Height;
+        var colours = new Color[width * height];
+        var known = new bool[width * height];
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
-                colours[x, y] = Opaque(picture, x, y) ? picture.GetPixel(x, y) with { A = 1 } : null;
+            {
+                if (picture.Opaque(x, y))
+                    (colours[y * width + x], known[y * width + x]) = (picture[x, y] with { A = 1 }, true);
+            }
         }
 
+        // Ring by ring: each empty pixel beside a known one takes their mean, from the ring before only.
+        var next = new Color[colours.Length];
+        var nextKnown = new bool[known.Length];
         bool spread = true;
         while (spread)
         {
             spread = false;
-            var next = (Color?[,])colours.Clone();
+            Array.Copy(colours, next, colours.Length);
+            Array.Copy(known, nextKnown, known.Length);
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
                 {
-                    if (colours[x, y] != null)
+                    if (known[y * width + x])
                         continue;
                     Color sum = new(0, 0, 0, 0);
                     int count = 0;
@@ -234,27 +276,28 @@ public static class ShotModel
                         for (int dx = -1; dx <= 1; dx++)
                         {
                             int nx = x + dx, ny = y + dy;
-                            if (nx >= 0 && ny >= 0 && nx < width && ny < height && colours[nx, ny] is { } near)
-                                (sum, count) = (sum + near, count + 1);
+                            if (nx >= 0 && ny >= 0 && nx < width && ny < height && known[ny * width + nx])
+                                (sum, count) = (sum + colours[ny * width + nx], count + 1);
                         }
                     }
 
                     if (count > 0)
                     {
-                        next[x, y] = sum / count;
+                        (next[y * width + x], nextKnown[y * width + x]) = (sum / count, true);
                         spread = true;
                     }
                 }
             }
 
-            colours = next;
+            (colours, next) = (next, colours);
+            (known, nextKnown) = (nextKnown, known);
         }
 
         var filled = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
-                filled.SetPixel(x, y, colours[x, y] ?? Colors.Black);
+                filled.SetPixel(x, y, known[y * width + x] ? colours[y * width + x] : Colors.Black);
         }
 
         filled.Resize(width * Smoothing, height * Smoothing, Image.Interpolation.Cubic);
@@ -262,15 +305,15 @@ public static class ShotModel
     }
 
     /// <summary>The picture's opaque pixels, gathered into pieces that touch, corners included.</summary>
-    private static IEnumerable<List<Vector2I>> PiecesOf(Image picture)
+    private static IEnumerable<List<Vector2I>> PiecesOf(Pixels picture)
     {
-        int width = picture.GetWidth(), height = picture.GetHeight();
+        int width = picture.Width, height = picture.Height;
         var seen = new bool[width, height];
         for (int y0 = 0; y0 < height; y0++)
         {
             for (int x0 = 0; x0 < width; x0++)
             {
-                if (seen[x0, y0] || !Opaque(picture, x0, y0))
+                if (seen[x0, y0] || !picture.Opaque(x0, y0))
                     continue;
                 var piece = new List<Vector2I>();
                 var open = new Stack<Vector2I>();
@@ -285,7 +328,7 @@ public static class ShotModel
                         for (int dx = -1; dx <= 1; dx++)
                         {
                             int nx = at.X + dx, ny = at.Y + dy;
-                            if (Opaque(picture, nx, ny) && !seen[nx, ny])
+                            if (picture.Opaque(nx, ny) && !seen[nx, ny])
                             {
                                 seen[nx, ny] = true;
                                 open.Push(new Vector2I(nx, ny));

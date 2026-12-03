@@ -93,7 +93,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         if (_room is { } room && _shownOn)
             room.Terrain.TilesChanged -= Follow;
 
-        // What reads a softening's pictures lets go of them first: its viewports may be freed before what reads them.
+        // What reads a softening's first pass lets go of it first: its viewports may be freed in either order.
         foreach (Glowing glow in _glows.Values)
             glow.LetGo();
     }
@@ -265,10 +265,8 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
                 ShadowEnabled = false,
             };
             AirLight.ShowIn(light);
-            of.AddChild(light);
-            // Its picture is the softening's viewport's, given once the light is in the scene: a light given a viewport's
-            // picture outside the scene cannot name the path it reads it by.
             light.Texture = bake.Light;
+            of.AddChild(light);
             _thrown = (light, bake);
         }
 
@@ -283,8 +281,8 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             thrown.Light.Energy = energy;
             if (!thrown.Bake.Step())
                 return;
-            // A light keeps a copy of its picture, made as it is handed one: a viewport drawing into the picture after
-            // does not renew it. Handed the finished softening again, the light copies it as it is drawn now.
+            // A light keeps a copy of its picture, made as it is handed one: handed its picture again, with the finished
+            // softening read into it, the light copies it as it is now.
             thrown.Light.Texture = null;
             thrown.Light.Texture = thrown.Bake.Light;
         }
@@ -350,14 +348,8 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             _thrown?.Bake.Again();
         }
 
-        /// <summary>Lets go of the softened light's picture, before what draws it is freed.</summary>
-        public void LetGo()
-        {
-            if (_thrown is not { } thrown)
-                return;
-            thrown.Light.Texture = null;
-            thrown.Bake.LetGo();
-        }
+        /// <summary>Has its softening's second pass let go of the first's picture, before either is freed.</summary>
+        public void LetGo() => _thrown?.Bake.LetGo();
 
         public void Free()
         {
@@ -372,7 +364,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     /// <summary>
     /// The light of a glow: what glows, both parts, softened on the graphics card in two passes, across then down
     /// (a bell's falloff some <see cref="Reach"/> pixels about each glowing pixel), brightened as so few pixels glow, and
-    /// drawn again only when what glows changes.
+    /// drawn again only when what glows changes. Each softening finished is read back into the picture its light holds
+    /// (<see cref="Light"/>): a light handed a viewport's picture held its frame 17 to 120 ms each time (#4326), one
+    /// handed a picture of its own a fraction of a millisecond, and the reading back takes one to four.
     /// </summary>
     private sealed class Baked
     {
@@ -402,7 +396,14 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
 
         private static readonly Shader Softening = new() { Code = Code };
 
+        /// <summary>The softening added over what the first pass has drawn: its second part's, made once.</summary>
+        private static readonly Shader AddedSoftening = new()
+        {
+            Code = Code.Replace("shader_type canvas_item;", "shader_type canvas_item;\nrender_mode blend_add;", StringComparison.Ordinal),
+        };
+
         private readonly SubViewport _across, _down;
+        private readonly ImageTexture _light;
         private int _toDraw;
 
         public Baked(Node of, string name, Texture2D behind, Texture2D front)
@@ -421,10 +422,14 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             _down.AddChild(new Sprite2D { Texture = _across.GetTexture(), Centered = false, Material = downLook });
             of.AddChild(_across);
             of.AddChild(_down);
+            _light = ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, false, LightFormat));
         }
 
-        /// <summary>The softened light.</summary>
-        public Texture2D Light => _down.GetTexture();
+        /// <summary>How the softened light's picture is held: as the second pass draws it.</summary>
+        private const Image.Format LightFormat = Image.Format.Rgba8;
+
+        /// <summary>The softened light, as last finished: dark until the first softening is.</summary>
+        public Texture2D Light => _light;
 
         /// <summary>
         /// Has the light softened again: across on the next update, down on that and the one after, so the second pass
@@ -432,14 +437,24 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         /// </summary>
         public void Again() => _toDraw = 3;
 
-        /// <summary>Draws what is still to be drawn of a softening, an update at a time; returns whether the softening was finished on the last update.</summary>
+        /// <summary>
+        /// Draws what is still to be drawn of a softening, an update at a time; returns whether the softening was finished
+        /// on the last update, when it is read into <see cref="Light"/>.
+        /// </summary>
         public bool Step()
         {
             if (_toDraw <= 0)
                 return false;
             _toDraw--;
             if (_toDraw == 0)
+            {
+                Image softened = _down.GetTexture().GetImage();
+                if (softened.GetFormat() != LightFormat)
+                    throw new InvalidOperationException($"A glow's softened light was drawn as {softened.GetFormat()}, not {LightFormat}.");
+                _light.Update(softened);
                 return true;
+            }
+
             if (_toDraw == 2)
                 _across.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
             _down.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
@@ -459,8 +474,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         /// <summary>The second part's look: the same softening, added over the first part's.</summary>
         private static ShaderMaterial Added(ShaderMaterial softening)
         {
-            var shader = new Shader { Code = Code.Replace("shader_type canvas_item;", "shader_type canvas_item;\nrender_mode blend_add;", StringComparison.Ordinal) };
-            var look = new ShaderMaterial { Shader = shader };
+            var look = new ShaderMaterial { Shader = AddedSoftening };
             look.SetShaderParameter("way", softening.GetShaderParameter("way"));
             return look;
         }

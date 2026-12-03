@@ -388,6 +388,7 @@ public sealed partial class EngineAssetWriter
         };
 
         var variants = new JsonArray();
+        var variantOf = new Dictionary<SamusBeamCombination, JsonObject>();
         foreach (SamusBeamCombination beams in SamusBeamCombinationKeys.ListedOrder)
         {
             if (!beams.CanBeEquipped || beams == plain)
@@ -416,6 +417,31 @@ public sealed partial class EngineAssetWriter
             if (Sound(beams, charged: true) is { } chargedSound)
                 variant["charged_sound"] = chargedSound;
             variants.Add(variant);
+            variantOf[beams] = variant;
+        }
+
+        // The glitch beams: Spazer and Plasma switched on together, the Chainsaw (with Wave), the Spacetime Beam (with
+        // Ice), the Murder Beam (with both) and the two alone. Each is a beam of its own, its variant naming all it
+        // needs, so that it is what fires for those beams and has an identity of its own (the owner's ruling,
+        // 2026-12-03, #2712). Until each is built it is a stub: a copy of the shot those beams fired before, that of
+        // the same beams with Spazer in place of Plasma.
+        foreach (SamusBeamCombination beams in SamusBeamCombinationKeys.ListedOrder)
+        {
+            if (beams.CanBeEquipped)
+                continue;
+            SamusBeamCombination standard = SamusBeamCombinations.Of(beams.Components & ~SamusBeamFlags.Plasma);
+            if (!variantOf.TryGetValue(standard, out JsonObject? copied))
+                throw new InvalidDataException($"The glitch beam {beams} has no ordinary {standard} beam to stand in for it.");
+            var when = new JsonArray();
+            foreach ((SamusBeamFlags beam, string equipment, string _) in SamusBeams)
+            {
+                if ((beams.Components & beam) != SamusBeamFlags.None)
+                    when.Add(equipment);
+            }
+
+            var glitch = (JsonObject)copied.DeepClone();
+            glitch["when"] = when;
+            variants.Add(glitch);
         }
 
         // The power beam with the charge beam alone, for its charged shot. It comes after the beams that combine: of

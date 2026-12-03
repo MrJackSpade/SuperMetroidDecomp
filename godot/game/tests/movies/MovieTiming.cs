@@ -27,7 +27,7 @@ public partial class MovieTiming : Node
     private const int UpdatesPerUndrawnFrame = 200;
 
     private readonly StringBuilder _rows = new();
-    private readonly List<Rid> _measuring = [];
+    private readonly List<Viewport> _measuring = [];
     private MoviePlayback? _movie;
     private IEnumerator<MovieStep>? _steps;
     private MovieUpdate? _update;
@@ -42,10 +42,15 @@ public partial class MovieTiming : Node
     private int _differing;
     private Tail? _tail;
 
-    /// <summary>The viewports measured and the lights counted, looked for again every <see cref="LookEvery"/> frames: looking every frame cost more than many a frame's own work.</summary>
+    /// <summary>
+    /// The viewports measured and the lights counted, looked for again every <see cref="LookEvery"/> frames: looking every
+    /// frame cost more than many a frame's own work. A viewport found that has left the tree since (its room left) is not
+    /// asked for its times: Godot answers a freed viewport with an error, its stack trace taking some 500 ms, which held
+    /// every frame up to the next look after a room was left.
+    /// </summary>
     private const int LookEvery = 30;
 
-    private readonly List<Rid> _viewports = [];
+    private readonly List<Viewport> _viewports = [];
     private int _framesSinceLook = LookEvery, _lightsOn, _shadowed;
 
     /// <summary>Runs after every other node's processing, to time it.</summary>
@@ -174,22 +179,24 @@ public partial class MovieTiming : Node
     private void Row(MovieUpdate update)
     {
         double gpu = 0, cpu = RenderingServer.GetFrameSetupTimeCpu();
-        foreach (Rid viewport in _measuring)
+        foreach (Viewport viewport in _measuring)
         {
-            gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(viewport);
-            cpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(viewport);
+            if (!IsInstanceValid(viewport) || !viewport.IsInsideTree())
+                continue;
+            gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(viewport.GetViewportRid());
+            cpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(viewport.GetViewportRid());
         }
 
         if (++_framesSinceLook >= LookEvery)
         {
             _framesSinceLook = 0;
             _viewports.Clear();
-            _viewports.Add(GetViewport().GetViewportRid());
+            _viewports.Add(GetViewport());
             (_lightsOn, _shadowed) = (0, 0);
             foreach (Node node in Everything(this))
             {
                 if (node is SubViewport sub)
-                    _viewports.Add(sub.GetViewportRid());
+                    _viewports.Add(sub);
                 if (node is Light2D { Enabled: true } light && light.IsVisibleInTree())
                 {
                     _lightsOn++;
@@ -198,8 +205,8 @@ public partial class MovieTiming : Node
                 }
             }
 
-            foreach (Rid viewport in _viewports)
-                RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
+            foreach (Viewport viewport in _viewports)
+                RenderingServer.ViewportSetMeasureRenderTime(viewport.GetViewportRid(), true);
         }
 
         _measuring.Clear();

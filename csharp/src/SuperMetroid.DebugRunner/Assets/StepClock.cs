@@ -3,17 +3,18 @@ using System.Diagnostics;
 namespace SuperMetroid.DebugRunner.Assets;
 
 /// <summary>
-/// Prints each installation step as it starts, with the time since the installation began (#1530): steps run alongside
+/// Prints each step of a long asset command as it starts, with the time since the command began, so whoever runs it sees
+/// what it is doing: the installation (#1530) and the Godot game's assets (<c>engine-assets</c>). Steps can run alongside
 /// one another, so a step's own duration is not the gap to the next report.
 /// </summary>
-internal sealed class InstallStepClock : IProgress<string>
+internal sealed class StepClock : IProgress<string>
 {
-    /// <summary>Times the whole installation.</summary>
+    /// <summary>Times the whole command.</summary>
     private readonly Stopwatch total = Stopwatch.StartNew();
 
     /// <inheritdoc />
     public void Report(string value) => Console.WriteLine($"{total.Elapsed.TotalSeconds,7:F1} s  {value}");
 
-    /// <summary>Prints the whole installation's time.</summary>
+    /// <summary>Prints the whole command's time.</summary>
     internal void Finish() => Console.WriteLine($"{total.Elapsed.TotalSeconds,7:F1} s  total");
 }

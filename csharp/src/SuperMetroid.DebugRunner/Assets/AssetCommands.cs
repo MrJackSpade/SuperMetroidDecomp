@@ -22,7 +22,7 @@ try
 {
 if (args.Length is 2 or 3 && args[0].Equals("install", StringComparison.OrdinalIgnoreCase))
 {
-    var clock = new InstallStepClock();
+    var clock = new StepClock();
     GameInstallation installed = GameAssetInstaller.Install(args[1], args.Length == 3 ? args[2] : GameAssetInstaller.DesktopRoot, progress: clock);
     clock.Finish();
     Console.WriteLine($"ROM installed at {installed.RomPath}");
@@ -35,7 +35,9 @@ if (args.Length is 2 or 3 && args[0].Equals("install", StringComparison.OrdinalI
 if (args.Length is 2 or 3 && args[0].Equals("engine-assets", StringComparison.OrdinalIgnoreCase))
 {
     string assets = Path.GetFullPath(args[^1]);
-    SuperMetroid.AssetExtraction.Engine.EngineAssetWriter.Write(args.Length == 3 ? args[1] : GameAssetInstaller.DesktopRoot, assets);
+    var clock = new StepClock();
+    SuperMetroid.AssetExtraction.Engine.EngineAssetWriter.Write(args.Length == 3 ? args[1] : GameAssetInstaller.DesktopRoot, assets, clock);
+    clock.Finish();
     Console.WriteLine($"The Godot game's assets written into {assets}");
     return 0;
 }

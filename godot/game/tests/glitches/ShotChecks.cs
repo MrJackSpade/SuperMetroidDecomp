@@ -193,6 +193,57 @@ public sealed class ShotChecks
         Expect.True(samus.Position.X.Whole < zebetite.Position.X.Whole, "she is past the first Zebetite");
     }
 
+    /// <summary>
+    /// Low-ammo Metroid Power Bomb farming: a Metroid takes 100 from each Power Bomb blast that meets it, so with one
+    /// pack of five Power Bombs three blasts kill it, and what it drops is the random number's choice, a Power Bomb
+    /// among them, which refills the pack. Samus is the morph ball on a floor at (128, 249) facing right, with the Morph
+    /// Ball, the Gravity Suit, 399 energy, five Power Bombs (chosen), ten Missiles and ten Super Missiles, a Metroid of
+    /// 500 at (128, 201), 40 above her, which flies down to her; the random number is one of 1 to 4; she lays a Power Bomb on update 5 and 350, and 695 in the
+    /// three-bomb cases; Up on 850 and the jump on 855 to 884 reach the drop. Her place, her energy, her Power Bombs,
+    /// the Metroid's health and the room's kills match the original CPU's every update of 1,050: Classic's Metroid
+    /// Power Bomb farming (#441). Classic's capture began from a private export of its flat-floor fixture; its probe
+    /// made again (<c>metroid-farming-441.zip</c>, 8 cases) is a room 32 blocks by 32 with a floor along row 16 and the
+    /// Metroid from a population entry of its own. The blasts meet it on 96, 144, 441, 489 and 786; the fifth kills it,
+    /// and with the random number at 1 it leaves a Power Bomb, at 2 to 4 energy.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void MetroidPowerBombFarmingMatchesTheCartridge()
+    {
+        Enemy? metroid = null;
+        GlitchRoom room = GlitchRoom.Open("metroid_farming", 32, 32, (_, row) => row == 16) with
+        {
+            // The Metroid stands in the room as it is entered, so that it takes its turns from the first update.
+            Furnishing = () =>
+            {
+                metroid = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/metroid/metroid.tscn").Instantiate<Enemy>();
+                metroid.Position = PixelPosition.FromWhole(128, 201);
+                return [metroid];
+            },
+        };
+        Enemy Metroid() => metroid ?? throw new CheckFailedException("The Metroid was not made.");
+        RunPositionMatrix("metroid-farming-441.zip", "metroid-farming-441.csv", 8, ["seed", "shots"], new CaptureRun(), (key, recorded) =>
+            (room, PixelPosition.FromWhole(128, 249), false, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.GravitySuit);
+                foreach ((string amount, int most) in (ReadOnlySpan<(string, int)>)[(Amounts.Energy, 399), (Amounts.PowerBombs, 5), (Amounts.Missiles, 10), (Amounts.SuperMissiles, 10)])
+                {
+                    samus.Inventory.SetCapacity(amount, most);
+                    samus.Inventory.Fill(amount);
+                }
+
+                samus.ChangeState(new CrawlingState());
+                samus.Position = PixelPosition.FromWhole(128, 249);
+                samus.Velocity = PixelVelocity.Zero;
+                samus.Select(Amounts.PowerBombs);
+                play.Session.Random.Restart((ushort)key[0]);
+            }, (play, frame) => recorded.Held(frame)),
+            ("health", samus => $"{samus.Inventory.Amount(Amounts.Energy)}"),
+            ("powerBombs", samus => $"{samus.Inventory.Amount(Amounts.PowerBombs)}"),
+            ("metroid", _ => $"{(Metroid().IsDead ? 0 : Metroid().Health.Current)}"),
+            ("killed", samus => $"{samus.Room.EnemiesKilled}"));
+    }
+
     /// <summary>Classic's fixtures of the original CPU's records, from the repository's root.</summary>
     private static string Fixture(string name) =>
         Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "csharp", "test-fixtures", "movement-release", name);

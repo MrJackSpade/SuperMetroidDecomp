@@ -272,7 +272,7 @@ public sealed class WeaponStats
 
         if (charged)
         {
-            damage *= ChargedDamageTimes;
+            damage = variant?.ChargedDamage ?? damage * ChargedDamageTimes;
             if (ChargedKind.Length > 0)
                 kinds.Add(new HitKind(ChargedKind));
         }

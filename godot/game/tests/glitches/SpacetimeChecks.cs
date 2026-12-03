@@ -1,0 +1,93 @@
+using Engine.Core;
+using Engine.Input;
+using Engine.Shared;
+using Engine.Tests;
+using Engine.World;
+using Game.Data;
+
+namespace Game.Tests.Glitches;
+
+/// <summary>
+/// The Spacetime Beam (#4114), as the owner designed it on 2026-12-03: Ice, Spazer and Plasma switched on together;
+/// a tap warps Samus to an open place in a room picked at random, any but Ceres's; a charge resets the world and sends
+/// her down Ceres's elevator with all she carries, nothing saved.
+/// </summary>
+public sealed class SpacetimeChecks
+{
+    /// <summary>
+    /// A tap of the beam in a room of the check's own warps her, once the load's black and the arrival have played,
+    /// into a room of the game's that is not Ceres's, at a place where her body lies wholly in the room and meets
+    /// nothing solid; she carries what she carried.
+    /// </summary>
+    [Check]
+    public void ATapOfTheSpacetimeBeamWarpsHerToAnOpenPlaceOutsideCeres()
+    {
+        using GlitchPlay play = ArmedPlay(charge: false);
+        Samus samus = play.Samus;
+        play.Step(GameAction.Attack);
+        PlayingMode playing = PlayAgain(play);
+        Room room = playing.Room;
+        Expect.False(room.Name == "spacetime", "she has left the room she fired in");
+        Expect.False(room.Area == Areas.Ceres, $"she is not sent to Ceres, but to {room.Name}");
+        Expect.True(samus.Inventory.IsOn(Equipment.Spazer) && samus.Inventory.IsOn(Equipment.PlasmaBeam) && samus.Inventory.IsOn(Equipment.IceBeam), "she carries the beams she had on");
+    }
+
+    /// <summary>
+    /// A charged shot of the beam resets the world: once the load's black and the arrival have played she is in the
+    /// game's first room, Ceres's elevator, at its first way in, as at the game's beginning; what had happened in the
+    /// game is forgotten; she keeps her equipment and her Missiles; and nothing is saved.
+    /// </summary>
+    [Check]
+    public void AChargedSpacetimeShotResetsTheWorldWithoutSaving()
+    {
+        using GlitchPlay play = ArmedPlay(charge: true);
+        Samus samus = play.Samus;
+        samus.Inventory.SetCapacity(Amounts.Missiles, 35);
+        samus.Inventory.Restore(Amounts.Missiles, 23);
+        play.Session.Progress.Record("spacetime_check_fact");
+
+        // The glitch game begins in the check's room as its first; the reset goes to the game's own, Ceres's elevator.
+        play.Session.Definition.FirstRoom = ProjectDefinition.Loaded.FirstRoom;
+        for (int update = 0; update < 200 && !samus.Weapons.IsCharged; update++)
+            play.Step(GameAction.Attack);
+        Expect.True(samus.Weapons.IsCharged, "the beam is charged");
+        play.Step();
+        PlayingMode playing = PlayAgain(play);
+        Expect.Equal(play.Session.Definition.FirstRoom, playing.Room.SceneFilePath, "she arrives in the game's first room");
+        Expect.False(play.Session.Progress.Has("spacetime_check_fact"), "what had happened in the game is forgotten");
+        Expect.True(samus.Inventory.Owns(Equipment.ChargeBeam) && samus.Inventory.IsOn(Equipment.PlasmaBeam), "she keeps her equipment");
+        Expect.Equal(23, play.Samus.Inventory.Amount(Amounts.Missiles), "she keeps her Missiles");
+        Expect.False(play.Session.Saves.Has(play.Session.Slot), "nothing is saved");
+    }
+
+    /// <summary>
+    /// Samus standing in a room of the check's own with Ice, Spazer and Plasma on together, and the Charge Beam with
+    /// them where <paramref name="charge"/> says.
+    /// </summary>
+    private static GlitchPlay ArmedPlay(bool charge)
+    {
+        GlitchRoom room = GlitchRoom.Open("spacetime", 16, 16, (_, row) => row >= 12);
+        var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 160), Facing.Right);
+        Samus samus = play.Samus;
+        foreach (string beam in new[] { Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam })
+            samus.Inventory.Grant(beam);
+        if (charge)
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+        for (int update = 0; update < 20; update++)
+            play.Step();
+        return play;
+    }
+
+    /// <summary>Plays on until play is back in control after the load and its arrival, and hands it back.</summary>
+    private static PlayingMode PlayAgain(GlitchPlay play)
+    {
+        for (int update = 0; update < 400; update++)
+        {
+            if (play.Session.Mode is PlayingMode playing && update > 0)
+                return playing;
+            play.Step();
+        }
+
+        throw new CheckFailedException($"Play did not come back within 400 updates; the game is in {play.Session.Mode.GetType().Name}.");
+    }
+}

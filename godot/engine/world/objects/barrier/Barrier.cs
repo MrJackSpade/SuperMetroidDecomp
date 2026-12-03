@@ -127,6 +127,18 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     [Export, DataValue("opens_around_player")]
     public bool OpensAroundPlayer { get; set; }
 
+    /// <summary>
+    /// Whether, shut as its room is set up, it shows itself and stands in the way only from its first turn: until then
+    /// it is unseen and passable, and nothing lands on it ("shown_on_first_turn"). Entered while the room's objects are
+    /// held still, as in indirect G-Mode, it stays so until they are let go, as players see a gate not appear and walk
+    /// through it then: the cartridge's gate draws its column on its own first update (#4193).
+    /// </summary>
+    [Export, DataValue("shown_on_first_turn")]
+    public bool ShownOnFirstTurn { get; set; }
+
+    /// <summary>Whether it is shut and has yet to show itself on its first turn (<see cref="ShownOnFirstTurn"/>).</summary>
+    private bool _unshown;
+
     /// <summary>The sound of it opening, by name; empty for none.</summary>
     [Export, DataValue("open_sound")]
     public string OpenSound { get; set; } = "";
@@ -166,6 +178,13 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     /// turn after (<see cref="Triggered"/>); null when it holds nothing told.
     /// </summary>
     private string? _toldWhileHeld;
+
+    /// <summary>
+    /// The damage of the last hit that came to it and has not yet been taken (<see cref="TakeLastHit"/>): a later hit
+    /// before then takes the place of an earlier one, whatever either does, as the cartridge's door reads only the
+    /// last hit told it. None when no hit waits.
+    /// </summary>
+    private int? _lastHit;
 
     /// <summary>The kinds of hit that open it once it is plain; none listed when any hit does.</summary>
     private readonly HashSet<HitKind> _plainOpenedBy = [];
@@ -213,7 +232,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         _health = MaxHealth;
         IsOpen = false;
         _plain = false;
-        (_showing, _showingName, _opening, _appearing, _toldWhileHeld) = (null, "", false, false, null);
+        (_showing, _showingName, _opening, _appearing, _toldWhileHeld, _lastHit, _unshown) = (null, "", false, false, null, null, false);
         _solidWhole = EntityNode.ColliderOf(this, ColliderRole.Solid)?.Rect;
         SetSolid(true);
         if (IsRemembered)
@@ -269,9 +288,22 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
             }
         }
 
+        // One that shows itself on its first turn stands aside, unseen, until then.
+        if (!IsOpen && ShownOnFirstTurn)
+        {
+            _unshown = true;
+            SetSolid(false);
+            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+                visual.SetShown(false);
+            return;
+        }
+
         // One that is held shut as the room is entered may show itself shutting first.
-        Show(IsOpen ? "open" : IsSealed ? _timelines.Has("sealing") ? "sealing" : "sealed" : "closed");
+        ShowAsItStands();
     }
+
+    /// <summary>Shows the look it rests in as it stands: open, held shut (shutting first where it shows that), or closed.</summary>
+    private void ShowAsItStands() => Show(IsOpen ? "open" : IsSealed ? _timelines.Has("sealing") ? "sealing" : "sealed" : "closed");
 
     /// <summary>
     /// What its data says of the hits that take no notice of it or that it swallows ("reactions", as an enemy's are
@@ -281,7 +313,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     private Reactions _reactions = Reactions.None;
 
     /// <inheritdoc/>
-    public bool IsHitBy(HitSide side) => side != HitSide.Enemies && !IsOpen;
+    public bool IsHitBy(HitSide side) => side != HitSide.Enemies && !IsOpen && !_unshown;
 
     /// <summary>Its blocks are the room's.</summary>
     public bool IsOfTheRoom => true;
@@ -298,28 +330,60 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
             return HitResult.Ignored;
         if (reaction.Swallows)
             return HitResult.Dud;
+
+        // Each hit that comes to it acts on it by a room object it raises, which takes one of the room's object places
+        // until their next turn: with none free the hit is lost and the barrier untouched, sealed or not, and while the
+        // room's objects are held still the places it takes stay held, as players see shots on a gate or a locked door
+        // fill them in G-Mode (#4108).
+        if (!Room.ObjectPlaces.TakeForOneTurn())
+            return HitResult.Absorbed;
         if (IsSealed)
         {
             Sound(SealedSound);
             return HitResult.Absorbed;
         }
 
+        // What the hit does waits until the hit is taken (TakeLastHit), and a later hit before then takes its place: a
+        // refused one too, so that a door a Power Bomb's blast would open stays shut when a Chainsaw strikes it after
+        // the blast (#4374). While the room's objects are held still it waits for their first turn after, so that no
+        // door or gate opens in G-Mode until it ends.
         int damage = !_plain ? DamageFrom(hit) : _plainOpenedBy.Count == 0 || hit.CarriesAny(_plainOpenedBy) ? 1 : 0;
+        _lastHit = damage;
         if (damage <= 0)
         {
             Sound(RefusedSound);
             return HitResult.Absorbed;
         }
+
+        if (Room.HoldsStill(Stopped.Objects))
+            return HitResult.Absorbed;
+        return _health - damage > 0 ? HitResult.Hurt : HitResult.Destroyed;
+    }
+
+    /// <summary>
+    /// Takes the last hit that came to it, if one waits: hurt by it, or opened once its health is gone. The room has it
+    /// taken once the player's shots have all moved, as the cartridge's door acts on the hit its shots last told it
+    /// before the player moves, and it takes one that came later as its own turn begins.
+    /// </summary>
+    internal void TakeLastHit()
+    {
+        if (_lastHit is > 0 and int damage && !IsOpen)
+            TakeDamage(damage);
+        _lastHit = null;
+    }
+
+    /// <summary>Takes <paramref name="damage"/> from the last hit that came to it: hurt by it, or opened once its health is gone.</summary>
+    private void TakeDamage(int damage)
+    {
         _health -= damage;
         if (_health > 0)
         {
             Sound(HurtSound);
             Show("hurt");
-            return HitResult.Hurt;
+            return;
         }
 
         Open();
-        return HitResult.Destroyed;
     }
 
     /// <summary>
@@ -399,12 +463,25 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     /// <inheritdoc/>
     protected override void OnStep()
     {
-        // What it was told while the room's objects were held still it takes up as its first turn after begins.
+        // One yet to show itself does so as its first turn begins, and stands in the way from then on.
+        if (_unshown)
+        {
+            _unshown = false;
+            SetSolid(true);
+            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+                visual.SetShown(true);
+            ShowAsItStands();
+        }
+
+        // What it was told while the room's objects were held still it takes up as its first turn after begins, and
+        // the hits it took meanwhile.
         if (_toldWhileHeld is { } told)
         {
             _toldWhileHeld = null;
             TakeUp(told);
         }
+
+        TakeLastHit();
 
         // A solid part left standing out the update it let go on is taken away as the next turn begins.
         if (_solidStandsOut)

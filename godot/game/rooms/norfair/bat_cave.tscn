@@ -151,6 +151,7 @@ position = Vector2(144, 192)
 Size = Vector2i(32, 16)
 What = "open_fully"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen0x0")
 
 [node name="Scroll2" type="Node2D" parent="."]
@@ -159,6 +160,7 @@ position = Vector2(144, 192)
 Size = Vector2i(32, 16)
 What = "open_fully"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen0x1")
 
 [node name="Scroll3" type="Node2D" parent="."]
@@ -167,6 +169,7 @@ position = Vector2(144, 256)
 Size = Vector2i(32, 16)
 What = "open_fully"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen0x0")
 
 [node name="Scroll4" type="Node2D" parent="."]
@@ -175,6 +178,7 @@ position = Vector2(144, 256)
 Size = Vector2i(32, 16)
 What = "open_to_top"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen0x1")
 
 [node name="Scroll5" type="Node2D" parent="."]
@@ -183,6 +187,7 @@ position = Vector2(96, 304)
 Size = Vector2i(64, 16)
 What = "close"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen0x0")
 
 [node name="Arriving" type="Node2D" parent="."]

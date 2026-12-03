@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.World;
 using Engine.World.Objects;
 using Godot;
 
@@ -7,8 +8,10 @@ namespace Game.Objects;
 /// <summary>
 /// The downward gate: a barrier its switches open and shut, which holds one of the room's places for what its enemies
 /// launch while its column stands, as the cartridge's column is one of its enemies' shots. Shut as the room is set up,
-/// it takes a place; opening, it gives it back once its column has risen out of sight; shutting, it takes one as its
-/// column starts down after the open gate's wait. With no place free it holds none, and goes on as it would.
+/// it takes a place, unless the player holds still what enemies launch then, as in indirect G-Mode, when the
+/// cartridge drops the column's shot; opening, it gives it back once its column has risen out of sight; shutting, it
+/// takes one as its column starts down after the open gate's wait. With no place free it holds none, and goes on as it
+/// would. It shows itself on its first turn (<see cref="Barrier.ShownOnFirstTurn"/>).
 /// </summary>
 public partial class Gate : Barrier
 {
@@ -37,7 +40,7 @@ public partial class Gate : Barrier
     {
         base.OnEnterRoom();
         (_place, _wasOpen, _moving) = (null, IsOpen, null);
-        if (!IsOpen)
+        if (!IsOpen && !Room.Player.Stops.HasFlag(Stopped.Launched))
             TakePlace();
     }
 

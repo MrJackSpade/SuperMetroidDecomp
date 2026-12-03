@@ -100,6 +100,7 @@ position = Vector2(112, 496)
 Size = Vector2i(16, 16)
 What = "open_to_top"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen0x2")
 
 [node name="Liquid" type="Node2D" parent="."]

@@ -21,7 +21,7 @@ public sealed partial class EngineAssetWriter
     /// The kinds of hit that open a blue cap: every weapon but the power bomb, and the grapple beam's touch. The old
     /// game's blue door refuses a power bomb's blast (<c>$84:C7BB</c> deletes the opening it would begin).
     /// </summary>
-    private static readonly string[] OpensBlueCaps = ["beam", "missile", "super_missile", "bomb", "grapple"];
+    private static readonly string[] OpensBlueCaps = ["beam", "missile", "super_missile", "bomb", "grapple", "chainsaw"];
 
     /// <summary>The kinds of hit that wear a grey cap down once its condition holds: every weapon, and the grapple beam's touch.</summary>
     private static readonly string[] WearsGreyCaps = ["beam", "missile", "super_missile", "bomb", "power_bomb", "grapple"];

@@ -4104,7 +4104,9 @@ public sealed class MovementChecks
     /// Falling at one and a half, carried across at 1.25 with an extra speed of nought to two, the ball taken at eight
     /// timings (or rolling on the ground for a ninth), the jump held or not: her place matches the original CPU's every
     /// update of 96: Classic's morph timing before a bounce (#449, its native capture <c>morph-timing-449.zip</c>, 144
-    /// cases, the 96 falls seeded with momentum left to #4259). Each start is the state the probe seeded: the fall, or the rolling ball, her speed across and her dash.
+    /// cases; its 96 falls seeded with momentum and an extra speed are not imported, a state no play reaches, the
+    /// reachable run, jump and morph being <see cref="RunJumpMorphsMatchTheCartridge"/>). Each start is the state the
+    /// probe seeded: the fall, or the rolling ball, her speed across and her dash.
     /// The check plays the input the probe recorded. The room is the probe's, 144 blocks by 80 with a floor along row
     /// 16 and walls at its ends.
     /// </summary>
@@ -4116,8 +4118,8 @@ public sealed class MovementChecks
         RunPositionMatrix("morph-timing-449.zip", "morph-timing-449-v2.csv", 144, 4, (key, recorded) =>
         {
             (bool left, bool grounded, int carry) = (key[0] == 1, key[1] == 8, key[2]);
-            // A fall seeded with the momentum flag and an extra speed is one no fall of the game's play holds: #4259
-            // has those cases, as it has downback's and the ledge grab's.
+            // A fall seeded with the momentum flag and an extra speed is one no fall of the game's play holds: those
+            // cases are not imported (#4259).
             if (!grounded && carry != 0)
                 return null;
             return (room, PixelPosition.FromWhole(512, 235), left, (play, samus) =>

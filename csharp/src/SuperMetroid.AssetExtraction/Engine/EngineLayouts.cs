@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Installation;
+using SuperMetroid.AssetExtraction.Rooms;
+using SuperMetroid.Core.Compatibility;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Fx;
 using SuperMetroid.Core.Samus.Abilities;
@@ -52,7 +54,19 @@ internal sealed partial class EngineLayouts
         internal Dictionary<string, char> Letters { get; } = new(StringComparer.Ordinal);
         internal List<string> Rows { get; } = [];
         internal JsonObject Patches { get; } = [];
+
+        /// <summary>What a Wave shot's scan finds halfway through a block of the layout's top rows, where it reacts (<see cref="HalfwayReads"/>).</summary>
+        internal JsonArray Halfway { get; } = [];
     }
+
+    /// <summary>
+    /// The terrain a Wave shot's scan past the room's ceiling finds where it lands halfway through a block: the end of
+    /// that block's stored word and the start of the next one's, decoded once from the level-word codec (#4123).
+    /// </summary>
+    private static readonly Lazy<StraddledTerrain<RoomTerrainBlock>> Straddled = new(() => StraddledTerrainFiles.Read(StraddledTerrainFiles.Decode()));
+
+    /// <summary>The rows above the ceiling a Wave shot's scan can start from, and its longest reach in steps.</summary>
+    private const int HalfwayRows = 15;
 
     /// <summary>Every set of graphics a layout written so far is drawn with, by the old game's name for it.</summary>
     internal IReadOnlyList<string> GraphicsSets => [.. _graphicsSets];
@@ -220,6 +234,8 @@ internal sealed partial class EngineLayouts
                 data["backdrop"] = backdrop;
             if (layout.Patches.Count > 0)
                 data["patches"] = layout.Patches;
+            if (layout.Halfway.Count > 0)
+                data["halfway"] = layout.Halfway;
             _tree.WriteData(path, data);
         }
     }
@@ -664,6 +680,60 @@ internal sealed partial class EngineLayouts
         _graphicsSets.Add(tileset);
         foreach ((int x, int y, SpecialAirReaction kind) in plants)
             PatchPlant(room, state, x, y, kind);
+        HalfwayReads(room, level, layout);
+    }
+
+    /// <summary>
+    /// Writes, for each block of the layout that a Wave shot's horizontal scan reads halfway through once it runs past
+    /// the room's ceiling (WaveScanRead, #1469; <see cref="HalfwayReached"/>), the reacting block the cartridge finds
+    /// there, where a beam breaks it: the terrain straddling that block and the next in the room's reading order, with
+    /// the behaviour of the block the read starts in. The game strikes them as the scan reaches them (#4123).
+    /// </summary>
+    private void HalfwayReads(RoomDefinition room, InstalledRoomLevel level, Layout layout)
+    {
+        int width = level.Size.X, cells = width * level.Size.Y, rows = Math.Min(level.Size.Y, layout.Rows.Count);
+        foreach (int cell in HalfwayReached(width, rows).Order())
+        {
+            if (cell + 1 >= cells)
+                continue;
+            RoomTerrainBlock straddled = Straddled.Value.Straddling(level.Foreground[cell], level.Foreground[cell + 1]);
+            RoomBlockBehavior behavior = level.Behaviors[cell].In(room.Area);
+            if (!RoomBlockKind.TryOf(straddled.Collision, behavior, out _) || Reacting(straddled.Collision, behavior) is not { Width: 1, Height: 1 } block
+                || block.Rules["broken_by"] is not JsonArray brokenBy || !brokenBy.Any(kind => kind?.GetValue<string>() == "beam"))
+            {
+                continue;
+            }
+
+            layout.Halfway.Add(new JsonObject { ["column"] = cell % width, ["row"] = cell / width, ["block"] = BlockType(block) });
+        }
+    }
+
+    /// <summary>
+    /// The blocks, by their place in the room's reading order, that a Wave shot's horizontal scan reads halfway through
+    /// from a strip whose top lies in one of the <see cref="HalfwayRows"/> rows above the room's ceiling, at any column,
+    /// over the scan's longest reach: its place counted in halves of a block within 65,536, the row and the width taken
+    /// within 256, the width added twice a step and once more a half when the first addition ran past the count.
+    /// </summary>
+    private static HashSet<int> HalfwayReached(int width, int rows)
+    {
+        const int halves = 65536, cycle = 256;
+        var reached = new HashSet<int>();
+        for (int above = 1; above <= HalfwayRows; above++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int place = ((cycle - above) * (width % cycle) + x) * 2 % halves;
+                for (int step = 1; step <= HalfwayRows; step++)
+                {
+                    int first = place + width;
+                    place = (first + width + (first >= halves ? 1 : 0)) % halves;
+                    if (place % 2 != 0 && place / 2 / width < rows)
+                        reached.Add(place / 2);
+                }
+            }
+        }
+
+        return reached;
     }
 
     /// <summary>
@@ -888,6 +958,9 @@ internal sealed partial class EngineLayouts
                     ["solid"] = solid,
                     ["broken_by"] = new JsonArray("bomb", "power_bomb", "screw_attack", "speed_boost", "shinespark"),
                 };
+                // A bombable block stands by the PLM it spawns as it is met; with none to spawn it is as air (#4108).
+                if (solid)
+                    rules["held_by_room_object"] = true;
                 // The breaking a bomb sets off, which is silent under the bomb's own blast.
                 BlockReactionChange bombed = BlockReactionChangeDefinitions.BombBreak[bombable];
                 List<int> pictures = AddBreakup(rules, Frames(bombed));
@@ -911,7 +984,8 @@ internal sealed partial class EngineLayouts
                     return null;
                 string reaction = special.ToString();
                 (int width, int height) = Span(reaction);
-                var rules = new JsonObject { ["solid"] = true };
+                // A special block stands by the PLM it spawns as it is met; with none to spawn it is as air (#4108).
+                var rules = new JsonObject { ["solid"] = true, ["held_by_room_object"] = true };
                 var pictures = new List<int>();
                 if (BlockReactionDefinitions.ContactCrumbles.TryGetMeaning(special, out ContactCrumbleBlock crumble))
                 {
@@ -1026,6 +1100,14 @@ internal sealed partial class EngineLayouts
                     },
                     _ => null,
                 };
+                // Sand acts on her by a PLM it spawns at each point of her the cartridge looks at, every update she
+                // is in it; with none free it does nothing (#4108).
+                if (rules is not null && air is SpecialAirReaction.SlowSandfall or SpecialAirReaction.FastSandfall
+                    or SpecialAirReaction.QuicksandSurface or SpecialAirReaction.SubmergingQuicksand)
+                {
+                    rules["acts_by_room_object"] = true;
+                }
+
                 return rules is null ? null : new ReactingBlock($"air_{EngineSheets.FileName(air.ToString())}", rules);
             }
 

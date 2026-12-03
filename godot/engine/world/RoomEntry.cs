@@ -18,6 +18,13 @@ public sealed record RoomEntry(string EntryPoint, PixelVelocity Velocity, Facing
     public PixelPosition? At { get; init; }
 
     /// <summary>
+    /// Finds the place in the room the player arrives at, for an arrival by no way in whose place depends on the room
+    /// as it is set up, its terrain laid: this game's Spacetime Beam puts Samus at an open place picked at random. Null
+    /// for an arrival at <see cref="At"/> or at <see cref="EntryPoint"/>.
+    /// </summary>
+    public Func<Room, PixelPosition>? AtFoundBy { get; init; }
+
+    /// <summary>
     /// Where the view's top-left corner is put as the room is set up, for an arrival that says: a demonstration
     /// that begins with the view somewhere of its own. Null for a view put where the way in has it, or about the
     /// player.

@@ -90,6 +90,12 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>Every block, in reading order of its top-left tile.</summary>
     private readonly List<Block> _blocks = [];
 
+    /// <summary>
+    /// The reactions a read halfway through a tile has set off (<see cref="TakeHitHalfway"/>), each a block of its own
+    /// that lives out its reaction holding a room object place, and is gone as it ends.
+    /// </summary>
+    private readonly List<Block> _halfwayReactions = [];
+
     /// <summary>The block types loaded so far, by data file.</summary>
     private readonly Dictionary<string, BlockType> _blockTypes = new(StringComparer.Ordinal);
 
@@ -165,6 +171,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _tiles = _layout.Tiles.Select(row => row.ToArray()).ToArray();
         _replacedBy.Clear();
         _blocks.Clear();
+        _halfwayReactions.Clear();
         ShowTilesInPlace();
     }
 
@@ -290,7 +297,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 // covers tiles that are laid as open space.
                 if (_blockAt[row][column] is { } block)
                 {
-                    if (block.IsSolid)
+                    if (Stands(block))
                         return true;
                     continue;
                 }
@@ -438,7 +445,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 bool stops;
                 if (_blockAt[row][column] is { } block)
                 {
-                    stops = block.IsSolid;
+                    stops = Stands(block);
                 }
                 else
                 {
@@ -520,7 +527,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
         if (_blockAt[row][column] is { } block)
         {
-            solid = block.IsSolid;
+            solid = Stands(block);
             return null;
         }
 
@@ -624,6 +631,33 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             : SlopeShape.WholeShare;
     }
 
+    /// <summary>
+    /// The places the room's objects share (<see cref="RoomObjectPlaces"/>), which a block's reaction takes one of; the
+    /// room gives the terrain its own as it is set up. A terrain with none keeps no count.
+    /// </summary>
+    public RoomObjectPlaces Places { get; set; } = new(0);
+
+    /// <summary>
+    /// Whether <paramref name="block"/> stands in the way: it is solid, and one a room object holds up holds a place or
+    /// could take one. With every place held and none its own it is as air, as the cartridge's special and bombable
+    /// blocks are when no PLM can be spawned for them.
+    /// </summary>
+    private bool Stands(Block block) => block.IsSolid && (!block.Type.HeldByRoomObject || Places.Holds(block) || !Places.IsFull);
+
+    /// <summary>
+    /// Tells the terrain the player's body met <paramref name="blocks"/> on this update: each a room object holds up
+    /// takes a place as it is met, which it keeps while its reaction is under way.
+    /// </summary>
+    public void Meet(IEnumerable<Block> blocks)
+    {
+        ArgumentNullException.ThrowIfNull(blocks);
+        foreach (Block block in blocks)
+        {
+            if (block.Type.HeldByRoomObject && !block.Broken)
+                Places.TakeFor(block);
+        }
+    }
+
     /// <summary>The intact blocks <paramref name="rect"/> overlaps.</summary>
     public IReadOnlyList<Block> BlocksIn(PixelRect rect) =>
         _blocks.Where(block => !block.Broken && rect.Overlaps(block.Rect)).ToList();
@@ -642,6 +676,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         bool revealed = false;
         foreach (Block block in BlocksIn(area))
         {
+            // A block reacts by a room object it raises, which takes one of the room's places: with none free it does
+            // not react at all.
+            bool reacts = (block.Hidden && hit.CarriesAny(block.Type.HiddenUntil)) || hit.CarriesAny(block.Type.BrokenBy);
+            if (reacts && !Places.TakeFor(block))
+                continue;
             if (block.Hidden && hit.CarriesAny(block.Type.HiddenUntil))
             {
                 block.Reveal();
@@ -662,11 +701,42 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         return broken;
     }
 
+    /// <summary>
+    /// Lands a hit where a scan reads halfway through the tile at <paramref name="column"/>, <paramref name="row"/>: on
+    /// the block the layout says such a read finds there (<see cref="TerrainLayout.Halfway"/>), if any, and if the hit
+    /// breaks it. Each such hit sets off a reaction of its own, whatever the ones before it are doing, as the read finds
+    /// the same block every time: a block made for it, which takes one of the room's object places and lives out its
+    /// breaking and regrowing holding it, and changes nothing of the tile itself. With no place free nothing comes of
+    /// the hit. A cartridge's Wave scan past the room's ceiling reads so (#4123).
+    /// </summary>
+    public void TakeHitHalfway(Hit hit, int column, int row)
+    {
+        ArgumentNullException.ThrowIfNull(hit);
+        ContentLibrary content = _content ?? throw new InvalidOperationException("The terrain has no layout loaded.");
+        if (!Layout.Halfway.TryGetValue((column, row), out string? file))
+            return;
+        if (!_blockTypes.TryGetValue(file, out BlockType? type))
+            _blockTypes[file] = type = BlockType.Read(content.ReadData(file));
+        if (!hit.CarriesAny(type.BrokenBy))
+            return;
+        var reaction = new Block(type, new PixelRect(column * TileSize, row * TileSize, TileSize, TileSize));
+        if (!Places.TakeFor(reaction))
+            return;
+        reaction.Break(standsYet: true);
+        NoteBroken(reaction, hit);
+        _halfwayReactions.Add(reaction);
+    }
+
     /// <summary>Tells the terrain something stands with its feet along <paramref name="feet"/>'s bottom edge.</summary>
     public void StandOn(PixelRect feet)
     {
+        // What stands on a block meets it: one a room object holds up takes its place, and gives way only by it.
         foreach (Block block in BlocksIn(new PixelRect(feet.Left, feet.Bottom, feet.Width, 1)))
+        {
+            if (block.Type.HeldByRoomObject && !Places.TakeFor(block))
+                continue;
             block.StandOn();
+        }
     }
 
     /// <summary>Tells the terrain that a line has latched onto <paramref name="block"/>.</summary>
@@ -791,12 +861,30 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         bool changed = false;
         foreach (Block block in _blocks)
         {
-            bool stood = !block.Broken;
+            bool stood = !block.Broken, reacted = block.IsReacting;
             changed |= block.Step();
             if (stood && block.Broken)
                 NoteBroken(block, by: null);
             if (block.HasShownItsBreaking && block.Type.Records.Length > 0)
                 _brokenFacts.Add(block.Type.Records);
+
+            // A block whose reaction was over as this update began gives its room object's place back: the room object
+            // leaves on the update after the one it set the block back on.
+            if (!reacted)
+                Places.Free(block);
+        }
+
+        // A reaction a read halfway through a tile set off lives out its time, and is gone with its place as it ends.
+        foreach (Block reaction in _halfwayReactions.ToList())
+        {
+            if (reaction.IsReacting)
+            {
+                reaction.Step();
+                continue;
+            }
+
+            Places.Free(reaction);
+            _halfwayReactions.Remove(reaction);
         }
 
         if (changed)

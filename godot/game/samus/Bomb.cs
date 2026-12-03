@@ -111,6 +111,7 @@ public partial class Bomb : Projectile
             var square = new PixelRect((column + byColumn) * size, (row + byRow) * size, size, size);
             room.Terrain.TakeHit(Hit, square);
             room.DeliverHit(Hit, square, from: Launcher, landsOn: Room.IsStandingThing);
+            Engine.World.Objects.Item.StrikeIn(room, Hit, square);
         }
     }
 }

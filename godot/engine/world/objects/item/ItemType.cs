@@ -1,4 +1,5 @@
 using Engine.Content;
+using Engine.Shared;
 
 namespace Engine.World.Objects;
 
@@ -53,6 +54,12 @@ public sealed class ItemType
     /// <summary>The sound of it being collected, by name; empty for none.</summary>
     public string Sound { get; private init; } = "";
 
+    /// <summary>
+    /// The kinds of hit whose strike on the item as it lies raises a room object, which takes one of the room's object
+    /// places for one turn and does nothing more ("struck_by"); none for an item nothing strikes.
+    /// </summary>
+    public IReadOnlyList<HitKind> StruckBy { get; private init; } = [];
+
     /// <summary>Reads an item type from its data file.</summary>
     public static ItemType Read(DataNode data)
     {
@@ -71,6 +78,7 @@ public sealed class ItemType
             Fanfare = data.Has("fanfare") ? data.Text("fanfare") : "",
             MessageHoldUpdates = data.Has("message_hold_updates") ? data.Int("message_hold_updates") : 0,
             Sound = data.Has("sound") ? data.Text("sound") : "",
+            StruckBy = data.Has("struck_by") ? [.. data.List("struck_by").Select(kind => new HitKind(kind.AsText()))] : [],
         };
         if (type.GrantsEquipment.Length == 0 && type.Expands.Length == 0)
             throw data.Problem("is an item that grants nothing");

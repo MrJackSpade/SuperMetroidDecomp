@@ -140,6 +140,9 @@ public partial class Room : Node2D
     /// <summary>The room's terrain.</summary>
     public Terrain Terrain => _terrain ?? throw NotSetUp();
 
+    /// <summary>The places the room's objects share (<see cref="RoomObjectPlaces"/>), made as the room is set up.</summary>
+    public RoomObjectPlaces ObjectPlaces { get; private set; } = new(0);
+
     /// <summary>The room's collision.</summary>
     public CollisionWorld Collision => _world ?? throw NotSetUp();
 
@@ -263,6 +266,8 @@ public partial class Room : Node2D
         if (Version is not null && Version.LayoutFile.Length > 0)
             _terrain.LayoutFile = Version.LayoutFile;
         _terrain.Load(Session.Content);
+        ObjectPlaces = new RoomObjectPlaces(Session.Definition.RoomObjectPlaces);
+        _terrain.Places = ObjectPlaces;
 
         // The view takes up the room's screens and how each lets it in.
         int columns = Math.Max(1, (_terrain.WidthInPixels + Camera.Screen - 1) / Camera.Screen);
@@ -317,7 +322,7 @@ public partial class Room : Node2D
             {
                 if (entry.ViewAt is { } view)
                     Session.Camera.Place(view.X, view.Y);
-                else if (entry.At is null && GetNodeOrNull(entry.EntryPoint) is EntryPoint { PlacesView: true } begun)
+                else if (entry.At is null && entry.AtFoundBy is null && GetNodeOrNull(entry.EntryPoint) is EntryPoint { PlacesView: true } begun)
                     Session.Camera.Place(begun.ViewAt.X, begun.ViewAt.Y, keepsFractions: true);
                 else
                     Session.Camera.Place(Player.Position.X.Whole - Session.Camera.Width / 2, Player.Position.Y.Whole - Session.Camera.Height / 2);
@@ -485,6 +490,13 @@ public partial class Room : Node2D
                 if (projectile.Side == HitSide.Player && !_leaving.Contains(projectile))
                     projectile.Step();
             }
+
+            // The barriers take the last hit the shots left each of them, unless the room's objects are held still.
+            if (!stopped.HasFlag(Stopped.Objects))
+            {
+                foreach (Objects.Barrier barrier in _objects.OfType<Objects.Barrier>().ToList())
+                    barrier.TakeLastHit();
+            }
         }
 
         if (!stopped.HasFlag(Stopped.Enemies))
@@ -515,8 +527,9 @@ public partial class Room : Node2D
             Player.FinishUpdate();
             if (Player.State.TriggerReach(Player) is { } reach)
             {
+                var raised = new Dictionary<PixelRect, bool>();
                 foreach (Trigger trigger in _triggers.ToList())
-                    trigger.Step(this, reach);
+                    trigger.Step(this, reach, raised);
             }
 
             MeetExits();
@@ -536,6 +549,7 @@ public partial class Room : Node2D
 
         if (!stopped.HasFlag(Stopped.Objects))
         {
+            ObjectPlaces.TakeTurn();
             StepObjects();
             foreach (PatchSequence change in _terrainChanges.ToList())
                 change.Step(this);
@@ -1474,7 +1488,7 @@ public partial class Room : Node2D
     /// <summary>Puts the player where their way in says.</summary>
     private void PlacePlayer(RoomEntry entry)
     {
-        if (entry.At is { } at)
+        if ((entry.At ?? entry.AtFoundBy?.Invoke(this)) is { } at)
         {
             // Put at a place of their own, the player has still come in by the exit the entry names, if it names one.
             _arrivedAt = entry.EntryPoint.Length > 0 ? GetNodeOrNull(entry.EntryPoint) as RoomExit : null;

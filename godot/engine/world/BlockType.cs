@@ -62,6 +62,21 @@ public sealed class BlockType
     /// <summary>Whether being stood on breaks it.</summary>
     public bool BreaksWhenStoodOn { get; private init; }
 
+    /// <summary>
+    /// Whether the block stands only by a room object it raises as it is met: it takes one of the room's object places
+    /// as it is touched or struck, and with none free and none held it is as air ("held_by_room_object"). This game's
+    /// crumble, Speed Booster and bomb blocks are, as the cartridge's special and bombable blocks fall back to air when
+    /// no PLM can be spawned for them.
+    /// </summary>
+    public bool HeldByRoomObject { get; private init; }
+
+    /// <summary>
+    /// Whether what the block does to whoever is in it is done by a room object it raises for one turn at each point of
+    /// them it is found at, on every update ("acts_by_room_object"): with none of the room's object places free there,
+    /// it does nothing there. This game's sand is, as the cartridge's sand is a PLM.
+    /// </summary>
+    public bool ActsByRoomObject { get; private init; }
+
     /// <summary>How many updates it lasts once stood on, the update it is first stood on being the first, before it breaks.</summary>
     public int StoodOnUpdates { get; private init; }
 
@@ -246,6 +261,8 @@ public sealed class BlockType
             Solid = data.Flag("solid"),
             BrokenBy = Kinds("broken_by"),
             BreaksWhenStoodOn = data.Has("breaks_when_stood_on") && data.Flag("breaks_when_stood_on"),
+            HeldByRoomObject = data.Has("held_by_room_object") && data.Flag("held_by_room_object"),
+            ActsByRoomObject = data.Has("acts_by_room_object") && data.Flag("acts_by_room_object"),
             StoodOnUpdates = data.Has("stood_on_updates") ? data.Int("stood_on_updates") : 0,
             LatchedUpdates = data.Has("latched_updates") ? data.Int("latched_updates") : 0,
             RegrowsAfter = data.Has("regrows_after") ? data.Int("regrows_after") : 0,

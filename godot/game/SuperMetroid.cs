@@ -82,6 +82,7 @@ public partial class SuperMetroid : GameDefinition
         new Compatibility.FrameRandom(_random ?? throw new InvalidOperationException("The session's services were asked for before its random numbers.")),
         CreateDemoSchedule(),
         new ElevatorJourney(),
+        new SpacetimeTravel(),
         new PauseHeldButtons(),
         new Compatibility.EscapeAndDrainCount(),
         new Compatibility.SharedFadeCount(),

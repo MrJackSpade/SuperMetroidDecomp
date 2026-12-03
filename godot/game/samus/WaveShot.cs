@@ -19,6 +19,15 @@ namespace Game;
 /// place within 32,768. It reacts to no block for a strip spanning more than fifteen blocks after its first, for a shot
 /// whose middle lies past the room's last screen across, or one whose leading edge lies past its last screen down.
 /// Blocks the reading order finds past the room's grid it leaves alone, as Classic's port does.
+/// <para>
+/// Moving across, it strikes as any shot does but where its leading strip's top lies above the room's ceiling while its
+/// middle does not. Then it reads as the cartridge's horizontal scan does (its $94:A2CA; Classic's WaveScanRead): from
+/// the strip's top row, taken within the 256 rows of the count, one row further for each step, its place counted in
+/// halves of a block within 65,536, the room's width added twice a step and once more a half when the first addition
+/// ran past the count. A place on a block's second half reads halfway through that block (<see cref="Terrain.TakeHitHalfway"/>),
+/// which in a room's right half is where the scan lands from the row above the ceiling on: the Speedless Speedway's
+/// ceiling, which sets off a reaction on every update a shot reads it and so fills the room's object places (#4123).
+/// </para>
 /// </remarks>
 public partial class WaveShot : Projectile
 {
@@ -37,13 +46,19 @@ public partial class WaveShot : Projectile
     /// <summary>The pixels of a screen of the room, across and down.</summary>
     private const int ScreenPixels = 256;
 
+    /// <summary>The halves of a block within which the horizontal scan counts its place.</summary>
+    private const int HalfPlaces = 65536;
+
     /// <inheritdoc/>
     protected override void StrikeWithEdge(Room room, PixelRect edge, bool across, PixelRect reached)
     {
         ArgumentNullException.ThrowIfNull(room);
         if (across)
         {
-            base.StrikeWithEdge(room, edge, across, reached);
+            if (edge.Top < 0 && Position.Y.Whole >= 0)
+                StrikePastTheCeiling(room, edge);
+            else
+                base.StrikeWithEdge(room, edge, across, reached);
             return;
         }
 
@@ -65,6 +80,51 @@ public partial class WaveShot : Projectile
             (int column, int row) = (place % columns, place / columns);
             if (row >= rows)
                 continue;
+            var square = new PixelRect(column * size, row * size, size, size);
+            if (StrikesTerrainNow)
+                terrain.TakeHit(Hit, square);
+            HitStandingThings(room, square);
+        }
+    }
+
+    /// <summary>
+    /// Strikes, moving across with the leading strip <paramref name="edge"/> reaching above the room's ceiling, what the
+    /// cartridge's horizontal scan reads: a block itself where its place falls on the block's first half, and halfway
+    /// through it where it falls on the second.
+    /// </summary>
+    private void StrikePastTheCeiling(Room room, PixelRect edge)
+    {
+        Terrain terrain = room.Terrain;
+        int size = terrain.TileSize;
+        int columns = terrain.WidthInPixels / size, rows = terrain.HeightInPixels / size;
+        int top = Counted(edge.Top), bottom = Counted(edge.Bottom - 1), lead = Counted(edge.Left);
+        int span = Counted(bottom - (top - top % size)) / size;
+        if (span > LongestReach || Position.Y.Whole / ScreenPixels >= Screens(terrain.HeightInPixels) ||
+            lead / ScreenPixels >= Screens(terrain.WidthInPixels))
+        {
+            return;
+        }
+
+        int width = columns % RowCycle;
+        int place = (top / size % RowCycle * width + lead / size) * 2 % HalfPlaces;
+        for (int step = 0; step <= span; step++)
+        {
+            if (step > 0)
+            {
+                int first = place + columns;
+                place = (first + columns + (first >= HalfPlaces ? 1 : 0)) % HalfPlaces;
+            }
+
+            (int column, int row) = (place / 2 % columns, place / 2 / columns);
+            if (row >= rows)
+                continue;
+            if (place % 2 != 0)
+            {
+                if (StrikesTerrainNow)
+                    terrain.TakeHitHalfway(Hit, column, row);
+                continue;
+            }
+
             var square = new PixelRect(column * size, row * size, size, size);
             if (StrikesTerrainNow)
                 terrain.TakeHit(Hit, square);

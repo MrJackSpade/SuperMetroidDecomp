@@ -251,6 +251,7 @@ position = Vector2(480, 592)
 Size = Vector2i(16, 64)
 What = "open_to_top"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen1x2")
 
 [node name="Arriving" type="Node2D" parent="."]

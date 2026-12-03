@@ -95,6 +95,65 @@ public sealed class GModeChecks
     }
 
     /// <summary>
+    /// Kronic Boost's gate under indirect G-Mode (Classic's <c>VerifyIndirectGModeOmitsGateActor</c>; the wiki: "Blue and
+    /// green gates will not appear and can be freely walked through"): Kronic Boost's gate with a floor along its foot,
+    /// Samus standing right of it. In play the gate shows itself on its first turn and stops her walking left. Entered
+    /// with the room's objects suspended, as a door leaves them in indirect G-Mode, it never has that turn: nothing lands
+    /// on it and she walks through it. Once the scope is looked through and put away, the gate shows itself (#4193).
+    /// </summary>
+    [Check]
+    public void AGateDoesNotAppearInIndirectGModeAndIsWalkedThrough()
+    {
+        // Kronic Boost's gate, five blocks from 320 down, and a floor along its foot.
+        GlitchRoom room = GlitchRoom.Open("indirect_gate", 16, 32, (_, row) => row >= 25) with
+        {
+            Furnishing = () =>
+            {
+                var placed = ResourceLoader.Load<PackedScene>("res://game/objects/gate/gate.tscn").Instantiate<Barrier>();
+                (placed.Name, placed.Position) = ("Gate", PixelPosition.FromWhole(112, 320));
+                return [placed];
+            },
+        };
+        GlitchPlay StandingRightOfTheGate()
+        {
+            var play = new GlitchPlay(room, PixelPosition.FromWhole(160, 0), Facing.Left);
+            play.Restart(PixelPosition.FromWhole(160, play.RestingY(160, 20)), Facing.Left);
+            ScopeTakenUpAsEnergyRunsOut(play);
+            return play;
+        }
+
+        using (GlitchPlay play = StandingRightOfTheGate())
+        {
+            var gate = play.Room.GetNode<Barrier>("Gate");
+            Expect.True(gate.IsHitBy(HitSide.Player), "in play the gate has shown itself");
+            for (int update = 0; update < 60; update++)
+                play.Step([GameAction.Left]);
+            Expect.True(play.Samus.BodyRect.Left >= 128, $"in play the gate stops her (her left edge at {play.Samus.BodyRect.Left})");
+        }
+
+        using (GlitchPlay play = StandingRightOfTheGate())
+        {
+            Samus samus = play.Samus;
+            SamusXray xray = samus.Xray ?? throw new CheckFailedException("Samus has no X-ray scope.");
+            StepUntil(play, () => xray.IsStranded, []);
+            play.Restart(samus.Position, samus.Facing);
+            var gate = play.Room.GetNode<Barrier>("Gate");
+            Expect.False(gate.IsHitBy(HitSide.Player), "entered in indirect G-Mode the gate has not shown itself");
+            for (int update = 0; update < 60; update++)
+                play.Step([GameAction.Left]);
+            Expect.True(samus.BodyRect.Right < 112, $"she walks through where the gate stands (her right edge at {samus.BodyRect.Right})");
+
+            samus.Select(Equipment.XrayScope);
+            play.Step();
+            play.Step();
+            play.Step([Actions.Run]);
+            StepUntil(play, () => samus.State is not XrayState, []);
+            play.Step();
+            Expect.True(gate.IsHitBy(HitSide.Player), "once the room is let go the gate shows itself");
+        }
+    }
+
+    /// <summary>
     /// An item she touches while the room's objects are suspended is not collected then; it is collected as they
     /// are restored, though she has gone from it, as the cartridge's item, its touch recorded, is awarded on its
     /// own update: Classic's <c>VerifyGModeRemoteItemAcquisition</c> (#4109).
@@ -122,6 +181,84 @@ public sealed class GModeChecks
         play.Step([Actions.Run]);
         play.Step();
         Expect.True(samus.Inventory.Capacity(Amounts.Energy) > capacity);
+    }
+
+    /// <summary>
+    /// The same Energy Tank run into in G-Mode, each update she touches it taking one of the room's places for room
+    /// objects (the wiki: "Passing through an uncollected item" spawns PLMs every frame): with every place held
+    /// before she reaches it, the touch is lost, and the tank stays where it lies once G-Mode ends (#4108).
+    /// </summary>
+    [Check]
+    public void AnItemTouchedInGModeWithEveryPlaceHeldIsNeverCollected()
+    {
+        foreach (bool full in new[] { false, true })
+        {
+            using GlitchPlay play = ScopeTakenUpAsEnergyRunsOut("res://game/rooms/brinstar/hopper_energy_tank.tscn", 210, firstRow: 10, Facing.Left);
+            Samus samus = play.Samus;
+            SamusXray xray = samus.Xray ?? throw new CheckFailedException("Samus has no X-ray scope.");
+            StepUntil(play, () => xray.IsStranded, []);
+            var tank = play.Room.GetNode<Item>("EnergyTank");
+            int capacity = samus.Inventory.Capacity(Amounts.Energy);
+            if (full)
+            {
+                while (play.Room.ObjectPlaces.TakeForOneTurn())
+                {
+                }
+            }
+
+            StepUntil(play, () => samus.State is WallStoppedState, [GameAction.Left]);
+            int before = play.Room.ObjectPlaces.Taken;
+            for (int update = 0; update < 3; update++)
+                play.Step([GameAction.Left]);
+            Expect.Equal(full ? 40 : before + 3, play.Room.ObjectPlaces.Taken, $"full {full}: each update she touches it takes a place");
+            StepUntil(play, () => samus.BodyRect.Left > tank.Area.Right + 16, [GameAction.Right]);
+            play.Step([Actions.Run]);
+            play.Step();
+            Expect.Equal(!full, samus.Inventory.Capacity(Amounts.Energy) > capacity, $"full {full}: the tank is hers once G-Mode ends");
+        }
+    }
+
+    /// <summary>
+    /// The Glass Tunnel's tube struck by a Power Bomb under G-Mode (Classic's <c>VerifyGModeNoobTubeSuspension</c>): Samus
+    /// in the tube, the room's objects suspended by the X-ray scope's beam opened over her, a Power Bomb laid where she
+    /// stands. The tube takes the blast's hit and does nothing with it while the room is held: it neither cracks nor
+    /// holds her, and nothing is recorded broken. Once the scope is put away its first turn finds the hit, and what she
+    /// does next sets off the crack that holds her, and the tube breaks (#4193).
+    /// </summary>
+    [Check]
+    public void AGlassTubeStruckByAPowerBombInGModeBreaksOnlyOnceTheRoomIsLetGo()
+    {
+        var play = new GlitchPlay("res://game/rooms/maridia/glass_tunnel.tscn", PixelPosition.FromWhole(128, 0), Facing.Right);
+        using (play)
+        {
+            play.Restart(PixelPosition.FromWhole(128, play.RestingY(128, 22)), Facing.Right);
+            foreach (Enemy enemy in play.Room.Enemies.ToList())
+                play.Room.Remove(enemy);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.XrayScope);
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 5);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+            samus.Xray!.Open(samus);
+            play.Step();
+            PowerBomb bomb = Captures.LayPowerBomb(samus, samus.Position);
+            for (int update = 0; update < 400 && play.Room.Projectiles.Contains(bomb); update++)
+            {
+                play.Step(update % 2 == 0 ? [GameAction.Left] : []);
+                Expect.False(samus.State is HeldState, $"update {update}: the tube does not hold her while the room is held");
+            }
+
+            Expect.False(play.Room.Projectiles.Contains(bomb), "the blast is over");
+            Expect.False(play.Session.Progress.Has(StoryEvents.MaridiaTubeBroken), "the tube is not broken while the room is held");
+
+            samus.Xray.Finish(samus);
+            play.Step();
+            play.Step([GameAction.Left]);
+            Expect.True(samus.State is HeldState, $"once the room is let go her next press sets off the crack, which holds her (she is in {samus.State.GetType().Name})");
+            for (int update = 0; update < 400 && !play.Session.Progress.Has(StoryEvents.MaridiaTubeBroken); update++)
+                play.Step();
+            Expect.True(play.Session.Progress.Has(StoryEvents.MaridiaTubeBroken), "the tube breaks");
+        }
     }
 
     /// <summary>
@@ -156,10 +293,10 @@ public sealed class GModeChecks
     /// update the shot passes the gate, the update the gate opens, the shot's place after twenty). The probe stood
     /// Samus at 360, where Kronic Boost has no floor, and moved nothing of her; the check's room is Kronic Boost's
     /// gate and its blue switch, as they stand there, with a floor at her feet, the shot's way passing walls as a wave
-    /// shot's does. Classic's own cases, which also fill the cartridge's 40 places for room objects so that the shot's
-    /// trigger has no place and is lost (its "gmode" 1), wait on the game's places for room objects (#4108): of them,
-    /// the update the shot passes the gate is compared. Left out: the probe's handler let run again on the update the
-    /// shot is fired, which the game's scope cannot do.
+    /// shot's does. Classic's own cases ("gmode" 1) also fill the room's 40 places for room objects once G-Mode has
+    /// begun, so that the shot's strike on the switch has no place and is lost unless the room is let go before it
+    /// lands (#4108). Left out: the probe's handler let run again on the update the shot is fired, which the game's
+    /// scope cannot do.
     /// </summary>
     [Check]
     public void AGateSwitchShotInGModeOpensTheGateAsTheRoomIsRestored()
@@ -203,6 +340,14 @@ public sealed class GModeChecks
                 StepUntil(play, () => xray.IsStranded, []);
             }
 
+            // The room's places for its objects all held, as Classic's own cases held them.
+            if (gMode == 1)
+            {
+                while (play.Room.ObjectPlaces.TakeForOneTurn())
+                {
+                }
+            }
+
             // The beam is chosen, as the probe's was.
             samus.Inventory.Grant(Equipment.WaveBeam);
             play.Step([Actions.ItemCancel]);
@@ -235,7 +380,7 @@ public sealed class GModeChecks
 
             Expect.Equal(passesOn, passedOn, $"{label}: the update the shot passes the gate");
             Expect.Equal(endsAt, PixelPosition.FromWhole(shot!.Position.X.Whole, shot.Position.Y.Whole), $"{label}: the shot's place after twenty updates");
-            if (gMode != 1 && opensOn != openedOn)
+            if (opensOn != openedOn)
                 failures.Add($"{label}: the gate opens on {opensOn}, in the game on {openedOn}");
         }
 

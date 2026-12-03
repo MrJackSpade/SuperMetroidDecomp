@@ -99,6 +99,17 @@ public partial class Zebetite : Enemy
         ShareHealth();
     }
 
+    /// <summary>
+    /// A shot that strikes it and does it no harm, a beam's, is heard as any shot on it is and still leaves the other
+    /// stub at its health, as the cartridge's answer to any shot does: one into an emptied lower stub, lying after its
+    /// upper has fallen and the next Zebetite stood, empties that Zebetite too.
+    /// </summary>
+    protected override void OnAbsorbed(Hit hit, Collider part)
+    {
+        Sound(ShotSound);
+        ShareHealth();
+    }
+
     /// <inheritdoc/>
     /// <remarks>
     /// Emptied, it does not fall yet: it stands as it is, solid where it stood, until its next turn of its own, as the

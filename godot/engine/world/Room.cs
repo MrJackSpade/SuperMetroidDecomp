@@ -476,6 +476,13 @@ public partial class Room : Node2D
                 if (projectile.Side == HitSide.Player && !_leaving.Contains(projectile))
                     projectile.Step();
             }
+
+            // The barriers take the last hit the shots left each of them, unless the room's objects are held still.
+            if (!stopped.HasFlag(Stopped.Objects))
+            {
+                foreach (Objects.Barrier barrier in _objects.OfType<Objects.Barrier>().ToList())
+                    barrier.TakeLastHit();
+            }
         }
 
         if (!stopped.HasFlag(Stopped.Enemies))

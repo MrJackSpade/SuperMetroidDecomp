@@ -31,9 +31,14 @@ public sealed class ObjectsChecks
         world.Setup();
         Collider part = EntityNode.ColliderOf(door, ColliderRole.Hurtbox) ?? throw new CheckFailedException("no hurtbox");
 
+        // Each hit is taken by the update after it lands, the last hit before then in place of any earlier.
         Expect.Equal(HitResult.Absorbed, door.TakeHit(new Hit(100, HitSide.Player, Beam), part));
+        world.Step(1);
         Expect.Equal(HitResult.Hurt, door.TakeHit(new Hit(100, HitSide.Player, Missile), part));
+        world.Step(1);
+        Expect.False(door.IsOpen);
         Expect.Equal(HitResult.Destroyed, door.TakeHit(new Hit(100, HitSide.Player, Super), part));
+        world.Step(1);
         Expect.True(door.IsOpen);
         Expect.True(world.Room.IsGone("Door"));
     }
@@ -90,7 +95,11 @@ public sealed class ObjectsChecks
         first.Setup();
         Collider part = EntityNode.ColliderOf(door, ColliderRole.Hurtbox) ?? throw new CheckFailedException("no hurtbox");
         for (int hit = 0; hit < 5; hit++)
+        {
             door.TakeHit(new Hit(1, HitSide.Player, Missile), part);
+            first.Step(1);
+        }
+
         Expect.True(first.Session.Progress.Has("red door opened"));
 
         using var second = new StandInWorld(OpenRoom).StartAt(40, 80);

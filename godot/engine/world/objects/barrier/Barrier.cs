@@ -168,10 +168,11 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
     private string? _toldWhileHeld;
 
     /// <summary>
-    /// The damage of hits it took while the room's objects were held still, which it takes as its first turn after
-    /// begins: a hit on it raises a room object to act on it, which does nothing until it has a turn.
+    /// The damage of the last hit that came to it and has not yet been taken (<see cref="TakeLastHit"/>): a later hit
+    /// before then takes the place of an earlier one, whatever either does, as the cartridge's door reads only the
+    /// last hit told it. None when no hit waits.
     /// </summary>
-    private int _damageWhileHeld;
+    private int? _lastHit;
 
     /// <summary>The kinds of hit that open it once it is plain; none listed when any hit does.</summary>
     private readonly HashSet<HitKind> _plainOpenedBy = [];
@@ -216,7 +217,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
         _health = MaxHealth;
         IsOpen = false;
         _plain = false;
-        (_showing, _showingName, _opening, _appearing, _toldWhileHeld, _damageWhileHeld) = (null, "", false, false, null, 0);
+        (_showing, _showingName, _opening, _appearing, _toldWhileHeld, _lastHit) = (null, "", false, false, null, null);
         _solidWhole = EntityNode.ColliderOf(this, ColliderRole.Solid)?.Rect;
         SetSolid(true);
         if (IsRemembered)
@@ -314,37 +315,47 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
             return HitResult.Absorbed;
         }
 
+        // What the hit does waits until the hit is taken (TakeLastHit), and a later hit before then takes its place: a
+        // refused one too, so that a door a Power Bomb's blast would open stays shut when a Chainsaw strikes it after
+        // the blast (#4374). While the room's objects are held still it waits for their first turn after, so that no
+        // door or gate opens in G-Mode until it ends.
         int damage = !_plain ? DamageFrom(hit) : _plainOpenedBy.Count == 0 || hit.CarriesAny(_plainOpenedBy) ? 1 : 0;
+        _lastHit = damage;
         if (damage <= 0)
         {
             Sound(RefusedSound);
             return HitResult.Absorbed;
         }
 
-        // While the room's objects are held still the hit waits for the barrier's first turn after, as a door or a
-        // gate cannot be opened in G-Mode until it ends.
         if (Room.HoldsStill(Stopped.Objects))
-        {
-            _damageWhileHeld += damage;
             return HitResult.Absorbed;
-        }
-
-        return TakeDamage(damage);
+        return _health - damage > 0 ? HitResult.Hurt : HitResult.Destroyed;
     }
 
-    /// <summary>Takes <paramref name="damage"/> from a hit: hurt by it, or opened once its health is gone.</summary>
-    private HitResult TakeDamage(int damage)
+    /// <summary>
+    /// Takes the last hit that came to it, if one waits: hurt by it, or opened once its health is gone. The room has it
+    /// taken once the player's shots have all moved, as the cartridge's door acts on the hit its shots last told it
+    /// before the player moves, and it takes one that came later as its own turn begins.
+    /// </summary>
+    internal void TakeLastHit()
+    {
+        if (_lastHit is > 0 and int damage && !IsOpen)
+            TakeDamage(damage);
+        _lastHit = null;
+    }
+
+    /// <summary>Takes <paramref name="damage"/> from the last hit that came to it: hurt by it, or opened once its health is gone.</summary>
+    private void TakeDamage(int damage)
     {
         _health -= damage;
         if (_health > 0)
         {
             Sound(HurtSound);
             Show("hurt");
-            return HitResult.Hurt;
+            return;
         }
 
         Open();
-        return HitResult.Destroyed;
     }
 
     /// <summary>
@@ -432,9 +443,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
             TakeUp(told);
         }
 
-        if (_damageWhileHeld > 0 && !IsOpen)
-            TakeDamage(_damageWhileHeld);
-        _damageWhileHeld = 0;
+        TakeLastHit();
 
         // A solid part left standing out the update it let go on is taken away as the next turn begins.
         if (_solidStandsOut)

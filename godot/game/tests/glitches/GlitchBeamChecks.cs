@@ -136,6 +136,45 @@ public sealed class GlitchBeamChecks
         Expect.True(shot.HasEnded, "with the blast over the shot is gone");
     }
 
+    /// <summary>
+    /// The Chainsaw's interference with a yellow door (#4374; Classic #396's Orange-Door interference): a yellow door's
+    /// cap on the path of a Power Bomb's blast, the bomb laid away from her. With no Chainsaw shot out the blast's border
+    /// opens the door as it passes; with one fired as the blast begins, the Chainsaw strikes the border after the blast
+    /// on every update, the door takes its refused hit in place of the blast's, and it stays shut.
+    /// </summary>
+    [Check]
+    public void AChainsawShotKeepsAYellowDoorTheBlastPassesShut()
+    {
+        foreach (bool chainsaw in new[] { false, true })
+        {
+            GlitchRoom room = GlitchRoom.Open("chainsaw_yellow_door", 64, 16, (_, row) => row >= 12) with
+            {
+                Furnishing = () =>
+                {
+                    var cap = ResourceLoader.Load<PackedScene>("res://game/objects/door_cap/door_cap.tscn").Instantiate<Barrier>();
+                    cap.Name = "Cap";
+                    cap.Set("DataFile", "objects/door_cap_yellow_left.json");
+                    cap.Position = PixelPosition.FromWhole(240, 128);
+                    return [cap];
+                },
+            };
+            using var play = ArmedForTheChainsaw(room, PixelPosition.FromWhole(600, 160));
+            Samus samus = play.Samus;
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 5);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+            PowerBomb bomb = Captures.LayPowerBomb(samus, PixelPosition.FromWhole(360, 184));
+            for (int update = 0; update < 200 && !bomb.IsExploding; update++)
+                play.Step();
+            Expect.True(bomb.IsExploding, "the Power Bomb's blast is under way");
+            if (chainsaw)
+                play.Step(GameAction.Attack);
+            var door = play.Room.GetNode<Barrier>("Cap");
+            for (int update = 0; update < 400 && bomb.IsExploding && !door.IsOpen; update++)
+                play.Step();
+            Expect.Equal(!chainsaw, door.IsOpen, chainsaw ? "with a Chainsaw shot out the yellow door stays shut" : "the blast opens the yellow door");
+        }
+    }
+
     /// <summary>Samus standing at <paramref name="at"/> facing right in <paramref name="room"/>, Wave, Spazer and Plasma switched on together.</summary>
     private static GlitchPlay ArmedForTheChainsaw(GlitchRoom room, PixelPosition at)
     {

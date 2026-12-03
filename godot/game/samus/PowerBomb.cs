@@ -153,9 +153,8 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
         // Blasting, it strikes the terrain along the border of its reach here, in the shots' own step.
         if (_blasting)
         {
-            // A crystal flash's blast strikes no terrain, and a bomb that waits strikes none.
-            if (_blastUpdate > 0 && !_flash && !_awaiting)
-                StrikeBorder(room, Math.Max(0, _reach));
+            if (StrikesItsBorder)
+                StrikeBorder(room, Hit);
             return;
         }
 
@@ -294,7 +293,24 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     /// column top to bottom, so each corner is struck twice and a reach of nought strikes the block it lies in four
     /// times. Its reach up and down here is its reach across in proportion, rounded down.
     /// </summary>
-    private void StrikeBorder(Room room, int across)
+    /// <summary>
+    /// Whether the blast strikes the border of its reach on this update: it has grown, and it is no crystal flash's,
+    /// which strikes no terrain, nor a bomb's that waits.
+    /// </summary>
+    public bool StrikesItsBorder => _blasting && _blastUpdate > 0 && !_flash && !_awaiting;
+
+    /// <summary>
+    /// Strikes the border of the blast's reach as it stands with <paramref name="hit"/>, as its own strike does: what a
+    /// Chainsaw shot does while the blast goes on, as the cartridge's Chainsaw runs the Power Bomb's own step (#4374).
+    /// </summary>
+    public void StrikeBorder(Room room, Hit hit)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(hit);
+        StrikeBorder(room, Math.Max(0, _reach), hit);
+    }
+
+    private void StrikeBorder(Room room, int across, Hit hit)
     {
         Terrain terrain = room.Terrain;
         int tile = terrain.TileSize, down = across * HeightParts / Math.Max(1, WidthParts);
@@ -303,26 +319,26 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
         int top = Math.Max(0, Position.Y.Whole - down) / tile;
         int bottom = Math.Min(terrain.HeightInPixels / tile - 1, (Position.Y.Whole + down) / tile);
         for (int column = left; column <= right; column++)
-            StrikeTile(room, column, top);
+            StrikeTile(room, column, top, hit);
         for (int row = top; row <= bottom; row++)
-            StrikeTile(room, left, row);
+            StrikeTile(room, left, row, hit);
         for (int column = left; column <= right; column++)
-            StrikeTile(room, column, bottom);
+            StrikeTile(room, column, bottom, hit);
         for (int row = top; row <= bottom; row++)
-            StrikeTile(room, right, row);
+            StrikeTile(room, right, row, hit);
     }
 
     /// <summary>
     /// Lands the blast's hit on whatever block covers the tile at <paramref name="column"/>, <paramref name="row"/>, and
     /// on a door, a gate or an item that stands in that tile, which the cartridge's blast reaches only so.
     /// </summary>
-    private void StrikeTile(Room room, int column, int row)
+    private void StrikeTile(Room room, int column, int row, Hit hit)
     {
         int tile = room.Terrain.TileSize;
-        room.Terrain.TakeHit(Hit, new PixelRect(column * tile, row * tile, 1, 1));
+        room.Terrain.TakeHit(hit, new PixelRect(column * tile, row * tile, 1, 1));
         var square = new PixelRect(column * tile, row * tile, tile, tile);
-        room.DeliverHit(Hit, square, from: Launcher, landsOn: target => target is Engine.World.Objects.Barrier);
-        Engine.World.Objects.Item.StrikeIn(room, Hit, square);
+        room.DeliverHit(hit, square, from: Launcher, landsOn: target => target is Engine.World.Objects.Barrier);
+        Engine.World.Objects.Item.StrikeIn(room, hit, square);
     }
 
     /// <inheritdoc/>

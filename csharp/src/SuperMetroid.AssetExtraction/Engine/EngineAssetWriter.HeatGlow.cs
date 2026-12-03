@@ -60,7 +60,7 @@ public sealed partial class EngineAssetWriter
         foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States())
         {
             string layout = EngineLayouts.PathOf(room, state);
-            foreach (ColourEffectId effect in (state.Fx?.Effects ?? []).SelectMany(record => record.ColourEffects).Where(HeatColourEffects.Contains).Distinct())
+            foreach (ColourEffectId effect in RoomColourEffectsOf(state).Where(HeatColourEffects.Contains).Distinct())
             {
                 if (_tree.Holds(HeatGlowPath(layout, effect, "glow")))
                     continue;

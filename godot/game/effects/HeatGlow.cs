@@ -21,8 +21,6 @@ namespace Game.Effects;
 /// </summary>
 public partial class HeatGlow : Node2D, IPlaced, IRecoloured
 {
-    /// <summary>How strongly its light falls on what is about it.</summary>
-    private const float Strength = 2.2f;
 
     /// <summary>How strongly a glowing pixel shines on itself, added over the tile it is.</summary>
     private const float Glow = 0.55f;
@@ -34,6 +32,13 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     /// <summary>Whether its light falls on what is about it; otherwise it shines on itself alone (Mother Brain's room's red lights).</summary>
     [Export]
     public bool Throws { get; set; } = true;
+
+    /// <summary>
+    /// How strongly its light falls on what is about it. A few small lights (Tourian's throbbing red lights, #4337) throw
+    /// theirs stronger than glowing rock, as their light, softened, is spread from so few pixels.
+    /// </summary>
+    [Export]
+    public float ThrowStrength { get; set; } = 2.2f;
 
     /// <summary>
     /// Whether it glows red as its effects show it (<see cref="RedAsShown"/>): the escape's red flashes, which turn the
@@ -124,7 +129,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         foreach (Glowing glow in _glows.Values)
         {
             glow.Shine.SelfModulate = glow.FrontShine.SelfModulate = new Color(Glow * glow.Brightness, Glow * glow.Brightness, Glow * glow.Brightness);
-            glow.Throw(Strength * glow.Brightness);
+            glow.Throw(ThrowStrength * glow.Brightness);
         }
     }
 

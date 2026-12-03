@@ -142,7 +142,7 @@ FightMusic = "mother_brain_battle"
 AlwaysActive = true
 EscapeMusic = "escape"
 ToldWhenLocked = Array[NodePath]([NodePath("../MotherBrainScreen1x0")])
-ToldWhenEscapeBegins = Array[NodePath]([NodePath("../EscapeWarning")])
+ToldWhenEscapeBegins = Array[NodePath]([NodePath("../EscapeWarning"), NodePath("../TourianBackgroundRedFlashing"), NodePath("../TourianGeneralLevelRedFlashing"), NodePath("../TourianRedFlashingArkanoidBlocksAndRedOrbs")])
 PresentWhen = SubResource("r13")
 
 [node name="Encounter" type="Node2D" parent="."]
@@ -330,6 +330,38 @@ script = ExtResource("20")
 Message = "zebes_time_bomb_warning"
 Subtitle = "zebes_time_bomb_subtitle"
 PresentWhen = SubResource("r12")
+
+[node name="TourianBackgroundRedFlashing" type="Node2D" parent="."]
+script = ExtResource("15")
+position = Vector2(0, 0)
+EffectName = "tourian_background_red_flashing"
+StepsFile = "colours/{graphics}/tourian_background_red_flashing.json"
+StartsActive = false
+PresentWhen = SubResource("r13")
+
+[node name="TourianGeneralLevelRedFlashing" type="Node2D" parent="."]
+script = ExtResource("15")
+position = Vector2(0, 0)
+EffectName = "tourian_general_level_red_flashing"
+StepsFile = "colours/{graphics}/tourian_general_level_red_flashing.json"
+StartsActive = false
+PresentWhen = SubResource("r13")
+
+[node name="TourianRedFlashingArkanoidBlocksAndRedOrbs" type="Node2D" parent="."]
+script = ExtResource("15")
+position = Vector2(0, 0)
+EffectName = "tourian_red_flashing_arkanoid_blocks_and_red_orbs"
+StepsFile = "colours/{graphics}/tourian_red_flashing_arkanoid_blocks_and_red_orbs.json"
+StartsActive = false
+PresentWhen = SubResource("r13")
+
+[node name="RedFlash" type="Node2D" parent="."]
+script = ExtResource("16")
+position = Vector2(0, 0)
+Throws = false
+GlowsRedAsShown = true
+GlowsWith = Array[NodePath]([NodePath("../TourianBackgroundRedFlashing"), NodePath("../TourianGeneralLevelRedFlashing"), NodePath("../TourianRedFlashingArkanoidBlocksAndRedOrbs")])
+PresentWhen = SubResource("r13")
 
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("21")

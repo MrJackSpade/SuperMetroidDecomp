@@ -53,4 +53,5 @@ GlowsByMap = true
 Map = "gold"
 FollowsColours = true
 RampsWithHue = 50.0
+GlowsWithColours = "Gold"
 Strength = 0.0

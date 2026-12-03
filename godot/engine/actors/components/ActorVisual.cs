@@ -17,6 +17,9 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <inheritdoc/>
     public void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps) => (_recolouring ??= new Ui.Recolouring(this)).Recolour(source, swaps);
 
+    /// <summary>Whether it is showing changed colours that <paramref name="source"/> asked for.</summary>
+    public bool ShowsColours(string source) => _recolouring?.Shows(source) == true;
+
     /// <summary>Whether the picture it is showing is at <paramref name="place"/> or in the folder that names.</summary>
     public bool ShowsPicturesIn(string place) =>
         Picture.Length > 0 && _content is { } content && Ui.Recolouring.LiesIn(content.Named(Picture), place);

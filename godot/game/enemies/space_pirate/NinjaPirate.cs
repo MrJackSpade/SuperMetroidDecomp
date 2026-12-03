@@ -1,5 +1,6 @@
 using System.Globalization;
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
@@ -20,7 +21,8 @@ namespace Game.Enemies;
 /// "state:&lt;still|awaiting|active|ready&gt;", which sets what it is doing; "state:&lt;spin_rising|dive_jump|dive|
 /// walk_to_post&gt;:&lt;left|right&gt;", which sets it moving that way; "start_active", which turns it to face Samus;
 /// "reset_spin" and "start_dive", which ready a somersault and a dive; and "claw:&lt;left|right&gt;:&lt;across&gt;:
-/// &lt;down&gt;", which throws a claw from that far off its middle. Its shot is "claw".
+/// &lt;down&gt;", which throws a claw from that far off its middle; and "shade:&lt;gold|own&gt;", which shows it in
+/// the colours of "gold_colours", the gold wall pirates' its dive-kick flashes in, or in its own again. Its shot is "claw".
 /// </remarks>
 public partial class NinjaPirate : SpacePirate, ITurnsShots
 {
@@ -51,10 +53,17 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// </summary>
     private readonly Dictionary<(string Pose, string Part), Box> _boxes = [];
 
+    /// <summary>The colours its dive-kick flashes it in ("gold_colours"), shown under <see cref="GoldColours"/>.</summary>
+    private Engine.Ui.ColourChange _gold = Engine.Ui.ColourChange.None;
+
+    /// <summary>The name its gold colours are shown under, which its gold glow glows with.</summary>
+    private const string GoldColours = "Gold";
+
     /// <inheritdoc/>
     public override void ReadValues(DataNode data)
     {
         base.ReadValues(data);
+        _gold = Engine.Ui.ColourChange.Read(data.Get("gold_colours"));
         _boxes.Clear();
         foreach ((string name, DataNode pose) in data.Get("poses").Entries())
         {
@@ -261,6 +270,15 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 break;
             case "start_dive":
                 _diveSpeed = Pixels.FromWhole(DiveStartSpeed);
+                break;
+            case "shade":
+                ActorVisual visual = Visual ?? throw new InvalidOperationException($"The ninja pirate \"{Name}\" has no visual to shade.");
+                (parts[1] switch
+                {
+                    "gold" => _gold,
+                    "own" => Engine.Ui.ColourChange.None,
+                    _ => throw new InvalidOperationException($"The ninja pirate \"{Name}\" has no shading named \"{parts[1]}\"."),
+                }).ShowOn(visual, GoldColours);
                 break;
             case "claw":
                 Facing thrown = parts[1] == "left" ? Facing.Left : Facing.Right;

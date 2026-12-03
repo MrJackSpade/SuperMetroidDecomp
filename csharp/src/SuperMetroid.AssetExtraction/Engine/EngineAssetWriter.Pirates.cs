@@ -1,10 +1,12 @@
 using System.Text.Json.Nodes;
+using SuperMetroid.AssetExtraction.Installation;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Enemies.Artwork;
 using SuperMetroid.Core.Enemies.EffectActors;
 using SuperMetroid.Core.Enemies.Projectiles;
 using SuperMetroid.Core.Enemies.SpacePirates;
+using SuperMetroid.Core.Enemies.SpacePirates.Artwork;
 
 namespace SuperMetroid.AssetExtraction.Engine;
 
@@ -81,7 +83,10 @@ public sealed partial class EngineAssetWriter
 
         foreach (string colour in new[] { "Gold", "Silver" })
         {
-            Enemy($"enemies/ninja_pirate_{colour.ToLowerInvariant()}.json", "NinjaPirate", Enum.Parse<EnemyDefinitionId>($"Pirate{colour}Ninja"))
+            EngineEnemy ninja = Enemy($"enemies/ninja_pirate_{colour.ToLowerInvariant()}.json", "NinjaPirate", Enum.Parse<EnemyDefinitionId>($"Pirate{colour}Ninja"));
+            // The colours its dive-kick flashes in: the gold wall Pirates', over its own pictures.
+            ninja.Group("gold_colours", ShadeChange(NinjaSpacePirateShades.GoldWall.Key, GameInstallationLayout.EnemySheetDirectoryName, ninja.Places));
+            ninja
                 .BodyColliders("Body")
                 .Value("activation_distance", SpacePirateMotionDefinitions.NinjaActivationDistance)
                 .Value("flinch_distance", SpacePirateMotionDefinitions.NinjaFlinchDistance)
@@ -122,8 +127,9 @@ public sealed partial class EngineAssetWriter
                         NinjaSpacePirateCue.Signal { Kind: NinjaSpacePirateCueKind.StartDivekick } => "start_dive",
                         NinjaSpacePirateCue.ThrowClaw thrown => $"claw:{EngineNames.Side(thrown.Throw)}:{thrown.Offset.X}:{thrown.Offset.Y}",
                         NinjaSpacePirateCue.PlaySound sound => EngineNames.SoundCue(sound.Sound),
-                        // The flash of its colours as it dives is not something the Godot game's data says.
-                        NinjaSpacePirateCue.SetShading => null,
+                        // Its dive-kick flashes it in the gold wall Pirates' colours, and its landing shows its own again.
+                        NinjaSpacePirateCue.SetShading set when set.Shading == NinjaSpacePirateShades.GoldWallFlash => "shade:gold",
+                        NinjaSpacePirateCue.SetShading set when set.Shading == NinjaSpacePirateShades.Stance => "shade:own",
                         _ => throw new InvalidDataException($"A ninja Space Pirate's animation raises {cue}, which this does not know."),
                     },
                     ("awaiting_left", NinjaSpacePirateSegment.AwaitingSamusFacingLeft), ("awaiting_right", NinjaSpacePirateSegment.AwaitingSamusFacingRight),

@@ -34,7 +34,7 @@ public sealed partial class EngineAssetWriter
         var shownOn = new SortedDictionary<(string Set, ColourEffectId Effect), SortedDictionary<string, string>>();
         foreach ((RoomDefinition _, RoomStateSettings state) in EngineLayouts.States())
         {
-            foreach (ColourEffectId effect in (state.Fx?.Effects ?? []).SelectMany(record => record.ColourEffects))
+            foreach (ColourEffectId effect in RoomColourEffectsOf(state))
             {
                 if (!ColourEffectRoomColourDefinitions.RoomColours.Contains(ColourEffectAnimations.Definition(effect).Colours))
                     continue;
@@ -48,6 +48,13 @@ public sealed partial class EngineAssetWriter
         foreach (((string set, ColourEffectId effect), SortedDictionary<string, string> places) in shownOn)
             _tree.WriteData(ColourStepsPath(set, effect), ColourSteps(effect, places));
     }
+
+    /// <summary>
+    /// The colour effects a room loading <paramref name="state"/> runs: those its FX records name, and those an enemy's
+    /// code spawns in it (Mother Brain's escape red flashes, #4341).
+    /// </summary>
+    private static IEnumerable<ColourEffectId> RoomColourEffectsOf(RoomStateSettings state) =>
+        (state.Fx?.Effects ?? []).SelectMany(record => record.ColourEffects).Concat(SuperMetroid.AssetExtraction.Fx.PaletteFxRoomShades.SpawnedByEnemiesIn(state));
 
     /// <summary>
     /// Adds the places one state of a room shows pictures of its own from, each with the sheet its pictures were cut

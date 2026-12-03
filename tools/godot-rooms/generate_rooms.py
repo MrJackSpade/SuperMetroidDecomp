@@ -115,6 +115,16 @@ TREADMILLS = {
 ESCAPE_ACID_SETUP = 'MediumHorizontalShakingWithRisingAcid'
 ESCAPE_ACID_POINT = (240, 1344)
 ESCAPE_ACID_RISE = 0.40625
+# Each kind of glow a room's colour effects give, by its node's name and the properties it is placed with: hot rock,
+# which lights the room about it; Tourian's throbbing red lights, a few pixels each, whose light is thrown stronger so
+# that it shows on the walls about them as the rock's does (#4337); Mother Brain's red lights, which light nothing;
+# and the escape's red flashes, which shine red while they show red, lighting nothing.
+GLOW_KINDS = {
+    'heat': ('HeatGlow', {}),
+    'lights': ('ThrobbingLights', {'ThrowStrength': '60'}),
+    'shine': ('ShiningLights', {'Throws': 'false'}),
+    'red': ('RedFlash', {'Throws': 'false', 'GlowsRedAsShown': 'true'}),
+}
 ESCAPE_ACID_DELAY = 16
 
 # The boss each area's "area boss", "mini boss" and "torizo" is, by the name its defeat is recorded under.
@@ -742,20 +752,22 @@ class Generator:
             # A hot room's rock glows with the colours its heat colour effects pulse: the glow is shown their colours
             # as the tiles are, and gives off light from every pixel in a colour they change (the experiment of #3999).
             # Effects present under different conditions (by the door come in at) each glow with their own.
-            heat: dict[tuple[str | None, bool, bool], list[enemies.Placed]] = {}
+            heat: dict[tuple[str | None, str], list[enemies.Placed]] = {}
             for thing in shown:
                 if thing.scene == fx.COLOURS and thing.name.endswith(fx.HEAT_COLOURS):
-                    heat.setdefault((thing.only_when, True, False), []).append(thing)
+                    heat.setdefault((thing.only_when, 'heat'), []).append(thing)
+                elif thing.scene == fx.COLOURS and thing.name == fx.TOURIAN_LIGHTS and room.name != 'MotherBrain':
+                    # The red lights of Tourian's halls glow and light the room about them as they throb (#4337).
+                    heat.setdefault((thing.only_when, 'lights'), []).append(thing)
                 elif thing.scene == fx.COLOURS and thing.name in fx.SHINING_COLOURS:
                     # Mother Brain's room's red lights shine, lighting nothing.
-                    heat.setdefault((thing.only_when, False, False), []).append(thing)
+                    heat.setdefault((thing.only_when, 'shine'), []).append(thing)
                 elif thing.scene == fx.COLOURS and thing.name.rstrip('0123456789') in fx.RED_FLASH_COLOURS:
                     # The escape's red flashes shine red while they show red, lighting nothing.
-                    heat.setdefault((thing.only_when, False, True), []).append(thing)
-            for (condition, throws, red), effects in list(heat.items()):
-                glow = enemies.Placed(fx.HEAT_GLOW, 'HeatGlow' if throws else 'RedFlash' if red else 'ShiningLights',
-                                      {} if throws else {'Throws': 'false', 'GlowsRedAsShown': 'true'} if red else {'Throws': 'false'},
-                                      at=(0, 0), enemy=False, only_when=condition)
+                    heat.setdefault((thing.only_when, 'red'), []).append(thing)
+            for (condition, kind), effects in list(heat.items()):
+                name, properties = GLOW_KINDS[kind]
+                glow = enemies.Placed(fx.HEAT_GLOW, name, dict(properties), at=(0, 0), enemy=False, only_when=condition)
                 shown.append(glow)
                 links[id(glow)] = {'GlowsWith': effects}
             if raises_acid:
@@ -878,7 +890,21 @@ class Generator:
                     warning = sequences.sequence('TypedWarning.cs', 'EscapeWarning', {
                         'Message': quoted('zebes_time_bomb_warning'), 'Subtitle': quoted('zebes_time_bomb_subtitle')})
                     things.extend([arena, warning])
-                    links[id(placed)].update({'ToldWhenLocked': [arena], 'ToldWhenEscapeBegins': [warning]})
+                    # Her death starts the escape's red flashes in her room, as the old one's does those of them that
+                    # recolour the room's own pictures; each waits for her, and the red they show shines (#4341).
+                    death = legacy.read('Bosses', 'MotherBrain', 'MotherBrainThirdPhaseDeath.cs')
+                    flashes = [fx.colour_effect(name, ctx) for name in re.findall(r'EscapeColourEffectRequests\.Add\(ColourEffectId\.(\w+)\)', death)
+                               if name in fx.ROOM_COLOUR_EFFECTS]
+                    if not flashes:
+                        raise ValueError("Mother Brain's death starts no red flash of the room's own pictures.")
+                    for flash in flashes:
+                        flash.properties['StartsActive'] = 'false'
+                        flash.only_when = alive
+                    name, properties = GLOW_KINDS['red']
+                    red = enemies.Placed(fx.HEAT_GLOW, name, dict(properties), at=(0, 0), enemy=False, only_when=alive)
+                    things.extend([*flashes, red])
+                    links[id(red)] = {'GlowsWith': flashes}
+                    links[id(placed)].update({'ToldWhenLocked': [arena], 'ToldWhenEscapeBegins': [warning, *flashes]})
                     placed.properties['EscapeMusic'] = quoted('escape')
             chosen_on = conditional[version][0] if version < len(conditional) else ''
             played = sequences.Sequences(room, state, chosen_on, ctx, by_name, (room_scene(self.rooms['LandingSite']), 'AtZebesArrival'), things)
@@ -895,7 +921,7 @@ class Generator:
                 if moving:
                     backdrop.properties['MovingFile'] = quoted(moving[0])
                 # What lies behind a room the escape flashes red shines red in a flash, as its tiles do (#4283).
-                if any(red for (_, _, red) in heat):
+                if any(kind == 'red' for (_, kind) in heat):
                     backdrop.properties['GlowsRedAsShown'] = 'true'
             things.extend(played.placed)
             for teller, name, told_things in played.links:

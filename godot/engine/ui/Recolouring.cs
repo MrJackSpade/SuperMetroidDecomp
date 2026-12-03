@@ -227,6 +227,9 @@ public sealed class Recolouring
         Show();
     }
 
+    /// <summary>Whether <paramref name="source"/> has asked for changes of colours that are kept now.</summary>
+    public bool Shows(string source) => _asked.Exists(asked => asked.Source == source);
+
     /// <summary>
     /// The colour <paramref name="pictured"/>, drawn in <paramref name="region"/> of its picture, is shown as now: the
     /// change asked last that holds for it, as the shader shows it; the colour itself where none does.

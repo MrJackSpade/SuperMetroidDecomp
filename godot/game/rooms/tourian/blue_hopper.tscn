@@ -93,10 +93,10 @@ position = Vector2(0, 0)
 EffectName = "tourian_glowing_arkanoid_blocks_and_red_orbs"
 StepsFile = "colours/{graphics}/tourian_glowing_arkanoid_blocks_and_red_orbs.json"
 
-[node name="ShiningLights" type="Node2D" parent="."]
+[node name="ThrobbingLights" type="Node2D" parent="."]
 script = ExtResource("9")
 position = Vector2(0, 0)
-Throws = false
+ThrowStrength = 60
 GlowsWith = Array[NodePath]([NodePath("../TourianGlowingArkanoidBlocksAndRedOrbs")])
 
 [node name="Backdrop" type="Node2D" parent="."]

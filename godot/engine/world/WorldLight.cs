@@ -19,6 +19,12 @@ public sealed class WorldLight
     /// <summary>How dark the world always is, as a share taken from every colour: a tenth of what light was left (0.38) taken again.</summary>
     public const float WorldDark = 0.658f;
 
+    /// <summary>
+    /// How dark a lit room still is, as a share taken from every colour: slightly, so that what gives off light still
+    /// stands out a little in it (the owner's, 2026-12-02, #4274).
+    /// </summary>
+    public const float LitRoomDark = 0.25f;
+
     private readonly CanvasModulate _cover = new() { Name = "WorldLight", Visible = false };
     private readonly HashSet<Look> _off = [];
     private readonly Node _host;
@@ -92,8 +98,8 @@ public sealed class WorldLight
     }
 
     /// <summary>
-    /// Whether the room in play is lit, so that no dark lies over it at all, the world's own nor any of the room's: as
-    /// inside the Wrecked Ship once its power is back (<see cref="RoomVersion.Lit"/>).
+    /// Whether the room in play is lit, so that only a slight dark lies over it (<see cref="LitRoomDark"/>), in place of
+    /// the world's own and any of the room's: as inside the Wrecked Ship once its power is back (<see cref="RoomVersion.Lit"/>).
     /// </summary>
     public bool RoomLit
     {
@@ -105,14 +111,11 @@ public sealed class WorldLight
         }
     }
 
-    /// <summary>Whether a dark lies over the world: while its look is shown and the room in play is not lit.</summary>
-    private bool Darkened => Shows(Look.RoomDarkness) && !_roomLit;
-
     /// <summary>
     /// How much light is left on the world, as a share of every colour: the light every light is measured against. All of
-    /// it while the dark is switched off, and in a lit room.
+    /// it while the dark is switched off; most of it in a lit room.
     /// </summary>
-    public float Left => Darkened ? (1 - WorldDark) * (1 - _roomDark) : 1;
+    public float Left => !Shows(Look.RoomDarkness) ? 1 : _roomLit ? 1 - LitRoomDark : (1 - WorldDark) * (1 - _roomDark);
 
     /// <summary>Whether the look <paramref name="look"/> is shown: every look is, until it is switched off.</summary>
     public bool Shows(Look look) => !_off.Contains(look);
@@ -155,6 +158,6 @@ public sealed class WorldLight
     {
         float left = Left;
         _cover.Color = new Color(left, left, left);
-        _cover.Visible = _drawn && Darkened;
+        _cover.Visible = _drawn && Shows(Look.RoomDarkness);
     }
 }

@@ -75,6 +75,12 @@ public sealed partial class EngineAssetWriter
     private static readonly int[] JetRipperEye = [0x0039ad, 0x007bde];
 
     /// <summary>
+    /// The brown ripper's green eye, dark to bright as it glints: no other part of it is in these colours. It glows by the
+    /// rippers' map of their eyes, lighting nothing about it (the owner's, 2026-12-02, #4319).
+    /// </summary>
+    private static readonly int[] RipperEye = [0x006329, 0x00a54a, 0x00ff73];
+
+    /// <summary>
     /// A beetom's gem, its eye, dark to bright: green as it hops and crawls, red while it holds Samus and drains her. No
     /// other part of it is in these colours. Each glows lighting nothing, kept as pictured for its glow to show in the
     /// colours the beetom shows them in, his own (the owner's, 2026-11-30).
@@ -135,6 +141,19 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>The sets of colours the Wrecked Ship's rooms are drawn in while it has no power.</summary>
     private static readonly string[] UnpoweredShip = ["wrecked_ship_map_power_off", "wrecked_ship_power_off"];
+
+    /// <summary>
+    /// Draygon's stomach in each look of his health, its colours dark to bright: yellow while he is whole, reddening as
+    /// he is hurt. No other part of him is in them (#4332).
+    /// </summary>
+    private static readonly (string Folder, int[] Colours)[] DraygonStomachs =
+    [
+        ("bosses/draygon", [0x523100, 0x7b6300, 0xa59400, 0xcec600]), ("bosses/draygon_health_0", [0x523100, 0x7b6300, 0xa59400, 0xcec600]),
+        ("bosses/draygon_health_1", [0x522900, 0x7b5200, 0xa57b00, 0xd6ad00]), ("bosses/draygon_health_2", [0x4a2100, 0x7b4a00, 0xad6b00, 0xde8c00]),
+        ("bosses/draygon_health_3", [0x4a1800, 0x7b3900, 0xad5200, 0xe77300]), ("bosses/draygon_health_4", [0x4a1800, 0x842900, 0xb54200, 0xe75200]),
+        ("bosses/draygon_health_5", [0x4a1000, 0x841800, 0xb52900, 0xef3900]), ("bosses/draygon_health_6", [0x420800, 0x841000, 0xbd1800, 0xf71800]),
+        ("bosses/draygon_health_7", [0x420000, 0x840000, 0xbd0000, 0xff0000]),
+    ];
 
     /// <summary>The glowing enemies. Set after the colours it names, as it is made in order.</summary>
     private static readonly GlowingEnemy[] GlowingEnemies =
@@ -242,6 +261,8 @@ public sealed partial class EngineAssetWriter
         // green one's blue (its body's blue eye is the other's colours, so each has its own).
         new("enemies/jet_ripper", JetRipperFlame, Only: JetRipperFlameAt, Graded: false),
         new("enemies/jet_ripper", JetRipperEye, Map: "eye"),
+        // The brown ripper's eye, by the same map, lighting nothing (#4319).
+        new("enemies/ripper", RipperEye, Map: "eye"),
         // A beetom's gem, in both its colours.
         new("enemies/beetom", BeetomGemGreen, Graded: false, AlsoColours: BeetomGemRed),
         // Samus's power bomb, in the pictures of each set of beams: its purple.
@@ -256,9 +277,10 @@ public sealed partial class EngineAssetWriter
         new("enemies/wall_pirate_gold", PirateEyes), new("enemies/wall_pirate_grey", PirateEyes), new("enemies/wall_pirate_magenta", PirateEyes),
         new("enemies/wall_pirate_silver", PirateEyes), new("enemies/ninja_pirate_gold", PirateEyes), new("enemies/ninja_pirate_silver", PirateEyes),
         // The gold pirates' whole bodies, by a map of their own their glow follows their colours by, glowing as they show
-        // gold and not as they flash white or freeze, and lighting nothing (the owner's, 2026-12-01).
-        new("enemies/ninja_pirate_gold", null, Map: "gold", Graded: false), new("enemies/walking_pirate_gold", null, Map: "gold", Graded: false),
-        new("enemies/wall_pirate_gold", null, Map: "gold", Graded: false),
+        // gold and not as they flash white or freeze, and lighting nothing (the owner's, 2026-12-01). The ninja pirates,
+        // gold and silver, show gold only as their dive-kick flashes in the gold wall pirates' colours (#4244).
+        new("enemies/ninja_pirate_gold", null, Map: "gold", Graded: false), new("enemies/ninja_pirate_silver", null, Map: "gold", Graded: false),
+        new("enemies/walking_pirate_gold", null, Map: "gold", Graded: false), new("enemies/wall_pirate_gold", null, Map: "gold", Graded: false),
         // A broken Draygon cannon's exposed electricity, its blues (its cyan in Draygon's own set), in every set, lighting the room.
         new("bosses/draygon_cannon", [0x00299c, 0x0052f7, 0x008cff, 0x00ffff], InSets: true, Named: "left_sparks_", Graded: false),
         new("bosses/draygon_cannon", [0x00299c, 0x0052f7, 0x008cff, 0x00ffff], InSets: true, Named: "right_sparks_", Graded: false),
@@ -273,6 +295,23 @@ public sealed partial class EngineAssetWriter
         // 2026-12-01).
         new("backdrops", [0x003100, 0x295200, 0x319421, 0x080842, 0x292963, 0x5a5a94, 0x8c8cc6, 0xad0000, 0xde9400, 0xffffff],
             InSets: true, Named: "wrecked_ship_experiment_room_wrecked_ship_screen_", Graded: false),
+        // The red bug nest, its reds and orange, not its pale shell, in each of its three pictures, lighting the room (#4318).
+        new("enemies/kago", [0x520000, 0xc60000, 0xff0000, 0xff7300], Named: "kago_hive_"),
+        // Eyes that glow lighting nothing: the skull head's large red eye (#4335); the fish's eyes, the bony fish's in each
+        // look it swims in and the pipe fish's green (#4333).
+        new("enemies/namihe", [0x520000, 0xa50000, 0xef0000]),
+        new("enemies/skultera_red_fish", [0x006329, 0x00a54a, 0x00ff73]), new("enemies/skultera_west_ocean", [0x8c3100, 0xbd8c00, 0xffff00]),
+        new("enemies/zoa", [0x006329, 0x00a54a, 0x00ff73]),
+        // The red flier of Bubble Mountain, all through, its glow kept faint (#4336); its purple look elsewhere has none.
+        new("enemies/waver_bubble_mountain", null),
+        // Draygon's stomach, its four yellows to reds in each of his health's looks, lighting nothing (#4332).
+        .. DraygonStomachs.Select(look => new GlowingEnemy(look.Folder, look.Colours, Named: "draygon_body_")),
+        // The Missile and Super Missile tanks' tips, pink and green, by the map an item shines by, lighting nothing (#4325).
+        new("items", [0xde3994, 0xbd7300, 0xffb500], InSets: true, Named: "missile_tank_", Map: "shine", Graded: false),
+        new("items", [0x8cef10], InSets: true, Named: "super_missile_tank_", Map: "shine", Graded: false),
+        // The flames that race along the floor from Mother Brain's bombs, as from Ridley's fireballs: fire all through,
+        // lighting the room (#4340).
+        new("bosses/ridley/flame", null), new("bosses/ridley/flame_final", null),
     ];
 
     /// <summary>Writes the emission map beside every picture of the enemies that glow.</summary>

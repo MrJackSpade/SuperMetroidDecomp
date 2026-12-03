@@ -90,19 +90,56 @@ public partial class FactThen(string fact, Func<GameMode> next) : GameMode
 
 public partial class FxShots : Node
 {
-    private const string Assets = @"C:\Users\Service Account\SuperMetroidDecomp\.worktrees\widescreen\godot\assets";
-    private static readonly string Out = @"C:/Users/Service Account/Videos/ticket-shots/looks";
+    /// <summary>The assets the checkout it runs in extracted, beside its scenes: each checkout shows its own.</summary>
+    private static readonly string Assets = ProjectSettings.GlobalizePath("res://assets");
+    // Where the shots go: "--out=<folder>" after "--" on the command line, or the looks folder.
+    private static string Out = @"C:/Users/Service Account/Videos/ticket-shots/looks";
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
-        ("blast_t4234_shots_all_on", "res://game/rooms/crateria/green_brinstar_elevator.tscn", "-", 80, 96, Facing.Right, false, 40),
-        ("blast_t4234_shots_looksoff-InDepth", "res://game/rooms/crateria/green_brinstar_elevator.tscn", "-", 80, 96, Facing.Right, false, 40),
-        ("bomb_power_t4234_all_on", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 140),
-        ("bomb_power_t4234_looksoff-InDepth", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 140),
+        ("t4318_kago", "res://game/rooms/crateria/lower_mushrooms.tscn", "-", 200, 150, Facing.Right, false, 60),
+        ("t4319_bull_noglow", "res://game/rooms/maridia/west_aqueduct_quicksand.tscn", "-", 120, 200, Facing.Left, false, 60),
+        ("t4319_ripper_parlor_at20.40.60", "res://game/rooms/crateria/parlor.tscn", "-", 480, 560, Facing.Left, false, 80),
+        ("t4319_ripper_red_tower_at20.40.60", "res://game/rooms/brinstar/red_tower.tscn", "-", 190, 520, Facing.Left, false, 80),
+        ("t4321_geruta_at60.90", "res://game/rooms/norfair/speed_booster_hall.tscn", "-", 860, 300, Facing.Right, false, 120),
+        ("t4321_geruta_noflames_at60.90", "res://game/rooms/norfair/speed_booster_hall.tscn", "-", 860, 300, Facing.Right, false, 120),
+        ("rollright130_t4322_equip_at70.76.82.88", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 94),
+        ("t4323_crocomire", "res://game/rooms/norfair/crocomire.tscn", "-", 1000, 184, Facing.Right, false, 200),
+        ("t4325_missile", "res://game/rooms/brinstar/early_supers.tscn", "-", 360, 440, Facing.Left, false, 40),
+        ("t4325_super", "res://game/rooms/brinstar/early_supers.tscn", "-", 130, 104, Facing.Left, false, 40),
+        ("t4327_spore_spawn", "res://game/rooms/brinstar/spore_spawn.tscn", "ToSporeSpawnSuper", -1, -1, Facing.Left, false, 60),
+        ("t4329_t4274_entrance_powered", "res://game/rooms/wrecked_ship/wrecked_ship_entrance.tscn", "-", -1, -1, Facing.Right, false, 60),
+        ("t4329_t4274_main_shaft_powered", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "-", -1, -1, Facing.Right, false, 60),
+        ("t4331_landing_site", "res://game/rooms/crateria/landing_site.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
+        ("t4332_draygon_at850.870.950", "res://game/rooms/maridia/draygon.tscn", "-", 300, 176, Facing.Left, false, 1000),
+        ("t4333_skultera_red_fish", "res://game/rooms/maridia/red_fish.tscn", "-", 640, 432, Facing.Right, false, 40),
+        ("t4333_skultera_west_ocean", "res://game/rooms/crateria/west_ocean.tscn", "-", 1100, 1392, Facing.Right, false, 40),
+        ("t4333_zoa", "res://game/rooms/maridia/butterfly.tscn", "-", 200, 216, Facing.Left, false, 60),
+        ("t4334_kronic_boost", "res://game/rooms/norfair/kronic_boost.tscn", "ToLavaDive", -1, -1, Facing.Left, false, 40),
+        ("t4335_namihe", "res://game/rooms/norfair/lava_dive.tscn", "-", 430, 264, Facing.Right, false, 60),
+        ("t4336_waver_at10.20", "res://game/rooms/norfair/bubble_mountain.tscn", "-", 240, 440, Facing.Left, false, 30),
+        ("t4337_tourian_first_mid_at21.51.101", "res://game/rooms/tourian/tourian_first.tscn", "-", 128, 560, Facing.Right, false, 105),
+        ("t4338_metroids1_at40", "res://game/rooms/tourian/metroids1.tscn", "-", 180, 140, Facing.Right, false, 80),
+        ("t4339_eye_door_awake_at40.80", "res://game/rooms/tourian/tourian_eye_door.tscn", "-", 920, 140, Facing.Right, false, 120),
+        ("t4339_kraid_eye_door_awake_at40.80", "res://game/rooms/brinstar/kraid_eye_door.tscn", "-", 408, 380, Facing.Right, false, 120),
+        ("t4340_mother_brain_mbbomb", "res://game/rooms/tourian/mother_brain.tscn", "-", 230, 190, Facing.Left, false, 160),
+        ("t4341_mother_brain_mbflash_at20.40", "res://game/rooms/tourian/mother_brain.tscn", "ToRinkaShaft", -1, -1, Facing.Left, false, 60),
+        ("t4341_flyway_zebesescape", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 40),
+        ("t4341_bomb_torizo_zebesescape", "res://game/rooms/crateria/bomb_torizo.tscn", "-", -1, -1, Facing.Right, false, 40),
+        ("t4199_charge_beam", "res://game/rooms/brinstar/big_pink.tscn", "-", 700, 1880, Facing.Left, false, 40),
+        ("t4199_charge_beam_outside", "res://game/rooms/brinstar/big_pink.tscn", "-", 1000, 1880, Facing.Left, false, 40),
+        ("t4199_charge_beam_above", "res://game/rooms/brinstar/big_pink.tscn", "-", 720, 1700, Facing.Left, false, 40),
+        ("walk_left_t4216_crocomire", "res://game/rooms/norfair/crocomire.tscn", "-", 640, 184, Facing.Left, false, 90),
+        ("walk_left_t4216_crocomire_defeated-crocomire_at40.80.120_log", "res://game/rooms/norfair/crocomire.tscn", "-", 600, 184, Facing.Left, false, 160),
+        ("t4224_sparks_powered", "res://game/rooms/wrecked_ship/electric_death.tscn", "-", 120, 560, Facing.Left, false, 90),
+        ("t4244_metal_pirates", "res://game/rooms/norfair/metal_pirates.tscn", "-", -1, -1, Facing.Right, false, 150),
+        ("t4244_metal_pirates_dive_at53.64.70.100.104", "res://game/rooms/norfair/metal_pirates.tscn", "-", 440, 176, Facing.Right, false, 110),
     ];
 
     private int _index = -1;
+    private string[] _only = [""];
     private int _frames;
+    private int _burstAt = -1;
     private ulong _perfFrom;
     private ulong _perfLast;
     private GameLoop? _loop;
@@ -111,6 +148,11 @@ public partial class FxShots : Node
     {
         try
         {
+            if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--out=", StringComparison.Ordinal)) is { } outArg)
+                Out = outArg["--out=".Length..];
+            // "--only=<part>,<part>" takes only the captures whose names hold one of those parts.
+            if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--only=", StringComparison.Ordinal)) is { } onlyArg)
+                _only = onlyArg["--only=".Length..].Split(',');
             Directory.CreateDirectory(Out);
             Next();
         }
@@ -130,7 +172,10 @@ public partial class FxShots : Node
         }
 
         _index++;
+        while (_index < Rooms.Length && !_only.Any(part => Rooms[_index].Name.Contains(part, StringComparison.Ordinal)))
+            _index++;
         _frames = 0;
+        _burstAt = -1;
         if (_index >= Rooms.Length)
         {
             GetTree().Quit(0);
@@ -164,6 +209,9 @@ public partial class FxShots : Node
                 // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.
                 if (room.Name.Contains("_zebesescape", StringComparison.Ordinal))
                     return new FactThen(Game.Data.StoryEvents.EscapeStarted, play);
+                // A row "_defeated-<boss>" plays with that boss beaten.
+                if (System.Text.RegularExpressions.Regex.Match(room.Name, "_defeated-([a-z_]+?)(?:_|$)") is { Success: true } beaten)
+                    return new FactThen(Game.Data.Bosses.Defeated(beaten.Groups[1].Value), play);
                 if (room.Name.Contains("_powered", StringComparison.Ordinal))
                     return new FactThen(Game.Data.Bosses.Defeated(Game.Data.Bosses.Phantoon), play);
                 return room.Name.StartsWith("escape", StringComparison.Ordinal) ? new FactThen(Game.Data.StoryEvents.CeresRidleyEscaped, play) : play();
@@ -570,6 +618,28 @@ public partial class FxShots : Node
                     _loop.Session.Player.Position = Engine.Shared.PixelPosition.FromWhole(torizo.Position.X.Whole - 70, torizo.Position.Y.Whole);
             }
 
+            // A row "_mbbomb" has one of Mother Brain's bombs, with seven flames each way, thrown by her from where her head
+            // throws them on its second update, as her second phase does: it bounces, bursts and sends its fire along the floor.
+            if (name.Contains("_mbbomb", StringComparison.Ordinal) && _frames == 2)
+            {
+                Engine.World.Room bombRoom = Everything(_loop).OfType<Engine.World.Room>().First();
+                Engine.Actors.ShotType bombType = Engine.Actors.ShotType.Read(bombRoom.Content.ReadData("bosses/mother_brain.json").Get("shots").Get("bomb"), bombRoom.Content);
+                var bomb = (Game.Enemies.MotherBrainBomb)bombType.Launch(Engine.Shared.PixelPosition.FromWhole(72, 120), new Engine.Shared.PixelVelocity(Engine.Shared.Pixels.FromNumber(0.875), Engine.Shared.Pixels.FromWhole(1)), Engine.Shared.HitSide.Enemies, Everything(_loop).OfType<Game.Enemies.MotherBrain>().First(), null);
+                if (!bombRoom.Spawn(bomb))
+                    throw new InvalidOperationException("The room had no place free for the bomb.");
+                bomb.Flames = 7;
+            }
+
+            // A row "_mbbomb" saves a shot on each of the six updates after her bomb's fire first shows, as the burst
+            // comes at no set update.
+            if (name.Contains("_mbbomb", StringComparison.Ordinal))
+            {
+                if (_burstAt < 0 && Everything(_loop).OfType<Game.Enemies.RidleyFireball>().Any())
+                    _burstAt = _frames;
+                if (_burstAt >= 0 && _frames - _burstAt is >= 1 and <= 6)
+                    SaveShot($"{name}_burst{_frames - _burstAt}");
+            }
+
             // A row "_wakebomb" has the Bomb Torizo's hand taken away on its second update, as taking its item does: he wakes.
             if (name.Contains("_wakebomb", StringComparison.Ordinal) && _frames == 2)
             {
@@ -599,6 +669,20 @@ public partial class FxShots : Node
             // A row "_storeshine" stores a shine in Samus on its second update.
             if (name.Contains("_storeshine", StringComparison.Ordinal) && _frames == 2)
                 ((Game.Samus)_loop.Session.Player).StoreShine();
+
+            // A row "_mbflash" starts, on its second update, the escape's red flashes Mother Brain's death starts in her room.
+            if (name.Contains("_mbflash", StringComparison.Ordinal) && _frames == 2)
+            {
+                foreach (Engine.World.ColourEffect flash in Everything(_loop).OfType<Engine.World.ColourEffect>().Where(effect => effect.Name.ToString().Contains("RedFlashing", StringComparison.Ordinal)))
+                    flash.Triggered("start");
+            }
+
+            // A row "_noflames" hides every swooper's flames each update, so what of its body glows shows alone.
+            if (name.Contains("_noflames", StringComparison.Ordinal))
+            {
+                foreach (Game.Enemies.SwooperFlames flames in Everything(_loop).OfType<Game.Enemies.SwooperFlames>())
+                    flames.Visible = false;
+            }
 
             // A row "_hyper" gives Samus the hyper beam on its second update.
             if (name.Contains("_hyper", StringComparison.Ordinal) && _frames == 2)

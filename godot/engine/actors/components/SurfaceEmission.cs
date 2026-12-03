@@ -87,6 +87,13 @@ public partial class SurfaceEmission : Node2D
     [Export]
     public float RampsWithHue { get; set; } = -1;
 
+    /// <summary>
+    /// The name of the colours its visual must be showing for it to glow, as they are shown under it; empty for a glow
+    /// that needs none. A ninja pirate's whole body glows only while its dive-kick flashes it gold (#4244).
+    /// </summary>
+    [Export]
+    public string GlowsWithColours { get; set; } = "";
+
     /// <summary>How far from <see cref="RampsWithHue"/> a colour's hue may lie to count, in degrees.</summary>
     private const float RampHueReach = 30;
 
@@ -290,9 +297,11 @@ public partial class SurfaceEmission : Node2D
         // A visual made clear (its picture drawn another way, as a blast in three dimensions) has nothing to glow.
         // Its look switched off, it gives off nothing.
         // A glow that ramps with a hue gives off nothing while its colours are shown out of it.
+        // A glow that needs colours of its visual's shown gives off nothing while they are not.
         float ramp = _of is { ShownPicture: { } rampPicture } rampVisual && rampVisual.ShownMap(Map) is { } rampMap ? RampShare(rampVisual, rampMap, rampPicture) : 1;
         _look.SetShaderParameter("glow", Glow * ramp);
         bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 } || ramp <= 0.02f
+            || (GlowsWithColours.Length > 0 && _of?.ShowsColours(GlowsWithColours) != true)
             || FindRoom()?.Session.Light.Shows(Kind) == false;
         // Only a glow over all of the picture gives it light of its own, which no other light piles onto; one over a part
         // of it (an eye, a flame) leaves the rest of it lit by the room's lights as anything is.

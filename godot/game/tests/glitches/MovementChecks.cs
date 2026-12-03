@@ -2086,6 +2086,100 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A horizontal shinespark in flight, facing right at (256, 400) with 99 of 99 energy and the Speed Booster, taken
+    /// out of its movement by what takes it in play, the Blue Suit glitch's ways in
+    /// (https://wiki.supermetroid.run/Blue_Suit_Glitch): let fall drained, as the baby Metroid's drain lets her fall
+    /// (<c>drained-f7</c>); shoved aside by Ceres Ridley's getaway (<c>ceres-ridley</c>); an elevator she stands at
+    /// started by a fresh Down (<c>elevator-command</c>, at (136, 235) over one at (136, 256)); and, as a control, her
+    /// reserve tanks refilling her, her energy gone while it flies, after which the spark flies on
+    /// (<c>reserve-unlock-control</c>). What she is in, and
+    /// whether she keeps the spark's boost and its speed across, match the original CPU's: Classic's forced-state Blue
+    /// Suit (#428, <c>forced-blue-428.zip</c>, entry <c>forced-blue.csv</c>, 4 of its 6 cases). Left out: the X-ray
+    /// scope's teardown under X-Mode (#4352), and Reserve Mode's forced stand (#4146).
+    /// </summary>
+    [Check]
+    public void SparksTakenOutOfTheirMovementMatchTheCartridge()
+    {
+        string[] lines = Lines("forced-blue-428.zip", "forced-blue.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int owner, int boost, int extra, int extraPart) = (Column("owner"), Column("boost"), Column("extra_speed"), Column("extra_subspeed"));
+        // What carried her across as she was taken out: read at once, or, for a refill whose last update plays the spark
+        // on, as it stood under the refill, where the probe read it as the refill let go.
+        Pixels? across = null;
+        var expected = new Dictionary<string, (Type State, Action<GlitchPlay, Samus> TakeOut)>
+        {
+            ["drained-f7"] = (typeof(DrainedState), (play, samus) =>
+            {
+                samus.TakeFormOutright(Player.Standing, feetKept: true);
+                samus.ChangeState(DrainedState.LetFall(samus.Facing, canStand: false));
+            }),
+            ["ceres-ridley"] = (typeof(ShovedState), (play, samus) => samus.ChangeState(new ShovedState())),
+            ["elevator-command"] = (typeof(RidingElevatorState), (play, samus) =>
+            {
+                ElevatorJourney.Of(play.Session).NoteStand();
+                play.Step([GameAction.Down]);
+            }),
+            ["reserve-unlock-control"] = (typeof(ShinesparkState), (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.ReserveTank);
+                samus.Inventory.SetCapacity(Amounts.ReserveEnergy, 100);
+                samus.Inventory.Restore(Amounts.ReserveEnergy, 60);
+                // Her energy gone with the spark under way, as nothing in play can take it there, the refill holds her as
+                // it does whenever her energy is found gone (Samus.SurvivesEmptyEnergy).
+                samus.Inventory.Restore(Amounts.Energy, 0);
+                samus.CoverWith(new RefillingFromReservesState());
+                for (int update = 0; samus.State is RefillingFromReservesState; update++)
+                {
+                    if (update == 200)
+                        throw new CheckFailedException("The refill did not end.");
+                    across = samus.DashSpeed;
+                    play.Step();
+                }
+            }),
+        };
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        int cases = 0;
+        foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
+        {
+            if (!expected.TryGetValue(fields[owner], out var way))
+                continue;
+            cases++;
+            bool elevator = fields[owner] == "elevator-command";
+            GlitchRoom room = GlitchRoom.Open($"forced_blue_{fields[owner].Replace('-', '_')}", 128, 40, (_, row) => row == 32 || (elevator && row == 16)) with
+            {
+                Furnishing = elevator ? () =>
+                {
+                    var lift = ResourceLoader.Load<PackedScene>("res://game/objects/elevator/elevator.tscn").Instantiate<Game.Elevator>();
+                    lift.Position = PixelPosition.FromWhole(136, 256);
+                    lift.GoesDown = true;
+                    lift.TurnsWithEnemies = true;
+                    lift.RestsOn = new Rect2I(128, 256, 16, 16);
+                    return [lift];
+                } : () => [],
+            };
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(elevator ? 136 : 256, elevator ? 235 : 400), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.SpeedBooster);
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Fill(Amounts.Energy);
+            samus.ChangeState(ShinesparkState.Launched(1, 0));
+            across = null;
+            way.TakeOut(play, samus);
+            Pixels dash = across ?? samus.DashSpeed;
+            string actual = string.Join(",", samus.State.GetType().Name, samus.IsBoosting ? "0400" : "0000", Hex(dash.Whole), Hex(dash.Fraction));
+            string recorded = string.Join(",", way.State.Name, fields[boost], fields[extra], fields[extraPart]);
+            if (actual != recorded)
+                failures.Add($"{fields[owner]}: state,boost,speed expected {recorded}, got {actual}");
+        }
+
+        Expect.Equal(4, cases);
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>
     /// A suit collected in a spark's windup: the run to update 140 with the Speed Booster, a charge stored, the jump on
     /// 150 that begins the windup, and the suit's light laid over the windup after update 151, the view's top at 355 so
     /// that it puts her at (120, 491). The windup is held off beneath the light, and goes on from where it was once she

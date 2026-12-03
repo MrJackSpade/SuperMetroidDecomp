@@ -199,6 +199,17 @@ public sealed class DrainedState : PlayerState, ISamusLook
         // What goes on moving her beneath the drained look keeps her speeds and her momentum as they were.
         if (_movesAs is not null)
             return;
+
+        // Let fall, her own speed and her speed down end, and the speed of a run she was carried by is kept, as the
+        // cartridge's letting fall clears the first two and not the run's extra speed: a spark it takes her out of
+        // leaves her its speed across.
+        if (_collapseLeft > 0)
+        {
+            owner.ComeToRest();
+            owner.Velocity = PixelVelocity.Zero;
+            return;
+        }
+
         owner.StopAcross();
         // Her charge is kept as it stands, as the cartridge keeps it: the drain only takes her control.
         owner.LoseMomentum();

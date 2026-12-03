@@ -1,5 +1,9 @@
+using Engine.Actors;
 using Engine.Core;
+using Engine.Input;
+using Engine.Shared;
 using Engine.Tests;
+using Game.Data;
 using Game.Compatibility;
 using static Game.Tests.Glitches.Captures;
 
@@ -108,6 +112,178 @@ public sealed class DoorSoundChecks
 
         Expect.Equal(36, cases);
         Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>
+    /// What eleven of her actions queue in each library, which a door's passage then waits on: choosing an item, a spin
+    /// jump begun, a Space Jump, a Screw Attack turned about in the air (nothing), a spin ended by an aim, the same while
+    /// charging, a Power Beam and a Wave Beam shot, a charged shot let go, a bomb's burst, and a shinespark's windup begun
+    /// while charging; each again with a Power Bomb's blast under way, which turns every sound away. How many sounds each
+    /// library is asked for on the action's update matches the original CPU's: Classic's processing actions (#422,
+    /// <c>door-sound-422.zip</c>, entry <c>processing-actions-422.csv</c>, all 22). Which sound it is, is what is heard.
+    /// The probe's charging spin end was two calls of the cartridge's look at her shot, the charge's sound asked for
+    /// again on the second, and its shinespark the windup's start with the launch's sound: here the spin's end and the
+    /// update after, and the windup from the jump to the launch.
+    /// </summary>
+    [Check]
+    public void ActionsQueueTheirSoundsAsOnTheCartridge()
+    {
+        string[] lines = Lines("door-sound-422.zip", "processing-actions-422.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int actionColumn, int bombColumn, int samusColumn, int enemyColumn, int roomColumn) =
+            (Column("action"), Column("power_bomb"), Column("lib1_count"), Column("lib2_count"), Column("lib3_count"));
+        GlitchRoom room = GlitchRoom.Open("processing", 40, 20, (_, row) => row == 16);
+        int lifetime = PowerBombLifetime(room);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
+        {
+            string action = fields[actionColumn];
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(200, 235), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Fill(Amounts.Energy);
+            if (fields[bombColumn] == "1")
+            {
+                // A Power Bomb's blast under way, well away from her.
+                samus.Inventory.Grant(Equipment.MorphBall);
+                PowerBomb blast = LayPowerBomb(samus, PixelPosition.FromWhole(560, 235));
+                for (int update = 0; !blast.IsExploding; update++)
+                {
+                    if (update == lifetime)
+                        throw new CheckFailedException("The Power Bomb's blast did not begin.");
+                    play.Step();
+                }
+            }
+
+            IReadOnlyList<AcceptedSound> heard = Act(play, samus, action);
+            string actual = string.Join(",", new[] { "samus", "enemy", "room" }.Select(library => heard.Count(sound => sound.Channel == library)));
+            string expected = string.Join(",", fields[samusColumn], fields[enemyColumn], fields[roomColumn]);
+            if (actual != expected)
+                failures.Add($"{action} power bomb {fields[bombColumn]}: samus,enemy,room expected {expected}, got {actual} ({string.Join(" ", heard.Select(sound => sound.Sound))}) in {samus.State.GetType().Name}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>Plays up to <paramref name="action"/> and then its update, returning what was asked for on that update.</summary>
+    private static IReadOnlyList<AcceptedSound> Act(GlitchPlay play, Samus samus, string action)
+    {
+        Inventory inventory = samus.Inventory;
+        GameAction[] Until(Func<bool> ready, Func<GameAction[]> held, int most = 120)
+        {
+            for (int update = 0; !ready(); update++)
+            {
+                if (update == most)
+                    throw new CheckFailedException($"{action}: the moment did not come; she is in {samus.State.GetType().Name}.");
+                play.Step(held());
+            }
+
+            return [];
+        }
+
+        IReadOnlyList<AcceptedSound> On(GameAction[] held)
+        {
+            play.Session.Sounds.TakeAccepted();
+            play.Step(held);
+            return play.Session.Sounds.TakeAccepted();
+        }
+
+        void Spin(GameAction[] also)
+        {
+            for (int update = 0; update < 8; update++)
+                play.Step([GameAction.Right, .. also]);
+            play.Step([GameAction.Right, GameAction.Jump, .. also]);
+            Until(() => samus.State is SpinJumpingState && samus.Velocity.Y > Pixels.Zero, () => [GameAction.Right, GameAction.Jump, .. also]);
+        }
+
+        switch (action)
+        {
+            case "hud-select":
+                inventory.SetCapacity(Amounts.Missiles, 5);
+                inventory.Fill(Amounts.Missiles);
+                play.Step();
+                return On([Actions.ItemSelect]);
+            case "spin-start":
+                for (int update = 0; update < 8; update++)
+                    play.Step([GameAction.Right]);
+                return On([GameAction.Right, GameAction.Jump]);
+            case "space-jump-check":
+                // A fresh press of Jump on each update of the spin's fall in turn, until one is in the Space Jump's
+                // reach and sets her rising again: that update is the check's.
+                inventory.Grant(Equipment.SpaceJump);
+                Spin([]);
+                for (int update = 0; update < 60 && samus.State is SpinJumpingState; update++)
+                {
+                    play.Step([GameAction.Right]);
+                    IReadOnlyList<AcceptedSound> tried = On([GameAction.Right, GameAction.Jump]);
+                    if (samus.Velocity.Y < Pixels.Zero)
+                        return tried;
+                }
+
+                throw new CheckFailedException("No press of Jump in the spin's fall was a Space Jump.");
+            case "screw-attack-control":
+                inventory.Grant(Equipment.ScrewAttack);
+                Spin([]);
+                return On([GameAction.Left, GameAction.Jump]);
+            case "break-spin":
+                Spin([]);
+                return On([Actions.AngleUp]);
+            case "break-spin-charging":
+                inventory.Grant(Equipment.ChargeBeam);
+                for (int update = 0; update < 30; update++)
+                    play.Step([GameAction.Attack]);
+                Spin([GameAction.Attack]);
+
+                // The spin's end and the update after it, on which the charge's sound is asked for again, as the
+                // cartridge's next look at her shot does: the probe's two calls.
+                IReadOnlyList<AcceptedSound> ended = On([GameAction.Attack, Actions.AngleUp]);
+                return [.. ended, .. On([GameAction.Attack, Actions.AngleUp])];
+            case "fire-power-beam":
+                play.Step();
+                return On([GameAction.Attack]);
+            case "fire-wave-beam":
+                inventory.Grant(Equipment.WaveBeam);
+                play.Step();
+                return On([GameAction.Attack]);
+            case "release-charge":
+                inventory.Grant(Equipment.ChargeBeam);
+                for (int update = 0; update < 90; update++)
+                    play.Step([GameAction.Attack]);
+                return On([]);
+            case "bomb-explosion":
+                inventory.Grant(Equipment.MorphBall);
+                inventory.Grant(Equipment.Bombs);
+                samus.ChangeState(new CrawlingState());
+                for (int update = 0; update < 8; update++)
+                    play.Step();
+                play.Step([GameAction.Attack]);
+                Bomb bomb = play.Room.Projectiles.OfType<Bomb>().Single();
+                Until(() => bomb.Age >= bomb.Settings.LastsUpdates - 1, () => []);
+                return On([]);
+            case "shinespark-activation":
+                inventory.Grant(Equipment.SpeedBooster);
+                inventory.Grant(Equipment.ChargeBeam);
+                for (int update = 0; update < 30; update++)
+                    play.Step([GameAction.Attack]);
+                samus.StoreShine();
+
+                // From the jump to the launch: the windup's stop of the charge's sound as it begins, and the spark's
+                // own as it launches.
+                var activated = new List<AcceptedSound>(On([GameAction.Attack, GameAction.Up, GameAction.Jump]));
+                for (int update = 0; samus.State is not ShinesparkState { IsWindingUp: false }; update++)
+                {
+                    if (update == 60)
+                        throw new CheckFailedException($"The spark did not launch; she is in {samus.State.GetType().Name}.");
+                    activated.AddRange(On([GameAction.Attack, GameAction.Up, GameAction.Jump]));
+                }
+
+                return activated;
+            default:
+                throw new CheckFailedException($"The capture names an action \"{action}\" the check does not know.");
+        }
     }
 
     /// <summary>A library's queue with sounds 1 to <paramref name="count"/> waiting, queued as the probes queued them.</summary>

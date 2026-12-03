@@ -81,6 +81,37 @@ public partial class GameLoad : GameMode
     });
 
     /// <summary>
+    /// The Spacetime Beam's warp (<see cref="SpacetimeTravel"/>): play going on in <paramref name="room"/>, Samus as she
+    /// is, put at the place <paramref name="findsPlace"/> finds in the room as it is set up, facing as she faced.
+    /// Nothing of the game is saved.
+    /// </summary>
+    public static GameLoad OfSpacetimeWarp(string room, Func<Engine.World.Room, Engine.Shared.PixelPosition> findsPlace)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(room);
+        ArgumentNullException.ThrowIfNull(findsPlace);
+        return new(session =>
+        {
+            var entry = new Engine.World.RoomEntry("", Engine.Shared.PixelVelocity.Zero, session.Player.Facing) { AtFoundBy = findsPlace };
+            return new Arrival(new PlayingMode(room, entry), Arrival.OrdinaryWaits);
+        });
+    }
+
+    /// <summary>
+    /// The Spacetime Beam's reset (<see cref="SpacetimeTravel"/>): the world begins again as a new game's does, but
+    /// Samus keeps all she carries, her equipment and every amount of it, and comes down Ceres's elevator as at the
+    /// game's beginning. Unlike a new game's arrival, this one is not saved: the file stays as it was until she saves
+    /// again at a save location, so that quitting before then loses nothing of it.
+    /// </summary>
+    public static GameLoad OfSpacetimeReset() => new(session =>
+    {
+        var carried = new Engine.Actors.Inventory();
+        carried.TakeAllOf(session.Player.Inventory);
+        session.BeginAgain();
+        session.Player.Inventory.TakeAllOf(carried);
+        return new Arrival(new PlayingMode(), Arrival.OrdinaryWaits);
+    });
+
+    /// <summary>
     /// Play going on in <paramref name="room"/>, entered at <paramref name="entryPoint"/>, with the game as it
     /// stands and Samus made anew: the landing on Zebes after Ceres, whose black lasts longer than any other load's.
     /// </summary>

@@ -310,7 +310,7 @@ public partial class Room : Node2D
             {
                 if (entry.ViewAt is { } view)
                     Session.Camera.Place(view.X, view.Y);
-                else if (entry.At is null && GetNodeOrNull(entry.EntryPoint) is EntryPoint { PlacesView: true } begun)
+                else if (entry.At is null && entry.AtFoundBy is null && GetNodeOrNull(entry.EntryPoint) is EntryPoint { PlacesView: true } begun)
                     Session.Camera.Place(begun.ViewAt.X, begun.ViewAt.Y, keepsFractions: true);
                 else
                     Session.Camera.Place(Player.Position.X.Whole - Session.Camera.Width / 2, Player.Position.Y.Whole - Session.Camera.Height / 2);
@@ -1441,7 +1441,7 @@ public partial class Room : Node2D
     /// <summary>Puts the player where their way in says.</summary>
     private void PlacePlayer(RoomEntry entry)
     {
-        if (entry.At is { } at)
+        if ((entry.At ?? entry.AtFoundBy?.Invoke(this)) is { } at)
         {
             // Put at a place of their own, the player has still come in by the exit the entry names, if it names one.
             _arrivedAt = entry.EntryPoint.Length > 0 ? GetNodeOrNull(entry.EntryPoint) as RoomExit : null;

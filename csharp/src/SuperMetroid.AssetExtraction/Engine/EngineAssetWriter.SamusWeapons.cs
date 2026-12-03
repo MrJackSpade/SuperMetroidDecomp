@@ -441,6 +441,18 @@ public sealed partial class EngineAssetWriter
 
             var glitch = (JsonObject)copied.DeepClone();
             glitch["when"] = when;
+
+            // The Spacetime Beam's shots, plain and charged, are of a class of their own, which asks for the beam's
+            // travel as each is launched (the owner's design, #4114); they look and fly as the stub's.
+            if (beams == SamusBeamCombination.SpazerPlasmaIce)
+            {
+                foreach (string shots in new[] { "shots", "charged_shots" })
+                {
+                    foreach (JsonNode? shot in glitch[shots]!.AsArray())
+                        shot!["scene"] = "res://game/samus/spacetime_shot.tscn";
+                }
+            }
+
             variants.Add(glitch);
         }
 

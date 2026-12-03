@@ -1971,6 +1971,39 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Draygon's grab of a Samus winding a spark up: the same run and charge as
+    /// <see cref="DraygonsDeathInASparkLeavesABlueSuitAsOnTheCartridge"/>, her running momentum kept (modes 0 to 3) or
+    /// cleared (4 to 7), and Draygon's claws taking her on update 150 to 153 (the mode's last two bits): before the
+    /// windup, in it, or as it launches. He holds her at 440 down, and Left and Right in turn struggle her free on 218
+    /// or 219; she falls, lands, walks and runs again. Only a grab of the windup or the launch with her momentum cleared
+    /// leaves her the boost. Her place matches the original CPU's every update of 400, and her body's contact power:
+    /// Classic's Draygon grab Blue Suit (#426, <c>draygon-blue-suit-426.zip</c>, entry <c>grab.csv</c>, 16 cases). The
+    /// probe ran Draygon's chase admission after her update on that one and held his body at 400 down; here a grip of
+    /// 60 struggles seizes her then, and she is held where his claws held her.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void DraygonsGrabOfASparkLeavesABlueSuitAsOnTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("draygon_grab_blue_suit", 144, 80, (_, row) => row == 32);
+        RunPositionMatrix("draygon-blue-suit-426.zip", "grab.csv", 16, ["left", "stop", "aim"], (key, recorded) =>
+            (room, PixelPosition.FromWhole(key[0] == 1 ? 2100 : 200, 491), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+            }, (play, frame) =>
+            {
+                Samus samus = play.Samus;
+                // The claws take her after her update on 150 to 153, and hold her 440 down from then until she is free.
+                if (frame == 151 + (key[2] & 3))
+                    samus.Seize(new Grip(60));
+                if (samus.Grip is { IsBroken: false })
+                    samus.Position = samus.Position with { Y = samus.Position.Y.WithWhole(440) };
+                return recorded.Held(frame);
+            }),
+            ("contact", BoostContact));
+    }
+
+    /// <summary>
     /// Plays one of Classic's temporary Blue Suit matrices (#429) from <c>temporary-blue-suit-429.zip</c>, keyed by
     /// facing, run length and mode, in the probes' room, 144 blocks by 80 with a floor along row 32, from 200 facing
     /// right or 2100 facing left with the Morph Ball and the Speed Booster, and the Spring Ball where

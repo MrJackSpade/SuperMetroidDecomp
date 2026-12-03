@@ -13,8 +13,9 @@ namespace Engine.World;
 /// either side, so it goes no further into rock than it is seen to; and by the rock's own outline, casting only on its
 /// far side, so light that has gone into rock stops where it would come out again: nothing beyond a thin wall, a step
 /// or a block's corner is lit. Each outline is traced whole, a loop or, where it meets the room's edge, a line, and is
-/// one occluder: a room has a few dozen, not thousands, as each occluder keeps buffers of its own on the graphics card
-/// and each light draws every occluder near it into its shadows every update. Its terrain makes it and has it
+/// cast as a few occluders, lengths of it of at most <see cref="MostCorners"/> corners: a room has a few dozen, not
+/// thousands, as each occluder keeps buffers of its own on the graphics card and each light draws every occluder near
+/// it into its shadows every update. Its terrain makes it and has it
 /// follow its tiles; it is built again only when which tiles are solid changes (a slope's shape never does), not each
 /// time a block's picture steps. Presentation alone: nothing of play reads it.
 /// </summary>
@@ -392,9 +393,20 @@ public partial class TerrainShadows : Node2D
         // A loop is cast as a line that comes back to its first corner: this renderer casts a closed polygon's edges
         // otherwise than a line's, and a closed loop of the rock's outline shadowed the very faces it should light.
         Vector2[] line = closed ? [.. points, points[0]] : points;
-        using var polygon = new OccluderPolygon2D { Polygon = line, Closed = false, CullMode = cull };
-        AddChild(new LightOccluder2D { Occluder = polygon });
+        for (int from = 0; from < line.Length - 1; from += MostCorners - 1)
+        {
+            using var polygon = new OccluderPolygon2D { Polygon = line[from..Math.Min(from + MostCorners, line.Length)], Closed = false, CullMode = cull };
+            AddChild(new LightOccluder2D { Occluder = polygon });
+        }
     }
+
+    /// <summary>
+    /// The most corners one occluder is given. Godot works out a triangulation of every occluder's corners as it is
+    /// given them, its cost growing as the square of how many there are: the Wrecked Ship main shaft's longest outline,
+    /// nearly 3,000 corners, took 21 ms (#4326). Cut into lengths that meet end to end, each the next's first corner its
+    /// last, an outline casts the same edges, each facing the same way.
+    /// </summary>
+    private const int MostCorners = 128;
 
     /// <summary>
     /// Which way an outline that casts only on its far side is culled, for an outline run with the rock on its right: the

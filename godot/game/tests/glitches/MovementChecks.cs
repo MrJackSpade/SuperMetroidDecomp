@@ -1520,6 +1520,56 @@ public sealed class MovementChecks
         }
     }
 
+    /// <summary>
+    /// Frozen-enemy stepping stones (https://wiki.supermetroid.run/14%25, its enemy climbing): a Super Missile's blast
+    /// shakes a Zoomer off the ceiling, an Ice shot freezes it as it falls, and Samus jumps onto it and stands on it
+    /// until it thaws. Samus stands at (200, 235) facing right with the Ice Beam and ten Super Missiles, the Super
+    /// Missiles chosen; she fires one into the wall on update 0, lets them go on 13, turns left on 16, holds the attack
+    /// for four updates from one of updates 26 to 41, jumps left on 60 to 109, and then does nothing to update 499. Her
+    /// place, the Zoomer's and whether time of its freeze is left (the capture's count) match the original CPU's every
+    /// update: Classic's frozen-enemy
+    /// stepping stones (#444). Classic's capture began from a private export of Landing Site; its probe made again
+    /// (<c>frozen-stepping-444.zip</c>, 16 cases) is the room Classic described, 32 blocks by 32 with a floor along row
+    /// 16, walls along columns 0 and 18 and a ceiling along row 6 over columns 2 to 10, and a Zoomer from a population entry
+    /// of its own, clinging to the ceiling at (128, 120) and crawling right; shots from 28 to 39 freeze it in the air,
+    /// at heights 218 to 242, and she stands on it for 314 updates.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void FrozenEnemyStepsMatchTheCartridge()
+    {
+        Game.Enemies.Crawler? zoomer = null;
+        GlitchRoom room = GlitchRoom.Open("frozen_stepping", 32, 32, (column, row) =>
+            row == 16 || (row < 16 && column is 0 or 18) || (row == 6 && column is >= 2 and <= 10)) with
+        {
+            // The Zoomer stands in the room as it is entered, so that it takes its turns from the first update.
+            Furnishing = () =>
+            {
+                zoomer = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/crawler/crawler.tscn").Instantiate<Game.Enemies.Crawler>();
+                zoomer.DataFile = "enemies/zoomer.json";
+                zoomer.StartsOn = Engine.Actors.Movement.SurfaceCrawl.Clings.Above;
+                zoomer.PressesLeft = false;
+                zoomer.PressesUp = true;
+                zoomer.CrawlSpeed = 0.5;
+                zoomer.Position = PixelPosition.FromWhole(128, 120);
+                return [zoomer];
+            },
+        };
+        string Place(Pixels pixels) => $"{Hex(pixels.Whole)}{Hex(pixels.Fraction)}";
+        Game.Enemies.Crawler Zoomer() => zoomer ?? throw new CheckFailedException("The Zoomer was not made.");
+        var run = new CaptureRun { Readings = new Dictionary<string, Func<string, string>> { ["frozen"] = value => value == "0000" ? "thawed" : "frozen" } };
+        RunPositionMatrix("frozen-stepping-444.zip", "frozen-stepping-444.csv", 16, ["x0", "shoot"], run, (key, recorded) =>
+            (room, PixelPosition.FromWhole(key[0], 235), false, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.IceBeam);
+                samus.Inventory.SetCapacity(Amounts.SuperMissiles, 10);
+                samus.Inventory.Fill(Amounts.SuperMissiles);
+                samus.Select(Amounts.SuperMissiles);
+            }, (play, frame) => recorded.Held(frame)),
+            ("zx", _ => Place(Zoomer().Position.X)),
+            ("zy", _ => Place(Zoomer().Position.Y)),
+            ("frozen", _ => Zoomer().IsFrozen && Zoomer().StatusUpdatesLeft > 0 ? "frozen" : "thawed"));
+    }
+
     private static void RunSparkWindow(string zip, string entry, int cases)
     {
         RunPositionMatrix(zip, entry, cases, ["medium", "left", "offset"], (key, recorded) =>

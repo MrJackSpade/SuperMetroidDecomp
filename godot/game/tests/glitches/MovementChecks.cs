@@ -2254,13 +2254,13 @@ public sealed class MovementChecks
     /// <summary>
     /// The fitting of <see cref="PoseExpansionTriggersMatchTheCartridge"/> over quicksand: the taller body's fitting
     /// that reaches submerging sand stops her fall's speed, as the sand's touch does (<c>$84:B541</c>), and one that
-    /// reaches the sand's surface, not speed boosting, goes into it and keeps her speed; neither lifts her. Falling
+    /// reaches the sand's surface, not speed boosting, goes into it and keeps her speed; neither lifts her. Speed
+    /// boosting, the surface stops the fitting outright, and the taller body is lifted out of it by its whole growth.
+    /// Falling
     /// from rest at 1.25 across, aiming down, at one of 13 gaps over a quicksand surface or submerging quicksand block,
     /// speed boosting or not, on an even or an odd update, she holds the way ahead for an update: her speed down is
-    /// stopped where the original CPU's pose fitting stops it, and kept where it keeps it, and she is not lifted:
-    /// Classic's pose-change sand probe (#463, its native capture <c>pose-sand-463.zip</c>, 104 cases, 78 of them
-    /// here). Left out: the 26 cases speed boosting over the surface, whose fitting the cartridge's surface stops, so
-    /// that the taller body is lifted out of it, and the game's does not (#4349). The room is the probe's, 16 blocks
+    /// stopped where the original CPU's pose fitting stops it, and kept where it keeps it, and she is lifted where it
+    /// lifts her: Classic's pose-change sand probe (#463, its native capture <c>pose-sand-463.zip</c>, 104 cases). The room is the probe's, 16 blocks
     /// square, the block in row 10 of column 8, Samus at 136 across.
     /// </summary>
     [Check]
@@ -2272,8 +2272,8 @@ public sealed class MovementChecks
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
         (int gapColumn, int parityColumn, int kindColumn, int damageColumn, int speedColumn, int yColumn) =
             (Column("gap"), Column("parity"), Column("kind"), Column("damage"), Column("yspeed"), Column("y"));
-        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => !(cells[kindColumn] == "0" && cells[damageColumn] == "1"))];
-        Expect.Equal(78, cases.Length);
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(','))];
+        Expect.Equal(104, cases.Length);
         using var assets = new GlitchAssets();
         var rooms = new Dictionary<int, GlitchRoom>();
         var failures = new List<string>();
@@ -2329,12 +2329,13 @@ public sealed class MovementChecks
     /// nought after it; the sand's surface does neither. A spin rising or falling with her body against a quicksand
     /// surface or submerging quicksand block beside her, the way toward it held (a move across into it) or the way
     /// away (the wall check's feeling toward it), speed boosting or not: her speed up and down is nought after the
-    /// update where the original CPU's left it at nought: Classic's horizontal sand probe (#463, its native capture
+    /// update where the original CPU's left it at nought; and where a falling spin's wall check met the block as a
+    /// wall, the surface while she speed boosts, a fresh press of the jump once the spin is ready jumps off it: Classic's
+    /// horizontal sand probe (#463, its native capture
     /// <c>wall-sand-463.zip</c>, the 32 cases of a spin, rising or falling, of 64). The probe called the move across
     /// (<c>$94:971E</c>) and the wall check (<c>$94:967F</c>) alone, at 7 pixels; any move or feeling from her place
     /// against the block reaches it. Left out: the cases on the ground or at rest up and down, which no spin is. The
-    /// wall check of a falling spin speed boosting meets the surface as a wall on the cartridge (#4349), which her speed
-    /// does not show. The room is the probe's, 16 blocks square, the block in row 8 of column 6 (9 when it is to her
+    /// room is the probe's, 16 blocks square, the block in row 8 of column 6 (9 when it is to her
     /// right).
     /// </summary>
     [Check]
@@ -2344,8 +2345,8 @@ public sealed class MovementChecks
         string[] header = lines[0].Split(',');
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
-        (int probeColumn, int leftColumn, int kindColumn, int directionColumn, int damageColumn, int speedColumn) =
-            (Column("probe"), Column("left"), Column("kind"), Column("ydir"), Column("damage"), Column("yspeed"));
+        (int probeColumn, int leftColumn, int kindColumn, int directionColumn, int damageColumn, int speedColumn, int collisionColumn) =
+            (Column("probe"), Column("left"), Column("kind"), Column("ydir"), Column("damage"), Column("yspeed"), Column("collision"));
         string[][] cases = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => cells[directionColumn] is "1" or "2")];
         Expect.Equal(32, cases.Length);
         using var assets = new GlitchAssets();
@@ -2400,6 +2401,30 @@ public sealed class MovementChecks
             bool stopped = samus.Velocity.Y == Pixels.Zero, expected = row[speedColumn] == "00000000";
             if (stopped != expected)
                 failures.Add($"{(feels ? "feeling" : "moving")} {(left ? "left" : "right")} kind {kind} {(rising ? "rising" : "falling")} boosting {boosting}: her speed up and down stopped {stopped}, expected {expected} (speed {samus.Velocity.Y})");
+            if (!feels)
+                continue;
+
+            // A rising spin's wall check met no wall, which no press can show: a fresh press needs the jump let go,
+            // and that ends the rise.
+            if (rising)
+            {
+                Expect.Equal("0", row[collisionColumn]);
+                continue;
+            }
+
+            // Where the wall check met the block as a wall the spin is made ready, from its next picture, and a fresh
+            // press of the jump while it is, the way away still held, jumps off it: pressed on every other update
+            // of the next eight, while she falls by the block.
+            bool jumped = false;
+            for (int update = 0; update < 8 && !jumped; update++)
+            {
+                play.Step(update % 2 == 0 ? [held, GameAction.Jump] : [held]);
+                jumped = samus.State is WallJumpingState;
+            }
+
+            bool wall = row[collisionColumn] == "1";
+            if (jumped != wall)
+                failures.Add($"feeling {(left ? "left" : "right")} kind {kind} {(rising ? "rising" : "falling")} boosting {boosting}: jumped off it {jumped}, expected {wall}");
         }
 
         Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));

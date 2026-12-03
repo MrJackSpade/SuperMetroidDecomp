@@ -626,12 +626,49 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     {
         if (clearsWay)
             ClearWay(distance, Pixels.Zero);
+
+        // Falling, a try across meets a block that stops outright the bearer of an active body power as something
+        // solid right beside her, as the cartridge's quicksand surface answers the wall check of a speed-boosting
+        // Samus on her way down with no room at all. Her move across is not stopped so: the cartridge's is not.
+        if (IsFalling && IsStoppedOutrightAcross(distance))
+        {
+            rest = Position;
+            return Noted(new MoveResult(Pixels.Zero, true, true, null));
+        }
+
         return Noted(Room.Mover.TryAcross(Body, distance, options, out rest));
     }
 
+    /// <summary>
+    /// Whether the stretch a move across by <paramref name="distance"/> would carry the player's leading edge through
+    /// holds a block that stops outright the bearer of a body power they have active (<see cref="BlockType.StopsBodyPowers"/>).
+    /// </summary>
+    private bool IsStoppedOutrightAcross(Pixels distance)
+    {
+        if (distance.IsZero || !_bodyPowers.Any(power => power.IsActive))
+            return false;
+        PixelRect body = BodyRect;
+        int reach = Math.Abs((Position.X + distance).Whole - Position.X.Whole);
+        PixelRect stretch = distance.IsNegative
+            ? new PixelRect(body.Left - reach, body.Top, reach, body.Height)
+            : new PixelRect(body.Right, body.Top, reach, body.Height);
+        return Room.Terrain.BlocksIn(stretch).Any(block => _bodyPowers.Any(power => power.IsActive && block.Type.StopsBodyPowers.Contains(power.Name)));
+    }
+
     /// <summary>Tries a move of the player's body down without making it; what it reached counts as a made move's does.</summary>
-    public MoveResult TryBodyDown(Pixels distance, MoveOptions options, out PixelPosition rest, PixelRect? shapedAs = null, bool stillUp = false) =>
-        Noted(Room.Mover.TryDown(Body, distance, options, out rest, shapedAs, stillUp));
+    public MoveResult TryBodyDown(Pixels distance, MoveOptions options, out PixelPosition rest, PixelRect? shapedAs = null, bool stillUp = false)
+    {
+        // A try of the body she has goes nowhere where a move would (MoveBodyDown): into a block that stops outright
+        // the bearer of an active body power, as the cartridge's quicksand surface answers every scan of a
+        // speed-boosting Samus with no room at all.
+        if (shapedAs is null && distance > Pixels.Zero && IsStoppedOutrightBelow(distance))
+        {
+            rest = Position;
+            return Noted(new MoveResult(Pixels.Zero, true, true, null));
+        }
+
+        return Noted(Room.Mover.TryDown(Body, distance, options, out rest, shapedAs, stillUp));
+    }
 
     /// <summary>
     /// Where the player's body met blocks on this update: the tile of terrain that stopped each move of the body, made

@@ -58,8 +58,14 @@ LitThrough = PackedStringArray("tiles/green_blue_brinstar/100_h.png", "tiles/gre
 [node name="HiddenChargeBeam" type="Node2D" parent="."]
 script = ExtResource("4")
 RememberedAs = "big_pink_hidden_charge_beam"
-Hides = Array[Rect2i]([Rect2i(256, 1792, 512, 256)])
-Reveals = Array[Rect2i]([Rect2i(672, 1752, 96, 56), Rect2i(256, 1792, 512, 256)])
+Hides = Array[Rect2i]([Rect2i(512, 1792, 256, 256)])
+Reveals = Array[Rect2i]([Rect2i(672, 1752, 96, 56), Rect2i(512, 1792, 256, 256)])
+
+[node name="HiddenBehindChargeBeam" type="Node2D" parent="."]
+script = ExtResource("4")
+RememberedAs = "big_pink_hidden_behind_charge_beam"
+Hides = Array[Rect2i]([Rect2i(256, 1792, 256, 256)])
+Reveals = Array[Rect2i]([Rect2i(256, 1792, 256, 256)])
 
 [node name="ToBigPinkSaveRoom" type="Node2D" parent="."]
 script = ExtResource("5")

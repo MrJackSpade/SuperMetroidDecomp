@@ -293,9 +293,11 @@ HIDDEN_AREAS = {
         ('HiddenEscapeExit', [(0, 1792, 256, 512)], [(256, 2144, 16, 64), (0, 1792, 256, 512)]),
     ],
     'BigPink': [
-        # The Charge Beam's statue in its closed alcove below the room's foot, and the closed tunnel behind it: revealed in
-        # the hole down into it, or in it.
-        ('HiddenChargeBeam', [(256, 1792, 512, 256)], [(672, 1752, 96, 56), (256, 1792, 512, 256)]),
+        # The Charge Beam's statue in its closed alcove below the room's foot: revealed in the hole down into it, or in it.
+        ('HiddenChargeBeam', [(512, 1792, 256, 256)], [(672, 1752, 96, 56), (512, 1792, 256, 256)]),
+        # The tunnel behind the statue, under the power bomb block, that leads left: revealed only in it, not from the
+        # alcove (#4199).
+        ('HiddenBehindChargeBeam', [(256, 1792, 256, 256)], [(256, 1792, 256, 256)]),
     ],
     'Caterpillar': [
         # The tunnel halfway up the right of the shaft, a closed screen: revealed at its mouth in the shaft's wall or in it.

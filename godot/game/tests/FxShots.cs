@@ -193,7 +193,8 @@ public partial class FxShots : Node
         ("t4341_mother_brain_mbflash_at20.40", "res://game/rooms/tourian/mother_brain.tscn", "ToRinkaShaft", -1, -1, Facing.Left, false, 60),
         ("t4341_flyway_zebesescape", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 40),
         ("t4341_bomb_torizo_zebesescape", "res://game/rooms/crateria/bomb_torizo.tscn", "-", -1, -1, Facing.Right, false, 40),
-        ("t4199_charge_beam", "res://game/rooms/brinstar/big_pink.tscn", "-", 700, 1880, Facing.Left, false, 40),
+        ("t4199_pocket_passage_where_at240", "res://game/rooms/brinstar/big_pink.tscn", "-", 744, 1690, Facing.Left, false, 250),
+        ("t4199_pocket_where_at60.100.140.180.240", "res://game/rooms/brinstar/big_pink.tscn", "-", 744, 1690, Facing.Left, false, 250),
         ("t4199_charge_beam_outside", "res://game/rooms/brinstar/big_pink.tscn", "-", 1000, 1880, Facing.Left, false, 40),
         ("t4199_charge_beam_above", "res://game/rooms/brinstar/big_pink.tscn", "-", 720, 1700, Facing.Left, false, 40),
         ("walk_left_t4216_crocomire_crocoskel_at20.40.60.80.100.130.160.200.250.300.360", "res://game/rooms/norfair/crocomire.tscn", "-", 760, 184, Facing.Left, false, 370),
@@ -535,6 +536,16 @@ public partial class FxShots : Node
                 var session = skelRoom.Session;
                 Vector2I corner = session.Shown.CornerOf(session.Camera);
                 GD.Print($"[croc] f{_frames} dying {typeof(Game.Enemies.Crocomire).GetField("_dying", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(skel)} at {skel.Position.X.Whole},{skel.Position.Y.Whole} samus {skelRoom.Player.Position.X.Whole} corner {corner.X} displayleft {corner.X - session.Shown.Margin.X} size {session.Shown.Size.X}");
+            }
+
+            // The Charge Beam's pocket (#4199): once fallen in, Samus is set beside the statue.
+            if (name.StartsWith("t4199_pocket", StringComparison.Ordinal) && _frames is 60 or 120 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } inPocket)
+                inPocket.Position = Engine.Shared.PixelPosition.FromWhole(_frames == 60 ? 700 : name.Contains("_passage", StringComparison.Ordinal) ? 264 : 616, _frames == 120 && name.Contains("_passage", StringComparison.Ordinal) ? 1930 : 1900);
+            // A row "_where" prints where Samus stands and where the display stands every ten updates.
+            if (name.Contains("_where", StringComparison.Ordinal) && _frames % 10 == 0 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } where && where.GetParent() is Engine.World.Room whereRoom)
+            {
+                Vector2I corner = whereRoom.Session.Shown.CornerOf(whereRoom.Session.Camera);
+                GD.Print($"[where] f{_frames} samus {where.Position.X.Whole},{where.Position.Y.Whole} display {corner.X - whereRoom.Session.Shown.Margin.X},{corner.Y - whereRoom.Session.Shown.Margin.Y} size {whereRoom.Session.Shown.Size}");
             }
 
             if (name.StartsWith("kraid_", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.Kraid>().FirstOrDefault() is { } kraid)

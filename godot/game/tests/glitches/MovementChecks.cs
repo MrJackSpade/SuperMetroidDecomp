@@ -2111,10 +2111,12 @@ public sealed class MovementChecks
     /// (<c>drained-f7</c>); shoved aside by Ceres Ridley's getaway (<c>ceres-ridley</c>); an elevator she stands at
     /// started by a fresh Down (<c>elevator-command</c>, at (136, 235) over one at (136, 256)); and, as a control, her
     /// reserve tanks refilling her, her energy gone while it flies, after which the spark flies on
-    /// (<c>reserve-unlock-control</c>). What she is in, and
-    /// whether she keeps the spark's boost and its speed across, match the original CPU's: Classic's forced-state Blue
-    /// Suit (#428, <c>forced-blue-428.zip</c>, entry <c>forced-blue.csv</c>, 4 of its 6 cases). Left out: the X-ray
-    /// scope's teardown under X-Mode (#4352), and Reserve Mode's forced stand (#4146).
+    /// (<c>reserve-unlock-control</c>); and the X-ray scope's beam holding time still about her own control (X-Mode),
+    /// run let go, closed, and finishing as the spark flies, which stands her up (<c>xray-teardown</c>). What she is
+    /// in, and whether she keeps the spark's boost and its speed across, match the original CPU's: Classic's
+    /// forced-state Blue Suit (#428, <c>forced-blue-428.zip</c>, entry <c>forced-blue.csv</c>, 5 of its 6 cases; the
+    /// sixth, Reserve Mode's forced stand, is <see cref="ReserveModeStandsASparkUpAsOnTheCartridge"/>). As the probe
+    /// put the spark under way once the beam had closed, the check's is launched afresh then, along the floor.
     /// </summary>
     [Check]
     public void SparksTakenOutOfTheirMovementMatchTheCartridge()
@@ -2139,6 +2141,24 @@ public sealed class MovementChecks
             {
                 ElevatorJourney.Of(play.Session).NoteStand();
                 play.Step([GameAction.Down]);
+            }),
+            ["xray-teardown"] = (typeof(StandingState), (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.XrayScope);
+                samus.Xray!.Open(samus, holdsTime: true);
+                for (int update = 0; !samus.Xray.HasClosed; update++)
+                {
+                    if (update == 200)
+                        throw new CheckFailedException("The beam did not close.");
+                    play.Step();
+                }
+
+                // The probe read her as the teardown left her, before she moved; the check's spark flies along the
+                // floor, so that standing she stays so through the update.
+                samus.Position = PixelPosition.FromWhole(256, play.RestingY(256, 32));
+                samus.ChangeState(ShinesparkState.Launched(1, 0));
+                across = samus.DashSpeed;
+                play.Step();
             }),
             ["reserve-unlock-control"] = (typeof(ShinesparkState), (play, samus) =>
             {
@@ -2194,7 +2214,7 @@ public sealed class MovementChecks
                 failures.Add($"{fields[owner]}: state,boost,speed expected {recorded}, got {actual}");
         }
 
-        Expect.Equal(4, cases);
+        Expect.Equal(5, cases);
         Expect.Equal(0, failures.Count, string.Join("; ", failures));
     }
 

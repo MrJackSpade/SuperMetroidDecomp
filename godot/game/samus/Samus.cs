@@ -456,9 +456,11 @@ public partial class Samus : Player
 
     /// <summary>
     /// Whether her own movement is held still: while her X-ray scope holds time still about her own control
-    /// (<see cref="SamusXray.HoldsTime"/>), as the cartridge's frozen time skips her movement and runs her poses.
+    /// (<see cref="SamusXray.HoldsTime"/>), as the cartridge's frozen time skips her ordinary movement and runs her
+    /// poses. A shinespark, its windup among it, moves all the same: the cartridge's spark has a movement of its own,
+    /// which frozen time does not skip.
     /// </summary>
-    protected internal override bool HoldsOwnMovement => Xray is { HoldsTime: true };
+    protected internal override bool HoldsOwnMovement => Xray is { HoldsTime: true } && State is not ShinesparkState;
 
     /// <summary>
     /// Stands her up as the scope ends that held time still about her own control: a crouch is left for the crouch,

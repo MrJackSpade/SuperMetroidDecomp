@@ -36,6 +36,7 @@ public static class StandInData
                 Enum named => named.ToString(),
                 string[] texts => new JsonArray([.. texts.Select(text => (JsonNode?)text)]),
                 int[] wholes => new JsonArray([.. wholes.Select(whole => (JsonNode?)whole)]),
+                Godot.Collections.Array<Aim> aims => new JsonArray([.. aims.Select(aim => (JsonNode?)aim.ToString())]),
                 object other => throw new NotSupportedException($"The value \"{value.Name}\" is a {other.GetType().Name}, which this does not write."),
                 null => throw new NotSupportedException($"The value \"{value.Name}\" is not set."),
             };

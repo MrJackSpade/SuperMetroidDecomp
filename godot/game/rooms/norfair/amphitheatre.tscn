@@ -184,6 +184,7 @@ script = ExtResource("11")
 position = Vector2(0, 0)
 EffectName = "heat"
 DamageHundredths = 25
+AmongColours = true
 PresentWhen = SubResource("r2")
 
 [node name="NorfairForegroundAndHeatPhase" type="Node2D" parent="."]
@@ -246,6 +247,7 @@ script = ExtResource("11")
 position = Vector2(0, 0)
 EffectName = "heat"
 DamageHundredths = 25
+AmongColours = true
 PresentWhen = SubResource("r3")
 
 [node name="NorfairForegroundAndHeatPhase2" type="Node2D" parent="."]

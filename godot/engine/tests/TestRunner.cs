@@ -7,7 +7,8 @@ namespace Engine.Tests;
 /// Runs the project's checks and ends the process: exit code 0 when every check passed, 1 otherwise. A check is a
 /// public, parameterless method marked <see cref="CheckAttribute"/> on a class with a parameterless constructor; each
 /// check gets a fresh instance. Names given after "--" on the command line limit the run to checks whose class or
-/// method name contains one of them.
+/// method name contains one of them. With "--shard=index/count" among them the process runs its share of those checks
+/// (<see cref="CheckShard"/>), as one of several run side by side.
 /// </summary>
 public partial class TestRunner : Node
 {
@@ -39,8 +40,16 @@ public partial class TestRunner : Node
     }
 
     /// <summary>Runs every check the filters admit, printing each failure in full, and returns the exit code.</summary>
-    private static int RunChecks(string[] filters)
+    private static int RunChecks(string[] arguments)
     {
+        const string ShardArgument = "--shard=";
+        string[] filters = [.. arguments.Where(argument => !argument.StartsWith(ShardArgument, StringComparison.Ordinal))];
+        if (arguments.FirstOrDefault(argument => argument.StartsWith(ShardArgument, StringComparison.Ordinal)) is { } shard)
+        {
+            string[] parts = shard[ShardArgument.Length..].Split('/');
+            CheckShard.Set(int.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture), int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         var checks = Assembly.GetExecutingAssembly().GetTypes()
             .OrderBy(type => type.FullName, StringComparer.Ordinal)
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
@@ -60,6 +69,9 @@ public partial class TestRunner : Node
             return 1;
         }
 
+        // A check is run whole by one process of several, in turn, unless it splits its cases among them all.
+        // A share may hold no check: it reports none.
+        checks = [.. checks.Where((check, at) => check.Method.GetCustomAttribute<CheckAttribute>()!.SplitsCases || at % CheckShard.Count == CheckShard.Index)];
         int failed = 0;
         foreach (var (type, method) in checks)
         {
@@ -68,7 +80,10 @@ public partial class TestRunner : Node
             {
                 object instance = Activator.CreateInstance(type)
                     ?? throw new InvalidOperationException($"{type.FullName} could not be created.");
+                CheckShard.BeginCheck();
                 method.Invoke(instance, null);
+                if (method.GetCustomAttribute<CheckAttribute>()!.SplitsCases && !CheckShard.WasAsked)
+                    throw new TargetInvocationException(new InvalidOperationException($"{name} says it splits its cases and never asked for its share."));
                 Console.Out.WriteLine($"pass  {name}");
             }
             catch (TargetInvocationException invocation) when (invocation.InnerException is not null)

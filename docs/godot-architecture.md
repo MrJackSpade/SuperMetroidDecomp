@@ -434,6 +434,8 @@ freely for the look; they are only off limits as a clock or as a source of gamep
 
 - The Godot project is built and run from the command line without opening the editor. `godot/build.ps1` builds it
   and `godot/check.ps1` builds it and then runs its checks; they are the only way the agent builds or checks.
+  `build.ps1` builds nothing when the assembly is newer than the project file and every C# source under `engine/`
+  and `game/`, and those are the sources it was last built from: a check or a movie on unchanged code starts at once.
 - The build also fails on what compiles and still cannot load in the editor (`godot/check-editor-types.ps1`, run by
   `build.ps1`): a class made in the editor (`[Tool]`) whose exported property is of a script type that is not made
   there. The editor hands such a property a placeholder it cannot take and reports an invalid cast. The owner's rule:
@@ -447,6 +449,13 @@ freely for the look; they are only off limits as a clock or as a source of gamep
   the folder mirroring what it checks. The one test-runner scene finds every such method, runs each on a fresh
   instance, prints every failure in full and exits with a failing code if any failed. `check.ps1` followed by names
   runs only the checks whose class or method name contains one of them. No third-party test framework.
+- `check.ps1` shares the checks among as many runner processes as half the machine's processors, side by side at idle
+  priority (`--shard=index/count`, `CheckShard`), and merges what they report: a check passes when every process that
+  ran it says so. A check runs whole in one process, in turn, unless it plays many cases and says so
+  (`[Check(SplitsCases = true)]`): then every process runs it and plays the cases `CheckShard.Takes` gives it, as the
+  glitch checks' capture runner does; one that says so and never asks fails. Cases restarted one after another in one
+  play are played together by one process (`CheckShard.TakesWhole`). A game started many times in one process checks
+  its rooms' remembered names once for a content library (`GameDefinition.CheckRememberedNames`).
 - Engine checks use only the engine's own stand-in content, so they pass with `game/` and `assets/` deleted.
   The stand-ins are in `engine/tests/`: `StandInRoom` (terrain, collision and a mover), `StandInWorld` (a session,
   a player and one room, stepped directly), `StandInGame` (two rooms played through the loop and the engine's

@@ -183,8 +183,10 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
         placed.append(Placed(WAVE, 'BackdropWave', {
             'EffectName': quoted('backdrop_wave'),
             'WaveFile': quoted(f'effects/backdrop_wave_{"water" if kind == "Water" else "heat"}.json')}, at=(0, 0), enemy=False))
+    # The heat's burn is one of the old effect's colour effects, so it is held still with the room's colours.
     if 'SamusInHeat' in effect['colours']:
-        placed.append(Placed(OVERLAY, 'Heat', {'EffectName': quoted('heat'), 'DamageHundredths': str(HEAT_DAMAGE)}, at=(0, 0), enemy=False))
+        placed.append(Placed(OVERLAY, 'Heat', {
+            'EffectName': quoted('heat'), 'DamageHundredths': str(HEAT_DAMAGE), 'AmongColours': 'true'}, at=(0, 0), enemy=False))
     if kind == 'Rain':
         # Rain falls as drops, over the overlay's own pictures, shown with rain switched off.
         placed.append(Placed(RAIN, kind, {'EffectName': quoted('rain'), 'LookFile': quoted('effects/rain.json')}, at=(0, 0), enemy=False))

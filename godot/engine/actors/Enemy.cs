@@ -471,7 +471,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
         // A hurt stops its behaviour from the turn the hit lands on, and holds off a status's time meanwhile. A
         // status holds the turn that finds its time run out, or finds that it no longer lasts, and ends with it;
-        // on any other turn its time runs down. Being frozen ends the hurt's flash.
+        // on any other turn its time runs down. Being frozen ends the hurt's flash. A freeze whose time runs out on
+        // this turn lets its body go at once: it holds the enemy still until it ends, but blocks no more.
         bool heldByHurt = StunnedWhileHurt && _hurt;
         bool heldByStatus = false;
         if (!heldByHurt && Status.Length > 0)
@@ -480,9 +481,15 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
             if (heldByStatus)
                 (_flash, _hurt) = (Countdown.Over, false);
             if (_statusLeft.IsOver || !Room.Session.Definition.StatusLasts(Room.Session, Status))
+            {
                 EndStatus();
+            }
             else
+            {
                 _statusLeft = _statusLeft.Stepped();
+                if (!FreezeHolds && IsFrozen)
+                    LetGoOfFrozenBody();
+            }
         }
 
         // Held off from outside, it does nothing of its own on this turn, hurt or frozen or neither.
@@ -550,7 +557,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         Room.TryPlayerShotsAgainst(this);
         if (IsDead)
             return false;
-        if (!IsFrozen)
+        if (!FreezeHolds)
             TouchPlayer();
         return !IsDead;
     }
@@ -1352,12 +1359,29 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// </summary>
     protected void CountAsKilled() => Room.CountKilled();
 
+    /// <summary>
+    /// Whether a freeze holds the enemy's body: it is frozen with time of its freeze left. While it does the enemy
+    /// blocks and is carried on, and touches no one; once the time has run out it stands still until the freeze ends
+    /// on its next turn, but is no block and touches again, as the cartridge's frozen enemy is solid and harmless only
+    /// while its freeze's count is above nought.
+    /// </summary>
+    private bool FreezeHolds => IsFrozen && _statusLeft.IsRunning;
+
+    /// <summary>Lets go of the solid a freeze gave the enemy's body: its own solid goes back to how it is when not frozen.</summary>
+    private void LetGoOfFrozenBody()
+    {
+        if (Solid is not null)
+            Solid.Enabled = _solidWhenNotFrozen;
+        DropFrozenSolid();
+    }
+
     /// <summary>Ends the enemy's status.</summary>
     private void EndStatus()
     {
-        if (IsFrozen && Solid is not null)
-            Solid.Enabled = _solidWhenNotFrozen;
-        DropFrozenSolid();
+        if (IsFrozen)
+            LetGoOfFrozenBody();
+        else
+            DropFrozenSolid();
         string ended = Status;
         Status = "";
         OnStatusEnded(ended);

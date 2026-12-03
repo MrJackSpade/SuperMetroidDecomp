@@ -125,10 +125,11 @@ public sealed class ChangingPostureState : PlayerState
                 _inAir = false;
             }
         }
-        else if (!owner.PressToGround())
+        else if (!owner.PressToGround() && !owner.IsAdrift)
         {
             // Pressed down with the ground gone they are in the air neither rising nor falling: adrift, and the state
-            // the change leads to takes them as it takes anyone adrift.
+            // the change leads to takes them as it takes anyone adrift. One adrift already keeps the speed up or down
+            // they had, as the cartridge's change leaves it alone: what they are changed into goes on with it.
             owner.Drift();
         }
 
@@ -137,7 +138,7 @@ public sealed class ChangingPostureState : PlayerState
     }
 
     /// <summary>A change of posture begun by a player being thrown goes on while the throw moves them.</summary>
-    public override void WhileThrown(Player owner) => _left = _left.Stepped(owner);
+    public override void WhileMovedInItsPlace(Player owner) => _left = _left.Stepped(owner);
 
     /// <summary>
     /// A change that falls in the air goes on in the air once a throw that moved the player through it runs out: the

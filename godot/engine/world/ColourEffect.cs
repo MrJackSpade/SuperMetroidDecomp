@@ -25,6 +25,9 @@ public partial class ColourEffect : RoomEffect
     [Export(PropertyHint.File)]
     public string StepsFile { get; set; } = "";
 
+    /// <summary>A colour effect is held still with the room's colours.</summary>
+    public override Stopped HeldBy => Stopped.Colours;
+
     /// <summary>Whether it is shown on the room's terrain.</summary>
     [Export]
     public bool OnTerrain { get; set; } = true;

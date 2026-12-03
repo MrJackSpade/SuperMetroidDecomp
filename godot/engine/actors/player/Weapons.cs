@@ -43,8 +43,11 @@ public sealed class Weapons
 
         public List<Node> Left { get; } = [];
 
+        /// <summary>Whether nothing holds them: a firing that could not be paid for, until the player's shots are reset.</summary>
+        public bool ByNothing { get; init; }
+
         public bool StillHolds =>
-            Shots.Any(shot => GodotObject.IsInstanceValid(shot) && !shot.HasEnded) || Left.Any(GodotObject.IsInstanceValid);
+            ByNothing || Shots.Any(shot => GodotObject.IsInstanceValid(shot) && !shot.HasEnded) || Left.Any(GodotObject.IsInstanceValid);
     }
 
     /// <summary>
@@ -61,6 +64,35 @@ public sealed class Weapons
 
     /// <summary>How many places of <paramref name="pool"/> are held.</summary>
     public int PlacesHeld(string pool) => _held.Where(held => held.Pool == pool && held.StillHolds).Sum(held => held.Places);
+
+    /// <summary>
+    /// How far the count of each pool's places stands from the places held, as a game's count of the player's shots may
+    /// stand from the shots it has out: a volley put out at once may put the count at its own number whatever else is
+    /// out (<see cref="CountPlacesAs"/>), and a place taken over one held counts one more without giving up the one it
+    /// took (<see cref="TakePlace"/>). Nothing for a pool the count agrees with.
+    /// </summary>
+    private readonly Dictionary<string, int> _countedOver = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// How many places of <paramref name="pool"/> are counted as held: those held, and what the count stands over them,
+    /// never fewer than none, a count that would fall below none staying at none. What may be fired, and what a game
+    /// lets loose into the pool's free places, go by this.
+    /// </summary>
+    public int PlacesCounted(string pool)
+    {
+        int held = PlacesHeld(pool), over = _countedOver.GetValueOrDefault(pool);
+        if (held + over >= 0)
+            return held + over;
+        _countedOver[pool] = -held;
+        return 0;
+    }
+
+    /// <summary>Puts the count of <paramref name="pool"/>'s places at <paramref name="count"/>, whatever is held: as a volley of that many shots put out at once counts them.</summary>
+    public void CountPlacesAs(string pool, int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        _countedOver[pool] = count - PlacesHeld(pool);
+    }
 
     /// <summary>
     /// The lowest-numbered places of <paramref name="pool"/> that nothing holds, as many as are wanted or as there
@@ -154,6 +186,9 @@ public sealed class Weapons
     {
         ArgumentNullException.ThrowIfNull(projectile);
         ArgumentNullException.ThrowIfNull(room);
+        // A place taken over one held is counted once more, and the one it held is not given up from the count.
+        if (_held.Any(held => held.Pool == pool && held.StillHolds && held.Numbers.Contains(place)))
+            _countedOver[pool] = _countedOver.GetValueOrDefault(pool) + 1;
         ClearPlace(pool, place, room);
         var taken = new Held(pool, 1, [place]);
         taken.Shots.Add(projectile);
@@ -368,6 +403,16 @@ public sealed class Weapons
         _cooldown = Countdown.Of(updates);
     }
 
+    /// <summary>
+    /// Resets the player's shots as they enter a room: the places held by nothing, those of firings that could not be
+    /// paid for (<see cref="WeaponStats.HoldsPlaceUnpaid"/>), come free, and each pool's count is its places held again.
+    /// </summary>
+    public void ResetWithRoom()
+    {
+        _held.RemoveAll(held => held.ByNothing);
+        _countedOver.Clear();
+    }
+
     /// <summary>Moves the cooldown on by one update and forgets shots that have ended.</summary>
     public void StepCooldown()
     {
@@ -401,14 +446,23 @@ public sealed class Weapons
             _live[weapon.Name] = live = [];
         IReadOnlyList<WeaponShot> shots = weapon.ShotsFor(player.Inventory, charged);
         int places = weapon.PlacesTaken > 0 ? weapon.PlacesTaken : shots.Count;
-        if (weapon.MaxLive > 0 && PlacesHeld(weapon.Pool) + places > weapon.MaxLive)
+        if (weapon.MaxLive > 0 && PlacesCounted(weapon.Pool) + places > weapon.MaxLive)
             return false;
 
         // A weapon with a limit of its own is held back by its own firings still out, whatever its pool has free.
         if (weapon.MostOut > 0 && _held.Count(held => held.Weapon == weapon.Name && held.StillHolds) >= weapon.MostOut)
             return false;
         if (weapon.Cost > 0 && !player.Inventory.Spend(weapon.Costs, weapon.Cost))
+        {
+            // One whose data says so takes its places all the same, held by nothing, and waits an update longer.
+            if (weapon.HoldsPlaceUnpaid)
+            {
+                _held.Add(new Held(weapon.Pool, places, FreePlaces(weapon.Pool, places)) { ByNothing = true });
+                _cooldown = Countdown.Of(_cooldown.Remaining + 1);
+            }
+
             return false;
+        }
 
         (int across, int down) = player.AimDirection;
         PixelVelocity velocity = VelocityOf(player, weapon, across, down);
@@ -421,7 +475,7 @@ public sealed class Weapons
             PixelOffset side = across != 0 && down == 0
                 ? PixelOffset.FromWhole(0, shot.Side)
                 : down != 0 && across == 0 ? PixelOffset.FromWhole(shot.Side, 0) : PixelOffset.FromWhole(shot.Side * -across * down, shot.Side);
-            Projectile projectile = Make(weapon, player.Room.Content);
+            Projectile projectile = Make(weapon, shot, player.Room.Content);
             projectile.Launch(hit, player.MuzzlePoint + side, velocity, shot.Projectile, player);
             player.Room.Spawn(projectile);
             live.Add(projectile);
@@ -489,7 +543,7 @@ public sealed class Weapons
         Hit hit = weapon.HitFor(on.Contains, charged) with { Direction = velocity.OverOneUpdate, Source = player };
         IReadOnlyList<WeaponShot> shots = weapon.ShotsFor(on.Contains, charged);
         WeaponShot shot = shots.FirstOrDefault(one => one.Side == 0) ?? shots[0];
-        Projectile projectile = Make(weapon, player.Room.Content);
+        Projectile projectile = Make(weapon, shot, player.Room.Content);
         projectile.Launch(hit, from.Position, velocity, shot.Projectile, player);
         player.Room.Spawn(projectile);
         live.Add(projectile);
@@ -524,13 +578,23 @@ public sealed class Weapons
         return projectile;
     }
 
+    /// <summary>
+    /// Makes a weapon's projectile for <paramref name="shot"/>: one of the shot's scene, or of the weapon's, which
+    /// <paramref name="content"/> loads once and keeps, or a plain one.
+    /// </summary>
+    private static Projectile Make(WeaponStats weapon, WeaponShot shot, ContentLibrary content) =>
+        Make(weapon, shot.Scene.Length > 0 ? shot.Scene : weapon.Scene, content);
+
     /// <summary>Makes a weapon's projectile: one of its scene, which <paramref name="content"/> loads once and keeps, or a plain one.</summary>
-    private static Projectile Make(WeaponStats weapon, ContentLibrary content)
+    private static Projectile Make(WeaponStats weapon, ContentLibrary content) => Make(weapon, weapon.Scene, content);
+
+    /// <summary>Makes a projectile of <paramref name="weapon"/>'s: one of <paramref name="scene"/>, or a plain one where it names none.</summary>
+    private static Projectile Make(WeaponStats weapon, string scene, ContentLibrary content)
     {
-        if (weapon.Scene.Length == 0)
+        if (scene.Length == 0)
             return new Projectile { Name = "Projectile" };
-        Node root = content.LoadScene(weapon.Scene).Instantiate();
+        Node root = content.LoadScene(scene).Instantiate();
         return root as Projectile
-            ?? throw new InvalidOperationException($"The weapon \"{weapon.Name}\"'s projectile scene has a {root.GetType().Name} at its root, not a Projectile.");
+            ?? throw new InvalidOperationException($"The weapon \"{weapon.Name}\"'s projectile scene \"{scene}\" has a {root.GetType().Name} at its root, not a Projectile.");
     }
 }

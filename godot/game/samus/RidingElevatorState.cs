@@ -38,6 +38,12 @@ public sealed class RidingElevatorState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override bool MeetsExits => false;
 
+    /// <summary>
+    /// The room's heat gathers on her through the ride and is taken all at once as she is let go, as the cartridge's
+    /// ride leaves out the handler that takes her periodic damage (<c>$90:E8EC</c>) while the heat goes on adding to it.
+    /// </summary>
+    public override bool HoldsOngoingDamage => true;
+
     /// <summary>The row under her feet her last step down was tried against; nothing on an update the ride did not move her.</summary>
     private PixelRect? _stepped;
 

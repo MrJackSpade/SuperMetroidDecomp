@@ -92,8 +92,26 @@ public partial class Zebetite : Enemy
         Stand();
     }
 
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Its touch is a hit of no damage, as the cartridge's is the ordinary enemy touch: it knocks her back and leaves her
+    /// safe for a while.
+    /// </remarks>
+    protected override bool TouchesWithoutDamage => true;
+
     /// <summary>A hit on one stub of a pair leaves the other at the health it left this one, and flashing as it does.</summary>
     protected override void OnHurt(Hit hit, Collider part)
+    {
+        Sound(ShotSound);
+        ShareHealth();
+    }
+
+    /// <summary>
+    /// A shot that strikes it and does it no harm, a beam's, is heard as any shot on it is and still leaves the other
+    /// stub at its health, as the cartridge's answer to any shot does: one into an emptied lower stub, lying after its
+    /// upper has fallen and the next Zebetite stood, empties that Zebetite too.
+    /// </summary>
+    protected override void OnAbsorbed(Hit hit, Collider part)
     {
         Sound(ShotSound);
         ShareHealth();

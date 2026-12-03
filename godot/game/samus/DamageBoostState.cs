@@ -98,6 +98,18 @@ public sealed class DamageBoostState : PlayerState, ISamusLook
         owner.StepDash(building: false);
         JumpingState.CutShort(owner);
         owner.SteerAndMoveInAir(owner.Moves(Moves));
+
+        // On the knockback's last update its end outranks a landing, as the cartridge's end of a hurt outranks the
+        // landing asked for on the same update: whatever stops her move, she goes on in the boost, her rise over, and
+        // lands only once a fall from rest has brought her down to the ground again.
+        if (_knockbackLeft.Remaining == 1)
+        {
+            owner.MoveDownUnderGravity(keepsSpeedWhenStopped: true);
+            _knockbackLeft = _knockbackLeft.Stepped();
+            owner.FallFromRest();
+            return null;
+        }
+
         // Met with a ceiling she goes on in the boost; landed, she is out of it.
         PlayerState? met = AirStance.FallAndLand(owner, this);
         bool landed = met is not null && !ReferenceEquals(met, this);

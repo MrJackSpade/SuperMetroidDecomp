@@ -71,8 +71,21 @@ public abstract partial class GameDefinition : Resource
     /// that must be remembered is without one.
     /// </summary>
     /// <exception cref="InvalidOperationException">A name is shared, or something that must be remembered has none.</exception>
+    /// <remarks>
+    /// The rooms are made from <paramref name="content"/>, which does not change while it is loaded: a list of rooms
+    /// found sound with one library is not checked again with it, as when many games are started in one process.
+    /// </remarks>
     public void CheckRememberedNames(ContentLibrary content)
     {
+        ArgumentNullException.ThrowIfNull(content);
+        string rooms = string.Join("\n", Rooms);
+        HashSet<string> checkedWith = CheckedRoomLists.GetOrCreateValue(content);
+        lock (checkedWith)
+        {
+            if (checkedWith.Contains(rooms))
+                return;
+        }
+
         var names = new RememberedNames();
         foreach (string scene in Rooms)
         {
@@ -82,7 +95,12 @@ public abstract partial class GameDefinition : Resource
         }
 
         names.Require();
+        lock (checkedWith)
+            checkedWith.Add(rooms);
     }
+
+    /// <summary>The lists of rooms whose remembered names were found sound, by the content they were made from.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ContentLibrary, HashSet<string>> CheckedRoomLists = [];
 
     /// <summary>How many save slots the game has.</summary>
     [Export]

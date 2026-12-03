@@ -428,12 +428,13 @@ public partial class Samus : Player
 
     /// <summary>
     /// Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a
-    /// wall: it is the item chosen and the run action is held; she was so on her update before as well; she is not
-    /// settling from a landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her
-    /// withholds it; and no power bomb's blast is under way.
+    /// wall: it is the item chosen and the run action is held; time is not held still, as the cartridge's run handler
+    /// takes the scope up only while it runs; she was so on her update before as well; she is not settling from a
+    /// landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no
+    /// power bomb's blast is under way.
     /// </summary>
     private bool ScopeStarts(GameInput input) =>
-        Selected == Equipment.XrayScope && input.IsHeld(Actions.Run)
+        Selected == Equipment.XrayScope && input.IsHeld(Actions.Run) && !Stops.HasFlag(Engine.World.Stopped.Enemies)
         && _atRestForScopeBefore && !ScopeWithheld
         && State is not StandingState { IsSettling: true }
         && Velocity.Y.IsZero
@@ -441,11 +442,62 @@ public partial class Samus : Player
         && !Room.Projectiles.OfType<PowerBomb>().Any(bomb => bomb.IsExploding);
 
     /// <summary>
-    /// Whether she reads as holding a shine, as a jump into a windup and her body's flicker test it: a stored shine,
-    /// or a crystal flash's colouring still running, or what is left of a spark's glow standing uncounted, both of
-    /// which the cartridge keeps in the stored shine's timer.
+    /// The scope taken up: she looks through it, unless its beam is still open from before, left on its course or
+    /// stranded beneath her own control, when taking it up only finishes that beam, as the cartridge's second setup
+    /// under direct G-Mode does, and she goes on as she is.
     /// </summary>
-    public bool ReadsAsHoldingShine => HasStoredShine || _crystalFlashColouring != CrystalFlashColouring.None || SparkGlowStands;
+    private XrayState? TakeUpScope()
+    {
+        if (Xray is { IsOpen: true } beam)
+        {
+            beam.Finish(this);
+            return null;
+        }
+
+        // Taken up on the last update of a throw, whose end outranks what her input asks, the scope's pose is not
+        // taken: she stays in her own pose and control, and the scope opens holding time still about her, as the
+        // cartridge's knockback's end outranks the scope's command on that update (X-Mode).
+        if (Thrown is { UpdatesLeft: 1 } && Xray is { } scope)
+        {
+            scope.Open(this, holdsTime: true);
+            return null;
+        }
+
+        return new XrayState();
+    }
+
+    /// <summary>
+    /// Whether her own movement is held still: while her X-ray scope holds time still about her own control
+    /// (<see cref="SamusXray.HoldsTime"/>), as the cartridge's frozen time skips her ordinary movement and runs her
+    /// poses. A shinespark, its windup among it, moves all the same, and so does the scope's own state: each has a
+    /// movement of its own on the cartridge, which frozen time does not skip.
+    /// </summary>
+    protected internal override bool HoldsOwnMovement => Xray is { HoldsTime: true } && State is not (ShinesparkState or XrayState);
+
+    /// <summary>
+    /// Stands her up as the scope ends that held time still about her own control: a crouched body is left for the
+    /// crouch, in the scope's state or out of it, and anything else for standing, at once, as the cartridge's end of
+    /// the scope puts her pose and her movement at rest whatever she was doing (the stand-up glitch), and leaves her
+    /// speeds as they are. She takes the form outright, her feet where they were and no room felt for it, as the
+    /// cartridge's end of the scope lifts her middle by as much as the new pose is taller.
+    /// </summary>
+    public void StandUpAsTheScopeEnds()
+    {
+        bool crouched = Form == Crouching;
+        TakeFormOutright(crouched ? Crouching : Standing, feetKept: true, atOnce: true);
+        ChangeState(crouched ? new CrouchingState() : new StandingState());
+    }
+
+    /// <summary>What she holds still: what her state does, and what her X-ray scope suspends, through any state (<see cref="SamusXray.Suspends"/>).</summary>
+    public override Engine.World.Stopped Stops => base.Stops | (Xray?.Suspends ?? Engine.World.Stopped.Nothing);
+
+    /// <summary>
+    /// Whether she reads as holding a shine, as a jump into a windup and her body's flicker test it: a stored shine,
+    /// or a crystal flash's colouring still showing, or what is left of a spark's glow standing uncounted, both of
+    /// which the cartridge keeps in the stored shine's timer. A finished flash's colouring, ending, is not: the
+    /// cartridge's finish clears that timer on the update it lets her go.
+    /// </summary>
+    public bool ReadsAsHoldingShine => HasStoredShine || _crystalFlashColouring == CrystalFlashColouring.Showing || SparkGlowStands;
 
     /// <summary>Where a crystal flash's colouring of her is.</summary>
     private enum CrystalFlashColouring
@@ -564,6 +616,41 @@ public partial class Samus : Player
         }
     }
 
+    /// <summary>
+    /// Pinned by a beam that drains her, as Mother Brain's great beam pins her (<see cref="DrainedState.Pose.Pinned"/>),
+    /// able to get up later as <paramref name="canStand"/> says. A crystal flash she is in is held off beneath it, and
+    /// goes on as the beam lets her go, as the cartridge's beam sets her pose and holds her movement without taking the
+    /// flash's.
+    /// </summary>
+    public void PinInBeam(bool canStand)
+    {
+        var pinned = new DrainedState(DrainedState.Pose.Pinned, canStand);
+        if (State is CrystalFlashState)
+            CoverWith(pinned);
+        else
+            ChangeState(pinned);
+    }
+
+    /// <summary>
+    /// Lets her fall drained, on her knees with her feet where they were, as the cartridge's drained setup raises her
+    /// by the difference of the two heights as it lets her fall, in the air as on the ground: as the giant Metroid's
+    /// drain ends and as Mother Brain's beam lets her go, which come to the same setting of her pose. A shinespark's crash
+    /// still playing out, or a crystal flash, goes on carrying her until her fall comes, as the cartridge's setup leaves
+    /// her movement to the drained pose's own later command; a crash that ends first stands her up as any crash's end
+    /// does, and a flash that has not ends there, its colouring kept.
+    /// </summary>
+    public void LetFallDrained(bool canStand)
+    {
+        TakeFormOutright(Standing, feetKept: true);
+        int updates = DrainedState.LetFallUpdates(Facing);
+        if (State is ShinesparkState { IsCrashing: true } crash)
+            crash.LetFallDrained(updates);
+        else if (State is CrystalFlashState flash)
+            flash.LetFallDrained(updates, canStand);
+        else
+            ChangeState(DrainedState.LetFall(Facing, canStand));
+    }
+
     /// <summary>The body power of the given name, or null when her data gives her none of that name.</summary>
     public BodyPower? Power(string name) => _powers.GetValueOrDefault(name);
 
@@ -619,16 +706,14 @@ public partial class Samus : Player
     /// <summary>Whether the enemies' shots are being tried against her, all of which land once the trying has begun.</summary>
     private bool _shotsLand;
 
-    /// <summary>The body powers under which no enemy's shot is tried against her. A charged spin is not one of them.</summary>
-    private static readonly string[] ShotProofPowers = [HitKinds.SpeedBoost, HitKinds.Shinespark, HitKinds.ScrewAttack];
-
     /// <summary>
     /// The cartridge looks once at whether she was lately hurt before it tries the enemies' shots against her, and
-    /// tries none while her body is a weapon: speed boosting, shinesparking or screw attacking.
+    /// tries none while her body is a weapon: speed boosting, shinesparking, screw attacking or spinning charged, the
+    /// pseudo screw among them (Classic: <c>ResolveEnemyProjectileSamusHits</c>, any contact damage at all).
     /// </summary>
     protected internal override bool BeginEnemyShots()
     {
-        if (!base.BeginEnemyShots() || IsInvincible || ShotProofPowers.Any(name => Power(name) is { IsActive: true }))
+        if (!base.BeginEnemyShots() || IsInvincible || BodyPowers.Any(power => power.IsActive))
             return false;
         _shotsLand = true;
         return true;
@@ -742,6 +827,9 @@ public partial class Samus : Player
     protected override void OnEnteredRoom(Room room)
     {
         GetNodeOrNull<SamusVisual>("Visual")?.Bind(room.Content);
+
+        // A scope's beam stranded open does not come with her; what it suspended stays suspended.
+        Xray?.LeaveRoom();
 
         // Her shots do not come with her into a room, and the count her crash's echoes left goes with them, as do
         // the hold a shot put on her bombs and the wait the last shot left before the next: the cartridge ends that
@@ -891,32 +979,82 @@ public partial class Samus : Player
     /// thrown afresh. Upright she is thrown in a jump's pose from standing, a wall stop, a run, a crouch, a fall,
     /// walking backwards, a wall jump or the grapple, where the jump's body fits as the throw is taken
     /// (<see cref="BombJumpingState.EntersIn"/>); a jump, a spin, a turn and every other state refuse the throw, an
-    /// upright throw under way among them.
+    /// upright throw under way among them. Thrown back by a hurt she is thrown in the knockback's pose once it has run
+    /// out (<see cref="BombJumpingState.WaitsOut"/>).
     /// </summary>
     public void BombJump(PixelPosition bomb)
     {
-        // A shot just fired holds her own bombs off her, and so does her body being a weapon. A hit's throw is not
-        // given up for a bomb's.
-        if (_bombsHeldOff.IsRunning || Thrown is not null || BodyPowers.Any(power => power.IsActive))
+        // A shot just fired holds her own bombs off her, and so does her body being a weapon. A knockback waiting to
+        // begin outranks the throw, as the cartridge's knockback clears the bomb's request as it begins.
+        if (_bombsHeldOff.IsRunning || BodyPowers.Any(power => power.IsActive) || KnockbackWaits)
             return;
-        int away = Position.X.Whole - bomb.X.Whole;
-        if (State is CrawlingState or BombJumpingState { Upright: false })
+
+        // In another's hands, as a suit's light holds her, the throw waits and is asked for again as she is let go, as
+        // the cartridge keeps a bomb's request until her movement next looks at it.
+        if (State.InAnothersHands)
         {
-            Interrupt(new BombJumpingState(away, ballWasAirborne: MovesAsAirborne,
+            _bombThrowWaiting = bomb;
+            return;
+        }
+
+        int away = Position.X.Whole - bomb.X.Whole;
+        if (State is KnockedBackState)
+        {
+            Interrupt(_bombThrowAsked = new BombJumpingState(away, BombJumpingState.ThrowPose.Hurt));
+            return;
+        }
+
+        // Any other hit's throw is not given up for a bomb's.
+        if (Thrown is not null)
+            return;
+        if (State is CrawlingState or BombJumpingState { Pose: BombJumpingState.ThrowPose.Ball })
+        {
+            Interrupt(_bombThrowAsked = new BombJumpingState(away, ballWasAirborne: MovesAsAirborne,
                 ball: State as CrawlingState ?? (State as BombJumpingState)?.Ball));
             return;
         }
 
         if (TakesUprightBombJump)
-            Interrupt(new BombJumpingState(away, upright: true));
+        {
+            Interrupt(_bombThrowAsked = new BombJumpingState(away, BombJumpingState.ThrowPose.Jump)
+            {
+                OutOfTheFrontView = State is StandingForwardState or CrystalFlashState { IsInTheFrontView: true },
+            });
+        }
+    }
+
+    /// <summary>The throw her bombs last asked for, which may still wait to be taken (<see cref="BombJump"/>).</summary>
+    private BombJumpingState? _bombThrowAsked;
+
+    /// <summary>Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go.</summary>
+    private PixelPosition? _bombThrowWaiting;
+
+    /// <summary>
+    /// Has what is left of <paramref name="windup"/>, which a suit's light was laid over, go on beneath the poses she is
+    /// let go in, moving her in their place (<see cref="WindupBeneathAPose"/>).
+    /// </summary>
+    public void CarryOnWindupBeneath(ShinesparkState windup) => MovedInsteadBy = new WindupBeneathAPose(windup.WindupLeft);
+
+    /// <summary>
+    /// Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb
+    /// asks for another loses the asking, as the cartridge's end of a bomb jump clears the bomb's request, made earlier
+    /// in that update, before her pose changes are taken.
+    /// </summary>
+    public void WithdrawBombThrow()
+    {
+        if (_bombThrowAsked is { } asked)
+            WithdrawInterruption(asked);
+        _bombThrowAsked = null;
     }
 
     /// <summary>
-    /// Whether what she is doing takes a bomb's throw upright: standing, stopped at a wall, running, crouching,
-    /// falling, walking backwards, a wall jump or the grapple. Every other state turns it down.
+    /// Whether what she is doing takes a bomb's throw upright: standing, in the front view too, stopped at a wall,
+    /// running, crouching, falling, walking backwards, a wall jump or the grapple; and a crystal flash going on in the
+    /// front view a suit left her in, as the cartridge goes by her pose, the suit's standing one, and not by the flash's movement. Every
+    /// other state turns it down.
     /// </summary>
-    public bool TakesUprightBombJump => State is StandingState or WallStoppedState or RunningState or CrouchingState or FallingState
-        or MoonwalkingState or WallJumpingState or GrapplingState;
+    public bool TakesUprightBombJump => State is StandingState or StandingForwardState or WallStoppedState or RunningState or CrouchingState
+        or FallingState or MoonwalkingState or WallJumpingState or GrapplingState or CrystalFlashState { IsInTheFrontView: true };
 
     /// <summary>
     /// Whether this update's input, which asked <paramref name="asked"/> of the state she is in, asks her for a
@@ -935,10 +1073,11 @@ public partial class Samus : Player
         get
         {
             // A shot leaves her arm from a whole pixel: the fraction of a pixel her own place has is not the shot's.
-            // What she lays as a ball is laid where she is.
+            // What she lays as a ball is laid at the whole pixel she is at, as the cartridge's bomb and Power Bomb
+            // take her place's whole words.
             // A shot handed out of a moonwalk's turn leaves from the muzzle of the way it is handed.
             PixelPosition at = Origin(_muzzles, way: HandedWay);
-            return Form == Crawling ? at : PixelPosition.FromWhole(at.X.Whole, at.Y.Whole);
+            return PixelPosition.FromWhole(at.X.Whole, at.Y.Whole);
         }
     }
 
@@ -1159,7 +1298,7 @@ public partial class Samus : Player
     }
 
     /// <summary>Whether she is in a jump's or a fall's pose: jumping, falling, or thrown upright by a bomb, which keeps her jump's pose.</summary>
-    private bool InAJumpsPose => State is JumpingState or FallingState or BombJumpingState { Upright: true };
+    private bool InAJumpsPose => State is JumpingState or FallingState or BombJumpingState { Pose: BombJumpingState.ThrowPose.Jump };
 
     /// <summary>
     /// Sets her aim: the angle actions aim diagonally, and both together straight up on the ground; crouched, the way she
@@ -1263,7 +1402,7 @@ public partial class Samus : Player
     /// faces. It is the way she looks in every pose but a moonwalk's, whose side is the way she walks: walking
     /// backwards to the left she looks right, and to an enemy that hides from her gaze she faces left.
     /// </summary>
-    public Facing PoseFacing => State is MoonwalkingState ? Facing.Opposite() : Facing;
+    public override Facing PoseFacing => State is MoonwalkingState ? Facing.Opposite() : Facing;
 
     /// <inheritdoc/>
     protected override void Leaving(PlayerState from, PlayerState to)
@@ -1444,6 +1583,24 @@ public partial class Samus : Player
         _autoCancel = false;
     }
 
+    /// <summary>
+    /// Takes one of a count that holds any, as Mother Brain's beam drains her: one run below nought, as a crystal flash
+    /// can leave it, is emptied. Emptying a count puts that item away where it is chosen, and forgets the item chosen
+    /// with cancel held whatever it is, as the cartridge's drain does as it takes the last.
+    /// </summary>
+    public void LoseOneToDrain(string amount)
+    {
+        int left = Inventory.Amount(amount);
+        if (left == 0)
+            return;
+        Inventory.Lose(amount, 1);
+        if (left >= 2)
+            return;
+        if (Selected == amount)
+            SelectBeam();
+        _autoCancel = false;
+    }
+
     /// <summary>Stores a shine, as crouching at full boost does.</summary>
     public void StoreShine()
     {
@@ -1587,6 +1744,7 @@ public partial class Samus : Player
             (power.IsActive, power.ClearsWay) = (false, false);
         if (IsBoosting && State is not ShinesparkState && Power(HitKinds.SpeedBoost) is { } boost)
             boost.ClearsWay = true;
+        StrikeInWallJump();
     }
 
     /// <summary>
@@ -1606,12 +1764,21 @@ public partial class Samus : Player
     {
         // The tester's assists keep her ammunition from being found at none within her update.
         Assists.TesterAssists.Of(Room.Session).LendAmmo(Room.Session);
+
+        // The scope's beam takes its step before anything of her input: whoever has hold of her, it goes on.
+        Xray?.StepBeam(this);
         _springBallWasOn = Inventory.IsOn(Equipment.SpringBall);
         _bombsHeldOff = _bombsHeldOff.Stepped();
         // A shot handed over by the last update's change of pose is this update's to fire, or is lost.
         (_shotHandedNow, _shotHanded) = (_shotHanded, false);
         (_wayHandedNow, _wayHanded) = (_wayHanded, null);
         StartCrystalFlashIfOffered();
+
+        // A windup going on beneath her pose is hers only while her own input poses her: put out of her own control, as
+        // the scope and a knockback put her, or thrown by a bomb, she is moved as those move her, as the cartridge's
+        // movement of theirs takes the windup's place.
+        if (MovedInsteadBy is WindupBeneathAPose && (!State.InControl || State is BombJumpingState))
+            MovedInsteadBy = null;
         _ranFromStart = State is RunningState;
         _lowFromStart = Form is Crouching or Crawling;
         _spunAtStart = State is SpinJumpingState or WallJumpingState;
@@ -1673,15 +1840,26 @@ public partial class Samus : Player
         _suitToPutOn = false;
 
         // A suit that has just become hers holds her while it is put on, from the update its message closes. Putting
-        // it on ends an elevator's ride and disarms its door.
+        // it on ends an elevator's ride and disarms its door. A crystal flash she is in, or a spark's windup, is held
+        // off beneath it, and goes on as the suit is on, as the cartridge's suit leaves their movement in place.
         ElevatorJourney.Of(Room.Session).End();
-        ChangeState(new CollectingSuitState());
+        if (State is CrystalFlashState or ShinesparkState { IsWindingUp: true })
+            CoverWith(new CollectingSuitState());
+        else
+            ChangeState(new CollectingSuitState());
     }
 
     /// <inheritdoc/>
     protected override PlayerState? ChooseState(PlayerState current)
     {
         GameInput input = Input;
+
+        // Crouched or stopped by a wall while her scope holds time still about her own control (X-Mode), her input is
+        // the scope's turn alone, as the cartridge's frozen time gives those poses' input to the scope's turning
+        // ($91:FCAF) and not to their lists: the way behind her held turns her in the scope, under its beam, and
+        // nothing else is answered, so a crouch is locked.
+        if (current is CrouchingState or WallStoppedState && Xray is { HoldsTime: true })
+            return input.IsHeld(Facing == Facing.Right ? GameAction.Left : GameAction.Right) ? XrayState.UnderItsOpenBeam() : current;
 
         switch (current)
         {
@@ -1729,7 +1907,7 @@ public partial class Samus : Player
                 }
 
                 if (ScopeStarts(input))
-                    return new XrayState();
+                    return TakeUpScope();
                 if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } grapple)
                     grapple.Fire(this);
 
@@ -1740,19 +1918,21 @@ public partial class Samus : Player
             case WallStoppedState:
                 // Stopped against a wall she may still look through the scope or fire the grapple.
                 if (ScopeStarts(input))
-                    return new XrayState();
+                    return TakeUpScope();
                 if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } againstWall)
                     againstWall.Fire(this);
                 return null;
 
-            case TurningState { Crouched: false }:
+            case TurningState { Crouched: false } turn:
                 // A turn holding a shot handed out of a moonwalk takes a fresh press of the attack, with the grapple
                 // beam selected, as a firing of it, which the turn's pose, aiming nowhere, gives up at once.
                 if (HandedWay is not null && Selected == Equipment.GrappleBeam && input.WasPressed(GameAction.Attack) && Grapple is { } fromTurn)
                     fromTurn.FireAimingNowhere(this);
 
                 // A turn becomes a spin jump while the jump and the way she now faces are held; a turn begun aiming
-                // needs the jump pressed afresh.
+                // needs the jump pressed afresh. One that takes no jump, begun aiming diagonally up, becomes no spin.
+                if (!turn.TakesJump)
+                    return null;
                 bool towardFacing = Intent != 0 && Intent > 0 == (Facing == Facing.Right);
                 bool jumps = Aim == Aim.Forward ? input.IsHeld(GameAction.Jump) : JumpPressed;
                 return towardFacing && jumps ? new SpinJumpingState() : null;
@@ -1784,7 +1964,9 @@ public partial class Samus : Player
                 // is the one the last update left her with, for she aims once her state is chosen.
                 if (input.WasPressed(GameAction.Down) && Aim == Aim.Down && MayCrawl)
                     return TakeLowForm();
-                if (Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } inAir)
+                // A spin jump fires no line: the press turns it into an aimed jump, and the line fires on the next
+                // update, from the jump's pose, as the cartridge's spin, out of reach of the line, does.
+                if (current is not SpinJumpingState && Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } inAir)
                     inAir.Fire(this);
                 return null;
 
@@ -1805,10 +1987,11 @@ public partial class Samus : Player
 
             case KnockedBackState:
                 // Holding the jump and the direction behind her in a knockback carries her off that way in a damage
-                // boost. The ball is never in this state: it is thrown as it is, and has no boost.
+                // boost. The ball is never in this state: it is thrown as it is, and has no boost. Locked from her
+                // input, as a bomb's throw the knockback cut short leaves her, she is not asked for it.
                 bool behind = input.IsHeld(Facing == Facing.Right ? GameAction.Left : GameAction.Right);
                 // The throw she leaves still has this update of its own to run.
-                if (behind && input.IsHeld(GameAction.Jump))
+                if (behind && input.IsHeld(GameAction.Jump) && !IsInputLockedFromState)
                     return new DamageBoostState(Facing.Opposite(), Math.Max(0, (Thrown?.UpdatesLeft ?? 0) - 1));
                 return null;
 
@@ -1909,17 +2092,21 @@ public partial class Samus : Player
         if (!_shotHandedNow && weapon == Arsenal.Beam && held && Weapons.Selected?.Name == Arsenal.Beam && Weapons.ChargedFor >= SpecialAttackUpdates &&
             Selected == Amounts.PowerBombs)
         {
-            // Every try at a special attack forgets the item that was to cancel itself, whether or not her beams
-            // have an attack to let loose.
-            _autoCancel = false;
             if (SpecialAttackBeam() is { } special)
             {
                 LetLooseSpecialAttack(special);
                 return;
             }
+
+            // With no attack for her beams nothing is spent, but a try with none left chooses the beam alone, as the
+            // cartridge's dispatch does whatever her beams.
+            if (Inventory.Amount(Amounts.PowerBombs) == 0)
+                SelectBeam();
         }
 
-        if (weapon == Arsenal.Bomb && _spreadCharged && Inventory.IsOn(Equipment.Bombs) && Weapons.LiveOf(Arsenal.Bomb).Count == 0)
+        // A spread is thrown only with no bomb of hers out, a Power Bomb as much as a bomb, as the cartridge's one count
+        // of her bombs holds both.
+        if (weapon == Arsenal.Bomb && _spreadCharged && Inventory.IsOn(Equipment.Bombs) && Weapons.PlacesHeld(Weapons.Named(Arsenal.Bomb).Pool) == 0)
         {
             // Holding down winds the throw up higher, for a while; otherwise the five bombs go at once.
             Weapons.StepCooldown();
@@ -1958,6 +2145,7 @@ public partial class Samus : Player
 
         Weapons.Select(weapon);
         Engine.Actors.Projectile[] liveBefore = [.. Weapons.LiveOf(weapon)];
+        int chosenBefore = Amounts.All.Contains(Selected) ? Inventory.Amount(Selected) : 0;
         bool fullyCharged = Weapons.IsCharged;
         if (_shotHandedNow && weapon == Arsenal.Beam && Weapons.Selected is { } beam && beam.Charges(Inventory))
         {
@@ -2025,9 +2213,12 @@ public partial class Samus : Player
                 Room.Session.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.Essential);
             _chargeSounds = false;
         }
-        if (fired && _autoCancel && weapon != Arsenal.Beam)
-            SelectBeam();
-        if (Amounts.All.Contains(Selected) && Inventory.Amount(Selected) == 0)
+        // An item used puts itself away where it was chosen with cancel held, or where that was the last of it, as
+        // the cartridge's missile and Power Bomb routines do as they fire, a shot that ends at once as much as one
+        // that flies. Besides these only Mother Brain's drain puts it away (LoseOneToDrain): what a crystal flash
+        // drains leaves it chosen, as the cartridge's does.
+        bool usedUp = Amounts.All.Contains(Selected) && Inventory.Amount(Selected) == 0 && chosenBefore > 0;
+        if (fired && _autoCancel && weapon != Arsenal.Beam || usedUp)
             SelectBeam();
     }
 
@@ -2042,12 +2233,27 @@ public partial class Samus : Player
     }
 
     /// <summary>
-    /// Spends a power bomb on a special attack: its four lights are let loose about her. An attack with a trailing
-    /// pair lets its last two loose as that shot.
+    /// Spends a power bomb on a special attack, as the cartridge spends it before the attack is tried, and puts the
+    /// attack's lights out: the charge is forgotten when they go. With none to spend the attack is had for nothing, as
+    /// the cartridge's count stops at nought; with none left the beam is chosen alone, whether or not the lights went.
     /// </summary>
     private void LetLooseSpecialAttack(string beam)
     {
         Inventory.Spend(Amounts.PowerBombs, 1);
+        if (PutOutSpecialAttack(beam))
+            ForgetCharge();
+        if (Inventory.Amount(Amounts.PowerBombs) == 0)
+            SelectBeam();
+    }
+
+    /// <summary>
+    /// The special attack of <paramref name="beam"/> puts its four lights out about her, each taking the place of its
+    /// part among her shots: an attack with a trailing pair lets its last two loose as that shot. It sets her wait to
+    /// that of her beams' charged shot and sounds. False, and nothing put out, where its kind is refused while a light
+    /// of its own holds the first place (<see cref="SpecialAttack.RefusedBy"/>).
+    /// </summary>
+    public bool PutOutSpecialAttack(string beam)
+    {
         ShotType shot = ShotType.Read(Room.Content.ReadData(SpecialAttackShots[beam]), Room.Content);
         ShotType trailing = SpecialAttackTrailShots.TryGetValue(beam, out string? trail) ? ShotType.Read(Room.Content.ReadData(trail), Room.Content) : shot;
         var lights = new SpecialAttack[4];
@@ -2055,6 +2261,15 @@ public partial class Samus : Player
         {
             lights[part] = (part < 2 ? shot : trailing).Launch(Position, PixelVelocity.Zero, HitSide.Player, this, this) as SpecialAttack
                 ?? throw new InvalidOperationException($"The special attack of \"{beam}\" has a shot that is not a special attack's.");
+        }
+
+        // The lights hold places among her shots alone: one holding the first is the light at the first of them.
+        SpecialAttack? first = Room.Projectiles.OfType<SpecialAttack>().FirstOrDefault(light => !Room.IsLeaving(light) && Weapons.PlaceOf(light) == 0);
+        if (lights[0].RefusedBy(first))
+        {
+            foreach (SpecialAttack unused in lights)
+                unused.Free();
+            return false;
         }
 
         for (int part = 0; part < lights.Length; part++)
@@ -2071,17 +2286,21 @@ public partial class Samus : Player
             Room.Spawn(lights[part]);
         }
 
+        // Her shots are counted as the attack's lights alone, whatever else of hers is out, as the cartridge's attack
+        // puts its count of her shots at four: one still out is counted off it as it ends all the same.
+        Weapons.CountPlacesAs(ShotsPool, lights.Length);
         if (shot.Sound.Length > 0)
             Room.Session.Sounds.Request(shot.Sound, channel: "weapons");
-        ForgetCharge();
 
         // The attack sets her wait to that of her beams' charged shot, whatever it stood at.
         Weapons.SetWait(Weapons.Named(Arsenal.Beam).CooldownFor(Inventory, charged: true));
-        if (Inventory.Amount(Amounts.PowerBombs) == 0)
-            SelectBeam();
+        return true;
     }
 
-    /// <summary>Throws the five bombs of a spread from where she is, higher the longer down was held.</summary>
+    /// <summary>
+    /// Throws the five bombs of a spread from where she is, in whole pixels as the cartridge starts them, higher the
+    /// longer down was held.
+    /// </summary>
     private void ThrowBombSpread()
     {
         WeaponStats bomb = Weapons.Named(Arsenal.Bomb);
@@ -2089,9 +2308,10 @@ public partial class Samus : Player
         if (BombSpreadFuses.Length != BombSpreadThrows.Count)
             throw new InvalidOperationException($"A bomb spread has {BombSpreadFuses.Length} fuses and {BombSpreadThrows.Count} throws.");
         int higher = _spreadHeld / BombSpreadUpdatesPerPixel;
+        var from = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         for (int each = 0; each < BombSpreadFuses.Length; each++)
         {
-            var thrown = Weapons.Launch(this, bomb, Position, PixelVelocity.Zero, settings with { LastsUpdates = BombSpreadFuses[each] }) as Bomb
+            var thrown = Weapons.Launch(this, bomb, from, PixelVelocity.Zero, settings with { LastsUpdates = BombSpreadFuses[each] }) as Bomb
                 ?? throw new InvalidOperationException("Samus's bomb is not a bomb.");
             Vector2 throws = BombSpreadThrows[each];
             thrown.Throw(new PixelVelocity(Pixels.FromNumber(throws.X), Pixels.FromNumber(throws.Y - higher)));
@@ -2376,9 +2596,13 @@ public partial class Samus : Player
             return;
         }
 
-        // A spike's hurt has its own lengths.
+        // A spike's hurt has its own lengths. It renews a throw under way as any other hit does: the cartridge's spike
+        // sets the knockback's time, and the knockback carrying her goes on by it, as when a refill has held her
+        // throw past the safety of the spike before.
         BeInvincibleFor(HazardInvincibleUpdates);
-        if (takesKnockback)
+        if (Thrown is not null)
+            KnockBack(from, HazardKnockbackUpdates);
+        else if (takesKnockback)
             KnockBack(from, HazardKnockbackUpdates);
     }
 
@@ -2409,13 +2633,13 @@ public partial class Samus : Player
     }
 
     /// <summary>
-    /// Her boost ends with her momentum, except in a shinespark and as an elevator's ride takes her: the cartridge's
-    /// setup for the ride clears her run's speed and leaves the boost's count as it stood, so a boost she had, a
-    /// shinespark's not yet spent among them, outlasts the ride.
+    /// Her boost ends with her momentum, except in a shinespark, as an elevator's ride takes her, and as the X-ray
+    /// Scope is taken up: the cartridge's setups for the ride and the scope clear her run's speed and leave the boost's
+    /// count as it stood, so a boost she had, half or full, a shinespark's not yet spent among them, outlasts them.
     /// </summary>
     protected override void OnMomentumLost()
     {
-        if (State is not (ShinesparkState or RidingElevatorState))
+        if (State is not (ShinesparkState or RidingElevatorState or XrayState))
             EndBoost();
     }
 
@@ -2471,7 +2695,7 @@ public partial class Samus : Player
     /// A turn out of a moonwalk fires the shot handed to it, though a turn cannot attack, as the cartridge's turning
     /// pose runs the beam's input while it holds one.
     /// </summary>
-    protected override bool AttacksNow => base.AttacksNow || HandedWay is not null;
+    protected override bool AttacksNow => (base.AttacksNow || HandedWay is not null) && !HoldsOwnMovement;
 
     /// <summary>A shot handed out of a moonwalk's turn leaves the way the moonwalk aimed, not the way she now faces.</summary>
     public override (int Across, int Down) AimDirection
@@ -2556,7 +2780,8 @@ public partial class Samus : Player
     /// <remarks>
     /// Lava ends a run the speed booster has begun to boost, and the dash with it, whatever suit she wears: the
     /// cartridge's liquid step does so after her movement and before her pose changes, so a fall the run met is taken
-    /// up with no dash to carry her on.
+    /// up with no dash to carry her on. A shinespark's speed across is her dash, and goes with it, wound up or flying:
+    /// in lava the spark creeps on by what gravity adds each update.
     /// </remarks>
     protected override void OnMovementSettled()
     {
@@ -2567,12 +2792,21 @@ public partial class Samus : Player
     /// <inheritdoc/>
     protected override void AfterState()
     {
+        // Let go out of another's hands, she answers the bomb's throw that waited for her, as her movement next does.
+        if (_bombThrowWaiting is { } waiting && !State.InAnothersHands)
+        {
+            _bombThrowWaiting = null;
+            BombJump(waiting);
+        }
+
         // Her struggle against a grip is tried once she has moved, whatever she does in it: free, she stands.
         if (Grip is { } grip && grip.Struggle(Input, Compatibility.EscapeAndDrainCount.Of(Room.Session)))
             LetGoOf(grip);
 
+        // A refill from the reserves leaves her pose as it was: what it covers is what the scope asks after.
+        PlayerState posed = State is RefillingFromReservesState && Covered is { } beneath ? beneath : State;
         (_atRestForScopeBefore, _atRestForScope) =
-            (_atRestForScope, State is StandingState or RunningState or CrouchingState or WallStoppedState or XrayState { IsTurning: false });
+            (_atRestForScope, posed is StandingState or RunningState or CrouchingState or WallStoppedState or XrayState { IsTurning: false });
 
         // Having moved upright and settled, on the ground, she stands on whatever is under her feet.
         if (MovedAs is StandingState { MovedSettling: false } && IsOnGround)

@@ -255,7 +255,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         Age++;
         // The order of its two parts is the cartridge's, which runs the enemies' projectiles and the player's apart. One
         // of the enemies' moves and then plays its timeline's step: the cues of a step come once it has moved, and a
-        // timeline its move turns it to begins on this same update. One of the player's plays its step and then moves.
+        // timeline its move turns it to begins on this same update. One of the player's plays its step and then moves;
+        // a timeline its move turns it to begins on this same update all the same, as the cartridge animates the
+        // player's shots once they have moved.
         if (Side == HitSide.Enemies)
         {
             MoveForUpdate(room);
@@ -264,7 +266,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         }
         else if (StepTimeline(room))
         {
+            TimelinePlayer? stepped = _timeline;
             MoveForUpdate(room);
+            if (!HasEnded && _timeline is not null && !ReferenceEquals(_timeline, stepped))
+                StepTimeline(room);
         }
     }
 
@@ -396,12 +401,14 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>
     /// Makes the projectile a shot of another type from now on, where it is and going as it goes: its hit's damage
     /// and kinds, its size and its timeline or picture become that type's. Its side, whoever launched it and how it
-    /// otherwise behaves stay.
+    /// otherwise behaves stay. A size its old timeline gave it on this update, still to be taken, is not taken: the new
+    /// type's is its size from now.
     /// </summary>
     protected void BecomeShotOf(ShotType type)
     {
         ArgumentNullException.ThrowIfNull(type);
         _hit = new Hit(type.Damage, Hit.Side, [.. type.Kinds]) { Source = Hit.Source, Direction = Hit.Direction };
+        _sizeToCome = null;
         (_width, _height) = (type.Settings.Width, type.Settings.Height);
         if (_hurtbox is not null)
             _hurtbox.Rect = new PixelRect(-_width / 2, -_height / 2, _width, _height);
@@ -738,8 +745,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         ArgumentNullException.ThrowIfNull(room);
         var at = new PixelRect(point.X.Whole, point.Y.Whole, 1, 1);
         bool passes = _settings.MeetingTerrain is ProjectileSettings.Terrain.PassesThrough or ProjectileSettings.Terrain.PassesThroughAndHits;
-        bool hitsTerrain = HarmsNow &&
-            _settings.MeetingTerrain is ProjectileSettings.Terrain.EndsAndHits or ProjectileSettings.Terrain.PassesThroughAndHits;
+        bool hitsTerrain = StrikesTerrainNow;
         // What stands as part of the room, a door's cap or a gate or its switch, is blocks to it: the square of the
         // room the point lies in stops it where such a thing lies over that square, and the thing takes its hit.
         PixelRect square = SquaresOf(room, at);
@@ -769,8 +775,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         PixelRect side = LeadingStrip(across, backward);
         int way = backward ? -1 : 1;
         bool passes = _settings.MeetingTerrain is ProjectileSettings.Terrain.PassesThrough or ProjectileSettings.Terrain.PassesThroughAndHits;
-        bool hitsTerrain = HarmsNow &&
-            _settings.MeetingTerrain is ProjectileSettings.Terrain.EndsAndHits or ProjectileSettings.Terrain.PassesThroughAndHits;
+        bool hitsTerrain = StrikesTerrainNow;
         EdgeStop stop = passes ? EdgeStop.None : room.Terrain.StopsEdge(side, across ? way : 0, across ? 0 : way, SlopeTreatment.Wall);
         if (hitsTerrain && (passes || stop.Stopped))
             room.Terrain.TakeHit(Hit, side);
@@ -861,14 +866,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         ShotEdgeMeeting met = room.Terrain.MeetShotEdge(
             edge, across, Position.X.Whole, Position.Y.Whole, square => room.HasExitOver(square) || room.HasStandingSolidOver(square, _launcher));
         bool passes = _settings.MeetingTerrain is ProjectileSettings.Terrain.PassesThrough or ProjectileSettings.Terrain.PassesThroughAndHits;
-        bool hitsTerrain = HarmsNow &&
-            _settings.MeetingTerrain is ProjectileSettings.Terrain.EndsAndHits or ProjectileSettings.Terrain.PassesThroughAndHits;
-        if (hitsTerrain && !met.Reached.IsEmpty)
-            room.Terrain.TakeHit(Hit, met.Reached);
-
-        // Its hit lands on whatever standing thing lies in the squares the edge reached, as on the tiles there.
-        if (!met.Reached.IsEmpty)
-            HitStandingThings(room, SquaresOf(room, met.Reached));
+        StrikeWithEdge(room, edge, across, met.Reached);
         if (passes || !met.Stops)
             return false;
 
@@ -878,6 +876,27 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         End(room);
         return true;
     }
+
+    /// <summary>
+    /// Lands the projectile's hit where its front edge, <paramref name="edge"/>, met the terrain on a move across or not
+    /// as <paramref name="across"/> says: on the tiles of <paramref name="reached"/>, the part of the edge the room's
+    /// scan reached, where it strikes terrain (<see cref="StrikesTerrainNow"/>), and on whatever stands as part of the
+    /// room in their squares, as on the tiles there. For a projectile whose own class reads the blocks its edge reaches
+    /// some other way, as a game's scan of the blocks may.
+    /// </summary>
+    protected virtual void StrikeWithEdge(Room room, PixelRect edge, bool across, PixelRect reached)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        if (reached.IsEmpty)
+            return;
+        if (StrikesTerrainNow)
+            room.Terrain.TakeHit(Hit, reached);
+        HitStandingThings(room, SquaresOf(room, reached));
+    }
+
+    /// <summary>Whether its hit lands on the terrain it meets now: it harms now, and its settings have it hit what it meets.</summary>
+    protected bool StrikesTerrainNow => HarmsNow &&
+        _settings.MeetingTerrain is ProjectileSettings.Terrain.EndsAndHits or ProjectileSettings.Terrain.PassesThroughAndHits;
 
     /// <summary>
     /// Whether the terrain stops the projectile where it stands, for one that meets it by its body or its middle: its
@@ -927,9 +946,11 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>
     /// Lands the hit of a shot of the player's on the things standing as part of the room that lie in
     /// <paramref name="squares"/>, each once, but for one that only refused it: a door's cap or a gate's switch is shot
-    /// so. What such a thing answers does not end the shot; the squares it lies in do, as blocks do.
+    /// so. What such a thing answers does not end the shot; the squares it lies in do, as blocks do. A projectile whose own
+    /// class reads the squares its edge reaches its own way lands its hit on what stands on them so too
+    /// (<see cref="StrikeWithEdge"/>).
     /// </summary>
-    private void HitStandingThings(Room room, PixelRect squares)
+    protected void HitStandingThings(Room room, PixelRect squares)
     {
         if (!MeetsStandingThingsAtEnd || !_settings.MeetsRoomThings || !HarmsNow || Side == HitSide.Enemies)
             return;
@@ -963,8 +984,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         Position = next;
         PixelRect area = Area;
         bool passes = _settings.MeetingTerrain is ProjectileSettings.Terrain.PassesThrough or ProjectileSettings.Terrain.PassesThroughAndHits;
-        bool hitsTerrain = HarmsNow &&
-            _settings.MeetingTerrain is ProjectileSettings.Terrain.EndsAndHits or ProjectileSettings.Terrain.PassesThroughAndHits;
+        bool hitsTerrain = StrikesTerrainNow;
 
         // One that leads with its edge or its side meets the terrain where its move ends, not along the way.
         if (!LeadsIntoTerrain)

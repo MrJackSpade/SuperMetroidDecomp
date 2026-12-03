@@ -18,7 +18,7 @@ public partial class SuperMetroid : GameDefinition
 
     /// <summary>
     /// The game as <typeparamref name="T"/> runs it, everything <paramref name="game"/> was given kept: the game hosted
-    /// another way, by what plays a recording through it or renders it.
+    /// another way, by what plays a recording through it or renders it, or a check that begins it its own way.
     /// </summary>
     public static T Hosting<T>(GameDefinition game) where T : SuperMetroid, new()
     {

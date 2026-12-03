@@ -32,6 +32,9 @@ public sealed class JumpingState : PlayerState
     /// <summary>Whether the player had any speed of their own across as this update's input was asked.</summary>
     private bool _hadSpeed;
 
+    /// <summary>Whether its input asked nothing of it on this update (<see cref="Asked"/> answered nothing).</summary>
+    private bool _askedNothing;
+
     /// <summary>The stance the player holds in this jump, once it has one, and the one this update's input asks for.</summary>
     private AirStance? _stance;
     private AirStance _stanceAsked;
@@ -124,6 +127,7 @@ public sealed class JumpingState : PlayerState
     {
         TookUpStance = false;
         _hadSpeed = !owner.Velocity.X.IsZero;
+        _askedNothing = false;
 
         // A jump that is gathering itself holds the stance it began in. Where the gathering is longer than an update,
         // as in a liquid, what is held on its updates before the last can end it: the jump with the way behind turns
@@ -141,7 +145,10 @@ public sealed class JumpingState : PlayerState
                 return new AirTurningState(fromJump: true);
             if (!listens || !((jump && (owner.AimIsHeld || ahead)) || input.IsHeld(GameAction.Attack)))
             {
+                // It holds its stance; what of its speed a throw carrying it answers goes by whether the input asked
+                // anything of the jump at all (WhileMovedInItsPlace).
                 _stanceAsked = Stance;
+                _askedNothing = AirStance.AsksNothing(owner, jumpCounts: Stance.Arm != AirArm.Out);
                 return this;
             }
 
@@ -172,7 +179,8 @@ public sealed class JumpingState : PlayerState
 
         // The jump held asks for the jump to go on in every stance but the arm held out, which only the attack, an
         // aim or a direction keeps asked: with the jump alone held it is asked nothing.
-        return AirStance.AsksNothing(owner, jumpCounts: Stance.Arm != AirArm.Out) ? null : this;
+        _askedNothing = AirStance.AsksNothing(owner, jumpCounts: Stance.Arm != AirArm.Out);
+        return _askedNothing ? null : this;
     }
 
     /// <summary>
@@ -234,11 +242,18 @@ public sealed class JumpingState : PlayerState
         return new StandingState(PictureCount.Begin(owner, owner.SettlingPicturesAfter(this)));
     }
 
-    /// <summary>A throw carries the player in place of the jump's own movement, and its gathering goes on counting.</summary>
-    public override void WhileThrown(Player owner)
+    /// <summary>
+    /// A throw carries the player in place of the jump's own movement, and its gathering goes on counting. Its input
+    /// having asked nothing of it, the jump answers that of its speed across once the throw has moved it, on every
+    /// update of the throw but its last (<see cref="AnswerSpeedOfNothingAsked"/>): the cartridge's pose answers its
+    /// input's asking nothing after the movement, under a knockback too, and not on the update the knockback ends.
+    /// </summary>
+    public override void WhileMovedInItsPlace(Player owner)
     {
         if (_gathering.IsRunning)
             CountGathering(owner);
+        if (_askedNothing && owner.Thrown is { UpdatesLeft: > 1 })
+            AnswerSpeedOfNothingAsked(owner);
     }
 
     /// <summary>Counts one update of the gathering, and has it over once its pictures have been held.</summary>
@@ -262,23 +277,30 @@ public sealed class JumpingState : PlayerState
 
     /// <summary>
     /// The body takes the form of the stance asked for, where it fits; a new stance is taken up only when it does, and
-    /// sets the steering afresh. Where it does not fit the aim goes back to the stance's own.
+    /// sets the steering afresh. Where it does not fit the aim goes back to the stance's own, unless the fitting answers
+    /// with another form, whose state the player is put in (<see cref="Player.TakeFormOrItsAnswer"/>).
     /// </summary>
-    public override void CarriedOn(Player owner)
+    public override PlayerState? CarriedOn(Player owner)
     {
-        bool fits = owner.TrySetForm(AirStance.FormFor(owner, Player.Jumping), aroundMiddle: true);
+        // A form the fitting answers with another, as a taller one blocked above and below is answered with the crouch,
+        // puts the player in that form's state.
+        string form = AirStance.FormFor(owner, Player.Jumping);
+        if (owner.TakeFormOrItsAnswer(form, aroundMiddle: true) is { } answered)
+            return answered;
+        bool fits = owner.Form == form;
         if (!fits)
         {
             // With no room for the form of the stance asked for, the player keeps the stance they have, and its aim.
             owner.Aim = Stance.Aim;
-            return;
+            return null;
         }
 
         if (_stanceAsked == Stance)
-            return;
+            return null;
         owner.SteerAfresh();
         _stance = _stanceAsked;
         TookUpStance = true;
+        return null;
     }
 
     /// <summary>
@@ -299,6 +321,17 @@ public sealed class JumpingState : PlayerState
             owner.TrySetForm(AirStance.FormFor(owner, Player.Jumping), aroundMiddle: true);
         }
 
+        AnswerSpeedOfNothingAsked(owner);
+        return null;
+    }
+
+    /// <summary>
+    /// What a jump whose input asked nothing does with its speed across: one who had speed as the update began, and
+    /// has it still, becomes unsteered, the dash added into that speed and lost; one with none is steered; and the
+    /// momentum ends.
+    /// </summary>
+    private void AnswerSpeedOfNothingAsked(Player owner)
+    {
         if (_hadSpeed && !owner.Velocity.X.IsZero)
         {
             owner.FoldDash();
@@ -310,7 +343,6 @@ public sealed class JumpingState : PlayerState
         }
 
         owner.EndMomentum();
-        return null;
     }
 
     /// <summary>

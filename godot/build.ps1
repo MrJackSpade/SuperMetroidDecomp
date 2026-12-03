@@ -1,5 +1,7 @@
 # Builds the Godot project's C# assembly. The one way the project is built from the command line.
 # Usage: pwsh -File godot/build.ps1
+# Nothing is built when the assembly is newer than the project file and every C# source under engine/ and game/, and
+# those sources are the ones it was last built from: a check or a movie run on unchanged code starts at once.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -7,6 +9,19 @@ try {
     $project = Join-Path $PSScriptRoot 'Engine.csproj'
     $log = Join-Path $PSScriptRoot '.godot\build.log'
     New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
+
+    $assembly = Join-Path $PSScriptRoot '.godot\mono\temp\bin\Debug\Engine.dll'
+    $builtFrom = Join-Path $PSScriptRoot '.godot\build.sources'
+    $sources = @(Get-Item $project) + @(Get-ChildItem -Recurse -File -Filter '*.cs' -Path (Join-Path $PSScriptRoot 'engine'), (Join-Path $PSScriptRoot 'game'))
+    $sourceList = ($sources | ForEach-Object { $_.FullName } | Sort-Object) -join "`n"
+    if ((Test-Path $assembly) -and (Test-Path $builtFrom) -and (Get-Content -Raw $builtFrom) -eq $sourceList) {
+        $builtAt = (Get-Item $assembly).LastWriteTimeUtc
+        $changed = @($sources | Where-Object { $_.LastWriteTimeUtc -gt $builtAt })
+        if ($changed.Count -eq 0) {
+            Write-Output "Build up to date: no C# source has changed since $($builtAt.ToLocalTime())."
+            exit 0
+        }
+    }
 
     & dotnet build $project --configuration Debug --nologo -consoleloggerparameters:NoSummary *> $log
     $exit = $LASTEXITCODE
@@ -26,6 +41,7 @@ try {
         exit 1
     }
 
+    Set-Content -Path $builtFrom -Value $sourceList -NoNewline
     Write-Output "Build succeeded."
     exit 0
 }

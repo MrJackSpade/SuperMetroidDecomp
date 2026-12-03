@@ -396,12 +396,9 @@ public partial class MotherBrain
                 return false;
 
             case Rainbow.LetSamusFall:
-                // She is let fall on her knees from whatever her own move made of her, her feet where they are, as the
-                // cartridge's drained setup takes her: it raises her by the drained pose's height less her own, in the
-                // air as on the ground. She is carried down meanwhile, and once her collapse is over she falls by
-                // herself as well.
-                samus.TakeFormOutright(Player.Standing, feetKept: true);
-                samus.ChangeState(DrainedState.LetFall(samus.Facing, _samusCanStand));
+                // She is let fall on her knees from whatever her own move made of her (Samus.LetFallDrained). She is
+                // carried down meanwhile, and once her collapse is over she falls by herself as well.
+                ((Samus)samus).LetFallDrained(_samusCanStand);
                 RainbowStage = Rainbow.WaitForSamusToLand;
                 return true;
 
@@ -445,7 +442,7 @@ public partial class MotherBrain
         (_nextBeamExplosion, _beamExplosionWait) = (0, 1);
         _beamSounding = false;
         (NeckTurn, NeckMoves, LowerNeckMove, UpperNeckMove) = (NeckSlow, true, NeckMove.BobDown, NeckMove.BobUp);
-        samus.ChangeState(new DrainedState(DrainedState.Pose.Pinned, samus.Inventory.Amount(Inventory.Energy) >= SamusStandsEnergy));
+        ((Samus)samus).PinInBeam(samus.Inventory.Amount(Inventory.Energy) >= SamusStandsEnergy);
         RainbowStage = Rainbow.MoveSamusTowardWall;
     }
 
@@ -553,16 +550,6 @@ public partial class MotherBrain
         return false;
     }
 
-    /// <summary>
-    /// Takes one of a count that holds any. One run below nought, as a crystal flash can leave it, is emptied, as the
-    /// cartridge's drain leaves nought wherever taking one leaves less than one.
-    /// </summary>
-    private static void LoseOne(Inventory inventory, string amount)
-    {
-        if (inventory.Amount(amount) != 0)
-            inventory.Lose(amount, 1);
-    }
-
     /// <summary>The beam takes Samus's energy every update, and her missiles and bombs as it goes.</summary>
     private void DrainSamus(Player samus)
     {
@@ -570,13 +557,14 @@ public partial class MotherBrain
         int energy = inventory.Amount(Inventory.Energy);
         int taken = inventory.IsOn(Equipment.VariaSuit) ? 1 : 2;
         inventory.Lose(Inventory.Energy, Math.Min(energy, taken));
+        var her = (Samus)samus;
         if (Room.Session.EnemyPasses % 4 == 0)
         {
-            LoseOne(inventory, Amounts.Missiles);
-            LoseOne(inventory, Amounts.SuperMissiles);
+            her.LoseOneToDrain(Amounts.Missiles);
+            her.LoseOneToDrain(Amounts.SuperMissiles);
         }
 
-        LoseOne(inventory, Amounts.PowerBombs);
+        her.LoseOneToDrain(Amounts.PowerBombs);
         if (inventory.Amount(Inventory.Energy) == 0)
             samus.Sap(new Hit(0, HitSide.Enemies, HitKind.Contact) { Source = this });
     }

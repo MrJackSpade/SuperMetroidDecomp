@@ -35,6 +35,12 @@ public sealed class TurningState : PlayerState
     /// <summary>Whether the player turns crouched.</summary>
     public bool Crouched { get; }
 
+    /// <summary>
+    /// Whether a jump can be asked for during the turn: not in a standing one that leads to standing, begun in one of
+    /// the player's jumpless aims (<see cref="Player.JumplessTurnAims"/>). One that leads to a state of its own takes it.
+    /// </summary>
+    public bool TakesJump { get; private set; } = true;
+
     /// <inheritdoc/>
     public override bool CanAttack => false;
 
@@ -44,19 +50,20 @@ public sealed class TurningState : PlayerState
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
+        TakesJump = Crouched || _then is not null || !owner.JumplessTurnAims.Contains(owner.Aim);
         owner.TurnAround();
         _left = PictureCount.Begin(owner, owner.TurnPictures);
     }
 
     /// <summary>
     /// Standing, a jump can be asked for, and the new way held keeps the turn. Crouched, anything held keeps it. With
-    /// neither, the player stops reversing.
+    /// neither, the player stops reversing. A turn that takes no jump is asked for none.
     /// </summary>
     public override PlayerState? Asked(Player owner)
     {
         if (Crouched)
             return owner.Input.AnyHeld ? this : null;
-        if (owner.JumpPressed)
+        if (owner.JumpPressed && TakesJump)
             return new JumpingState();
         return owner.Intent != 0 && (owner.Intent > 0) == (owner.Facing == Facing.Right) ? this : null;
     }
@@ -77,6 +84,9 @@ public sealed class TurningState : PlayerState
         _left = _left.Stepped(owner);
         return null;
     }
+
+    /// <summary>The turn's time goes on while something moves the player in its place.</summary>
+    public override void WhileMovedInItsPlace(Player owner) => _left = _left.Stepped(owner);
 
     /// <inheritdoc/>
     public override PlayerState? Ended(Player owner)

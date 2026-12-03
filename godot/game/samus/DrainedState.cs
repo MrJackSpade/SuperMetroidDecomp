@@ -199,6 +199,17 @@ public sealed class DrainedState : PlayerState, ISamusLook
         // What goes on moving her beneath the drained look keeps her speeds and her momentum as they were.
         if (_movesAs is not null)
             return;
+
+        // Let fall, her own speed and her speed down end, and the speed of a run she was carried by is kept, as the
+        // cartridge's letting fall clears the first two and not the run's extra speed: a spark it takes her out of
+        // leaves her its speed across.
+        if (_collapseLeft > 0)
+        {
+            owner.ComeToRest();
+            owner.Velocity = PixelVelocity.Zero;
+            return;
+        }
+
         owner.StopAcross();
         // Her charge is kept as it stands, as the cartridge keeps it: the drain only takes her control.
         owner.LoseMomentum();
@@ -210,6 +221,13 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
+        // Let go over a crystal flash the beam held off, the flash goes on.
+        if (_released && owner.Covered is not null)
+        {
+            owner.Release();
+            return null;
+        }
+
         if (_released)
             return KnockedBackState.MoveOnceOver(owner);
         if (Glows && --_glowWait <= 0)
@@ -252,9 +270,14 @@ public sealed class DrainedState : PlayerState, ISamusLook
             return null;
         }
 
+        // Landed, she is pressed onto the ground once more, and then has no speed down: the cartridge's drained fall
+        // gives her back to her ordinary movement on the ground, which a crystal flash then finds her at rest in.
         bool wasOnGround = owner.IsOnGround;
         owner.MoveDown();
-        owner.Fall();
+        if (wasOnGround && owner.IsOnGround)
+            owner.Velocity = owner.Velocity.WithY(Pixels.Zero);
+        else
+            owner.Fall();
 
         // Landing on her knees, she plays her landing first; its first count is this update's.
         if (Posed == Pose.Kneeling && !wasOnGround && owner.IsOnGround)

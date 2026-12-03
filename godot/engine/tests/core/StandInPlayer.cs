@@ -76,6 +76,9 @@ public partial class StandInPlayer : Player
     public override bool MovedAgainstWall => MovedAs is RunningState;
 
     /// <inheritdoc/>
+    public override Facing PoseFacing => Facing;
+
+    /// <inheritdoc/>
     protected override int OngoingPointsTaken(int hundredths)
     {
         _ongoingHundredths += hundredths;

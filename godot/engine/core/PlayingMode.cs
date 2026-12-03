@@ -259,8 +259,8 @@ public partial class PlayingMode : GameMode, IRoomPlay
 
     /// <summary>
     /// The groups of things in the room that do not run this update: what the state the player is in holds still
-    /// (<see cref="PlayerState.Stops"/>) and what the room's playing sequences do
+    /// (<see cref="Player.Stops"/>) and what the room's playing sequences do
     /// (<see cref="RoomSequence.Stops"/>), unless a game's own play says otherwise.
     /// </summary>
-    protected virtual Stopped WhatIsStopped() => Session.Player.State.Stops | Room.StoppedBySequences;
+    protected virtual Stopped WhatIsStopped() => Session.Player.Stops | Room.StoppedBySequences;
 }

@@ -15,15 +15,14 @@ public sealed class GameDefinitionChecks
     public void TheProjectIsPointedAtThisGame()
     {
         string path = ProjectSettings.GetSetting(GameLoop.GameDefinitionSetting, "").AsString();
-        Expect.Equal("res://game/game_definition.tres", path);
-        Expect.True(ResourceLoader.Load<GameDefinition>(path) is SuperMetroid);
+        Expect.Equal(ProjectDefinition.Path, path);
+        Expect.True(ProjectDefinition.Loaded is SuperMetroid);
     }
 
     [Check]
     public void TheGamesPlayerIsSamus()
     {
-        var definition = ResourceLoader.Load<GameDefinition>("res://game/game_definition.tres");
-        Engine.Actors.Player player = definition.CreatePlayer();
+        Engine.Actors.Player player = ProjectDefinition.Loaded.CreatePlayer();
         Expect.True(player is Samus);
         player.Free();
     }

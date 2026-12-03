@@ -3,9 +3,10 @@ using Engine.Core;
 namespace Game.Compatibility;
 
 /// <summary>
-/// One count that two of Samus's sequences keep in the same word on the cartridge: a crystal flash counts down on it
-/// the drains it has left of the kind of ammunition it is taking, and a grip she struggles out of, as Draygon's claws
-/// are, counts her struggles on it. A flash starts its countdown afresh and a grip clears the count as it seizes her,
+/// One count that three of Samus's sequences keep in the same word on the cartridge: a crystal flash counts down on it
+/// the drains it has left of the kind of ammunition it is taking, a grip she struggles out of, as Draygon's claws are,
+/// counts her struggles on it, and the light that puts a suit on her keeps its stage there. A flash a suit's collecting
+/// holds off resumes with the count the light left: nought, so its first drain ends the kind it is on. A flash starts its countdown afresh and a grip clears the count as it seizes her,
 /// but each then goes on from whatever the count holds: a flash she begins in Draygon's grip has its countdown held
 /// off by each struggle, and so drains on past the kind of ammunition it is taking, and the struggles of a grip read
 /// a countdown that a drain has wrapped past nought as far below what frees her.
@@ -46,6 +47,13 @@ public sealed class EscapeAndDrainCount : ISessionService
     {
         _count = (_count - 1) & Word;
         return _count == 0 || _count >= Half;
+    }
+
+    /// <summary>Puts the count at the stage <paramref name="stage"/> of the light that puts a suit on her.</summary>
+    public void TakeSuitLightStage(int stage)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(stage);
+        _count = stage & Word;
     }
 
     /// <summary>Clears the count, as a grip does as it seizes her.</summary>

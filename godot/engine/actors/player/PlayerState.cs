@@ -128,6 +128,14 @@ public abstract class PlayerState : State<Player>
     public virtual bool HarmedByLiquid => true;
 
     /// <summary>
+    /// Whether the ongoing damage that reaches the player in this state is held, not taken: it gathers, and the first
+    /// update in a state that does not hold it takes all of it at once. None of the engine's states holds it; a game's
+    /// may, as this game's elevator ride does, the cartridge's ride leaving out the handler that takes her periodic
+    /// damage while the room's heat goes on adding to it.
+    /// </summary>
+    public virtual bool HoldsOngoingDamage => false;
+
+    /// <summary>
     /// What of the player the room's triggers are tried against after this state has moved: their body, unless the
     /// state says otherwise; nothing for a state in which the player meets no trigger.
     /// </summary>
@@ -174,6 +182,16 @@ public abstract class PlayerState : State<Player>
     /// a state that does not hold it off has moved.
     /// </summary>
     public virtual bool HoldsOffInterruptions => false;
+
+    /// <summary>
+    /// Whether this state, waiting to interrupt the player who has just moved as <paramref name="from"/>, waits out
+    /// what they are doing there for another update: it stays waiting, as one held off does
+    /// (<see cref="HoldsOffInterruptions"/>), once it still interrupts (<see cref="StillInterrupts"/>). A game's
+    /// interruption that is taken only once what the player is doing is over says so here.
+    /// </summary>
+    /// <param name="owner">The player it would interrupt, still in the state they have just moved as.</param>
+    /// <param name="from">The state the player has just moved as.</param>
+    public virtual bool WaitsOut(Player owner, PlayerState from) => false;
 
     /// <summary>
     /// Asked of a state about to interrupt the player after it has waited <paramref name="waited"/> updates for
@@ -258,11 +276,11 @@ public abstract class PlayerState : State<Player>
 
     /// <summary>
     /// Called when the input asked the state to carry on and nothing else changed it, after the player has moved: what
-    /// of the input's asking takes effect within the state, as a change of stance does.
+    /// of the input's asking takes effect within the state, as a change of stance does. Returns the state the player
+    /// goes on into where that takes them out of this one, as a form the stance asks for that the fitting answers with
+    /// another puts them in that form's state; null to stay.
     /// </summary>
-    public virtual void CarriedOn(Player owner)
-    {
-    }
+    public virtual PlayerState? CarriedOn(Player owner) => null;
 
     /// <summary>
     /// Whether this state's own end gives way to <paramref name="asked"/>, another state the input asked for on the
@@ -292,10 +310,10 @@ public abstract class PlayerState : State<Player>
     public virtual string? MovesWhenThrown => null;
 
     /// <summary>
-    /// Passes an update of the state while a throw moves the player in its place: a state that lasts a length of
-    /// time of its own goes on counting it here.
+    /// Passes an update of the state while a throw, or what else of a game's, moves the player in its place
+    /// (<see cref="Player.MovedInsteadBy"/>): a state that lasts a length of time of its own goes on counting it here.
     /// </summary>
-    public virtual void WhileThrown(Player owner)
+    public virtual void WhileMovedInItsPlace(Player owner)
     {
     }
 
@@ -308,17 +326,36 @@ public abstract class PlayerState : State<Player>
     {
     }
 
+    /// <summary>Has <paramref name="instead"/> move the player in this state's place, the state's own time going on.</summary>
+    private PlayerState? MoveInstead(Player owner, IMovesInStead instead)
+    {
+        WhileMovedInItsPlace(owner);
+        return instead.Move(owner, this);
+    }
+
+    /// <summary>Holds the player where they are in this state's place, the state's own time going on (<see cref="Player.HoldsOwnMovement"/>).</summary>
+    private PlayerState? HeldInItsPlace(Player owner)
+    {
+        WhileMovedInItsPlace(owner);
+        return null;
+    }
+
     /// <summary>Plays one update in the order every state keeps.</summary>
     public sealed override State<Player> Step(Player owner)
     {
         PlayerState? asked = owner.TakeAsked(this);
 
-        // A throw carries the player in place of the state's own movement for as long as it lasts.
+        // A throw carries the player in place of the state's own movement for as long as it lasts, and what else of a
+        // game's moves them in its place does so while the game has it.
         // A state that moves the player before the enemies act has moved them already, or was entered too late to.
         // A state asked for that takes the player as they stand has them unmoved on this update.
+        // A player whose game holds their own movement still is not moved by it, the state's own time going on as
+        // under a throw; a throw still carries them.
         bool unmoved = asked is { TakesPlayerUnmoved: true } && !ReferenceEquals(asked, this);
         PlayerState? met = owner.Thrown is { } thrown ? (HoldsStill ? thrown.CountHeld() : thrown.Carry(owner, this))
             : unmoved ? null
+            : owner.HoldsOwnMovement ? HeldInItsPlace(owner)
+            : owner.MovedInsteadBy is { } instead ? MoveInstead(owner, instead)
             : MovesBeforeEnemies ? owner.TakeEarlyMove(this)
             : Move(owner);
         owner.SettleAfterMoving();
@@ -335,8 +372,12 @@ public abstract class PlayerState : State<Player>
 
         // Something of the game's that keeps the player as they are on this update outranks what their movement met
         // and what their input asked: they stay in the state they are in, and an interruption waiting is left waiting.
+        // A landing met is not taken, and gives no jump.
         if (owner.StaysInStateThisUpdate)
+        {
+            owner.LeaveLandingsJumpUntaken();
             return this;
+        }
 
         // An interruption outranks what the movement met: a landing met is then not taken, and its rest across
         // with it.
@@ -349,8 +390,7 @@ public abstract class PlayerState : State<Player>
         if (met is not null)
             return met;
         // A state kept because the input was locked from it carries nothing on: it was asked nothing.
-        if (ReferenceEquals(asked, this) && !owner.IsInputLockedFromState)
-            CarriedOn(owner);
-        return owner.EnteringFrom(this, (asked is null ? Unasked(owner) : asked) ?? this, unasked: asked is null);
+        PlayerState? carriedInto = ReferenceEquals(asked, this) && !owner.IsInputLockedFromState ? CarriedOn(owner) : null;
+        return owner.EnteringFrom(this, carriedInto ?? (asked is null ? Unasked(owner) : asked) ?? this, unasked: asked is null);
     }
 }

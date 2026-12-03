@@ -74,6 +74,15 @@ public static class DataValues
             return value.Items().Select(item => item.AsText()).ToArray();
         if (type == typeof(int[]))
             return value.Items().Select(item => item.AsInt()).ToArray();
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Godot.Collections.Array<>) && type.GetGenericArguments()[0] is { IsEnum: true } names)
+        {
+            // A list of names of an enum, as Godot keeps one it can show and save.
+            object list = Activator.CreateInstance(type)!;
+            MethodInfo add = type.GetMethod(nameof(Godot.Collections.Array<int>.Add))!;
+            foreach (DataNode item in value.Items())
+                add.Invoke(list, [item.AsEnum(names)]);
+            return list;
+        }
         throw new NotSupportedException(
             $"A value of type {type.Name} cannot be read from a data file as a simple value; its owner reads it in ReadValues.");
     }

@@ -60,12 +60,18 @@ public partial class Bomb : Projectile
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
+        int fuseLeft = Settings.LastsUpdates - Age;
         if (!_thrown)
         {
             // A bomb of a spread never throws her.
-            ThrowBall(this, Settings.LastsUpdates - Age);
+            ThrowBall(this, fuseLeft);
             return;
         }
+
+        // On the update its fuse runs out it bursts where it lies, without moving, as the cartridge's bomb ends its
+        // fuse before its move.
+        if (fuseLeft == 0)
+            return;
 
         // It falls by the gravity Samus has now, wherever she has got to since she threw it.
         Samus samus = Launcher as Samus ?? throw new InvalidOperationException("A thrown bomb is no bomb of Samus's.");

@@ -339,7 +339,15 @@ public sealed partial class EngineAssetWriter
             return kinds;
         }
 
-        JsonArray Shots(JsonObject projectile) => [new JsonObject { ["side"] = 0, ["projectile"] = projectile }];
+        // A shot that passes through walls and strikes what it passes, the Wave Beam's and the Hyper Beam's, reads the
+        // blocks it strikes moving up or down as the cartridge's Wave scan does (the game's WaveShot).
+        JsonArray Shots(JsonObject projectile)
+        {
+            var shot = new JsonObject { ["side"] = 0, ["projectile"] = projectile };
+            if ((string?)projectile["meeting_terrain"] == "passes_through_and_hits")
+                shot["scene"] = "res://game/samus/wave_shot.tscn";
+            return [shot];
+        }
         // Nothing turns a beam's shot away.
         string? Sound(SamusBeamCombination beams, bool charged) => SamusProjectileSoundRouting.Resolve(charged, beams) is { } sound
             ? EngineNames.Sound(sound, SoundRequestPriority.Essential)
@@ -647,10 +655,13 @@ public sealed partial class EngineAssetWriter
             ["unwaited_with_none_out"] = new JsonArray("bomb"),
 
             // It is counted among the bombs out and takes one of their places ($90:C0E7 counts both in one count of
-            // five), and only one of it may be out.
+            // five), and only one of it may be out. The count takes its place before $90:BF9D looks for one to lay,
+            // so one asked for with none left holds the place all the same, with nothing in it, and the wait an update
+            // longer, until the room's shots are reset ($90:AD22).
             ["max_live"] = MorphBallBombDefinitions.PlaceCount,
             ["pool"] = "bomb",
             ["most_out"] = 1,
+            ["holds_place_unpaid"] = true,
             ["costs"] = "power_bombs",
             ["cost"] = 1,
             ["scene"] = "res://game/samus/power_bomb.tscn",
@@ -755,6 +766,9 @@ public sealed partial class EngineAssetWriter
                 ["width"] = width,
                 ["height"] = height,
                 ["meeting_terrain"] = "passes_through",
+                // The old game's special attack lights, falling as an echo too, are moved by their own routines, which
+                // test no blocks: a door's cap, a gate or anything else of the room is never met.
+                ["meets_room_things"] = false,
                 ["meeting_target"] = beams.HasPlasma ? "passes_through_and_rehits" : "ends",
                 ["view_margin"] = -1,
                 // A light of a special attack is a shot of hers, and lies where her shots do.
@@ -801,6 +815,9 @@ public sealed partial class EngineAssetWriter
                     ["width"] = width,
                     ["height"] = height,
                     ["meeting_terrain"] = "passes_through",
+                    // The old game's special attack lights are moved by their own routines, which test no blocks: a
+                    // door's cap, a gate or anything else of the room is never met.
+                    ["meets_room_things"] = false,
                     ["meeting_target"] = beams.HasPlasma ? "passes_through_and_rehits" : "ends",
                     ["view_margin"] = -1,
                     ["standing"] = "just_behind",

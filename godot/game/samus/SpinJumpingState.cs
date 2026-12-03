@@ -203,10 +203,11 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     }
 
     /// <summary>The spin turns once she has moved.</summary>
-    public override void CarriedOn(Player owner)
+    public override PlayerState? CarriedOn(Player owner)
     {
         if (_turnAsked)
             Turn(owner);
+        return null;
     }
 
     /// <summary>

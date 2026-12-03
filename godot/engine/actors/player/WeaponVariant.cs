@@ -10,7 +10,8 @@ namespace Engine.Actors;
 /// <remarks>
 /// Beyond what the weapon's own example shows, a variant may give "sound" and "charged_sound" where its shots sound
 /// their own way, "held_cooldown" where holding repeats it at its own pace, and "charges": false where the weapon
-/// does not charge while the variant applies.
+/// does not charge while the variant applies. A shot of a variant may give "scene" where its projectile is one of a
+/// class of its own (<see cref="WeaponShot.Scene"/>).
 /// </remarks>
 /// <param name="When">The equipment that must all be switched on for this variant to apply.</param>
 /// <param name="Damage">The damage of its hit.</param>
@@ -39,7 +40,8 @@ public sealed record WeaponVariant(
     {
         IReadOnlyList<WeaponShot> Shots(string name) => data.List(name).Select(shot => new WeaponShot(
             shot.Has("side") ? shot.Int("side") : 0,
-            shot.Has("projectile") ? ProjectileSettings.Read(shot.Get("projectile")) : weaponProjectile)).ToList();
+            shot.Has("projectile") ? ProjectileSettings.Read(shot.Get("projectile")) : weaponProjectile,
+            shot.Has("scene") ? shot.Text("scene") : "")).ToList();
 
         IReadOnlyList<WeaponShot> shots = data.Has("shots") ? Shots("shots") : [new WeaponShot(0, weaponProjectile)];
         var variant = new WeaponVariant(

@@ -369,7 +369,7 @@ public partial class Yard : Enemy
         if (_mood is not (Mood.Calm or Mood.Hiding))
             return;
         bool level = Position.Y.Whole - samus.Position.Y.Whole >= -HidingReachAbove;
-        Facing faces = ((Samus)samus).PoseFacing;
+        Facing faces = samus.PoseFacing;
         bool watched = Position.X.Whole < samus.Position.X.Whole ? faces == Facing.Left : faces == Facing.Right;
         if (level && watched)
         {

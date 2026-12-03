@@ -55,7 +55,7 @@ public sealed class MoviePlayback : IDisposable
         Console.WriteLine($"MOVIE {Trace.Name}: {Trace.Updates.Count} updates, {Trace.RecordCount} records, layout {Trace.Layout}, " +
             (Trace.StartsFromReset ? "from switching on" : "from a snapshot"));
 
-        _definition = MovieGame.Of(ResourceLoader.Load<GameDefinition>("res://game/game_definition.tres"));
+        _definition = MovieGame.Of(ProjectDefinition.Loaded);
         _saves = Path.Combine(Path.GetTempPath(), "movie-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_saves);
         if (Trace.StartsFromReset)

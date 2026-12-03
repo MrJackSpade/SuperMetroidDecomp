@@ -187,8 +187,10 @@ public sealed class ObjectsChecks
         world.Setup();
         world.Player.Inventory.Lose(Inventory.Energy, 50);
 
-        // It takes one who stood plainly in it on the update after, as the cartridge's station takes the touch of its floor.
-        world.Step(2);
+        // It takes one who stands in it on the update after the first they stood there.
+        world.Step(1);
+        Expect.False(world.Player.State is UsingStationState);
+        world.Step(1);
         Expect.True(world.Player.State is UsingStationState);
         world.Step(5, GameAction.Right);
         Expect.Equal(Pixels.FromWhole(100), world.Player.Position.X);

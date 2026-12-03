@@ -252,7 +252,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// whole stands them in such a group and sets the group's opacity, so that where one visual lies over another
     /// the one beneath does not show through.
     /// </summary>
-    private IEnumerable<ActorVisual> Visuals => GetChildren().SelectMany(child => child switch
+    internal IEnumerable<ActorVisual> Visuals => GetChildren().SelectMany(child => child switch
     {
         ActorVisual visual => [visual],
         CanvasGroup group => group.GetChildren().OfType<ActorVisual>(),
@@ -878,6 +878,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         if (death.Length > 0)
         {
             var remains = Remains.Of(FrameTimeline.Read(Room.Content.ReadData(death)), Position, _drops);
+            LeftRemains = remains;
             if (replacement is not null)
                 remains.ReplaceWith(replacement, Room.Session.Definition.SpentDropUpdates);
             Room.Spawn(remains);
@@ -892,6 +893,9 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         OnDied();
         Room.Remove(this);
     }
+
+    /// <summary>What it left where it died, for what shows its death another way; none before it dies, or where its death leaves none.</summary>
+    internal Remains? LeftRemains { get; private set; }
 
     /// <summary>The sound of its death, by name, as its data gives it ("death", "sound"); empty when it has none.</summary>
     protected string SoundOfDeath => _deathSound;

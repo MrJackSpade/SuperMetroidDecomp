@@ -247,13 +247,16 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <summary>Whether the picture it is showing is mirrored left to right.</summary>
     internal bool ShownMirrored => _mirrored;
 
+    /// <summary>Where the picture it is showing has its top-left corner from its own origin before it is mirrored: its own offset and its step's.</summary>
+    internal Vector2I ShownOffset => PictureOffset + _stepOffset;
+
     /// <summary>The middle of the picture it is showing, from its own origin, mirrored as the picture is.</summary>
     internal Vector2 ShownMiddle
     {
         get
         {
             Vector2 size = _texture?.GetSize() ?? Vector2.Zero;
-            Vector2I offset = PictureOffset + _stepOffset;
+            Vector2I offset = ShownOffset;
             return new Vector2(_mirrored ? -offset.X - size.X / 2 : offset.X + size.X / 2, offset.Y + size.Y / 2);
         }
     }
@@ -321,7 +324,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         if (texture is null)
             return;
         var size = texture.GetSize();
-        Vector2I offset = PictureOffset + _stepOffset;
+        Vector2I offset = ShownOffset;
         DrawPictureAt(on, placed, texture, size, offset.X, offset.Y, turnedOver: false);
         // Its own left and right are the screen's, unless it is shown mirrored.
         MirroredSides beyond = _mirroredBeyond;

@@ -165,6 +165,7 @@ public partial class FxShots : Node
         ("t4319_ripper_red_tower_at20.40.60", "res://game/rooms/brinstar/red_tower.tscn", "-", 190, 520, Facing.Left, false, 80),
         ("t4321_geruta_at60.90", "res://game/rooms/norfair/speed_booster_hall.tscn", "-", 860, 300, Facing.Right, false, 120),
         ("t4321_geruta_noflames_at60.90", "res://game/rooms/norfair/speed_booster_hall.tscn", "-", 860, 300, Facing.Right, false, 120),
+        ("bomb_power_t4320_flyway_powerbombs_at100.106.110.113.115.118.130.150.168.170.172.174.176.178.180.200", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 230),
         ("rollright110_t4322_warehouse_equip_at36.40.42.44.46.48.50.52.54.56.58.60.62.64.70.90.120.140", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 48, 150, Facing.Right, false, 141),
         ("t4323_crocomire", "res://game/rooms/norfair/crocomire.tscn", "-", 1000, 184, Facing.Right, false, 200),
         ("t4325_missile", "res://game/rooms/brinstar/early_supers.tscn", "-", 360, 440, Facing.Left, false, 40),

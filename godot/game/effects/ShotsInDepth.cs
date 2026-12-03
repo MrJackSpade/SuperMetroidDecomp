@@ -301,11 +301,14 @@ public partial class ShotsInDepth : Node2D
         // each a designed effect of their own, lighting the room as they burn.
         foreach (Burning burning in _blasts.Values)
             burning.Seen = false;
+        // The death of an enemy a power bomb killed is not seen while it crumbles to dust (DustCrumble).
+        DustCrumble[] crumbling = [.. room.GetChildren().OfType<DustCrumble>()];
         foreach (Node2D thing in room.GetChildren().OfType<Node2D>())
         {
             // An enemy's death plays on its remains, which then leave its drop; an effect, a shot's burst, plays on its own.
             if (thing is not (Effect or Projectile or Remains) || Showing(thing) is not { ShownPicture: { } picture } visual
-                || !BlastInDepth.IsBlast(visual.Picture, room.Content))
+                || !BlastInDepth.IsBlast(visual.Picture, room.Content)
+                || (thing is Remains remains && crumbling.Any(crumble => crumble.Hides(remains))))
                 continue;
             visual.Modulate = new Color(1, 1, 1, 0);
             ulong id = thing.GetInstanceId();

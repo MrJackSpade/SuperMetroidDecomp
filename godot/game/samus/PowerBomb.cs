@@ -116,6 +116,25 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     public bool IsExploding => _blasting && !_awaiting && !_over;
 
     /// <summary>
+    /// The step of the blast's ovals and glows (<see cref="ShownOvals"/>, <see cref="ShownGlows"/>) shown now: the
+    /// update the blast last played, from nought; -1 while none is, before the fuse is out, through a crystal flash's
+    /// rise and once the blast is over.
+    /// </summary>
+    public int BlastShown => _blasting && !_awaiting && !_over ? _blastUpdate - 1 : -1;
+
+    /// <summary>The ovals of the blast it plays, its own or a crystal flash's.</summary>
+    public IReadOnlyList<int> ShownOvals => _flash ? FlashBlastOvals : BlastOvals;
+
+    /// <summary>The glows of the blast it plays, its own or a crystal flash's.</summary>
+    public IReadOnlyList<int> ShownGlows => _flash ? FlashBlastGlows : BlastGlows;
+
+    /// <summary>How many updates are left of its fuse; nought once it is out.</summary>
+    public int FuseLeft => _blasting ? 0 : Math.Max(0, FuseUpdates - Age);
+
+    /// <summary>How far down an oval reaches that reaches <paramref name="across"/> across.</summary>
+    public float DownOf(float across) => across * HeightParts / Math.Max(1, WidthParts);
+
+    /// <summary>
     /// Whether the blast as it stands catches what lies at <paramref name="at"/>: nearer than its reach across, and
     /// than its reach down, as the cartridge's test that the few enemy shots which ask make (<c>$86:8D5C</c>, Draygon's
     /// goop among them). No blast under way catches nothing.
@@ -145,9 +164,11 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
         AddChild(new Engine.Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true, FollowsColours = true, Strength = 0 });
         DataValues.Fill(this, room.Content);
 
-        // The blast's oval adds its colour to what lies beneath it, over everything of the room.
+        // The blast's oval adds its colour to what lies beneath it, over everything of the room; or its explosion is
+        // drawn anew, with effects in depth.
         Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
         ZIndex = RoomDepth.Overlay;
+        AddChild(new Effects.PowerBombInDepth());
     }
 
     /// <inheritdoc/>
@@ -277,7 +298,10 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
                 continue;
             enemy.AlwaysActive = true;
             if (result == HitResult.Destroyed)
+            {
                 across = enemy.RespawnsWhenKilled ? ReachAfterRespawningKill : 0;
+                Effects.DustCrumble.Begin(enemy);
+            }
         }
 
         // What is neither an enemy nor a door or gate is reached by the rectangle of the reach. What the enemies
@@ -330,14 +354,15 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     public override void _Draw()
     {
         // What is shown is the oval and the colour of the update the blast last played; a bomb that waits through a
-        // crystal flash's rise shows nothing.
-        int shown = _blastUpdate - 1;
-        int[] ovals = _flash ? FlashBlastOvals : BlastOvals, glows = _flash ? FlashBlastGlows : BlastGlows;
-        if (!_blasting || _awaiting || _over || shown < 0 || shown >= ovals.Length || shown >= glows.Length || ovals[shown] <= 0)
+        // crystal flash's rise shows nothing, and with effects in depth its explosion is drawn anew (PowerBombInDepth).
+        int shown = BlastShown;
+        IReadOnlyList<int> ovals = ShownOvals, glows = ShownGlows;
+        if (shown < 0 || shown >= ovals.Count || shown >= glows.Count || ovals[shown] <= 0
+            || (GetParent() is Room room && room.Session.Light.Shows(Look.InDepth)))
             return;
         int glow = glows[shown];
         var colour = new Color(((glow >> 16) & 255) / 255f, ((glow >> 8) & 255) / 255f, (glow & 255) / 255f);
-        float across = ovals[shown], down = ovals[shown] * HeightParts / Math.Max(1, WidthParts);
+        float across = ovals[shown], down = DownOf(ovals[shown]);
         var points = new Vector2[OvalPoints];
         for (int point = 0; point < points.Length; point++)
         {

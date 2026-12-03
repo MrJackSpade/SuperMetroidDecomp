@@ -2628,6 +2628,102 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A Ripper's touch from either side, standing in the air or as the ball, either way, the way she faces held into
+    /// it or not, in air, water or lava from pixel 8 down, and the damage boost's input from one of twelve delays, the
+    /// way let go after three boost updates or not: her place matches the original CPU's every update after the touch:
+    /// Classic's damage boost by an enemy's contact (#472, <c>damageboost-forward-472-c4-*.csv</c> in
+    /// <c>damageboost-472.zip</c>, 576 cases standing; the ball's 576 wait on #4343). The probe's Ripper stood at 120
+    /// or 136 beside her at 128, 160, with 200 health and its radii of 8 by 4, as the game's Ripper has them; the
+    /// check's is held off its own movement.
+    /// </summary>
+    [Check]
+    public void DamageBoostsFromARippersTouchMatchTheCartridge()
+    {
+        for (int medium = 0; medium < 3; medium++)
+        {
+            for (int release = 0; release < 2; release++)
+            {
+                RunDamageBoostContact($"damageboost-forward-472-c4-m{medium}-r{release}.csv", medium, (play, fromLeft) =>
+                {
+                    // Where the probe's stood, from the set-up, so that it takes its turns from the first update.
+                    Enemy ripper = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/ripper/ripper.tscn").Instantiate<Enemy>();
+                    ripper.Position = PixelPosition.FromWhole(fromLeft ? 120 : 136, 160);
+                    Expect.True(play.Room.Spawn(ripper), "the Ripper placed");
+                    ripper.HoldOff(100_000);
+                    return () => { };
+                });
+            }
+        }
+    }
+
+    /// <summary>
+    /// Plays one of Classic's damage boost captures whose hurt comes of a contact (#472): the room of
+    /// <see cref="RunDamageBoost"/>, with its liquid for <paramref name="medium"/>, and what she meets readied by
+    /// <paramref name="contact"/> in the set-up, from the side the case's source names, and put where she meets it by
+    /// what it hands back as her first update begins; she is at 128, 160, standing in the air or as the ball. The
+    /// probe's set-up update moved nothing and met nothing: the check's is played with the input held as the case
+    /// begins, nothing meeting her, and what it moved her is undone as the first update begins. On that first update
+    /// she is hurt by what she meets, as on the cartridge; but the probe's Samus stood in the air in a standing pose,
+    /// which play never leaves her in, and the cartridge's standing routine dropped her a pixel and steered her not
+    /// at all, where the game's fall steers her: what the update of the touch moved her is undone as the next begins,
+    /// her place set to the cartridge's, and she is compared from that next update on.
+    /// </summary>
+    private static void RunDamageBoostContact(string entry, int medium, Func<GlitchPlay, bool, Action> contact)
+    {
+        GlitchRoom room = GlitchRoom.Open("damage_boost", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15)) with
+        {
+            Liquid = medium switch { 1 => ("liquids/water.json", 8), 2 => ("liquids/lava.json", 8), _ => null },
+        };
+        const string Cleared = "cleared";
+        GlitchRoom ballRoom = new GlitchRoom("damage_boost_ball", [.. room.Rows.Select((line, row) => row == 10 ? line[..7] + "gg" + line[9..] : line)])
+        {
+            Liquid = room.Liquid,
+            Tiles = new Dictionary<char, Dictionary<string, object>> { ['g'] = GlitchRoom.Slope([.. Enumerable.Repeat(167 % 16, 16)], 256, mirrored: false) },
+            Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { [Cleared] = (7, 10, [".."]) },
+        };
+        RunPositionMatrix("damageboost-472.zip", entry, 192, ["timer", "ball", "left", "source", "forward", "delay"], new CaptureRun { FirstFrame = 1 }, (key, recorded) =>
+        {
+            (bool ball, bool left, bool fromLeft) = (key[1] == 1, key[2] == 1, key[3] == 1);
+
+            // The ball's cases wait on #4343: the game's ball stops dead in the air as its knockback ends.
+            if (ball)
+                return null;
+            Action? meet = null;
+            return (ball ? ballRoom : room, PixelPosition.FromWhole(128, ball ? 167 - 21 : 160), left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.ChangeState(ball ? new CrawlingState() : new FallingState());
+                samus.Position = PixelPosition.FromWhole(128, 160);
+                meet = contact(play, fromLeft);
+                // Nothing meets her on the set-up update, as the probe's met nothing on it.
+                samus.BeInvincibleFor(1);
+                play.HoldAlready(recorded.Held(-1));
+            }, (play, frame) =>
+            {
+                if (frame == 0)
+                {
+                    (meet ?? throw new InvalidOperationException("The contact was not readied."))();
+                    play.HoldAlready(recorded.Held(-1));
+                    if (ball)
+                        play.Room.Terrain.ApplyPatch(Cleared);
+                    play.Samus.Position = PixelPosition.FromWhole(128, 160);
+                    play.Samus.Velocity = PixelVelocity.Zero;
+                }
+
+                if (frame == 1)
+                {
+                    string[] touched = recorded.Rows.Single(row => row[Array.IndexOf(recorded.Header, "frame")] == "0");
+                    static Pixels Word(string recordedWord) => Pixels.FromParts(Convert.ToInt32(recordedWord[..4], 16), Convert.ToInt32(recordedWord[4..], 16));
+                    play.Samus.Position = new PixelPosition(Word(touched[Array.IndexOf(recorded.Header, "x")]), Word(touched[Array.IndexOf(recorded.Header, "y")]));
+                    play.Samus.Velocity = play.Samus.Velocity.WithX(Pixels.Zero);
+                }
+
+                return recorded.Held(frame);
+            });
+        });
+    }
+
+    /// <summary>
     /// Samus crouched in the X-ray Scope, its beam looked along, either way, dry or under water, turning on update 16
     /// and letting go of Run from 8 updates before the turn to 12 after: her place matches the original CPU's every
     /// update of 48, and whether time stands still: Classic's X-ray climb timing (#437, its native capture

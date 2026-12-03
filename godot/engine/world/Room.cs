@@ -1581,7 +1581,7 @@ public partial class Room : Node2D
 
         if (Player.State is DyingState)
             return;
-        if (Player.State.ViewFollowsSlowly(Player) is { } slowly)
+        if (Player.ViewFollowsSlowly is { } slowly)
         {
             Session.Camera.TrackSlowly(Player.Position, slowly.Step, slowly.Middle, frozen);
         }

@@ -691,6 +691,13 @@ public partial class Samus : Player
     /// </summary>
     protected internal override bool StaysInStateThisUpdate => CarriedKnockbackEndsNow;
 
+    /// <summary>
+    /// The view follows her slowly as her state says, and also while her grapple's line swings her fast in a pose
+    /// other than her swinging one, as the cartridge's swing asks it to whatever her pose (<c>$9B:BD95</c>).
+    /// </summary>
+    public override SlowFollowing? ViewFollowsSlowly =>
+        base.ViewFollowsSlowly ?? (Grapple?.Swinging is { TurnsFast: true } ? GrapplingState.FastSwingView : null);
+
     /// <summary>Whether the enemies' shots are being tried against her, all of which land once the trying has begun.</summary>
     private bool _shotsLand;
 
@@ -1069,7 +1076,7 @@ public partial class Samus : Player
 
     /// <summary>
     /// How far, in whole pixels, the view takes her to have moved at most on an update something that holds her has
-    /// placed her: a Yapping Maw, Draygon, or the grapple's line as it takes hold of her or stops her at an angle.
+    /// placed her: a Yapping Maw, Draygon, or the grapple's line as it swings her, takes hold of her or stops her at an angle.
     /// </summary>
     public const int PlacedViewCap = 12;
 

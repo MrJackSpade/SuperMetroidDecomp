@@ -614,6 +614,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     protected internal abstract bool StaysInStateThisUpdate { get; }
 
     /// <summary>
+    /// How the view follows the player slowly on this update, when it does: as the state they are in says
+    /// (<see cref="PlayerState.ViewFollowsSlowly"/>), and as a game's player says beside it, for something of theirs
+    /// that moves them whatever their state.
+    /// </summary>
+    public virtual SlowFollowing? ViewFollowsSlowly => State.ViewFollowsSlowly(this);
+
+    /// <summary>
     /// Moves the player's middle down by <paramref name="drop"/> whole pixels as they shrink into a smaller form, or as
     /// far as the room leaves room for: the smaller body's own drop, which only the room itself stops. A game says how
     /// the room is felt for.

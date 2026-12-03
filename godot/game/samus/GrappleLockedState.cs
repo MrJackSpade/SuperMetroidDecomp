@@ -51,7 +51,7 @@ public sealed class GrappleLockedState : PlayerState, ISamusLook
         SamusGrapple grapple = samus.Grapple ?? throw new InvalidOperationException("Samus is held by a grapple beam she has not got.");
         GrappleSwingRules rules = grapple.Swing;
         owner.LoseMomentum();
-        GrapplingState.StopKeepingRise(owner);
+        GrappleSwing.StopKeepingRise(owner);
         if (_at is { } at && _aim is { } aim)
         {
             // She is put there outright, in the pose's body (EntersIn).
@@ -65,7 +65,7 @@ public sealed class GrappleLockedState : PlayerState, ISamusLook
         int length = grapple.Length >= rules.LongLine ? grapple.Length - rules.LongLineShortening : grapple.Length;
         PixelOffset hanging = _hungFrom - grapple.Anchor;
         int angle = CartridgeAngles.AngleClockwiseFromUp(hanging.X.Whole, hanging.Y.Whole);
-        PixelPosition end = GrapplingState.EndOfLine(rules, grapple.Anchor, angle, length);
+        PixelPosition end = GrappleSwing.EndOfLine(rules, grapple.Anchor, grapple.HoldsBlock, angle, length);
 
         // She is put there by the whole pixel, and keeps what part of a pixel she had.
         PixelPosition place = end - samus.StandingGrappleOrigin;

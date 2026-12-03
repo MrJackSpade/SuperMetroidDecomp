@@ -602,9 +602,11 @@ A scene. One per room of the game.
   player moves as though it were not, until something of the room lets it in (`Liquid.LetIn`). This game's water
   behind Maridia's glass tube is let in by the tube, as it breaks or as it finds itself broken; the other room
   whose water is held back has nothing that lets it in.
-- **Has the view follow the player** each update in the ordinary way, unless the state the player is in says the
-  view follows them slowly (`PlayerState.ViewFollowsSlowly`, a `SlowFollowing`: so many pixels an update toward
-  keeping them within a part of the view), as this game's fast swing on the grapple beam does.
+- **Has the view follow the player** each update in the ordinary way, unless the player says the view follows them
+  slowly (`Player.ViewFollowsSlowly`, a `SlowFollowing`: so many pixels an update toward keeping them within a part
+  of the view). The state they are in says so (`PlayerState.ViewFollowsSlowly`), as this game's fast swing on the
+  grapple beam does; a game's player may say so beside it, as this game's Samus does while her line swings her fast
+  in another pose.
 - **Where play begins in it:** at an exit, at anything with a place, or at an `EntryPoint`, a place that is
   nothing else, which may say where the view is put when play begins there (this game's save points, elevators
   and landings put it where the cartridge's table of them does, keeping the parts of a pixel the view had);
@@ -1529,12 +1531,19 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
 - **The grapple beam's end takes up pickups** (`SamusGrapple.TakePickups`): while the line is out, every pickup
   that has lain `PickupDelay` updates and lies within `PickupReach` pixels of the line's end, across and down, is
   collected (`Pickup.Collect`), judged as the pickup's own turn of that update would find it.
-- **Her swing on the grapple beam** (`GrapplingState`) is the cartridge's, not a weight on a string: a line of a set
+- **Her swing on the grapple beam** (`GrappleSwing`) is the cartridge's, not a weight on a string: a line of a set
   length turning about what holds it, its angle counted clockwise from straight up in 65536ths of a turn and its
   turning in 256ths of an angle step. She is put at the line's end each update, by the way the line runs and the
-  way she faces; nothing moves her body through the room, and the ground is met only at the points along the
-  line the swing tests. Its numbers and the places of her body are data (`GrappleSwingRules`, the group "swing"
-  of the grapple's values). A line that takes hold swings her when she was moving up or down or it was fired
+  way she faces, and the view follows that placement by no more than its cap; the ground is met only at the points
+  along the line the swing tests. A block that holds the line holds it within itself where the line leaves it; an
+  enemy holds it at its own place, and is held only on the updates she holds on. Its numbers and the places of her
+  body are data (`GrappleSwingRules`, the group "swing" of the grapple's values). The swing is the line's
+  (`SamusGrapple.Swinging`), begun as the line takes hold, and played in her input's part of the update. In her
+  swinging pose (`GrapplingState`) she is nothing but the line's end, and her state plays the swing. The swinging
+  pose is asked as the line takes hold, and is hers only if that update takes it: where a knockback's end gives her
+  its own pose there, the line plays the swing on that pose, and her own movement then moves her on from the line's
+  end, fast swings having the view follow slowly (`Samus.ViewFollowsSlowly`), as the cartridge's grapple speed keep
+  does. A line that takes hold swings her when she was moving up or down or it was fired
   upward, and otherwise holds her in place as she stands or crouches (`GrappleLockedState`); let go of a swing she
   flies by a movement of its own (`GrappleReleasedState`), begun on the update she lets go. The line itself
   (`SamusGrapple`) reaches out in tested substeps and ends on the update after it is given up or let go. What ends

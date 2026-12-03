@@ -2374,6 +2374,97 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A refill or map station is started by running into its side, and not by a spin's wall check that reaches it:
+    /// Classic's station access probe (#463, its native capture <c>station-probe-463.zip</c>, 120 cases). A map, energy
+    /// or missile station's side in row 8, at one of 10 gaps from her body to her right or left, Samus standing on the
+    /// floor below with her body beside it. The probe moved her across by 8 pixels (<c>$94:9543</c>): here she runs
+    /// toward it until she has run 8 pixels or started it, and starts it where the probe's move did, a move stopped
+    /// against its side. The probe called the wall check at 8 (<c>$94:967F</c>), which met the side as a wall and
+    /// started nothing: here a spin falling from rest where she stood, the way away from the station held, plays an
+    /// update, and starts nothing. The room is the probe's, 16 blocks square, with a floor along row 10, the station's
+    /// near side in column 9 to her right or 6 to her left.
+    /// </summary>
+    [Check]
+    public void StationsStartOnlyFromAMoveIntoThemAsOnTheCartridge()
+    {
+        string[] lines = Lines("station-probe-463.zip", "station-probe-463-v2.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int kindColumn, int leftColumn, int probeColumn, int gapColumn, int activatedColumn) =
+            (Column("kind"), Column("left"), Column("probe"), Column("gap"), Column("activated"));
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(','))];
+        Expect.Equal(120, cases.Length);
+        string[] scenes = ["map_station", "energy_station", "missile_station"];
+        using var assets = new GlitchAssets();
+        var rooms = new Dictionary<(int Kind, bool Left), GlitchRoom>();
+        var failures = new List<string>();
+        foreach (string[] row in cases)
+        {
+            (int kind, bool left, bool feels, int gap) =
+                (int.Parse(row[kindColumn]), row[leftColumn] == "1", row[probeColumn] == "1", int.Parse(row[gapColumn]));
+            if (!rooms.TryGetValue((kind, left), out GlitchRoom? room))
+            {
+                room = rooms[(kind, left)] = GlitchRoom.Open($"station_probe_{kind}_{left}", 16, 16, (_, down) => down == 10) with
+                {
+                    Furnishing = () =>
+                    {
+                        var station = ResourceLoader.Load<PackedScene>($"res://game/objects/station/{scenes[kind]}.tscn").Instantiate<Engine.World.Objects.Station>();
+                        station.Position = PixelPosition.FromWhole(left ? 112 - station.Size.X : 144, 128);
+                        return [station];
+                    },
+                };
+            }
+
+            var at = PixelPosition.FromWhole(left ? 117 + gap : 139 - gap, 139);
+            Facing facing = left ? Facing.Left : Facing.Right;
+            using var play = new GlitchPlay(room, at, facing, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            // As the probe's: 50 of 99 energy and none of 5 missiles, so that each refill has something to fill.
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Restore(Amounts.Energy, 50);
+            samus.Inventory.SetCapacity(Amounts.Missiles, 5);
+            samus.Inventory.Restore(Amounts.Missiles, 0);
+            if (feels)
+            {
+                void Spin()
+                {
+                    samus.Position = at;
+                    samus.Facing = facing;
+                    samus.Velocity = PixelVelocity.Zero;
+                    samus.FallFromRest();
+                }
+
+                // The spin has had its first update, on which it looks for no wall, and is set where she stood.
+                samus.ChangeState(new SpinJumpingState());
+                Spin();
+                play.Step();
+                Spin();
+                GameAction away = left ? GameAction.Right : GameAction.Left;
+                play.HoldAlready(away);
+                play.Step(away);
+            }
+            else
+            {
+                GameAction toward = left ? GameAction.Left : GameAction.Right;
+                for (int update = 0; samus.State is not UsingStationState && Math.Abs(samus.Position.X.Whole - at.X.Whole) < 8; update++)
+                {
+                    if (update == 120)
+                        throw new CheckFailedException($"kind {kind} left {left} gap {gap}: she neither ran 8 pixels nor started the station in 120 updates");
+                    play.Step(toward);
+                }
+            }
+
+            bool started = samus.State is UsingStationState, expected = row[activatedColumn] == "1";
+            if (started != expected)
+                failures.Add($"{scenes[kind]} {(left ? "left" : "right")} {(feels ? "felt" : "run into")} gap {gap}: started {started}, expected {expected}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));
+    }
+
+    /// <summary>
     /// Plays the cases of one of Classic's wall check probes at the check's own distance: a spin that has had its first
     /// update, at one of 17 gaps from the block in row 8 of column 6 (9 when she faces right), with a solid block over or
     /// under it or neither, at no part of a pixel across, half or all but one 65536th, at height 136 and 0x3456 of a

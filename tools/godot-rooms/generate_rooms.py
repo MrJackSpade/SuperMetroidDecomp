@@ -257,19 +257,19 @@ HIDES_BELOW_VIEW_REST = {'SporeSpawnSuper', 'CeresRidley', 'Kraid', 'ThePrecious
 
 # Not the cartridge's: closed screens whose closing wins over another's on a display wider than the camera's view
 # (Room.PriorityScreens): where an open stretch is narrower than the display, it shows the closed side without these.
-# By room, each (column, row). Parlor's hidden screen at its top left, closed beside its shaft's top.
-PRIORITY_SCREENS = {'Parlor': [(0, 0)]}
+# By room, each (column, row). Parlor's hidden screen at its top left, closed beside its shaft's top. Crocomire's room's
+# screens behind its wall: as the wall rumbles the screen right of the arena's first closes too, and the display, wider
+# than the one screen left open, shows the arena's side, not where Crocomire waits behind the wall (#4216).
+PRIORITY_SCREENS = {'Parlor': [(0, 0)], 'Crocomire': [(0, 0), (1, 0)]}
 
 # Not the cartridge's: screens closed to the display alone (ScreenClosedToDisplay) until the player is in a place that
 # opens them, the camera and play going by the room's own screens: for what the cartridge never shows before the player
 # reaches it, which a wider display would. By room, each the node's name, the screen (column, row) and the place that
 # opens it (x, y, width, height) in the room's pixels. The Morph Ball room's power-bomb wall: its screen, with the
 # pocket behind the wall, is kept off the display until Samus is in the wall's first tile from the right, once she
-# has blown it open. Crocomire's room's false wall: the screen beyond it is kept off the display until Samus stands where
-# the wall stood, once it has crumbled.
+# has blown it open.
 SCREENS_CLOSED_TO_DISPLAY = {
     'MorphBall': [('PowerBombWall', (3, 2), (1008, 640, 16, 64))],
-    'Crocomire': [('FalseWall', (1, 0), (512, 32, 16, 128))],
 }
 
 

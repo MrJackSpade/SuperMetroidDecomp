@@ -196,6 +196,7 @@ public partial class FxShots : Node
         ("t4199_charge_beam", "res://game/rooms/brinstar/big_pink.tscn", "-", 700, 1880, Facing.Left, false, 40),
         ("t4199_charge_beam_outside", "res://game/rooms/brinstar/big_pink.tscn", "-", 1000, 1880, Facing.Left, false, 40),
         ("t4199_charge_beam_above", "res://game/rooms/brinstar/big_pink.tscn", "-", 720, 1700, Facing.Left, false, 40),
+        ("walk_left_t4216_crocomire_crocoskel_at20.40.60.80.100.130.160.200.250.300.360", "res://game/rooms/norfair/crocomire.tscn", "-", 760, 184, Facing.Left, false, 370),
         ("walk_left_t4216_crocomire", "res://game/rooms/norfair/crocomire.tscn", "-", 640, 184, Facing.Left, false, 90),
         ("walk_left_t4216_crocomire_defeated-crocomire_at40.80.120_log", "res://game/rooms/norfair/crocomire.tscn", "-", 600, 184, Facing.Left, false, 160),
         ("t4224_sparks_powered", "res://game/rooms/wrecked_ship/electric_death.tscn", "-", 120, 560, Facing.Left, false, 90),
@@ -515,6 +516,25 @@ public partial class FxShots : Node
             {
                 Game.Samus grappler = Everything(_loop).OfType<Game.Samus>().First();
                 GD.Print($"[grapple] f{_frames} selected {grappler.Selected} line {grappler.Grapple?.ShownLine} children {grappler.Grapple?.GetChildCount()}");
+            }
+
+            // A row "_crocoskel" starts Crocomire's skeleton drifting back behind its wall, as after the bridge gives way.
+            if (name.Contains("_crocoskel", StringComparison.Ordinal) && _frames == 2 && Everything(_loop).OfType<Game.Enemies.Crocomire>().FirstOrDefault() is { } croc)
+            {
+                const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                System.Reflection.FieldInfo dying = typeof(Game.Enemies.Crocomire).GetField("_dying", Hidden)!;
+                dying.SetValue(croc, Enum.Parse(dying.FieldType, "FlowingDownRiver"));
+                croc.Position = Engine.Shared.PixelPosition.FromWhole(481, 220);
+                typeof(Game.Enemies.Crocomire).GetMethod("ReleaseSamusInView", Hidden)!.Invoke(croc, null);
+            }
+            if (name.Contains("_crocoskel", StringComparison.Ordinal) && _frames == 30 && Everything(_loop).OfType<Game.Samus>().FirstOrDefault() is { } walker)
+                walker.Position = Engine.Shared.PixelPosition.FromWhole(600, walker.Position.Y.Whole);
+
+            if (name.Contains("_crocoskel", StringComparison.Ordinal) && _frames % 10 == 0 && Everything(_loop).OfType<Game.Enemies.Crocomire>().FirstOrDefault() is { } skel && skel.GetParent() is Engine.World.Room skelRoom)
+            {
+                var session = skelRoom.Session;
+                Vector2I corner = session.Shown.CornerOf(session.Camera);
+                GD.Print($"[croc] f{_frames} dying {typeof(Game.Enemies.Crocomire).GetField("_dying", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(skel)} at {skel.Position.X.Whole},{skel.Position.Y.Whole} samus {skelRoom.Player.Position.X.Whole} corner {corner.X} displayleft {corner.X - session.Shown.Margin.X} size {session.Shown.Size.X}");
             }
 
             if (name.StartsWith("kraid_", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.Kraid>().FirstOrDefault() is { } kraid)

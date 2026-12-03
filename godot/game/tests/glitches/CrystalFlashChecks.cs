@@ -137,7 +137,7 @@ public sealed class CrystalFlashChecks
     /// </summary>
     [Check]
     public void CrystalFlashChargesKeptInDraygonsGripLastAsOnTheCartridge() =>
-        RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-lifetime.csv", 4, 1000, firstDrain: 14, wholePlay: true);
+        RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-lifetime.csv", 4, 1000, firstDrain: 14, wholePlay: true, comparesCharge: true);
 
     /// <summary>
     /// As <see cref="CrystalFlashChargesKeptInDraygonsGripLastAsOnTheCartridge"/>, with the Speed Booster, from 1,152
@@ -148,7 +148,18 @@ public sealed class CrystalFlashChecks
     /// </summary>
     [Check]
     public void CrystalFlashChargesKeptInDraygonsGripRechargeAsOnTheCartridge() =>
-        RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-recharge.csv", 8, 700, firstDrain: 14, wholePlay: true, startX: 1152, speedBooster: true);
+        RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-recharge.csv", 8, 700, firstDrain: 14, wholePlay: true, comparesCharge: true, startX: 1152, speedBooster: true);
+
+    /// <summary>
+    /// As <see cref="CrystalFlashChargesKeptInDraygonsGripLastAsOnTheCartridge"/>, with the X-ray Scope chosen and Run
+    /// held on update 350: the scope is taken up, and the charge the flash kept is gone with it. Her place, state,
+    /// ammunition, energy and whether she holds a charge match the original CPU's every update of 351: Classic's X-ray
+    /// cancellation of a kept flash charge (#430, 4 cases). The probe called the scope's admission itself on that
+    /// update; here her input asks for it.
+    /// </summary>
+    [Check]
+    public void CrystalFlashChargesKeptInDraygonsGripEndInTheScopeAsOnTheCartridge() =>
+        RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-xray.csv", 4, 351, firstDrain: 14, wholePlay: true, comparesCharge: true, scopeOn: 350);
 
     /// <summary>
     /// Plays one of Classic's Draygon crystal flash captures: gripped and then flashing (<c>order</c> 0), or flashing
@@ -159,9 +170,12 @@ public sealed class CrystalFlashChecks
     /// row 32, the clock's count of eight reading nought
     /// on <paramref name="firstDrain"/>, the update of the flash's first drain in the capture. Each update compares her state (flashing, held or free), her height from where
     /// she began, her ammunition and her energy; with <paramref name="wholePlay"/> her place across and down to the
-    /// part of a pixel too, through all <paramref name="updates"/>, and otherwise only to her release.
+    /// part of a pixel too, and with <paramref name="comparesCharge"/> whether she holds a charge (the cartridge's shine
+    /// timer at work, the game's <see cref="Samus.ReadsAsHoldingShine"/>): the captures of the charge a cut-short flash
+    /// keeps, where that timer is the charge, and not the runtime one's, where it also counts a finished flash's
+    /// colours and a spark's windup, through all <paramref name="updates"/>, and otherwise only to her release.
     /// </summary>
-    private static void RunFlashesInDraygonsGrip(string zip, string entry, int expectedCases, int updates, int firstDrain, bool wholePlay, int startX = 256, bool speedBooster = false)
+    private static void RunFlashesInDraygonsGrip(string zip, string entry, int expectedCases, int updates, int firstDrain, bool wholePlay, bool comparesCharge = false, int startX = 256, bool speedBooster = false, int? scopeOn = null)
     {
         string[] lines = Lines(zip, entry);
         string[] header = lines[0].Split(',');
@@ -171,6 +185,7 @@ public sealed class CrystalFlashChecks
             (Column("order"), Column("right"), Column("mode"), Column("frame"), Column("input"), Column("handler"), Column("y"),
                 Column("health"), Column("missiles"), Column("supers"), Column("pbs"));
         (int x, int xsub, int ysub) = wholePlay ? (Column("x"), Column("xsub"), Column("ysub")) : (-1, -1, -1);
+        int shine = comparesCharge ? Column("shine") : -1;
         GlitchRoom room = GlitchRoom.Open("draygon_crystal", 144, 80, (_, row) => row is 16 or 32);
         using var assets = new GlitchAssets();
         var failures = new List<string>();
@@ -185,6 +200,11 @@ public sealed class CrystalFlashChecks
             Samus samus = play.Samus;
             if (speedBooster)
                 samus.Inventory.Grant(Equipment.SpeedBooster);
+            if (scopeOn is not null)
+            {
+                samus.Inventory.Grant(Equipment.XrayScope);
+                samus.Select(Equipment.XrayScope);
+            }
             samus.Inventory.SetCapacity(Amounts.Energy, 99);
             samus.Inventory.Restore(Amounts.Energy, 49);
             foreach (string amount in new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs })
@@ -210,19 +230,22 @@ public sealed class CrystalFlashChecks
                 int update = int.Parse(fields[frame]);
                 if (!gripFirst && update == 12)
                     samus.Seize(new Grip(60));
-                play.Step(ActionsHeld(fields[input]));
+                GameAction[] held = ActionsHeld(fields[input]);
+                play.Step(update == scopeOn ? [.. held, Actions.Run] : held);
                 startY ??= samus.Position.Y.Whole;
                 string place = wholePlay ? $",{Hex(samus.Position.X.Whole)}{Hex(samus.Position.X.Fraction)},{Hex(samus.Position.Y.Whole)}{Hex(samus.Position.Y.Fraction)}" : "";
+                place += comparesCharge ? $",{(samus.ReadsAsHoldingShine ? "charged" : "none")}" : "";
                 string actual = string.Join(",", samus.State is CrystalFlashState ? "flash" : samus.State is GrabbedState ? "held" : "free",
                     samus.Position.Y.Whole - startY.Value, Hex(samus.Inventory.Amount(Amounts.Missiles) & 0xFFFF),
                     Hex(samus.Inventory.Amount(Amounts.SuperMissiles) & 0xFFFF), Hex(samus.Inventory.Amount(Amounts.PowerBombs) & 0xFFFF),
                     Hex(samus.Inventory.Amount(Amounts.Energy))) + place;
                 string state = fields[handler] is "D678" or "D6CE" or "D75B" ? "flash" : fields[handler] == "E90E" ? "held" : "free";
                 string expectedPlace = wholePlay ? $",{fields[x]}{fields[xsub]},{fields[y]}{fields[ysub]}" : "";
+                expectedPlace += comparesCharge ? $",{(fields[shine] == "0000" ? "none" : "charged")}" : "";
                 string expected = string.Join(",", state, Convert.ToInt32(fields[y], 16) - expectedStartY, fields[missiles], fields[supers], fields[pbs], fields[health]) + expectedPlace;
                 if (actual != expected)
                 {
-                    failures.Add($"order {group.Key.Order} right {group.Key.Right} mode {group.Key.Mode} update {update}: state,risen,missiles,supers,pbs,energy{(wholePlay ? ",x,y" : "")} expected {expected}, got {actual} in {samus.State.GetType().Name}");
+                    failures.Add($"order {group.Key.Order} right {group.Key.Right} mode {group.Key.Mode} update {update}: state,risen,missiles,supers,pbs,energy{(wholePlay ? ",x,y" : "")}{(comparesCharge ? ",charge" : "")} expected {expected}, got {actual} in {samus.State.GetType().Name}");
                     break;
                 }
 

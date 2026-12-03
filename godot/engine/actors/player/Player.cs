@@ -2054,18 +2054,21 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public void StepDash(bool building)
     {
+        // A dash that becomes momentum on this update does so before anything else of the step, and what the step does
+        // more (OnDashStepped) goes by it: the cartridge's run starts its boost's count afresh before it reads it.
+        bool builds = building && DashAction.Length > 0;
+        if (builds && !HasMomentum)
+        {
+            HasMomentum = true;
+            OnMomentumBegan();
+        }
+
         OnDashStepped();
-        if (!building || DashAction.Length == 0)
+        if (!builds)
         {
             if (!HasMomentum)
                 DashSpeed = Pixels.Zero;
             return;
-        }
-
-        if (!HasMomentum)
-        {
-            HasMomentum = true;
-            OnMomentumBegan();
         }
 
         Pixels cap = Pixels.FromNumber(DashBoostNeeds.Length > 0 && Inventory.IsOn(DashBoostNeeds) ? BoostedDashCap : DashCap);
@@ -2106,8 +2109,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
-    /// Called as a state steps the player's dash (<see cref="StepDash"/>), before the step, building or not: on
-    /// every update whose movement is one that a dash carries on through. A game whose player's dash at full pace
+    /// Called as a state steps the player's dash (<see cref="StepDash"/>), before the step, building or not, and after
+    /// a dash that becomes momentum on this update has begun it: on every update whose movement is one that a dash
+    /// carries on through. A game whose player's dash at full pace
     /// does something more for as long as they move so says it here.
     /// </summary>
     protected virtual void OnDashStepped()

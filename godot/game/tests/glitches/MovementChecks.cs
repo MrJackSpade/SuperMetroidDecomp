@@ -1923,6 +1923,54 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Draygon's death in the middle of a shinespark leaves her the Blue Suit: his death stands her up wherever she is and
+    /// whatever she does, a spark among it, and the boost the spark ran on is still hers. A run with the Speed Booster
+    /// to update 140 in the runway, a charge stored crouching with the angle up (held to the jump or let go, which
+    /// keeps or clears her running momentum), a jump on 150 and a spark straight up with the jump and Up held to 185;
+    /// Draygon dies on update 175 or, in the odd modes, 180; she lands, walks the way she ran from 340 to 349, and then
+    /// rests (modes 0 to 3), runs again with Run held from 360 (4 to 7), or stores another charge on 360 and sparks up
+    /// on 370 (8 to 11). Her place matches the original CPU's every update of 400, and her body's contact power:
+    /// Classic's Draygon-generated Blue Suit (#426, its native capture <c>draygon-blue-suit-426.zip</c>, entry
+    /// <c>death.csv</c>, 24 cases). The probe ran Draygon's fatal callback (<c>$A5:960D</c>) after her update on that
+    /// one; here a Draygon at the far end of the runway, still in his opening wait, takes a lethal hit on his belly
+    /// then. The room is the probes' of #429.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void DraygonsDeathInASparkLeavesABlueSuitAsOnTheCartridge()
+    {
+        Game.Enemies.Draygon? draygon = null;
+        GlitchRoom Room(bool left) => GlitchRoom.Open($"draygon_blue_suit_{left}", 144, 80, (_, row) => row == 32) with
+        {
+            Furnishing = () =>
+            {
+                var made = ResourceLoader.Load<PackedScene>("res://game/bosses/draygon/draygon.tscn").Instantiate<Game.Enemies.Draygon>();
+                made.Position = PixelPosition.FromWhole(left ? 100 : 2200, 300);
+                draygon = made;
+                return [made];
+            },
+        };
+        GlitchRoom[] rooms = [Room(false), Room(true)];
+        RunPositionMatrix("draygon-blue-suit-426.zip", "death.csv", 24, ["left", "stop", "aim"], (key, recorded) =>
+            (rooms[key[0]], PixelPosition.FromWhole(key[0] == 1 ? 2100 : 200, 491), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+            }, (play, frame) =>
+            {
+                // His death comes after her update on 175 or 180, before her next.
+                if (frame == ((key[2] & 1) == 0 ? 176 : 181))
+                {
+                    Game.Enemies.Draygon dying = draygon ?? throw new CheckFailedException("Draygon was not made.");
+                    Engine.World.HitResult result = dying.TakeHit(new Hit(100_000, HitSide.Player, new HitKind(HitKinds.SuperMissile)), dying.GetNode<Engine.Collision.Collider>("Belly"));
+                    Expect.True(dying.IsDead || dying.Health.IsEmpty, $"Draygon dies of the hit ({result})");
+                }
+
+                return recorded.Held(frame);
+            }),
+            ("contact", BoostContact));
+    }
+
+    /// <summary>
     /// Plays one of Classic's temporary Blue Suit matrices (#429) from <c>temporary-blue-suit-429.zip</c>, keyed by
     /// facing, run length and mode, in the probes' room, 144 blocks by 80 with a floor along row 32, from 200 facing
     /// right or 2100 facing left with the Morph Ball and the Speed Booster, and the Spring Ball where
@@ -3094,6 +3142,7 @@ public sealed class MovementChecks
         {
             null => "0000",
             "speed_boost" => "0001",
+            "shinespark" => "0002",
             var other => throw new CheckFailedException($"Her body is the {other}'s attack, which the capture's contact word does not write."),
         };
 

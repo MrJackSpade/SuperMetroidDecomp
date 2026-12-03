@@ -418,6 +418,15 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         // Taken out of a spark that has not crashed, as Draygon's claws take her out of a windup, she keeps the speed
         // across the spark had come to: it is her dash, from the windup's first update, and only the crash ends it. It
         // carries her on the first move of her own after it.
+
+        // Her run's momentum, which no windup update had let go, is still hers: the cartridge's windup never clears its
+        // flag. What she does next ends it as it would, and her boost with it, as standing does, where Draygon's death
+        // stands her up out of a spark she ran into it with.
+        if (_momentumToLetGo && !IsCrashing)
+        {
+            _momentumToLetGo = false;
+            owner.HasMomentum = true;
+        }
     }
 
     /// <summary>

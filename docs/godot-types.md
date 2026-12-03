@@ -982,7 +982,8 @@ another (`Entering`), and whether a knockback asked for renews one the player st
   on this update, having been asked nothing. A game says which body powers are at work as the second part begins
   (`BeforeMoving`) and as that update's movement goes, so they hold for whatever touches the player until then;
   one that belongs to the dash it says as a state steps the dash (`OnDashStepped`), so that movement which steps
-  none, a change of posture or a knockback, leaves the body no attack.
+  none, a change of posture or a knockback, leaves the body no attack; a dash that becomes momentum on that update
+  has begun it first (`OnMomentumBegan`), so a power that momentum starts over is read as it then stands.
 - **Speed across.** A state that steers keeps the player's own speed across as a size, carried the way they
   travel, with one of three conditions (`Steering`): *steered* (it gains by the state's move values, and the top
   speed replaces a speed that reads as past it); *unsteered* (nothing drives it: on the ground it slows to rest and

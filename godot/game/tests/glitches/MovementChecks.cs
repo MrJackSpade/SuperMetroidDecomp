@@ -2025,6 +2025,94 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A crystal flash taken in the windup of a spark: the run to update 140 with the Speed Booster, a charge stored
+    /// and her running momentum let go, the windup begun, and a Power Bomb's blast ending as update 152 opens where
+    /// the probe put it: exactly where she is (mode 0), a pixel right, left, down or up of her (1 to 4); or where she is
+    /// with 51 energy (5), nine missiles (6), or the jump held as well (7). Only mode 0 starts the flash, which leaves
+    /// her the boost; the rest spark on. Her place, her body's contact power, her energy and her ammunition match the
+    /// original CPU's every update of 500: Classic's Crystal Spark (#427, its native capture
+    /// <c>crystal-spark-427.zip</c>, entry <c>native.csv</c>, 16 cases). The probe built the bomb at the end of its
+    /// blast; here one is laid by hand early enough that its blast ends then, before her first update, with what of
+    /// its life is longer than that played out with her standing still. The room is the probes' of #429.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void CrystalSparksMatchTheCartridge() => RunCrystalSparks("native.csv", 16);
+
+    /// <summary>
+    /// As <see cref="CrystalSparksMatchTheCartridge"/>, the charge stored and the windup begun from each of the
+    /// probe's three heights (the mode's bits above its last three, which say the bomb's case as before): Classic's
+    /// Crystal Spark heights (#427, entry <c>heights.csv</c>, 48 cases).
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void CrystalSparksFromEachHeightMatchTheCartridge() => RunCrystalSparks("heights.csv", 48);
+
+    /// <summary>Plays one of Classic's Crystal Spark captures (#427, <c>crystal-spark-427.zip</c>) as <see cref="CrystalSparksMatchTheCartridge"/> says.</summary>
+    private static void RunCrystalSparks(string entry, int cases)
+    {
+        GlitchRoom room = GlitchRoom.Open("crystal_spark", 144, 80, (_, row) => row == 32);
+        int lifetime = PowerBombLifetime(room);
+        Expect.True(lifetime >= 152, $"a Power Bomb's blast lasts at least the probe's updates before the flash ({lifetime})");
+        RunPositionMatrix("crystal-spark-427.zip", entry, cases, ["left", "stop", "aim"], (key, recorded) =>
+        {
+            int mode = key[2] & 7;
+            // The bomb lies where she was as update 152 began, or a pixel off it.
+            string[] before = recorded.Rows.Single(row => row[Array.IndexOf(recorded.Header, "frame")] == "151");
+            int x = Convert.ToInt32(before[Array.IndexOf(recorded.Header, "x")][..4], 16) + mode switch { 1 => 1, 2 => -1, _ => 0 };
+            int y = Convert.ToInt32(before[Array.IndexOf(recorded.Header, "y")][..4], 16) + mode switch { 3 => 1, 4 => -1, _ => 0 };
+            return (room, PixelPosition.FromWhole(key[0] == 1 ? 2100 : 200, 491), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                samus.Inventory.SetCapacity(Amounts.Energy, 99);
+                samus.Inventory.Restore(Amounts.Energy, mode == 5 ? 51 : 49);
+                foreach (string amount in new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs })
+                {
+                    samus.Inventory.SetCapacity(amount, 10);
+                    samus.Inventory.Restore(amount, amount == Amounts.Missiles && mode == 6 ? 9 : 10);
+                }
+
+                // A bomb's blast ends further on from its laying than update 152 is from the probe's first: it is laid
+                // that much before 152, the updates before the first played with her standing still.
+                LayPowerBomb(samus, PixelPosition.FromWhole(x, y));
+                for (int update = 0; update < lifetime - 152; update++)
+                    play.Step();
+            }, (play, frame) => recorded.Held(frame));
+        },
+            ("contact", BoostContact),
+            ("health", samus => Hex(samus.Inventory.Amount(Amounts.Energy))),
+            ("missiles", samus => Hex(samus.Inventory.Amount(Amounts.Missiles) & 0xFFFF)),
+            ("supers", samus => Hex(samus.Inventory.Amount(Amounts.SuperMissiles) & 0xFFFF)),
+            ("powerbombs", samus => Hex(samus.Inventory.Amount(Amounts.PowerBombs) & 0xFFFF)));
+    }
+
+    /// <summary>Lays one of her Power Bombs by hand at <paramref name="at"/>, as her own, whatever she is doing.</summary>
+    private static PowerBomb LayPowerBomb(Samus samus, PixelPosition at)
+    {
+        WeaponStats bomb = samus.Weapons.Named(Arsenal.PowerBomb);
+        return samus.Weapons.Launch(samus, bomb, at, PixelVelocity.Zero, bomb.ShotsFor(samus.Inventory, charged: false)[0].Projectile) as PowerBomb
+            ?? throw new CheckFailedException("Her Power Bomb is not a power bomb.");
+    }
+
+    /// <summary>
+    /// How many updates after it is laid a Power Bomb's blast ends, offering a crystal flash as that update opens: the
+    /// update it is gone on, laid away from her in <paramref name="room"/>.
+    /// </summary>
+    private static int PowerBombLifetime(GlitchRoom room)
+    {
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(200, 491), Facing.Right);
+        play.Samus.Inventory.Grant(Equipment.MorphBall);
+        PowerBomb bomb = LayPowerBomb(play.Samus, PixelPosition.FromWhole(600, 491));
+        for (int update = 0; update < 1000; update++)
+        {
+            play.Step();
+            if (!play.Room.Projectiles.Contains(bomb))
+                return update;
+        }
+
+        throw new CheckFailedException("A Power Bomb's blast did not end within 1,000 updates.");
+    }
+
+    /// <summary>
     /// Plays one of Classic's temporary Blue Suit matrices (#429) from <c>temporary-blue-suit-429.zip</c>, keyed by
     /// facing, run length and mode, in the probes' room, 144 blocks by 80 with a floor along row 32, from 200 facing
     /// right or 2100 facing left with the Morph Ball and the Speed Booster, and the Spring Ball where

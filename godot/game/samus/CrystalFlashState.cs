@@ -76,7 +76,9 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
     public override void Enter(Player owner)
     {
         var samus = (Samus)owner;
-        owner.StopAcross();
+        // Her own speed is brought to rest; her dash and her run's momentum are left as they are, as the cartridge's
+        // flash clears none of her speeds across: a windup's dash it cuts short carries her on her first move after it.
+        owner.ComeToRest();
         owner.Velocity = PixelVelocity.Zero;
         samus.SpendShine();
         samus.BeginCrystalFlashColouring();

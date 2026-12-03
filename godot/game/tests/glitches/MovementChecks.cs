@@ -4587,7 +4587,7 @@ public sealed class MovementChecks
     /// it or not, in air, water or lava from pixel 8 down, and the damage boost's input from one of twelve delays, the
     /// way let go after three boost updates or not: her place matches the original CPU's every update after the touch:
     /// Classic's damage boost by an enemy's contact (#472, <c>damageboost-forward-472-c4-*.csv</c> in
-    /// <c>damageboost-472.zip</c>, 576 cases standing; the ball's 576 wait on #4343). The probe's Ripper stood at 120
+    /// <c>damageboost-472.zip</c>, 576 cases standing and 576 as the ball). The probe's Ripper stood at 120
     /// or 136 beside her at 128, 160, with 200 health and its radii of 8 by 4, as the game's Ripper has them; the
     /// check's is held off its own movement.
     /// </summary>
@@ -4598,7 +4598,7 @@ public sealed class MovementChecks
     /// An enemy's shot meeting her from either side as she stands in the air, otherwise as
     /// <see cref="DamageBoostsFromARippersTouchMatchTheCartridge"/>: her place matches the original CPU's every update
     /// after its update: Classic's damage boost by an enemy's shot (#472, <c>damageboost-forward-472-c1-*.csv</c> in
-    /// <c>damageboost-472.zip</c>, 576 cases standing; the ball's wait on #4343). The probe's shot was Ridley's
+    /// <c>damageboost-472.zip</c>, 576 cases standing and 576 as the ball). The probe's shot was Ridley's
     /// fireball held still at 120 or 136 beside her, its touch of 20 met in the enemies' turn after her movement of the
     /// first update; the check's hit lands as that update ends, before the next, as an enemy's shot's does.
     /// </summary>
@@ -4612,7 +4612,8 @@ public sealed class MovementChecks
     /// CPU's every update, in air, water and lava, both release settings: Classic's damage boost by blocks (#472,
     /// <c>damageboost-forward-472-c2-*.csv</c>, <c>-c3-*.csv</c> and <c>damageboost-turret-472-*.csv</c>). The probe's
     /// blocks were the cartridge's spike air of BTS 2 and spike blocks of BTS 0, 1 and 3, the game's kinds of them.
-    /// The ball in the air waits on #4343.
+    /// The probe's ball stood in the ground's pose in the air: the check's stands on a floor that is cleared as the
+    /// first update begins, the spike air laid where its floor was.
     /// </summary>
     [Check(SplitsCases = true)]
     public void DamageBoostsFromSpikesMatchTheCartridge()
@@ -4661,9 +4662,10 @@ public sealed class MovementChecks
     /// Speed Booster, with momentum: the knockback carries her dash back the other way, and her place matches the
     /// original CPU's every update, in air, water and lava, both release settings, the jump held from before or not:
     /// Classic's carried-speed damage boosts (#472, <c>damageboost-carry-472-c5-*.csv</c>, <c>-c6-*.csv</c> and
-    /// <c>damageboost-preheld-472-c5-*.csv</c>, <c>-c6-*.csv</c>; the ball's cases wait on #4343). Her spin is one play
+    /// <c>damageboost-preheld-472-c5-*.csv</c>, <c>-c6-*.csv</c>, the ball's cases with them). Her spin is one play
     /// has, so she is compared from the first update; the probe's set-up moved her not at all, so her place and speeds
-    /// are set again as that update begins.
+    /// are set again as that update begins. The probe's ball rolled in the ground's pose in the air, falling from rest:
+    /// the check's is taken as on the ground in the air and made to roll on the set-up update.
     /// </summary>
     [Check(SplitsCases = true)]
     public void DamageBoostsCarryingADashMatchTheCartridge()
@@ -4933,7 +4935,8 @@ public sealed class MovementChecks
         }),
         2 => DamageBoostContact.InTheAir(LayContact) with
         {
-            Room = (room, fromLeft) => WithContact(room, 8, fromLeft ? 9 : 10, 1, '.', "spike_air_damaging_spike_air"),
+            // Until the spike air is laid its place is the room's own: the floor the ball stands on in the ground's pose.
+            Room = (room, fromLeft) => WithContact(room, 8, fromLeft ? 9 : 10, 1, room.Rows[fromLeft ? 9 : 10][8], "spike_air_damaging_spike_air"),
         },
         3 => DamageBoostContact.OnAFloor((room, fromLeft) => WithContact(room, 1, 11, 14, '#', fromLeft ? "spike_block_light_spike" : "spike_block_heavy_spike")),
         4 => DamageBoostContact.InTheAir(PlaceRipper),
@@ -5038,12 +5041,12 @@ public sealed class MovementChecks
         {
             (bool ball, bool left, bool fromLeft) = (key[1] == 1, key[2] == 1, key[3] == 1);
 
-            // The ball's cases in the air wait on #4343.
-            if (ball && !contact.OnFloor)
-                return null;
             bool carried = contact.CarriedDash is not null;
 
             // A spin carrying a dash is one play has: it is set as the probe set it, again as the first update begins.
+            // The probe's ball rolled in the ground's pose in the air, falling from rest: the check's is taken as on
+            // the ground in the air (CrawlingState.TakeAsOnGround), made to roll on the set-up update by the way it
+            // faces held, and set again as the first update begins.
             void Spin(Samus samus)
             {
                 samus.Position = PixelPosition.FromWhole(128, 160);
@@ -5051,13 +5054,18 @@ public sealed class MovementChecks
                 samus.FallFromRest();
                 samus.BeGivenDash(Pixels.FromWhole(contact.CarriedDash!.Value));
                 samus.HasMomentum = true;
-                samus.SteerAfresh();
+                if (samus.State is CrawlingState rolling)
+                    rolling.TakeAsOnGround();
+                else
+                    samus.SteerAfresh();
             }
             Action<int>? meet = null;
             int stands = contact.OnFloor ? ball ? 169 : 155 : 160;
+            // The ball standing in the ground's pose in the air stands on a floor cleared as the first update begins.
+            bool onClearedFloor = ball && !contact.OnFloor && !carried;
             // Each case's room is made once for the capture.
-            GlitchRoom played = rooms.TryGetValue((ball && !contact.OnFloor, fromLeft), out GlitchRoom? made) ? made
-                : rooms[(ball && !contact.OnFloor, fromLeft)] = contact.Room(ball && !contact.OnFloor ? ballRoom : room, fromLeft);
+            GlitchRoom played = rooms.TryGetValue((onClearedFloor, fromLeft), out GlitchRoom? made) ? made
+                : rooms[(onClearedFloor, fromLeft)] = contact.Room(onClearedFloor ? ballRoom : room, fromLeft);
             return (played, PixelPosition.FromWhole(128, contact.OnFloor ? 155 : ball ? 167 - 21 : 160), left, (play, samus) =>
             {
                 samus.Inventory.Grant(Equipment.MorphBall);
@@ -5066,10 +5074,17 @@ public sealed class MovementChecks
                 samus.HasMomentum = false;
                 if (contact.CarriedDash > 2)
                     samus.Inventory.Grant(Equipment.SpeedBooster);
-                samus.ChangeState(carried ? new SpinJumpingState() : ball ? new CrawlingState() : contact.OnFloor ? new StandingState() : new FallingState());
+                // She is put where she stands before her state is entered, which finds the ground under her there: the
+                // probe's ball stood in the ground's pose.
+                samus.Position = PixelPosition.FromWhole(128, stands);
+                samus.ChangeState(ball ? new CrawlingState() : carried ? new SpinJumpingState() : contact.OnFloor ? new StandingState() : new FallingState());
                 samus.Position = PixelPosition.FromWhole(128, stands);
                 if (carried)
                     Spin(samus);
+                // The ball's set-up update only makes it roll: rising by the least there is, it meets nothing and stays
+                // taken as on the ground through it.
+                if (carried && ball)
+                    samus.Rise(Pixels.FromParts(0, 1));
                 meet = contact.Ready(play, fromLeft);
                 // Nothing meets her on the set-up update, as the probe's met nothing on it.
                 samus.BeInvincibleFor(1);
@@ -5086,7 +5101,7 @@ public sealed class MovementChecks
                 if (frame == 0)
                 {
                     play.HoldAlready(recorded.Held(-1));
-                    if (ball && !contact.OnFloor)
+                    if (onClearedFloor)
                         play.Room.Terrain.ApplyPatch(Cleared);
                     play.Samus.Position = PixelPosition.FromWhole(128, stands);
                     play.Samus.Velocity = PixelVelocity.Zero;
@@ -5111,6 +5126,8 @@ public sealed class MovementChecks
                 // first update begins with the way held into it.
                 if (frame == -1 && contact.OnFloor || frame == 0 && !contact.OnFloor && !carried && !hurtFirst)
                     return [];
+                if (frame == -1 && carried && ball)
+                    return [left ? GameAction.Left : GameAction.Right];
                 return recorded.Held(frame);
             });
         });

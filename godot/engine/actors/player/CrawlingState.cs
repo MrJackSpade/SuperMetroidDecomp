@@ -148,13 +148,19 @@ public sealed class CrawlingState : PlayerState
     /// the middle of the throw it is still left in the middle of its bounce. Its bounces are forgotten as the throw
     /// ends, and it comes down from the throw as from any fall.
     /// </summary>
-    public override void OnThrown(Player owner) => (_thrown, _thrownInGroundPose) = (true, !_airborneAsAsked);
+    public override void OnThrown(Player owner) => (_thrown, _thrownInGroundPose) = (true, WasInTheGroundsPoseAsAsked);
 
     /// <summary>Whether its input asked nothing of it on this update (<see cref="Asked"/> answered nothing).</summary>
     private bool _askedNothing;
 
-    /// <summary>Whether it was in the air as its input was asked on this update, before it moved.</summary>
-    private bool _airborneAsAsked;
+    /// <summary>
+    /// Whether it was in the ground's pose as its input was asked on this update, before it moved: on the ground, or
+    /// taken to be (<see cref="TakeAsOnGround"/>). A throw begun on this update carries it in that pose, whatever its
+    /// move on the update found under it, as the cartridge's ball keeps through a knockback the pose it had as the
+    /// update began: thrown in the ground's pose, it goes by the ground's move values and answers its input by the
+    /// ground's poses (<see cref="KnockedBackState.ThrowOfLowForm"/>, <see cref="OnThrown"/>).
+    /// </summary>
+    public bool WasInTheGroundsPoseAsAsked { get; private set; }
 
     /// <summary>
     /// Whether the throw carrying it took it in the ground's pose: it was on the ground as the update it was thrown on
@@ -202,7 +208,8 @@ public sealed class CrawlingState : PlayerState
         GameInput input = owner.Input;
         _hadSpeed = !owner.Velocity.X.IsZero;
         _rolledInAir = false;
-        (_jumpAsked, _turnAsked, _rollAsked, _askedNothing, _airborneAsAsked) = (false, false, false, false, _airborne);
+        (_jumpAsked, _turnAsked, _rollAsked, _askedNothing) = (false, false, false, false);
+        WasInTheGroundsPoseAsAsked = StandsAsOnGround;
         bool jumps = owner.MayJumpWhileCrawling;
         // The way out of the low form is asked for whether or not there is room for it here: the taller body is
         // fitted where this update's movement leaves the player, and with no room there they stay as they are.
@@ -235,7 +242,9 @@ public sealed class CrawlingState : PlayerState
             owner.EndMomentum();
         }
 
-        if (_rollAsked && StandsAsOnGround)
+        // A roll is taken as on the ground, and by a ball a throw carries in the ground's pose, which goes on answering
+        // its input by the ground's poses through the knockback.
+        if (_rollAsked && (StandsAsOnGround || (_thrown && _thrownInGroundPose)))
             _rolling = true;
         if (!_jumpAsked || !StandsAsOnGround)
             return null;

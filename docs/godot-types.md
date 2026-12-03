@@ -1192,7 +1192,10 @@ another (`Entering`), and whether a knockback asked for renews one the player st
     their feet in something that holds them up as a fall's landing does, or fall from rest. Leaving that state
     ends the throw.
   - *The low form* is thrown as it is, in its own state (`Player.Admit`), always upward, by its own move values:
-    it goes on being asked its input, so it turns, rolls on, jumps where it can and may leave the low form, and
+    of the ground or of the air by the pose it had as its input was asked on the update the throw begins
+    (`CrawlingState.WasInTheGroundsPoseAsAsked`), so one that rolled off a floor on that update is thrown in the
+    ground's pose, as this game's ball keeps through a knockback the pose it had; thrown so, it answers its input by
+    the ground's poses, rolling as asked and coming to rest across when nothing is asked. It goes on being asked its input, so it turns, rolls on, jumps where it can and may leave the low form, and
     the throw goes on carrying whatever it becomes, by the move values that state names for a throw where it names
     any (`PlayerState.MovesWhenThrown`: a change of posture, by `changing_posture`, and every state that steers
     by one set of move values, by that set, so that one who stands still gains nothing across) and otherwise by

@@ -67,13 +67,15 @@ public sealed class KnockedBackState : PlayerState
 
     /// <summary>
     /// The throw this knockback gives a player in the low form, who is thrown as they are: by the low form's own move
-    /// values, on the ground or in the air as they are when it begins, and always upward. Which of the two they are
-    /// is the low form's own account of itself (<see cref="CrawlingState.IsAirborne"/>), not a look at what lies
-    /// under them: one rolling along sloped ground is on the ground.
+    /// values, of the ground or of the air by the pose they had as the update it begins on began, and always upward.
+    /// Which of the two they are is the low form's own account of itself
+    /// (<see cref="CrawlingState.WasInTheGroundsPoseAsAsked"/>), not a look at what lies under them: one rolling along
+    /// sloped ground is on the ground, and one that rolled off a floor on the update it is thrown is still in the
+    /// ground's pose, as the cartridge's ball keeps the pose it had through the knockback.
     /// </summary>
     internal Throw ThrowOfLowForm(Player owner)
     {
-        bool onGround = owner.State is CrawlingState crawling ? !crawling.IsAirborne : owner.IsOnGround;
+        bool onGround = owner.State is CrawlingState crawling ? crawling.WasInTheGroundsPoseAsAsked : owner.IsOnGround;
         return new(_toward, Length(owner), low: false, onGround ? CrawlingMoves : CrawlingInAirMoves);
     }
 

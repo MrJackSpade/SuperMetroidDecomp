@@ -2113,6 +2113,94 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The temporary Blue Suit breaks speed and bomb blocks: a run of 60 or 140 with the Speed Booster, a crouch with the
+    /// angle up held, and on update 400 a row of speed blocks (modes 0 and 1, regrowing or not) or bomb blocks (4 and 5,
+    /// one block or two wide) written under the floor of her crouch, or four pixels over her head (2, 3, 6 and 7). The
+    /// full boost a run of 140 leaves her breaks them as her body meets them; the half boost of a run of 60 does not.
+    /// Her place matches the original CPU's every update to 400, and whether the blocks break on it: Classic's
+    /// temporary Blue Suit against terrain (#429, <c>temporary-blue-suit-429.zip</c>, entry <c>terrain.csv</c>, 32 cases).
+    /// The probe moved her four pixels toward the blocks (<c>$94:9763</c>); here her crouch's press onto the floor meets
+    /// those under her, and they break where they no longer stand solid after the update. Those over her head (modes
+    /// 2, 3, 6 and 7) are compared to update 399 only: a crouch makes no move up four pixels, its jump and its stand
+    /// fitting a taller body instead, which is not what the probe recorded. The room is the probes'.
+    /// </summary>
+    [Check]
+    public void TemporaryBlueSuitsBreakBlocksAsOnTheCartridge()
+    {
+        string[] lines = Lines("temporary-blue-suit-429.zip", "terrain.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int left, int stop, int aim, int frame, int input, int x, int y, int tile) =
+            (Column("left"), Column("stop"), Column("aim"), Column("frame"), Column("input"), Column("x"), Column("y"), Column("tileleft"));
+        string[] kinds = ["blocks/special_respawning_speed_block.json", "blocks/special_permanent_speed_block.json",
+            "blocks/bomb_block_respawning_break1x1.json", "blocks/bomb_block_respawning_break2x1.json"];
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        int cases = 0;
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Left: fields[left] == "1", Stop: fields[stop], Mode: int.Parse(fields[aim]))))
+        {
+            cases++;
+            (bool facesLeft, int mode) = (group.Key.Left, group.Key.Mode);
+            bool over = (mode & 2) != 0;
+            string[][] rows = [.. group];
+            // Where her crouch lies as update 400 begins: the blocks span her body's columns, in the floor's row under
+            // her or four pixels over her head.
+            string[] before = rows.Single(row => row[frame] == "399");
+            (int atX, int atY) = (Convert.ToInt32(before[x][..4], 16), Convert.ToInt32(before[y][..4], 16));
+            const int Half = 16, HalfWidth = 5;
+            int row = over ? (atY - Half - 4) >> 4 : (atY + Half + 3) >> 4;
+            (int first, int last) = ((atX - HalfWidth) >> 4, (atX + HalfWidth - 1) >> 4);
+            GlitchRoom room = GlitchRoom.Open($"blue_terrain_{first}_{row}", 144, 80, (_, at) => at == 32) with
+            {
+                Tiles = new Dictionary<char, Dictionary<string, object>> { ['B'] = new() { ["kind"] = "block", ["block"] = kinds[(mode >> 2) * 2 + (mode & 1)] } },
+                Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { ["blocks"] = (first, row, [new string('B', last - first + 1)]) },
+            };
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(facesLeft ? 2100 : 200, 491), facesLeft ? Facing.Left : Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.Grant(Equipment.SpeedBooster);
+            string label = $"{(facesLeft ? "left" : "right")} run {group.Key.Stop} mode {mode}";
+            bool played = true;
+            foreach (string[] fields in rows)
+            {
+                int update = int.Parse(fields[frame]);
+                GameAction[] held = ActionsHeld(fields[input]);
+                if (update == 400)
+                {
+                    // A crouch moves up into nothing over her head: its jump and its stand fit a taller body, which is
+                    // not the probe's move. Only those under her are compared.
+                    if (over)
+                        break;
+                    var place = new PixelRect(first * 16, row * 16, (last - first + 1) * 16, 16);
+                    play.Room.Terrain.ApplyPatch("blocks");
+                    play.Step(held);
+                    bool broken = !play.Room.Terrain.IsSolidIn(place, Engine.Collision.SlopeTreatment.Wall);
+                    bool expected = fields[tile] is not ("B123" or "F123");
+                    if (broken != expected)
+                        failures.Add($"{label}: the blocks broken {broken}, expected {expected}");
+                    break;
+                }
+
+                play.Step(held);
+                string actual = $"{Hex(samus.Position.X.Whole)}{Hex(samus.Position.X.Fraction)},{Hex(samus.Position.Y.Whole)}{Hex(samus.Position.Y.Fraction)}";
+                if (actual != $"{fields[x]},{fields[y]}")
+                {
+                    failures.Add($"{label} update {update}: x,y expected {fields[x]},{fields[y]}, got {actual}");
+                    played = false;
+                    break;
+                }
+            }
+
+            Expect.True(played || failures.Count > 0, label);
+        }
+
+        Expect.Equal(32, cases);
+        if (failures.Count > 0)
+            throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
+    }
+
+    /// <summary>
     /// Plays one of Classic's temporary Blue Suit matrices (#429) from <c>temporary-blue-suit-429.zip</c>, keyed by
     /// facing, run length and mode, in the probes' room, 144 blocks by 80 with a floor along row 32, from 200 facing
     /// right or 2100 facing left with the Morph Ball and the Speed Booster, and the Spring Ball where

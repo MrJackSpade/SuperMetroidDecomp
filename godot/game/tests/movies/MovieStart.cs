@@ -26,12 +26,18 @@ namespace Game.Tests.Movies;
 /// </remarks>
 public static class MovieStart
 {
+    /// <summary>
+    /// Updates enough for any turn of the pause's page to play out, its fading out, the black between and its fading
+    /// in, however many levels and waits its data gives them: no player input comes while they pass.
+    /// </summary>
+    private const int PageTurnUpdates = 240;
+
     /// <summary>What of a snapshot the start does not carry into the game yet, beside what a saved game of it cannot hold.</summary>
     private static readonly string[] NotCarried =
     [
         "Samus's shots in flight, and what the enemies have launched",
         "the room's own state beside its liquid and its open doors: blocks broken, a door or gate still shut but under way",
-        "a pause's own state: which screen is up and where its cursor is",
+        "a pause's own state beside which screen is up: where its selector and its map are",
     ];
 
     /// <summary>
@@ -39,11 +45,12 @@ public static class MovieStart
     /// <paramref name="step"/> plays one update of the game with the input it is given. Returns what of the snapshot
     /// was not carried.
     /// </summary>
-    public static IReadOnlyList<string> FromSnapshot(GameSession session, byte[] memory, Action<GameInput> step)
+    public static IReadOnlyList<string> FromSnapshot(GameSession session, byte[] memory, Action<GameInput> step, Func<int, int, GameInput> inputOf)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(step);
+        ArgumentNullException.ThrowIfNull(inputOf);
         int Word(int address) => memory[address] | (memory[address + 1] << 8);
 
         // What she carries, her progress, her maps, her controls and settings: the saved game the cartridge would
@@ -83,6 +90,23 @@ public static class MovieStart
                 step(GameInput.None);
             while (!session.Darkness.IsFullyLit)
                 step(GameInput.None);
+
+            // The screen the snapshot has up: the equipment's is turned to as a player turns to it, with R held, and
+            // its page turn played out. Its selector then rests on its first line, where the cartridge's rests; one
+            // anywhere else is not carried yet, and stops the start.
+            if (Word(Cartridge.PauseScreenShown) == Cartridge.EquipmentScreen)
+            {
+                if (Word(Cartridge.EquipmentSelector) != 0)
+                    throw new NotSupportedException($"The snapshot's equipment selector is at {Word(Cartridge.EquipmentSelector):X4}, which a start does not reach yet.");
+                // R turns the page once it has been held through the pause's repeat delay: pressed, held an update,
+                // then held unchanged through the delay, as the cartridge's pause reads it.
+                int delay = session.Content.ReadData("pause/pause.json").Int("held_repeat_delay");
+                step(inputOf(Cartridge.RButton, Cartridge.RButton));
+                for (int update = 0; update < delay + 2; update++)
+                    step(inputOf(Cartridge.RButton, 0));
+                for (int update = 0; update < PageTurnUpdates; update++)
+                    step(GameInput.None);
+            }
         }
         else if (Word(Cartridge.GameState) != Cartridge.InPlay)
         {
@@ -154,19 +178,21 @@ public static class MovieStart
     }
 
     /// <summary>
-    /// Has the music stand as the snapshot has it: nothing waiting, its set loaded and that set's theme playing. The
+    /// Has the music stand as the snapshot has it: nothing waiting, its set loaded and that set's piece playing. The
     /// saved game the start loads asked for its own, with her fanfare; the snapshot's was asked for long before.
     /// </summary>
-    /// <exception cref="NotSupportedException">The snapshot's music waits on something, plays other than its set's theme, or is of a set not named yet.</exception>
+    /// <exception cref="NotSupportedException">The snapshot's music waits on something, plays a piece of its set other than the theme that has no name yet, or is of a set not named yet.</exception>
     private static void CarryMusic(GameSession session, Room room, Func<int, int> word)
     {
         if (word(Cartridge.MusicQueueStart) != word(Cartridge.MusicQueueEnd))
             throw new NotSupportedException("The snapshot's music has something waiting in its queue, which the start does not carry yet.");
-        if (word(Cartridge.MusicPiece) != Cartridge.ThemePiece)
-            throw new NotSupportedException($"The snapshot plays the piece {word(Cartridge.MusicPiece)} of its set, which the start does not carry yet.");
-        if (!Cartridge.MusicSets.TryGetValue(word(Cartridge.MusicSet), out string? set))
-            throw new NotSupportedException($"The snapshot's set of music {word(Cartridge.MusicSet):X2} has no name in Cartridge.MusicSets yet.");
-        Compatibility.CartridgeSounds.Of(session).TakeThemeAsPlaying(set, room);
+        int number = word(Cartridge.MusicSet), piece = word(Cartridge.MusicPiece);
+        if (!Cartridge.MusicSets.TryGetValue(number, out string? set))
+            throw new NotSupportedException($"The snapshot's set of music {number:X2} has no name in Cartridge.MusicSets yet.");
+        string? playing = null;
+        if (piece != Cartridge.ThemePiece && !Cartridge.MusicPieces.TryGetValue((number, piece), out playing))
+            throw new NotSupportedException($"The snapshot plays the piece {piece} of its set {number:X2}, which has no name in Cartridge.MusicPieces yet.");
+        Compatibility.CartridgeSounds.Of(session).TakeAsPlaying(set, playing, room);
     }
 
     /// <summary>
@@ -241,10 +267,13 @@ public static class MovieStart
                 standing.Add(word(Cartridge.RoomObjectBlocks + place * 2) / 2);
         }
 
+        // A barrier stands open where the cartridge has neither a room object at its block nor anything but open air
+        // there: a coloured door is a room object, and a blue door's cap only the room's own blocks, solid until shot.
         foreach (Engine.World.Objects.Barrier barrier in room.Objects.OfType<Engine.World.Objects.Barrier>())
         {
             int block = (barrier.Position.Y.Whole / 16 * width) + (barrier.Position.X.Whole / 16);
-            if (!barrier.IsOpen && !standing.Contains(block))
+            bool solid = word(Cartridge.RoomBlocks + block * 2) >> 12 != Cartridge.OpenAir;
+            if (!barrier.IsOpen && !standing.Contains(block) && !solid)
                 barrier.StandOpen();
         }
     }

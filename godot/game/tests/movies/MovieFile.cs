@@ -20,6 +20,11 @@ public sealed class MovieFile
         ["lowc"] = "csharp/test-fixtures/contributed-movies/lowc.smv",
         ["mother-brain-glitch"] = "csharp/test-fixtures/issue-1275-movies/mother brain glitch.smv",
         ["ridley"] = "csharp/test-fixtures/issue-1266-ridley/Ridley fight showcase.smv",
+
+        // The owner's private glitch-demos recordings, as Snes9x 1.60 plays them (#4191): their snes9x-rr 1.51
+        // savestates rewritten as 1.60 ones, their input kept.
+        ["green-brinstar-floor-clip"] = "glitch-demos/converted/green brin floor clip (snes9x 1.60, through 5200).smv",
+        ["grapple-speed-keep"] = "glitch-demos/converted/grapplespeedkeep (snes9x 1.60).smv",
     };
 
     /// <summary>How much memory the cartridge keeps while switched off.</summary>

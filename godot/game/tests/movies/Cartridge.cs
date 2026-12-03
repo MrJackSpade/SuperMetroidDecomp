@@ -80,8 +80,19 @@ public static class Cartridge
     /// <summary>The game's names for the cartridge's sets of music, by the cartridge's numbers: built up as the movies meet them.</summary>
     public static readonly IReadOnlyDictionary<int, string> MusicSets = new Dictionary<int, string>
     {
+        [0x0f] = "green_brinstar",
         [0x18] = "lower_norfair",
+        [0x1b] = "maridia",
         [0x21] = "mother_brain",
+    };
+
+    /// <summary>
+    /// The game's names for the pieces of the cartridge's sets other than their themes, by the set's number and the
+    /// piece's: built up as the movies meet them.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<(int Set, int Piece), string> MusicPieces = new Dictionary<(int Set, int Piece), string>
+    {
+        [(0x1b, 0x06)] = "west_maridia",
     };
 
     /// <summary>
@@ -131,6 +142,15 @@ public static class Cartridge
 
     /// <summary>The game state of ordinary play, and of the pause's screens once they are up.</summary>
     public const int InPlay = 0x08, Paused = 0x0f;
+
+    /// <summary>
+    /// Which of the pause's screens is up (nought the map's, one the equipment's), and where the equipment's selector
+    /// is: its group in the high byte and its line in the low, the first line of the first group nought.
+    /// </summary>
+    public const int PauseScreenShown = 0x0763, EquipmentScreen = 1, EquipmentSelector = 0x0755;
+
+    /// <summary>The controller's R button, as the movie's controller word has it.</summary>
+    public const int RButton = 0x0010;
 
     /// <summary>What enemies have launched: each one's kind (nought for an empty place), and where it is; and how many places there are.</summary>
     public const int LaunchedKinds = 0x1997, LaunchedX = 0x1a4b, LaunchedY = 0x1a93, LaunchedPlaces = 18;

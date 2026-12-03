@@ -280,6 +280,10 @@ def run():
     parser.add_argument("trace_directory", type=Path)
     parser.add_argument("--rom", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--start-frame", type=int, default=None,
+                        help="the movie frame whose update a replay begins at, from the cartridge's whole memory as "
+                             "that update began: the updates before it are left out, and the trace's initial record "
+                             "is the one its update reads its input at")
     args = parser.parse_args()
     movie = args.movie.read_bytes()
     if movie[:4] == b"PK\x03\x04":
@@ -410,10 +414,24 @@ def run():
     for reset in console_resets:
         reset["firstUpdate"] = next(update["update"] for update in updates
                                     if update["consoleReset"] and update["sourceFrame"] > reset["resetFrame"])
+    initial_record = prelude
+    if args.start_frame is not None:
+        # A replay begun later than the movie: from the update that reads its input at the start frame, on the
+        # cartridge's whole memory as it began. That update must be gameplay's own, after any reset.
+        first = next((index for index, update in enumerate(updates) if update["sourceFrame"] == args.start_frame), None)
+        if first is None:
+            raise ValueError(f"No update reads its input at SMV frame {args.start_frame}")
+        if (updates[first]["kind"] != "main-loop" or updates[first]["inputRecord"] is None or
+                any(reset["resetFrame"] >= args.start_frame for reset in console_resets)):
+            raise ValueError(f"The update at SMV frame {args.start_frame} is not a main-loop update with a record of "
+                             "its own after every console reset")
+        initial_record = updates[first]["inputRecord"]
+        updates = updates[first:]
     manifest = {
         "format": "super-metroid-gameplay-updates-v8",
         "startsFromReset": from_reset,
-        "initialRecord": prelude,
+        "initialRecord": initial_record,
+        "startFrame": args.start_frame,
         "bootPreludeInputsExcluded": prelude,
         "movieSha256": hashlib.sha256(movie).hexdigest().upper(),
         "romSha256": rom_hash,

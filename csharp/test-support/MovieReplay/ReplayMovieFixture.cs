@@ -41,6 +41,31 @@ internal sealed record ReplayMovieFixture(string Name, string MoviePath, string 
         "7E12861DC56C5ABED12C2BFA2B00D24BFA418F49F2CE4C027D930CE9A3663F66",
         "csharp/test-fixtures/replay-traces/ridley");
 
+    /// <summary>
+    /// The owner's glitch-demos recording of the Green Brinstar floor clip (#4191, Classic #638), as Snes9x 1.60 plays
+    /// it: a snapshot start whose knockback ends on the update an aimed aerial turn ends over the shaft's Power Bomb
+    /// floor block. The recording (<c>glitch-demos/green brin floor clip.smv</c>, SHA-256 C713EE52...) starts from a
+    /// snes9x-rr 1.51 savestate, which 1.60 cannot open: this copy has that savestate rewritten as a 1.60 one and its
+    /// input kept byte for byte through frame 5200, where Classic's comparison of it ended (the movie's last frames
+    /// load the next room, reading no input).
+    /// </summary>
+    internal static ReplayMovieFixture GreenBrinstarFloorClip { get; } = new("Green Brinstar floor clip",
+        "glitch-demos/converted/green brin floor clip (snes9x 1.60, through 5200).smv",
+        "735A7F6B9AFF88E12B39857E2F1864039B94328479788CFD954154A706266CD7",
+        "csharp/test-fixtures/replay-traces/green-brinstar-floor-clip");
+
+    /// <summary>
+    /// The owner's glitch-demos recording of the grapple speed keep (#4189, Classic #636), as Snes9x 1.60 plays it: a
+    /// snapshot start whose grapple connects on the update a knockback's end publishes its pose. The recording
+    /// (<c>glitch-demos/grapplespeedkeep.smv</c>, SHA-256 460BB2DD...) starts from a snes9x-rr 1.51 savestate, which
+    /// 1.60 cannot open: this copy has that savestate rewritten as a 1.60 one and its input kept byte for byte. Its
+    /// trace begins at frame 323 (the converter's <c>--start-frame</c>), where Samus stands still before the grapple.
+    /// </summary>
+    internal static ReplayMovieFixture GrappleSpeedKeep { get; } = new("grapple speed keep",
+        "glitch-demos/converted/grapplespeedkeep (snes9x 1.60).smv",
+        "68C5ACC7432AFCC59831BA6B04295627A5D345710DB57B5E3006DD67C2F4A241",
+        "csharp/test-fixtures/replay-traces/grapple-speed-keep");
+
     /// <summary>The fixtures of <paramref name="movie"/>.</summary>
     internal static ReplayMovieFixture Of(ReplayMovieId movie) => movie switch
     {

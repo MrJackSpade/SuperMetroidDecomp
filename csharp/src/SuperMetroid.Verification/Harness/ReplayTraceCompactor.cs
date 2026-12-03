@@ -48,6 +48,8 @@ internal static class ReplayTraceCompactor
             ReplayMovieFixture.LowPercent13.MovieSha256,
             ReplayMovieFixture.MotherBrainGlitch.MovieSha256,
             ReplayMovieFixture.Lowc.MovieSha256,
+            ReplayMovieFixture.GreenBrinstarFloorClip.MovieSha256,
+            ReplayMovieFixture.GrappleSpeedKeep.MovieSha256,
         ];
         return playthroughs.Contains(movieSha256) ? ReplayTraceMemoryCatalog.MovieDesync
             : throw new InvalidDataException($"No replay verifier replays movie {movieSha256}; its compact layout is unknown.");

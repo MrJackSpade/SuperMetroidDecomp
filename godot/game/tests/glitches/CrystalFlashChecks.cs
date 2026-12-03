@@ -28,9 +28,12 @@ public sealed class CrystalFlashChecks
     /// cleared by a flash that starts, match: Classic's crystal flash admission (#408, its probe
     /// <c>native-crystal-flash-probe.h</c> run again on the original CPU, <c>admission.csv</c>, 88 cases). The probe
     /// ran the bomb's cleanup on her state as set; the check lays the bomb and sets what the case changes on the update
-    /// before the blast ends, whose answer is the cleanup's. Left out: no energy, which play ends before any blast does,
-    /// and the probe's shoot button moved to B, which is the controller's setup and not the game's (the game's attack
-    /// is the attack, wherever it is). The knockback the probe set and saw cleared has no counterpart before a hit.
+    /// before the blast ends, whose answer is the cleanup's. The probe's two cases with its shoot button moved to B are
+    /// played as the actions they come to, the game's attack being the attack wherever it is: B held with Down and both
+    /// angles is the chord with the attack, and X held with them, no longer the attack, is the chord without it. Not
+    /// played: no energy, which the cartridge never leaves her with as a blast ends (an update that ends with none ends
+    /// her, $82:DB69, before her Power Bomb's blast can); and the knockback the probe set, which only a hit gives and the
+    /// hit's immunity, set besides, already stands for.
     /// </summary>
     [Check]
     public void CrystalFlashesStartAsOnTheCartridge()
@@ -43,7 +46,7 @@ public sealed class CrystalFlashChecks
         foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
         {
             (int test, bool left) = (int.Parse(fields[0]), fields[1] == "1");
-            if (test is 17 or 34 or 35)
+            if (test is 17)
                 continue;
             bool starts = fields[2] is "00D3" or "00D4";
             var expected = string.Join(",", starts ? "flash" : "ball", starts ? "none" : "immune",
@@ -70,7 +73,7 @@ public sealed class CrystalFlashChecks
             played++;
         }
 
-        Expect.Equal(82, played, "the cases played");
+        Expect.Equal(86, played, "the cases played");
         if (failures.Count > 0)
             throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
     }
@@ -235,6 +238,9 @@ public sealed class CrystalFlashChecks
             return [.. all.Where((_, bit) => (chord & (1 << bit)) != 0)];
         }
 
+        // The shoot button moved to B: B held is the attack; X held is no longer.
+        if (test == 35)
+            return [.. all.Where(action => action != GameAction.Attack)];
         return all;
     }
 

@@ -1737,7 +1737,7 @@ The base is the engine's. One scene per enemy in `game/enemies/<name>/`, per bos
 - **An enemy's turn.** The room steps each such enemy once an update. Its timers move on; then, unless it could
   not be hit as its turn began (lately hurt, the update that ends that too), its hits are settled, before it acts
   and where it stood before moving: the player's shots are tried against it, each where the shot stands, in the order of their places (`Weapons.InPlaceOrder`: by pool as the weapons first name them, then the lower place first), until one is answered, by being ignored too (an enemy answers one shot on a turn; not on the first turn it ever takes, which has shown nothing yet to be hit or to touch with), and then
-  its touch against the player (not while frozen, and not while the player is still safe from a hurt: the touch is
+  its touch against the player (not while a freeze holds it, and not while the player is still safe from a hurt: the touch is
   not looked for then, so nothing an enemy does on touching them happens, as this game's Kraid's arm does not
   knock Samus back). An enemy a part of which meets shots at a moment of its own
   turn has them tried against it again then (`Enemy.TryPlayerShotsNow`) and says in its own answer which parts answer
@@ -1799,7 +1799,10 @@ The base is the engine's. One scene per enemy in `game/enemies/<name>/`, per bos
 **Solid actors.** Any actor may have a solid collider, switched on or off. A solid blocks the player and can be
 stood on, and a solid that moves carries what stands on it; that is the `Mover`'s job, the same for a platform, a
 frozen enemy and a boss's back. Frozen is a status: the enemy stops, its solid switches on, and a countdown ends
-it. An enemy whose scene gives it no solid is given one by the engine for that status alone, the shape of its own
+it. The freeze holds its body (`Enemy.FreezeHolds`) while time of it is left: the enemy blocks and touches no one.
+On the turn the time runs out its body is let go, no block and touching again, though it stands still until the
+freeze ends on its next turn, as the cartridge's frozen enemy is solid and harmless only while its freeze's count
+is above nought and wakes on the turn after. An enemy whose scene gives it no solid is given one by the engine for that status alone, the shape of its own
 size (its body, or its hurtbox where it never meets terrain and has no body), made as it freezes and taken away
 as it thaws, so that no class going through its own colliders ever meets it: the cartridge's frozen enemy is solid whatever else it is, and no scene
 has to say so. There is no special case for standing on enemies. A solid actor is solid to the player: an

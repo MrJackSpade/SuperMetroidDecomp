@@ -2059,6 +2059,72 @@ public sealed class MovementChecks
     };
 
     /// <summary>Whether she met a door on the update just played: in a synthetic room, one is noted, and its passage begun none.</summary>
+    /// <summary>
+    /// The remote door trigger of the wall jump's check: a spin feels 8 pixels to the side away from the way held for a
+    /// wall to jump off, and a door's block that feeling reaches is met, from as far away as that. A spin that has had
+    /// its first update, at one of 17 gaps from a door's block, with a solid block over or under the door or neither,
+    /// at no part of a pixel across, half or all but one 65536th, the way away from the door held, meets the door or
+    /// not as the original CPU's wall check does: Classic's remote door trigger (#463, its native capture
+    /// <c>remote-door-463.zip</c>, the cases at the check's own distance of 8: 306). The probe called the check alone
+    /// (<c>$94:967F</c>) at distances from 1 to 9; play calls it only at 8 (<c>Samus_WallJumpCheck</c> with
+    /// <c>$90:9E9F</c>), so the other distances are not reached. The room is the probe's, 16 blocks square, the door in
+    /// row 8 of column 6 (9 when she faces right), the solid above or below it in the same column.
+    /// </summary>
+    [Check]
+    public void RemoteDoorTriggersOfTheWallCheckMatchTheCartridge()
+    {
+        string[] lines = Lines("remote-door-463.zip", "remote-door-463-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int leftColumn, int gapColumn, int blockerColumn, int fractionColumn, int distanceColumn, int doorColumn) =
+            (Column("left"), Column("gap"), Column("blocker"), Column("fraction"), Column("distance"), Column("door"));
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => cells[distanceColumn] == "8")];
+        Expect.Equal(306, cases.Length);
+        using var assets = new GlitchAssets();
+        var rooms = new Dictionary<(bool Left, int Blocker), GlitchRoom>();
+        var failures = new List<string>();
+        foreach (string[] row in cases)
+        {
+            (bool left, int gap, int blocker, int fraction) =
+                (row[leftColumn] == "1", int.Parse(row[gapColumn]), int.Parse(row[blockerColumn]), int.Parse(row[fractionColumn]));
+            int door = left ? 6 : 9;
+            if (!rooms.TryGetValue((left, blocker), out GlitchRoom? room))
+            {
+                room = rooms[(left, blocker)] = WithDoor(GlitchRoom.Open($"remote_door_{left}_{blocker}", 16, 16, (column, line) =>
+                    blocker != 0 && column == door && line == (blocker == 1 ? 7 : 9)), door, 8, 1);
+            }
+
+            var at = new PixelPosition(Pixels.FromParts(left ? 117 + gap : 139 - gap, fraction == 0 ? 0 : fraction == 1 ? 0x8000 : 0xFFFF),
+                Pixels.FromParts(136, 0x3456));
+            Facing facing = left ? Facing.Left : Facing.Right;
+            using var play = new GlitchPlay(room, at, facing, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            void Spin()
+            {
+                samus.Position = at;
+                samus.Facing = facing;
+                samus.Velocity = PixelVelocity.Zero;
+                samus.FallFromRest();
+            }
+
+            // The spin has had its first update, on which it looks for no wall, and is set where the probe's was.
+            samus.ChangeState(new SpinJumpingState());
+            Spin();
+            play.Step();
+            Spin();
+            GameAction away = left ? GameAction.Right : GameAction.Left;
+            play.HoldAlready(away);
+            play.Step(away);
+            bool met = samus.Room.ExitEntered is not null, expected = row[doorColumn] != "0000";
+            if (met != expected)
+                failures.Add($"left {left} gap {gap} blocker {blocker} fraction {fraction}: the door met {met}, expected {expected}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));
+    }
+
     private static (string Column, Func<Samus, string> Actual) DoorMet { get; } =
         ("door", samus => samus.Room.ExitEntered is not null ? "met" : "none");
 

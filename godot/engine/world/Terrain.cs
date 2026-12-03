@@ -1098,14 +1098,15 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     public string[] LitThrough { get; set; } = [];
 
     /// <summary>
-    /// The room's solid pixels as the terrain is now, row by row, as light meets them (the experiment of #3999): each
-    /// tile's own solid shape, a slope solid on its own side of its line, a solid block wherever the picture it shows now
-    /// is drawn (a spike block's gaps between its spikes are open), a solid tile wherever its picture is drawn (a
-    /// pillar's clear pixels about it are open: light falls past it and on its edges); none of a solid tile or block
-    /// that draws nothing, as light follows what is drawn (the owner's, 2026-12-01: the closed gaps between a floor's
-    /// posts over the Crateria Super Room's acid, solid and drawn as nothing, shut its light in); none of a tile light
-    /// falls through (<see cref="LitThrough"/>). A slope's
-    /// shape and a picture's drawn pixels are worked out once each.
+    /// The room's solid pixels as the terrain is now, row by row, as light meets them (the experiment of #3999): a solid
+    /// block wherever the picture it shows now is drawn (a spike block's gaps between its spikes are open), a solid tile
+    /// wherever its picture is drawn (a pillar's clear pixels about it are open: light falls past it and on its edges),
+    /// a slope wherever it is solid on its own side of its line and its picture is drawn (a rough ledge built of slopes
+    /// is lit about its own outline, not about the half tiles its line cuts, #4334); none of a solid tile, slope or
+    /// block that draws nothing, as light follows what is drawn (the owner's, 2026-12-01: the closed gaps between a
+    /// floor's posts over the Crateria Super Room's acid, solid and drawn as nothing, shut its light in); none of a
+    /// tile light falls through (<see cref="LitThrough"/>). A slope's shape and a picture's drawn pixels are worked out
+    /// once each.
     /// </summary>
     internal bool[] SolidPixels()
     {
@@ -1128,17 +1129,21 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                         continue;
                     shape = DrawnPixels(shown);
                 }
-                else if (litThrough.Contains(tile.Picture) || (tile.Kind == TileKind.Solid && tile.Picture.Length == 0))
+                else if (tile.Kind is not (TileKind.Solid or TileKind.Slope) || tile.Picture.Length == 0 || litThrough.Contains(tile.Picture))
                     continue;
                 else if (tile.Kind == TileKind.Solid)
                     shape = DrawnPixels(tile.Picture);
-                else if (tile.Kind == TileKind.Slope && !shapes.TryGetValue(tile, out shape))
+                else if (!shapes.TryGetValue(tile, out shape))
                 {
+                    // A slope stops light where it is solid on its own side of its line and its picture is drawn: a
+                    // rough ledge's clear pixels let it through (#4334), and the rock pictured on the open side of a
+                    // slope's line does not stop it, as it does not stop Samus.
+                    bool[] drawn = DrawnPixels(tile.Picture);
                     shape = new bool[size * size];
                     for (int y = 0; y < size; y++)
                     {
                         for (int x = 0; x < size; x++)
-                            shape[y * size + x] = SlopeStops(tile, column, row, new PixelRect(column * size + x, row * size + y, 1, 1), SlopeTreatment.Climb);
+                            shape[y * size + x] = drawn[y * size + x] && SlopeStops(tile, column, row, new PixelRect(column * size + x, row * size + y, 1, 1), SlopeTreatment.Climb);
                     }
 
                     shapes[tile] = shape;

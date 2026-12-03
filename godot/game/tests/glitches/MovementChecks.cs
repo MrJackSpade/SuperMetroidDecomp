@@ -2201,6 +2201,52 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The temporary Blue Suit meets Maridia's sand: after a run of 140 with the Speed Booster and a crouch with the angle
+    /// up held, a block is written on update 400 where her feet are as she crouches (or her head, in mode 2): none (0),
+    /// the quicksand surface (1, 2, and 6, where the probe wrote a block that copies the surface beside it), submerging
+    /// quicksand (3), a slow or fast sandfall (4, 5), or a solid block (7). The surface's touch ends her boost; the
+    /// rest leave it. Her place matches the original CPU's every update to 400, and whether she is boosting: Classic's
+    /// temporary Blue Suit in sand (#429, <c>temporary-blue-suit-429.zip</c>, entry <c>sand.csv</c>, 16 cases). The
+    /// probe ran the blocks' touch alone on that update; here she plays it. The room is the probes'.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void TemporaryBlueSuitsMeetSandAsOnTheCartridge()
+    {
+        string[] blocks = ["", "blocks/air_quicksand_surface.json", "blocks/air_quicksand_surface.json", "blocks/air_submerging_quicksand.json",
+            "blocks/air_slow_sandfall.json", "blocks/air_fast_sandfall.json", "blocks/air_quicksand_surface.json", "solid"];
+        // The boost's count is read for whether it stands at its full stage.
+        var run = new CaptureRun { Readings = new Dictionary<string, Func<string, string>> { ["boost"] = count => (Convert.ToInt32(count, 16) & 0xFF00) == 0x400 ? "full" : "none" } };
+        RunPositionMatrix("temporary-blue-suit-429.zip", "sand.csv", 16, ["left", "stop", "aim"], run, (key, recorded) =>
+        {
+            int mode = key[2];
+            // Where her crouch lies as update 400 begins: her feet in the row above the floor's, her head two above.
+            string[] before = recorded.Rows.Single(row => row[Array.IndexOf(recorded.Header, "frame")] == "399");
+            int column = Convert.ToInt32(before[Array.IndexOf(recorded.Header, "x")][..4], 16) >> 4;
+            int y = Convert.ToInt32(before[Array.IndexOf(recorded.Header, "y")][..4], 16);
+            const int Half = 16;
+            int row = (mode == 2 ? y - Half : y + Half - 1) >> 4;
+            char tile = mode == 7 ? '#' : 'S';
+            GlitchRoom room = GlitchRoom.Open($"blue_sand_{column}_{mode}", 144, 80, (_, at) => at == 32) with
+            {
+                Tiles = mode is 0 or 7 ? new Dictionary<char, Dictionary<string, object>>()
+                    : new Dictionary<char, Dictionary<string, object>> { ['S'] = new() { ["kind"] = "block", ["block"] = blocks[mode] } },
+                Patches = mode == 0 ? new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)>()
+                    : new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { ["sand"] = (column, row, [mode == 6 ? $"{tile}{tile}" : $"{tile}"]) },
+            };
+            return (room, PixelPosition.FromWhole(key[0] == 1 ? 2100 : 200, 491), key[0] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+            }, (play, frame) =>
+            {
+                if (frame == 400 && mode != 0)
+                    play.Room.Terrain.ApplyPatch("sand");
+                return recorded.Held(frame);
+            });
+        }, ("boost", samus => samus.IsBoosting ? "full" : "none"));
+    }
+
+    /// <summary>
     /// Plays one of Classic's temporary Blue Suit matrices (#429) from <c>temporary-blue-suit-429.zip</c>, keyed by
     /// facing, run length and mode, in the probes' room, 144 blocks by 80 with a floor along row 32, from 200 facing
     /// right or 2100 facing left with the Morph Ball and the Speed Booster, and the Spring Ball where

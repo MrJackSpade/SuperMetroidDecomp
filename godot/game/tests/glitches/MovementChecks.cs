@@ -424,23 +424,15 @@ public sealed class MovementChecks
     /// update; the game's stands beside her and has had a turn by then, as an enemy has nothing to touch with before
     /// its first. The probe's jump is a bomb's throw at its top (pose $51, which a bomb's throw sets, falling from rest
     /// in the cartridge's retained-momentum mode as the throw's rise ends): a bomb behind her throws her, and from its top
-    /// she is put at the probe's place. Left out: the twenty cases where Down beside a block lifts the cartridge's Samus
-    /// against it, which the game's does not do (#4258).
+    /// she is put at the probe's place. Down with the way ahead beside the blocks asks for a taller stance that is
+    /// blocked above and below, which puts her in the crouch, lifted, and she falls on from rest.
     /// </summary>
     [Check(SplitsCases = true)]
     public void DownbackMatchesTheCartridge()
     {
-        string[] liftedAgainstABlock =
-        [
-            "0,0,1,3,11", "0,0,1,3,12", "0,2,1,2,14", "0,2,1,3,11", "0,2,1,3,12", "0,3,1,3,10", "0,3,1,3,11", "0,3,1,3,12",
-            "0,3,1,3,13", "1,0,1,3,11", "1,0,1,3,12", "1,2,1,2,13", "1,2,1,2,14", "1,2,1,3,11", "1,2,1,3,12", "1,3,1,3,10",
-            "1,3,1,3,11", "1,3,1,3,12", "1,3,1,3,13", "1,1,1,3,12",
-        ];
         RunPositionMatrix("downback-461.zip", "downback-461-v2.csv", 1360, 5, (key, _) =>
         {
             (bool left, int entry, int geometry, int pattern, int delay) = (key[0] == 1, key[1], key[2], key[3], key[4]);
-            if (liftedAgainstABlock.Contains(string.Join(",", key)))
-                return null;
             int beside = left ? 61 : 66;
             GlitchRoom room = GlitchRoom.Open($"downback_{left}_{geometry}", 144, 80,
                 (column, row) => row == 48 || (geometry == 1 && column == beside && row is 29 or 32));

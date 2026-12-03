@@ -277,23 +277,30 @@ public sealed class JumpingState : PlayerState
 
     /// <summary>
     /// The body takes the form of the stance asked for, where it fits; a new stance is taken up only when it does, and
-    /// sets the steering afresh. Where it does not fit the aim goes back to the stance's own.
+    /// sets the steering afresh. Where it does not fit the aim goes back to the stance's own, unless the fitting answers
+    /// with another form, whose state the player is put in (<see cref="Player.TakeFormOrItsAnswer"/>).
     /// </summary>
-    public override void CarriedOn(Player owner)
+    public override PlayerState? CarriedOn(Player owner)
     {
-        bool fits = owner.TrySetForm(AirStance.FormFor(owner, Player.Jumping), aroundMiddle: true);
+        // A form the fitting answers with another, as a taller one blocked above and below is answered with the crouch,
+        // puts the player in that form's state.
+        string form = AirStance.FormFor(owner, Player.Jumping);
+        if (owner.TakeFormOrItsAnswer(form, aroundMiddle: true) is { } answered)
+            return answered;
+        bool fits = owner.Form == form;
         if (!fits)
         {
             // With no room for the form of the stance asked for, the player keeps the stance they have, and its aim.
             owner.Aim = Stance.Aim;
-            return;
+            return null;
         }
 
         if (_stanceAsked == Stance)
-            return;
+            return null;
         owner.SteerAfresh();
         _stance = _stanceAsked;
         TookUpStance = true;
+        return null;
     }
 
     /// <summary>

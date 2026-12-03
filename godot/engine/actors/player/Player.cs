@@ -1814,6 +1814,28 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
+    /// Changes the body's form within a state, as <see cref="TrySetForm"/> does, but where the fitting answers with
+    /// another form than the one asked for and the one they have, takes that answer, as entering a state does
+    /// (<see cref="Admit"/>), and returns the state of that form for the player to go on into, plainly aimed; null
+    /// otherwise, the form taken or not.
+    /// </summary>
+    public PlayerState? TakeFormOrItsAnswer(string form, bool aroundMiddle = false)
+    {
+        if (form == Form)
+            return null;
+        FormFit fit = FitForm(form, aroundMiddle);
+        if (fit.Form is { } answer && answer != form && answer != Form)
+        {
+            TakeFit(fit);
+            Aim = Aim.Forward;
+            return StateFor(answer);
+        }
+
+        TakeFit(fit);
+        return null;
+    }
+
+    /// <summary>
     /// Takes <paramref name="form"/> where the player is, with no room felt for it, as a pose the cartridge sets
     /// outright is taken: the middle of the body stays where it is, or, with <paramref name="feetKept"/>, the foot of
     /// the body does and the middle moves by the difference of the two heights. A change of form is no move of the

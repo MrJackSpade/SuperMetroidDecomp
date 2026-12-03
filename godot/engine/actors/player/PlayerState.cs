@@ -268,11 +268,11 @@ public abstract class PlayerState : State<Player>
 
     /// <summary>
     /// Called when the input asked the state to carry on and nothing else changed it, after the player has moved: what
-    /// of the input's asking takes effect within the state, as a change of stance does.
+    /// of the input's asking takes effect within the state, as a change of stance does. Returns the state the player
+    /// goes on into where that takes them out of this one, as a form the stance asks for that the fitting answers with
+    /// another puts them in that form's state; null to stay.
     /// </summary>
-    public virtual void CarriedOn(Player owner)
-    {
-    }
+    public virtual PlayerState? CarriedOn(Player owner) => null;
 
     /// <summary>
     /// Whether this state's own end gives way to <paramref name="asked"/>, another state the input asked for on the
@@ -372,8 +372,7 @@ public abstract class PlayerState : State<Player>
         if (met is not null)
             return met;
         // A state kept because the input was locked from it carries nothing on: it was asked nothing.
-        if (ReferenceEquals(asked, this) && !owner.IsInputLockedFromState)
-            CarriedOn(owner);
-        return owner.EnteringFrom(this, (asked is null ? Unasked(owner) : asked) ?? this, unasked: asked is null);
+        PlayerState? carriedInto = ReferenceEquals(asked, this) && !owner.IsInputLockedFromState ? CarriedOn(owner) : null;
+        return owner.EnteringFrom(this, carriedInto ?? (asked is null ? Unasked(owner) : asked) ?? this, unasked: asked is null);
     }
 }

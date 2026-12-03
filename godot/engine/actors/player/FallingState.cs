@@ -74,21 +74,25 @@ public sealed class FallingState : PlayerState
         return AirStance.FallAndLand(owner, this);
     }
 
-    /// <summary>A change of stance sets the steering afresh, and the body takes the form of the stance where it fits.</summary>
-    public override void CarriedOn(Player owner)
+    /// <summary>
+    /// A change of stance sets the steering afresh, and the body takes the form of the stance where it fits; where the
+    /// fitting answers with another form, as a taller one blocked above and below is answered with the crouch, the
+    /// player is put in that form's state (<see cref="Player.TakeFormOrItsAnswer"/>).
+    /// </summary>
+    public override PlayerState? CarriedOn(Player owner)
     {
         if (_stance is { } held && _stanceAsked != held)
             owner.SteerAfresh();
         _stance = _stanceAsked;
-        owner.TrySetForm(AirStance.FormFor(owner, Player.Falling), aroundMiddle: true);
+        return owner.TakeFormOrItsAnswer(AirStance.FormFor(owner, Player.Falling), aroundMiddle: true);
     }
 
     /// <summary>With nothing asked, the aim comes level, and a dash and its momentum are lost.</summary>
     public override PlayerState? Unasked(Player owner)
     {
-        CarriedOn(owner);
+        PlayerState? into = CarriedOn(owner);
         owner.LoseMomentum();
-        return null;
+        return into;
     }
 
     /// <summary>

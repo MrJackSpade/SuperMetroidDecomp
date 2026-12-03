@@ -226,7 +226,7 @@ public sealed class CrawlingState : PlayerState
     }
 
     /// <summary>What the input asked for within the state takes effect once the low form has moved.</summary>
-    public override void CarriedOn(Player owner)
+    public override PlayerState? CarriedOn(Player owner)
     {
         if (_turnAsked)
         {
@@ -238,9 +238,10 @@ public sealed class CrawlingState : PlayerState
         if (_rollAsked && StandsAsOnGround)
             _rolling = true;
         if (!_jumpAsked || !StandsAsOnGround)
-            return;
+            return null;
         owner.Rise(owner.LaunchSpeed(offWall: false, owner.Form));
         (_airborne, _jumping, _bounces, _asOnGround) = (true, true, 0, false);
+        return null;
     }
 
     /// <summary>

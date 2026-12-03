@@ -118,6 +118,12 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
     /// <summary>The low form the ball was in as it was thrown; none for a throw of her upright.</summary>
     public CrawlingState? Ball { get; }
 
+    /// <summary>
+    /// Whether she is thrown upright out of the front view, which faces neither way: the throw's jump faces left only out
+    /// of a pose that faces left, as the cartridge's does, so out of the front view she is thrown facing right.
+    /// </summary>
+    public bool OutOfTheFrontView { get; init; }
+
     /// <summary>The pose she is thrown in.</summary>
     public ThrowPose Pose { get; }
 
@@ -197,6 +203,8 @@ public sealed class BombJumpingState : PlayerState, ISamusLook
         // knockback's pose are kept as they are, with no setup.
         if (!Upright)
             return;
+        if (OutOfTheFrontView)
+            owner.Facing = Facing.Right;
         owner.Aim = Aim.Forward;
         owner.SteerAfresh();
     }

@@ -85,6 +85,9 @@ public sealed class TurningState : PlayerState
         return null;
     }
 
+    /// <summary>The turn's time goes on while something moves the player in its place.</summary>
+    public override void WhileMovedInItsPlace(Player owner) => _left = _left.Stepped(owner);
+
     /// <inheritdoc/>
     public override PlayerState? Ended(Player owner)
     {

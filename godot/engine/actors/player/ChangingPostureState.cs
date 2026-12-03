@@ -138,7 +138,7 @@ public sealed class ChangingPostureState : PlayerState
     }
 
     /// <summary>A change of posture begun by a player being thrown goes on while the throw moves them.</summary>
-    public override void WhileThrown(Player owner) => _left = _left.Stepped(owner);
+    public override void WhileMovedInItsPlace(Player owner) => _left = _left.Stepped(owner);
 
     /// <summary>
     /// A change that falls in the air goes on in the air once a throw that moved the player through it runs out: the

@@ -930,7 +930,12 @@ public partial class Samus : Player
         }
 
         if (TakesUprightBombJump)
-            Interrupt(_bombThrowAsked = new BombJumpingState(away, BombJumpingState.ThrowPose.Jump));
+        {
+            Interrupt(_bombThrowAsked = new BombJumpingState(away, BombJumpingState.ThrowPose.Jump)
+            {
+                OutOfTheFrontView = State is StandingForwardState or CrystalFlashState { IsInTheFrontView: true },
+            });
+        }
     }
 
     /// <summary>The throw her bombs last asked for, which may still wait to be taken (<see cref="BombJump"/>).</summary>
@@ -938,6 +943,12 @@ public partial class Samus : Player
 
     /// <summary>Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go.</summary>
     private PixelPosition? _bombThrowWaiting;
+
+    /// <summary>
+    /// Has what is left of <paramref name="windup"/>, which a suit's light was laid over, go on beneath the poses she is
+    /// let go in, moving her in their place (<see cref="WindupBeneathAPose"/>).
+    /// </summary>
+    public void CarryOnWindupBeneath(ShinesparkState windup) => MovedInsteadBy = new WindupBeneathAPose(windup.WindupLeft);
 
     /// <summary>
     /// Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb
@@ -952,13 +963,13 @@ public partial class Samus : Player
     }
 
     /// <summary>
-    /// Whether what she is doing takes a bomb's throw upright: standing, stopped at a wall, running, crouching,
-    /// falling, walking backwards, a wall jump or the grapple; and a crystal flash going on in the front view a suit
-    /// left her in, as the cartridge goes by her pose, the suit's standing one, and not by the flash's movement. Every
+    /// Whether what she is doing takes a bomb's throw upright: standing, in the front view too, stopped at a wall,
+    /// running, crouching, falling, walking backwards, a wall jump or the grapple; and a crystal flash going on in the
+    /// front view a suit left her in, as the cartridge goes by her pose, the suit's standing one, and not by the flash's movement. Every
     /// other state turns it down.
     /// </summary>
-    public bool TakesUprightBombJump => State is StandingState or WallStoppedState or RunningState or CrouchingState or FallingState
-        or MoonwalkingState or WallJumpingState or GrapplingState or CrystalFlashState { IsInTheFrontView: true };
+    public bool TakesUprightBombJump => State is StandingState or StandingForwardState or WallStoppedState or RunningState or CrouchingState
+        or FallingState or MoonwalkingState or WallJumpingState or GrapplingState or CrystalFlashState { IsInTheFrontView: true };
 
     /// <summary>
     /// Whether this update's input, which asked <paramref name="asked"/> of the state she is in, asks her for a
@@ -1677,6 +1688,12 @@ public partial class Samus : Player
         (_shotHandedNow, _shotHanded) = (_shotHanded, false);
         (_wayHandedNow, _wayHanded) = (_wayHanded, null);
         StartCrystalFlashIfOffered();
+
+        // A windup going on beneath her pose is hers only while her own input poses her: put out of her own control, as
+        // the scope and a knockback put her, or thrown by a bomb, she is moved as those move her, as the cartridge's
+        // movement of theirs takes the windup's place.
+        if (MovedInsteadBy is WindupBeneathAPose && (!State.InControl || State is BombJumpingState))
+            MovedInsteadBy = null;
         _ranFromStart = State is RunningState;
         _lowFromStart = Form is Crouching or Crawling;
         _spunAtStart = State is SpinJumpingState or WallJumpingState;
@@ -1738,10 +1755,10 @@ public partial class Samus : Player
         _suitToPutOn = false;
 
         // A suit that has just become hers holds her while it is put on, from the update its message closes. Putting
-        // it on ends an elevator's ride and disarms its door. A crystal flash she is in is held off beneath it, and
-        // goes on as the suit is on, as the cartridge's suit leaves the flash's movement in place and runs none of it.
+        // it on ends an elevator's ride and disarms its door. A crystal flash she is in, or a spark's windup, is held
+        // off beneath it, and goes on as the suit is on, as the cartridge's suit leaves their movement in place.
         ElevatorJourney.Of(Room.Session).End();
-        if (State is CrystalFlashState)
+        if (State is CrystalFlashState or ShinesparkState { IsWindingUp: true })
             CoverWith(new CollectingSuitState());
         else
             ChangeState(new CollectingSuitState());

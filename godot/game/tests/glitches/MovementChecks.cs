@@ -2086,6 +2086,116 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A suit collected in a spark's windup: the run to update 140 with the Speed Booster, a charge stored, the jump on
+    /// 150 that begins the windup, and the suit's light laid over the windup after update 151, the view's top at 355 so
+    /// that it puts her at (120, 491). The windup is held off beneath the light, and goes on from where it was once she
+    /// is let go. Facing either way, the Varia Suit or the Gravity Suit (the mode's bit 4), and after the windup's start
+    /// no input (mode 0), Run and forward (1), Run and backward (2), or Run alone (3), with the X-ray Scope chosen: her
+    /// place across and down, to the part of a pixel, and her body's contact power match the original CPU's every update
+    /// of 330: Classic's suit collected in a windup (#427, its native capture <c>suit-spark-427.zip</c>, entry
+    /// <c>native.csv</c>, 16 cases). The probe called the suit's routine at once; the game's collection, as play's,
+    /// holds her two updates longer, so those are played before the probe's update 152, with its input.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void SuitsCollectedInASparksWindupMatchTheCartridge() => RunSuitsInAWindup("native.csv", 16, xray: true, ceiling: false, _ => null);
+
+    /// <summary>
+    /// As <see cref="SuitsCollectedInASparksWindupMatchTheCartridge"/>, its cases of Run with a way (modes 1 and 2) to
+    /// update 430: the X-ray Scope the turn lets her look through ends as Run is let go on 330, and she keeps the
+    /// windup's boost, so that Down on 390 stores a charge with no run, and a jump on 400 with Up after it sparks her:
+    /// Classic's X-ray release after a suit in a windup (#427, entry <c>release.csv</c>, 8 cases).
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void XraysAfterASuitInASparksWindupMatchTheCartridge() => RunSuitsInAWindup("release.csv", 8, xray: true, ceiling: false, _ => null);
+
+    /// <summary>
+    /// As <see cref="SuitsCollectedInASparksWindupMatchTheCartridge"/>, with no X-ray Scope and no input after the
+    /// windup's start, to update 430, a ceiling at block row 16: a bomb of hers whose fuse asks for its throw on update
+    /// 314, the first she is let go, where she is, to her right or left (the mode's last two bits 0 to 2), which throws
+    /// her out of the windup, keeping its boost for a charge on 390 and a spark on 401; or thirteen pixels to her right
+    /// (3), which misses her, and the windup launches her up to the ceiling. Classic's bomb after a suit in a windup
+    /// (#427, entry <c>bomb.csv</c>, 16 cases). The probe's bomb was a stand-in sixteen pixels wide, twelve pixels to
+    /// her side; a bomb's fuse is eight wide, and reaches her from eight, which throws her the same way.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void BombsAfterASuitInASparksWindupMatchTheCartridge() => RunSuitsInAWindup("bomb.csv", 16, xray: false, ceiling: true, mode =>
+        (mode & 3) switch { 0 => 0, 1 => 8, 2 => -8, _ => 13 });
+
+    /// <summary>
+    /// Plays one of Classic's captures of a suit collected in a spark's windup (#427, <c>suit-spark-427.zip</c>) as
+    /// <see cref="SuitsCollectedInASparksWindupMatchTheCartridge"/> says, with a bomb <paramref name="bombAcross"/> gives,
+    /// from where she is, or none.
+    /// </summary>
+    private static void RunSuitsInAWindup(string entry, int expectedCases, bool xray, bool ceiling, Func<int, int?> bombAcross)
+    {
+        string[] lines = Lines("suit-spark-427.zip", entry);
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int left, int aim, int frame, int input, int x, int y, int contact) =
+            (Column("left"), Column("aim"), Column("frame"), Column("input"), Column("x"), Column("y"), Column("contact"));
+        var groups = lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Left: fields[left] == "1", Mode: int.Parse(fields[aim]))).ToList();
+        Expect.Equal(expectedCases, groups.Count);
+        GlitchRoom room = GlitchRoom.Open(ceiling ? "suit_spark_ceiling" : "suit_spark", 144, 80, (_, row) => row == 32 || (ceiling && row == 16));
+        using var assets = new GlitchAssets();
+        foreach ((var group, int caseIndex) in groups.Select((group, at) => (group, at)))
+        {
+            if (!Engine.Tests.CheckShard.Takes(caseIndex))
+                continue;
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(group.Key.Left ? 2100 : 200, 491), group.Key.Left ? Facing.Left : Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.Grant(Equipment.SpeedBooster);
+            if (xray)
+                samus.Inventory.Grant(Equipment.XrayScope);
+
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Fill(Amounts.Energy);
+            WeaponStats bombs = samus.Weapons.Named(Arsenal.Bomb);
+            int? across = bombAcross(group.Key.Mode);
+            string label = $"{(group.Key.Left ? "left" : "right")} mode {group.Key.Mode}";
+            string[]? last = null;
+            foreach (string[] fields in group)
+            {
+                int update = int.Parse(fields[frame]);
+                if (update == 152)
+                {
+                    for (int held = 0; held < 2; held++)
+                        play.Step(ActionsHeld(fields[input]));
+                }
+
+                // Her bomb, laid where the suit holds her, or to her side, so that its fuse asks for its throw on update 314.
+                ProjectileSettings fuse = bombs.ShotsFor(samus.Inventory, charged: false)[0].Projectile;
+                if (across is int offset && update == 315 - (fuse.LastsUpdates - samus.BombJumpFuseLeft))
+                    samus.Weapons.Launch(samus, bombs, PixelPosition.FromWhole(120 + offset, 491), PixelVelocity.Zero, fuse);
+
+                play.Step(ActionsHeld(fields[input]));
+                if (update == 151)
+                {
+                    // The suit becomes hers as the update ends, its message passed, as the windup goes on: the view's top at 355.
+                    play.Session.Camera.MoveTo(0, 355);
+                    samus.Inventory.Grant(group.Key.Mode >= 4 ? Equipment.GravitySuit : Equipment.VariaSuit);
+                    samus.OnItemCollected();
+                    samus.OnItemPickupEnded();
+                    // The probe chose the scope then.
+                    if (xray)
+                        samus.Select(Equipment.XrayScope);
+                }
+
+                string actual = string.Join(",", $"{Hex(samus.Position.X.Whole)}{Hex(samus.Position.X.Fraction)}", $"{Hex(samus.Position.Y.Whole)}{Hex(samus.Position.Y.Fraction)}", BoostContact(samus));
+                string expected = string.Join(",", fields[x], fields[y], fields[contact]);
+                if (actual != expected)
+                {
+                    throw new CheckFailedException($"{label} update {update}: x,y,contact expected {expected}, got {actual} in {samus.State.GetType().Name}" +
+                        $"{(samus.Covered is { } covered ? $" over {covered.GetType().Name}" : "")}; the update before was {last?[x]},{last?[y]}.");
+                }
+
+                last = fields;
+            }
+        }
+    }
+
+    /// <summary>
     /// A crystal flash begun on the update an elevator starts: the flash's Power Bomb ends its blast as the update opens
     /// and the flash begins, and then the elevator, taking its turn among the enemies, starts on the chord's fresh Down
     /// where her stand has armed it, and takes her out of the flash, its charge kept. An upward elevator, one she does

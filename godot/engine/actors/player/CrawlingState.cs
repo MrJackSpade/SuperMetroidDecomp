@@ -171,7 +171,7 @@ public sealed class CrawlingState : PlayerState
     /// On the throw's last update it answers nothing, and keeps the speed it has: the cartridge's ball does not answer
     /// its input on the update its knockback ends.
     /// </summary>
-    public override void WhileThrown(Player owner)
+    public override void WhileMovedInItsPlace(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
         if (!_askedNothing || owner.Thrown is not { UpdatesLeft: > 1 })

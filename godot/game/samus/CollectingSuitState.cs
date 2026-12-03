@@ -5,7 +5,8 @@ namespace Game;
 
 /// <summary>
 /// Collecting a suit: she is put at a fixed place of the screen and held there, bathed in light, while the suit
-/// is put on, and then let go from there, still facing the screen (<see cref="StandingForwardState"/>). It lasts as
+/// is put on, and then let go from there, still facing the screen (<see cref="StandingForwardState"/>). Laid over a
+/// crystal flash, it gives her back to the flash; laid over a spark's windup, the windup goes on beneath her poses. It lasts as
 /// long as the light (<see cref="SamusSuitLight"/>), as the cartridge's pickup does, and the suit is first seen on her
 /// on the update the light shows it. Nothing can hurt her meanwhile, and everything else in the room waits.
 /// </summary>
@@ -70,12 +71,20 @@ public sealed class CollectingSuitState : PlayerState, IUntouchable, ISamusLook
         Compatibility.EscapeAndDrainCount.Of(owner.Room.Session).TakeSuitLightStage(samus.SuitLight.StageNumber);
         if (!samus.SuitLight.IsDone)
             return null;
-        if (owner.Covered is not null)
+        if (owner.Covered is CrystalFlashState flash)
         {
-            if (owner.Covered is CrystalFlashState flash)
-                flash.LeaveInTheFrontView();
+            flash.LeaveInTheFrontView();
             owner.Release();
             return null;
+        }
+
+        // Laid over a spark's windup, it lets her go in the front view all the same, the windup going on beneath the
+        // poses her input gives her, as the cartridge's suit leaves the windup's movement in place and her input free.
+        // She is let go in the front view's body she was put in, nothing of her place changed.
+        if (owner.Covered is ShinesparkState windup)
+        {
+            samus.CarryOnWindupBeneath(windup);
+            return new StandingForwardState(turns: false);
         }
 
         return new StandingForwardState();

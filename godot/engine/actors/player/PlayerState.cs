@@ -302,10 +302,10 @@ public abstract class PlayerState : State<Player>
     public virtual string? MovesWhenThrown => null;
 
     /// <summary>
-    /// Passes an update of the state while a throw moves the player in its place: a state that lasts a length of
-    /// time of its own goes on counting it here.
+    /// Passes an update of the state while a throw, or what else of a game's, moves the player in its place
+    /// (<see cref="Player.MovedInsteadBy"/>): a state that lasts a length of time of its own goes on counting it here.
     /// </summary>
-    public virtual void WhileThrown(Player owner)
+    public virtual void WhileMovedInItsPlace(Player owner)
     {
     }
 
@@ -318,17 +318,26 @@ public abstract class PlayerState : State<Player>
     {
     }
 
+    /// <summary>Has <paramref name="instead"/> move the player in this state's place, the state's own time going on.</summary>
+    private PlayerState? MoveInstead(Player owner, IMovesInStead instead)
+    {
+        WhileMovedInItsPlace(owner);
+        return instead.Move(owner, this);
+    }
+
     /// <summary>Plays one update in the order every state keeps.</summary>
     public sealed override State<Player> Step(Player owner)
     {
         PlayerState? asked = owner.TakeAsked(this);
 
-        // A throw carries the player in place of the state's own movement for as long as it lasts.
+        // A throw carries the player in place of the state's own movement for as long as it lasts, and what else of a
+        // game's moves them in its place does so while the game has it.
         // A state that moves the player before the enemies act has moved them already, or was entered too late to.
         // A state asked for that takes the player as they stand has them unmoved on this update.
         bool unmoved = asked is { TakesPlayerUnmoved: true } && !ReferenceEquals(asked, this);
         PlayerState? met = owner.Thrown is { } thrown ? (HoldsStill ? thrown.CountHeld() : thrown.Carry(owner, this))
             : unmoved ? null
+            : owner.MovedInsteadBy is { } instead ? MoveInstead(owner, instead)
             : MovesBeforeEnemies ? owner.TakeEarlyMove(this)
             : Move(owner);
         owner.SettleAfterMoving();

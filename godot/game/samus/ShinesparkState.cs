@@ -48,6 +48,20 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
     private ShinesparkState((int Across, int Down) launched) => _launched = launched;
 
     /// <summary>
+    /// The spark a windup that went on beneath her pose launches as it runs out (<see cref="WindupBeneathAPose"/>):
+    /// straight up, as any windup that runs out does, at once. The suit's light laid over the windup left the gain its
+    /// flight rises by at nought, as the cartridge's light leaves the words the windup set it in, so it rises from rest
+    /// by the pull of gravity alone.
+    /// </summary>
+    public static ShinesparkState LaunchedOutOfAWindupBeneathAPose() => new((0, -1)) { _gainLost = true };
+
+    /// <summary>Whether a suit's light took the gain its flight rises by (<see cref="LaunchedOutOfAWindupBeneathAPose"/>).</summary>
+    private bool _gainLost;
+
+    /// <summary>What is left of the windup, while she is winding up.</summary>
+    public Countdown WindupLeft => IsWindingUp ? _left : throw new InvalidOperationException("Only a windup has a windup left.");
+
+    /// <summary>
     /// A shinespark already launched as it begins: its windup is set up and at once left for the flight, with no
     /// shine stored and no wait for a direction, as the title's two shinespark demos start her.
     /// </summary>
@@ -204,6 +218,10 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         samus.EndHurt();
         _stage = Stage.WindingUp;
         _left = Countdown.Of(samus.ShinesparkWindupUpdates);
+
+        // The gain the flight rises by is set as the windup begins, as the cartridge's windup sets the words it keeps
+        // it in; a suit's light laid over the windup left them at nought.
+        _riseGain = _gainLost ? Pixels.Zero : Pixels.FromNumber(samus.ShinesparkRiseGain);
         if (_launched is { } way)
             Launch(samus, way.Across, way.Down);
     }
@@ -305,7 +323,6 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
     {
         _across = across;
         _down = down;
-        _riseGain = Pixels.FromNumber(samus.ShinesparkRiseGain);
         _stage = Stage.Flying;
         FlownFrom = null;
         samus.Room.Session.Sounds.Request(Sounds.Shinespark, channel: "samus", priority: SoundPriority.High);

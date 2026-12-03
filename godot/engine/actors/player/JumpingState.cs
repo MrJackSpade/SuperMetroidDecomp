@@ -146,7 +146,7 @@ public sealed class JumpingState : PlayerState
             if (!listens || !((jump && (owner.AimIsHeld || ahead)) || input.IsHeld(GameAction.Attack)))
             {
                 // It holds its stance; what of its speed a throw carrying it answers goes by whether the input asked
-                // anything of the jump at all (WhileThrown).
+                // anything of the jump at all (WhileMovedInItsPlace).
                 _stanceAsked = Stance;
                 _askedNothing = AirStance.AsksNothing(owner, jumpCounts: Stance.Arm != AirArm.Out);
                 return this;
@@ -248,7 +248,7 @@ public sealed class JumpingState : PlayerState
     /// update of the throw but its last (<see cref="AnswerSpeedOfNothingAsked"/>): the cartridge's pose answers its
     /// input's asking nothing after the movement, under a knockback too, and not on the update the knockback ends.
     /// </summary>
-    public override void WhileThrown(Player owner)
+    public override void WhileMovedInItsPlace(Player owner)
     {
         if (_gathering.IsRunning)
             CountGathering(owner);

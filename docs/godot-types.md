@@ -1199,7 +1199,7 @@ another (`Entering`), and whether a knockback asked for renews one the player st
     those the throw began with, as the knocked-back state and the low form are. A state told it is thrown notes it (`PlayerState.OnThrown`):
     the low form forgets its bounces as the throw ends and not before, so one left in the middle of a throw is
     still left in the middle of its bounce; and one that lasts a time of its own goes on
-    counting it (`PlayerState.WhileThrown`: a change of posture, and a jump's gathering, at whose end the game's
+    counting it (`PlayerState.WhileMovedInItsPlace`: a change of posture, and a jump's gathering, at whose end the game's
     player is told as at any other). The low form and the jump answer there too what their input asking nothing would have them do of their speed across,
     once the throw has moved it and but for the throw's last update, as the cartridge's ball does, keeping through a
     knockback the pose it had as the update it was thrown on began: thrown in the ground's pose it loses everything
@@ -1210,6 +1210,13 @@ another (`Entering`), and whether a knockback asked for renews one the player st
     cartridge's knockback's end leaves her.
   - A game's player is told as a throw begins (`Player.OnThrown`). Being put into a state from outside
     (`ChangeState`) ends a throw.
+  - A game may have something of its own move the player in place of their state the same way
+    (`IMovesInStead`, `Player.MovedInsteadBy`), for as long as the game keeps it there: the state goes on being
+    asked its input and may give way to another, which it goes on moving in place of, and a state's own time goes
+    on as under a throw (`PlayerState.WhileMovedInItsPlace`, which a standing turn counts its pictures in too). A
+    throw moves the player ahead of it, and being put into a state from outside ends it. It may answer with the
+    state its movement puts the player in. This game's Samus is moved so by a spark's windup a suit's light was laid
+    over (`WindupBeneathAPose`), as below.
 
   Some states hold an interruption off (`HoldsOffInterruptions`:
   the turns, the changes of posture, a jump's gathering, and standing on the update a landing's settling ends of itself); it waits, and a knockback that waited is shorter by as long as it waited
@@ -1435,7 +1442,15 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
 - **Her own children:** `SamusGrapple`, `SamusXray`, `SamusVisual`, `SamusFlare`, `SamusSuitLight`.
 - **The light that puts a suit on her** (`SamusSuitLight`, her data's "suit_light") is a part her scene must have. It
   is stepped once on each update of collecting a suit (`CollectingSuitState`) and shown as her update ends; on an
-  update it is not stepped it shows nothing. Collecting a suit lasts until the light has gone out, and the suit is
+  update it is not stepped it shows nothing. A suit collected in a crystal flash or a spark's windup is laid over it
+  (`Player.CoverWith`), as the cartridge's suit leaves their movement in place and runs none of it: the flash goes on
+  where it was once the light is out, in the front view; the windup goes on beneath the poses she is let go in, in
+  the front view, moving her in their place, which is not at all (`WindupBeneathAPose`, `Player.MovedInsteadBy`),
+  while her input turns, stands and runs her where she stands, until it runs out and launches her straight up with
+  no gain (`ShinesparkState.LaunchedOutOfAWindupBeneathAPose`: the light leaves at nought the words the windup keeps
+  its gain in), or until she is put out of her own control, as by the scope, or thrown by a bomb. A bomb's throw out
+  of the front view, which faces neither way, faces her right (`BombJumpingState.OutOfTheFrontView`), as the
+  cartridge's throw faces left only out of a pose that does. Collecting a suit lasts until the light has gone out, and the suit is
   first seen on her on the update the light shows it, as the cartridge's pickup has no length of its own and ends
   with its light. It adds its colour over everything of the room, in rows counted from the top of the screen: after a wait
   a one-column beam reaches in from the top and the bottom until its halves meet; it widens evenly, then by rounded

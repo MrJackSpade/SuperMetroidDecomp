@@ -1035,8 +1035,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         TakeJumpBuffer();
         BeforeState();
 
-        // A state that moves the player before the enemies act moves them now; a throw moves them in its place, later.
-        _movedEarly = Thrown is null && State is { MovesBeforeEnemies: true } early ? (early, early.Move(this)) : null;
+        // A state that moves the player before the enemies act moves them now; a throw, or what else moves them in its
+        // place, moves them later.
+        _movedEarly = Thrown is null && MovedInsteadBy is null && State is { MovesBeforeEnemies: true } early ? (early, early.Move(this)) : null;
         if (AttacksNow)
             Attack(input);
         else
@@ -1435,17 +1436,25 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>
     /// Puts the player into <paramref name="state"/> now. Whatever was waiting to interrupt them is dropped, and a
-    /// throw carrying them is over.
+    /// throw carrying them, or anything else moving them in their state's place, is over.
     /// </summary>
     public void ChangeState(PlayerState state)
     {
         _interruption = null;
         Thrown = null;
+        MovedInsteadBy = null;
         States.ChangeTo(state);
     }
 
     /// <summary>The throw carrying the player, while a hit has thrown them; null otherwise.</summary>
     public Throw? Thrown { get; private set; }
+
+    /// <summary>
+    /// What of a game's moves the player in place of the state they are in (<see cref="IMovesInStead"/>), while the game
+    /// has it do so; null otherwise. A throw moves them ahead of it. Being put into a state from outside
+    /// (<see cref="ChangeState"/>) ends it, as it ends a throw.
+    /// </summary>
+    public IMovesInStead? MovedInsteadBy { get; set; }
 
     /// <summary>
     /// Begins a throw: from now it moves the player in place of the state they are in, and they rise by the medium's

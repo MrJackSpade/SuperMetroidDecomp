@@ -98,7 +98,7 @@ public sealed class Throw
             owner.Drift();
         }
 
-        state.WhileThrown(owner);
+        state.WhileMovedInItsPlace(owner);
         _left = _left.Stepped();
         if (_left.IsRunning)
             return null;

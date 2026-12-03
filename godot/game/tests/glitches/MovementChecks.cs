@@ -2085,6 +2085,79 @@ public sealed class MovementChecks
             ("powerbombs", samus => Hex(samus.Inventory.Amount(Amounts.PowerBombs) & 0xFFFF)));
     }
 
+    /// <summary>
+    /// A crystal flash begun on the update an elevator starts: the flash's Power Bomb ends its blast as the update opens
+    /// and the flash begins, and then the elevator, taking its turn among the enemies, starts on the chord's fresh Down
+    /// where her stand has armed it, and takes her out of the flash, its charge kept. An upward elevator, one she does
+    /// not stand on, or a Down held from before starts nothing, and the flash goes on. Facing either way, with 49 of 99
+    /// energy and ten of each ammunition, at (136, 235) on the block an elevator at (136, 256) rests on: whether she
+    /// rides, whether she is in the flash and whether she holds a charge match the original CPU's after that update. Her
+    /// height is not the probe's to compare: it ran the flash's admission and the elevator's own routines, not her
+    /// movement, so its flash made no first rise: Classic's elevator start in a crystal flash (#434, <c>flash-interruptions-434.zip</c>, entry
+    /// <c>elevator-entry.csv</c>, the 16 cases of its order 0, of 32). Left out: the 16 of its order 1, the flash
+    /// admitted after the elevator's turn, which no update of play has: the cartridge runs a Power Bomb's cleanup, which
+    /// admits the flash, before its enemies.
+    /// </summary>
+    [Check]
+    public void ElevatorsStartedInACrystalFlashMatchTheCartridge()
+    {
+        string[] lines = Lines("flash-interruptions-434.zip", "elevator-entry.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int up, int right, int contact, int newDown, int order, int status, int flash, int shine) =
+            (Column("up"), Column("right"), Column("contact"), Column("newdown"), Column("order"), Column("status"), Column("flash"), Column("shine"));
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(',')).Where(fields => fields[order] == "0")];
+        Expect.Equal(16, cases.Length);
+        GlitchRoom open = GlitchRoom.Open("elevator_flash", 64, 32, (_, row) => row == 16);
+        int lifetime = PowerBombLifetime(open);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        foreach (string[] fields in cases)
+        {
+            (bool goesDown, bool touches) = (fields[up] == "0", fields[contact] == "1");
+            GlitchRoom room = open with
+            {
+                Name = $"elevator_flash_{goesDown}_{touches}",
+                Furnishing = () =>
+                {
+                    var elevator = ResourceLoader.Load<PackedScene>("res://game/objects/elevator/elevator.tscn").Instantiate<Game.Elevator>();
+                    elevator.Position = PixelPosition.FromWhole(136, 256);
+                    elevator.GoesDown = goesDown;
+                    elevator.TurnsWithEnemies = true;
+                    // The blocks it rests on are hers to stand on, or another's, far off, which she does not.
+                    elevator.RestsOn = touches ? new Rect2I(128, 256, 16, 16) : new Rect2I(512, 256, 16, 16);
+                    return [elevator];
+                },
+            };
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(136, 235), fields[right] == "1" ? Facing.Right : Facing.Left, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Restore(Amounts.Energy, 49);
+            foreach (string amount in new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs })
+            {
+                samus.Inventory.SetCapacity(amount, 10);
+                samus.Inventory.Fill(amount);
+            }
+
+            // Her Power Bomb's blast ends as the update played opens, she standing where it lies all the while.
+            LayPowerBomb(samus, PixelPosition.FromWhole(136, 235));
+            for (int update = 0; update < lifetime; update++)
+                play.Step();
+            GameAction[] chord = [Actions.AngleUp, Actions.AngleDown, GameAction.Down, GameAction.Attack];
+            play.HoldAlready(fields[newDown] == "1" ? [.. chord.Where(action => action != GameAction.Down)] : chord);
+            play.Step(chord);
+            string actual = string.Join(",", samus.State is RidingElevatorState ? "0001" : "0000", samus.State is CrystalFlashState ? "1" : "0",
+                samus.ReadsAsHoldingShine ? "charged" : "none");
+            string expected = string.Join(",", fields[status], fields[flash], fields[shine] == "0000" ? "none" : "charged");
+            if (actual != expected)
+                failures.Add($"up {fields[up]} right {fields[right]} contact {fields[contact]} new Down {fields[newDown]}: riding,flash,charge expected {expected}, got {actual} in {samus.State.GetType().Name}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
     /// <summary>Lays one of her Power Bombs by hand at <paramref name="at"/>, as her own, whatever she is doing.</summary>
     private static PowerBomb LayPowerBomb(Samus samus, PixelPosition at)
     {

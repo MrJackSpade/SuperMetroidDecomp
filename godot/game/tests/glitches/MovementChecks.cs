@@ -2643,7 +2643,7 @@ public sealed class MovementChecks
         {
             for (int release = 0; release < 2; release++)
             {
-                RunDamageBoostContact($"damageboost-forward-472-c4-m{medium}-r{release}.csv", medium, (play, fromLeft) =>
+                RunDamageBoostContact($"damageboost-forward-472-c4-m{medium}-r{release}.csv", medium, DamageBoostContact.InTheAir((play, fromLeft) =>
                 {
                     // Where the probe's stood, from the set-up, so that it takes its turns from the first update.
                     Enemy ripper = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/ripper/ripper.tscn").Instantiate<Enemy>();
@@ -2651,9 +2651,75 @@ public sealed class MovementChecks
                     Expect.True(play.Room.Spawn(ripper), "the Ripper placed");
                     ripper.HoldOff(100_000);
                     return () => { };
-                });
+                }));
             }
         }
+    }
+
+    /// <summary>
+    /// A spike of the damaging spike air about her as she stands in the air, at row 10 or, from the other side, row
+    /// 9 of column 8; or a floor of heavy or light spikes along row 11, or of the turret's spikes, under her standing
+    /// or as the ball: as <see cref="DamageBoostsFromARippersTouchMatchTheCartridge"/>, her place matches the original
+    /// CPU's every update, in air, water and lava, both release settings: Classic's damage boost by blocks (#472,
+    /// <c>damageboost-forward-472-c2-*.csv</c>, <c>-c3-*.csv</c> and <c>damageboost-turret-472-*.csv</c>). The probe's
+    /// blocks were the cartridge's spike air of BTS 2 and spike blocks of BTS 0, 1 and 3, the game's kinds of them.
+    /// The ball in the air waits on #4343, and what follows a boost's landing on the floor on #4344.
+    /// </summary>
+    [Check]
+    public void DamageBoostsFromSpikesMatchTheCartridge()
+    {
+        // The blocks are laid by a patch as her first update begins, as the probe met none on its set-up update: until
+        // then what stands there is what the patch covers, air, or a plain floor where she stands on them.
+        static GlitchRoom With(GlitchRoom room, int column, int row, int width, char before, string block)
+        {
+            const char Mark = 'S';
+            return room with
+            {
+                Rows = [.. room.Rows.Select((line, at) => at == row ? line[..column] + new string(before, width) + line[(column + width)..] : line)],
+                Tiles = new Dictionary<char, Dictionary<string, object>>(room.Tiles) { [Mark] = new() { ["kind"] = "block", ["block"] = $"blocks/{block}.json" } },
+                Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)>(room.Patches) { [ContactPatch] = (column, row, [new string(Mark, width)]) },
+            };
+        }
+
+        static GlitchRoom Floor(GlitchRoom room, string block) => With(room, 1, 11, 14, '#', block);
+        for (int medium = 0; medium < 3; medium++)
+        {
+            for (int release = 0; release < 2; release++)
+            {
+                RunDamageBoostContact($"damageboost-forward-472-c2-m{medium}-r{release}.csv", medium, DamageBoostContact.InTheAir(LayContact) with
+                {
+                    Room = (room, fromLeft) => With(room, 8, fromLeft ? 9 : 10, 1, '.', "spike_air_damaging_spike_air"),
+                });
+                RunDamageBoostContact($"damageboost-forward-472-c3-m{medium}-r{release}.csv", medium,
+                    DamageBoostContact.OnAFloor((room, fromLeft) => Floor(room, fromLeft ? "spike_block_light_spike" : "spike_block_heavy_spike")));
+                RunDamageBoostContact($"damageboost-turret-472-m{medium}-r{release}.csv", medium,
+                    DamageBoostContact.OnAFloor((room, _) => Floor(room, "spike_block_turret_spike")));
+            }
+        }
+    }
+
+    /// <summary>The patch of a damage boost room that lays what hurts her (<see cref="DamageBoostsFromSpikesMatchTheCartridge"/>).</summary>
+    private const string ContactPatch = "contact";
+
+    /// <summary>Readies blocks the room lays by its <see cref="ContactPatch"/>: they are laid as her first update begins.</summary>
+    private static Action LayContact(GlitchPlay play, bool fromLeft) => () => play.Room.Terrain.ApplyPatch(ContactPatch);
+
+    /// <summary>
+    /// What hurts her in a damage boost capture of a contact, and where she is as it does (<see cref="RunDamageBoostContact"/>).
+    /// </summary>
+    /// <param name="Room">The room the case plays in, given the room of the medium and the side of the source.</param>
+    /// <param name="Ready">Readies what she meets as the case is set up, from the side of the source, and hands back what puts it where she meets it as her first update begins.</param>
+    /// <param name="OnFloor">
+    /// Whether she stands on the room's floor, at 155 standing or 169 as the ball, as the probe stood her on a floor of
+    /// spikes, and is compared from the first update; otherwise she stands in the air at 128, 160, as the probe's did.
+    /// </param>
+    private sealed record DamageBoostContact(Func<GlitchRoom, bool, GlitchRoom> Room, Func<GlitchPlay, bool, Action> Ready, bool OnFloor)
+    {
+        /// <summary>A contact she meets standing in the air: what <paramref name="ready"/> readies, in the medium's room.</summary>
+        public static DamageBoostContact InTheAir(Func<GlitchPlay, bool, Action> ready) => new((room, _) => room, ready, OnFloor: false);
+
+        /// <summary>A floor she stands on in the room <paramref name="room"/> gives, laid by its patch, which hurts her.</summary>
+        public static DamageBoostContact OnAFloor(Func<GlitchRoom, bool, GlitchRoom> room) => new(room, LayContact, OnFloor: true);
     }
 
     /// <summary>
@@ -2664,11 +2730,13 @@ public sealed class MovementChecks
     /// probe's set-up update moved nothing and met nothing: the check's is played with the input held as the case
     /// begins, nothing meeting her, and what it moved her is undone as the first update begins. On that first update
     /// she is hurt by what she meets, as on the cartridge; but the probe's Samus stood in the air in a standing pose,
-    /// which play never leaves her in, and the cartridge's standing routine dropped her a pixel and steered her not
-    /// at all, where the game's fall steers her: what the update of the touch moved her is undone as the next begins,
-    /// her place set to the cartridge's, and she is compared from that next update on.
+    /// which play never leaves her in, and the cartridge's standing routine spent that update dropping her a pixel and
+    /// taking her falling pose, its input read only by the hurt (the way held gives the low knockback): where nothing
+    /// hurt her on it, as the capture's first record says, the check plays it with nothing pressed, the input held from
+    /// it counted held on the next; what it moved her is undone as the next begins, her place and her speed down set to
+    /// the cartridge's, and she is compared from that next update on.
     /// </summary>
-    private static void RunDamageBoostContact(string entry, int medium, Func<GlitchPlay, bool, Action> contact)
+    private static void RunDamageBoostContact(string entry, int medium, DamageBoostContact contact)
     {
         GlitchRoom room = GlitchRoom.Open("damage_boost", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15)) with
         {
@@ -2681,20 +2749,32 @@ public sealed class MovementChecks
             Tiles = new Dictionary<char, Dictionary<string, object>> { ['g'] = GlitchRoom.Slope([.. Enumerable.Repeat(167 % 16, 16)], 256, mirrored: false) },
             Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { [Cleared] = (7, 10, [".."]) },
         };
-        RunPositionMatrix("damageboost-472.zip", entry, 192, ["timer", "ball", "left", "source", "forward", "delay"], new CaptureRun { FirstFrame = 1 }, (key, recorded) =>
+        // A boost that lands on the floor is compared up to that update, the rest waiting on #4344: the cartridge's
+        // keeps its speed for two more updates where the game's stops.
+        static int? Landing(CaptureCase recorded)
+        {
+            int frameColumn = Array.IndexOf(recorded.Header, "frame"), yColumn = Array.IndexOf(recorded.Header, "y");
+            // The boost's pose stands two pixels lower than her standing one, at 157 and all of a pixel's parts.
+            return recorded.Rows.FirstOrDefault(row => row[yColumn] == "009DFFFF") is { } landed ? int.Parse(landed[frameColumn]) : null;
+        }
+
+        var run = new CaptureRun { FirstFrame = contact.OnFloor ? 0 : 1, LastFrame = recorded => Landing(recorded) ?? int.MaxValue };
+        RunPositionMatrix("damageboost-472.zip", entry, 192, ["timer", "ball", "left", "source", "forward", "delay"], run, (key, recorded) =>
         {
             (bool ball, bool left, bool fromLeft) = (key[1] == 1, key[2] == 1, key[3] == 1);
 
-            // The ball's cases wait on #4343: the game's ball stops dead in the air as its knockback ends.
-            if (ball)
+            // The ball's cases in the air wait on #4343: the game's ball stops dead in the air as its knockback ends.
+            if (ball && !contact.OnFloor)
                 return null;
             Action? meet = null;
-            return (ball ? ballRoom : room, PixelPosition.FromWhole(128, ball ? 167 - 21 : 160), left, (play, samus) =>
+            int stands = contact.OnFloor ? ball ? 169 : 155 : 160;
+            GlitchRoom played = contact.Room(ball && !contact.OnFloor ? ballRoom : room, fromLeft);
+            return (played, PixelPosition.FromWhole(128, contact.OnFloor ? 155 : ball ? 167 - 21 : 160), left, (play, samus) =>
             {
                 samus.Inventory.Grant(Equipment.MorphBall);
-                samus.ChangeState(ball ? new CrawlingState() : new FallingState());
-                samus.Position = PixelPosition.FromWhole(128, 160);
-                meet = contact(play, fromLeft);
+                samus.ChangeState(ball ? new CrawlingState() : contact.OnFloor ? new StandingState() : new FallingState());
+                samus.Position = PixelPosition.FromWhole(128, stands);
+                meet = contact.Ready(play, fromLeft);
                 // Nothing meets her on the set-up update, as the probe's met nothing on it.
                 samus.BeInvincibleFor(1);
                 play.HoldAlready(recorded.Held(-1));
@@ -2704,18 +2784,31 @@ public sealed class MovementChecks
                 {
                     (meet ?? throw new InvalidOperationException("The contact was not readied."))();
                     play.HoldAlready(recorded.Held(-1));
-                    if (ball)
+                    if (ball && !contact.OnFloor)
                         play.Room.Terrain.ApplyPatch(Cleared);
-                    play.Samus.Position = PixelPosition.FromWhole(128, 160);
+                    play.Samus.Position = PixelPosition.FromWhole(128, stands);
                     play.Samus.Velocity = PixelVelocity.Zero;
                 }
 
-                if (frame == 1)
+                // On a floor the set-up update reads nothing, as the probe's, so that she is still standing as the
+                // first update begins with the way held into it.
+                if (frame == -1 && contact.OnFloor)
+                    return [];
+
+                // With nothing hurting her on the first update in the air, its input is unread, as the cartridge's
+                // standing routine there read none.
+                bool hurtFirst = recorded.Rows.Single(row => row[Array.IndexOf(recorded.Header, "frame")] == "0")[Array.IndexOf(recorded.Header, "hurtTimer")] != "0000";
+                if (frame == 0 && !contact.OnFloor && !hurtFirst)
+                    return [];
+                if (frame == 1 && !contact.OnFloor)
                 {
+                    if (!hurtFirst)
+                        play.HoldAlready(recorded.Held(0));
                     string[] touched = recorded.Rows.Single(row => row[Array.IndexOf(recorded.Header, "frame")] == "0");
                     static Pixels Word(string recordedWord) => Pixels.FromParts(Convert.ToInt32(recordedWord[..4], 16), Convert.ToInt32(recordedWord[4..], 16));
                     play.Samus.Position = new PixelPosition(Word(touched[Array.IndexOf(recorded.Header, "x")]), Word(touched[Array.IndexOf(recorded.Header, "y")]));
-                    play.Samus.Velocity = play.Samus.Velocity.WithX(Pixels.Zero);
+                    Pixels down = Word(touched[Array.IndexOf(recorded.Header, "ySpeed")]);
+                    play.Samus.Velocity = new PixelVelocity(Pixels.Zero, touched[Array.IndexOf(recorded.Header, "yDirection")] == "0001" ? -down : down);
                 }
 
                 return recorded.Held(frame);

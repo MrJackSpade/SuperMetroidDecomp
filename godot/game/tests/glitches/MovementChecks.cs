@@ -2547,7 +2547,8 @@ public sealed class MovementChecks
     /// the way held into it or not, and the damage boost's input from one of twelve delays: her place matches the
     /// original CPU's every update: Classic's damage boost (#472, its native capture <c>damageboost-472.zip</c>, entries
     /// <c>damageboost-472-medium-0-release-0.csv</c> and <c>-release-1.csv</c>, the way let go after three boost
-    /// updates or not, 768 cases, each compared from its first update after the probe's set-up). The probe seeded the knockback with its time left on
+    /// updates or not, in air, and the same in water and in lava from pixel 8 down, the probe's mediums 1 and 2, 2,304
+    /// cases, each compared from its first update after the probe's set-up). The probe seeded the knockback with its time left on
     /// an update of its own, which moved nothing; the check knocks her back for as long, away from the side the hit came
     /// from, the game's entering it taking that update. The check plays the input the
     /// probe recorded. The room is the probe's, 16 blocks by 32 with a ceiling along row 0, a floor along row 16 and
@@ -2556,20 +2557,31 @@ public sealed class MovementChecks
     [Check]
     public void DamageBoostsMatchTheCartridge()
     {
-        RunDamageBoost("damageboost-472-medium-0-release-0.csv");
-        RunDamageBoost("damageboost-472-medium-0-release-1.csv");
+        RunDamageBoost("damageboost-472-medium-0-release-0.csv", 0);
+        RunDamageBoost("damageboost-472-medium-0-release-1.csv", 0);
+        RunDamageBoost("damageboost-472-medium-1-release-0-v2.csv", 1);
+        RunDamageBoost("damageboost-472-medium-1-release-1-v2.csv", 1);
+        RunDamageBoost("damageboost-472-medium-2-release-0-v2.csv", 2);
+        RunDamageBoost("damageboost-472-medium-2-release-1-v2.csv", 2);
     }
 
-    /// <summary>Plays one release setting's capture of <see cref="DamageBoostsMatchTheCartridge"/>.</summary>
-    private static void RunDamageBoost(string entry)
+    /// <summary>
+    /// Plays one release setting's capture of <see cref="DamageBoostsMatchTheCartridge"/>, in air (medium 0), or with
+    /// water (1) or lava (2) from pixel 8 down as the probe's room had.
+    /// </summary>
+    private static void RunDamageBoost(string entry, int medium)
     {
-        GlitchRoom room = GlitchRoom.Open("damage_boost", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15));
+        GlitchRoom room = GlitchRoom.Open("damage_boost", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15)) with
+        {
+            Liquid = medium switch { 1 => ("liquids/water.json", 8), 2 => ("liquids/lava.json", 8), _ => null },
+        };
 
         // The probe's ball is the ground's (pose $1D) in the air: the check's ball curls on a floor under it, which
         // holds it through the set-up update as the probe's moved nothing, and is gone from its first update.
         const string Cleared = "cleared";
         GlitchRoom ballRoom = new GlitchRoom("damage_boost_ball", [.. room.Rows.Select((line, row) => row == 10 ? line[..7] + "gg" + line[9..] : line)])
         {
+            Liquid = room.Liquid,
             Tiles = new Dictionary<char, Dictionary<string, object>> { ['g'] = GlitchRoom.Slope([.. Enumerable.Repeat(167 % 16, 16)], 256, mirrored: false) },
             Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { [Cleared] = (7, 10, [".."]) },
         };

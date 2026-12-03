@@ -22,18 +22,37 @@ namespace Game.Effects;
 /// </summary>
 public static class ShotModel
 {
-    /// <summary>How much larger than the picture the smoothed colours are made.</summary>
-    private const int Smoothing = 8;
-
     private const string Code = """
         shader_type spatial;
         render_mode unshaded, cull_disabled;
-        uniform sampler2D colours : source_color, filter_linear, repeat_disable;
+        uniform sampler2D colours : source_color, filter_nearest, repeat_disable;
         uniform vec2 size;
         uniform float rough = 1.0;
         varying vec2 at;
         varying vec3 place;
         """ + EffectNoise.Code + """
+        // A cubic's weight at a distance, Catmull-Rom's (as Godot's own cubic enlarging of a picture weighs pixels).
+        float cubic(float x) {
+            x = abs(x);
+            return x <= 1.0 ? (1.5 * x - 2.5) * x * x + 1.0 : (x < 2.0 ? ((-0.5 * x + 2.5) * x - 4.0) * x + 2.0 : 0.0);
+        }
+        // The picture's colours enlarged smoothly: a cubic through the sixteen pixels about the point, the edge pixels
+        // standing for what lies past the edge.
+        vec3 smoothed(vec2 uv) {
+            ivec2 cells = textureSize(colours, 0);
+            vec2 p = uv * vec2(cells) - 0.5;
+            vec2 corner = floor(p);
+            vec2 f = p - corner;
+            vec3 sum = vec3(0.0);
+            for (int n = -1; n <= 2; n++) {
+                float down = cubic(f.y - float(n));
+                for (int m = -1; m <= 2; m++) {
+                    ivec2 cell = clamp(ivec2(corner) + ivec2(m, n), ivec2(0), cells - 1);
+                    sum += texelFetch(colours, cell, 0).rgb * down * cubic(f.x - float(m));
+                }
+            }
+            return clamp(sum, 0.0, 1.0);
+        }
         void vertex() {
             // The picture's own place under this point, the form being built in the picture's pixels with up as up.
             at = vec2(VERTEX.x / size.x + 0.5, 0.5 - VERTEX.y / size.y);
@@ -44,7 +63,7 @@ public static class ShotModel
         void fragment() {
             // Its colours stir a little with the noise, and its edge is a little ragged: frayed where the noise is low.
             float n = churn(place * 0.8, 3.1);
-            vec3 colour = texture(colours, at).rgb * (1.0 - 0.3 * rough + 0.75 * rough * (n + 0.5));
+            vec3 colour = smoothed(at) * (1.0 - 0.3 * rough + 0.75 * rough * (n + 0.5));
             vec3 seenFrom = FRONT_FACING ? NORMAL : -NORMAL;
             if (clamp(dot(seenFrom, VIEW), 0.0, 1.0) < (0.39 + n * 0.84) * rough) {
                 discard;
@@ -238,7 +257,8 @@ public static class ShotModel
 
     /// <summary>
     /// The picture's colours spread into its empty pixels (each empty pixel taking its filled neighbours' mean, ring by
-    /// ring outward), so nothing at a form's edge is mixed with the empty black, then enlarged smoothly.
+    /// ring outward), so nothing at a form's edge is mixed with the empty black. The look enlarges it smoothly as it
+    /// draws: enlarging it eight times over here held the frame 16 to 30 ms for each new picture (#4326).
     /// </summary>
     private static Image Smoothed(Pixels picture)
     {
@@ -300,7 +320,6 @@ public static class ShotModel
                 filled.SetPixel(x, y, known[y * width + x] ? colours[y * width + x] : Colors.Black);
         }
 
-        filled.Resize(width * Smoothing, height * Smoothing, Image.Interpolation.Cubic);
         return filled;
     }
 

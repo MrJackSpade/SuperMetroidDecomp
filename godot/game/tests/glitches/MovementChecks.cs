@@ -270,7 +270,7 @@ public sealed class MovementChecks
     /// momentum (#449, its native capture <c>morph-bounce-449.zip</c>, 256 cases). The room is the probe's, 16 blocks
     /// by 32 with a floor along row 16 and walls at its ends.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void TheBallsBouncesMatchTheCartridge()
     {
         // left,speed,carry,inputMode,frame,input,x,y,...
@@ -299,7 +299,7 @@ public sealed class MovementChecks
     /// soft morph and speed carry (#469, its native capture <c>mockball-469.zip</c>, 336 cases). The room is the
     /// probe's, 144 blocks by 80 with a floor along row 16, walls at its ends and a ceiling at row 14 outside its middle.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void MockballMatchesTheCartridge()
     {
         int[] runFrames = [8, 16, 24, 40];
@@ -333,7 +333,7 @@ public sealed class MovementChecks
     /// The room is the probe's, 144 blocks by 80 with a floor along row 40, a ledge along row 32 on the side she starts,
     /// walls at its ends, and the liquid's surface at 560.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void WaterballMatchesTheCartridge()
     {
         RunPositionMatrix("waterball-450.zip", "waterball-450-v1.csv", 108, (key, _) =>
@@ -376,7 +376,7 @@ public sealed class MovementChecks
     /// <c>speedball-470.zip</c>, 400 cases). The room is the probe's, 144 blocks by 80 with a floor along row 32 and
     /// walls at its ends.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SpeedballMatchesTheCartridge()
     {
         int[] boostRunFrames = [64, 80, 96, 112], fullMorphOffsets = [96, 117, 117, 140];
@@ -424,7 +424,7 @@ public sealed class MovementChecks
     /// game's play does not reach as set (#4259), and the nineteen cases where Down beside a block lifts the cartridge's
     /// Samus against it, which the game's does not do (#4258).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void DownbackMatchesTheCartridge()
     {
         string[] liftedAgainstABlock =
@@ -491,7 +491,7 @@ public sealed class MovementChecks
     /// height and angle exceptions (#462, its native capture <c>crouch-jump-462.zip</c>, 480 cases). The room is the
     /// probe's, 144 blocks by 80 with a floor along row 48.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void CrouchJumpsMatchTheCartridge()
     {
         RunPositionMatrix("crouch-jump-462.zip", "crouch-jump-462-v2.csv", 480, 6, (key, _) =>
@@ -534,7 +534,7 @@ public sealed class MovementChecks
     /// lock input behaviour (#451, its native capture <c>crouch-lock-451.zip</c>, 200 cases). The room is the probe's,
     /// 144 blocks by 80 with a floor along row 16.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void CrouchLockMatchesTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("crouch_lock", 144, 80, (_, row) => row == 16);
@@ -569,7 +569,7 @@ public sealed class MovementChecks
     /// <c>continuous-walljump-445.zip</c>, 420 cases). The room is the probe's, 144 blocks by 80 with a floor along row
     /// 16, walls at columns 1 and 142 and a platform rising from row 11 of the column ahead.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void ContinuousWallJumpsMatchTheCartridge()
     {
         RunPositionMatrix("continuous-walljump-445.zip", "continuous-walljump-471-v3.csv", 420, ["left", "downFrame", "jump", "skipRelease"], (key, _) =>
@@ -612,7 +612,7 @@ public sealed class MovementChecks
     /// 48 and the ledge's block at row 31 of column 64 (63 to the left). Each start is the state the probe seeded: the
     /// fall aiming down with down held, or a spin jump falling with the jump held, with the probe's speed down.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void EdgeBoostsMatchTheCartridge()
     {
         RunPositionMatrix("edge-boost-464.zip", "edge-boost-464-v2.csv", 1296, 6, (key, _) =>
@@ -656,7 +656,7 @@ public sealed class MovementChecks
     /// probe's, 144 blocks by 80 with a floor along row 48 and one along row 32 with the gap in it. The start is the
     /// game's run with the probe's speeds, the run and the way held into it.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void GapSkipsMatchTheCartridge()
     {
         RunPositionMatrix("gap-skip-460.zip", "gap-skip-460-v1.csv", 2400, 5, (key, _) =>
@@ -692,7 +692,7 @@ public sealed class MovementChecks
     /// blocks by 80 with a floor along row 48 and one along row 32 ending at the ledge. The start is the game's run with
     /// the probe's speeds, the run and the way held into it.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void CornerJumpsMatchTheCartridge()
     {
         RunPositionMatrix("corner-jump-457.zip", "corner-jump-457-v1.csv", 2700, 5, (key, _) =>
@@ -727,7 +727,7 @@ public sealed class MovementChecks
     /// morph handoff (#471, its native capture <c>charged-walljump-471.zip</c>, 26 cases). The room is the probe's, 144
     /// blocks by 80 with a floor along row 16 and a wall up from it at column 66 (61 to the left).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void ChargedWallJumpsMatchTheCartridge()
     {
         RunPositionMatrix("charged-walljump-471.zip", "charged-walljump-471-v3.csv", 26, ["left", "downFrame"], (key, _) =>
@@ -771,7 +771,7 @@ public sealed class MovementChecks
     /// probe's, 144 blocks by 80 with a floor along row 16, walls at columns 1 and 142 and one at column 66 (61 to the
     /// left).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void ChargeCarriedAroundTheEquipmentScreenMatchesTheCartridge()
     {
         RunPositionMatrix("charge-equipment-471.zip", "charge-equipment-471-v3.csv", 16, ["left", "delay"], (key, _) =>
@@ -813,7 +813,7 @@ public sealed class MovementChecks
     /// capture <c>xray-charge-471.zip</c>, 90 cases). The room is the probe's, 144 blocks by 80 with a floor along row
     /// 16 and walls at columns 1 and 142.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void ChargeCarriedWithTheXrayScopeSelectedMatchesTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("xray_charge", 144, 80,
@@ -856,7 +856,7 @@ public sealed class MovementChecks
     /// landing: Classic's soft-unmorph charge carry (#471, its native capture <c>soft-unmorph-charge-471.zip</c>, 324
     /// cases). The room is the probe's, 144 blocks by 80 with a floor along row 16 and walls at columns 1 and 142.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void ChargeCarriedFromASoftUnmorphMatchesTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("soft_unmorph_charge", 144, 80,
@@ -906,7 +906,7 @@ public sealed class MovementChecks
     /// the pause must take the cartridge's updates for her to be where it was. The room is the probe's, 144 blocks by
     /// 80 with a floor along row 16.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void ChargeCarriedAcrossAPauseMatchesTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("pause_charge", 144, 80, (column, row) => row == 16);
@@ -931,7 +931,7 @@ public sealed class MovementChecks
     /// native capture <c>ceiling-walljump-445.zip</c>, 260 cases). The room is the probe's, 144 blocks by 80 with a
     /// floor along row 16, walls at columns 1 and 142 and a platform rising from row 13 of column 85 (58 to the left).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void CeilingBonkWallJumpsMatchTheCartridge()
     {
         RunPositionMatrix("ceiling-walljump-445.zip", "445-ceiling-capture.csv", 260, ["ceiling", "left", "jump", "shift"], (key, recorded) =>
@@ -956,7 +956,7 @@ public sealed class MovementChecks
     /// <c>pseudo-walljump-421.zip</c>, 34 cases). The room is the probe's, 144 blocks by 80 with a floor along row 16
     /// and a wall up from it at column 66 (61 to the left).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void PseudoScrewWallJumpsMatchTheCartridge()
     {
         RunPositionMatrix("pseudo-walljump-421.zip", "pseudo-walljump-421-v1.csv", 34, ["left", "release"], (key, recorded) =>
@@ -982,7 +982,7 @@ public sealed class MovementChecks
     /// its native capture <c>quick-charge-447.zip</c>, 82 cases). The probe chose down by the boost's own stage, so the
     /// check plays the input it recorded. The room is the probe's, 144 blocks by 80 with a floor along row 32.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void QuickChargesMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("quick_charge", 144, 80, (column, row) => row == 32);
@@ -1002,7 +1002,7 @@ public sealed class MovementChecks
     /// chose down by the boost's own stage, so the check plays the input it recorded. The room is the probe's, 144
     /// blocks by 80 with a floor along row 32.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void ShortChargesMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("short_charge", 144, 80, (column, row) => row == 32);
@@ -1023,7 +1023,7 @@ public sealed class MovementChecks
     /// at column 24 (from column 23 to the right), a block row at 125 in scenario 7 and 126 in scenario 9, and water
     /// from pixel 8 down.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void MoonfallsMatchTheCartridge()
     {
         RunPositionMatrix("moonfall-468.zip", "moonfall-468-v6.csv", 156, ["left", "enabled", "medium", "scenario"], (key, recorded) =>
@@ -1058,7 +1058,7 @@ public sealed class MovementChecks
     /// The room is the probe's, 144 blocks by 80 with a floor along row 16 (ending at a ledge in scenarios 6, 10 and
     /// 11), a wall in scenario 3, a heavy spike in the floor in scenario 9, and water from pixel 8 down.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void MoonwalksMatchTheCartridge()
     {
         var spike = new Dictionary<char, Dictionary<string, object>> { ['S'] = new() { ["kind"] = "block", ["block"] = "blocks/spike_block_heavy_spike.json" } };
@@ -1101,7 +1101,7 @@ public sealed class MovementChecks
     /// room is the probe's, 144 blocks by 80 with a floor along row 48 and the ledge's block at row 32 of column 64
     /// (63 to the left).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void LedgeGrabsMatchTheCartridge()
     {
         RunPositionMatrix("ledge-grab-459.zip", "ledge-grab-459-v1.csv", 1728, 6, (key, recorded) =>
@@ -1147,7 +1147,7 @@ public sealed class MovementChecks
     /// check plays the input the probe recorded, and takes the ceiling away before the update the probe did. The room
     /// is the probe's, 144 blocks by 80 with a floor along row 16 and a ceiling along row 12.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void QuickDropsUnderACeilingMatchTheCartridge()
     {
         const string Opened = "ceiling_gone";
@@ -1176,7 +1176,7 @@ public sealed class MovementChecks
     /// probe recorded. The room is the probe's, 144 blocks by 80 with a floor along row 32 and the bomb blocks at row
     /// 16, columns 62 to 66.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void QuickDropsThroughBombedBlocksMatchTheCartridge()
     {
         RunPositionMatrix("quick-drop-bomb-456.zip", "quick-drop-bomb-456-v1.csv", 160, ["left", "power", "permanent", "delay", "blast"], (key, recorded) =>
@@ -1214,7 +1214,7 @@ public sealed class MovementChecks
     /// the blocks and moves the terrain's changes on as many times. The check plays the input the probe recorded. The
     /// room is the probe's, 144 blocks by 80 with a floor along row 32 and the crumble blocks at row 16, columns 62 to 66.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void QuickDropsThroughCrumblingBlocksMatchTheCartridge()
     {
         var tiles = new Dictionary<char, Dictionary<string, object>>
@@ -1246,14 +1246,14 @@ public sealed class MovementChecks
     /// original CPU's every update: Classic's grounded shinespark direction window (#465, its native capture
     /// <c>spark-window-465.zip</c>, 216 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void GroundedSparkWindowsMatchTheCartridge() => RunSparkWindow("spark-window-465.zip", "spark-window-465-v1.csv", 216);
 
     /// <summary>
     /// As <see cref="GroundedSparkWindowsMatchTheCartridge"/>, with the way ahead tapped for one update at each offset
     /// rather than held: Classic's tapped shinespark direction window (#465, <c>spark-tap-window-465.zip</c>, 216 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void TappedSparkWindowsMatchTheCartridge() => RunSparkWindow("spark-tap-window-465.zip", "spark-tap-window-465-v1.csv", 216);
 
     /// <summary>
@@ -1262,7 +1262,7 @@ public sealed class MovementChecks
     /// CPU's every update, to the spark: Classic's shinespark exits from a spin (#465, <c>spark-aerial-465.zip</c>, 24
     /// cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void AerialSparksMatchTheCartridge() => RunSparkWindow("spark-aerial-465.zip", "spark-aerial-465-v2.csv", 24);
 
     /// <summary>
@@ -1270,7 +1270,7 @@ public sealed class MovementChecks
     /// matches the original CPU's every update, to the spark: Classic's airborne shinespark direction window (#465,
     /// <c>spark-aerial-window-465.zip</c>, 216 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void AerialSparkWindowsMatchTheCartridge() => RunSparkWindow("spark-aerial-window-465.zip", "spark-aerial-window-465-v2.csv", 216);
 
     /// <summary>
@@ -1278,14 +1278,14 @@ public sealed class MovementChecks
     /// sixteen combinations: her place matches the original CPU's every update: Classic's grounded shinespark
     /// restrictions (#465, <c>spark-ground-restrictions-465.zip</c>, 96 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void GroundedSparkRestrictionsMatchTheCartridge() => RunSparkWindow("spark-ground-restrictions-465.zip", "spark-ground-restrictions-465-v1.csv", 96);
 
     /// <summary>
     /// A shine stored, a spin begun moving, and eight ways of leaving it: her place matches the original CPU's every
     /// update: Classic's shinespark restrictions from a spin (#465, <c>spark-restrictions-465.zip</c>, 48 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SparkRestrictionsMatchTheCartridge() => RunSparkWindow("spark-restrictions-465.zip", "spark-restrictions-465-v1.csv", 48);
 
     /// <summary>
@@ -1293,7 +1293,7 @@ public sealed class MovementChecks
     /// spark's least: her place and her energy match the original CPU's every update to the crash: Classic's
     /// shinespark energy cut-off and crashes (#465, <c>spark-energy-465.zip</c>, 36 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SparkEnergyMatchesTheCartridge()
     {
         int[] energies = [1, 28, 29, 30, 31, 99];
@@ -1304,7 +1304,7 @@ public sealed class MovementChecks
     /// A spark launched three ways under water, with and without the Gravity Suit: her place and her energy match the
     /// original CPU's every update to the crash: Classic's shinesparks under water (#465, <c>spark-water-465.zip</c>, 12 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SparksUnderWaterMatchTheCartridge() =>
         RunSparkEnclosed("spark-water-465.zip", "spark-water-465-v1.csv", 12, "gravity", variant => (("liquids/water.json", 8), variant == 1, 99, 99));
 
@@ -1313,7 +1313,7 @@ public sealed class MovementChecks
     /// the Gravity Suit: her place and her energy match the original CPU's every update to the crash: Classic's
     /// shinesparks through a liquid's surface (#465, <c>spark-surface-465.zip</c>, 24 cases: the probe launched two ways).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SparksThroughASurfaceMatchTheCartridge() =>
         RunSparkEnclosed("spark-surface-465.zip", "spark-surface-465-v1.csv", 24, "liquidcase",
             variant => ((variant < 2 ? "liquids/water.json" : variant < 4 ? "liquids/lava.json" : "liquids/acid.json", 128), (variant & 1) == 1, 999, 999));
@@ -1323,7 +1323,7 @@ public sealed class MovementChecks
     /// the original CPU's every update to the crash: Classic's shinesparks in corrosive liquids (#465,
     /// <c>spark-corrosive-465.zip</c>, 24 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SparksInCorrosiveLiquidsMatchTheCartridge() =>
         RunSparkEnclosed("spark-corrosive-465.zip", "spark-corrosive-465-v2.csv", 24, "liquidcase",
             variant => ((variant < 2 ? "liquids/lava.json" : "liquids/acid.json", 8), (variant & 1) == 1, 999, 999));
@@ -1334,7 +1334,7 @@ public sealed class MovementChecks
     /// the shine's end or the crash: Classic's shinesparks from sand (#465, <c>spark-sand-465.zip</c>, 24 cases, the 8
     /// diagonal ones under #4260).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SparksFromSandMatchTheCartridge() =>
         RunSparkEnclosed("spark-sand-465.zip", "spark-sand-465-v1.csv", 24, "sandcase", variant => (("liquids/water.json", 8), (variant & 1) == 1, 99, 99),
             (variant, left, column, row) => row is >= 13 and < 16 && column is >= 1 and < 15 ? SandOf(variant) : null);
@@ -1345,7 +1345,7 @@ public sealed class MovementChecks
     /// Classic's shinesparks into sand (#465, <c>spark-sand-entry-465.zip</c>, 24 cases, the 8 diagonal ones under
     /// #4260).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SparksIntoSandMatchTheCartridge() =>
         RunSparkEnclosed("spark-sand-entry-465.zip", "spark-sand-entry-465-v1.csv", 24, "sandcase", variant => (("liquids/water.json", 8), (variant & 1) == 1, 99, 99),
             (variant, left, column, row) => row is >= 8 and < 16 && column is >= 1 and < 15 && !(row >= 13 && (left ? column > 4 : column < 11)) ? SandOf(variant) : null);
@@ -1442,7 +1442,7 @@ public sealed class MovementChecks
     /// plays the input the probe recorded. The room is the probe's, 144 blocks by 80 with a floor along row 16 and
     /// walls at its ends.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void RunJumpMorphsMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("run_jump_morph", 144, 80, (column, row) => row == 16 || (row < 16 && column is 0 or 143));
@@ -1457,7 +1457,7 @@ public sealed class MovementChecks
     /// 128 cases). The check plays the input the probe recorded. The room is the probe's speedball room, 144 blocks by
     /// 80 with a floor along row 32 and walls at its ends.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void TemporaryBlueSuitsMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("temporary_blue", 144, 80, (column, row) => row == 32 || (row < 32 && column is 0 or 143));
@@ -1477,7 +1477,7 @@ public sealed class MovementChecks
     /// <c>native.csv</c>, 32 cases). The room is the probe's, 144 blocks by 80 with a floor along row 32; she starts
     /// at 200 facing right or 2100 facing left. The check plays the input the probe recorded.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void TemporaryBlueSuitsFromACrouchMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("temporary_blue_crouch", 144, 80, (_, row) => row == 32);
@@ -1497,7 +1497,7 @@ public sealed class MovementChecks
     /// original CPU's every update of 620, and whether her body is the speed boost's attack. Classic's temporary Blue
     /// Suit carried through a soft unmorph (#429, entry <c>carry.csv</c>, 80 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void TemporaryBlueSuitsCarriedMatchTheCartridge() => RunTemporaryBlueSuit("carry.csv", 80, springBall: _ => false);
 
     /// <summary>
@@ -1506,7 +1506,7 @@ public sealed class MovementChecks
     /// matches the original CPU's every update of 800, and whether her body is the speed boost's attack. Classic's
     /// temporary Blue Suit through ball bounces (#429, entry <c>bounce.csv</c>, 16 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void TemporaryBlueSuitsBouncedMatchTheCartridge() => RunTemporaryBlueSuit("bounce.csv", 16, springBall: mode => mode >= 4);
 
     /// <summary>
@@ -1516,7 +1516,7 @@ public sealed class MovementChecks
     /// run ends the boost; standing still with the booster off keeps it. Classic's temporary Blue Suit cancellation
     /// (#429, entry <c>cancel.csv</c>, 16 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void TemporaryBlueSuitsCancelledMatchTheCartridge() =>
         RunTemporaryBlueSuit("cancel.csv", 16, springBall: _ => false, (samus, mode, frame) =>
         {
@@ -1532,7 +1532,7 @@ public sealed class MovementChecks
     /// CPU's every update of 1,000, and whether her body is the speed boost's attack. Classic's temporary Blue Suit
     /// chained (#429, entry <c>chain.csv</c>, 16 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void TemporaryBlueSuitsChainedMatchTheCartridge() => RunTemporaryBlueSuit("chain.csv", 16, springBall: _ => false);
 
     /// <summary>
@@ -1591,7 +1591,7 @@ public sealed class MovementChecks
     /// its left to its right, as update 400 began, on the blocks those distances from her reached; the check patches
     /// the same blocks in then.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void TemporaryBlueSuitsAgainstWallsAndCeilingsMatchTheCartridge()
     {
         const string Wall = "wall", Ceiling = "ceiling";
@@ -1717,7 +1717,7 @@ public sealed class MovementChecks
     /// <c>moving-door-463.zip</c>, 918 cases). The room is the probe's, 144 blocks by 80 with a floor along row 48 and
     /// the one door block at row 29, column 61 to the left or 66 to the right.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void MovingDoorTriggersMatchTheCartridge()
     {
         GlitchRoom[] rooms = [.. new[] { false, true }.Select(left =>
@@ -1738,7 +1738,7 @@ public sealed class MovementChecks
     /// though her body never lies on it: Classic's moving remote item trigger (#463, its native capture
     /// <c>moving-item-463.zip</c>, 918 cases). The tank is an exposed one, as the probe's.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void MovingItemTriggersMatchTheCartridge()
     {
         RunPositionMatrix("moving-item-463.zip", "moving-item-463-v1.csv", 918, ["left", "speed", "gap", "delay"], (key, recorded) =>
@@ -1771,7 +1771,7 @@ public sealed class MovementChecks
     /// door trigger (#463, its native capture <c>ceiling-door-463.zip</c>, 108 cases). The room is the probe's, 144
     /// blocks by 80 with a floor along row 48, the door in column 64 (63 facing left), the solid in the other.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void CeilingDoorTriggersMatchTheCartridge()
     {
         GlitchRoom Room(bool left, bool ceiling) => WithDoor(GlitchRoom.Open($"ceiling_door_{(left ? "left" : "right")}_{ceiling}", 144, 80,
@@ -1799,7 +1799,7 @@ public sealed class MovementChecks
     /// meets the door above where her body reached: Classic's down/back remote door trigger (#463, its native capture
     /// <c>downback-door-463.zip</c>, 1,836 cases). The room is the probe's, 144 blocks by 80 with a floor along row 48.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void DownBackDoorTriggersMatchTheCartridge()
     {
         GlitchRoom room = WithDoor(GlitchRoom.Open("downback_door", 144, 80, (_, row) => row == 48), 0, 30, 144);
@@ -1870,7 +1870,7 @@ public sealed class MovementChecks
     /// Shinespark Suit (#435, its capture <c>spike-suit-435.zip</c>, entry <c>spike-suit.csv</c>, 21 cases). The room is
     /// the probe's, 32 blocks by 32 and empty but for the spike air she starts in, at (200, 166).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SpikeShinesparkSuitsMatchTheCartridge()
     {
         // The block she starts in holds a floor under her ball as she curls, and is spike air from her first update.
@@ -2136,7 +2136,7 @@ public sealed class MovementChecks
     /// The check plays the input the probe recorded. The room is the probe's, 144 blocks by 80 with a floor along row
     /// 16 and walls at its ends.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void MorphTimingsMatchTheCartridge()
     {
         uint[] extras = [0, 0xC000, 0x14000, 0x20000];
@@ -2173,34 +2173,34 @@ public sealed class MovementChecks
     /// Short chains of bombs laid from the ball at rest, with and without a low ceiling, the way taken or not: Classic's
     /// bomb jumps (#412, <c>bomb-chain-412.zip</c>, 72 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void BombChainsMatchTheCartridge() => RunBombChain("bomb-chain-412.zip", "bomb-chain-412.csv", 72);
 
     /// <summary>Repeated bomb jumps at nine spacings (#412, <c>repeated-bomb-chain-412.zip</c>, 108 cases).</summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void RepeatedBombChainsMatchTheCartridge() => RunBombChain("repeated-bomb-chain-412.zip", "repeated-bomb-chain-412.csv", 108);
 
     /// <summary>Bomb jumps with the way pressed at their tops and the ball rolled on (#412, <c>horizontal-bomb-chain-412.zip</c>, 624 cases).</summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void HorizontalBombChainsMatchTheCartridge() => RunBombChain("horizontal-bomb-chain-412.zip", "horizontal-bomb-chain-412.csv", 624);
 
     /// <summary>Bomb jumps steered along a low ceiling (#412, <c>ceiling-steering-bomb-chain-412.zip</c>, 288 cases).</summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void CeilingSteeredBombChainsMatchTheCartridge() => RunBombChain("ceiling-steering-bomb-chain-412.zip", "ceiling-travel-bomb-chain-412-v2.csv", 288);
 
     /// <summary>Bomb jumps climbed by a second bomb laid at each top (#412, <c>ladder-bomb-chain-412.zip</c>, 60 cases).</summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void LadderBombChainsMatchTheCartridge() => RunBombChain("ladder-bomb-chain-412.zip", "ladder-bomb-chain-412.csv", 60);
 
     /// <summary>Three bombs laid at spacings across a bomb jump (#412, <c>triple-bomb-chain-412.zip</c>, 408 cases).</summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void TripleBombChainsMatchTheCartridge() => RunBombChain("triple-bomb-chain-412.zip", "triple-bomb-chain-412.csv", 408);
 
     /// <summary>
     /// A recorded run of bomb jumps along a low ceiling, both ways: her place matches the original CPU's every update
     /// of 600: Classic's ceiling bomb traversal (#412, <c>ceiling-traversal-bomb-412.zip</c>, 2 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void CeilingBombTraversalsMatchTheCartridge() =>
         RunBombTraversal("ceiling-traversal-bomb-412.zip", "bomb-traversal-412-native.csv");
 
@@ -2208,7 +2208,7 @@ public sealed class MovementChecks
     /// As <see cref="CeilingBombTraversalsMatchTheCartridge"/>, the recorded run that misses its chain (#412,
     /// <c>ceiling-traversal-bomb-miss-412.zip</c>, 2 cases).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void MissedCeilingBombTraversalsMatchTheCartridge() =>
         RunBombTraversal("ceiling-traversal-bomb-miss-412.zip", "bomb-traversal-412-native-miss.csv");
 
@@ -2236,7 +2236,7 @@ public sealed class MovementChecks
     /// recorded. The room is the probe's, 16 blocks by 32 with a ceiling along row 0, a floor along row 16, walls at its
     /// ends, and in the tunnel cases a ledge along row 14 over columns 9 to 14 (1 to 6 to the left).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void ShotsOverBombsMatchTheCartridge()
     {
         RunPositionMatrix("shot-bomb-458.zip", "shot-bomb-458-v3.csv", 208, 4, (key, recorded) =>
@@ -2263,7 +2263,7 @@ public sealed class MovementChecks
     /// is the enemies' turn after her movement: the check lands the shot's hit as that update ends. The check plays the input the probe recorded.
     /// The room is the probe's, 16 blocks by 32 with a floor along row 16, a ceiling along row 0 and walls at its ends.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void HurtBombJumpsMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("live_hurt_bomb", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15));
@@ -2307,7 +2307,7 @@ public sealed class MovementChecks
     /// bomb there as the update before ends, with fuse enough to throw her on its first. The room is the probe's, 16
     /// blocks by 32 with a floor along row 16, a ceiling along row 0 and walls at its ends.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void ConstructedHurtBombJumpsMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("hurt_bomb", 16, 32, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 15));
@@ -2358,7 +2358,7 @@ public sealed class MovementChecks
     /// first on the floor. The room is the probe's, 64 blocks
     /// by 64, with a floor four blocks deep along rows 32 to 35 over columns 24 to 39.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void GroundedBombSpreadsIntoAnUnmorphMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("grounded_spread", 64, 64, (column, row) => row is >= 32 and < 36 && column is >= 24 and < 40);
@@ -2382,7 +2382,7 @@ public sealed class MovementChecks
     /// where it was put before each update (<c>spread-held-414.zip</c>). The spread winds up no further than 192, held or
     /// not.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void HeldBombSpreadsMatchTheCartridge()
     {
         GlitchRoom bare = GlitchRoom.Open("held_spread", 64, 128, (column, row) => row is >= 32 and < 36 && column is >= 24 and < 40);
@@ -2407,7 +2407,7 @@ public sealed class MovementChecks
     /// place match the original CPU's from 8 to 12 updates after: Classic's spread overlap slice (#414, 18 cases), made
     /// from play on the original CPU (<c>spread-overlap-414.zip</c>).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SpreadBombsThrowHerNowhereAsOnTheCartridge()
     {
         GlitchRoom bare = GlitchRoom.Open("held_spread", 64, 128, (column, row) => row is >= 32 and < 36 && column is >= 24 and < 40);
@@ -2447,7 +2447,7 @@ public sealed class MovementChecks
     /// Power Bomb out has the ball drop the charge, and choosing the Power Bombs takes it. The fresh press is the route the
     /// page gives for the wall jump, the attack let go and pressed again with the charge kept.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void BombSpreadAdmissionsMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("spread_admission", 64, 64, (column, row) => row is >= 32 and < 36 && column is >= 24 and < 40);
@@ -2469,7 +2469,7 @@ public sealed class MovementChecks
     /// first updates set her down on the floor from the place it gave her: the check stands her there and compares from
     /// update 8. The room is the probe's, 64 blocks by 64, with a floor along rows 32 to 35 over columns 16 to 47.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void AerialBombSpreadsByTheTurnaroundMatchTheCartridge()
     {
         GlitchRoom room = GlitchRoom.Open("aerial_spread", 64, 64, (column, row) => row is >= 32 and < 36 && column is >= 16 and < 48);
@@ -2486,7 +2486,7 @@ public sealed class MovementChecks
     /// as she already falls; with the attack held the wall jump gives way to a plain jump and nothing curls, and the turn
     /// back fires the charge. The room is the probe's, with a wall along column 33 from row 16 to 31, or 29 facing left.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void AerialBombSpreadsFromAWallJumpMatchTheCartridge()
     {
         GlitchRoom right = GlitchRoom.Open("wall_spread_right", 64, 64, (column, row) => (row is >= 32 and < 36 && column is >= 16 and < 48) || (row is >= 16 and < 32 && column == 33));
@@ -2554,7 +2554,7 @@ public sealed class MovementChecks
     /// probe recorded. The room is the probe's, 16 blocks by 32 with a ceiling along row 0, a floor along row 16 and
     /// walls at its ends.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void DamageBoostsMatchTheCartridge()
     {
         RunDamageBoost("damageboost-472-medium-0-release-0.csv", 0);
@@ -2595,6 +2595,9 @@ public sealed class MovementChecks
             return (ball ? ballRoom : room, PixelPosition.FromWhole(128, ball ? 167 - 21 : 160), left, (play, samus) =>
             {
                 samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.Fill(Amounts.Energy);
+                samus.BeGivenDash(Pixels.Zero);
+                samus.HasMomentum = false;
                 samus.ChangeState(ball ? new CrawlingState() : new FallingState());
 
                 samus.Position = PixelPosition.FromWhole(128, 160);
@@ -2636,7 +2639,7 @@ public sealed class MovementChecks
     /// or 136 beside her at 128, 160, with 200 health and its radii of 8 by 4, as the game's Ripper has them; the
     /// check's is held off its own movement.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void DamageBoostsFromARippersTouchMatchTheCartridge() => RunForwardContacts(4);
 
     /// <summary>
@@ -2647,7 +2650,7 @@ public sealed class MovementChecks
     /// fireball held still at 120 or 136 beside her, its touch of 20 met in the enemies' turn after her movement of the
     /// first update; the check's hit lands as that update ends, before the next, as an enemy's shot's does.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void DamageBoostsFromAnEnemysShotMatchTheCartridge() => RunForwardContacts(1);
 
     /// <summary>
@@ -2659,7 +2662,7 @@ public sealed class MovementChecks
     /// blocks were the cartridge's spike air of BTS 2 and spike blocks of BTS 0, 1 and 3, the game's kinds of them.
     /// The ball in the air waits on #4343, and what follows a boost's landing on the floor on #4344.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void DamageBoostsFromSpikesMatchTheCartridge()
     {
         RunForwardContacts(2);
@@ -2676,7 +2679,7 @@ public sealed class MovementChecks
     /// place matches the original CPU's every update as above: Classic's negative damage boost input (#472,
     /// <c>damageboost-no-jump-472-c1.csv</c> to <c>-c4.csv</c> and <c>-c7.csv</c>).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void DamageBoostsWithNoJumpMatchTheCartridge()
     {
         foreach (int contact in new[] { 1, 2, 3, 4, 7 })
@@ -2688,7 +2691,7 @@ public sealed class MovementChecks
     /// place matches the original CPU's every update as above: Classic's pre-held Jump damage boosts (#472,
     /// <c>damageboost-preheld-472-c1-*.csv</c> to <c>-c4-*.csv</c> and <c>-c7-*.csv</c>).
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void DamageBoostsWithTheJumpHeldBeforeMatchTheCartridge()
     {
         foreach (int contact in new[] { 1, 2, 3, 4, 7 })
@@ -2697,6 +2700,31 @@ public sealed class MovementChecks
             {
                 for (int release = 0; release < 2; release++)
                     RunDamageBoostContact($"damageboost-preheld-472-c{contact}-m{medium}-r{release}.csv", medium, DamageBoostContactOf(contact));
+            }
+        }
+    }
+
+    /// <summary>
+    /// A Ripper's touch as she spins falling from rest with a speed of 1.25 across and a kept dash of 2, or of 7 with the
+    /// Speed Booster, with momentum: the knockback carries her dash back the other way, and her place matches the
+    /// original CPU's every update, in air, water and lava, both release settings, the jump held from before or not:
+    /// Classic's carried-speed damage boosts (#472, <c>damageboost-carry-472-c5-*.csv</c>, <c>-c6-*.csv</c> and
+    /// <c>damageboost-preheld-472-c5-*.csv</c>, <c>-c6-*.csv</c>; the ball's cases wait on #4343). Her spin is one play
+    /// has, so she is compared from the first update; the probe's set-up moved her not at all, so her place and speeds
+    /// are set again as that update begins.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void DamageBoostsCarryingADashMatchTheCartridge()
+    {
+        foreach (int contact in new[] { 5, 6 })
+        {
+            for (int medium = 0; medium < 3; medium++)
+            {
+                for (int release = 0; release < 2; release++)
+                {
+                    RunDamageBoostContact($"damageboost-carry-472-c{contact}-m{medium}-r{release}.csv", medium, DamageBoostContactOf(contact));
+                    RunDamageBoostContact($"damageboost-preheld-472-c{contact}-m{medium}-r{release}.csv", medium, DamageBoostContactOf(contact));
+                }
             }
         }
     }
@@ -2714,8 +2742,8 @@ public sealed class MovementChecks
     /// <summary>
     /// The probe's contact <paramref name="contact"/> of Classic's damage boost captures (#472): 1, Ridley's fireball held
     /// still beside her, its touch of 20; 2, the damaging spike air at row 10, or 9 from the other side, of column 8;
-    /// 3, a floor of heavy spikes, or light from the other side; 4, a Ripper beside her; 7, a floor of the turret's
-    /// spikes.
+    /// 3, a floor of heavy spikes, or light from the other side; 4, a Ripper beside her; 5 and 6, that Ripper as she
+    /// spins carrying a dash of 2, or of 7 with the Speed Booster; 7, a floor of the turret's spikes.
     /// </summary>
     private static DamageBoostContact DamageBoostContactOf(int contact) => contact switch
     {
@@ -2734,18 +2762,23 @@ public sealed class MovementChecks
             Room = (room, fromLeft) => WithContact(room, 8, fromLeft ? 9 : 10, 1, '.', "spike_air_damaging_spike_air"),
         },
         3 => DamageBoostContact.OnAFloor((room, fromLeft) => WithContact(room, 1, 11, 14, '#', fromLeft ? "spike_block_light_spike" : "spike_block_heavy_spike")),
-        4 => DamageBoostContact.InTheAir((play, fromLeft) =>
-        {
-            // Where the probe's stood, from the set-up, so that it takes its turns from the first update.
-            Enemy ripper = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/ripper/ripper.tscn").Instantiate<Enemy>();
-            ripper.Position = PixelPosition.FromWhole(fromLeft ? 120 : 136, 160);
-            Expect.True(play.Room.Spawn(ripper), "the Ripper placed");
-            ripper.HoldOff(100_000);
-            return _ => { };
-        }),
+        4 => DamageBoostContact.InTheAir(PlaceRipper),
+        5 => DamageBoostContact.InTheAir(PlaceRipper) with { CarriedDash = 2 },
+        6 => DamageBoostContact.InTheAir(PlaceRipper) with { CarriedDash = 7 },
         7 => DamageBoostContact.OnAFloor((room, _) => WithContact(room, 1, 11, 14, '#', "spike_block_turret_spike")),
         _ => throw new ArgumentOutOfRangeException(nameof(contact), contact, "The probe has no such contact."),
     };
+
+    /// <summary>The probe's Ripper, beside her at 120 or 136, 160.</summary>
+    private static Action<int> PlaceRipper(GlitchPlay play, bool fromLeft)
+    {
+        // Where the probe's stood, from the set-up, so that it takes its turns from the first update.
+        Enemy ripper = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/ripper/ripper.tscn").Instantiate<Enemy>();
+        ripper.Position = PixelPosition.FromWhole(fromLeft ? 120 : 136, 160);
+        Expect.True(play.Room.Spawn(ripper), "the Ripper placed");
+        ripper.HoldOff(100_000);
+        return _ => { };
+    }
 
     /// <summary>
     /// <paramref name="room"/> with <paramref name="width"/> blocks of <paramref name="block"/> laid from column
@@ -2785,6 +2818,12 @@ public sealed class MovementChecks
     /// </param>
     private sealed record DamageBoostContact(Func<GlitchRoom, bool, GlitchRoom> Room, Func<GlitchPlay, bool, Action<int>> Ready, bool OnFloor)
     {
+        /// <summary>
+        /// The dash she keeps as she spins falling from rest at 1.25 across with momentum, the Speed Booster hers for a
+        /// dash past 2; null where she stands in the air or on a floor.
+        /// </summary>
+        public int? CarriedDash { get; init; }
+
         /// <summary>A contact she meets standing in the air: what <paramref name="ready"/> readies, in the medium's room.</summary>
         public static DamageBoostContact InTheAir(Func<GlitchPlay, bool, Action<int>> ready) => new((room, _) => room, ready, OnFloor: false);
 
@@ -2828,7 +2867,8 @@ public sealed class MovementChecks
             return recorded.Rows.FirstOrDefault(row => row[yColumn] == "009DFFFF") is { } landed ? int.Parse(landed[frameColumn]) : null;
         }
 
-        var run = new CaptureRun { FirstFrame = contact.OnFloor ? 0 : 1, LastFrame = recorded => Landing(recorded) ?? int.MaxValue };
+        var rooms = new Dictionary<(bool Ball, bool FromLeft), GlitchRoom>();
+        var run = new CaptureRun { FirstFrame = contact.OnFloor || contact.CarriedDash is not null ? 0 : 1, LastFrame = recorded => Landing(recorded) ?? int.MaxValue };
         RunPositionMatrix("damageboost-472.zip", entry, 192, ["timer", "ball", "left", "source", "forward", "delay"], run, (key, recorded) =>
         {
             (bool ball, bool left, bool fromLeft) = (key[1] == 1, key[2] == 1, key[3] == 1);
@@ -2836,14 +2876,35 @@ public sealed class MovementChecks
             // The ball's cases in the air wait on #4343: the game's ball stops dead in the air as its knockback ends.
             if (ball && !contact.OnFloor)
                 return null;
+            bool carried = contact.CarriedDash is not null;
+
+            // A spin carrying a dash is one play has: it is set as the probe set it, again as the first update begins.
+            void Spin(Samus samus)
+            {
+                samus.Position = PixelPosition.FromWhole(128, 160);
+                samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+                samus.FallFromRest();
+                samus.BeGivenDash(Pixels.FromWhole(contact.CarriedDash!.Value));
+                samus.HasMomentum = true;
+                samus.SteerAfresh();
+            }
             Action<int>? meet = null;
             int stands = contact.OnFloor ? ball ? 169 : 155 : 160;
-            GlitchRoom played = contact.Room(ball && !contact.OnFloor ? ballRoom : room, fromLeft);
+            // Each case's room is made once for the capture.
+            GlitchRoom played = rooms.TryGetValue((ball && !contact.OnFloor, fromLeft), out GlitchRoom? made) ? made
+                : rooms[(ball && !contact.OnFloor, fromLeft)] = contact.Room(ball && !contact.OnFloor ? ballRoom : room, fromLeft);
             return (played, PixelPosition.FromWhole(128, contact.OnFloor ? 155 : ball ? 167 - 21 : 160), left, (play, samus) =>
             {
                 samus.Inventory.Grant(Equipment.MorphBall);
-                samus.ChangeState(ball ? new CrawlingState() : contact.OnFloor ? new StandingState() : new FallingState());
+                samus.Inventory.Fill(Amounts.Energy);
+                samus.BeGivenDash(Pixels.Zero);
+                samus.HasMomentum = false;
+                if (contact.CarriedDash > 2)
+                    samus.Inventory.Grant(Equipment.SpeedBooster);
+                samus.ChangeState(carried ? new SpinJumpingState() : ball ? new CrawlingState() : contact.OnFloor ? new StandingState() : new FallingState());
                 samus.Position = PixelPosition.FromWhole(128, stands);
+                if (carried)
+                    Spin(samus);
                 meet = contact.Ready(play, fromLeft);
                 // Nothing meets her on the set-up update, as the probe's met nothing on it.
                 samus.BeInvincibleFor(1);
@@ -2864,9 +2925,11 @@ public sealed class MovementChecks
                         play.Room.Terrain.ApplyPatch(Cleared);
                     play.Samus.Position = PixelPosition.FromWhole(128, stands);
                     play.Samus.Velocity = PixelVelocity.Zero;
+                    if (carried)
+                        Spin(play.Samus);
                 }
 
-                if (frame == 1 && !contact.OnFloor)
+                if (frame == 1 && !contact.OnFloor && !carried)
                 {
                     if (!hurtFirst)
                         play.HoldAlready(recorded.Held(0));
@@ -2881,7 +2944,7 @@ public sealed class MovementChecks
 
                 // On a floor the set-up update reads nothing, as the probe's, so that she is still standing as the
                 // first update begins with the way held into it.
-                if (frame == -1 && contact.OnFloor || frame == 0 && !contact.OnFloor && !hurtFirst)
+                if (frame == -1 && contact.OnFloor || frame == 0 && !contact.OnFloor && !carried && !hurtFirst)
                     return [];
                 return recorded.Held(frame);
             });
@@ -2899,7 +2962,7 @@ public sealed class MovementChecks
     /// probe ran none of her movement on that update either, where the floor holds her a part of a pixel into it. The check opens the scope
     /// by its input, then plays the input the probe recorded.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void XrayClimbsMatchTheCartridge()
     {
         GlitchRoom dry = GlitchRoom.Open("xray_climb", 32, 64, (_, row) => row == 33);
@@ -3002,7 +3065,7 @@ public sealed class MovementChecks
     /// <c>slopekiller-425.zip</c>, 36 cases). The room is the probe's, 144 blocks by 80, a floor along row 16 and from
     /// column 68 rightward, or 59 leftward, a slope of the cartridge's shape $12 a block lower each column, solid below.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void SlopekillersMatchTheCartridge()
     {
         // The cartridge's slope shape $12, a pixel a column, from its catalog: flipped ($52) for the descent rightward.

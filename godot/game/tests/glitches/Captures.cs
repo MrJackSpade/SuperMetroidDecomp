@@ -94,8 +94,13 @@ internal static class Captures
         Expect.Equal(cases, groups.Count);
         using var assets = new GlitchAssets();
         using var restarted = new RestartedPlay(assets);
-        foreach (var group in groups)
+        // Run side by side, this process plays its share of the cases; cases restarted one after another in one play,
+        // each in what the case before left, are played together by one process.
+        bool wholeHere = run.Plays == CasePlay.Restarted && Engine.Tests.CheckShard.TakesWhole($"{zip}/{entry}");
+        foreach ((var group, int caseIndex) in groups.Select((group, at) => (group, at)))
         {
+            if (run.Plays == CasePlay.Restarted ? !wholeHere : !Engine.Tests.CheckShard.Takes(caseIndex))
+                continue;
             int[] key = [.. group.Key.Split(',').Select(int.Parse)];
             // A case the check leaves out, under a ticket of its own, is given no setting.
             var recorded = new CaptureCase(header, [.. group]);

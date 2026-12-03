@@ -104,7 +104,7 @@ public sealed class ElevatorChecks
     /// 16, the elevator's block in column 8 of it; the check's is 16 by 32, as far as anything of the probe's reaches in
     /// its 24 updates. Its cases are played in one play, restarted for each: each gives her all the probe gave. The check plays the input the probe recorded.
     /// </summary>
-    [Check]
+    [Check(SplitsCases = true)]
     public void AnElevatorsRideBeginsAsOnTheCartridge()
     {
         bool goesDownNow = false;

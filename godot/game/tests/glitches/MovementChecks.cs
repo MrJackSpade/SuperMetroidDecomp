@@ -2770,6 +2770,31 @@ public sealed class MovementChecks
         }
     }
 
+    /// <summary>
+    /// Left and Right held together, the chord no controller's pad gives but some do: standing, running with Run held,
+    /// in a spin jump, as the ball on the floor and as the ball rolled off a ledge, and in a spin jump into a wall with
+    /// the jump pressed afresh against it, facing either way: her place matches
+    /// the original CPU's every update to 100 from update 8: Classic's simultaneous directions (#639, made as whole
+    /// updates on the original CPU, <c>left-right-639.zip</c>, 12 cases), at rest on the floor from the start. Standing,
+    /// the chord turns her back and forth;
+    /// running or spinning she goes on as she went. The room is 64 blocks square with a floor along rows 32 to 35, over
+    /// columns 24 to 39 for the ledge, and a wall at column 35, or 28 facing left, from row 20 to 31; the probe's first updates set her down on the floor, which the check's stands
+    /// her on.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void LeftAndRightHeldTogetherMatchTheCartridge()
+    {
+        GlitchRoom floor = GlitchRoom.Open("left_right", 64, 64, (_, row) => row is >= 32 and < 36);
+        GlitchRoom ledge = GlitchRoom.Open("left_right_ledge", 64, 64, (column, row) => row is >= 32 and < 36 && column is >= 24 and < 40);
+        GlitchRoom[] walls = [.. new[] { 35, 28 }.Select(wall => GlitchRoom.Open($"left_right_wall_{wall}", 64, 64, (column, row) => row is >= 32 and < 36 || column == wall && row is >= 20 and < 32))];
+        RunPositionMatrix("left-right-639.zip", "left-right-639.csv", 12, ["scenario", "left"], new CaptureRun(), (key, recorded) =>
+            (key[0] switch { 4 => ledge, 5 => walls[key[1]], _ => floor }, PixelPosition.FromWhole(512, 491), key[1] == 1, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.ChangeState(new StandingState());
+            }, (play, frame) => recorded.Held(frame)));
+    }
+
     /// <summary>Plays the forward captures of the probe's contact <paramref name="contact"/> in each medium and release setting.</summary>
     private static void RunForwardContacts(int contact)
     {

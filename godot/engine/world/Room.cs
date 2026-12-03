@@ -545,6 +545,7 @@ public partial class Room : Node2D
             Terrain.StepAnimations();
         if (!stopped.HasFlag(Stopped.Objects))
             Terrain.StepChanges();
+        Terrain.StepSight();
         if (!stopped.HasFlag(Stopped.Animations))
         {
             foreach (Backdrop backdrop in _backdrops)
@@ -811,6 +812,8 @@ public partial class Room : Node2D
 
         if (changes)
             Terrain.StepChanges();
+        if (terrain)
+            Terrain.StepSight();
         if (animates)
         {
             foreach (Backdrop backdrop in _backdrops)

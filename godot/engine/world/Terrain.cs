@@ -135,6 +135,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         // A block type shared by every set of graphics names its pictures with the set left out: the layout's is put in.
         _content = content.DrawnWith(_layout.Graphics);
         _seenTiles.Clear();
+        _seenBlocks.Clear();
         _updates = 0;
         _tiles = _layout.Tiles.Select(row => row.ToArray()).ToArray();
         _replacedBy.Clear();
@@ -705,8 +706,43 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     public void RevealBySight(PixelRect area)
     {
         foreach (Block block in BlocksIn(area).Where(block => block.Hidden && block.Type.RevealedBySight))
+        {
             block.SeeBySight();
+            _seenBlocks.Add(block);
+        }
+
         Redraw();
+    }
+
+    /// <summary>The blocks a revealing ability has seen and that still show for what they are.</summary>
+    private readonly HashSet<Block> _seenBlocks = [];
+
+    /// <summary>
+    /// Lets the tiles and blocks sight showed on the update before look as they always do again, where it did not see
+    /// them again. It is played on every update, whatever holds the room still: what the cartridge's X-ray scope shows
+    /// is only what its cone covers as the update is drawn, though its time stands still.
+    /// </summary>
+    public void StepSight()
+    {
+        bool changed = false;
+        foreach ((int Row, int Column) seen in _seenTiles.Keys.ToList())
+        {
+            if (--_seenTiles[seen] <= 0)
+            {
+                _seenTiles.Remove(seen);
+                changed = true;
+            }
+        }
+
+        foreach (Block block in _seenBlocks.ToList())
+        {
+            changed |= block.StepSight();
+            if (!block.StepSightLeft)
+                _seenBlocks.Remove(block);
+        }
+
+        if (changed)
+            Redraw();
     }
 
     /// <summary>
@@ -739,31 +775,19 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         return true;
     }
 
-    /// <summary>Plays one update of the terrain: its animations (<see cref="StepAnimations"/>) and its changes (<see cref="StepChanges"/>).</summary>
+    /// <summary>Plays one update of the terrain: its animations (<see cref="StepAnimations"/>), its changes (<see cref="StepChanges"/>) and what sight showed (<see cref="StepSight"/>).</summary>
     public void Step()
     {
         StepAnimations();
         StepChanges();
+        StepSight();
     }
 
-    /// <summary>
-    /// Moves the terrain's moving tiles on by one update, and lets a tile sight showed on the update before look as
-    /// it always does again.
-    /// </summary>
+    /// <summary>Moves the terrain's moving tiles on by one update.</summary>
     public void StepAnimations()
     {
         _updates++;
         bool changed = _hasMovingTiles;
-
-        // A tile seen this update is shown so through it; unseen the next, it looks as it always does again.
-        foreach ((int Row, int Column) seen in _seenTiles.Keys.ToList())
-        {
-            if (--_seenTiles[seen] <= 0)
-            {
-                _seenTiles.Remove(seen);
-                changed = true;
-            }
-        }
 
         if (changed)
             Redraw();

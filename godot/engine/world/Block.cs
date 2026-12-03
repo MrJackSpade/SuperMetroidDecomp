@@ -150,6 +150,9 @@ public sealed class Block
     /// <summary>Shows the block for what it is for as long as a revealing ability goes on seeing it.</summary>
     internal void SeeBySight() => _seenFor = 2;
 
+    /// <summary>Whether sight has left it shown for what it is for an update more.</summary>
+    internal bool StepSightLeft => _seenFor > 0;
+
     /// <summary>
     /// Moves the block's timers on by one update. Returns whether its solidity or its look may have changed. One whose
     /// time to regrow is up comes back whatever stands in its space, as the cartridge's does: what it comes back
@@ -157,14 +160,21 @@ public sealed class Block
     /// </summary>
     internal bool Step()
     {
-        // Seen, it shows for what it is through this update; unseen the next, it looks like plain terrain again.
-        bool wasSeen = _seenFor > 0;
-        if (wasSeen)
-            _seenFor--;
-
         // One a hit broke and left standing is out of the way from here.
         _standsYet = false;
-        return StepTimers() | wasSeen;
+        return StepTimers();
+    }
+
+    /// <summary>
+    /// Moves on what a revealing ability's seeing it leaves: seen, it shows for what it is through this update; unseen
+    /// the next, it looks like plain terrain again. Returns whether it was seen.
+    /// </summary>
+    internal bool StepSight()
+    {
+        if (_seenFor == 0)
+            return false;
+        _seenFor--;
+        return true;
     }
 
     private bool StepTimers()

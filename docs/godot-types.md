@@ -707,7 +707,7 @@ of a pixel below a half, as the cartridge's quicksand surface does), and be ease
   other (section 6, "The body as a weapon").
 
 **Tiles that move as they are looked at.** A layout's tile may name several pictures and how long each shows:
-lava's surface, spikes, a treadmill. That changes only what is drawn. A tile may also name the picture it shows, or that it shows nothing, for as long as a revealing ability sees it: a wall that is air shows as nothing to the X-ray scope. `Terrain` is told which tiles are seen each update, as it is for blocks.
+lava's surface, spikes, a treadmill. That changes only what is drawn. A tile may also name the picture it shows, or that it shows nothing, for as long as a revealing ability sees it: a wall that is air shows as nothing to the X-ray scope. `Terrain` is told which tiles are seen each update, as it is for blocks, and what it was told goes back to its plain look on the update after one it is not seen on (`Terrain.StepSight`), on every update whatever holds the room still: the scope holds the room, and shows only what its cone covers (#4063).
 
 **Terrain shown shifted.** `Terrain` can be shown a few pixels from where it is, for a wall that rattles; that
 changes nothing about where it is.

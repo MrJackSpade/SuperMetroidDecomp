@@ -545,7 +545,8 @@ public partial class SamusGrapple : Node2D
     /// with the line's end on it (<c>EnemyDeathAnimation</c>, <c>$9B:C8C5</c>) or has asked it to drop her
     /// (<see cref="Drop"/>): her speeds across and down are
     /// cleared before she moves on this update, she moves as she was, and then she stands, or crouches if her body
-    /// is low, aiming as she aimed; an aim straight down is let go.
+    /// is low, aiming as she aimed; an aim straight down is let go. The body is taken where she is, about its middle,
+    /// with no feeling for room, as the cartridge sets the pose: a low body over a floor crouches a pixel into it.
     /// </summary>
     private void StandWhereSheIs(Samus samus)
     {
@@ -557,7 +558,7 @@ public partial class SamusGrapple : Node2D
         // She is stood so whatever she is already: the cartridge sets the pose though it is hers, and that outranks
         // what her input asks on the update, as a stand already standing does too.
         bool low = samus.HalfHeight < StandsFromHalfHeight;
-        samus.Interrupt(low ? new CrouchingState() : new StandingState());
+        samus.Interrupt(low ? new CrouchingState(takenWhereTheyAre: true) : new StandingState(takenWhereTheyAre: true));
     }
 
     /// <summary>

@@ -1608,7 +1608,9 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   place and against a wall (whose bodies are hers wherever the line puts her; against a wall the crouch's, as compact
   as the cartridge's wall pose), the flight out of a swing (the jump's body, as the
   cartridge sets its release pose once the flight's first move is made in the swing's), Draygon's grab, Ridley's shove
-  (the upright body, her feet kept where they were), collecting a suit (the
+  (the upright body, her feet kept where they were), the end of a grapple line that stands her where she is (the
+  stand or the crouch, about her middle, so that a low body over a floor crouches a pixel into it, as the
+  cartridge's `$9B:C8C5` sets the pose; `CrouchingState` and `StandingState` take `takenWhereTheyAre`), collecting a suit (the
   front view's body, before she is put at her place of the screen), and the front view (`FacingForwardState`,
   `StandingForwardState`, `RidingElevatorState`, `AppearingState`). The front view is taken about her middle where
   something puts her in it (Ceres's start, the landing on Zebes, a saved game taken up); where she turns to it

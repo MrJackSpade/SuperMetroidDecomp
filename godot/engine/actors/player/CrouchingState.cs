@@ -14,8 +14,18 @@ public sealed class CrouchingState : PlayerState
     /// <summary>A throw that goes on carrying the player once they crouch carries them by the move values they crouch by.</summary>
     public override string? MovesWhenThrown => CrouchingMoves;
 
+    /// <summary>Whether the crouch's form is taken where the player is, with no feeling for room.</summary>
+    private readonly bool _takenWhereTheyAre;
+
+    /// <summary>Crouched.</summary>
+    /// <param name="takenWhereTheyAre">
+    /// Whether the crouch's body is taken where the player is, about its middle and into whatever is there
+    /// (<see cref="FormAsked.Unfitted"/>), as something of the game's that sets them crouching outright asks.
+    /// </param>
+    public CrouchingState(bool takenWhereTheyAre = false) => _takenWhereTheyAre = takenWhereTheyAre;
+
     /// <inheritdoc/>
-    public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Crouching);
+    public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Crouching, Unfitted: _takenWhereTheyAre);
 
     /// <inheritdoc/>
     public override PlayerState? Asked(Player owner)

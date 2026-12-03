@@ -15,12 +15,20 @@ public sealed class StandingState : PlayerState
     /// <summary>What is left of the player's settling from a landing, counted by its pictures.</summary>
     private PictureCount _settling;
 
+    /// <summary>Whether the standing form is taken where the player is, with no feeling for room.</summary>
+    private readonly bool _takenWhereTheyAre;
+
     /// <summary>Standing.</summary>
     /// <param name="settling">
     /// The count of the player's settling, having just landed, begun: when they have stood as long as it runs, a
     /// jump already held may once more count as pressed afresh. A player who did not land gives none.
     /// </param>
-    public StandingState(PictureCount settling = default) => _settling = settling;
+    /// <param name="takenWhereTheyAre">
+    /// Whether the standing body is taken where the player is, about its middle and into whatever is there
+    /// (<see cref="FormAsked.Unfitted"/>), as something of the game's that stands them outright asks.
+    /// </param>
+    public StandingState(PictureCount settling = default, bool takenWhereTheyAre = false) =>
+        (_settling, _takenWhereTheyAre) = (settling, takenWhereTheyAre);
 
     /// <summary>Whether the player is still settling from a landing.</summary>
     public bool IsSettling => _settling.IsRunning;
@@ -51,7 +59,7 @@ public sealed class StandingState : PlayerState
     public override bool HoldsOffInterruptions => _landingEnded;
 
     /// <inheritdoc/>
-    public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing);
+    public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing, Unfitted: _takenWhereTheyAre);
 
     /// <inheritdoc/>
     public override PlayerState? Asked(Player owner)

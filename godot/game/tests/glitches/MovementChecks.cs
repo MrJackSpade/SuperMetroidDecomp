@@ -2058,27 +2058,57 @@ public sealed class MovementChecks
         Readings = new Dictionary<string, Func<string, string>> { ["door"] = word => word == "0000" ? "none" : "met" },
     };
 
-    /// <summary>Whether she met a door on the update just played: in a synthetic room, one is noted, and its passage begun none.</summary>
     /// <summary>
     /// The remote door trigger of the wall jump's check: a spin feels 8 pixels to the side away from the way held for a
-    /// wall to jump off, and a door's block that feeling reaches is met, from as far away as that. A spin that has had
-    /// its first update, at one of 17 gaps from a door's block, with a solid block over or under the door or neither,
-    /// at no part of a pixel across, half or all but one 65536th, the way away from the door held, meets the door or
-    /// not as the original CPU's wall check does: Classic's remote door trigger (#463, its native capture
-    /// <c>remote-door-463.zip</c>, the cases at the check's own distance of 8: 306). The probe called the check alone
-    /// (<c>$94:967F</c>) at distances from 1 to 9; play calls it only at 8 (<c>Samus_WallJumpCheck</c> with
-    /// <c>$90:9E9F</c>), so the other distances are not reached. The room is the probe's, 16 blocks square, the door in
-    /// row 8 of column 6 (9 when she faces right), the solid above or below it in the same column.
+    /// wall to jump off, and a door's block that feeling reaches is met, from as far away as that: Classic's remote door
+    /// trigger (#463, its native capture <c>remote-door-463.zip</c>, the cases at the check's own distance of 8: 306),
+    /// as <see cref="RunWallCheckReach"/> plays them, the door on the block.
     /// </summary>
     [Check]
-    public void RemoteDoorTriggersOfTheWallCheckMatchTheCartridge()
+    public void RemoteDoorTriggersOfTheWallCheckMatchTheCartridge() =>
+        RunWallCheckReach("remote-door-463.zip", "remote-door-463-v1.csv", "door", "door",
+            (room, column) => WithDoor(room, column, 8, 1), samus => samus.Room.ExitEntered is not null);
+
+    /// <summary>
+    /// The remote item trigger of the wall jump's check: the same feeling reaches an item's block and takes the item, from
+    /// as far away as that: Classic's remote item trigger (#463, its native capture <c>remote-item-463.zip</c>, the
+    /// cases at the check's own distance of 8: 306), as <see cref="RunWallCheckReach"/> plays them, an exposed missile
+    /// tank on the block as the probe's, taken where her missiles' most is 5 after the update.
+    /// </summary>
+    [Check]
+    public void RemoteItemTriggersOfTheWallCheckMatchTheCartridge() =>
+        RunWallCheckReach("remote-item-463.zip", "remote-item-463-v1.csv", "item", "trigger",
+            (room, column) => room with
+            {
+                Furnishing = () =>
+                {
+                    var tank = ResourceLoader.Load<PackedScene>("res://game/objects/item/item.tscn").Instantiate<Node2D>();
+                    tank.Position = new Vector2(column * 16 + 8, 8 * 16 + 8);
+                    tank.Set("TypeFile", "items/missile_tank.json");
+                    tank.Set("RememberedAs", "remote_item_missile_tank");
+                    return [tank];
+                },
+            },
+            samus => samus.Inventory.Capacity(Amounts.Missiles) > 0);
+
+    /// <summary>
+    /// Plays the cases of one of Classic's wall check probes at the check's own distance: a spin that has had its first
+    /// update, at one of 17 gaps from the block in row 8 of column 6 (9 when she faces right), with a solid block over or
+    /// under it or neither, at no part of a pixel across, half or all but one 65536th, at height 136 and 0x3456 of a
+    /// pixel, the way away from the block held for one update. What stands on the block (<paramref name="furnish"/>) is
+    /// reached, as <paramref name="reached"/> reads it after the update, where the probe's <paramref name="column"/> is
+    /// not nought. The probes called the check alone (<c>$94:967F</c>) at distances from 1 to 9; play calls it only at
+    /// 8 (<c>Samus_WallJumpCheck</c> with <c>$90:9E9F</c>), so the other distances are not reached. The room is the
+    /// probes', 16 blocks square.
+    /// </summary>
+    private static void RunWallCheckReach(string zip, string entry, string what, string column, Func<GlitchRoom, int, GlitchRoom> furnish, Func<Samus, bool> reached)
     {
-        string[] lines = Lines("remote-door-463.zip", "remote-door-463-v1.csv");
+        string[] lines = Lines(zip, entry);
         string[] header = lines[0].Split(',');
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
-        (int leftColumn, int gapColumn, int blockerColumn, int fractionColumn, int distanceColumn, int doorColumn) =
-            (Column("left"), Column("gap"), Column("blocker"), Column("fraction"), Column("distance"), Column("door"));
+        (int leftColumn, int gapColumn, int blockerColumn, int fractionColumn, int distanceColumn, int reachedColumn) =
+            (Column("left"), Column("gap"), Column("blocker"), Column("fraction"), Column("distance"), Column(column));
         string[][] cases = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => cells[distanceColumn] == "8")];
         Expect.Equal(306, cases.Length);
         using var assets = new GlitchAssets();
@@ -2088,11 +2118,11 @@ public sealed class MovementChecks
         {
             (bool left, int gap, int blocker, int fraction) =
                 (row[leftColumn] == "1", int.Parse(row[gapColumn]), int.Parse(row[blockerColumn]), int.Parse(row[fractionColumn]));
-            int door = left ? 6 : 9;
+            int block = left ? 6 : 9;
             if (!rooms.TryGetValue((left, blocker), out GlitchRoom? room))
             {
-                room = rooms[(left, blocker)] = WithDoor(GlitchRoom.Open($"remote_door_{left}_{blocker}", 16, 16, (column, line) =>
-                    blocker != 0 && column == door && line == (blocker == 1 ? 7 : 9)), door, 8, 1);
+                room = rooms[(left, blocker)] = furnish(GlitchRoom.Open($"wall_check_{what}_{left}_{blocker}", 16, 16, (across, down) =>
+                    blocker != 0 && across == block && down == (blocker == 1 ? 7 : 9)), block);
             }
 
             var at = new PixelPosition(Pixels.FromParts(left ? 117 + gap : 139 - gap, fraction == 0 ? 0 : fraction == 1 ? 0x8000 : 0xFFFF),
@@ -2117,14 +2147,15 @@ public sealed class MovementChecks
             GameAction away = left ? GameAction.Right : GameAction.Left;
             play.HoldAlready(away);
             play.Step(away);
-            bool met = samus.Room.ExitEntered is not null, expected = row[doorColumn] != "0000";
+            bool met = reached(samus), expected = row[reachedColumn] != "0000";
             if (met != expected)
-                failures.Add($"left {left} gap {gap} blocker {blocker} fraction {fraction}: the door met {met}, expected {expected}");
+                failures.Add($"left {left} gap {gap} blocker {blocker} fraction {fraction}: the {what} reached {met}, expected {expected}");
         }
 
         Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));
     }
 
+    /// <summary>Whether she met a door on the update just played: in a synthetic room, one is noted, and its passage begun none.</summary>
     private static (string Column, Func<Samus, string> Actual) DoorMet { get; } =
         ("door", samus => samus.Room.ExitEntered is not null ? "met" : "none");
 

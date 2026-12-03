@@ -2155,6 +2155,71 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The fitting of <see cref="PoseExpansionTriggersMatchTheCartridge"/> over a crumble block: the taller body's
+    /// fitting is stopped by the block as by any solid, and does not start its crumbling. Falling from rest at 1.25
+    /// across, aiming down, at one of 13 gaps over a crumble block of any of its eight kinds (regrowing or not, one to
+    /// four blocks), on an even or an odd update, she holds the way ahead for an update; then the terrain's timers alone
+    /// are moved on for 120 updates, longer than any crumbling takes, and the block stands: Classic's pose-change
+    /// crumble probe (#463, its native capture <c>pose-crumble-463.zip</c>, 208 cases, in all of which the block
+    /// stays whole and no crumbling begins). The room is the probe's, 16 blocks square, the block in row 10 of
+    /// column 8, Samus at 136 across.
+    /// </summary>
+    [Check]
+    public void PoseExpansionsDoNotCrumbleBlocksAsOnTheCartridge()
+    {
+        string[] lines = Lines("pose-crumble-463.zip", "pose-crumble-463-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int gapColumn, int parityColumn, int btsColumn, int blockColumn, int activeColumn) =
+            (Column("gap"), Column("parity"), Column("bts"), Column("block"), Column("active"));
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(','))];
+        Expect.Equal(208, cases.Length);
+        string[] kinds = ["respawning_crumble1x1", "respawning_crumble2x1", "respawning_crumble1x2", "respawning_crumble2x2",
+            "permanent_crumble1x1", "permanent_crumble2x1", "permanent_crumble1x2", "permanent_crumble2x2"];
+        using var assets = new GlitchAssets();
+        var rooms = new Dictionary<int, GlitchRoom>();
+        var failures = new List<string>();
+        foreach (string[] row in cases)
+        {
+            (int gap, int parity, int bts) = (int.Parse(row[gapColumn]), int.Parse(row[parityColumn]), int.Parse(row[btsColumn]));
+            Expect.True(row[blockColumn] == "B000" && row[activeColumn] == "0", $"the probe's block stands unstarted in case {string.Join(',', row)}");
+            if (!rooms.TryGetValue(bts, out GlitchRoom? room))
+            {
+                var tiles = new Dictionary<char, Dictionary<string, object>>
+                {
+                    ['C'] = new() { ["kind"] = "block", ["block"] = $"blocks/special_{kinds[bts]}.json" },
+                };
+                string[] rows = [.. Enumerable.Range(0, 16).Select(down => string.Concat(Enumerable.Range(0, 16).Select(across => down == 10 && across == 8 ? 'C' : '.')))];
+                room = rooms[bts] = new GlitchRoom($"pose_crumble_{bts}", rows) { Tiles = tiles };
+            }
+
+            var at = new PixelPosition(Pixels.FromWhole(136), Pixels.FromParts(150 - gap, 0x3456));
+            // Play begins away from the block, where an update played to bring the clock to the case's parity meets nothing.
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(40, 40), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            if (play.Session.Clock.Updates % 2 != parity)
+                play.Step();
+            samus.Aim = Aim.Down;
+            samus.ChangeState(new FallingState());
+            Expect.True(samus.TrySetForm(Player.AimingDown), "the short body of a fall aiming down fits");
+            samus.Position = at;
+            samus.Velocity = new PixelVelocity(Pixels.FromParts(1, 0x4000), Pixels.Zero);
+            samus.FallFromRest();
+            play.HoldAlready(GameAction.Down);
+            play.Step(GameAction.Right);
+            // The terrain's timers alone are moved on, so that only what the update started can crumble it.
+            for (int tick = 0; tick < 120; tick++)
+                play.Room.Terrain.StepChanges();
+            if (play.Room.Terrain.Blocks.Any(block => block.Broken))
+                failures.Add($"bts {bts} gap {gap} parity {parity}: the block crumbled");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));
+    }
+
+    /// <summary>
     /// Plays the cases of one of Classic's wall check probes at the check's own distance: a spin that has had its first
     /// update, at one of 17 gaps from the block in row 8 of column 6 (9 when she faces right), with a solid block over or
     /// under it or neither, at no part of a pixel across, half or all but one 65536th, at height 136 and 0x3456 of a

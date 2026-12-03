@@ -140,6 +140,54 @@ public sealed class CrystalFlashChecks
         RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-lifetime.csv", 4, 1000, firstDrain: 14, wholePlay: true, comparesCharge: true);
 
     /// <summary>
+    /// As <see cref="CrystalFlashChargesKeptInDraygonsGripLastAsOnTheCartridge"/> to update 350, and then the game saved
+    /// where she stands, as a save station saves it (<see cref="Engine.Core.GameSession.RequestSave"/>), which keeps the
+    /// charge she holds; her energy then gone, she dies, and the game over's continue takes the saved game up again,
+    /// with no charge and none of the flash, her energy as it was saved: Classic's save and reload of a kept charge
+    /// (#430, entry <c>flash-lifetime-430-save.csv</c>, 4 cases of 351). The room is given a place play begins at where
+    /// she stands, as a save station's room has one.
+    /// </summary>
+    [Check]
+    public void CrystalFlashChargesKeptAreLostToAReloadAsOnTheCartridge()
+    {
+        string[] header = Lines("flash-lifetime-430.zip", "flash-lifetime-430-save.csv")[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int savedTimer, int reloadedTimer, int health, int x) = (Column("saved_timer"), Column("reloaded_timer"), Column("health"), Column("x"));
+        const string SavePoint = "flash_save";
+        RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-save.csv", 4, 351, firstDrain: 14, wholePlay: true, comparesCharge: true,
+            roomOf: (right, _) => DraygonFlashRoom with
+            {
+                Name = $"flash_save_{right}",
+                Furnishing = () => [new Engine.World.EntryPoint { Name = SavePoint, Position = new Godot.Vector2(right ? 0x13F : 0xC1, 491) }],
+            },
+            afterwards: (play, last) =>
+            {
+                Samus samus = play.Samus;
+                play.Session.RequestSave(GlitchRoom.ScenePath, SavePoint);
+                play.Step();
+                Expect.Equal(last[savedTimer] != "0000", samus.ReadsAsHoldingShine, "saving keeps the charge she holds");
+                int saved = samus.Inventory.Amount(Amounts.Energy);
+                Expect.Equal(Convert.ToInt32(last[health], 16), saved);
+
+                // Her energy gone, she dies, and the game over's continue takes the saved game up.
+                samus.Inventory.Restore(Amounts.Energy, 0);
+                for (int update = 0; play.Session.Mode is not Engine.Core.PlayingMode || ReferenceEquals(play.Samus, samus) || play.Samus.State is AppearingState; update++)
+                {
+                    if (update == 5000)
+                        throw new CheckFailedException($"The saved game was not taken up again; the game is in {play.Session.Mode.GetType().Name}.");
+                    play.Step(update % 2 == 0 ? [GameAction.Confirm] : []);
+                }
+
+                Samus again = play.Samus;
+                Expect.Equal(last[reloadedTimer] != "0000", again.ReadsAsHoldingShine, "the game taken up again keeps no charge");
+                Expect.False(again.State is CrystalFlashState or ShinesparkState, $"the game taken up again has none of the flash ({again.State.GetType().Name})");
+                Expect.Equal(saved, again.Inventory.Amount(Amounts.Energy));
+                Expect.Equal(Convert.ToInt32(last[x], 16), again.Position.X.Whole);
+            });
+    }
+
+    /// <summary>
     /// As <see cref="CrystalFlashChargesKeptInDraygonsGripLastAsOnTheCartridge"/>, nothing pressed from update 300, and
     /// a fresh crystal flash offered as update 351 opens (the probe's admission at the end of 350): gripped in the
     /// flash, she still has the energy and ammunition for it, and it begins, runs its course and ends the charge the first
@@ -240,7 +288,8 @@ public sealed class CrystalFlashChecks
     /// no bomb and pressed nothing: her place is compared no further from the bomb's laying.
     /// </param>
     private static void RunFlashesInDraygonsGrip(string zip, string entry, int expectedCases, int updates, int firstDrain, bool wholePlay, bool comparesCharge = false, int startX = 256, bool speedBooster = false, int? scopeOn = null,
-        Func<bool, int, GlitchRoom>? roomOf = null, Action<GlitchPlay, int, int>? beforeUpdate = null, int? flashOfferedOn = null)
+        Func<bool, int, GlitchRoom>? roomOf = null, Action<GlitchPlay, int, int>? beforeUpdate = null, int? flashOfferedOn = null,
+        Action<GlitchPlay, string[]>? afterwards = null)
     {
         int bombLife = flashOfferedOn is null ? 0 : PowerBombLifetime(DraygonFlashRoom);
         string[] lines = Lines(zip, entry);
@@ -334,6 +383,9 @@ public sealed class CrystalFlashChecks
                 if (!wholePlay && state == "free")
                     break;
             }
+
+            if (failures.Count == 0)
+                afterwards?.Invoke(play, rows[^1]);
         }
 
         Expect.Equal(expectedCases, cases);

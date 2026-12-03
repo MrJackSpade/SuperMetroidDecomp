@@ -15,11 +15,16 @@ public partial class GlitchGame : SuperMetroid
     /// <summary>The synthetic room play is begun in, with its layout's path within the assets; none for a scene of the game's.</summary>
     private (GlitchRoom Room, string Layout)? _synthetic;
 
-    /// <summary>The definition <paramref name="game"/>, everything it was given kept, with play begun in <paramref name="room"/> as <paramref name="entry"/> says.</summary>
+    /// <summary>
+    /// The definition <paramref name="game"/>, everything it was given kept, with play begun in <paramref name="room"/>
+    /// as <paramref name="entry"/> says: the room is the game's first, so that a game saved there is taken up again
+    /// there as an ordinary one is, and not as the one the cartridge saves as Ceres is left.
+    /// </summary>
     public static GlitchGame Of(GameDefinition game, string room, RoomEntry entry, (GlitchRoom Room, string Layout)? synthetic = null)
     {
         GlitchGame glitch = DefinitionCopy.Into(game, new GlitchGame());
         (glitch._room, glitch._entry, glitch._synthetic) = (room, entry, synthetic);
+        glitch.FirstRoom = room;
         return glitch;
     }
 

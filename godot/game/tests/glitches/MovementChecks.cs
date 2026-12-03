@@ -2637,24 +2637,7 @@ public sealed class MovementChecks
     /// check's is held off its own movement.
     /// </summary>
     [Check]
-    public void DamageBoostsFromARippersTouchMatchTheCartridge()
-    {
-        for (int medium = 0; medium < 3; medium++)
-        {
-            for (int release = 0; release < 2; release++)
-            {
-                RunDamageBoostContact($"damageboost-forward-472-c4-m{medium}-r{release}.csv", medium, DamageBoostContact.InTheAir((play, fromLeft) =>
-                {
-                    // Where the probe's stood, from the set-up, so that it takes its turns from the first update.
-                    Enemy ripper = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/ripper/ripper.tscn").Instantiate<Enemy>();
-                    ripper.Position = PixelPosition.FromWhole(fromLeft ? 120 : 136, 160);
-                    Expect.True(play.Room.Spawn(ripper), "the Ripper placed");
-                    ripper.HoldOff(100_000);
-                    return _ => { };
-                }));
-            }
-        }
-    }
+    public void DamageBoostsFromARippersTouchMatchTheCartridge() => RunForwardContacts(4);
 
     /// <summary>
     /// An enemy's shot meeting her from either side as she stands in the air, otherwise as
@@ -2665,23 +2648,7 @@ public sealed class MovementChecks
     /// first update; the check's hit lands as that update ends, before the next, as an enemy's shot's does.
     /// </summary>
     [Check]
-    public void DamageBoostsFromAnEnemysShotMatchTheCartridge()
-    {
-        for (int medium = 0; medium < 3; medium++)
-        {
-            for (int release = 0; release < 2; release++)
-            {
-                RunDamageBoostContact($"damageboost-forward-472-c1-m{medium}-r{release}.csv", medium, DamageBoostContact.InTheAir((play, fromLeft) => frame =>
-                {
-                    if (frame == 1)
-                    {
-                        Samus samus = play.Samus;
-                        samus.TakeHit(new Hit(20, HitSide.Enemies, HitKind.Contact) { At = PixelPosition.FromWhole(fromLeft ? 120 : 136, 160) }, samus.Hurtbox);
-                    }
-                }));
-            }
-        }
-    }
+    public void DamageBoostsFromAnEnemysShotMatchTheCartridge() => RunForwardContacts(1);
 
     /// <summary>
     /// A spike of the damaging spike air about her as she stands in the air, at row 10 or, from the other side, row
@@ -2695,34 +2662,106 @@ public sealed class MovementChecks
     [Check]
     public void DamageBoostsFromSpikesMatchTheCartridge()
     {
-        // The blocks are laid by a patch as her first update begins, as the probe met none on its set-up update: until
-        // then what stands there is what the patch covers, air, or a plain floor where she stands on them.
-        static GlitchRoom With(GlitchRoom room, int column, int row, int width, char before, string block)
-        {
-            const char Mark = 'S';
-            return room with
-            {
-                Rows = [.. room.Rows.Select((line, at) => at == row ? line[..column] + new string(before, width) + line[(column + width)..] : line)],
-                Tiles = new Dictionary<char, Dictionary<string, object>>(room.Tiles) { [Mark] = new() { ["kind"] = "block", ["block"] = $"blocks/{block}.json" } },
-                Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)>(room.Patches) { [ContactPatch] = (column, row, [new string(Mark, width)]) },
-            };
-        }
-
-        static GlitchRoom Floor(GlitchRoom room, string block) => With(room, 1, 11, 14, '#', block);
+        RunForwardContacts(2);
+        RunForwardContacts(3);
         for (int medium = 0; medium < 3; medium++)
         {
             for (int release = 0; release < 2; release++)
+                RunDamageBoostContact($"damageboost-turret-472-m{medium}-r{release}.csv", medium, DamageBoostContactOf(7));
+        }
+    }
+
+    /// <summary>
+    /// The same contacts with the jump disabled, in air, the way held on: no damage boost comes of the input, and her
+    /// place matches the original CPU's every update as above: Classic's negative damage boost input (#472,
+    /// <c>damageboost-no-jump-472-c1.csv</c> to <c>-c4.csv</c> and <c>-c7.csv</c>).
+    /// </summary>
+    [Check]
+    public void DamageBoostsWithNoJumpMatchTheCartridge()
+    {
+        foreach (int contact in new[] { 1, 2, 3, 4, 7 })
+            RunDamageBoostContact($"damageboost-no-jump-472-c{contact}.csv", 0, DamageBoostContactOf(contact));
+    }
+
+    /// <summary>
+    /// The same contacts with the jump held from before the hit, in air, water and lava, both release settings: her
+    /// place matches the original CPU's every update as above: Classic's pre-held Jump damage boosts (#472,
+    /// <c>damageboost-preheld-472-c1-*.csv</c> to <c>-c4-*.csv</c> and <c>-c7-*.csv</c>).
+    /// </summary>
+    [Check]
+    public void DamageBoostsWithTheJumpHeldBeforeMatchTheCartridge()
+    {
+        foreach (int contact in new[] { 1, 2, 3, 4, 7 })
+        {
+            for (int medium = 0; medium < 3; medium++)
             {
-                RunDamageBoostContact($"damageboost-forward-472-c2-m{medium}-r{release}.csv", medium, DamageBoostContact.InTheAir(LayContact) with
-                {
-                    Room = (room, fromLeft) => With(room, 8, fromLeft ? 9 : 10, 1, '.', "spike_air_damaging_spike_air"),
-                });
-                RunDamageBoostContact($"damageboost-forward-472-c3-m{medium}-r{release}.csv", medium,
-                    DamageBoostContact.OnAFloor((room, fromLeft) => Floor(room, fromLeft ? "spike_block_light_spike" : "spike_block_heavy_spike")));
-                RunDamageBoostContact($"damageboost-turret-472-m{medium}-r{release}.csv", medium,
-                    DamageBoostContact.OnAFloor((room, _) => Floor(room, "spike_block_turret_spike")));
+                for (int release = 0; release < 2; release++)
+                    RunDamageBoostContact($"damageboost-preheld-472-c{contact}-m{medium}-r{release}.csv", medium, DamageBoostContactOf(contact));
             }
         }
+    }
+
+    /// <summary>Plays the forward captures of the probe's contact <paramref name="contact"/> in each medium and release setting.</summary>
+    private static void RunForwardContacts(int contact)
+    {
+        for (int medium = 0; medium < 3; medium++)
+        {
+            for (int release = 0; release < 2; release++)
+                RunDamageBoostContact($"damageboost-forward-472-c{contact}-m{medium}-r{release}.csv", medium, DamageBoostContactOf(contact));
+        }
+    }
+
+    /// <summary>
+    /// The probe's contact <paramref name="contact"/> of Classic's damage boost captures (#472): 1, Ridley's fireball held
+    /// still beside her, its touch of 20; 2, the damaging spike air at row 10, or 9 from the other side, of column 8;
+    /// 3, a floor of heavy spikes, or light from the other side; 4, a Ripper beside her; 7, a floor of the turret's
+    /// spikes.
+    /// </summary>
+    private static DamageBoostContact DamageBoostContactOf(int contact) => contact switch
+    {
+        1 => DamageBoostContact.InTheAir((play, fromLeft) => frame =>
+        {
+            // The shot meets her in the enemies' turn after her movement of the first update: its hit lands as that
+            // update ends, before the next.
+            if (frame == 1)
+            {
+                Samus samus = play.Samus;
+                samus.TakeHit(new Hit(20, HitSide.Enemies, HitKind.Contact) { At = PixelPosition.FromWhole(fromLeft ? 120 : 136, 160) }, samus.Hurtbox);
+            }
+        }),
+        2 => DamageBoostContact.InTheAir(LayContact) with
+        {
+            Room = (room, fromLeft) => WithContact(room, 8, fromLeft ? 9 : 10, 1, '.', "spike_air_damaging_spike_air"),
+        },
+        3 => DamageBoostContact.OnAFloor((room, fromLeft) => WithContact(room, 1, 11, 14, '#', fromLeft ? "spike_block_light_spike" : "spike_block_heavy_spike")),
+        4 => DamageBoostContact.InTheAir((play, fromLeft) =>
+        {
+            // Where the probe's stood, from the set-up, so that it takes its turns from the first update.
+            Enemy ripper = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/ripper/ripper.tscn").Instantiate<Enemy>();
+            ripper.Position = PixelPosition.FromWhole(fromLeft ? 120 : 136, 160);
+            Expect.True(play.Room.Spawn(ripper), "the Ripper placed");
+            ripper.HoldOff(100_000);
+            return _ => { };
+        }),
+        7 => DamageBoostContact.OnAFloor((room, _) => WithContact(room, 1, 11, 14, '#', "spike_block_turret_spike")),
+        _ => throw new ArgumentOutOfRangeException(nameof(contact), contact, "The probe has no such contact."),
+    };
+
+    /// <summary>
+    /// <paramref name="room"/> with <paramref name="width"/> blocks of <paramref name="block"/> laid from column
+    /// <paramref name="column"/> of row <paramref name="row"/> by its <see cref="ContactPatch"/> as her first update
+    /// begins, as the probe met none on its set-up update: until then <paramref name="before"/> stands there, air or
+    /// a plain floor where she stands on them.
+    /// </summary>
+    private static GlitchRoom WithContact(GlitchRoom room, int column, int row, int width, char before, string block)
+    {
+        const char Mark = 'S';
+        return room with
+        {
+            Rows = [.. room.Rows.Select((line, at) => at == row ? line[..column] + new string(before, width) + line[(column + width)..] : line)],
+            Tiles = new Dictionary<char, Dictionary<string, object>>(room.Tiles) { [Mark] = new() { ["kind"] = "block", ["block"] = $"blocks/{block}.json" } },
+            Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)>(room.Patches) { [ContactPatch] = (column, row, [new string(Mark, width)]) },
+        };
     }
 
     /// <summary>The patch of a damage boost room that lays what hurts her (<see cref="DamageBoostsFromSpikesMatchTheCartridge"/>).</summary>

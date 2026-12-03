@@ -140,6 +140,9 @@ public partial class Room : Node2D
     /// <summary>The room's terrain.</summary>
     public Terrain Terrain => _terrain ?? throw NotSetUp();
 
+    /// <summary>The places the room's objects share (<see cref="RoomObjectPlaces"/>), made as the room is set up.</summary>
+    public RoomObjectPlaces ObjectPlaces { get; private set; } = new(0);
+
     /// <summary>The room's collision.</summary>
     public CollisionWorld Collision => _world ?? throw NotSetUp();
 
@@ -259,6 +262,8 @@ public partial class Room : Node2D
         if (Version is not null && Version.LayoutFile.Length > 0)
             _terrain.LayoutFile = Version.LayoutFile;
         _terrain.Load(Session.Content);
+        ObjectPlaces = new RoomObjectPlaces(Session.Definition.RoomObjectPlaces);
+        _terrain.Places = ObjectPlaces;
 
         // The view takes up the room's screens and how each lets it in.
         int columns = Math.Max(1, (_terrain.WidthInPixels + Camera.Screen - 1) / Camera.Screen);
@@ -521,6 +526,7 @@ public partial class Room : Node2D
 
         if (!stopped.HasFlag(Stopped.Objects))
         {
+            ObjectPlaces.TakeTurn();
             StepObjects();
             foreach (PatchSequence change in _terrainChanges.ToList())
                 change.Step(this);

@@ -42,6 +42,12 @@ public sealed class Block
     /// </summary>
     private bool _standsYet;
 
+    /// <summary>
+    /// Whether the block's reaction is under way: giving way under what stood on it, or struck and still standing, or
+    /// broken and regrowing or still showing its breaking. A block holds its room object's place while it is.
+    /// </summary>
+    internal bool IsReacting => _stoodOn || _standsYet || (Broken && (Type.RegrowsAfter > 0 || ShowsChange()));
+
     /// <summary>Whether the block is solid right now.</summary>
     public bool IsSolid => Type.Solid && (!Broken || _standsYet || Type.StaysSolid || (Type.BlocksWhileCrumbling && ShowsChange()));
 

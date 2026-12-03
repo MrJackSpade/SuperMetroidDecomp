@@ -204,6 +204,13 @@ public abstract partial class GameDefinition : Resource
     public int EnemyPlaces { get; set; }
 
     /// <summary>
+    /// How many places a room's objects share (<see cref="World.RoomObjectPlaces"/>): a block's reaction and what else
+    /// raises a room object takes one, and none is raised when all are held. Nothing for a room that keeps no count.
+    /// </summary>
+    [Export]
+    public int RoomObjectPlaces { get; set; }
+
+    /// <summary>
     /// The most updates of play the play time counts, where it stops and stays; nothing for a play time that counts
     /// on without end.
     /// </summary>

@@ -777,6 +777,9 @@ internal sealed partial class EngineLayouts
                     ["solid"] = solid,
                     ["broken_by"] = new JsonArray("bomb", "power_bomb", "screw_attack", "speed_boost", "shinespark"),
                 };
+                // A bombable block stands by the PLM it spawns as it is met; with none to spawn it is as air (#4108).
+                if (solid)
+                    rules["held_by_room_object"] = true;
                 // The breaking a bomb sets off, which is silent under the bomb's own blast.
                 BlockReactionChange bombed = BlockReactionChangeDefinitions.BombBreak[bombable];
                 List<int> pictures = AddBreakup(rules, Frames(bombed));
@@ -800,7 +803,8 @@ internal sealed partial class EngineLayouts
                     return null;
                 string reaction = special.ToString();
                 (int width, int height) = Span(reaction);
-                var rules = new JsonObject { ["solid"] = true };
+                // A special block stands by the PLM it spawns as it is met; with none to spawn it is as air (#4108).
+                var rules = new JsonObject { ["solid"] = true, ["held_by_room_object"] = true };
                 var pictures = new List<int>();
                 if (BlockReactionDefinitions.ContactCrumbles.TryGetMeaning(special, out ContactCrumbleBlock crumble))
                 {

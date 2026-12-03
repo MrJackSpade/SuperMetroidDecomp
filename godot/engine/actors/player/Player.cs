@@ -1189,6 +1189,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             Room.Terrain.StandOn(triedWhereItEnds && _stoppedOnTile is { } tile ? new PixelRect(tile.Left, body.Top, tile.Width, body.Height) : body);
         }
 
+        // The blocks her moves met on this update are met: one a room object holds up takes its place.
+        Room.Terrain.Meet(BlocksMet());
+
         if (triedWhereItEnds ? _cameDown : onGround && !_wasOnGround)
             OnLanded();
         (LandingSpeed, _landingHeld) = (Pixels.Zero, Pixels.Zero);

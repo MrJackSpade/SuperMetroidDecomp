@@ -1521,7 +1521,9 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   input to it: the way behind her turns her into the scope's state under the open beam
   (`XrayState.UnderItsOpenBeam`), and nothing else is answered, so a crouch is locked. The scope is not taken up while time is held still, as the cartridge's run handler admits it only while
   time runs. Run let go, the beam closes and finishes as time is held, which stands her up: a crouched body is left
-  for the crouch and anything else for standing (`Samus.StandUpAsTheScopeEnds`), her speeds as they were
+  for the crouch and anything else for standing, taken outright with her feet where they were
+  (`Samus.StandUpAsTheScopeEnds`), her speeds as they were, so that a jump taken in frozen time, which set its speed
+  up without moving her, carries her up from there
   (https://wiki.supermetroid.run/X-Mode).
 - **The grapple beam's end takes up pickups** (`SamusGrapple.TakePickups`): while the line is out, every pickup
   that has lain `PickupDelay` updates and lies within `PickupReach` pixels of the line's end, across and down, is

@@ -466,9 +466,15 @@ public partial class Samus : Player
     /// Stands her up as the scope ends that held time still about her own control: a crouched body is left for the
     /// crouch, in the scope's state or out of it, and anything else for standing, at once, as the cartridge's end of
     /// the scope puts her pose and her movement at rest whatever she was doing (the stand-up glitch), and leaves her
-    /// speeds as they are.
+    /// speeds as they are. She takes the form outright, her feet where they were and no room felt for it, as the
+    /// cartridge's end of the scope lifts her middle by as much as the new pose is taller.
     /// </summary>
-    public void StandUpAsTheScopeEnds() => ChangeState(Form == Crouching ? new CrouchingState() : new StandingState());
+    public void StandUpAsTheScopeEnds()
+    {
+        bool crouched = Form == Crouching;
+        TakeFormOutright(crouched ? Crouching : Standing, feetKept: true, atOnce: true);
+        ChangeState(crouched ? new CrouchingState() : new StandingState());
+    }
 
     /// <summary>What she holds still: what her state does, and what her X-ray scope suspends, through any state (<see cref="SamusXray.Suspends"/>).</summary>
     public override Engine.World.Stopped Stops => base.Stops | (Xray?.Suspends ?? Engine.World.Stopped.Nothing);

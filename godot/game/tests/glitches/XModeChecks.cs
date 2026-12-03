@@ -87,6 +87,55 @@ public sealed class XModeChecks
     }
 
     /// <summary>
+    /// A jump in X-Mode stores its speed (https://wiki.supermetroid.run/X-Mode): Samus standing at rest on a floor at
+    /// (512, 491.99), the scope selected, run held from update 10, on which the scope opens holding time still about her
+    /// own pose, as the probe took the scope's pose command away there as a knockback's end would; then the jump pressed
+    /// on update 20 (scenario 0), or held from 20 to 40 (1), or nothing (2), and run let go on update 40. Her place on
+    /// every update to 120 matches the original CPU's (#4365, <c>xmode-4365.zip</c>, entry <c>xmode-jump-4365.csv</c>,
+    /// 3 cases): frozen, the jump takes its speed up without moving her; the beam's end stands her up, and she rises
+    /// from there by the speed it stored.
+    /// </summary>
+    [Check]
+    public void AJumpInXModeStoresItsSpeedAsOnTheCartridge()
+    {
+        string[] lines = Captures.Lines("xmode-4365.zip", "xmode-jump-4365.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int scenarioAt, int frameAt, int inputAt, int xAt, int yAt) = (Column("scenario"), Column("frame"), Column("input"), Column("x"), Column("y"));
+        GlitchRoom room = GlitchRoom.Open("x_mode_jump", 64, 64, (_, row) => row is >= 32 and < 36);
+        var failures = new List<string>();
+        foreach (var scenario in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => fields[scenarioAt]))
+        {
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(512, 480), Facing.Right);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.XrayScope);
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Fill(Amounts.Energy);
+            samus.Select(Equipment.XrayScope);
+            for (int update = 0; update < 30; update++)
+                play.Step();
+            samus.Position = new PixelPosition(Pixels.FromWhole(512), Pixels.FromParts(491, 0xFFFF));
+            foreach (string[] fields in scenario.OrderBy(fields => int.Parse(fields[frameAt], System.Globalization.CultureInfo.InvariantCulture)))
+            {
+                int frame = int.Parse(fields[frameAt], System.Globalization.CultureInfo.InvariantCulture);
+                if (frame == 10)
+                    samus.Xray!.Open(samus, holdsTime: true);
+                play.Step(Captures.ActionsHeld(fields[inputAt]));
+                string actual = $"{Captures.Hex(samus.Position.X.Whole)}{Captures.Hex(samus.Position.X.Fraction)},{Captures.Hex(samus.Position.Y.Whole)}{Captures.Hex(samus.Position.Y.Fraction)}";
+                string expected = $"{fields[xAt]},{fields[yAt]}";
+                if (actual != expected)
+                {
+                    failures.Add($"scenario {scenario.Key} update {frame}: x,y expected {expected}, got {actual}, in {samus.State.GetType().Name} as {samus.Form}, moving down {samus.Velocity.Y}, rising {samus.IsRising}, beam open {samus.Xray?.IsOpen}");
+                    break;
+                }
+            }
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>
     /// Puts Samus in X-Mode as Classic's fixture had her: running left on a floor with the scope selected, through a
     /// low knockback of three updates, run pressed on its last; checks she is left running, the beam open holding time.
     /// </summary>

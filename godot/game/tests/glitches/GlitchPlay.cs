@@ -96,6 +96,18 @@ public sealed class GlitchPlay : IDisposable
     }
 
     /// <summary>
+    /// Sets the room up afresh, as entering it does, with Samus brought in through its way in named
+    /// <paramref name="entryPoint"/>, facing <paramref name="facing"/>, in the state she is in: as a passage through that
+    /// door brings her, so that the way in she came by does not take her back until she has been clear of it.
+    /// </summary>
+    public void RestartThrough(string entryPoint, Facing facing)
+    {
+        PlayingMode playing = Session.Mode as PlayingMode ?? throw new InvalidOperationException("The game is not in play.");
+        playing.ChangeRoom(_room, new RoomEntry(entryPoint, PixelVelocity.Zero, facing));
+        _held = [];
+    }
+
+    /// <summary>
     /// Where Samus stands at rest on the first floor in <paramref name="x"/>'s column from <paramref name="firstRow"/>
     /// down: a whole block's top, her standing half height above it.
     /// </summary>

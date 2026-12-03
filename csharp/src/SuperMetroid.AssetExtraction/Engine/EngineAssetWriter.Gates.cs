@@ -130,6 +130,8 @@ public sealed partial class EngineAssetWriter
             .Value("health", 1)
             .Value("any_hit", 0)
             .Value("opens_around_player", true)
+            // It draws its column on its own first update, and stands aside unseen until then (#4193).
+            .Value("shown_on_first_turn", true)
             .Value("open_sound", EngineNames.Sound(DownwardGateDefinitions.MovementSound))
             .Value("close_sound", EngineNames.Sound(DownwardGateDefinitions.MovementSound))
             .Collider("Solid", 0, 0, block, DownwardGateDefinitions.GateHeightInBlocks * block)

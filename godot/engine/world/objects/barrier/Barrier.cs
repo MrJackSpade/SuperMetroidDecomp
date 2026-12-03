@@ -127,6 +127,18 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
     [Export, DataValue("opens_around_player")]
     public bool OpensAroundPlayer { get; set; }
 
+    /// <summary>
+    /// Whether, shut as its room is set up, it shows itself and stands in the way only from its first turn: until then
+    /// it is unseen and passable, and nothing lands on it ("shown_on_first_turn"). Entered while the room's objects are
+    /// held still, as in indirect G-Mode, it stays so until they are let go, as players see a gate not appear and walk
+    /// through it then: the cartridge's gate draws its column on its own first update (#4193).
+    /// </summary>
+    [Export, DataValue("shown_on_first_turn")]
+    public bool ShownOnFirstTurn { get; set; }
+
+    /// <summary>Whether it is shut and has yet to show itself on its first turn (<see cref="ShownOnFirstTurn"/>).</summary>
+    private bool _unshown;
+
     /// <summary>The sound of it opening, by name; empty for none.</summary>
     [Export, DataValue("open_sound")]
     public string OpenSound { get; set; } = "";
@@ -217,7 +229,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
         _health = MaxHealth;
         IsOpen = false;
         _plain = false;
-        (_showing, _showingName, _opening, _appearing, _toldWhileHeld, _lastHit) = (null, "", false, false, null, null);
+        (_showing, _showingName, _opening, _appearing, _toldWhileHeld, _lastHit, _unshown) = (null, "", false, false, null, null, false);
         _solidWhole = EntityNode.ColliderOf(this, ColliderRole.Solid)?.Rect;
         SetSolid(true);
         if (IsRemembered)
@@ -273,9 +285,22 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
             }
         }
 
+        // One that shows itself on its first turn stands aside, unseen, until then.
+        if (!IsOpen && ShownOnFirstTurn)
+        {
+            _unshown = true;
+            SetSolid(false);
+            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+                visual.SetShown(false);
+            return;
+        }
+
         // One that is held shut as the room is entered may show itself shutting first.
-        Show(IsOpen ? "open" : IsSealed ? _timelines.Has("sealing") ? "sealing" : "sealed" : "closed");
+        ShowAsItStands();
     }
+
+    /// <summary>Shows the look it rests in as it stands: open, held shut (shutting first where it shows that), or closed.</summary>
+    private void ShowAsItStands() => Show(IsOpen ? "open" : IsSealed ? _timelines.Has("sealing") ? "sealing" : "sealed" : "closed");
 
     /// <summary>
     /// What its data says of the hits that take no notice of it or that it swallows ("reactions", as an enemy's are
@@ -285,7 +310,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
     private Reactions _reactions = Reactions.None;
 
     /// <inheritdoc/>
-    public bool IsHitBy(HitSide side) => side != HitSide.Enemies && !IsOpen;
+    public bool IsHitBy(HitSide side) => side != HitSide.Enemies && !IsOpen && !_unshown;
 
     /// <summary>Its blocks are the room's.</summary>
     public bool IsOfTheRoom => true;
@@ -435,6 +460,16 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
     /// <inheritdoc/>
     protected override void OnStep()
     {
+        // One yet to show itself does so as its first turn begins, and stands in the way from then on.
+        if (_unshown)
+        {
+            _unshown = false;
+            SetSolid(true);
+            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+                visual.SetShown(true);
+            ShowAsItStands();
+        }
+
         // What it was told while the room's objects were held still it takes up as its first turn after begins, and
         // the hits it took meanwhile.
         if (_toldWhileHeld is { } told)

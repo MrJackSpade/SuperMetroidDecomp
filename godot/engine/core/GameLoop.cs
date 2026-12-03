@@ -32,6 +32,7 @@ public partial class GameLoop : Node
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(content);
         definition.CheckRememberedNames(content);
+        GodotValuesLetGo.KeepUntilShutdown();
         _input = new InputSampler(source);
         _session = new GameSession(definition, this, content, saves, options);
     }

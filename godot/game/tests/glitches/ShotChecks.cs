@@ -137,6 +137,62 @@ public sealed class ShotChecks
         }
     }
 
+    /// <summary>
+    /// The Ice Zebetite skip (https://wiki.supermetroid.run/14%25#Techniques, https://wiki.supermetroid.run/Mother_Brain_Room):
+    /// in Mother Brain's room with no Zebetite fallen, Samus, with the Morph Ball, the Gravity Suit, the Ice Beam and
+    /// 399 energy, starts falling from rest at (900, 100) facing left, the view at (768, 0), walks left for 60 updates
+    /// and aims up and shoots to update 299, freezing the lower Rinka at (823, 166), and then plays the run Classic
+    /// transcribed frame by frame from the low-percent reference video, to update 599, by which she is past the first
+    /// Zebetite with its health whole. Her place, her energy and the Zebetite's health match the original CPU's every
+    /// update: Classic's Ice Zebetite skip (#442). Classic's capture began from private exports of the room after its
+    /// set-up; its probe made again (<c>zebetite-ice-skip-442.zip</c>) plays the whole room from its loading, its PLMs
+    /// and enemies with it, the view in place before the enemies load as a door's entry puts it, the random number the
+    /// probes' 0x61. From there Classic's own timing (the run from update 120) does not pass: a Rinka forms again at the
+    /// frozen one's place and strikes her, on the cartridge as here; the run from update 300 does.
+    /// </summary>
+    [Check]
+    public void TheIceZebetiteSkipPassesAsOnTheCartridge()
+    {
+        string[] lines = Lines("zebetite-ice-skip-442.zip", "zebetite-ice-skip-442.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int frameColumn, int xColumn, int yColumn, int energyColumn, int zebetiteColumn) = (Column("frame"), Column("x"), Column("y"), Column("health"), Column("zebetite"));
+        var recorded = new CaptureCase(header, [.. lines.Skip(1).Select(line => line.Split(','))]);
+        using var play = new GlitchPlay("res://game/rooms/tourian/mother_brain.tscn", PixelPosition.FromWhole(900, 100), Facing.Left, viewAt: (768, 0));
+        // The room is entered again with the probe's random number, 0x61, as its loading began with it: its turrets
+        // draw their first waits as it is set up.
+        play.Session.Random.Restart(0x61);
+        play.Restart(PixelPosition.FromWhole(900, 100), Facing.Left, viewAt: (768, 0));
+        Samus samus = play.Samus;
+        samus.Inventory.Grant(Equipment.MorphBall);
+        samus.Inventory.Grant(Equipment.GravitySuit);
+        samus.Inventory.Grant(Equipment.IceBeam);
+        samus.Inventory.SetCapacity(Amounts.Energy, 399);
+        samus.Inventory.Fill(Amounts.Energy);
+        samus.ChangeState(new FallingState());
+        samus.Position = PixelPosition.FromWhole(900, 100);
+        samus.Velocity = PixelVelocity.Zero;
+        samus.FallFromRest();
+        var zebetite = play.Room.GetNode<Game.Enemies.Zebetite>("Zebetite");
+        string Place(Pixels pixels) => $"{Hex(pixels.Whole)}{Hex(pixels.Fraction)}";
+        var lately = new Queue<string>();
+        foreach (string[] row in recorded.Rows)
+        {
+            int frame = int.Parse(row[frameColumn]);
+            play.Step(recorded.Held(frame));
+            string actual = $"{Place(samus.Position.X)},{Place(samus.Position.Y)},{samus.Inventory.Amount(Amounts.Energy)},{zebetite.Health.Current}";
+            string expected = $"{row[xColumn]},{row[yColumn]},{row[energyColumn]},{row[zebetiteColumn]}";
+            lately.Enqueue($"{frame}: {actual} {samus.State.GetType().Name}");
+            if (lately.Count > 5)
+                lately.Dequeue();
+            if (actual != expected)
+                throw new CheckFailedException($"update {frame}: x,y,energy,zebetite expected {expected}, got {actual}. The game's last updates: {string.Join("; ", lately)}.");
+        }
+
+        Expect.True(samus.Position.X.Whole < zebetite.Position.X.Whole, "she is past the first Zebetite");
+    }
+
     /// <summary>Classic's fixtures of the original CPU's records, from the repository's root.</summary>
     private static string Fixture(string name) =>
         Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "csharp", "test-fixtures", "movement-release", name);

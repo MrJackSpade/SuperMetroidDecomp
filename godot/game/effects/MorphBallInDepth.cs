@@ -17,6 +17,13 @@ namespace Game.Effects;
 /// </summary>
 public partial class MorphBallInDepth : Node2D
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName BandUniform = "band";
+    private static readonly StringName RimUniform = "rim";
+
     /// <summary>The colours of one of the item's two looks: its shell's rim, its shell's band, and its core.</summary>
     private sealed record Look(Color Rim, Color Band, Color Core);
 
@@ -117,8 +124,8 @@ public partial class MorphBallInDepth : Node2D
         Look look = Path.GetFileNameWithoutExtension(visual.Picture).EndsWith("alternate", StringComparison.Ordinal) ? Alternate
             : Path.GetFileNameWithoutExtension(visual.Picture).EndsWith("primary", StringComparison.Ordinal) ? Primary
             : throw new InvalidOperationException($"The Morph Ball's picture \"{visual.Picture}\" is neither of its two looks.");
-        _shell.SetShaderParameter("band", look.Band);
-        _shell.SetShaderParameter("rim", look.Rim);
+        _shell.SetShaderParameter(BandUniform, look.Band);
+        _shell.SetShaderParameter(RimUniform, look.Rim);
         _core.AlbedoColor = look.Core;
 
         // Drawn at the window's size: as many of the window's pixels to each of the game's as the display shows.

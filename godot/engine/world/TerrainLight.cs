@@ -16,6 +16,20 @@ namespace Engine.World;
 /// </summary>
 public partial class TerrainLight : Node2D
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName DepthUniform = "depth";
+    private static readonly StringName DisplaySizeUniform = "display_size";
+    private static readonly StringName RockOnlyUniform = "rock_only";
+    private static readonly StringName RoomSizeUniform = "room_size";
+    private static readonly StringName ShownAtUniform = "shown_at";
+    private static readonly StringName ShownScaleUniform = "shown_scale";
+    private static readonly StringName UnturnOUniform = "unturn_o";
+    private static readonly StringName UnturnXUniform = "unturn_x";
+    private static readonly StringName UnturnYUniform = "unturn_y";
+
     private const string Code = """
         shader_type canvas_item;
         render_mode blend_add;
@@ -65,7 +79,7 @@ public partial class TerrainLight : Node2D
     /// <summary>Whether it lights only what lies in rock, as a picture of the whole room has its open part behind.</summary>
     internal bool RockOnly
     {
-        init => _look.SetShaderParameter("rock_only", value);
+        init => _look.SetShaderParameter(RockOnlyUniform, value);
     }
 
     public TerrainLight() => Material = _look;
@@ -73,8 +87,8 @@ public partial class TerrainLight : Node2D
     /// <summary>Takes how deep each of the room's pixels lies in rock, over a room <paramref name="size"/> pixels across.</summary>
     internal void Follow(Texture2D depth, Vector2 size)
     {
-        _look.SetShaderParameter("depth", depth);
-        _look.SetShaderParameter("room_size", size);
+        _look.SetShaderParameter(DepthUniform, depth);
+        _look.SetShaderParameter(RoomSizeUniform, size);
         QueueRedraw();
     }
 
@@ -89,9 +103,9 @@ public partial class TerrainLight : Node2D
     /// <summary>Hands a look that reads the room's rock where a pixel of the room as shown lies with the room level.</summary>
     internal static void ShowUnturn(ShaderMaterial look, Transform2D unturn)
     {
-        look.SetShaderParameter("unturn_x", unturn.X);
-        look.SetShaderParameter("unturn_y", unturn.Y);
-        look.SetShaderParameter("unturn_o", unturn.Origin);
+        look.SetShaderParameter(UnturnXUniform, unturn.X);
+        look.SetShaderParameter(UnturnYUniform, unturn.Y);
+        look.SetShaderParameter(UnturnOUniform, unturn.Origin);
     }
 
     /// <summary>
@@ -102,9 +116,9 @@ public partial class TerrainLight : Node2D
     internal static void ShowRoomPlace(CanvasItem item, ShaderMaterial look)
     {
         Transform2D shown = item.GetViewport().GetFinalTransform() * item.GetCanvasTransform() * item.GetGlobalTransform();
-        look.SetShaderParameter("shown_at", shown.Origin);
-        look.SetShaderParameter("shown_scale", shown.Scale);
-        look.SetShaderParameter("display_size", (Vector2)item.GetWindow().Size);
+        look.SetShaderParameter(ShownAtUniform, shown.Origin);
+        look.SetShaderParameter(ShownScaleUniform, shown.Scale);
+        look.SetShaderParameter(DisplaySizeUniform, (Vector2)item.GetWindow().Size);
     }
 
     /// <inheritdoc/>

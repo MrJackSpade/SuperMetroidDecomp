@@ -14,6 +14,16 @@ namespace Engine.World;
 /// </summary>
 public partial class EdgeLight : Node2D
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName CellUniform = "cell";
+    private static readonly StringName CellInsetUniform = "cell_inset";
+    private static readonly StringName PastEdgeCoveredUniform = "past_edge_covered";
+    private static readonly StringName PictureSizeUniform = "picture_size";
+    private static readonly StringName ReachUniform = "reach";
+
     /// <summary>Lit by every light but her visor's (<see cref="BehindFront"/>), glows' too (<see cref="GlowLight"/>).</summary>
     public EdgeLight() => LightMask = 1 | GlowLight.Mask;
 
@@ -114,8 +124,8 @@ public partial class EdgeLight : Node2D
     public override void _EnterTree()
     {
         var look = new ShaderMaterial { Shader = Look };
-        look.SetShaderParameter("past_edge_covered", PastEdgeCovered);
-        look.SetShaderParameter("reach", (float)TerrainShadows.Reach);
+        look.SetShaderParameter(PastEdgeCoveredUniform, PastEdgeCovered);
+        look.SetShaderParameter(ReachUniform, (float)TerrainShadows.Reach);
         ShowCells(look);
         Material = look;
     }
@@ -125,9 +135,9 @@ public partial class EdgeLight : Node2D
     {
         if (_cells is not { } cells)
             return;
-        look.SetShaderParameter("cell", (float)cells.Cell);
-        look.SetShaderParameter("cell_inset", (float)cells.Inset);
-        look.SetShaderParameter("picture_size", (float)cells.Picture);
+        look.SetShaderParameter(CellUniform, (float)cells.Cell);
+        look.SetShaderParameter(CellInsetUniform, (float)cells.Inset);
+        look.SetShaderParameter(PictureSizeUniform, (float)cells.Picture);
     }
 
     /// <inheritdoc/>

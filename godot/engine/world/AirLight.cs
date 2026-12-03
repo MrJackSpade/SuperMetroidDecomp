@@ -15,6 +15,14 @@ namespace Engine.World;
 /// </summary>
 public partial class AirLight : Node2D
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName DepthUniform = "depth";
+    private static readonly StringName GlowUniform = "glow";
+    private static readonly StringName RoomSizeUniform = "room_size";
+
     /// <summary>The light mask of the air: a light that shows in it reaches this.</summary>
     public const int Mask = 4;
 
@@ -73,7 +81,7 @@ public partial class AirLight : Node2D
 
     public AirLight()
     {
-        _look.SetShaderParameter("glow", Glow);
+        _look.SetShaderParameter(GlowUniform, Glow);
         Material = _look;
         LightMask = Mask;
         ZAsRelative = false;
@@ -86,8 +94,8 @@ public partial class AirLight : Node2D
     /// <summary>Takes how deep each of the room's pixels lies in rock, over a room <paramref name="size"/> pixels across: none of it is air.</summary>
     internal void Follow(Texture2D depth, Vector2 size)
     {
-        _look.SetShaderParameter("depth", depth);
-        _look.SetShaderParameter("room_size", size);
+        _look.SetShaderParameter(DepthUniform, depth);
+        _look.SetShaderParameter(RoomSizeUniform, size);
     }
 
     /// <summary>Has it read the rock where a pixel of the room, shown turned by <paramref name="turn"/>, lies with the room level.</summary>

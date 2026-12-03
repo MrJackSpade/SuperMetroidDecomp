@@ -25,6 +25,16 @@ namespace Game.Effects;
 /// </summary>
 public partial class BoilingLiquid : Node2D, IPlaced
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName BodyUniform = "body";
+    private static readonly StringName HotUniform = "hot";
+    private static readonly StringName LavaUniform = "lava";
+    private static readonly StringName SurfaceUniform = "surface";
+    private static readonly StringName SurfacedUniform = "surfaced";
+
     private const string Code = """
         shader_type canvas_item;
         render_mode unshaded;
@@ -285,7 +295,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
 
         // The liquid draws itself no more; its colours, once it is set up, are this one's.
         liquid.Visible = false;
-        if (look.GetShaderParameter("body").VariantType == Variant.Type.Nil)
+        if (look.GetShaderParameter(BodyUniform).VariantType == Variant.Type.Nil)
         {
             _isLava = liquid.Type.Name switch
             {
@@ -295,14 +305,14 @@ public partial class BoilingLiquid : Node2D, IPlaced
             };
             FrameTimeline own = liquid.Type.Body ?? throw new InvalidOperationException($"The liquid \"{liquid.Type.Name}\" has no picture of its body to take its colours from.");
             (Color body, Color hot) = ColoursOf(room.Session.Content.DrawnWith(room.Terrain.Graphics).LoadTexture(own.Steps[0].Picture));
-            look.SetShaderParameter("body", body);
-            look.SetShaderParameter("hot", hot);
-            look.SetShaderParameter("lava", _isLava);
+            look.SetShaderParameter(BodyUniform, body);
+            look.SetShaderParameter(HotUniform, hot);
+            look.SetShaderParameter(LavaUniform, _isLava);
             _lightColour = hot;
         }
 
-        look.SetShaderParameter("surface", liquid.Surface.Whole);
-        look.SetShaderParameter("surfaced", liquid.Surface.Whole > room.Terrain.TileSize);
+        look.SetShaderParameter(SurfaceUniform, liquid.Surface.Whole);
+        look.SetShaderParameter(SurfacedUniform, liquid.Surface.Whole > room.Terrain.TileSize);
 
         // Its lamps stand over each stretch of its surface open to the air, a lamp's reach past what the display shows.
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);

@@ -271,7 +271,7 @@ public partial class ShotsInDepth : Node2D
             zapping.Seen = false;
         foreach (Spitting spitting in _spits.Values)
             spitting.Seen = false;
-        foreach (Projectile shot in room.GetChildren().OfType<Projectile>())
+        foreach (Projectile shot in ChildrenOf<Projectile>(room))
         {
             if (Showing(shot) is not { } visual)
                 continue;
@@ -290,15 +290,17 @@ public partial class ShotsInDepth : Node2D
 
         // An enemy that is itself something spat in flight, as a rinka is, and the energy enemies leave to be picked up:
         // built as what they show.
-        foreach (Node2D thing in room.GetChildren().OfType<Node2D>().Where(thing => thing is Enemy or Pickup))
+        foreach (Node2D thing in ChildrenOf<Node2D>(room).Where(thing => thing is Enemy or Pickup))
         {
             if (Showing(thing) is { } visual && SpitInDepth.Of(visual.Picture) is { } spat)
                 Spit(thing, visual, spat, StandingAt(visual.ZAsRelative ? thing.ZIndex + visual.ZIndex : visual.ZIndex));
         }
 
-        foreach (ulong gone in _spits.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
+        foreach ((ulong gone, Spitting kept) in _spits)
         {
-            _spits[gone].Spit.Free();
+            if (kept.Seen)
+                continue;
+            kept.Spit.Free();
             _spits.Remove(gone);
         }
 
@@ -306,22 +308,26 @@ public partial class ShotsInDepth : Node2D
         // each stands at.
         foreach (Sparking sparking in _sparks.Values)
             sparking.Seen = false;
-        foreach (Node2D thing in room.GetChildren().OfType<Node2D>().Where(thing => thing is Enemy or Projectile or Effect))
+        foreach (Node2D thing in ChildrenOf<Node2D>(room).Where(thing => thing is Enemy or Projectile or Effect))
         {
-            if (thing.GetChildren().OfType<ActorVisual>().FirstOrDefault() is { } visual && SparkInDepth.Of(visual.Picture) is { } sparked)
+            if (ChildrenOf<ActorVisual>(thing).FirstOrDefault() is { } visual && SparkInDepth.Of(visual.Picture) is { } sparked)
                 Spark(thing, visual, sparked, StandingAt(visual.ZAsRelative ? thing.ZIndex + visual.ZIndex : visual.ZIndex));
         }
 
-        foreach (ulong gone in _sparks.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
+        foreach ((ulong gone, Sparking kept) in _sparks)
         {
-            _sparks[gone].Spark.Free();
+            if (kept.Seen)
+                continue;
+            kept.Spark.Free();
             _sparks.Remove(gone);
         }
 
-        foreach (ulong gone in _beams.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
+        foreach ((ulong gone, Zapping kept) in _beams)
         {
-            _beams[gone].Bolt.Free();
-            _beams[gone].Light.QueueFree();
+            if (kept.Seen)
+                continue;
+            kept.Bolt.Free();
+            kept.Light.QueueFree();
             _beams.Remove(gone);
         }
 
@@ -331,14 +337,12 @@ public partial class ShotsInDepth : Node2D
         // each a designed effect of their own, lighting the room as they burn.
         foreach (Burning burning in _blasts.Values)
             burning.Seen = false;
-        // The death of an enemy a power bomb killed is not seen while it crumbles to dust (DustCrumble).
-        DustCrumble[] crumbling = [.. room.GetChildren().OfType<DustCrumble>()];
-        foreach (Node2D thing in room.GetChildren().OfType<Node2D>())
+        foreach (Node2D thing in ChildrenOf<Node2D>(room))
         {
             // An enemy's death plays on its remains, which then leave its drop; an effect, a shot's burst, plays on its own.
             if (thing is not (Effect or Projectile or Remains) || Showing(thing) is not { ShownPicture: { } picture } visual
                 || !BlastInDepth.IsBlast(visual.Picture, room.Content)
-                || (thing is Remains remains && crumbling.Any(crumble => crumble.Hides(remains))))
+                || (thing is Remains remains && Crumbling(room, remains)))
                 continue;
             visual.Modulate = new Color(1, 1, 1, 0);
             ulong id = thing.GetInstanceId();
@@ -361,17 +365,21 @@ public partial class ShotsInDepth : Node2D
             burning.Light.TextureScale = 0.35f + burning.Blast.Reach / 28f;
         }
 
-        foreach (ulong gone in _blasts.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
+        foreach ((ulong gone, Burning kept) in _blasts)
         {
-            _blasts[gone].Blast.Free();
-            _blasts[gone].Light.QueueFree();
+            if (kept.Seen)
+                continue;
+            kept.Blast.Free();
+            kept.Light.QueueFree();
             _blasts.Remove(gone);
         }
 
-        foreach (ulong gone in _shots.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
+        foreach ((ulong gone, Solid kept) in _shots)
         {
-            _shots[gone].Body.QueueFree();
-            _shots[gone].Light.QueueFree();
+            if (kept.Seen)
+                continue;
+            kept.Body.QueueFree();
+            kept.Light.QueueFree();
             _shots.Remove(gone);
         }
 
@@ -456,7 +464,7 @@ public partial class ShotsInDepth : Node2D
             if (samus.Grapple is not { } grapple)
                 return;
             Texture2D? linkPicture = null;
-            foreach (ActorVisual part in grapple.GetChildren().OfType<ActorVisual>())
+            foreach (ActorVisual part in ChildrenOf<ActorVisual>(grapple))
             {
                 part.Modulate = new Color(1, 1, 1, 0);
                 linkPicture ??= part.Visible ? part.ShownPicture : null;
@@ -583,7 +591,7 @@ public partial class ShotsInDepth : Node2D
             light.Enabled = false;
         _flare?.Hide();
 
-        foreach (Node2D thing in room.GetChildren().OfType<Node2D>())
+        foreach (Node2D thing in ChildrenOf<Node2D>(room))
         {
             if (thing is not (Effect or Projectile or Remains or Enemy or Pickup) || Showing(thing) is not { } visual)
                 continue;
@@ -596,7 +604,7 @@ public partial class ShotsInDepth : Node2D
 
         if (samus.Grapple is { } grapple)
         {
-            foreach (ActorVisual part in grapple.GetChildren().OfType<ActorVisual>())
+            foreach (ActorVisual part in ChildrenOf<ActorVisual>(grapple))
                 part.Modulate = Colors.White;
         }
 
@@ -608,8 +616,34 @@ public partial class ShotsInDepth : Node2D
     /// The visual of <paramref name="thing"/> while it shows a picture: none before its first, as an effect just made,
     /// whose picture is not yet named.
     /// </summary>
+    /// <summary>Whether the death of an enemy a power bomb killed is crumbling to dust (DustCrumble), and is not seen.</summary>
+    private static bool Crumbling(Room room, Remains remains)
+    {
+        foreach (DustCrumble crumble in ChildrenOf<DustCrumble>(room))
+        {
+            if (crumble.Hides(remains))
+                return true;
+        }
+
+        return false;
+    }
+
     private static ActorVisual? Showing(Node thing) =>
-        thing.GetChildren().OfType<ActorVisual>().FirstOrDefault() is { ShownPicture: not null } visual ? visual : null;
+        ChildrenOf<ActorVisual>(thing).FirstOrDefault() is { ShownPicture: not null } visual ? visual : null;
+
+    /// <summary>
+    /// The children of <paramref name="parent"/> of a kind, in its order, read a child at a time: taken whole, as Godot
+    /// hands them, they were a new array each time, several times a frame, for the collector to finalize (#4326).
+    /// </summary>
+    private static IEnumerable<T> ChildrenOf<T>(Node parent)
+        where T : Node
+    {
+        for (int i = 0; i < parent.GetChildCount(); i++)
+        {
+            if (parent.GetChild(i) is T child)
+                yield return child;
+        }
+    }
 
     /// <summary>Whether a picture is a space pirate's eye beam's (its flare's too): in a pirate's folder of its laser.</summary>
     private static bool IsPirateBeam(string picture) =>

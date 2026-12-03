@@ -14,6 +14,14 @@ namespace Game.Effects;
 /// </summary>
 public partial class RealFog : OverlayEffect
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName DriftUniform = "drift";
+    private static readonly StringName FloorYUniform = "floor_y";
+    private static readonly StringName LowUniform = "low";
+
     private const string Code = """
         shader_type canvas_item;
         uniform vec4 tint : source_color = vec4(0.66, 0.68, 0.78, 1.0);
@@ -86,9 +94,9 @@ public partial class RealFog : OverlayEffect
         _room = room;
         DataNode drift = room.Content.ReadData(LookFile).Get("drift");
         _look = new ShaderMaterial { Shader = new Shader { Code = Code } };
-        _look.SetShaderParameter("drift", new Vector2(drift.Distance("x").ToDisplay(), drift.Distance("y").ToDisplay()) * UpdatesPerSecond);
-        _look.SetShaderParameter("low", Low);
-        _look.SetShaderParameter("floor_y", (float)FloorOf(room.Terrain));
+        _look.SetShaderParameter(DriftUniform, new Vector2(drift.Distance("x").ToDisplay(), drift.Distance("y").ToDisplay()) * UpdatesPerSecond);
+        _look.SetShaderParameter(LowUniform, Low);
+        _look.SetShaderParameter(FloorYUniform, (float)FloorOf(room.Terrain));
         // It takes no light of the room's (its own light mask is none): a light's shadows fall on all it lights, so a
         // closed door's would show in it as a dark box.
         base.OnSetup(room);

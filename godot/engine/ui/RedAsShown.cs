@@ -13,6 +13,14 @@ namespace Engine.Ui;
 /// </summary>
 public static class RedAsShown
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName SwapCountUniform = "swap_count";
+    private static readonly StringName SwapFromUniform = "swap_from";
+    private static readonly StringName SwapToUniform = "swap_to";
+
     private const string Code = """
         shader_type canvas_item;
         render_mode blend_add, unshaded;
@@ -61,8 +69,8 @@ public static class RedAsShown
             to[i] = new Vector3(swaps[i].To.R, swaps[i].To.G, swaps[i].To.B);
         }
 
-        look.SetShaderParameter("swap_count", swaps.Count);
-        look.SetShaderParameter("swap_from", from);
-        look.SetShaderParameter("swap_to", to);
+        look.SetShaderParameter(SwapCountUniform, swaps.Count);
+        look.SetShaderParameter(SwapFromUniform, from);
+        look.SetShaderParameter(SwapToUniform, to);
     }
 }

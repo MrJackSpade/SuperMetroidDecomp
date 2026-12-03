@@ -17,6 +17,22 @@ namespace Engine.Actors.Components;
 /// </summary>
 public partial class SurfaceEmission : Node2D
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName FollowedUniform = "followed";
+    private static readonly StringName FollowedBrightestUniform = "followed_brightest";
+    private static readonly StringName FollowsUniform = "follows";
+    private static readonly StringName GlowUniform = "glow";
+    private static readonly StringName HasRegionsUniform = "has_regions";
+    private static readonly StringName PicturedUniform = "pictured";
+    private static readonly StringName PicturedRegionUniform = "pictured_region";
+    private static readonly StringName RegionsUniform = "regions";
+    private static readonly StringName ShiningUniform = "shining";
+    private static readonly StringName ShownUniform = "shown";
+    private static readonly StringName WholeUniform = "whole";
+
     /// <summary>How far the light spreads past the picture's edges, in pixels.</summary>
     private const int Spread = 40;
 
@@ -222,16 +238,16 @@ public partial class SurfaceEmission : Node2D
                 brightest = now;
         }
 
-        _look.SetShaderParameter("follows", true);
-        _look.SetShaderParameter("followed", colours.Length);
-        _look.SetShaderParameter("pictured", pictured);
-        _look.SetShaderParameter("pictured_region", pictuedRegions);
-        _look.SetShaderParameter("shown", shown);
-        _look.SetShaderParameter("has_regions", regions is not null);
+        _look.SetShaderParameter(FollowsUniform, true);
+        _look.SetShaderParameter(FollowedUniform, colours.Length);
+        _look.SetShaderParameter(PicturedUniform, pictured);
+        _look.SetShaderParameter(PicturedRegionUniform, pictuedRegions);
+        _look.SetShaderParameter(ShownUniform, shown);
+        _look.SetShaderParameter(HasRegionsUniform, regions is not null);
         if (regions is not null)
-            _look.SetShaderParameter("regions", regions);
+            _look.SetShaderParameter(RegionsUniform, regions);
         float level = Math.Max(brightest.R, Math.Max(brightest.G, brightest.B));
-        _look.SetShaderParameter("followed_brightest", level);
+        _look.SetShaderParameter(FollowedBrightestUniform, level);
         return level > 0 ? (new Color(brightest.R / level, brightest.G / level, brightest.B / level), Strength * level) : (Colors.Black, 0);
     }
 
@@ -289,7 +305,7 @@ public partial class SurfaceEmission : Node2D
     {
         _of = GetNode<ActorVisual>(Visual);
         Material = _look;
-        _look.SetShaderParameter("glow", Glow);
+        _look.SetShaderParameter(GlowUniform, Glow);
         // Nothing glows until its first update has seen its thing (dark for a door held shut, at the world's light),
         // which comes before its first frame is drawn: lit as it was made, a room coming into view through a door
         // showed every glow for a frame.
@@ -310,7 +326,7 @@ public partial class SurfaceEmission : Node2D
         // A glow that ramps with a hue gives off nothing while its colours are shown out of it.
         // A glow that needs colours of its visual's shown gives off nothing while they are not.
         float ramp = _of is { ShownPicture: { } rampPicture } rampVisual && rampVisual.ShownMap(Map) is { } rampMap ? RampShare(rampVisual, rampMap, rampPicture) : 1;
-        _look.SetShaderParameter("glow", Glow * ramp);
+        _look.SetShaderParameter(GlowUniform, Glow * ramp);
         bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 } || ramp <= 0.02f
             || (GlowsWithColours.Length > 0 && _of?.ShowsColours(GlowsWithColours) != true)
             || FindRoom()?.Session.Light.Shows(Kind) == false;
@@ -321,7 +337,7 @@ public partial class SurfaceEmission : Node2D
         // A glow over part of it leaves the rest of the picture to the room's lights, but not to its own: thrown from its
         // middle, it fell hardest on the picture itself (a sova's legs shone in its flames' light).
         _of?.GlowsInPartBy(this, !dark && _of.ShownPicture is not null && !allOver);
-        _look.SetShaderParameter("whole", allOver && !ShinesPast);
+        _look.SetShaderParameter(WholeUniform, allOver && !ShinesPast);
         if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || dark)
         {
             Lights.Off();
@@ -333,7 +349,7 @@ public partial class SurfaceEmission : Node2D
         // The world's dark is drawn over the glow as over everything: undone for it, the picture shines at its full
         // brightness and more, as a lamp's does, whatever the dark.
         float shining = FindRoom()?.Session.Light.Shining.R ?? 1f;
-        _look.SetShaderParameter("shining", shining);
+        _look.SetShaderParameter(ShiningUniform, shining);
 
         // The part of the picture drawn in front of the room's things glows too, at its own depth over it.
         if (visual.HasFront && _frontGlow is null)

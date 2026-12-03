@@ -19,6 +19,18 @@ namespace Game.Effects;
 /// </summary>
 public partial class RealWater : Node2D, IPlaced
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName DarkensUniform = "darkens";
+    private static readonly StringName DaylightUniform = "daylight";
+    private static readonly StringName DeepUniform = "deep";
+    private static readonly StringName ShallowUniform = "shallow";
+    private static readonly StringName SurfaceUniform = "surface";
+    private static readonly StringName SurfacedUniform = "surfaced";
+    private static readonly StringName WarbleUniform = "warble";
+
     private const string Code = """
         shader_type canvas_item;
         uniform sampler2D screen : hint_screen_texture, filter_linear;
@@ -135,25 +147,25 @@ public partial class RealWater : Node2D, IPlaced
         water.Visible = !real;
         if (!real)
             return;
-        look.SetShaderParameter("darkens", room.Session.Light.Shows(Engine.World.Look.UnderwaterDarkness) ? 1f : 0f);
-        look.SetShaderParameter("warble", room.Session.Light.Shows(Engine.World.Look.UnderwaterWarble) ? 1f : 0f);
+        look.SetShaderParameter(DarkensUniform, room.Session.Light.Shows(Engine.World.Look.UnderwaterDarkness) ? 1f : 0f);
+        look.SetShaderParameter(WarbleUniform, room.Session.Light.Shows(Engine.World.Look.UnderwaterWarble) ? 1f : 0f);
 
         // The liquid draws itself no more; its colours, once it is set up, are this one's.
-        if (look.GetShaderParameter("shallow").VariantType == Variant.Type.Nil && water.Type.Body is { } body)
+        if (look.GetShaderParameter(ShallowUniform).VariantType == Variant.Type.Nil && water.Type.Body is { } body)
         {
             Color own = OwnColour(room.Session.Content.DrawnWith(room.Terrain.Graphics).LoadTexture(body.Steps[0].Picture));
-            look.SetShaderParameter("shallow", own.Lightened(0.25f));
-            look.SetShaderParameter("deep", own.Darkened(0.55f));
+            look.SetShaderParameter(ShallowUniform, own.Lightened(0.25f));
+            look.SetShaderParameter(DeepUniform, own.Darkened(0.55f));
         }
 
-        look.SetShaderParameter("surface", water.Surface.Whole);
+        look.SetShaderParameter(SurfaceUniform, water.Surface.Whole);
         // A surface resting within the room's top row of tiles is the cartridge's water filling the room to its top: it
         // goes on up past it, with no surface anywhere, and all of the room lies as deep as can be. Its resting level
         // decides, not its tide: a tide lifting and dropping it across that row drew a surface, and lightened the water
         // below it, on every swell (the West Sand Hall).
-        look.SetShaderParameter("surfaced", !FillsRoom(water, room));
+        look.SetShaderParameter(SurfacedUniform, !FillsRoom(water, room));
         SelfModulate = room.Session.Light.Shining;
-        look.SetShaderParameter("daylight", room.Session.Light.Left * 2.2f);
+        look.SetShaderParameter(DaylightUniform, room.Session.Light.Left * 2.2f);
         QueueRedraw();
     }
 

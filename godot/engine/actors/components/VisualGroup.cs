@@ -22,6 +22,15 @@ namespace Engine.Actors.Components;
 [Tool]
 public partial class VisualGroup : CanvasGroup
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName BlockUniform = "block";
+    private static readonly StringName InOneColourUniform = "in_one_colour";
+    private static readonly StringName OneColourUniform = "one_colour";
+    private static readonly StringName ShiftsUniform = "shifts";
+
     /// <summary>The shader's code but for how its picture is laid over what lies behind it, which is its first line's to say.</summary>
     private const string Code = """
         uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_nearest;
@@ -126,11 +135,11 @@ public partial class VisualGroup : CanvasGroup
         _material.Shader = _added
             ? _addedOn ??= new Shader { Code = "shader_type canvas_item;\nrender_mode unshaded, blend_add;\n" + Code }
             : _laidOver ??= new Shader { Code = "shader_type canvas_item;\nrender_mode unshaded;\n" + Code };
-        _material.SetShaderParameter("shifts", _shiftTexture);
-        _material.SetShaderParameter("block", _blockWidth);
-        _material.SetShaderParameter("in_one_colour", _oneColour is not null);
+        _material.SetShaderParameter(ShiftsUniform, _shiftTexture);
+        _material.SetShaderParameter(BlockUniform, _blockWidth);
+        _material.SetShaderParameter(InOneColourUniform, _oneColour is not null);
         Color one = _oneColour ?? Colors.White;
-        _material.SetShaderParameter("one_colour", new Vector3(one.R, one.G, one.B));
+        _material.SetShaderParameter(OneColourUniform, new Vector3(one.R, one.G, one.B));
         if (!ReferenceEquals(Material, _material))
             Material = _material;
     }

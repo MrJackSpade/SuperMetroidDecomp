@@ -16,6 +16,13 @@ namespace Engine.Ui;
 /// </remarks>
 public partial class GradedView : SubViewportContainer
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName RampUniform = "ramp";
+    private static readonly StringName RampCountUniform = "ramp_count";
+
     /// <summary>The most colours a ramp may have.</summary>
     public const int MostColours = 16;
 
@@ -124,7 +131,7 @@ public partial class GradedView : SubViewportContainer
         var colours = new Vector3[MostColours];
         for (int index = 0; index < ramp.Count; index++)
             colours[index] = new Vector3(ramp[index].R, ramp[index].G, ramp[index].B);
-        _grading.SetShaderParameter("ramp_count", ramp.Count);
-        _grading.SetShaderParameter("ramp", colours);
+        _grading.SetShaderParameter(RampCountUniform, ramp.Count);
+        _grading.SetShaderParameter(RampUniform, colours);
     }
 }

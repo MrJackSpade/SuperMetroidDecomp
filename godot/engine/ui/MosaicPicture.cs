@@ -8,6 +8,12 @@ namespace Engine.Ui;
 /// </summary>
 public partial class MosaicPicture : Sprite2D
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName BlockUniform = "block";
+
     private const string Code = """
         shader_type canvas_item;
         uniform float block = 1.0;
@@ -29,7 +35,7 @@ public partial class MosaicPicture : Sprite2D
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
             _blockWidth = value;
-            (Material as ShaderMaterial)?.SetShaderParameter("block", (float)value);
+            (Material as ShaderMaterial)?.SetShaderParameter(BlockUniform, (float)value);
         }
     }
 
@@ -38,7 +44,7 @@ public partial class MosaicPicture : Sprite2D
     {
         TextureFilter = TextureFilterEnum.Nearest;
         var material = new ShaderMaterial { Shader = new Shader { Code = Code } };
-        material.SetShaderParameter("block", (float)_blockWidth);
+        material.SetShaderParameter(BlockUniform, (float)_blockWidth);
         Material = material;
     }
 }

@@ -23,6 +23,16 @@ namespace Game.Effects;
 /// </summary>
 public sealed class FlareInDepth
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName ColourUniform = "colour";
+    private static readonly StringName GlowUniform = "glow";
+    private static readonly StringName SeedUniform = "seed";
+    private static readonly StringName SizeUniform = "size";
+    private static readonly StringName StretchUniform = "stretch";
+
     /// <summary>A picture's colours: its most coloured, its brightest that is not white, and each opaque pixel with its place from the picture's middle.</summary>
     private sealed record Colours(Color Beam, Color Light, (Vector2 At, Color Colour)[] Pixels);
 
@@ -394,7 +404,7 @@ public sealed class FlareInDepth
     private static ShaderMaterial Rough(Shader look)
     {
         var made = new ShaderMaterial { Shader = look };
-        made.SetShaderParameter("seed", GD.Randf() * 100);
+        made.SetShaderParameter(SeedUniform, GD.Randf() * 100);
         return made;
     }
 
@@ -405,8 +415,8 @@ public sealed class FlareInDepth
         piece.Mesh = form;
         piece.Scale = stretch;
         var look = (ShaderMaterial)piece.MaterialOverride;
-        look.SetShaderParameter("size", size);
-        look.SetShaderParameter("stretch", stretch);
+        look.SetShaderParameter(SizeUniform, size);
+        look.SetShaderParameter(StretchUniform, stretch);
     }
 
     /// <summary>A soft round glow facing the camera, added on.</summary>
@@ -424,15 +434,15 @@ public sealed class FlareInDepth
     private static void Paint(MeshInstance3D piece, Color colour, Color glow)
     {
         var look = (ShaderMaterial)piece.MaterialOverride;
-        look.SetShaderParameter("colour", colour);
-        look.SetShaderParameter("glow", glow);
+        look.SetShaderParameter(ColourUniform, colour);
+        look.SetShaderParameter(GlowUniform, glow);
     }
 
     /// <summary>Gives a shell or a halo its colour, its alpha how much of it is added.</summary>
     private static void Tint(MeshInstance3D piece, Color colour)
     {
         if (piece.MaterialOverride is ShaderMaterial shell)
-            shell.SetShaderParameter("colour", colour);
+            shell.SetShaderParameter(ColourUniform, colour);
         else
             ((StandardMaterial3D)piece.MaterialOverride).AlbedoColor = colour;
     }

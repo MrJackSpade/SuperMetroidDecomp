@@ -22,6 +22,24 @@ namespace Game.Effects;
 /// </summary>
 public static class ShotModel
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName AxisUniform = "axis";
+    private static readonly StringName ColoursUniform = "colours";
+    private static readonly StringName CoreUniform = "core";
+    private static readonly StringName EnergyUniform = "energy";
+    private static readonly StringName InnerUniform = "inner";
+    private static readonly StringName OriginUniform = "origin";
+    private static readonly StringName PeriodUniform = "period";
+    private static readonly StringName RimUniform = "rim";
+    private static readonly StringName RoughUniform = "rough";
+    private static readonly StringName ShellUniform = "shell";
+    private static readonly StringName SideUniform = "side";
+    private static readonly StringName SizeUniform = "size";
+    private static readonly StringName WidthUniform = "width";
+
     private const string Code = """
         shader_type spatial;
         render_mode unshaded, cull_disabled;
@@ -142,10 +160,10 @@ public static class ShotModel
     {
         var pixels = new Pixels(picture);
         var look = new ShaderMaterial { Shader = Look };
-        look.SetShaderParameter("colours", ImageTexture.CreateFromImage(Smoothed(pixels)));
-        look.SetShaderParameter("size", new Vector2(picture.GetWidth(), picture.GetHeight()));
+        look.SetShaderParameter(ColoursUniform, ImageTexture.CreateFromImage(Smoothed(pixels)));
+        look.SetShaderParameter(SizeUniform, new Vector2(picture.GetWidth(), picture.GetHeight()));
         var calmer = (ShaderMaterial)look.Duplicate();
-        calmer.SetShaderParameter("rough", Calmer);
+        calmer.SetShaderParameter(RoughUniform, Calmer);
         var looks = new Looks(look, calmer);
         var mesh = new ArrayMesh();
         var jets = new List<Jet>();
@@ -582,17 +600,17 @@ public static class ShotModel
         Color core = colours.MaxBy(Brightness), energy = colours.MaxBy(c => c.S * c.V), rim = colours.MinBy(Brightness);
         float innerRadius = Math.Max(0.45f, thickness * 0.17f);
         var outer = new ShaderMaterial { Shader = Bolt };
-        outer.SetShaderParameter("rim", rim);
-        outer.SetShaderParameter("shell", energy);
-        outer.SetShaderParameter("core", core);
-        outer.SetShaderParameter("inner", innerRadius / (thickness / 2));
-        outer.SetShaderParameter("energy", energy.Lerp(Colors.White, 0.8f));
-        outer.SetShaderParameter("origin", middle);
-        outer.SetShaderParameter("axis", along);
-        outer.SetShaderParameter("side", across);
-        outer.SetShaderParameter("period", (float)period);
-        outer.SetShaderParameter("width", 1.5f / thickness);
-        outer.SetShaderParameter("rough", rough);
+        outer.SetShaderParameter(RimUniform, rim);
+        outer.SetShaderParameter(ShellUniform, energy);
+        outer.SetShaderParameter(CoreUniform, core);
+        outer.SetShaderParameter(InnerUniform, innerRadius / (thickness / 2));
+        outer.SetShaderParameter(EnergyUniform, energy.Lerp(Colors.White, 0.8f));
+        outer.SetShaderParameter(OriginUniform, middle);
+        outer.SetShaderParameter(AxisUniform, along);
+        outer.SetShaderParameter(SideUniform, across);
+        outer.SetShaderParameter(PeriodUniform, (float)period);
+        outer.SetShaderParameter(WidthUniform, 1.5f / thickness);
+        outer.SetShaderParameter(RoughUniform, rough);
         Transform3D placed = Pointing(along, new Vector3(middle.X, middle.Y, 0));
         Add(mesh, new CylinderMesh { TopRadius = thickness / 2, BottomRadius = thickness / 2, Height = length, RadialSegments = 24, Rings = RingsAlong(length) }, placed, outer);
     }

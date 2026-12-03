@@ -15,6 +15,16 @@ namespace Game.Cinematics;
 /// </remarks>
 public partial class Ending
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName GlowsOverUniform = "glowsOver";
+    private static readonly StringName PictureUniform = "picture";
+    private static readonly StringName ReachUniform = "reach";
+    private static readonly StringName ScrollUniform = "scroll";
+    private static readonly StringName TurnUniform = "turn";
+
     private const string WaveCode = """
         shader_type canvas_item;
         render_mode blend_add;
@@ -185,8 +195,8 @@ public partial class Ending
         };
         picture.AddChild(_waitingBackdrop);
         var wave = new ShaderMaterial { Shader = new Shader { Code = WaveCode } };
-        wave.SetShaderParameter("picture", Session.Content.LoadPicture(Data().Text("wavy_samus")));
-        wave.SetShaderParameter("glowsOver", Session.Content.LoadPicture(Data().Text("waiting_backdrop")));
+        wave.SetShaderParameter(PictureUniform, Session.Content.LoadPicture(Data().Text("wavy_samus")));
+        wave.SetShaderParameter(GlowsOverUniform, Session.Content.LoadPicture(Data().Text("waiting_backdrop")));
         _wavySamus = new ColorRect { Name = "WavySamus", Size = new Vector2(256, 224), Visible = false, Material = wave };
         picture.AddChild(_wavySamus);
         _panel = new Sprite2D { Name = "Panel", Centered = false, Visible = false };
@@ -214,9 +224,9 @@ public partial class Ending
         ColorRect samus = _wavySamus ?? throw NotEntered();
         samus.Visible = true;
         var wave = (ShaderMaterial)samus.Material;
-        wave.SetShaderParameter("reach", age < 2 ? 0f : 64f);
-        wave.SetShaderParameter("turn", (-1 + 8 * (age - 1)) / 256f);
-        wave.SetShaderParameter("scroll", age * 2f);
+        wave.SetShaderParameter(ReachUniform, age < 2 ? 0f : 64f);
+        wave.SetShaderParameter(TurnUniform, (-1 + 8 * (age - 1)) / 256f);
+        wave.SetShaderParameter(ScrollUniform, age * 2f);
     }
 
     private void ShowPanel(string picture, int y)

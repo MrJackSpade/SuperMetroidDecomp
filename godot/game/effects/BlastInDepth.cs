@@ -28,6 +28,13 @@ namespace Game.Effects;
 /// </summary>
 public sealed class BlastInDepth
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName SeedUniform = "seed";
+    private static readonly StringName SizeUniform = "size";
+
     /// <summary>The four blasts.</summary>
     public enum Kind
     {
@@ -191,7 +198,7 @@ public sealed class BlastInDepth
     {
         (Is, Colour, Seconds) = (kind, colour, seconds);
         _bodyLook = new ShaderMaterial { Shader = kind is Kind.Missile or Kind.SuperMissile or Kind.Puff ? Fire : Orb };
-        _bodyLook.SetShaderParameter("seed", _seed);
+        _bodyLook.SetShaderParameter(SeedUniform, _seed);
         _body.Mesh = new SphereMesh { Radius = 1, Height = 2, RadialSegments = 32, Rings = 16 };
         _body.MaterialOverride = _bodyLook;
         _root.AddChild(_body);
@@ -199,7 +206,7 @@ public sealed class BlastInDepth
         // The flash: a soft halo about the orb, gone as the flash dies.
         _halo.Mesh = _body.Mesh;
         _halo.MaterialOverride = _haloLook;
-        _haloLook.SetShaderParameter("seed", _seed);
+        _haloLook.SetShaderParameter(SeedUniform, _seed);
         _root.AddChild(_halo);
         _wave.Mesh = new TorusMesh { InnerRadius = 0.86f, OuterRadius = 1, Rings = 48, RingSegments = 10 };
         // A torus is made lying flat, about its up; stood up, it faces the camera.
@@ -231,7 +238,7 @@ public sealed class BlastInDepth
             _parts = [.. Enumerable.Range(0, 4).Select(_ =>
             {
                 var look = new ShaderMaterial { Shader = Fire };
-                look.SetShaderParameter("seed", GD.Randf() * 50);
+                look.SetShaderParameter(SeedUniform, GD.Randf() * 50);
                 var body = new MeshInstance3D { Mesh = _body.Mesh, MaterialOverride = look };
                 _root.AddChild(body);
                 return (body, look);
@@ -290,8 +297,16 @@ public sealed class BlastInDepth
     public static bool IsBlast(string picture, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
-        return content.TwinsOf(picture).Any(IsBlastPicture);
+        if (!Blasts.TryGetValue(picture, out bool blast))
+            Blasts[picture] = blast = content.TwinsOf(picture).Any(IsBlastPicture);
+        return blast;
     }
+
+    /// <summary>
+    /// Which pictures are a blast's, as each is first asked of: asked of every shot and effect shown each frame, a
+    /// picture's twins were read as a new list each time, for the collector to take up (#4326).
+    /// </summary>
+    private static readonly Dictionary<string, bool> Blasts = new(StringComparer.Ordinal);
 
     /// <summary>Whether a picture is one of a blast's own, by its name.</summary>
     private static bool IsBlastPicture(string picture) =>
@@ -409,7 +424,7 @@ public sealed class BlastInDepth
             _wave.Visible = out_ > 0;
             float ring = Mathf.Lerp(11, 23, 1 - Mathf.Pow(1 - out_, 2));
             _wave.Scale = Vector3.One * ring;
-            _waveLook.SetShaderParameter("size", ring);
+            _waveLook.SetShaderParameter(SizeUniform, ring);
             ((TorusMesh)_wave.Mesh).InnerRadius = 1 - Mathf.Lerp(0.32f, 0.08f, out_);
             Set(_waveLook, ("hot", new Color(1, 1, 0.9f)), ("cool", new Color(0.55f, 0.1f, 0.6f)), ("cooled", out_), ("glow", 1.3f * (1 - out_ * out_)));
             reach = Math.Max(reach, ring);

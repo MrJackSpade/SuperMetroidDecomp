@@ -21,6 +21,13 @@ namespace Game.Effects;
 /// </summary>
 public partial class HeatGlow : Node2D, IPlaced, IRecoloured
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName GainUniform = "gain";
+    private static readonly StringName WayUniform = "way";
+
 
     /// <summary>How strongly a glowing pixel shines on itself, added over the tile it is.</summary>
     private const float Glow = 0.55f;
@@ -412,13 +419,13 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             _across = new SubViewport { Name = $"{name}Across", Size = size, TransparentBg = true, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
             _down = new SubViewport { Name = $"{name}Down", Size = size, TransparentBg = true, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled };
             var acrossLook = new ShaderMaterial { Shader = Softening };
-            acrossLook.SetShaderParameter("way", new Vector2(1, 0));
+            acrossLook.SetShaderParameter(WayUniform, new Vector2(1, 0));
             // Both parts are softened together: the first pass draws the part behind, and the part in front added over it.
             _across.AddChild(new Sprite2D { Texture = behind, Centered = false, Material = acrossLook });
             _across.AddChild(new Sprite2D { Texture = front, Centered = false, Material = Added(acrossLook) });
             var downLook = new ShaderMaterial { Shader = Softening };
-            downLook.SetShaderParameter("way", new Vector2(0, 1));
-            downLook.SetShaderParameter("gain", Gain);
+            downLook.SetShaderParameter(WayUniform, new Vector2(0, 1));
+            downLook.SetShaderParameter(GainUniform, Gain);
             _down.AddChild(new Sprite2D { Texture = _across.GetTexture(), Centered = false, Material = downLook });
             of.AddChild(_across);
             of.AddChild(_down);
@@ -475,7 +482,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         private static ShaderMaterial Added(ShaderMaterial softening)
         {
             var look = new ShaderMaterial { Shader = AddedSoftening };
-            look.SetShaderParameter("way", softening.GetShaderParameter("way"));
+            look.SetShaderParameter(WayUniform, softening.GetShaderParameter(WayUniform));
             return look;
         }
     }

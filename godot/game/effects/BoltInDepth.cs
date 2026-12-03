@@ -13,6 +13,13 @@ namespace Game.Effects;
 /// </summary>
 public sealed class BoltInDepth
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName ColourUniform = "colour";
+    private static readonly StringName StrengthUniform = "strength";
+
     private const string Code = """
         shader_type spatial;
         render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
@@ -102,10 +109,10 @@ public sealed class BoltInDepth
     public void Show(Vector3 from, Vector3 to, float width, Color colour, float strength, float knot, float delta)
     {
         _ribbon.Visible = true;
-        _look.SetShaderParameter("colour", colour);
-        _look.SetShaderParameter("strength", strength);
-        _knotLook.SetShaderParameter("colour", colour);
-        _knotLook.SetShaderParameter("strength", strength);
+        _look.SetShaderParameter(ColourUniform, colour);
+        _look.SetShaderParameter(StrengthUniform, strength);
+        _knotLook.SetShaderParameter(ColourUniform, colour);
+        _knotLook.SetShaderParameter(StrengthUniform, strength);
         _knot.Visible = knot > 0;
         _knot.Position = to + new Vector3(0, 0, 1);
         _knot.Scale = new Vector3(knot, knot, 1);

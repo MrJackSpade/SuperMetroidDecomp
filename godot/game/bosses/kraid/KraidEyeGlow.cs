@@ -16,6 +16,16 @@ namespace Game.Enemies;
 /// </summary>
 public partial class KraidEyeGlow : Node2D
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName BrightestUniform = "brightest";
+    private static readonly StringName EyesUniform = "eyes";
+    private static readonly StringName NowUniform = "now";
+    private static readonly StringName PicturedUniform = "pictured";
+    private static readonly StringName StrengthUniform = "strength";
+
     /// <summary>How strongly his eyes glow on themselves, the world's dark undone.</summary>
     private const float Glow = 1.2f;
 
@@ -102,11 +112,11 @@ public partial class KraidEyeGlow : Node2D
         (Color Pictured, Color Now) brightestEye = eyes.MaxBy(eye => Strongest(eye.Now));
         float brightest = Strongest(brightestEye.Now);
         float shining = kraid.Room.Session.Light.Shining.R;
-        _look.SetShaderParameter("eyes", eyes.Count);
-        _look.SetShaderParameter("pictured", eyes.Select(eye => new Vector3(eye.Pictured.R, eye.Pictured.G, eye.Pictured.B)).ToArray());
-        _look.SetShaderParameter("now", eyes.Select(eye => new Vector3(eye.Now.R, eye.Now.G, eye.Now.B)).ToArray());
-        _look.SetShaderParameter("brightest", brightest);
-        _look.SetShaderParameter("strength", Glow * shining);
+        _look.SetShaderParameter(EyesUniform, eyes.Count);
+        _look.SetShaderParameter(PicturedUniform, eyes.Select(eye => new Vector3(eye.Pictured.R, eye.Pictured.G, eye.Pictured.B)).ToArray());
+        _look.SetShaderParameter(NowUniform, eyes.Select(eye => new Vector3(eye.Now.R, eye.Now.G, eye.Now.B)).ToArray());
+        _look.SetShaderParameter(BrightestUniform, brightest);
+        _look.SetShaderParameter(StrengthUniform, Glow * shining);
         (ZIndex, ZAsRelative) = (head.ZIndex, head.ZAsRelative);
 
         PointLight2D light = Lights.Of(SurfaceEmission.LightOf(map).Light);

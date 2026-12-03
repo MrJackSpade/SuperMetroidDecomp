@@ -21,6 +21,21 @@ namespace Engine.Ui;
 /// </remarks>
 public sealed class Recolouring
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName SwapCountUniform = "swap_count";
+    private static readonly StringName SwapFromUniform = "swap_from";
+    private static readonly StringName SwapOpacityUniform = "swap_opacity";
+    private static readonly StringName SwapRegionUniform = "swap_region";
+    private static readonly StringName SwapToUniform = "swap_to";
+    private static readonly StringName WaveCountUniform = "wave_count";
+    private static readonly StringName WaveDownUniform = "wave_down";
+    private static readonly StringName WaveFirstUniform = "wave_first";
+    private static readonly StringName WaveOffsetsUniform = "wave_offsets";
+    private static readonly StringName WavePhaseUniform = "wave_phase";
+
     /// <summary>The most colours one thing can show changed at once.</summary>
     public const int MostSwaps = 64;
 
@@ -150,14 +165,14 @@ public sealed class Recolouring
             var offsets = new float[MostWaveEntries];
             for (int index = 0; index < wave.Offsets.Count; index++)
                 offsets[index] = wave.Offsets[index];
-            material.SetShaderParameter("wave_count", wave.Offsets.Count);
-            material.SetShaderParameter("wave_offsets", offsets);
+            material.SetShaderParameter(WaveCountUniform, wave.Offsets.Count);
+            material.SetShaderParameter(WaveOffsetsUniform, offsets);
             _waveTableShown = wave.Offsets;
         }
 
-        material.SetShaderParameter("wave_phase", (float)wave.Phase);
-        material.SetShaderParameter("wave_first", (float)wave.FirstRow);
-        material.SetShaderParameter("wave_down", wave.Down);
+        material.SetShaderParameter(WavePhaseUniform, (float)wave.Phase);
+        material.SetShaderParameter(WaveFirstUniform, (float)wave.FirstRow);
+        material.SetShaderParameter(WaveDownUniform, wave.Down);
     }
 
     /// <summary>What each source asked for, the source that asked last first.</summary>
@@ -294,11 +309,11 @@ public sealed class Recolouring
         _waveTableShown = null;
         if (_wave is { } wave)
             ShowWave(_material, wave);
-        _material.SetShaderParameter("swap_count", count);
-        _material.SetShaderParameter("swap_from", from);
-        _material.SetShaderParameter("swap_to", to);
-        _material.SetShaderParameter("swap_opacity", opacity);
-        _material.SetShaderParameter("swap_region", region);
+        _material.SetShaderParameter(SwapCountUniform, count);
+        _material.SetShaderParameter(SwapFromUniform, from);
+        _material.SetShaderParameter(SwapToUniform, to);
+        _material.SetShaderParameter(SwapOpacityUniform, opacity);
+        _material.SetShaderParameter(SwapRegionUniform, region);
         if (!ReferenceEquals(_item.Material, _material))
             _item.Material = _material;
     }

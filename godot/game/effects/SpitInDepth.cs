@@ -34,6 +34,18 @@ namespace Game.Effects;
 /// </summary>
 public sealed class SpitInDepth
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName ColourUniform = "colour";
+    private static readonly StringName DeepUniform = "deep";
+    private static readonly StringName DriftUniform = "drift";
+    private static readonly StringName HotUniform = "hot";
+    private static readonly StringName MidUniform = "mid";
+    private static readonly StringName RoughPxUniform = "rough_px";
+    private static readonly StringName SeedUniform = "seed";
+
     /// <summary>What is spat.</summary>
     public enum Kind
     {
@@ -123,7 +135,7 @@ public sealed class SpitInDepth
             _shell.MaterialOverride = Rough(TurretRough);
         }
         _flame = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(FlameLength, FlameHeight) }, MaterialOverride = _flameLook, Visible = kind is Kind.Fireball or Kind.Blaze or Kind.Flame };
-        _flameLook.SetShaderParameter("seed", _random.RandfRange(0, 100));
+        _flameLook.SetShaderParameter(SeedUniform, _random.RandfRange(0, 100));
         // A rinka's ring is thicker than the eye door's (the owner's, 2026-12-01).
         _ring.Mesh = kind == Kind.Ring
             ? new TorusMesh { InnerRadius = 3.3f, OuterRadius = 6.1f, Rings = 32, RingSegments = 12 }
@@ -219,9 +231,9 @@ public sealed class SpitInDepth
         _flame.Position = head - way * (FlameLength / 2 - FlameHead) * size + new Vector3(0, 0, -3);
         _flame.Rotation = new Vector3(0, 0, Mathf.Atan2(-way.Y, -way.X));
         _flame.Scale = new Vector3(size, size, 1);
-        _flameLook.SetShaderParameter("hot", colours.Hot);
-        _flameLook.SetShaderParameter("mid", colours.Mid);
-        _flameLook.SetShaderParameter("deep", colours.Deep);
+        _flameLook.SetShaderParameter(HotUniform, colours.Hot);
+        _flameLook.SetShaderParameter(MidUniform, colours.Mid);
+        _flameLook.SetShaderParameter(DeepUniform, colours.Deep);
         return 1;
     }
 
@@ -433,8 +445,8 @@ public sealed class SpitInDepth
     private ShaderMaterial Rough(float pixels)
     {
         var look = new ShaderMaterial { Shader = EffectNoise.RoughGlow };
-        look.SetShaderParameter("rough_px", pixels);
-        look.SetShaderParameter("drift", _random.RandfRange(0, 100));
+        look.SetShaderParameter(RoughPxUniform, pixels);
+        look.SetShaderParameter(DriftUniform, _random.RandfRange(0, 100));
         return look;
     }
 
@@ -486,7 +498,7 @@ public sealed class SpitInDepth
     private static void Tint(MeshInstance3D piece, Color colour)
     {
         if (piece.MaterialOverride is ShaderMaterial rough)
-            rough.SetShaderParameter("colour", colour);
+            rough.SetShaderParameter(ColourUniform, colour);
         else
             ((StandardMaterial3D)piece.MaterialOverride).AlbedoColor = colour;
     }

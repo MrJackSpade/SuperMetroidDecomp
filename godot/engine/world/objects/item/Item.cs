@@ -104,10 +104,14 @@ public partial class Item : RoomObject, IFinishesAfterMessages
         Room.Collision.HoldBlock(Area);
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Each update she touches it as it lies uncovered, the touch takes one of the room's object places for one turn,
+    /// and is lost with none free, as players see items passed through fill them in G-Mode, and one passed through with
+    /// all of them held never come to her (#4108).
+    /// </summary>
     protected override void OnMeetPlayer()
     {
-        if (_stage == Stage.Lying && !IsCovered && Room.Player.Reaches(Area))
+        if (_stage == Stage.Lying && !IsCovered && Room.Player.Reaches(Area) && Room.ObjectPlaces.TakeForOneTurn())
             _touched = true;
     }
 

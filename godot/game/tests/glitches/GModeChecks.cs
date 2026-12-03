@@ -125,6 +125,41 @@ public sealed class GModeChecks
     }
 
     /// <summary>
+    /// The same Energy Tank run into in G-Mode, each update she touches it taking one of the room's places for room
+    /// objects (the wiki: "Passing through an uncollected item" spawns PLMs every frame): with every place held
+    /// before she reaches it, the touch is lost, and the tank stays where it lies once G-Mode ends (#4108).
+    /// </summary>
+    [Check]
+    public void AnItemTouchedInGModeWithEveryPlaceHeldIsNeverCollected()
+    {
+        foreach (bool full in new[] { false, true })
+        {
+            using GlitchPlay play = ScopeTakenUpAsEnergyRunsOut("res://game/rooms/brinstar/hopper_energy_tank.tscn", 210, firstRow: 10, Facing.Left);
+            Samus samus = play.Samus;
+            SamusXray xray = samus.Xray ?? throw new CheckFailedException("Samus has no X-ray scope.");
+            StepUntil(play, () => xray.IsStranded, []);
+            var tank = play.Room.GetNode<Item>("EnergyTank");
+            int capacity = samus.Inventory.Capacity(Amounts.Energy);
+            if (full)
+            {
+                while (play.Room.ObjectPlaces.TakeForOneTurn())
+                {
+                }
+            }
+
+            StepUntil(play, () => samus.State is WallStoppedState, [GameAction.Left]);
+            int before = play.Room.ObjectPlaces.Taken;
+            for (int update = 0; update < 3; update++)
+                play.Step([GameAction.Left]);
+            Expect.Equal(full ? 40 : before + 3, play.Room.ObjectPlaces.Taken, $"full {full}: each update she touches it takes a place");
+            StepUntil(play, () => samus.BodyRect.Left > tank.Area.Right + 16, [GameAction.Right]);
+            play.Step([Actions.Run]);
+            play.Step();
+            Expect.Equal(!full, samus.Inventory.Capacity(Amounts.Energy) > capacity, $"full {full}: the tank is hers once G-Mode ends");
+        }
+    }
+
+    /// <summary>
     /// A station she runs against while the room's objects are suspended takes hold of her at once, and its work
     /// never begins: she stays held, unrefilled, as the cartridge's access station locks her in its setup while its
     /// own update waits: Classic's <c>VerifyGModeStationSoftlock</c> (#4109).

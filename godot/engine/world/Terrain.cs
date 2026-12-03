@@ -90,6 +90,12 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>Every block, in reading order of its top-left tile.</summary>
     private readonly List<Block> _blocks = [];
 
+    /// <summary>
+    /// The reactions a read halfway through a tile has set off (<see cref="TakeHitHalfway"/>), each a block of its own
+    /// that lives out its reaction holding a room object place, and is gone as it ends.
+    /// </summary>
+    private readonly List<Block> _halfwayReactions = [];
+
     /// <summary>The block types loaded so far, by data file.</summary>
     private readonly Dictionary<string, BlockType> _blockTypes = new(StringComparer.Ordinal);
 
@@ -133,6 +139,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _tiles = _layout.Tiles.Select(row => row.ToArray()).ToArray();
         _replacedBy.Clear();
         _blocks.Clear();
+        _halfwayReactions.Clear();
         ShowTilesInPlace();
     }
 
@@ -615,6 +622,32 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         return broken;
     }
 
+    /// <summary>
+    /// Lands a hit where a scan reads halfway through the tile at <paramref name="column"/>, <paramref name="row"/>: on
+    /// the block the layout says such a read finds there (<see cref="TerrainLayout.Halfway"/>), if any, and if the hit
+    /// breaks it. Each such hit sets off a reaction of its own, whatever the ones before it are doing, as the read finds
+    /// the same block every time: a block made for it, which takes one of the room's object places and lives out its
+    /// breaking and regrowing holding it, and changes nothing of the tile itself. With no place free nothing comes of
+    /// the hit. A cartridge's Wave scan past the room's ceiling reads so (#4123).
+    /// </summary>
+    public void TakeHitHalfway(Hit hit, int column, int row)
+    {
+        ArgumentNullException.ThrowIfNull(hit);
+        ContentLibrary content = _content ?? throw new InvalidOperationException("The terrain has no layout loaded.");
+        if (!Layout.Halfway.TryGetValue((column, row), out string? file))
+            return;
+        if (!_blockTypes.TryGetValue(file, out BlockType? type))
+            _blockTypes[file] = type = BlockType.Read(content.ReadData(file));
+        if (!hit.CarriesAny(type.BrokenBy))
+            return;
+        var reaction = new Block(type, new PixelRect(column * TileSize, row * TileSize, TileSize, TileSize));
+        if (!Places.TakeFor(reaction))
+            return;
+        reaction.Break(standsYet: true);
+        NoteBroken(reaction, hit);
+        _halfwayReactions.Add(reaction);
+    }
+
     /// <summary>Tells the terrain something stands with its feet along <paramref name="feet"/>'s bottom edge.</summary>
     public void StandOn(PixelRect feet)
     {
@@ -745,16 +778,30 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         bool changed = false;
         foreach (Block block in _blocks)
         {
-            bool stood = !block.Broken;
+            bool stood = !block.Broken, reacted = block.IsReacting;
             changed |= block.Step();
             if (stood && block.Broken)
                 NoteBroken(block, by: null);
             if (block.HasShownItsBreaking && block.Type.Records.Length > 0)
                 _brokenFacts.Add(block.Type.Records);
 
-            // A block whose reaction is over gives its room object's place back.
-            if (!block.IsReacting)
+            // A block whose reaction was over as this update began gives its room object's place back: the room object
+            // leaves on the update after the one it set the block back on.
+            if (!reacted)
                 Places.Free(block);
+        }
+
+        // A reaction a read halfway through a tile set off lives out its time, and is gone with its place as it ends.
+        foreach (Block reaction in _halfwayReactions.ToList())
+        {
+            if (reaction.IsReacting)
+            {
+                reaction.Step();
+                continue;
+            }
+
+            Places.Free(reaction);
+            _halfwayReactions.Remove(reaction);
         }
 
         if (changed)

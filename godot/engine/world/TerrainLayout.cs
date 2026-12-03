@@ -26,17 +26,22 @@ namespace Engine.World;
 ///   ],
 ///   "patches": {
 ///     "bridge gone": { "column": 2, "row": 2, "rows": ["...."] }
-///   }
+///   },
+///   "halfway": [
+///     { "column": 5, "row": 0, "block": "blocks/shot.json" }
+///   ]
 /// }
 /// </code>
 /// </remarks>
 public sealed class TerrainLayout
 {
-    private TerrainLayout(int tileSize, TileDefinition[][] tiles, IReadOnlyDictionary<string, TerrainPatch> patches, string graphics, Godot.Color? backdrop)
+    private TerrainLayout(int tileSize, TileDefinition[][] tiles, IReadOnlyDictionary<string, TerrainPatch> patches, string graphics, Godot.Color? backdrop,
+        IReadOnlyDictionary<(int Column, int Row), string> halfway)
     {
         TileSize = tileSize;
         Tiles = tiles;
         Patches = patches;
+        Halfway = halfway;
         Graphics = graphics;
         Backdrop = backdrop;
     }
@@ -61,6 +66,12 @@ public sealed class TerrainLayout
 
     /// <summary>The named patches.</summary>
     public IReadOnlyDictionary<string, TerrainPatch> Patches { get; }
+
+    /// <summary>
+    /// The blocks a read halfway through a tile finds, by the tile's column and row, each the data file of its block
+    /// type ("halfway"): what a game's scan that lands halfway through a tile reacts to there (<see cref="Terrain.TakeHitHalfway"/>).
+    /// </summary>
+    public IReadOnlyDictionary<(int Column, int Row), string> Halfway { get; }
 
     /// <summary>How many columns of tiles the layout has.</summary>
     public int Columns => Tiles[0].Length;
@@ -126,7 +137,20 @@ public sealed class TerrainLayout
                 Convert.ToInt32(written[..2], 16) / 255f, Convert.ToInt32(written[2..4], 16) / 255f, Convert.ToInt32(written[4..], 16) / 255f);
         }
 
-        return new TerrainLayout(tileSize, tiles, patches, data.Has("graphics") ? data.Text("graphics") : "", backdrop);
+        var halfway = new Dictionary<(int Column, int Row), string>();
+        if (data.Has("halfway"))
+        {
+            foreach (DataNode read in data.List("halfway"))
+            {
+                (int column, int row) = (read.Int("column"), read.Int("row"));
+                if (column < 0 || row < 0 || row >= tiles.Length || column >= tiles[0].Length)
+                    throw read.Problem("does not lie inside the layout");
+                if (!halfway.TryAdd((column, row), read.Text("block")))
+                    throw read.Problem("names a tile another read halfway through already names");
+            }
+        }
+
+        return new TerrainLayout(tileSize, tiles, patches, data.Has("graphics") ? data.Text("graphics") : "", backdrop, halfway);
     }
 
     /// <summary>Reads what one letter stands for.</summary>

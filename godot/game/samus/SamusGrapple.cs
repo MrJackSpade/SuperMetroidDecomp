@@ -290,6 +290,11 @@ public partial class SamusGrapple : Node2D
         _phase = Phase.Firing;
         _spentOn = samus.Room.Session.UpdateNumber;
 
+        // A line fired out of the flight off a swing let go of in her own pose ends that flight at once: her pose's
+        // own movement moves her on this update, as the cartridge's firing gives her movement back to her pose.
+        if (samus.MovedInsteadBy is GrappleReleaseBeneathAPose)
+            samus.MovedInsteadBy = null;
+
         // Its pictures start over: the pattern's first holds an update longer than the rest, as the first drawing
         // of a line only takes the pattern up. Its angle is that of her place from where it is headed.
         if (_line is { } line)
@@ -575,8 +580,9 @@ public partial class SamusGrapple : Node2D
     /// <summary>
     /// Plays the line's swing on her in a pose other than her swinging one, as the cartridge's swing plays on whatever
     /// pose a knockback's end gave her as the line took hold (the grapple speed keep): it puts her at the line's end,
-    /// and her own movement then moves her on from there. Letting go flies her off as from her swinging pose, or drops
-    /// her as the line ends on the next update if the swing hangs still; a stop her hand comes to leaves her in its pose.
+    /// and her own movement then moves her on from there. Letting go leaves her the pose and gives her the swing's speeds,
+    /// with the flight off a swing moving her in its place (<see cref="GrappleReleaseBeneathAPose"/>), or drops her as the
+    /// line ends on the next update if the swing hangs still; a stop her hand comes to leaves her in its pose.
     /// </summary>
     private void SwingHerAsSheIs(Samus samus, GrappleSwing swing)
     {
@@ -589,8 +595,10 @@ public partial class SamusGrapple : Node2D
                 return;
             }
 
-            string look = (samus.State as ISamusLook)?.Look ?? "jumping";
-            samus.ChangeState(GrapplingState.FlyOff(samus, swing, look, swing.TurnsFast ? GrapplingState.FastSwingView : null));
+            // She keeps her pose, and the flight off the swing moves her in its place, the way she faces.
+            Pixels across = swing.Release().Velocity.X.Abs();
+            samus.Velocity = new PixelVelocity(samus.Facing == Facing.Left ? -across : across, swing.Release().Velocity.Y);
+            samus.MovedInsteadBy = new GrappleReleaseBeneathAPose();
             return;
         }
 

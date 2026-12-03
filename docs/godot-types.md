@@ -1543,7 +1543,9 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   pose is asked as the line takes hold, and is hers only if that update takes it: where a knockback's end gives her
   its own pose there, the line plays the swing on that pose, and her own movement then moves her on from the line's
   end, fast swings having the view follow slowly (`Samus.ViewFollowsSlowly`), as the cartridge's grapple speed keep
-  does. A line that takes hold swings her when she was moving up or down or it was fired
+  does. Let go of there, she keeps her pose and the swing's speeds, the way she faces, and the flight off a swing
+  moves her in its place (`GrappleReleaseBeneathAPose`, a `Player.MovedInsteadBy`) whatever her input makes of her
+  pose, until the flight is over or she fires the line again. A line that takes hold swings her when she was moving up or down or it was fired
   upward, and otherwise holds her in place as she stands or crouches (`GrappleLockedState`); let go of a swing she
   flies by a movement of its own (`GrappleReleasedState`), begun on the update she lets go. The line itself
   (`SamusGrapple`) reaches out in tested substeps and ends on the update after it is given up or let go. What ends

@@ -86,20 +86,7 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
             return new JumpingState(keepsSpeed: true, keepsSteering: true);
         }
 
-        // A rise gravity has slowed past rest becomes a fall from rest, and the flight is over, though this update
-        // of it is still played.
-        bool over = owner.TurnAtTop();
-
-        // Her speed across always slows; slowed past rest it is at rest.
-        owner.Steering = Steering.Unsteered;
-        owner.Steer(owner.Moves(Moves));
-        owner.MoveAcross();
-
-        // Only a free move upward keeps the flight for another update.
-        bool rising = owner.IsRising;
-        MoveResult moved = owner.MoveDownUnderGravity();
-        if (!rising || moved.Blocked)
-            over = true;
+        bool over = Fly(owner);
         if (over && _updates == 1)
         {
             _overAtOnce = true;
@@ -112,6 +99,22 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
         // The jump that takes over only takes her moving: her speed across goes on carried, unsteered, as the
         // cartridge leaves it when it hands her movement back to the pose she is already in.
         return over ? new JumpingState(keepsSpeed: true, keepsSteering: true) : null;
+    }
+
+    /// <summary>
+    /// Moves her through one update of the flight, and says whether it is over: a rise gravity has slowed past rest
+    /// becomes a fall from rest, and the flight is over, though this update of it is still played; her speed across
+    /// always slows, and slowed past rest it is at rest; and only a free move upward keeps the flight for another update.
+    /// </summary>
+    internal static bool Fly(Player owner)
+    {
+        bool over = owner.TurnAtTop();
+        owner.Steering = Steering.Unsteered;
+        owner.Steer(owner.Moves(Moves));
+        owner.MoveAcross();
+        bool rising = owner.IsRising;
+        MoveResult moved = owner.MoveDownUnderGravity();
+        return over || !rising || moved.Blocked;
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using Engine.World.Objects;
 using Godot;
 using Engine.Input;
 using Engine.Tests;
+using Engine.World;
 using Game.Data;
 
 namespace Game.Tests.Glitches;
@@ -151,6 +152,69 @@ public sealed class RoomObjectPlaceChecks
             for (int update = 0; update < 10; update++)
                 play.Step();
             Expect.Equal(!full, door.IsOpen, $"{label}: the door is open once the scope is put away");
+        }
+    }
+
+    /// <summary>
+    /// A scroll trigger under G-Mode (the wiki: "Passing through a Scroll PLM (every frame)" spawns one, and "Scroll
+    /// PLMs will not work"): Samus standing in a region whose two triggers close the room's second screen and open its
+    /// first, the room's objects suspended by the X-ray scope's beam opened over her. Each update she is in it the
+    /// region takes one place between its two triggers; the second screen stays open while the room is held, she
+    /// leaves the region, and it is closed once the scope is put away. With every place held her touches are lost,
+    /// and the screen stays open after the scope is put away too (#4108).
+    /// </summary>
+    [Check]
+    public void AScrollTriggerUnderGModeActsOnlyWithAPlaceFreeAndOnceTheRoomIsLetGo()
+    {
+        foreach (bool full in new[] { false, true })
+        {
+            string label = full ? "every place held" : "a place free";
+            GlitchRoom room = GlitchRoom.Open("gmode_scroll", 32, 16, (_, row) => row >= 12) with
+            {
+                Furnishing = () =>
+                {
+                    var first = new CameraZone { Name = "Screen0x0", Position = Vector2.Zero };
+                    var second = new CameraZone { Name = "Screen1x0", Position = new Vector2(256, 0) };
+                    Trigger Region(string name, string target, string what) => new()
+                    {
+                        Name = name,
+                        Position = new Vector2(64, 128),
+                        Size = new Vector2I(64, 64),
+                        Target = new NodePath($"../{target}"),
+                        What = what,
+                        WhileTouched = true,
+                        ActsByRoomObject = true,
+                    };
+                    return [first, second, Region("Closing", "Screen1x0", "close"), Region("Opening", "Screen0x0", "open_fully")];
+                },
+            };
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(96, 160), Facing.Right);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.XrayScope);
+            samus.Xray!.Open(samus);
+            if (full)
+            {
+                while (play.Room.ObjectPlaces.TakeForOneTurn())
+                {
+                }
+            }
+
+            play.Step();
+
+            var second = play.Room.GetNode<CameraZone>("Screen1x0");
+            int before = play.Room.ObjectPlaces.Taken;
+            for (int update = 0; update < 5; update++)
+                play.Step();
+            Expect.Equal(full ? 40 : before + 5, play.Room.ObjectPlaces.Taken, $"{label}: one place an update for the region's two triggers");
+            // She leaves the region while the room is still held, and the scope is then put away.
+            samus.Position = PixelPosition.FromWhole(200, 160);
+            for (int update = 0; update < 3; update++)
+                play.Step();
+            Expect.True(second.IsOpen, $"{label}: the second screen stays open while the room is held");
+            samus.Xray.Finish(samus);
+            for (int update = 0; update < 3; update++)
+                play.Step();
+            Expect.Equal(full, second.IsOpen, $"{label}: the second screen is open once the scope is put away");
         }
     }
 }

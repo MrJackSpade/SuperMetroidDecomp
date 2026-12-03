@@ -160,6 +160,7 @@ position = Vector2(512, 352)
 Size = Vector2i(16, 64)
 What = "open_to_top"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen1x1")
 
 [node name="Scroll2" type="Node2D" parent="."]
@@ -168,6 +169,7 @@ position = Vector2(240, 352)
 Size = Vector2i(16, 64)
 What = "open_to_top"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen1x1")
 
 [node name="Liquid" type="Node2D" parent="."]

@@ -94,6 +94,7 @@ position = Vector2(224, 176)
 Size = Vector2i(16, 16)
 What = "open_to_top"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen1x0")
 
 [node name="Backdrop" type="Node2D" parent="."]

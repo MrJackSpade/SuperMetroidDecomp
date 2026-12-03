@@ -166,6 +166,7 @@ position = Vector2(112, 1072)
 Size = Vector2i(32, 16)
 What = "open_fully"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen0x3")
 
 [node name="Scroll2" type="Node2D" parent="."]
@@ -174,6 +175,7 @@ position = Vector2(144, 1120)
 Size = Vector2i(32, 16)
 What = "close"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen0x3")
 
 [node name="Arriving" type="Node2D" parent="."]

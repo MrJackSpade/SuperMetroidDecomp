@@ -505,8 +505,9 @@ public partial class Room : Node2D
             Player.FinishUpdate();
             if (Player.State.TriggerReach(Player) is { } reach)
             {
+                var raised = new Dictionary<PixelRect, bool>();
                 foreach (Trigger trigger in _triggers.ToList())
-                    trigger.Step(this, reach);
+                    trigger.Step(this, reach, raised);
             }
 
             MeetExits();

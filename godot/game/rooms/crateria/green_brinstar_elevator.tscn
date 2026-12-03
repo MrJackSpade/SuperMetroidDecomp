@@ -82,6 +82,7 @@ position = Vector2(112, 208)
 Size = Vector2i(16, 16)
 What = "open_fully"
 WhileTouched = true
+ActsByRoomObject = true
 Target = NodePath("../Screen0x0")
 
 [node name="Arriving" type="Node2D" parent="."]

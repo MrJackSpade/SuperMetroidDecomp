@@ -422,9 +422,10 @@ public sealed class MovementChecks
     /// (the probe left the cartridge's momentum flag clear), unsteered, as the cartridge's retained-momentum mode carries
     /// her on with nothing held, and nothing down. The probe's Zoomer touched her in the enemies' pass of her first
     /// update; the game's stands beside her and has had a turn by then, as an enemy has nothing to touch with before
-    /// its first. Left out: the jump entry, whose probe state the game's play does not reach as set (#4259), and the
-    /// nineteen cases where Down beside a block lifts the cartridge's Samus against it, which the game's does not do
-    /// (#4258).
+    /// its first. The probe's jump is a bomb's throw at its top (pose $51, which a bomb's throw sets, falling from rest
+    /// in the cartridge's retained-momentum mode as the throw's rise ends): a bomb behind her throws her, and from its top
+    /// she is put at the probe's place. Left out: the twenty cases where Down beside a block lifts the cartridge's Samus
+    /// against it, which the game's does not do (#4258).
     /// </summary>
     [Check(SplitsCases = true)]
     public void DownbackMatchesTheCartridge()
@@ -433,12 +434,12 @@ public sealed class MovementChecks
         [
             "0,0,1,3,11", "0,0,1,3,12", "0,2,1,2,14", "0,2,1,3,11", "0,2,1,3,12", "0,3,1,3,10", "0,3,1,3,11", "0,3,1,3,12",
             "0,3,1,3,13", "1,0,1,3,11", "1,0,1,3,12", "1,2,1,2,13", "1,2,1,2,14", "1,2,1,3,11", "1,2,1,3,12", "1,3,1,3,10",
-            "1,3,1,3,11", "1,3,1,3,12", "1,3,1,3,13",
+            "1,3,1,3,11", "1,3,1,3,12", "1,3,1,3,13", "1,1,1,3,12",
         ];
         RunPositionMatrix("downback-461.zip", "downback-461-v2.csv", 1360, 5, (key, _) =>
         {
             (bool left, int entry, int geometry, int pattern, int delay) = (key[0] == 1, key[1], key[2], key[3], key[4]);
-            if (entry is 1 || liftedAgainstABlock.Contains(string.Join(",", key)))
+            if (liftedAgainstABlock.Contains(string.Join(",", key)))
                 return null;
             int beside = left ? 61 : 66;
             GlitchRoom room = GlitchRoom.Open($"downback_{left}_{geometry}", 144, 80,
@@ -463,6 +464,29 @@ public sealed class MovementChecks
                     samus.BeGivenDash(Pixels.FromWhole(4));
                     samus.HasMomentum = false;
                     samus.SteerAfresh();
+                }
+
+                if (entry == 1)
+                {
+                    // The probe's jump is a bomb's throw at its top: a bomb behind her on the floor throws her ahead in the
+                    // jump's pose, and as its rise ends she falls from rest, carried on with nothing held, as the
+                    // cartridge's throw leaves her (Samus_BombJumpRisingYMovement). She is then put at the probe's place.
+                    samus.Inventory.Grant(Equipment.Bombs);
+                    samus.Position = PixelPosition.FromWhole(1024, 747);
+                    WeaponStats bombs = samus.Weapons.Named(Arsenal.Bomb);
+                    samus.Weapons.Launch(samus, bombs, PixelPosition.FromWhole(1024 + (left ? 4 : -4), 747), PixelVelocity.Zero,
+                        bombs.ShotsFor(samus.Inventory, charged: false)[0].Projectile);
+                    bool thrown = false;
+                    for (int update = 0; !(thrown && samus.IsFalling && samus.Velocity.Y.IsZero); update++)
+                    {
+                        if (update == 300)
+                            throw new CheckFailedException($"The bomb's throw did not reach its top; she is in {samus.State.GetType().Name}.");
+                        play.Step(thrown ? [forward] : []);
+                        thrown |= samus.State is BombJumpingState;
+                    }
+
+                    samus.Position = PixelPosition.FromWhole(1024, 472);
+                    return;
                 }
 
                 Seed();

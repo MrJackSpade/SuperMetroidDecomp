@@ -1570,6 +1570,72 @@ public sealed class MovementChecks
             ("frozen", _ => Zoomer().IsFrozen && Zoomer().StatusUpdatesLeft > 0 ? "frozen" : "thawed"));
     }
 
+    /// <summary>
+    /// Kagoing through a platform in the air: Samus with the Morph Ball falls at 3 pixels an update onto a platform
+    /// enemy at (1024, 512), from (1024, 448) or 16 lower, upright or as the ball (12 lower again), facing either way,
+    /// and turns, curls up or stands up on one of updates 0 to 24, to pass through its body or not. The platforms are a
+    /// Kamer moving up a pixel an update after eight updates, a suspensor platform, and a Kzan that falls 128 pixels at 4
+    /// after 24 updates. Her place and the platform's match the original CPU's every update of 80: Classic's Kago
+    /// passage (#455, its native capture <c>kago-passage-455.zip</c>, 900 cases). The room is the probe's, 144 blocks
+    /// by 80 with a floor along row 48 and the view at (896, 384). The probe wrote the platforms' words; they are the
+    /// Kamer's timer trigger of 8, upward first at 1 over 128 with rests of 64; the suspensor's words of the retail
+    /// platforms at rest across with a fastest mark of 40; and the Kzan's fall of 4 over 128 after 24.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void KagoPassagesMatchTheCartridge()
+    {
+        Enemy? platform = null;
+        int actor = -1;
+        GlitchRoom floor = GlitchRoom.Open("kago", 144, 80, (_, row) => row == 48);
+        GlitchRoom RoomFor(int kind) => floor with
+        {
+            Name = $"kago_{kind}",
+            // The platform stands in the room as it is entered, so that it takes its turns from the first update.
+            Furnishing = () =>
+            {
+                Enemy made = kind switch
+                {
+                    0 => Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/shutter/shutter.tscn").Instantiate<Enemy>(),
+                    1 => Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/tripper/tripper.tscn").Instantiate<Enemy>(),
+                    _ => Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/kzan/kzan.tscn").Instantiate<Enemy>(),
+                };
+                foreach ((string name, Godot.Variant value) in kind switch
+                {
+                    0 => (ReadOnlySpan<(string, Godot.Variant)>)[("DataFile", "enemies/kamer.json"), ("Trigger", 0), ("TriggerAmount", 8), ("MovesUpFirst", true),
+                        ("Speed", 1.0), ("Travel", 128), ("RestAfterUp", 64), ("RestAfterDown", 64)],
+                    1 => [("DataFile", "enemies/suspensor_platform.json"), ("StartsFacing", 0), ("Speed", 0.0), ("FastestMark", 40)],
+                    _ => [("FallSpeed", 4.0), ("FallWait", 24), ("FallDistance", 128)],
+                })
+                    made.Set(name, value);
+                made.AlwaysActive = true;
+                made.Position = PixelPosition.FromWhole(1024, 512);
+                platform = made;
+                return [made];
+            },
+        };
+        var rooms = new Dictionary<int, GlitchRoom>();
+        string Place(Pixels pixels) => $"{Hex(pixels.Whole)}{Hex(pixels.Fraction)}";
+        Enemy Platform() => platform ?? throw new CheckFailedException("The platform was not made.");
+        RunPositionMatrix("kago-passage-455.zip", "kago-passage-455-v1.csv", 900, ["actor", "geometry", "left", "pattern", "delay"], new CaptureRun(), (key, recorded) =>
+        {
+            (actor, int geometry, bool left, int pattern) = (key[0], key[1], key[2] == 1, key[3]);
+            GlitchRoom room = rooms.TryGetValue(actor, out GlitchRoom? made) ? made : rooms[actor] = RoomFor(actor);
+            var at = PixelPosition.FromWhole(1024, 448 + geometry * 16 + (pattern == 2 ? 12 : 0));
+            return (room, at, left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                samus.Inventory.SetCapacity(Amounts.Energy, 999);
+                samus.Inventory.Fill(Amounts.Energy);
+                samus.ChangeState(pattern == 2 ? new CrawlingState() : new FallingState());
+                samus.Position = at;
+                samus.Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromWhole(3));
+                play.Session.Camera.MoveTo(896, 384);
+            }, (play, frame) => recorded.Held(frame));
+        },
+            ("enemyX", _ => Place(Platform().Position.X)),
+            ("enemyY", _ => Place(Platform().Position.Y)));
+    }
+
     private static void RunSparkWindow(string zip, string entry, int cases)
     {
         RunPositionMatrix(zip, entry, cases, ["medium", "left", "offset"], (key, recorded) =>

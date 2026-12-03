@@ -314,13 +314,15 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
 
     /// <summary>
     /// Lands the blast's hit on whatever block covers the tile at <paramref name="column"/>, <paramref name="row"/>, and
-    /// on a door or gate that stands in that tile, which the cartridge's blast reaches only so.
+    /// on a door, a gate or an item that stands in that tile, which the cartridge's blast reaches only so.
     /// </summary>
     private void StrikeTile(Room room, int column, int row)
     {
         int tile = room.Terrain.TileSize;
         room.Terrain.TakeHit(Hit, new PixelRect(column * tile, row * tile, 1, 1));
-        room.DeliverHit(Hit, new PixelRect(column * tile, row * tile, tile, tile), from: Launcher, landsOn: target => target is Engine.World.Objects.Barrier);
+        var square = new PixelRect(column * tile, row * tile, tile, tile);
+        room.DeliverHit(Hit, square, from: Launcher, landsOn: target => target is Engine.World.Objects.Barrier);
+        Engine.World.Objects.Item.StrikeIn(room, Hit, square);
     }
 
     /// <inheritdoc/>

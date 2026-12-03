@@ -105,6 +105,24 @@ public partial class Item : RoomObject, IFinishesAfterMessages
     }
 
     /// <summary>
+    /// Strikes the items of <paramref name="room"/> that lie, uncovered, in <paramref name="square"/> with
+    /// <paramref name="hit"/>, as what strikes the room's blocks there strikes the block an item lies in: one whose type
+    /// is struck by a kind the hit carries (<see cref="ItemType.StruckBy"/>) raises a room object, which takes one of
+    /// the room's object places for one turn and does nothing more, as players see a bombed item fill them in G-Mode
+    /// (#4108).
+    /// </summary>
+    public static void StrikeIn(Room room, Hit hit, PixelRect square)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(hit);
+        foreach (Item item in room.Objects.OfType<Item>())
+        {
+            if (item._stage == Stage.Lying && item.Area.Overlaps(square) && !item.IsCovered && hit.CarriesAny(item.Type.StruckBy))
+                room.ObjectPlaces.TakeForOneTurn();
+        }
+    }
+
+    /// <summary>
     /// Each update she touches it as it lies uncovered, the touch takes one of the room's object places for one turn,
     /// and is lost with none free, as players see items passed through fill them in G-Mode, and one passed through with
     /// all of them held never come to her (#4108).

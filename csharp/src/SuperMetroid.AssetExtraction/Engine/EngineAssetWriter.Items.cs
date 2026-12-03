@@ -74,6 +74,9 @@ public sealed partial class EngineAssetWriter
                     ?? throw new InvalidDataException($"The message of the item {kind} has no time it stays up."),
                 ["fanfare"] = MusicName(AudioQueueDefinitions.PermanentItemTrack),
                 ["timeline"] = looks,
+
+                // A bomb's or a Power Bomb's strike on the block an item lies in raises a room object (#4108).
+                ["struck_by"] = new JsonArray("bomb", "power_bomb"),
             };
             if (grant.Equipment.Length > 0)
                 type["grants_equipment"] = grant.Equipment;

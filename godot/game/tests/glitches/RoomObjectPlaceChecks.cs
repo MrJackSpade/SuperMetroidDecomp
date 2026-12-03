@@ -217,4 +217,49 @@ public sealed class RoomObjectPlaceChecks
             Expect.Equal(full, second.IsOpen, $"{label}: the second screen is open once the scope is put away");
         }
     }
+
+    /// <summary>
+    /// A bombed item under G-Mode (the wiki: "Bombing or power bombing an item" spawns a PLM): a Missile tank lying on
+    /// the floor, the room's objects suspended by the X-ray scope's beam, and a bomb, and then a Power Bomb, laid on it
+    /// by hand. The bomb's burst, whose cross strikes the item's block once, takes one place; the Power Bomb's blast
+    /// takes more as its border passes the item's block. The tank is not hers by any of it (#4108).
+    /// </summary>
+    [Check]
+    public void ABombedItemUnderGModeTakesPlaces()
+    {
+        GlitchRoom room = GlitchRoom.Open("gmode_bombed_item", 32, 16, (_, row) => row >= 12) with
+        {
+            Furnishing = () =>
+            {
+                var tank = ResourceLoader.Load<PackedScene>("res://game/objects/item/item.tscn").Instantiate<Item>();
+                (tank.Name, tank.Position, tank.TypeFile, tank.RememberedAs) = ("MissileTank", PixelPosition.FromWhole(152, 184), "items/missile_tank.json", "gmode_bombed_item_missile_tank");
+                return [tank];
+            },
+        };
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(40, 160), Facing.Right);
+        Samus samus = play.Samus;
+        samus.Inventory.Grant(Equipment.XrayScope);
+        samus.Inventory.Grant(Equipment.MorphBall);
+        samus.Inventory.Grant(Equipment.Bombs);
+        samus.Inventory.SetCapacity(Amounts.PowerBombs, 5);
+        samus.Inventory.Fill(Amounts.PowerBombs);
+        int missiles = samus.Inventory.Capacity(Amounts.Missiles);
+        samus.Xray!.Open(samus);
+        play.Step();
+
+        int before = play.Room.ObjectPlaces.Taken;
+        WeaponStats bomb = samus.Weapons.Named(Arsenal.Bomb);
+        Projectile laid = samus.Weapons.Launch(samus, bomb, PixelPosition.FromWhole(152, 184), PixelVelocity.Zero, bomb.ShotsFor(samus.Inventory, charged: false)[0].Projectile)
+            ?? throw new CheckFailedException("No bomb was laid.");
+        for (int update = 0; update < 200 && play.Room.Projectiles.Contains(laid); update++)
+            play.Step();
+        Expect.Equal(before + 1, play.Room.ObjectPlaces.Taken, "the bomb's burst takes one place on the item's block");
+
+        before = play.Room.ObjectPlaces.Taken;
+        PowerBomb power = Captures.LayPowerBomb(samus, PixelPosition.FromWhole(152, 184));
+        for (int update = 0; update < 400 && play.Room.Projectiles.Contains(power); update++)
+            play.Step();
+        Expect.True(play.Room.ObjectPlaces.Taken > before, $"the Power Bomb's blast takes places on the item's block: {before} then {play.Room.ObjectPlaces.Taken}");
+        Expect.Equal(missiles, samus.Inventory.Capacity(Amounts.Missiles), "the tank is not hers");
+    }
 }

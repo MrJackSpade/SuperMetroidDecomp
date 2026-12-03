@@ -2729,6 +2729,47 @@ public sealed class MovementChecks
         }
     }
 
+    /// <summary>
+    /// A run from rest along a floor, the jump from update 124, and Ridley's fireball, held still, meeting her 16 pixels
+    /// ahead or behind as update 128 ends, then the damage boost's input from one of twelve delays; with the Speed
+    /// Booster or without: her place matches the original CPU's every update of 160: Classic's run-up damage boosts
+    /// (#472, <c>damageboost-runup-472-c8.csv</c> and <c>-c9-v2.csv</c>, 48 cases each). The room is the probe's, 144
+    /// blocks by 80 with a ceiling along row 0, a floor along row 16 and walls at columns 0 and 143 above it; she starts
+    /// at 128, or 2176 facing left, standing on the floor.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void DamageBoostsAfterARunMatchTheCartridge()
+    {
+        GlitchRoom room = GlitchRoom.Open("damage_boost_run", 144, 80, (column, row) => row is 0 or 16 || (row < 16 && column is 0 or 143));
+        foreach ((string entry, bool booster) in new[] { ("damageboost-runup-472-c8.csv", false), ("damageboost-runup-472-c9-v2.csv", true) })
+        {
+            RunPositionMatrix("damageboost-472.zip", entry, 48, ["timer", "ball", "left", "source", "forward", "delay"], new CaptureRun { FirstFrame = 0 }, (key, recorded) =>
+            {
+                (bool left, bool fromLeft) = (key[2] == 1, key[3] == 1);
+                return (room, PixelPosition.FromWhole(left ? 2176 : 128, 235), left, (play, samus) =>
+                {
+                    if (booster)
+                        samus.Inventory.Grant(Equipment.SpeedBooster);
+                    play.HoldAlready(recorded.Held(-1));
+                }, (play, frame) =>
+                {
+                    // The shot meets her in the enemies' turn after her movement of update 128: its hit lands as that
+                    // update ends, before the next.
+                    if (frame == 129)
+                    {
+                        Samus samus = play.Samus;
+                        samus.TakeHit(new Hit(20, HitSide.Enemies, HitKind.Contact)
+                        {
+                            At = PixelPosition.FromWhole(samus.Position.X.Whole + (fromLeft ? -16 : 16), samus.Position.Y.Whole),
+                        }, samus.Hurtbox);
+                    }
+
+                    return frame < 0 ? [] : recorded.Held(frame);
+                });
+            });
+        }
+    }
+
     /// <summary>Plays the forward captures of the probe's contact <paramref name="contact"/> in each medium and release setting.</summary>
     private static void RunForwardContacts(int contact)
     {

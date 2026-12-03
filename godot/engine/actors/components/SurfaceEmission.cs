@@ -264,10 +264,25 @@ public partial class SurfaceEmission : Node2D
 
     /// <summary>Its own glow's settings.</summary>
     private readonly ShaderMaterial _look = new() { Shader = GlowShader };
-    private readonly PointLight2D _light = new()
+
+    /// <summary>Its light, one for each picture it is shaped as (<see cref="World.LightPerPicture"/>).</summary>
+    private World.LightPerPicture? _lights;
+
+    private World.LightPerPicture Lights => _lights ??= new World.LightPerPicture(this, MakeLight);
+
+    /// <summary>
+    /// A light of its own, off until shown, made as each picture it is shaped as is first shown: its softened shape spread
+    /// twice as far again, so it reaches well past the picture, and showing in the room's air, as a lamp's does.
+    /// </summary>
+    private static PointLight2D MakeLight()
     {
-        Name = "Light", Height = 60, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
-    };
+        var light = new PointLight2D
+        {
+            Name = "Light", Height = 60, ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, TextureScale = LightReach, Enabled = false,
+        };
+        World.GlowLight.Throw(light);
+        return light;
+    }
 
     /// <inheritdoc/>
     public override void _Ready()
@@ -275,14 +290,10 @@ public partial class SurfaceEmission : Node2D
         _of = GetNode<ActorVisual>(Visual);
         Material = _look;
         _look.SetShaderParameter("glow", Glow);
-        // Its light shows in the room's air about it, as a lamp's does.
-        World.GlowLight.Throw(_light);
-        AddChild(_light);
         // Nothing glows until its first update has seen its thing (dark for a door held shut, at the world's light),
         // which comes before its first frame is drawn: lit as it was made, a room coming into view through a door
         // showed every glow for a frame.
         Visible = false;
-        _light.Enabled = false;
     }
 
     /// <inheritdoc/>
@@ -313,7 +324,7 @@ public partial class SurfaceEmission : Node2D
         _look.SetShaderParameter("whole", allOver && !ShinesPast);
         if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || dark)
         {
-            _light.Enabled = false;
+            Lights.Off();
             Visible = false;
             return;
         }
@@ -342,27 +353,25 @@ public partial class SurfaceEmission : Node2D
         // A picture with an emission map gives off light from what the map shows alone (a door's cap, not the metal
         // band behind it); one without, from all of it.
         Texture2D surface = visual.ShownMap(Map) ?? picture;
-        (ImageTexture light, Color colour, Vector2 drawn) = LightOf(surface);
+        (ImageTexture shape, Color colour, Vector2 drawn) = LightOf(surface);
         float strength = Strength;
         if (FollowsColours)
             (colour, strength) = Follow(visual, surface, picture);
-        _light.Texture = light;
-        _light.Color = colour;
-        _light.Energy = strength;
-        // The softened shape spread twice as far again, so the light reaches well past the picture.
-        _light.TextureScale = LightReach;
-        _light.Enabled = strength > 0;
+        PointLight2D light = Lights.Of(shape);
+        light.Color = colour;
+        light.Energy = strength;
+        light.Enabled = strength > 0;
         Vector2 middle = visual.Position + visual.ShownMiddle;
-        _light.Position = middle;
-        _light.Offset = Vector2.Zero;
+        light.Position = middle;
+        light.Offset = Vector2.Zero;
 
         // A surface set in rock, as an elevator's pad over the blocks it rests on, casts its light from the open
         // nearest its middle, its light's picture still laid over it: from inside the rock, the rock's own shadow
         // would swallow it all.
         if (FindRoom() is { Terrain.HasShadows: true } room && OpenNear(room.Terrain, middle) is var open && open != middle)
         {
-            _light.Position = open;
-            _light.Offset = (middle - open) / LightReach;
+            light.Position = open;
+            light.Offset = (middle - open) / LightReach;
         }
 
         // A thing that blocks light, as a closed door, lights only what lies before its surface: the light stands
@@ -377,10 +386,10 @@ public partial class SurfaceEmission : Node2D
             Vector2 before = Math.Abs(away.X) >= Math.Abs(away.Y)
                 ? new Vector2(away.X > 0 ? covers.Right + 1 : covers.Left - 1, surfaceMiddle.Y)
                 : new Vector2(surfaceMiddle.X, away.Y > 0 ? covers.Bottom + 1 : covers.Top - 1);
-            _light.Position = before;
+            light.Position = before;
             // The light's picture stays laid over the surface; its offset is counted before it is spread.
-            _light.Offset = (middle - before) / LightReach;
-            _light.ShadowItemCullMask |= BlocksLight.Mask;
+            light.Offset = (middle - before) / LightReach;
+            light.ShadowItemCullMask |= BlocksLight.Mask;
         }
     }
 

@@ -57,7 +57,20 @@ public partial class KraidEyeGlow : Node2D
     private static readonly Shader Look = new() { Code = Code };
 
     private readonly ShaderMaterial _look = new() { Shader = Look };
-    private readonly PointLight2D _light = new() { Name = "EyeLight", Enabled = false, ShadowEnabled = false, Height = 60, TextureScale = LightReach };
+    /// <summary>His eyes' light, one for each picture of them (<see cref="Engine.World.LightPerPicture"/>).</summary>
+    private Engine.World.LightPerPicture? _lights;
+
+    private Engine.World.LightPerPicture Lights => _lights ??= new Engine.World.LightPerPicture(this, MakeLight);
+
+    /// <summary>
+    /// A light of his eyes, off until shown: it lights what is about them, his own body and the room's rock, and does not
+    /// show in the room's air: there it hung a red light over the dark before him, from nothing to be seen (the owner's,
+    /// 2026-12-02).
+    /// </summary>
+    private static PointLight2D MakeLight() => new()
+    {
+        Name = "EyeLight", Enabled = false, ShadowEnabled = false, Height = 60, TextureScale = LightReach, RangeItemCullMask = Engine.World.BehindFront.Lit,
+    };
 
     /// <summary>The emission map of the picture his head shows now; none while nothing glows.</summary>
     private Texture2D? _shown;
@@ -67,10 +80,6 @@ public partial class KraidEyeGlow : Node2D
     {
         Material = _look;
         LightMask = 0;
-        // His eyes light what is about them, his own body and the room's rock, and do not show in the room's air: there
-        // they hung a red light over the dark before him, from nothing to be seen (the owner's, 2026-12-02).
-        _light.RangeItemCullMask = Engine.World.BehindFront.Lit;
-        AddChild(_light);
     }
 
     /// <inheritdoc/>
@@ -83,7 +92,7 @@ public partial class KraidEyeGlow : Node2D
         QueueRedraw();
         if (_shown is not { } map)
         {
-            _light.Enabled = false;
+            Lights.Off();
             return;
         }
 
@@ -100,11 +109,11 @@ public partial class KraidEyeGlow : Node2D
         _look.SetShaderParameter("strength", Glow * shining);
         (ZIndex, ZAsRelative) = (head.ZIndex, head.ZAsRelative);
 
-        _light.Texture = SurfaceEmission.LightOf(map).Light;
-        _light.Color = brightest > 0 ? new Color(brightestEye.Now.R / brightest, brightestEye.Now.G / brightest, brightestEye.Now.B / brightest) : Colors.Black;
-        _light.Energy = LightStrength * brightest * brightest;
-        _light.Position = head.Position + head.ShownMiddle;
-        _light.Enabled = brightest > 0;
+        PointLight2D light = Lights.Of(SurfaceEmission.LightOf(map).Light);
+        light.Color = brightest > 0 ? new Color(brightestEye.Now.R / brightest, brightestEye.Now.G / brightest, brightestEye.Now.B / brightest) : Colors.Black;
+        light.Energy = LightStrength * brightest * brightest;
+        light.Position = head.Position + head.ShownMiddle;
+        light.Enabled = brightest > 0;
     }
 
     /// <inheritdoc/>

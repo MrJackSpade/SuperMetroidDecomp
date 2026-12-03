@@ -273,6 +273,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     private Countdown _invincible = Countdown.Over;
     private PlayerMedium? _medium;
     private int _addedOngoing;
+
+    /// <summary>The ongoing damage gathered while the state the player is in holds it (<see cref="PlayerState.HoldsOngoingDamage"/>), in hundredths of a point.</summary>
+    private int _heldOngoing;
     private bool _valuesLoaded;
     private ISpeedReadings? _readings;
     private IBodyReadings? _bodyReadings;
@@ -3041,6 +3044,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         if (blockHit > 0)
             TakeHit(new Hit(blockHit, HitSide.Neutral, HitKind.Hazard), Hurtbox);
 
+        // A state that holds ongoing damage gathers it; the first update out of one takes all it gathered.
+        if (State.HoldsOngoingDamage)
+        {
+            _heldOngoing += hundredths;
+            return;
+        }
+
+        hundredths += _heldOngoing;
+        _heldOngoing = 0;
         int points = OngoingPointsTaken(hundredths);
         if (points > 0)
             Inventory.Lose(Inventory.Energy, points);

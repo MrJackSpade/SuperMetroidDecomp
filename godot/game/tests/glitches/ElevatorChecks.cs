@@ -86,4 +86,37 @@ public sealed class ElevatorChecks
 
         Expect.Equal(0, failures.Count, string.Join("; ", failures));
     }
+
+    /// <summary>
+    /// The heat of Lower Norfair's main hall over an elevator's arrival there, Samus with no heat suit and 99 energy,
+    /// nothing held: her energy on every update of the ride and the ten after it lets her go matches the original CPU's
+    /// (#4366, <c>elevator-spinjump-474.zip</c>, entry <c>elevator-heat-4366.csv</c>). The heat gathers through the
+    /// ride and is taken all at once on the update she is let go, as the cartridge's ride leaves out the handler that
+    /// takes her periodic damage. The probe was #4187's, with the room's palette effects, which carry its heat.
+    /// </summary>
+    [Check]
+    public void ARidesHeatIsTakenAsTheElevatorLetsHerGoAsOnTheCartridge()
+    {
+        string[] lines = Lines("elevator-spinjump-474.zip", "elevator-heat-4366.csv");
+        string[] header = lines[0].Split(',');
+        int healthAt = Array.IndexOf(header, "health") is var at and >= 0 ? at : throw new CheckFailedException("The capture has no column \"health\".");
+        using var play = new GlitchPlay("res://game/rooms/norfair/main_hall.tscn", PixelPosition.FromWhole(64, 64), Facing.Right);
+        Samus samus = play.Samus;
+        samus.Inventory.SetCapacity(Game.Data.Amounts.Energy, 99);
+        samus.Inventory.Fill(Game.Data.Amounts.Energy);
+        var journey = ElevatorJourney.Of(play.Session);
+        journey.Begin(goesDown: true);
+        journey.PassDoor();
+        samus.ChangeState(new RidingElevatorState());
+        play.RestartThrough("ToLowerNorfairElevator", Facing.Right);
+        string[][] rows = [.. lines.Skip(1).Select(line => line.Split(','))];
+        for (int update = 0; update < rows.Length; update++)
+        {
+            play.Step();
+            int energy = samus.Inventory.Amount(Game.Data.Amounts.Energy);
+            Expect.Equal(int.Parse(rows[update][healthAt], System.Globalization.CultureInfo.InvariantCulture), energy, $"update {update}: energy, in {samus.State.GetType().Name}");
+            if (energy == 0)
+                break;
+        }
+    }
 }

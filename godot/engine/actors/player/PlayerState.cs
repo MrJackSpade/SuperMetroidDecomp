@@ -128,6 +128,14 @@ public abstract class PlayerState : State<Player>
     public virtual bool HarmedByLiquid => true;
 
     /// <summary>
+    /// Whether the ongoing damage that reaches the player in this state is held, not taken: it gathers, and the first
+    /// update in a state that does not hold it takes all of it at once. None of the engine's states holds it; a game's
+    /// may, as this game's elevator ride does, the cartridge's ride leaving out the handler that takes her periodic
+    /// damage while the room's heat goes on adding to it.
+    /// </summary>
+    public virtual bool HoldsOngoingDamage => false;
+
+    /// <summary>
     /// What of the player the room's triggers are tried against after this state has moved: their body, unless the
     /// state says otherwise; nothing for a state in which the player meets no trigger.
     /// </summary>

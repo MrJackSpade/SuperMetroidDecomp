@@ -65,8 +65,18 @@ public partial class Gunship : RoomObject, ITriggerTarget
     private const int BandFall = 120, BandSide = 72;
     private const float BandSpread = 0.6f, BandFade = 42;
 
-    /// <summary>For each picture's glow map, the picture of the light its band throws down, made once.</summary>
+    /// <summary>
+    /// For each picture's glow map, the picture of the light its band throws down; and that picture for each band, by
+    /// where its pixels lie. The light is made once a band, and the maps whose band lies the same share it, as all the
+    /// gunship's do: made again for each of its six maps, it held the frame 20 ms each time the band first showed in a
+    /// map, and each new picture had Godot build its atlas of lights' pictures again (#4326).
+    /// </summary>
     private static readonly PerPicture<ImageTexture> BandFans = new();
+
+    private static readonly Dictionary<string, ImageTexture> FansByBand = new(StringComparer.Ordinal);
+
+    /// <summary>Where its bottom half's visual is, named once and not made from its text each frame.</summary>
+    private static readonly NodePath BottomPath = "Bottom";
 
     /// <summary>The band's light, made once.</summary>
     private readonly PointLight2D _bandLight = new() { Name = "BandLight", Height = 40, ShadowEnabled = false, Enabled = false };
@@ -233,7 +243,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
     public override void _Process(double delta)
     {
         base._Process(delta);
-        if (GetNodeOrNull<ActorVisual>("Bottom") is not { } bottom)
+        if (GetNodeOrNull<ActorVisual>(BottomPath) is not { } bottom)
             return;
         if (_bandLight.GetParent() is null)
         {
@@ -258,7 +268,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
     /// The light the band throws down, as a picture centred on its bottom half's picture's middle: from each pixel of the
     /// band (its pictured colour in the glow's map) light falls straight down, spreading wider as it goes and fading
     /// with distance, against its brightest place and lifted (its square root), so it reads well below the band. Made
-    /// once a map.
+    /// once a band (<see cref="BandFans"/>).
     /// </summary>
     /// <exception cref="InvalidOperationException">The map shows no band.</exception>
     private static ImageTexture BandFan(Texture2D map)
@@ -268,53 +278,79 @@ public partial class Gunship : RoomObject, ITriggerTarget
         Image image = map.GetImage();
         image.Convert(Image.Format.Rgba8);
         int mapWidth = image.GetWidth(), mapHeight = image.GetHeight();
+        byte[] mapPixels = image.GetData();
         var band = new List<(int X, int Y)>();
         for (int y = 0; y < mapHeight; y++)
         {
             for (int x = 0; x < mapWidth; x++)
             {
-                Color pixel = image.GetPixel(x, y);
-                if (pixel.A > 0 && pixel.R8 == BandPictured.R8 && pixel.G8 == BandPictured.G8 && pixel.B8 == BandPictured.B8)
+                int at = 4 * (y * mapWidth + x);
+                if (mapPixels[at + 3] > 0 && mapPixels[at] == BandPictured.R8 && mapPixels[at + 1] == BandPictured.G8 && mapPixels[at + 2] == BandPictured.B8)
                     band.Add((x, y));
             }
         }
 
         if (band.Count == 0)
             throw new InvalidOperationException("The gunship's glow map shows no band of lights to throw light down from.");
+        string lies = $"{mapWidth}x{mapHeight}:{string.Join(';', band)}";
+        if (!FansByBand.TryGetValue(lies, out ImageTexture? fan))
+            FansByBand[lies] = fan = FanOf(band, mapWidth, mapHeight);
+        return BandFans[map] = fan;
+    }
 
+    /// <summary>The light a band of pixels lying in a map so wide and high throws down (<see cref="BandFan"/>).</summary>
+    private static ImageTexture FanOf(List<(int X, int Y)> band, int mapWidth, int mapHeight)
+    {
         // Centred on the picture's middle: as far above it as below, so the light's middle is the picture's.
         int width = mapWidth + 2 * BandSide, half = mapHeight / 2 + BandFall, height = 2 * half;
         int left = BandSide, top = half - mapHeight / 2;
+        // How much each pixel of the band throws on each pixel it falls by and lies across from it, the same for every
+        // pixel of the band: worked out once, not again for each (that held the frame 21 ms as the gunship was first
+        // seen leaving, #4326).
+        var reaches = new int[BandFall];
+        var weights = new float[BandFall][];
+        for (int fall = 0; fall < BandFall; fall++)
+        {
+            float spread = 1.5f + fall * BandSpread;
+            float fading = MathF.Exp(-fall / BandFade) / spread;
+            int reach = reaches[fall] = (int)MathF.Ceiling(spread * 3);
+            weights[fall] = new float[2 * reach + 1];
+            for (int dx = -reach; dx <= reach; dx++)
+            {
+                float across = dx / spread;
+                weights[fall][dx + reach] = fading * MathF.Exp(-across * across);
+            }
+        }
+
         var strength = new float[width * height];
         foreach ((int bx, int by) in band)
         {
             for (int fall = 0; fall < BandFall; fall++)
             {
                 int y = top + by + fall;
-                float spread = 1.5f + fall * BandSpread;
-                float fading = MathF.Exp(-fall / BandFade) / spread;
-                int reach = (int)MathF.Ceiling(spread * 3);
+                int reach = reaches[fall];
+                float[] thrown = weights[fall];
                 for (int dx = -reach; dx <= reach; dx++)
                 {
                     int x = left + bx + dx;
                     if (x < 0 || x >= width)
                         continue;
-                    float across = dx / spread;
-                    strength[y * width + x] += fading * MathF.Exp(-across * across);
+                    strength[y * width + x] += thrown[dx + reach];
                 }
             }
         }
 
         float brightest = strength.Max();
-        var fan = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+        var pixels = new byte[strength.Length * 4];
         for (int i = 0; i < strength.Length; i++)
         {
-            // Its spread lifted, so the light reads well below the band and not only at it.
+            // Its spread lifted, so the light reads well below the band and not only at it; grey, as clear as bright.
             float s = MathF.Sqrt(strength[i] / brightest);
-            fan.SetPixel(i % width, i / width, new Color(s, s, s, s));
+            byte level = (byte)Math.Clamp(s * 255.0, 0, 255);
+            pixels[4 * i] = pixels[4 * i + 1] = pixels[4 * i + 2] = pixels[4 * i + 3] = level;
         }
 
-        return BandFans[map] = ImageTexture.CreateFromImage(fan);
+        return ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels));
     }
 
     /// <inheritdoc/>

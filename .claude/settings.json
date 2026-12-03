@@ -12,6 +12,11 @@
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/tools/require-ticket-declaration.py\"",
             "statusMessage": "Requiring a ticket's design declaration"
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/require-whole-ticket.py\"",
+            "statusMessage": "Requiring a ticket be read whole"
           }
         ]
       }

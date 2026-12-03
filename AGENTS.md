@@ -254,6 +254,16 @@ reproducing a reported bug.
 - The hook `tools/require-ticket-declaration.py` (wired in `.claude/settings.json`) refuses `gh issue create`
   by any other route, a script that calls it, and a call of the tool that lacks what the rule asks.
 
+## Reading tickets
+
+- The owner's rule, 2026-12-03, in the owner's words: "you ALWAYS write shit in the fucking comments of tickets, and
+  then you NEVER read it. Which means a ton of work YOU LOG, doesn't get done correctly". A ticket is read whole, its
+  body and every comment, before any work on it, and again when work on it resumes: with
+  `python tools/read-ticket.py N [N ...]`, never cut short.
+- The hook `tools/require-whole-ticket.py` (wired in `.claude/settings.json`) refuses reading a ticket's text by any
+  other route (`gh issue view` with its body or comments, `gh api` on an issue) and refuses the tool's output piped
+  through anything that cuts it.
+
 ## Issue report versions
 
 - Every player bug report must record the affected game version in the GitHub

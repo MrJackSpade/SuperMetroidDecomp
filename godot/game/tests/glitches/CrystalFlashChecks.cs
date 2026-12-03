@@ -162,6 +162,51 @@ public sealed class CrystalFlashChecks
         RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-xray.csv", 4, 351, firstDrain: 14, wholePlay: true, comparesCharge: true, scopeOn: 350);
 
     /// <summary>
+    /// As <see cref="CrystalFlashChargesKeptInDraygonsGripLastAsOnTheCartridge"/>, with a block of Maridia's sand
+    /// written into the room on update 350, in the block of her feet as she stands on the floor (or of her head, in
+    /// <c>mode</c> 2): none (0), the quicksand surface (1, 2, and 6, where the probe wrote a block that copies the
+    /// surface beside it), submerging quicksand (3), a slow or fast sandfall (4, 5), or a solid block (7). Her place,
+    /// state, ammunition, energy and the charge the flash kept match the original CPU's every update of 351: no sand
+    /// takes the charge. Classic's sand and a kept flash charge (#430, 32 cases); the probe ran the blocks' touch alone
+    /// on that update.
+    /// </summary>
+    [Check]
+    public void CrystalFlashChargesKeptInDraygonsGripSurviveSandAsOnTheCartridge()
+    {
+        string[] blocks = ["", "blocks/air_quicksand_surface.json", "blocks/air_quicksand_surface.json", "blocks/air_submerging_quicksand.json",
+            "blocks/air_slow_sandfall.json", "blocks/air_fast_sandfall.json", "blocks/air_quicksand_surface.json", "solid"];
+        GlitchRoom Room(bool right, int mode)
+        {
+            GlitchRoom room = DraygonFlashRoom with { Name = $"draygon_crystal_sand_{right}_{mode}" };
+            if (mode == 0)
+                return room;
+            // Where she stands from 300 on, on the floor along row 32: 193 across (319 facing right), her feet in row 31
+            // and her head in row 29.
+            int column = (right ? 319 : 193) >> 4, row = mode == 2 ? 29 : 31;
+            char tile = mode == 7 ? '#' : 'S';
+            return room with
+            {
+                Tiles = mode == 7 ? room.Tiles : new Dictionary<char, Dictionary<string, object>> { ['S'] = new() { ["kind"] = "block", ["block"] = blocks[mode] } },
+                Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)>
+                {
+                    ["sand"] = (column, row, [mode == 6 ? $"{tile}{tile}" : $"{tile}"]),
+                },
+            };
+        }
+
+        RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-sand.csv", 32, 351, firstDrain: 14, wholePlay: true, comparesCharge: true,
+            roomOf: (right, mode) => Room(right, mode),
+            beforeUpdate: (play, mode, update) =>
+            {
+                if (update == 350 && mode != 0)
+                    play.Room.Terrain.ApplyPatch("sand");
+            });
+    }
+
+    /// <summary>The probe's room for the Draygon flash captures: 144 blocks by 80, a ceiling along row 16 and a floor along row 32.</summary>
+    private static GlitchRoom DraygonFlashRoom { get; } = GlitchRoom.Open("draygon_crystal", 144, 80, (_, row) => row is 16 or 32);
+
+    /// <summary>
     /// Plays one of Classic's Draygon crystal flash captures: gripped and then flashing (<c>order</c> 0), or flashing
     /// and gripped twelve updates in (1), facing either way, with no pad input, one press of Right, Left and Right in
     /// turn, or Right held, as the capture's input words have it. A grip of 60 struggles holds her where she is, and she
@@ -175,7 +220,8 @@ public sealed class CrystalFlashChecks
     /// keeps, where that timer is the charge, and not the runtime one's, where it also counts a finished flash's
     /// colours and a spark's windup, through all <paramref name="updates"/>, and otherwise only to her release.
     /// </summary>
-    private static void RunFlashesInDraygonsGrip(string zip, string entry, int expectedCases, int updates, int firstDrain, bool wholePlay, bool comparesCharge = false, int startX = 256, bool speedBooster = false, int? scopeOn = null)
+    private static void RunFlashesInDraygonsGrip(string zip, string entry, int expectedCases, int updates, int firstDrain, bool wholePlay, bool comparesCharge = false, int startX = 256, bool speedBooster = false, int? scopeOn = null,
+        Func<bool, int, GlitchRoom>? roomOf = null, Action<GlitchPlay, int, int>? beforeUpdate = null)
     {
         string[] lines = Lines(zip, entry);
         string[] header = lines[0].Split(',');
@@ -186,7 +232,6 @@ public sealed class CrystalFlashChecks
                 Column("health"), Column("missiles"), Column("supers"), Column("pbs"));
         (int x, int xsub, int ysub) = wholePlay ? (Column("x"), Column("xsub"), Column("ysub")) : (-1, -1, -1);
         int shine = comparesCharge ? Column("shine") : -1;
-        GlitchRoom room = GlitchRoom.Open("draygon_crystal", 144, 80, (_, row) => row is 16 or 32);
         using var assets = new GlitchAssets();
         var failures = new List<string>();
         int cases = 0;
@@ -196,6 +241,7 @@ public sealed class CrystalFlashChecks
             string[][] rows = [.. group];
             Expect.Equal(updates, rows.Length);
             bool gripFirst = group.Key.Order == "0";
+            GlitchRoom room = roomOf?.Invoke(group.Key.Right == "1", int.Parse(group.Key.Mode)) ?? DraygonFlashRoom;
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(startX, 400), group.Key.Right == "1" ? Facing.Right : Facing.Left, assets: assets);
             Samus samus = play.Samus;
             if (speedBooster)
@@ -230,6 +276,7 @@ public sealed class CrystalFlashChecks
                 int update = int.Parse(fields[frame]);
                 if (!gripFirst && update == 12)
                     samus.Seize(new Grip(60));
+                beforeUpdate?.Invoke(play, int.Parse(group.Key.Mode), update);
                 GameAction[] held = ActionsHeld(fields[input]);
                 play.Step(update == scopeOn ? [.. held, Actions.Run] : held);
                 startY ??= samus.Position.Y.Whole;

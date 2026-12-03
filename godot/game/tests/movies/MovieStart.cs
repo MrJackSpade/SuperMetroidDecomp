@@ -67,6 +67,7 @@ public static class MovieStart
         // In the state she was in, and then into the snapshot's room, at her place, facing as she faced: her state is
         // taken first, as its form is fitted where she is, so that the room puts her where the snapshot has her.
         CarrySamus(session.Player, Word);
+        ((Samus)session.Player).Select(Cartridge.SelectableItems[Word(Cartridge.SelectedItem)]);
         Facing facing = (memory[Cartridge.SamusFacing] & 0xff) == 4 ? Facing.Left : Facing.Right;
         var at = new PixelPosition(
             Pixels.FromParts(Word(Cartridge.SamusX), Word(Cartridge.SamusXPart)),
@@ -126,9 +127,11 @@ public static class MovieStart
         session.EnemyPasses = Word(Cartridge.EnemyPasses);
 
         // The clock as the snapshot's, once nothing more is played on the way here: its count of updates, the
-        // cartridge's word, and its short count, the cartridge's byte, which a door starts over. Both counts move on
-        // together, so the long is brought to where the short then makes it up.
-        int updates = Word(Cartridge.UpdateCount), shortUpdates = memory[Cartridge.ShortUpdateCount];
+        // cartridge's word, and its short count, the cartridge's byte, which a door starts over. The cartridge counts
+        // an update as it begins, so the snapshot's next update reads one more than the snapshot holds; the game's
+        // clock reads its count through an update and moves on at its end. Both counts move on together, so the long
+        // is brought to where the short then makes it up.
+        int updates = (Word(Cartridge.UpdateCount) + 1) & 0xffff, shortUpdates = (memory[Cartridge.ShortUpdateCount] + 1) & 0xff;
         session.Clock.Restart();
         session.Clock.Pass((updates - shortUpdates) & 0xffff);
         session.Clock.RestartShort();

@@ -146,6 +146,16 @@ public static class Cartridge
     /// </summary>
     public const int RoomObjectKinds = 0x1c37, RoomObjectBlocks = 0x1c87, RoomObjectPlaces = 40;
 
+    /// <summary>
+    /// The item she has selected on the strip across the top of play, by its place there: nought for the beam alone,
+    /// then the missiles, the super missiles, the power bombs, the grapple beam and the X-ray scope.
+    /// </summary>
+    public const int SelectedItem = 0x09d2;
+
+    /// <summary>The game's names for the items of <see cref="SelectedItem"/>, by their places.</summary>
+    public static readonly IReadOnlyList<string> SelectableItems =
+        ["", Game.Data.Amounts.Missiles, Game.Data.Amounts.SuperMissiles, Game.Data.Amounts.PowerBombs, Game.Data.Equipment.GrappleBeam, Game.Data.Equipment.XrayScope];
+
     /// <summary>The game state of ordinary play, and of the pause's screens once they are up.</summary>
     public const int InPlay = 0x08, Paused = 0x0f;
 

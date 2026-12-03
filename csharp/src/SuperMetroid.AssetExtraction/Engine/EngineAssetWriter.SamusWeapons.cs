@@ -321,6 +321,31 @@ public sealed partial class EngineAssetWriter
         return projectile;
     }
 
+    /// <summary>The damage of the Murder Beam's charged shot: the record the cartridge's charged all-beams shot reads past the end of its table.</summary>
+    private const int MurderBeamDamage = 200;
+
+    /// <summary>
+    /// The Murder Beam's charged projectile, made from the shot it stands in for: where it starts stays its own, and
+    /// it is still, unseen, a point, met by no terrain, gone by no view, and it meets what it touches on every update,
+    /// striking a target again each time the target can be struck.
+    /// </summary>
+    private static JsonObject MurderBeamProjectile(JsonObject standard)
+    {
+        var murder = (JsonObject)standard.DeepClone();
+        foreach (string key in new[] { "timeline", "picture", "acceleration", "speed", "view_margin_below" })
+            murder.Remove(key);
+        // The cartridge's radii are nought: a point an enemy meets where its own radius covers it. The narrowest area a
+        // projectile has is a pixel either side of its middle.
+        murder["width"] = 2;
+        murder["height"] = 2;
+        murder["motion"] = "still";
+        murder["meeting_terrain"] = "passes_through";
+        murder["meeting_target"] = "passes_through_and_rehits";
+        murder["hits_each_update"] = true;
+        murder["view_margin"] = -1;
+        return murder;
+    }
+
     /// <summary>Writes the beam: every combination she can carry, plain and charged, and the hyper beam.</summary>
     private void WriteSamusBeam()
     {
@@ -451,6 +476,18 @@ public sealed partial class EngineAssetWriter
                     foreach (JsonNode? shot in glitch[shots]!.AsArray())
                         shot!["scene"] = "res://game/samus/spacetime_shot.tscn";
                 }
+            }
+
+            // The Murder Beam's charged shot, the cartridge's safe one fired left: it stays where it is fired, unseen,
+            // for as long as the room lasts, a point that strikes whatever comes to it again each time it can be struck,
+            // for the cartridge's 200 (the record its charged all-beams shot reads past the end of the table). The
+            // cartridge's other Murder shots crash it: they are not emulated, and its plain shot stays the stub (#4115).
+            if (beams == SamusBeamCombination.SpazerPlasmaIceWave)
+            {
+                glitch["charged_damage"] = MurderBeamDamage;
+                glitch["kinds"] = Kinds(beams);
+                foreach (JsonNode? shot in glitch["charged_shots"]!.AsArray())
+                    shot!["projectile"] = MurderBeamProjectile(shot["projectile"]!.AsObject());
             }
 
             variants.Add(glitch);

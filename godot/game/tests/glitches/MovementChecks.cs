@@ -3604,7 +3604,7 @@ public sealed class MovementChecks
     /// CPU's every update, in air, water and lava, both release settings: Classic's damage boost by blocks (#472,
     /// <c>damageboost-forward-472-c2-*.csv</c>, <c>-c3-*.csv</c> and <c>damageboost-turret-472-*.csv</c>). The probe's
     /// blocks were the cartridge's spike air of BTS 2 and spike blocks of BTS 0, 1 and 3, the game's kinds of them.
-    /// The ball in the air waits on #4343, and what follows a boost's landing on the floor on #4348.
+    /// The ball in the air waits on #4343.
     /// </summary>
     [Check(SplitsCases = true)]
     public void DamageBoostsFromSpikesMatchTheCartridge()
@@ -4024,17 +4024,8 @@ public sealed class MovementChecks
             Tiles = new Dictionary<char, Dictionary<string, object>> { ['g'] = GlitchRoom.Slope([.. Enumerable.Repeat(167 % 16, 16)], 256, mirrored: false) },
             Patches = new Dictionary<string, (int Column, int Row, IReadOnlyList<string> Rows)> { [Cleared] = (7, 10, [".."]) },
         };
-        // A boost that comes down on the floor is compared through the update its landing takes effect, two after it
-        // first reaches the floor (#4344); what follows waits on #4348: a jump held through it jumps again in the game.
-        static int? Landed(CaptureCase recorded)
-        {
-            int frameColumn = Array.IndexOf(recorded.Header, "frame"), yColumn = Array.IndexOf(recorded.Header, "y");
-            // The boost's pose stands two pixels lower than her standing one, at 157 and all of a pixel's parts.
-            return recorded.Rows.FirstOrDefault(row => row[yColumn] == "009DFFFF") is { } floor ? int.Parse(floor[frameColumn]) + 2 : null;
-        }
-
         var rooms = new Dictionary<(bool Ball, bool FromLeft), GlitchRoom>();
-        var run = new CaptureRun { FirstFrame = contact.OnFloor || contact.CarriedDash is not null ? 0 : 1, LastFrame = recorded => Landed(recorded) ?? int.MaxValue };
+        var run = new CaptureRun { FirstFrame = contact.OnFloor || contact.CarriedDash is not null ? 0 : 1 };
         RunPositionMatrix("damageboost-472.zip", entry, 192, ["timer", "ball", "left", "source", "forward", "delay"], run, (key, recorded) =>
         {
             (bool ball, bool left, bool fromLeft) = (key[1] == 1, key[2] == 1, key[3] == 1);

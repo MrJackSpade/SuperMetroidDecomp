@@ -393,7 +393,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         _cameDown = true;
         FallFromRest();
         ComeToRestLanded();
-        ArmJumpBuffer();
+        _landingArmsJump = true;
     }
 
     /// <summary>
@@ -421,12 +421,20 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     internal void LeaveLandingUntaken()
     {
+        LeaveLandingsJumpUntaken();
         if (_restedByLanding is not { } before)
             return;
         Velocity = Velocity.WithX(before.Across);
         Steering = before.Steering;
         _restedByLanding = null;
     }
+
+    /// <summary>
+    /// Leaves the chance of a jump that this update's landing gave untaken, something outranking the landing: a jump
+    /// held through it does not count as pressed afresh, and how long it has been held goes on counting, as the
+    /// cartridge's landing that is not taken never begins the landing's animation, which alone looks for one.
+    /// </summary>
+    internal void LeaveLandingsJumpUntaken() => _landingArmsJump = false;
 
     /// <summary>Turns a rise that gravity has slowed past rest into a fall from rest. Returns whether it did.</summary>
     public bool TurnAtTop()
@@ -2534,16 +2542,20 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public void ArmJumpBuffer() => _jumpBufferArmed = true;
 
     private bool _jumpBufferArmed, _jumpBuffered, _jumpWasHeld;
+
+    /// <summary>Whether this update's landing gives a jump already held the chance to count as pressed on the next (<see cref="LeaveLandingsJumpUntaken"/>).</summary>
+    private bool _landingArmsJump;
     private int _jumpHeldFor;
 
     /// <summary>Works out, at the start of an update, whether a held jump counts as pressed afresh; the chance is then spent.</summary>
     private void TakeJumpBuffer()
     {
         // A buffer armed gives the input back to the state, whether or not the jump counts.
-        if (_jumpBufferArmed)
+        bool armed = _jumpBufferArmed || _landingArmsJump;
+        if (armed)
             UnlockInputToState();
-        _jumpBuffered = _jumpBufferArmed && _jumpHeldFor != 0 && _jumpHeldFor < JumpBufferUpdates;
-        _jumpBufferArmed = false;
+        _jumpBuffered = armed && _jumpHeldFor != 0 && _jumpHeldFor < JumpBufferUpdates;
+        (_jumpBufferArmed, _landingArmsJump) = (false, false);
         if (_jumpBuffered)
             _jumpHeldFor = 0;
     }

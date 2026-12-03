@@ -1555,7 +1555,8 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   moves her by what is held. A flash cut short, as by her breaking free, leaves the lock, until its finish, the
   X-ray, an elevator or a bomb's throw lets her input ask again (`UnlockInputToState`), a throw runs out, as the
   cartridge's knockback gives her input handler back as it ends, or a jump buffer armed by a landing or a turn's end
-  is taken. A bomb's throw cut short before her input is given back leaves the same lock
+  is taken (a landing that something outranks, an interruption or a carried knockback's end, arms none:
+  `Player.LeaveLandingsJumpUntaken`). A bomb's throw cut short before her input is given back leaves the same lock
   (`BombJumpingState.Exit`), as the cartridge's bomb jump has taken her input handler: so a knockback that cuts it
   short gives her no damage boost until it ends (the knockback's way out is asked only while she is not locked).
   Thrown back by a hurt, she is thrown by a bomb in the knockback's pose (`BombJumpingState.ThrowPose.Hurt`), as the

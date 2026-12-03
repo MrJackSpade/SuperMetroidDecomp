@@ -345,8 +345,12 @@ public abstract class PlayerState : State<Player>
 
         // Something of the game's that keeps the player as they are on this update outranks what their movement met
         // and what their input asked: they stay in the state they are in, and an interruption waiting is left waiting.
+        // A landing met is not taken, and gives no jump.
         if (owner.StaysInStateThisUpdate)
+        {
+            owner.LeaveLandingsJumpUntaken();
             return this;
+        }
 
         // An interruption outranks what the movement met: a landing met is then not taken, and its rest across
         // with it.

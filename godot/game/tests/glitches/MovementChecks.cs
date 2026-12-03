@@ -2914,7 +2914,7 @@ public sealed class MovementChecks
         {
             (bool ball, bool left, bool fromLeft) = (key[1] == 1, key[2] == 1, key[3] == 1);
 
-            // The ball's cases in the air wait on #4343: the game's ball stops dead in the air as its knockback ends.
+            // The ball's cases in the air wait on #4343.
             if (ball && !contact.OnFloor)
                 return null;
             bool carried = contact.CarriedDash is not null;
@@ -2955,10 +2955,10 @@ public sealed class MovementChecks
                 if (frame >= 0 && meet is null)
                     throw new InvalidOperationException("The contact was not readied.");
 
-                // Unless she takes her knockback's pose on the first update in the air, its input is unread, as the
-                // cartridge's standing routine there read none.
+                // Standing in the air, unless she takes her knockback's pose on the first update, its input is unread,
+                // as the cartridge's standing routine there read none; the ball's reads it, rolling as it asks.
                 string[] first = recorded.Rows.Single(row => row[Array.IndexOf(recorded.Header, "frame")] == "0");
-                bool hurtFirst = first[Array.IndexOf(recorded.Header, "pose")] is "53" or "54";
+                bool hurtFirst = ball || first[Array.IndexOf(recorded.Header, "pose")] is "53" or "54";
                 if (frame == 0)
                 {
                     play.HoldAlready(recorded.Held(-1));

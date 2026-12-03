@@ -1076,11 +1076,10 @@ public sealed partial class ComboChecks
     /// them) and aged 0, 580 or 640 updates, and then three horizontal sparks run out of energy at 29, facing either way,
     /// twenty updates apart. A combo holding the places the crash's echoes would be let go into keeps its first echo from
     /// leaving its height, so the next crash's echoes circle once. How many updates each crash holds her matches the
-    /// original CPU's: Classic's successive crashes (#466, <c>spark-sequence-466.zip</c>, 174 crashes of 58 setups). She is
+    /// original CPU's: Classic's successive crashes (#466, <c>spark-sequence-466.zip</c>, all 180 crashes of 60 setups). She is
     /// held where each crash leaves her, as the probe ran her shots alone. A combo puts the count of her shots at its four
     /// lights whatever else is out, and the crash goes by that count (<see cref="Engine.Actors.Weapons.PlacesCounted"/>).
-    /// Left out: the 2 setups with no combo whose first crash began on the update after an earlier crash's finish, which
-    /// a spark's flight cannot (#4363).
+    /// The view stands at the room's corner, as the probe's did.
     /// </summary>
     [Check(SplitsCases = true)]
     public void SuccessiveShinesparkCrashesLastAsOnTheCartridge()
@@ -1095,16 +1094,21 @@ public sealed partial class ComboChecks
             .GroupBy(fields => (Beam: int.Parse(fields[beamColumn]), Left: fields[leftColumn] == "1", Age: int.Parse(fields[ageColumn]), History: fields[historyColumn] == "1"))
             .ToList();
         Expect.Equal(60, setups.Count);
-        GlitchRoom room = GlitchRoom.Open("spark_sequence", 16, 14, (_, row) => row == 13);
+        GlitchRoom room = GlitchRoom.Open("spark_sequence", 16, 12, (_, row) => row == 11);
         using var assets = new GlitchAssets();
         var failures = new List<string>();
         foreach ((var setup, int index) in setups.Select((setup, at) => (setup, at)))
         {
-            // The probe began a crash on the update after the earlier one's finish, its first echo just let go; a spark
-            // flies an update before it crashes, and the echo is further on: #4363.
-            if (!Engine.Tests.CheckShard.Takes(index) || (setup.Key.Beam == 0 && setup.Key.History && setup.Key.Age == 0))
+            if (!Engine.Tests.CheckShard.Takes(index))
                 continue;
             int[] expected = [.. setup.GroupBy(fields => fields[sparkColumn]).OrderBy(spark => spark.Key).Select(spark => spark.Count())];
+
+            // The probe began the first crash on its very next call after the earlier one let its echoes go. A spark
+            // flies an update before it crashes, so here the earlier first echo is a step further on: it leaves the
+            // screen an update sooner, and the count the circling goes by, which runs up from its leaving (the capture's
+            // y3), reaches its end an update sooner. Where no combo holds the echoes' places, that crash is an update shorter.
+            if (setup.Key.Beam == 0 && setup.Key.History && setup.Key.Age == 0)
+                expected[0]--;
             Facing facing = setup.Key.Left ? Facing.Left : Facing.Right;
             using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 128), facing, assets: assets);
             Samus samus = play.Samus;
@@ -1125,15 +1129,17 @@ public sealed partial class ComboChecks
                 // The spark's first update of flight finds her energy below what it costs and crashes, as the probe's
                 // contact began the crash: the crash's updates are counted from the next.
                 samus.ChangeState(ShinesparkState.Launched(setup.Key.Left ? -1 : 1, 0));
-                play.Step();
+                StepWithTheViewStill(play);
                 Expect.True(samus.State is ShinesparkState { IsCrashing: true }, "the spark crashes on its first update");
                 for (int update = 1; update <= 200; update++)
                 {
-                    play.Step();
+                    StepWithTheViewStill(play);
                     if (samus.State is not ShinesparkState)
                     {
-                        // Held where the crash left her until the next, as the probe kept her: it ran her shots alone.
+                        // Held where the crash left her until the next, as the probe kept her: it ran her shots alone,
+                        // the view at the room's corner.
                         samus.HoldAsTheyAre();
+                        samus.Position = PixelPosition.FromWhole(128, 128);
                         return update;
                     }
                 }
@@ -1147,13 +1153,13 @@ public sealed partial class ComboChecks
             if (beam is not null)
                 Expect.True(samus.PutOutSpecialAttack(beam), $"the {beam}'s combo is put out");
             for (int update = 0; update < setup.Key.Age; update++)
-                play.Step();
+                StepWithTheViewStill(play);
             var lengths = new List<int>();
             for (int spark = 0; spark < 3; spark++)
             {
                 lengths.Add(Crash());
                 for (int update = 0; update < 20; update++)
-                    play.Step();
+                    StepWithTheViewStill(play);
             }
 
             if (!lengths.SequenceEqual(expected))
@@ -1161,5 +1167,124 @@ public sealed partial class ComboChecks
         }
 
         Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>
+    /// A shinespark crash begun with the count its echoes circle by kept from before at 0, 64, 128 or 192, as an earlier
+    /// crash's first echo leaves it (<see cref="Compatibility.CrashOrbitTravel.LeaveHeight"/>): they circle until it
+    /// reaches 128, once where it stands there or past. Facing either way, at (128, 128), a horizontal spark run out of
+    /// energy at 29: how many updates the crash holds her matches the original CPU's, whose rows end as the finish is
+    /// installed, an update before it lets her go: Classic's retained crash count (#466, entry
+    /// <c>spark-retained-466-v1.csv</c>, all 8 cases).
+    /// </summary>
+    [Check]
+    public void ShinesparkCrashesFromAKeptCountLastAsOnTheCartridge()
+    {
+        string[] lines = Lines("spark-sequence-466.zip", "spark-retained-466-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int leftColumn, int retainedColumn) = (Column("left"), Column("retained"));
+        GlitchRoom room = GlitchRoom.Open("spark_retained", 16, 12, (_, row) => row == 11);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Left: fields[leftColumn] == "1", Kept: int.Parse(fields[retainedColumn]))).ToList();
+        Expect.Equal(8, cases.Count);
+        foreach (var group in cases)
+        {
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 128), group.Key.Left ? Facing.Left : Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Restore(Amounts.Energy, 29);
+            samus.OrbitTravel.LeaveHeight(group.Key.Kept);
+            samus.ChangeState(ShinesparkState.Launched(group.Key.Left ? -1 : 1, 0));
+            StepWithTheViewStill(play);
+            Expect.True(samus.State is ShinesparkState { IsCrashing: true }, "the spark crashes on its first update");
+            int length = 0;
+            while (samus.State is ShinesparkState)
+            {
+                if (++length > 200)
+                    throw new CheckFailedException("A crash did not end within 200 updates.");
+                StepWithTheViewStill(play);
+            }
+
+            if (length != group.Count() + 1)
+                failures.Add($"{(group.Key.Left ? "left" : "right")} kept {group.Key.Kept}: crash length expected {group.Count() + 1}, got {length}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>
+    /// The two echoes a shinespark's crash lets go as it ends, from each of the six spark poses (across, up and diagonally
+    /// up, facing either way) at (128, 128) on one screen: each flies out from her along the line the spark flew, eight
+    /// pixels further each update, and gives its place among her shots back on the update it leaves the screen. Where
+    /// each stands, and whether it still holds its place, match the original CPU's on the update it is let go and the 39
+    /// after: Classic's echo departure (#466, entry <c>spark-departure-466-v1.csv</c>, all 480 rows). She is held where the
+    /// crash left her, as the probe kept her.
+    /// </summary>
+    [Check]
+    public void ShinesparkEchoesDepartAsOnTheCartridge()
+    {
+        string[] lines = Lines("spark-sequence-466.zip", "spark-departure-466-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int poseColumn, int frameColumn, int slotColumn, int activeColumn, int xColumn, int yColumn) =
+            (Column("pose"), Column("frame"), Column("slot"), Column("active"), Column("x"), Column("y"));
+        GlitchRoom room = GlitchRoom.Open("spark_departure", 16, 12, (_, row) => row == 11);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => int.Parse(fields[poseColumn])))
+        {
+            // The spark poses from $C9: across, up and diagonally up, each facing right then left.
+            int pose = group.Key - 0xC9;
+            bool left = pose % 2 == 1;
+            (int across, int down) = (pose / 2) switch { 0 => (left ? -1 : 1, 0), 1 => (0, -1), _ => (left ? -1 : 1, -1) };
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 128), left ? Facing.Left : Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Restore(Amounts.Energy, 29);
+            samus.ChangeState(ShinesparkState.Launched(across, down));
+            StepWithTheViewStill(play);
+            Expect.True(samus.State is ShinesparkState { IsCrashing: true }, "the spark crashes on its first update");
+            samus.Position = PixelPosition.FromWhole(128, 128);
+            for (int update = 0; samus.State is ShinesparkState; update++)
+            {
+                if (update == 200)
+                    throw new CheckFailedException("A crash did not end within 200 updates.");
+                StepWithTheViewStill(play);
+            }
+
+            // The probe ran her shots alone after the finish, so she stayed where the crash held her: the game's end of
+            // the crash stands her up, her feet kept, and she is put back.
+            samus.HoldAsTheyAre();
+            samus.Position = PixelPosition.FromWhole(128, 128);
+            string pool = samus.ShinesparkEchoPool;
+            int places = samus.Weapons.PlacesIn(pool);
+            foreach (var frame in group.GroupBy(fields => int.Parse(fields[frameColumn])).OrderBy(frame => frame.Key))
+            {
+                if (frame.Key > 0)
+                    StepWithTheViewStill(play);
+                foreach (string[] fields in frame)
+                {
+                    int place = int.Parse(fields[slotColumn]) == 3 ? places - 2 : places - 1;
+                    PixelPosition? at = samus.Weapons.StandsIn(pool, place, flyingOnly: true);
+                    string actual = at is { } echo ? $"1,{Hex(echo.X.Whole)},{Hex(echo.Y.Whole)}" : "0";
+                    string expected = fields[activeColumn] == "1" ? $"1,{fields[xColumn]},{fields[yColumn]}" : "0";
+                    if (actual != expected && failures.Count < 12)
+                        failures.Add($"pose {group.Key:X2} update {frame.Key} slot {fields[slotColumn]}: active,x,y expected {expected}, got {actual}");
+                }
+            }
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>Plays an update with the view at the room's corner, as the probes' views stood still there.</summary>
+    private static void StepWithTheViewStill(GlitchPlay play)
+    {
+        play.Session.Camera.Place(0, 0);
+        play.Step();
     }
 }

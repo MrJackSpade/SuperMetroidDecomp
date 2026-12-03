@@ -2860,6 +2860,49 @@ public sealed class MovementChecks
         });
     }
 
+    /// <summary>
+    /// Standing at rest, dry or under water, either way: the way and the jump from one of nine delays apart, in either
+    /// order; the jump held as play takes her back after an update it did not play her on (as an elevator's or a door's
+    /// is); or falling from rest just above the floor with the way held and the jump from one of the delays: her place
+    /// matches the original CPU's every update of 40: Classic's spin jump input timing (#474, its probe
+    /// <c>native-spinjump-probe.h</c> run again on the original CPU, <c>spinjump-474.zip</c>, 144 cases). The room is the
+    /// probe's, 16 blocks by 32 with a floor along row 16, and water from pixel 8 down for the wet cases.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void SpinJumpInputTimingsMatchTheCartridge()
+    {
+        GlitchRoom dry = GlitchRoom.Open("spinjump", 16, 32, (_, row) => row == 16);
+        GlitchRoom wet = dry with { Name = "spinjump_water", Liquid = ("liquids/water.json", 8) };
+        var resting = new PixelPosition(Pixels.FromWhole(200), Pixels.FromParts(235, 0xFFFF));
+        RunPositionMatrix("spinjump-474.zip", "spinjump-474.csv", 144, ["water", "left", "scenario", "delay"], new CaptureRun(), (key, recorded) =>
+        {
+            (bool water, bool facingRight, int scenario) = (key[0] == 1, key[1] == 1, key[2]);
+            return (water ? wet : dry, PixelPosition.FromWhole(200, 235), !facingRight, (play, samus) =>
+            {
+                samus.Position = resting;
+                // The jump held on an update play did not play her on, as an elevator's or a door's: seen, not played.
+                if (scenario == 2)
+                {
+                    samus.SeeInput(new GameInput([GameAction.Jump], [GameAction.Jump]));
+                    play.HoldAlready(GameAction.Jump);
+                }
+            }, (play, frame) =>
+            {
+                // Falling from rest just above the floor from the first update.
+                if (scenario == 3 && frame == 0)
+                {
+                    Samus samus = play.Samus;
+                    samus.ChangeState(new FallingState());
+                    samus.Position = new PixelPosition(Pixels.FromWhole(200), Pixels.FromParts(233, 0xFFFF));
+                    samus.Velocity = PixelVelocity.Zero;
+                    samus.FallFromRest();
+                }
+
+                return recorded.Held(frame);
+            });
+        });
+    }
+
     /// <summary>Plays the forward captures of the probe's contact <paramref name="contact"/> in each medium and release setting.</summary>
     private static void RunForwardContacts(int contact)
     {

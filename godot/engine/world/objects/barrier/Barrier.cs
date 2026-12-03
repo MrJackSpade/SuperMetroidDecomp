@@ -167,6 +167,12 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
     /// </summary>
     private string? _toldWhileHeld;
 
+    /// <summary>
+    /// The damage of hits it took while the room's objects were held still, which it takes as its first turn after
+    /// begins: a hit on it raises a room object to act on it, which does nothing until it has a turn.
+    /// </summary>
+    private int _damageWhileHeld;
+
     /// <summary>The kinds of hit that open it once it is plain; none listed when any hit does.</summary>
     private readonly HashSet<HitKind> _plainOpenedBy = [];
 
@@ -210,7 +216,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
         _health = MaxHealth;
         IsOpen = false;
         _plain = false;
-        (_showing, _showingName, _opening, _appearing, _toldWhileHeld) = (null, "", false, false, null);
+        (_showing, _showingName, _opening, _appearing, _toldWhileHeld, _damageWhileHeld) = (null, "", false, false, null, 0);
         _solidWhole = EntityNode.ColliderOf(this, ColliderRole.Solid)?.Rect;
         SetSolid(true);
         if (IsRemembered)
@@ -295,6 +301,13 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
             return HitResult.Ignored;
         if (reaction.Swallows)
             return HitResult.Dud;
+
+        // Each hit that comes to it acts on it by a room object it raises, which takes one of the room's object places
+        // until their next turn: with none free the hit is lost and the barrier untouched, sealed or not, and while the
+        // room's objects are held still the places it takes stay held, as players see shots on a gate or a locked door
+        // fill them in G-Mode (#4108).
+        if (!Room.ObjectPlaces.TakeForOneTurn())
+            return HitResult.Absorbed;
         if (IsSealed)
         {
             Sound(SealedSound);
@@ -307,6 +320,21 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
             Sound(RefusedSound);
             return HitResult.Absorbed;
         }
+
+        // While the room's objects are held still the hit waits for the barrier's first turn after, as a door or a
+        // gate cannot be opened in G-Mode until it ends.
+        if (Room.HoldsStill(Stopped.Objects))
+        {
+            _damageWhileHeld += damage;
+            return HitResult.Absorbed;
+        }
+
+        return TakeDamage(damage);
+    }
+
+    /// <summary>Takes <paramref name="damage"/> from a hit: hurt by it, or opened once its health is gone.</summary>
+    private HitResult TakeDamage(int damage)
+    {
         _health -= damage;
         if (_health > 0)
         {
@@ -396,12 +424,17 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
     /// <inheritdoc/>
     protected override void OnStep()
     {
-        // What it was told while the room's objects were held still it takes up as its first turn after begins.
+        // What it was told while the room's objects were held still it takes up as its first turn after begins, and
+        // the hits it took meanwhile.
         if (_toldWhileHeld is { } told)
         {
             _toldWhileHeld = null;
             TakeUp(told);
         }
+
+        if (_damageWhileHeld > 0 && !IsOpen)
+            TakeDamage(_damageWhileHeld);
+        _damageWhileHeld = 0;
 
         // A solid part left standing out the update it let go on is taken away as the next turn begins.
         if (_solidStandsOut)

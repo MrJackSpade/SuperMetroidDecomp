@@ -1,5 +1,8 @@
 using Engine.Actors;
 using Engine.Shared;
+using Engine.World.Objects;
+using Godot;
+using Engine.Input;
 using Engine.Tests;
 using Game.Data;
 
@@ -99,5 +102,55 @@ public sealed class RoomObjectPlaceChecks
         // The first update is her arrival's, which also settles her: from the next the sand's pace is hers.
         Expect.True(down.Skip(1).Take(full - 1).All(step => step == sinking), $"the sand takes her down at its own pace until then: {string.Join(",", down.Take(full))}");
         Expect.True(down.Skip(full + 1).Any(step => step > sinking), $"then it does nothing, and she falls faster: {string.Join(",", down.Skip(full + 1))}");
+    }
+
+    /// <summary>
+    /// A blue door under G-Mode (Classic's <c>VerifyGModeBlueDoorAllocation</c>; the wiki: "Doors and gates cannot be
+    /// opened"): Samus facing a blue door's cap, the room's objects suspended by the X-ray scope's beam opened over her,
+    /// a shot let go at it. With a place free the shot's strike takes it and waits: the door stays shut while the room
+    /// is held and opens once the scope is put away. With every place held the strike is lost, and the door stays
+    /// shut after the scope is put away too.
+    /// </summary>
+    [Check]
+    public void ABlueDoorStruckUnderGModeOpensOnlyWithAPlaceFree()
+    {
+        foreach (bool full in new[] { false, true })
+        {
+            string label = full ? "every place held" : "a place free";
+            GlitchRoom room = GlitchRoom.Open("gmode_blue_door", 16, 16, (_, row) => row >= 12) with
+            {
+                Furnishing = () =>
+                {
+                    var cap = ResourceLoader.Load<PackedScene>("res://game/objects/door_cap/door_cap.tscn").Instantiate<Barrier>();
+                    cap.Name = "Cap";
+                    cap.Set("DataFile", "objects/door_cap_blue_right.json");
+                    cap.Position = PixelPosition.FromWhole(144, 128);
+                    return [cap];
+                },
+            };
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(96, 160), Facing.Right);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.XrayScope);
+            samus.Xray!.Open(samus);
+            play.Step();
+            if (full)
+            {
+                while (play.Room.ObjectPlaces.TakeForOneTurn())
+                {
+                }
+            }
+
+            int taken = play.Room.ObjectPlaces.Taken;
+            Barrier door = play.Room.Objects.OfType<Barrier>().Single();
+            play.Step(GameAction.Attack);
+            for (int update = 0; update < 30; update++)
+                play.Step();
+            Expect.False(door.IsOpen, $"{label}: the door stays shut while the room is held");
+            Expect.Equal(full ? 40 : taken + 1, play.Room.ObjectPlaces.Taken, $"{label}: the places held once the shot has struck");
+            samus.Xray.Finish(samus);
+            for (int update = 0; update < 10; update++)
+                play.Step();
+            Expect.Equal(!full, door.IsOpen, $"{label}: the door is open once the scope is put away");
+        }
     }
 }

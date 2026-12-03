@@ -156,10 +156,10 @@ public sealed class GModeChecks
     /// update the shot passes the gate, the update the gate opens, the shot's place after twenty). The probe stood
     /// Samus at 360, where Kronic Boost has no floor, and moved nothing of her; the check's room is Kronic Boost's
     /// gate and its blue switch, as they stand there, with a floor at her feet, the shot's way passing walls as a wave
-    /// shot's does. Classic's own cases, which also fill the cartridge's 40 places for room objects so that the shot's
-    /// trigger has no place and is lost (its "gmode" 1), wait on the game's places for room objects (#4108): of them,
-    /// the update the shot passes the gate is compared. Left out: the probe's handler let run again on the update the
-    /// shot is fired, which the game's scope cannot do.
+    /// shot's does. Classic's own cases ("gmode" 1) also fill the room's 40 places for room objects once G-Mode has
+    /// begun, so that the shot's strike on the switch has no place and is lost unless the room is let go before it
+    /// lands (#4108). Left out: the probe's handler let run again on the update the shot is fired, which the game's
+    /// scope cannot do.
     /// </summary>
     [Check]
     public void AGateSwitchShotInGModeOpensTheGateAsTheRoomIsRestored()
@@ -203,6 +203,14 @@ public sealed class GModeChecks
                 StepUntil(play, () => xray.IsStranded, []);
             }
 
+            // The room's places for its objects all held, as Classic's own cases held them.
+            if (gMode == 1)
+            {
+                while (play.Room.ObjectPlaces.TakeForOneTurn())
+                {
+                }
+            }
+
             // The beam is chosen, as the probe's was.
             samus.Inventory.Grant(Equipment.WaveBeam);
             play.Step([Actions.ItemCancel]);
@@ -235,7 +243,7 @@ public sealed class GModeChecks
 
             Expect.Equal(passesOn, passedOn, $"{label}: the update the shot passes the gate");
             Expect.Equal(endsAt, PixelPosition.FromWhole(shot!.Position.X.Whole, shot.Position.Y.Whole), $"{label}: the shot's place after twenty updates");
-            if (gMode != 1 && opensOn != openedOn)
+            if (opensOn != openedOn)
                 failures.Add($"{label}: the gate opens on {opensOn}, in the game on {openedOn}");
         }
 

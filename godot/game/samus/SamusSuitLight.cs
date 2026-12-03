@@ -106,6 +106,12 @@ public partial class SamusSuitLight : Node2D
     /// <summary>Whether the light has gone out, which ends the collecting of the suit.</summary>
     public bool IsDone => _stage == Stage.Done;
 
+    /// <summary>
+    /// The count the cartridge's light keeps in the word a crystal flash counts its drains on: nought as it waits and
+    /// appears, one as it widens, and so on to five as it thins, and nought again once it has gone out.
+    /// </summary>
+    public int StageNumber => _stage is Stage.Waiting or Stage.Appearing or Stage.Done ? 0 : (int)_stage - 1;
+
     /// <summary>Moves the light on by one update.</summary>
     /// <returns>Whether this update is the one on which the light shows the suit on her.</returns>
     public bool Step()

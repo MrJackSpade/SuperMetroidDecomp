@@ -308,6 +308,101 @@ public sealed class CrystalFlashChecks
     }
 
     /// <summary>
+    /// A suit collected as a crystal flash begins: its collecting is laid over the flash, which is held off until the
+    /// suit's light has gone out, and then rises, drains and finishes from where it was. The light keeps its stage in
+    /// the count the flash drains on, and leaves it at nought, so the flash's first drain ends the missiles' turn at
+    /// one. Facing either way, the Varia Suit or the Gravity Suit, with 49 of 99 energy and ten of each ammunition, a
+    /// jump on update 400 and Up with it after: her place across and down to the part of a pixel, her energy and her
+    /// ammunition match the original CPU's every update of 440: Classic's suit collected in a crystal flash (#434, its
+    /// native capture <c>flash-interruptions-434.zip</c>, entry <c>suit-flow.csv</c>, 12 cases). A bomb of hers bursting
+    /// at her as the light goes out throws her out of the flash, whose charge she keeps, so that the jump at 400 sparks
+    /// her up into the ceiling with no Speed Booster: the Shinespark Suit. One thirteen pixels to her side misses her,
+    /// and the flash finishes. The suit puts her at (120, 136) of the view, here with its top at 355, as the probe's
+    /// was; the room is the probe's, with a ceiling along row 16 and a floor along row 32.
+    /// </summary>
+    [Check]
+    public void SuitsCollectedInACrystalFlashMatchTheCartridge() => RunSuitsInAFlash("suit-flow.csv", 12, (samus, bomb, bombs, fuse) =>
+    {
+        // A bomb of hers, where she is or thirteen pixels to her side, laid so that its fuse throws her on update 162,
+        // as the probe's bomb, built at the light's end, did.
+        int laid = 163 - (fuse.LastsUpdates - samus.BombJumpFuseLeft);
+        return update =>
+        {
+            if (bomb != 0 && update == laid)
+                samus.Weapons.Launch(samus, bombs, PixelPosition.FromWhole(120 + (bomb == 2 ? 13 : 0), 491), PixelVelocity.Zero, fuse);
+        };
+    });
+
+    /// <summary>
+    /// Plays one of Classic's captures of a suit collected in a crystal flash (#434, <c>flash-interruptions-434.zip</c>),
+    /// as <see cref="SuitsCollectedInACrystalFlashMatchTheCartridge"/> says, with the bomb its <c>bomb</c> column
+    /// gives laid by <paramref name="layBomb"/>: as the case is set up, or on the updates the action it returns lays it.
+    /// </summary>
+    private static void RunSuitsInAFlash(string entry, int expectedCases, Func<Samus, int, WeaponStats, ProjectileSettings, Action<int>> layBomb)
+    {
+        string[] lines = Lines("flash-interruptions-434.zip", entry);
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int right, int gravity, int bomb, int frame, int x, int y, int ysub, int health, int missiles, int supers, int pbs) =
+            (Column("right"), Column("gravity"), Column("bomb"), Column("frame"), Column("x"), Column("y"), Column("ysub"),
+                Column("health"), Column("missiles"), Column("supers"), Column("pbs"));
+        GlitchRoom room = DraygonFlashRoom with { Name = "suit_flash" };
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        int cases = 0;
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Right: fields[right] == "1", Gravity: fields[gravity] == "1", Bomb: fields[bomb])))
+        {
+            cases++;
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(120, 491), group.Key.Right ? Facing.Right : Facing.Left, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.Grant(Equipment.Bombs);
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Restore(Amounts.Energy, 49);
+            foreach (string amount in new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs })
+            {
+                samus.Inventory.SetCapacity(amount, 10);
+                samus.Inventory.Fill(amount);
+            }
+
+            play.Session.Camera.MoveTo(0, 355);
+            WeaponStats bombs = samus.Weapons.Named(Arsenal.Bomb);
+            Action<int> lays = layBomb(samus, int.Parse(group.Key.Bomb), bombs, bombs.ShotsFor(samus.Inventory, charged: false)[0].Projectile);
+            // The flash begins, and the suit becomes hers on the same update, its message passed.
+            samus.ChangeState(new CrystalFlashState());
+            samus.Inventory.Grant(group.Key.Gravity ? Equipment.GravitySuit : Equipment.VariaSuit);
+            samus.OnItemCollected();
+            samus.OnItemPickupEnded();
+            // The probe called the suit's setup routine three updates after the pickup puts her in the light's place, as
+            // the cartridge's play does: the game's collecting, begun as the pickup ends, is two updates on as the
+            // probe's first is played.
+            play.Step();
+            play.Step();
+            string label = $"{(group.Key.Right ? "right" : "left")} {(group.Key.Gravity ? "Gravity" : "Varia")} bomb {group.Key.Bomb}";
+            foreach (string[] fields in group)
+            {
+                int update = int.Parse(fields[frame]);
+                lays(update);
+                play.Step(update < 400 ? [] : update == 400 ? [GameAction.Jump] : [GameAction.Up, GameAction.Jump]);
+                string actual = string.Join(",", Hex(samus.Position.X.Whole), Hex(samus.Position.Y.Whole), Hex(samus.Position.Y.Fraction),
+                    Hex(samus.Inventory.Amount(Amounts.Energy)), Hex(samus.Inventory.Amount(Amounts.Missiles) & 0xFFFF),
+                    Hex(samus.Inventory.Amount(Amounts.SuperMissiles) & 0xFFFF), Hex(samus.Inventory.Amount(Amounts.PowerBombs) & 0xFFFF));
+                string expected = string.Join(",", fields[x], fields[y], fields[ysub], fields[health], fields[missiles], fields[supers], fields[pbs]);
+                if (actual != expected)
+                {
+                    failures.Add($"{label} update {update}: x,y,part,energy,missiles,supers,pbs expected {expected}, got {actual} in {samus.State.GetType().Name}");
+                    break;
+                }
+            }
+        }
+
+        Expect.Equal(expectedCases, cases);
+        if (failures.Count > 0)
+            throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
+    }
+
+    /// <summary>
     /// Plays each case of one of Classic's crystal flash runs (<paramref name="entry"/> in <c>crystal-flash-408.zip</c>),
     /// keyed by its suit where it has one, its facing and the place on the clock's count of eight its first update
     /// reads, and compares every update, as <see cref="CrystalFlashesRunAsOnTheCartridge"/> says.

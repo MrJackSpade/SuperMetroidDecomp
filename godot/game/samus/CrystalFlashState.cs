@@ -43,6 +43,21 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
     private int? _finishing;
 
     /// <summary>
+    /// Whether a suit's collecting, laid over the flash, has left her in the front view: the flash's finish then lets
+    /// her go in it, as the cartridge's finish leaves the pose she has, the suit's.
+    /// </summary>
+    private bool _inTheFrontView;
+
+    /// <summary>A suit's collecting laid over the flash has left her in the front view, which the flash goes on in.</summary>
+    public void LeaveInTheFrontView() => _inTheFrontView = true;
+
+    /// <summary>
+    /// Whether the flash goes on in the front view a suit left her in: a pose the cartridge counts as standing, so a
+    /// bomb's throw takes her out of it as out of a stand (<see cref="Samus.TakesUprightBombJump"/>).
+    /// </summary>
+    public bool IsInTheFrontView => _inTheFrontView;
+
+    /// <summary>
     /// Whether a crystal flash can start, as a power bomb's blast ends where she lies: the angle actions, down and the
     /// attack are held and nothing else, she is moving neither up nor down, her energy is low, her reserves are empty,
     /// and she has enough of every ammunition. What she is doing does not matter.
@@ -111,12 +126,13 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
             }
 
             // Done, its colouring runs on a little; cut short, it would run on until another colouring took its place.
-            // She is let go standing, as the cartridge's finish leaves her in its standing pose, in the air too: from
+            // She is let go standing (or in the front view a suit left her in, facing the screen already), as the
+            // cartridge's finish leaves her in the pose she has, in the air too: from
             // there she falls as a standing Samus with nothing under her does, from her next update.
             samus.FinishCrystalFlashColouring();
             owner.UnlockInputToState();
             owner.BeInvincibleFor(0);
-            return new StandingState();
+            return _inTheFrontView ? new StandingForwardState(turns: false) : new StandingState();
         }
 
         if (_rising > 0)

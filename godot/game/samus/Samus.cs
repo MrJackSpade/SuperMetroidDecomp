@@ -941,10 +941,12 @@ public partial class Samus : Player
 
     /// <summary>
     /// Whether what she is doing takes a bomb's throw upright: standing, stopped at a wall, running, crouching,
-    /// falling, walking backwards, a wall jump or the grapple. Every other state turns it down.
+    /// falling, walking backwards, a wall jump or the grapple; and a crystal flash going on in the front view a suit
+    /// left her in, as the cartridge goes by her pose, the suit's standing one, and not by the flash's movement. Every
+    /// other state turns it down.
     /// </summary>
     public bool TakesUprightBombJump => State is StandingState or WallStoppedState or RunningState or CrouchingState or FallingState
-        or MoonwalkingState or WallJumpingState or GrapplingState;
+        or MoonwalkingState or WallJumpingState or GrapplingState or CrystalFlashState { IsInTheFrontView: true };
 
     /// <summary>
     /// Whether this update's input, which asked <paramref name="asked"/> of the state she is in, asks her for a
@@ -1724,9 +1726,13 @@ public partial class Samus : Player
         _suitToPutOn = false;
 
         // A suit that has just become hers holds her while it is put on, from the update its message closes. Putting
-        // it on ends an elevator's ride and disarms its door.
+        // it on ends an elevator's ride and disarms its door. A crystal flash she is in is held off beneath it, and
+        // goes on as the suit is on, as the cartridge's suit leaves the flash's movement in place and runs none of it.
         ElevatorJourney.Of(Room.Session).End();
-        ChangeState(new CollectingSuitState());
+        if (State is CrystalFlashState)
+            CoverWith(new CollectingSuitState());
+        else
+            ChangeState(new CollectingSuitState());
     }
 
     /// <inheritdoc/>

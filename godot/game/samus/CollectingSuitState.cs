@@ -53,16 +53,32 @@ public sealed class CollectingSuitState : PlayerState, IUntouchable, ISamusLook
         owner.Room.Session.Sounds.Request(Game.Data.Sounds.SuitAcquired, channel: "samus");
         var samus = (Samus)owner;
         samus.SuitLight.Begin(samus.SuitBeingPutOn);
+        Compatibility.EscapeAndDrainCount.Of(owner.Room.Session).TakeSuitLightStage(samus.SuitLight.StageNumber);
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Moves the light on, which keeps its stage in the count a crystal flash drains on, and once it has gone out lets her
+    /// go as the update ends. Laid over a crystal flash, it gives her back to the flash, which goes on where it was held
+    /// from her next update; otherwise she stands in the front view in her own hands until she is turned, as an elevator
+    /// leaves her.
+    /// </summary>
     public override PlayerState? Move(Player owner)
     {
         var samus = (Samus)owner;
         if (samus.SuitLight.Step())
             samus.ShowSuitPutOn();
-        // Let go, she stands in the front view in her own hands until she is turned, as an elevator leaves her.
-        return samus.SuitLight.IsDone ? new StandingForwardState() : null;
+        Compatibility.EscapeAndDrainCount.Of(owner.Room.Session).TakeSuitLightStage(samus.SuitLight.StageNumber);
+        if (!samus.SuitLight.IsDone)
+            return null;
+        if (owner.Covered is not null)
+        {
+            if (owner.Covered is CrystalFlashState flash)
+                flash.LeaveInTheFrontView();
+            owner.Release();
+            return null;
+        }
+
+        return new StandingForwardState();
     }
 
     /// <summary>However she leaves it, the suit is seen on her from then.</summary>

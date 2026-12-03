@@ -98,6 +98,7 @@ public partial class FxShots : Node
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
         ("t4318_kago", "res://game/rooms/crateria/lower_mushrooms.tscn", "-", 200, 150, Facing.Right, false, 60),
+        ("ending_t4342_stars_at7000.7100.7200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 7250),
         ("t4319_bull_noglow", "res://game/rooms/maridia/west_aqueduct_quicksand.tscn", "-", 120, 200, Facing.Left, false, 60),
         ("t4319_ripper_parlor_at20.40.60", "res://game/rooms/crateria/parlor.tscn", "-", 480, 560, Facing.Left, false, 80),
         ("t4319_ripper_red_tower_at20.40.60", "res://game/rooms/brinstar/red_tower.tscn", "-", 190, 520, Facing.Left, false, 80),

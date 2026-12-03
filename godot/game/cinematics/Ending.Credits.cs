@@ -318,8 +318,11 @@ public partial class Ending
             int gain = look <= 0 ? 1 : 2;
             (speedX, speedY) = (speedX + across * gain, speedY + down * gain);
             (x, y) = (x + speedX, y + speedY);
+            // It starts again once it leaves the screen, as on the cartridge, the wide screen's margins counted in: on the
+            // old screen's edges it would end in the middle of the wide one (#4342).
             int shownX = x >> 8, shownY = y >> 8;
-            if (shownX is < 4 or > 255 || shownY is < 4 or > 255)
+            Vector2I margin = Session.Shown.Margin;
+            if (shownX < 4 - margin.X || shownX > 255 + margin.X || shownY < 4 - margin.Y || shownY > 255 + margin.Y)
             {
                 _stars[index] = (128 * 256, 128 * 256, 0, 0, 0, 0);
                 sprite.Visible = false;

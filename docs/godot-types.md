@@ -790,7 +790,9 @@ Every kind here is the engine's except `Gunship`.
   takes it up at once; told while the room's objects are held still (`Room.HoldsStill`), it takes it up as its first
   turn after begins, however long they are held, the last thing told standing, as the cartridge's gate reads the
   trigger its switch's shot left only as its own handler runs (#406: a switch shot in G-Mode opens its gate on the
-  update the room is let go). One opened and remembered as plain comes back as a plain one,
+  update the room is let go). A toggle is lost on it while it is opening or closing, and until it has come to rest:
+  the end of its move shown through one whole update, as the cartridge's gate wakes only at rest and clears a
+  switch's telling as it comes to rest (#4194). One opened and remembered as plain comes back as a plain one,
   which no condition holds shut any more: its
   data may give it other timelines and other kinds of hit that open it for then, as a red door's cap comes back
   blue.

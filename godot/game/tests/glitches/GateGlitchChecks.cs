@@ -120,8 +120,8 @@ public sealed class GateGlitchChecks
         {
             string suffix = releaseLeft ? $"spin-release-{shoot}" : aim == 0 ? shoot.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"spin-{shoot}-{aim}";
             // frame,input,x,subx,y,(pose),triggered,(instruction). The cartridge's gate stays set off until it comes to
-            // rest, an update later than the gate here takes a telling again (#4194); what is compared is whether it
-            // has been set off by then.
+            // rest, a fact the gate here does not keep (AToggledGateTakesNoTellingUntilItRests checks when it rests);
+            // what is compared is whether it has been set off by then.
             bool setOffYet = false;
             string[] expected = [.. File.ReadLines(Fixture($"gate-jump-403-{suffix}.csv")).Skip(1)
                 .Select(line => line.Split(','))
@@ -160,6 +160,41 @@ public sealed class GateGlitchChecks
             if (first >= 0)
                 throw new CheckFailedException($"gate-jump-403-{suffix}: frame,x,subx,y,triggered expected {expected[first]}, got {actual[first]}.");
         }
+    }
+
+    /// <summary>
+    /// A gate a switch has set off takes no telling until it rests, as the cartridge's gate wakes only at rest
+    /// (Classic's DownwardGateObject, #4194): its opening ends showing it open through one update, which it rests
+    /// after. Told so that the telling lands on that update, it stays open; told so that it lands on the next, the
+    /// first at rest, it starts to close.
+    /// </summary>
+    [Check]
+    public void AToggledGateTakesNoTellingUntilItRests()
+    {
+        using var play = new GlitchPlay("res://game/rooms/norfair/kronic_boost.tscn", PixelPosition.FromWhole(140, 379), Facing.Left, (0, 224));
+        var gate = play.Room.GetNode<Gate>("Gate");
+        // It shows itself on its first turn; it is set off once it has.
+        play.Step();
+        play.Step();
+        Expect.False(gate.IsOpen);
+
+        // Set off, it opens; the update its opening first shows it open is found by stepping until then.
+        gate.Triggered("toggle");
+        int steps = 0;
+        while (!gate.HasOpened)
+        {
+            play.Step();
+            if (++steps > 200)
+                throw new CheckFailedException($"The gate never finished opening: open {gate.IsOpen}, opened {gate.HasOpened}.");
+        }
+
+        // Told now, the telling lands on its next update, the one it rests on: it is lost. Told an update later, it
+        // lands on the first update at rest, and the gate wakes and closes.
+        gate.Triggered("toggle");
+        Expect.True(gate.IsOpen);
+        play.Step();
+        gate.Triggered("toggle");
+        Expect.False(gate.IsOpen);
     }
 
     /// <summary>

@@ -18,20 +18,14 @@ clear_margin = 256.0
 [node name="Visual" type="Node2D" parent="Parts"]
 script = ExtResource("3")
 
-[node name="Tentacles" type="Node2D" parent="Parts"]
-script = ExtResource("3")
-
-[node name="Mouth" type="Node2D" parent="Parts"]
-script = ExtResource("3")
-
-[node name="Eye" type="Node2D" parent="Parts"]
-script = ExtResource("3")
-
 [node name="VisualGlow" type="Node2D" parent="Parts"]
 script = ExtResource("5")
 Visual = NodePath("../Visual")
 Glow = 0.45
 Strength = 0.0
+
+[node name="Tentacles" type="Node2D" parent="Parts"]
+script = ExtResource("3")
 
 [node name="TentaclesGlow" type="Node2D" parent="Parts"]
 script = ExtResource("5")
@@ -39,11 +33,17 @@ Visual = NodePath("../Tentacles")
 Glow = 0.45
 Strength = 0.0
 
+[node name="Mouth" type="Node2D" parent="Parts"]
+script = ExtResource("3")
+
 [node name="MouthGlow" type="Node2D" parent="Parts"]
 script = ExtResource("5")
 Visual = NodePath("../Mouth")
 Glow = 0.45
 Strength = 0.0
+
+[node name="Eye" type="Node2D" parent="Parts"]
+script = ExtResource("3")
 
 [node name="EyeGlow" type="Node2D" parent="Parts"]
 script = ExtResource("5")

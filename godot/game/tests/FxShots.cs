@@ -123,6 +123,7 @@ public partial class FxShots : Node
         ("t4327_spore_spawn", "res://game/rooms/brinstar/spore_spawn.tscn", "ToSporeSpawnSuper", -1, -1, Facing.Left, false, 60),
         ("t4329_t4274_entrance_powered", "res://game/rooms/wrecked_ship/wrecked_ship_entrance.tscn", "-", -1, -1, Facing.Right, false, 60),
         ("t4329_t4274_main_shaft_powered", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "-", -1, -1, Facing.Right, false, 60),
+        ("t4328_phantoondies", "res://game/rooms/wrecked_ship/phantoon.tscn", "-", -1, -1, Facing.Right, false, 900),
         ("t4331_landing_site", "res://game/rooms/crateria/landing_site.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
         ("t4331_landing_site_zebesawake", "res://game/rooms/crateria/landing_site.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
         ("t4331_landing_site_powerbombs", "res://game/rooms/crateria/landing_site.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
@@ -660,6 +661,25 @@ public partial class FxShots : Node
                     _burstAt = _frames;
                 if (_burstAt >= 0 && _frames - _burstAt is >= 1 and <= 6)
                     SaveShot($"{name}_burst{_frames - _burstAt}");
+            }
+
+            // A row "_phantoondies" kills Phantoon once his eye first tracks Samus, as a fatal shot does, and saves a shot
+            // every 8 updates of his death's first part from then.
+            if (name.Contains("_phantoondies", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.Phantoon>().FirstOrDefault() is { } phantoon)
+            {
+                const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                string phase = typeof(Game.Enemies.Phantoon).GetField("_phase", Hidden)!.GetValue(phantoon)!.ToString()!;
+                if (_burstAt < 0 && phase == "EyeTracks")
+                {
+                    phantoon.Health.Take(phantoon.Health.Current);
+                    typeof(Game.Enemies.Phantoon).GetMethod("DiesAtOnce", Hidden)!.Invoke(phantoon, [null]);
+                    _burstAt = _frames;
+                }
+                if (_burstAt >= 0 && (_frames - _burstAt) % 8 == 4 && _frames - _burstAt < 200)
+                {
+                    GD.Print($"[phantoon] f{_frames} dying+{_frames - _burstAt} phase {phase}");
+                    SaveShot($"{name}_dying{_frames - _burstAt:000}");
+                }
             }
 
             // A row "_wakebomb" has the Bomb Torizo's hand taken away on its second update, as taking its item does: he wakes.

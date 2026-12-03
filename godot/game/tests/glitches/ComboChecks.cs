@@ -288,6 +288,101 @@ public sealed partial class ComboChecks
     }
 
     /// <summary>
+    /// The ball's bombs and Power Bombs asked for in Classic's bomb admission cases (#416, its slice made again as whole
+    /// updates on the original CPU, <c>bomb-admission-416.zip</c>): the ball at rest, a Power Bomb laid on update 2 and
+    /// its blast running or not, and 0, 1, 4 or 5 places held (the Power Bomb's among them where it is out, the rest by
+    /// bombs laid two updates apart up to update 78, her wait set to nought before each press); then as update 80 begins
+    /// the Power Bombs chosen or not with 0 or 1 of them, bombs switched on or off, and her wait set to one more than the
+    /// case's cooldown, 0, 1, 2 or 40; and on 80 the attack pressed afresh or held from before. Her place, her Power Bombs,
+    /// the choice, the places her bombs hold and where her bombs are match on every update of 101. The first bomb goes
+    /// whatever the wait; another needs fewer than five out and the wait at nought; a Power Bomb waits for the last one's
+    /// blast. Classic's slice also set the cartridge's flag of a Power Bomb out with no Power Bomb among the places held,
+    /// which the cartridge never does (the flag is cleared at the blast's end and the Power Bomb frees its place on its
+    /// next step), and took 256 for the last cooldown, which no writer of the wait ever sets (every one sets 0 to 40):
+    /// the first are not played and the second is played with 40, the longest wait the cartridge sets. 448 cases.
+    /// </summary>
+    [Check]
+    public void BombAdmissionsMatchTheCartridge()
+    {
+        string[] lines = Lines("bomb-admission-416.zip", "bomb-admission-416.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int frameColumn, int xColumn, int yColumn, int pbColumn, int hudColumn, int countColumn, int bombsAtColumn) =
+            (Column("frame"), Column("x"), Column("y"), Column("pb"), Column("hud"), Column("bomb_count"), Column("bombsAt"));
+        const int Asked = 80;
+        PixelPosition rest = PixelPosition.FromWhole(128, 137);
+        GlitchRoom room = GlitchRoom.Open("bomb_admission", 16, 14, (_, row) => row == 9) with { Screens = [(int)ScreenScroll.OpenAlignedToTop] };
+        static string Places(IEnumerable<string> places) => string.Join(";", places.Order(StringComparer.Ordinal));
+        int played = 0;
+        using var assets = new GlitchAssets();
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => string.Join(",", cells[..7])))
+        {
+            int[] key = [.. group.Key.Split(',').Select(int.Parse)];
+            (bool selected, int count, int cooldown, int ammo, bool edge, bool bombs, bool armed) =
+                (key[0] == 1, key[1], key[2], key[3], key[4] == 1, key[5] == 1, key[6] == 1);
+            string label = $"case {group.Key}";
+            int laid = armed ? count - 1 : count, firstBomb = Asked - 2 * laid;
+            int lastPress = laid > 0 ? Asked - 2 : armed ? 2 : -1;
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 123), Facing.Right, viewAt: (0, 0), assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.Grant(Equipment.Bombs);
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            samus.Inventory.Restore(Amounts.PowerBombs, armed ? ammo + 1 : ammo);
+            // The ball rests on the floor from the start, where the probe set it.
+            samus.ChangeState(new CrawlingState());
+            samus.Position = rest;
+            if (armed)
+                samus.Select(Amounts.PowerBombs);
+
+            // Held with nothing pressed: held from before she curled.
+            if (!edge && lastPress < 0)
+                play.HoldAlready(GameAction.Attack);
+            foreach (string[] fields in group)
+            {
+                int frame = int.Parse(fields[frameColumn]);
+                bool bombPress = laid > 0 && frame >= firstBomb && frame < Asked && (frame - firstBomb) % 2 == 0;
+                if (armed && frame == 64)
+                    samus.SelectBeam();
+                if (bombPress)
+                    samus.Weapons.SetWait(0);
+                if (frame == Asked)
+                {
+                    samus.Inventory.Fill(Amounts.PowerBombs);
+                    if (selected)
+                        samus.Select(Amounts.PowerBombs);
+                    else
+                        samus.SelectBeam();
+                    samus.Inventory.Restore(Amounts.PowerBombs, ammo);
+                    samus.Inventory.Switch(Equipment.Bombs, bombs);
+                    samus.Weapons.SetWait(cooldown + 1);
+                }
+
+                bool attack = armed && frame == 2 || bombPress || !edge && frame > lastPress || frame >= Asked;
+                play.Step(attack ? [GameAction.Attack] : []);
+
+                string hud = samus.Selected == Amounts.PowerBombs ? Hex(3) : samus.Selected.Length == 0 ? Hex(0) : "?";
+                string actual = string.Join(",", Hex(samus.Position.X.Whole), Hex(samus.Position.Y.Whole), Hex(samus.Inventory.Amount(Amounts.PowerBombs)), hud,
+                    Hex(samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Bomb).Pool)),
+                    Places(play.Room.Projectiles.Where(projectile => !play.Room.IsLeaving(projectile) &&
+                        projectile.Hit.CarriesAny([new HitKind(HitKinds.Bomb), new HitKind(HitKinds.PowerBomb)]))
+                        .Select(bomb => $"{Hex(bomb.Position.X.Whole)}:{Hex(bomb.Position.Y.Whole)}")));
+                string expected = string.Join(",", fields[xColumn][..4], fields[yColumn][..4], fields[pbColumn], fields[hudColumn], fields[countColumn],
+                    Places(fields[bombsAtColumn].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(slot => string.Join(":", slot.Split(':')[1..]))));
+                if (actual != expected)
+                {
+                    throw new CheckFailedException($"{label} frame {frame}: x,y,pb,hud,bombs held,places expected {expected}, got {actual}, in {samus.State.GetType().Name}.");
+                }
+            }
+
+            played++;
+        }
+
+        Expect.Equal(448, played, "the cases played");
+    }
+
+    /// <summary>
     /// The grapple beam under a Charge Beam combo's lights in every one of Classic's 32 cases of it (#416, its grapple
     /// admission slice, made again as whole updates on the original CPU, <c>combo-grapple-416.zip</c>): Samus with the
     /// Charge Beam, one of the four beams, the grapple and two Power Bombs chosen holds the attack from update 0, lets the

@@ -2903,6 +2903,54 @@ public sealed class MovementChecks
         });
     }
 
+    /// <summary>
+    /// The damage boost slopespark (https://wiki.supermetroid.run/Shinespark_Suit): in Parlor, dry or fully under
+    /// water, Samus with the Speed Booster and a shine stored, at rest on the slope at (652.25, 185) facing right with
+    /// Right held, is touched by a Ripper just to her left and knocked to the right; then the inputs of the movie Classic
+    /// took it from, a damage boost (Left and the jump, two updates), nothing, the jump on landing (or an update late),
+    /// and Left; and 30 updates with nothing pressed: her place matches the original CPU's every update. Dry and on
+    /// time the windup holds her as the Shinespark Suit; under water it launches; late it misses: Classic's damage boost
+    /// slopespark (#436). Classic's probe began from a checkpoint of a private movie that the repository never held; its
+    /// probe made again (<c>slopespark-436.zip</c>, 4 cases) loads Parlor from the cartridge and begins with the touch
+    /// that movie's knockback began with, an enemy's, which the cartridge takes before her movement.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void DamageBoostSlopesparksMatchTheCartridge()
+    {
+        // Parlor's own layout, its tiles without their pictures.
+        var layout = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Godot.ProjectSettings.GlobalizePath("res://assets/rooms/crateria/parlor_in_upper_crateria.json")))!;
+        var tiles = layout["tiles"]!.AsObject().ToDictionary(
+            tile => tile.Key.Single(),
+            tile => tile.Value!.AsObject().Where(field => field.Key is not ("picture" or "seen")).ToDictionary(field => field.Key, field => (object)field.Value!.DeepClone()));
+        GlitchRoom dry = new GlitchRoom("slopespark_parlor", [.. layout["rows"]!.AsArray().Select(row => (string)row!)])
+        {
+            Graphics = "upper_crateria",
+            Tiles = tiles,
+        };
+        GlitchRoom wet = dry with { Name = "slopespark_parlor_water", Liquid = ("liquids/water.json", 0) };
+        var start = new PixelPosition(Pixels.FromParts(652, 0x4000), Pixels.FromWhole(185));
+        RunPositionMatrix("slopespark-436.zip", "slopespark-436.csv", 4, ["medium", "delayed"], new CaptureRun(), (key, recorded) =>
+            (key[0] == 1 ? wet : dry, start, false, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                // The probe's Ripper, just to her left and standing still. The probe's stood there before its first
+                // update; the game's takes its turns from the update after it is placed, so a set-up update is played
+                // first, nothing meeting her on it, and what it moved her is undone.
+                Enemy ripper = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/ripper/ripper.tscn").Instantiate<Enemy>();
+                ripper.Position = PixelPosition.FromWhole(644, 185);
+                Expect.True(play.Room.Spawn(ripper), "the Ripper placed");
+                ripper.HoldOff(100_000);
+                samus.BeInvincibleFor(1);
+                play.Step(GameAction.Right);
+                samus.ChangeState(new FallingState());
+                samus.Position = start;
+                samus.Velocity = PixelVelocity.Zero;
+                samus.FallFromRest();
+                samus.StoreShine();
+                play.HoldAlready(GameAction.Right);
+            }, (play, frame) => recorded.Held(frame)));
+    }
+
     /// <summary>Plays the forward captures of the probe's contact <paramref name="contact"/> in each medium and release setting.</summary>
     private static void RunForwardContacts(int contact)
     {

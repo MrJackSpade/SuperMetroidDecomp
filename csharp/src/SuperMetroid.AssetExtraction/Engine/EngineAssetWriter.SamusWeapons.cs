@@ -655,10 +655,13 @@ public sealed partial class EngineAssetWriter
             ["unwaited_with_none_out"] = new JsonArray("bomb"),
 
             // It is counted among the bombs out and takes one of their places ($90:C0E7 counts both in one count of
-            // five), and only one of it may be out.
+            // five), and only one of it may be out. The count takes its place before $90:BF9D looks for one to lay,
+            // so one asked for with none left holds the place all the same, with nothing in it, and the wait an update
+            // longer, until the room's shots are reset ($90:AD22).
             ["max_live"] = MorphBallBombDefinitions.PlaceCount,
             ["pool"] = "bomb",
             ["most_out"] = 1,
+            ["holds_place_unpaid"] = true,
             ["costs"] = "power_bombs",
             ["cost"] = 1,
             ["scene"] = "res://game/samus/power_bomb.tscn",

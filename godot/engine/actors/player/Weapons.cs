@@ -43,8 +43,11 @@ public sealed class Weapons
 
         public List<Node> Left { get; } = [];
 
+        /// <summary>Whether nothing holds them: a firing that could not be paid for, until the player's shots are reset.</summary>
+        public bool ByNothing { get; init; }
+
         public bool StillHolds =>
-            Shots.Any(shot => GodotObject.IsInstanceValid(shot) && !shot.HasEnded) || Left.Any(GodotObject.IsInstanceValid);
+            ByNothing || Shots.Any(shot => GodotObject.IsInstanceValid(shot) && !shot.HasEnded) || Left.Any(GodotObject.IsInstanceValid);
     }
 
     /// <summary>
@@ -368,6 +371,12 @@ public sealed class Weapons
         _cooldown = Countdown.Of(updates);
     }
 
+    /// <summary>
+    /// Frees the places held by nothing, those of firings that could not be paid for (<see cref="WeaponStats.HoldsPlaceUnpaid"/>),
+    /// as the player's shots are reset on entering a room.
+    /// </summary>
+    public void FreePlacesHeldByNothing() => _held.RemoveAll(held => held.ByNothing);
+
     /// <summary>Moves the cooldown on by one update and forgets shots that have ended.</summary>
     public void StepCooldown()
     {
@@ -408,7 +417,16 @@ public sealed class Weapons
         if (weapon.MostOut > 0 && _held.Count(held => held.Weapon == weapon.Name && held.StillHolds) >= weapon.MostOut)
             return false;
         if (weapon.Cost > 0 && !player.Inventory.Spend(weapon.Costs, weapon.Cost))
+        {
+            // One whose data says so takes its places all the same, held by nothing, and waits an update longer.
+            if (weapon.HoldsPlaceUnpaid)
+            {
+                _held.Add(new Held(weapon.Pool, places, FreePlaces(weapon.Pool, places)) { ByNothing = true });
+                _cooldown = Countdown.Of(_cooldown.Remaining + 1);
+            }
+
             return false;
+        }
 
         (int across, int down) = player.AimDirection;
         PixelVelocity velocity = VelocityOf(player, weapon, across, down);

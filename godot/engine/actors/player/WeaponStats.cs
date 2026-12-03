@@ -28,7 +28,8 @@ namespace Engine.Actors;
 /// places. With "places" one firing takes that many of them together, however many projectiles it launches;
 /// without, each projectile takes one of its own. A place is given up once the projectile has ended and what it left
 /// on ending is gone. "most_out" is how many firings of the weapon itself may be out at once, whatever its pool has
-/// free.
+/// free. With "holds_place_unpaid" a firing the player cannot pay for still takes its places, held by nothing, and
+/// lengthens the wait by an update; those places come free only as the player's shots are reset on entering a room.
 /// </para>
 /// <code>
 /// {
@@ -110,6 +111,14 @@ public sealed class WeaponStats
     public int MostOut { get; private init; }
 
     /// <summary>
+    /// Whether a firing the player cannot pay for still takes its places in its pool, held by nothing, and lengthens
+    /// the wait by an update: those places come free only as the player's shots are reset on entering a room
+    /// (<see cref="Weapons.FreePlacesHeldByNothing"/>). They are not a firing of the weapon out. This game's Power Bomb,
+    /// whose place the cartridge counts among the bombs before its routine finds none to lay ($90:C0E7).
+    /// </summary>
+    public bool HoldsPlaceUnpaid { get; private init; }
+
+    /// <summary>
     /// How many of the pool's places one firing takes, however many projectiles it launches; zero when each
     /// projectile takes a place of its own and gives it up by itself.
     /// </summary>
@@ -185,6 +194,7 @@ public sealed class WeaponStats
             HeldCooldown = data.Has("held_cooldown") ? data.Int("held_cooldown") : 0,
             PartChargeFires = data.Has("part_charge_fires") && data.Flag("part_charge_fires"),
             PressCarriesOver = data.Has("press_carries_over") && data.Flag("press_carries_over"),
+            HoldsPlaceUnpaid = data.Has("holds_place_unpaid") && data.Flag("holds_place_unpaid"),
             UnwaitedWithNoneOut = data.Has("unwaited_with_none_out") ? [.. data.List("unwaited_with_none_out").Select(pool => pool.AsText())] : [],
             MaxLive = data.Has("max_live") ? data.Int("max_live") : 0,
             Pool = data.Has("pool") ? data.Text("pool") : data.Text("name"),

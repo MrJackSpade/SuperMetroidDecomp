@@ -857,6 +857,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
             visual.Bind(room.Content);
+
+        // Her shots are reset with the room: places held by nothing come free.
+        Weapons.FreePlacesHeldByNothing();
         OnEnteredRoom(room);
     }
 

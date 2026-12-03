@@ -396,12 +396,9 @@ public partial class MotherBrain
                 return false;
 
             case Rainbow.LetSamusFall:
-                // She is let fall on her knees from whatever her own move made of her, her feet where they are, as the
-                // cartridge's drained setup takes her: it raises her by the drained pose's height less her own, in the
-                // air as on the ground. She is carried down meanwhile, and once her collapse is over she falls by
-                // herself as well.
-                samus.TakeFormOutright(Player.Standing, feetKept: true);
-                samus.ChangeState(DrainedState.LetFall(samus.Facing, _samusCanStand));
+                // She is let fall on her knees from whatever her own move made of her (Samus.LetFallDrained). She is
+                // carried down meanwhile, and once her collapse is over she falls by herself as well.
+                ((Samus)samus).LetFallDrained(_samusCanStand);
                 RainbowStage = Rainbow.WaitForSamusToLand;
                 return true;
 
@@ -445,7 +442,7 @@ public partial class MotherBrain
         (_nextBeamExplosion, _beamExplosionWait) = (0, 1);
         _beamSounding = false;
         (NeckTurn, NeckMoves, LowerNeckMove, UpperNeckMove) = (NeckSlow, true, NeckMove.BobDown, NeckMove.BobUp);
-        samus.ChangeState(new DrainedState(DrainedState.Pose.Pinned, samus.Inventory.Amount(Inventory.Energy) >= SamusStandsEnergy));
+        ((Samus)samus).PinInBeam(samus.Inventory.Amount(Inventory.Energy) >= SamusStandsEnergy);
         RainbowStage = Rainbow.MoveSamusTowardWall;
     }
 

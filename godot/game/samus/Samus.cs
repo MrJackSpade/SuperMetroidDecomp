@@ -568,6 +568,41 @@ public partial class Samus : Player
         }
     }
 
+    /// <summary>
+    /// Pinned by a beam that drains her, as Mother Brain's great beam pins her (<see cref="DrainedState.Pose.Pinned"/>),
+    /// able to get up later as <paramref name="canStand"/> says. A crystal flash she is in is held off beneath it, and
+    /// goes on as the beam lets her go, as the cartridge's beam sets her pose and holds her movement without taking the
+    /// flash's.
+    /// </summary>
+    public void PinInBeam(bool canStand)
+    {
+        var pinned = new DrainedState(DrainedState.Pose.Pinned, canStand);
+        if (State is CrystalFlashState)
+            CoverWith(pinned);
+        else
+            ChangeState(pinned);
+    }
+
+    /// <summary>
+    /// Lets her fall drained, on her knees with her feet where they were, as the cartridge's drained setup raises her
+    /// by the difference of the two heights as it lets her fall, in the air as on the ground: as the giant Metroid's
+    /// drain ends and as Mother Brain's beam lets her go, which come to the same setting of her pose. A shinespark's crash
+    /// still playing out, or a crystal flash, goes on carrying her until her fall comes, as the cartridge's setup leaves
+    /// her movement to the drained pose's own later command; a crash that ends first stands her up as any crash's end
+    /// does, and a flash that has not ends there, its colouring kept.
+    /// </summary>
+    public void LetFallDrained(bool canStand)
+    {
+        TakeFormOutright(Standing, feetKept: true);
+        int updates = DrainedState.LetFallUpdates(Facing);
+        if (State is ShinesparkState { IsCrashing: true } crash)
+            crash.LetFallDrained(updates);
+        else if (State is CrystalFlashState flash)
+            flash.LetFallDrained(updates, canStand);
+        else
+            ChangeState(DrainedState.LetFall(Facing, canStand));
+    }
+
     /// <summary>The body power of the given name, or null when her data gives her none of that name.</summary>
     public BodyPower? Power(string name) => _powers.GetValueOrDefault(name);
 

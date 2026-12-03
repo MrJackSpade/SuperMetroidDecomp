@@ -2303,6 +2303,120 @@ public sealed class MovementChecks
         }
     }
 
+    /// <summary>
+    /// The three cinematic interruptions of a crystal flash the Shinespark Suit glitch names
+    /// (https://wiki.supermetroid.run/Shinespark_Suit), standing with 49 of 99 energy and ten of each ammunition, the
+    /// flash begun and played for 0, 5, 12, 240 or 250 of its updates, or none: Mother Brain's great beam pins her
+    /// (<see cref="Samus.PinInBeam"/>), holding a flash off beneath it; the giant Metroid's drain lets her fall
+    /// (<see cref="Samus.LetFallDrained"/>), a flash going on beneath the fall; Ceres Ridley's getaway shoves her aside,
+    /// on its request and its first update, which ends a flash. What she is moved by (the flash, the shove, the drain or
+    /// her own), her energy and her missiles match the original CPU's: Classic's cinematic crystal flash interruptions
+    /// (#432, <c>cinematic-flash-432.zip</c>, entry <c>cinematic-flash.csv</c>, all 41 rows), the last a flash begun
+    /// from the drained fall, which frees her. The probe's drain took a tick of energy as it let her fall, where the
+    /// game lets her fall once its drain has left her almost none; her energy is not compared there. The probe ran the
+    /// flash's movement without play's clock, whose beat of eight its drains keep, and its flash was over by its 250th
+    /// movement, its completed flash's control: here that flash is played to its end.
+    /// </summary>
+    [Check]
+    public void CinematicInterruptionsOfACrystalFlashMatchTheCartridge()
+    {
+        string[] lines = Lines("cinematic-flash-432.zip", "cinematic-flash.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int encounter, int flash, int calls, int after, int health, int missiles) =
+            (Column("encounter"), Column("flash"), Column("movement_calls"), Column("handler_after"), Column("health"), Column("missiles"));
+        int lifetime = PowerBombLifetime(ReserveModeRoom);
+        var failures = new List<string>();
+        int rows = 0;
+        foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
+        {
+            rows++;
+            using var play = new GlitchPlay(ReserveModeRoom, PixelPosition.FromWhole(128, 235), Facing.Right);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Restore(Amounts.Energy, 49);
+            foreach (string amount in new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs })
+            {
+                samus.Inventory.SetCapacity(amount, 10);
+                samus.Inventory.Fill(amount);
+            }
+
+            string met = fields[encounter];
+            if (fields[flash] == "1" && met != "super-metroid-before-flash")
+            {
+                samus.ChangeState(new CrystalFlashState());
+                for (int update = 0; update < int.Parse(fields[calls]); update++)
+                    play.Step();
+
+                // The completed flash's control: played out to its end.
+                if (fields[calls] == "250")
+                {
+                    for (int update = 0; samus.State is CrystalFlashState; update++)
+                    {
+                        if (update == 100)
+                            throw new CheckFailedException("The flash did not end within 350 updates.");
+                        play.Step();
+                    }
+                }
+            }
+
+            switch (met)
+            {
+                case "mother-brain":
+                    samus.PinInBeam(canStand: true);
+                    break;
+                case "super-metroid":
+                    samus.LetFallDrained(canStand: false);
+                    break;
+                case "ceres-request":
+                    samus.ChangeState(new ShovedState());
+                    break;
+                case "ceres-first-frame":
+                    samus.ChangeState(new ShovedState());
+                    play.Step();
+                    break;
+                case "super-metroid-before-flash":
+                    // Let fall drained, and once on her knees a Power Bomb's blast ends where she lies, the chord held:
+                    // the flash begins, and plays out.
+                    samus.LetFallDrained(canStand: false);
+                    for (int update = 0; update < 30; update++)
+                        play.Step();
+                    PixelPosition laidAt = samus.Position;
+                    LayPowerBomb(samus, samus.Position);
+                    GameAction[] chord = [Actions.AngleUp, Actions.AngleDown, GameAction.Down, GameAction.Attack];
+                    for (int update = 0; update <= lifetime && samus.State is not CrystalFlashState; update++)
+                        play.Step(chord);
+                    Expect.True(samus.State is CrystalFlashState, $"a crystal flash begins from the drained fall (she is in {samus.State.GetType().Name} at {samus.Position}, the bomb laid at {laidAt}, moving {samus.Velocity})");
+                    for (int update = 0; update < int.Parse(fields[calls]) && samus.State is CrystalFlashState; update++)
+                        play.Step();
+                    break;
+                default:
+                    throw new CheckFailedException($"The capture names an encounter \"{met}\" the check does not know.");
+            }
+
+            string kind = samus.State is ShovedState ? "shoved"
+                : samus.State is CrystalFlashState || samus.Covered is CrystalFlashState ? "flash"
+                : samus.State is DrainedState ? "drained" : "her own";
+            string expectedKind = fields[after] switch
+            {
+                "E90E" => "shoved",
+                "D678" or "D6CE" => "flash",
+                "A337" => met is "mother-brain" or "super-metroid" ? "drained" : "her own",
+                var other => throw new CheckFailedException($"The capture's movement {other} is none the check knows."),
+            };
+            bool energyCompared = met != "super-metroid";
+            string actual = string.Join(",", kind, energyCompared ? Hex(samus.Inventory.Amount(Amounts.Energy)) : "-", Hex(samus.Inventory.Amount(Amounts.Missiles)));
+            string expected = string.Join(",", expectedKind, energyCompared ? fields[health] : "-", fields[missiles]);
+            if (actual != expected)
+                failures.Add($"{met} flash {fields[flash]} after {fields[calls]}: moved by,energy,missiles expected {expected}, got {actual} in {samus.State.GetType().Name}");
+        }
+
+        Expect.Equal(41, rows);
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
     /// <summary>An empty room with a floor at block row 16, in which she stands at (128, 235).</summary>
     private static GlitchRoom ReserveModeRoom => GlitchRoom.Open("reserve_mode", 32, 20, (_, row) => row == 16);
 

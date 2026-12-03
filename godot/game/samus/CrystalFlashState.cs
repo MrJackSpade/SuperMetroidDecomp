@@ -75,6 +75,22 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public string Look => _finishing is null ? "crystal_flash" : "crystal_flash_finish";
 
+    /// <summary>The updates left before she falls drained out of the flash, when she has been let fall in it; none otherwise.</summary>
+    private int? _fallsDrainedIn;
+
+    /// <summary>Whether she, let fall drained in the flash, has the strength to get up once on her knees.</summary>
+    private bool _standsOnceFallen;
+
+    /// <summary>
+    /// Lets her fall drained while the flash goes on: it carries her for <paramref name="updates"/> updates, its last
+    /// among them, and then she falls drained (<see cref="Samus.LetFallDrained"/>).
+    /// </summary>
+    public void LetFallDrained(int updates, bool canStand)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(updates);
+        (_fallsDrainedIn, _standsOnceFallen) = (updates, canStand);
+    }
+
     /// <inheritdoc/>
     public override bool CanAttack => false;
 
@@ -113,6 +129,15 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
+        // Let fall drained, she falls once her collapse comes, the flash ended there with its colouring kept, as the
+        // cartridge's drained pose takes the flash's movement on its command and leaves its colouring.
+        if (_fallsDrainedIn is int collapsing)
+        {
+            if (collapsing == 1)
+                return new DrainedState(DrainedState.Pose.Kneeling, _standsOnceFallen);
+            _fallsDrainedIn = collapsing - 1;
+        }
+
         var samus = (Samus)owner;
         if (_finishing is { } left)
         {

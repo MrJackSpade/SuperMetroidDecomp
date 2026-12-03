@@ -221,6 +221,13 @@ public sealed class DrainedState : PlayerState, ISamusLook
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
+        // Let go over a crystal flash the beam held off, the flash goes on.
+        if (_released && owner.Covered is not null)
+        {
+            owner.Release();
+            return null;
+        }
+
         if (_released)
             return KnockedBackState.MoveOnceOver(owner);
         if (Glows && --_glowWait <= 0)
@@ -263,9 +270,14 @@ public sealed class DrainedState : PlayerState, ISamusLook
             return null;
         }
 
+        // Landed, she is pressed onto the ground once more, and then has no speed down: the cartridge's drained fall
+        // gives her back to her ordinary movement on the ground, which a crystal flash then finds her at rest in.
         bool wasOnGround = owner.IsOnGround;
         owner.MoveDown();
-        owner.Fall();
+        if (wasOnGround && owner.IsOnGround)
+            owner.Velocity = owner.Velocity.WithY(Pixels.Zero);
+        else
+            owner.Fall();
 
         // Landing on her knees, she plays her landing first; its first count is this update's.
         if (Posed == Pose.Kneeling && !wasOnGround && owner.IsOnGround)

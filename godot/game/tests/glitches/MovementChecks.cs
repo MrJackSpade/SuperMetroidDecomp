@@ -2588,6 +2588,72 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A Chozo statue's hand takes the ball that comes down onto it, facing right or with the spring ball either way,
+    /// once what the statue waits for has happened, and not the plain ball facing left: Classic's Chozo hand probe
+    /// (#463, its native capture <c>hand-probe-463.zip</c>, the 16 cases of its move down, of 32). Lower Norfair's
+    /// statue, which waits for the Space Jump, and the Wrecked Ship's, which waits for Phantoon's defeat, each with that
+    /// done or not, and the ball facing right or left, plain or the spring ball's. The probe moved the ball down onto the
+    /// hand's block (<c>$94:9763</c>); here the ball rests on the hand and the room plays three updates, and the statue
+    /// takes her where the cartridge's hand did, Lower Norfair's lowering its acid. Lower Norfair's hand lies under power
+    /// bomb blocks, which a power bomb clears first, as the movies' did. Left out: the 16 cases of the fitting's probe of
+    /// a body moving down (<c>$94:96AB</c>), which took nothing: a curl into the ball on the hand, which the game's hand
+    /// takes as the curl ends and the cartridge's does not (#4351). The rooms are the game's.
+    /// </summary>
+    [Check]
+    public void ChozoHandsTakeABallThatComesDownAsOnTheCartridge()
+    {
+        string[] lines = Lines("hand-probe-463.zip", "hand-probe-463-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int shipColumn, int probeColumn, int poseColumn, int eligibleColumn, int parameterColumn, int eventColumn) =
+            (Column("ship"), Column("probe"), Column("poseIndex"), Column("eligible"), Column("parameter"), Column("event"));
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => cells[probeColumn] == "0")];
+        Expect.Equal(16, cases.Length);
+        var failures = new List<string>();
+        foreach (string[] row in cases)
+        {
+            (bool ship, int pose, bool eligible) = (row[shipColumn] == "1", int.Parse(row[poseColumn]), row[eligibleColumn] == "1");
+            // The probe's poses: the ball facing right ($1D) and left ($41), and the spring ball's facing right ($79) and left ($7A).
+            (Facing facing, bool spring) = pose switch
+            {
+                0 => (Facing.Right, false),
+                1 => (Facing.Left, false),
+                2 => (Facing.Right, true),
+                _ => (Facing.Left, true),
+            };
+            using var play = new GlitchPlay(ship ? "res://game/rooms/wrecked_ship/bowling_alley.tscn" : "res://game/rooms/norfair/acid_statue.tscn",
+                PixelPosition.FromWhole(40, 40), facing);
+            Samus samus = play.Samus;
+            Game.Enemies.ChozoStatue statue = play.Room.Enemies.OfType<Game.Enemies.ChozoStatue>().Single();
+            PixelRect hand = statue.GetNode<Engine.Collision.Collider>("Hand").RoomRect;
+            play.Room.Terrain.TakeHit(new Hit(0, HitSide.Player, new HitKind(HitKinds.PowerBomb)), hand, atOnce: true);
+            play.Step();
+            Expect.False(play.Room.Terrain.IsSolidIn(hand, Engine.Collision.SlopeTreatment.Wall), "nothing of the room's own fills the hand");
+            samus.Inventory.Grant(Equipment.MorphBall);
+            if (spring)
+                samus.Inventory.Grant(Equipment.SpringBall);
+            if (eligible && ship)
+                play.Session.Progress.Record("phantoon_defeated");
+            else if (eligible)
+                samus.Inventory.Grant(Equipment.SpaceJump);
+            samus.Facing = facing;
+            samus.ChangeState(new CrawlingState());
+            samus.Position = PixelPosition.FromWhole(hand.Left + hand.Width / 2, hand.Top - samus.HalfHeight);
+            samus.Velocity = PixelVelocity.Zero;
+            for (int update = 0; update < 3; update++)
+                play.Step();
+            bool taken = samus.State is HeldState, lowered = !ship && play.Session.Progress.Has("lower_norfair_acid_lowered");
+            string actual = $"{(taken ? "taken" : "not")},{(lowered ? "lowered" : "not")}";
+            string expected = $"{(row[parameterColumn] == "0001" ? "taken" : "not")},{(row[eventColumn] == "1" ? "lowered" : "not")}";
+            if (actual != expected)
+                failures.Add($"{(ship ? "Wrecked Ship" : "Lower Norfair")} pose {pose} eligible {eligible}: {actual}, expected {expected}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));
+    }
+
+    /// <summary>
     /// Plays the cases of one of Classic's wall check probes at the check's own distance: at one of 17 gaps from the
     /// block in row 8 of column 6 (9 when she faces right), with a solid block over or under it or neither, at three
     /// parts of a pixel across, as <see cref="FeelTowardTheBlock"/> plays them. What stands on the block (<paramref name="furnish"/>) is

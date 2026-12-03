@@ -82,13 +82,20 @@ def read_records(path, start, subagent):
     if datetime.fromtimestamp(os.path.getmtime(path), timezone.utc) < earliest:
         return records
     with open(path, encoding="utf-8") as handle:
-        for line in handle:
+        for number, line in enumerate(handle, 1):
+            # A line of nothing but zero bytes is a hole where writing the transcript was cut off: the file had grown
+            # before its bytes were written, and no record was kept there.
+            if line.rstrip("\r\n") and not line.rstrip("\r\n").strip("\0"):
+                continue
             # Timestamps are read from the raw line first, so lines before the window are never decoded. A line is
             # skipped only when every timestamp in it is old: a nested one in a tool result must not hide its record.
             stamps = TIMESTAMP.findall(line)
             if stamps and all(parse_time(stamp) < earliest for stamp in stamps):
                 continue
-            record = json.loads(line)
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"{path}, line {number}, is not a transcript record: {error}") from error
             stamp = record.get("timestamp")
             # Only conversation records bound a gap; housekeeping records (turn durations, queue operations,
             # attachments) sit inside gaps and would otherwise split an idle wait into "working". A queued task

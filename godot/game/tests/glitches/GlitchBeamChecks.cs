@@ -175,6 +175,44 @@ public sealed class GlitchBeamChecks
         }
     }
 
+    /// <summary>
+    /// The Chainsaw's size through a Power Bomb's blast (#4373): fired right as the blast is under way, it is sixteen
+    /// pixels wide on every update and as tall as the charged Wave shot's animation makes it, which the cartridge's
+    /// Chainsaw plays as its own: 24, 24, 32, 32, 40, 40, 46, 46, 48, 48, 46, 46, 40, 40, 32, 32, and round again. The
+    /// original CPU's radii (<c>chainsaw-size-4373.csv</c>: the Chainsaw fired facing right with the Power Bomb's flag
+    /// set and the cartridge's projectile handler run 48 times, a probe in the manner of Classic #396's
+    /// <c>native-chainsaw-fire-probe.h</c>, whose first eight records it repeats), each twice over, are its size on each
+    /// update from the one it is fired on.
+    /// </summary>
+    [Check]
+    public void AChainsawShotSwellsAsTheCartridgesDoesThroughABlast()
+    {
+        // frame,type,list,timer,sprite,xradius,yradius,x,y
+        int[][] native = [.. File.ReadLines(Captures.Fixture("chainsaw-size-4373.csv")).Skip(1)
+            .Select(line => line.Split(',')).Select(fields => new[] { int.Parse(fields[5]) * 2, int.Parse(fields[6]) * 2 })];
+        Expect.Equal(48, native.Length, "the capture's updates");
+        GlitchRoom room = GlitchRoom.Open("chainsaw_size", 64, 16, (_, row) => row >= 12);
+        using var play = ArmedForTheChainsaw(room, PixelPosition.FromWhole(136, 160));
+        Samus samus = play.Samus;
+        samus.Inventory.SetCapacity(Amounts.PowerBombs, 5);
+        samus.Inventory.Fill(Amounts.PowerBombs);
+        PowerBomb bomb = Captures.LayPowerBomb(samus, PixelPosition.FromWhole(800, 184));
+        for (int update = 0; update < 200 && !bomb.IsExploding; update++)
+            play.Step();
+        Expect.True(bomb.IsExploding, "the Power Bomb's blast is under way");
+        play.Step(GameAction.Attack);
+        Projectile shot = play.Room.Projectiles.Single(projectile => projectile.Launcher == samus && projectile is ChainsawShot);
+        var sizes = new List<string>();
+        for (int update = 0; update < native.Length && !shot.HasEnded; update++)
+        {
+            if (update > 0)
+                play.Step();
+            sizes.Add($"{shot.Area.Width}x{shot.Area.Height}");
+        }
+
+        Expect.Equal(string.Join(",", native.Select(size => $"{size[0]}x{size[1]}")), string.Join(",", sizes), "its size on each update from the one it is fired on");
+    }
+
     /// <summary>Samus standing at <paramref name="at"/> facing right in <paramref name="room"/>, Wave, Spazer and Plasma switched on together.</summary>
     private static GlitchPlay ArmedForTheChainsaw(GlitchRoom room, PixelPosition at)
     {

@@ -514,6 +514,144 @@ public sealed class CrystalFlashChecks
     }
 
     /// <summary>
+    /// The rule of a struggle against Draygon's grip: a press of the pad's ways, newly pressed, that is not the last
+    /// counted, counts one on the count a crystal flash shares, and frees her once that reaches 60, read by its sign.
+    /// Gripped afresh, the last counted pattern (any of the sixteen of the four ways, or none) pressed and let go, the
+    /// count then put at one of twelve seeds (0, 1, 58 to 61, $7FFF, $8000, $803A, $803B, $FFFE, $FFFF) as a crystal flash
+    /// puts it, and the case's ways pressed with Shoot: the count, and whether she is still held, match the original
+    /// CPU's: Classic's grip edges (#431, <c>draygon-crystal-431.zip</c>, entry <c>draygon-crystal-431-edges.csv</c>,
+    /// all 12,288 cases, facing either way). The capture's grapple lock changes only a pose the cartridge would take
+    /// next, which the game's grip holds her out of: count, last pattern and release are the same locked or not, and
+    /// its cases are played alike.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void StrugglesAgainstDraygonsGripCountAsOnTheCartridge()
+    {
+        string[] lines = Lines("draygon-crystal-431.zip", "draygon-crystal-431-edges.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int right, int seed, int previous, int input, int counter, int active) =
+            (Column("right"), Column("seed"), Column("previous"), Column("input"), Column("counter"), Column("active"));
+        string[][] rows = [.. lines.Skip(1).Select(line => line.Split(','))];
+        Expect.Equal(12288, rows.Length);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        foreach (bool facingRight in new[] { false, true })
+        {
+            using var play = new GlitchPlay(DraygonFlashRoom, PixelPosition.FromWhole(256, 491), facingRight ? Facing.Right : Facing.Left, assets: assets);
+            Samus samus = play.Samus;
+            var count = Compatibility.EscapeAndDrainCount.Of(play.Session);
+            foreach ((string[] fields, int index) in rows.Select((fields, at) => (fields, at)))
+            {
+                if ((fields[right] == "1") != facingRight || !Engine.Tests.CheckShard.Takes(index))
+                    continue;
+                // Gripped afresh, with nothing held from the case before.
+                samus.Seize(new Grip(60));
+                play.Step();
+                if (fields[previous] != "0000")
+                {
+                    play.Step(ActionsHeld(fields[previous]));
+                    play.Step();
+                }
+
+                count.StartDrainCountdown(Convert.ToInt32(fields[seed], 16));
+                play.Step(ActionsHeld(fields[input]));
+                int expected = Convert.ToInt32(fields[counter], 16);
+                bool counted = count.StrugglesReach(expected) && !count.StrugglesReach((expected + 1) & 0xFFFF);
+                bool held = samus.State is GrabbedState;
+                if (!counted || held != (fields[active] == "1"))
+                    failures.Add($"{(facingRight ? "right" : "left")} seed {fields[seed]} previous {fields[previous]} input {fields[input]}: count {fields[counter]} {(counted ? "matched" : "differs")}, held expected {fields[active]}, got {(held ? 1 : 0)}");
+                if (failures.Count >= 10)
+                    break;
+            }
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>
+    /// The Power Bombs a crystal flash in Draygon's grip needs: as a ball at rest on the floor with 49 of 99 energy, ten
+    /// missiles and super missiles and the Power Bombs chosen, she lays one, is gripped, and holds the chord until its
+    /// blast ends. With ten, the bomb leaves her nine and the flash is refused (mode 0); a Power Bomb dropped where she
+    /// lies and taken before the laying is lost to her full count (1), and one taken after it makes ten again, and the
+    /// flash begins (2); one dropped a hundred pixels off is not taken (3); with nine at most, the laying leaves eight
+    /// and the drop makes nine (4); with eleven and no drop the laying leaves ten (5). With a drop taken after the
+    /// laying, Jump held with the chord (6) or her place a pixel off the bomb's (7) refuses it. Her Power Bombs,
+    /// missiles and super missiles at each of the five stages, and whether the flash began, match the original CPU's:
+    /// Classic's ten-capacity refill (#431, <c>draygon-crystal-431.zip</c>, entry <c>draygon-crystal-431-refill.csv</c>,
+    /// all 80 rows of 16 cases). The probe's grip is Draygon's; here a grip of 60 struggles, which the held chord does
+    /// not loosen.
+    /// </summary>
+    [Check]
+    public void PowerBombDropsBeforeACrystalFlashInDraygonsGripMatchTheCartridge()
+    {
+        string[] lines = Lines("draygon-crystal-431.zip", "draygon-crystal-431-refill.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int right, int mode, int stage, int pbs, int missiles, int supers, int flash) =
+            (Column("right"), Column("mode"), Column("stage"), Column("pbs"), Column("missiles"), Column("supers"), Column("flash"));
+        int lifetime = PowerBombLifetime(DraygonFlashRoom);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        int cases = 0;
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Right: fields[right] == "1", Mode: int.Parse(fields[mode]))))
+        {
+            cases++;
+            int caseMode = group.Key.Mode;
+            using var play = new GlitchPlay(DraygonFlashRoom, PixelPosition.FromWhole(256, 491), group.Key.Right ? Facing.Right : Facing.Left, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Restore(Amounts.Energy, 49);
+            foreach (string amount in new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs })
+            {
+                samus.Inventory.SetCapacity(amount, amount != Amounts.PowerBombs ? 10 : caseMode switch { 4 => 9, 5 => 11, _ => 10 });
+                samus.Inventory.Fill(amount);
+            }
+
+            samus.ChangeState(new CrawlingState());
+            for (int update = 0; update < 8; update++)
+                play.Step();
+            samus.Select(Amounts.PowerBombs);
+            PixelPosition lies = samus.Position;
+            void Drop(int across) => play.Room.Spawn(Pickup.Of(PickupType.Read(play.Room.Content.ReadData("pickups/power_bomb.json")),
+                PixelPosition.FromWhole(lies.X.Whole + across, lies.Y.Whole)));
+            var seen = new List<string>();
+            void Note() => seen.Add(string.Join(",", Hex(samus.Inventory.Amount(Amounts.PowerBombs)), Hex(samus.Inventory.Amount(Amounts.Missiles)),
+                Hex(samus.Inventory.Amount(Amounts.SuperMissiles)), samus.State is CrystalFlashState ? "1" : "0"));
+
+            Note();
+            if (caseMode == 1)
+                Drop(0);
+            play.Step();
+            Note();
+            play.Step([GameAction.Attack]);
+            Note();
+            if (caseMode is 2 or 3 or 4 or 6 or 7)
+                Drop(caseMode == 3 ? 100 : 0);
+            play.Step();
+            Note();
+            if (caseMode == 7)
+                samus.Position += PixelOffset.FromWhole(1, 0);
+            samus.Seize(new Grip(60));
+            GameAction[] chord = [Actions.AngleUp, Actions.AngleDown, GameAction.Down, GameAction.Attack, .. caseMode == 6 ? new[] { GameAction.Jump } : []];
+            play.HoldAlready(chord);
+            for (int update = 0; update <= lifetime && samus.State is not CrystalFlashState; update++)
+                play.Step(chord);
+            Note();
+
+            string expected = string.Join(";", group.OrderBy(fields => int.Parse(fields[stage])).Select(fields => string.Join(",", fields[pbs], fields[missiles], fields[supers], fields[flash])));
+            if (string.Join(";", seen) != expected)
+                failures.Add($"{(group.Key.Right ? "right" : "left")} mode {caseMode}: pbs,missiles,supers,flash by stage expected {expected}, got {string.Join(";", seen)}");
+        }
+
+        Expect.Equal(16, cases);
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>
     /// Plays each case of one of Classic's crystal flash runs (<paramref name="entry"/> in <c>crystal-flash-408.zip</c>),
     /// keyed by its suit where it has one, its facing and the place on the clock's count of eight its first update
     /// reads, and compares every update, as <see cref="CrystalFlashesRunAsOnTheCartridge"/> says.

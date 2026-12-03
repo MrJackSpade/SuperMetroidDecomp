@@ -2220,6 +2220,67 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// The fitting of <see cref="PoseExpansionTriggersMatchTheCartridge"/> over quicksand: the taller body's fitting
+    /// that reaches submerging sand stops her fall's speed, as the sand's touch does (<c>$84:B541</c>), and one that
+    /// reaches the sand's surface, not speed boosting, goes into it and keeps her speed. Falling from rest at 1.25
+    /// across, aiming down, at one of 13 gaps over a quicksand surface or submerging quicksand block, on an even or
+    /// an odd update, she holds the way ahead for an update: her speed down is stopped where the original CPU's pose
+    /// fitting stops it, and kept where it keeps it: Classic's pose-change sand probe (#463, its native capture
+    /// <c>pose-sand-463.zip</c>, 104 cases, 78 of them here). Left out: the 26 cases speed boosting over the surface,
+    /// which is solid to her there on the cartridge and not in the game (#4349). The room is the probe's, 16 blocks
+    /// square, the block in row 10 of column 8, Samus at 136 across.
+    /// </summary>
+    [Check]
+    public void PoseExpansionsIntoSandMatchTheCartridge()
+    {
+        string[] lines = Lines("pose-sand-463.zip", "pose-sand-463-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int gapColumn, int parityColumn, int kindColumn, int damageColumn, int speedColumn) =
+            (Column("gap"), Column("parity"), Column("kind"), Column("damage"), Column("yspeed"));
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => !(cells[kindColumn] == "0" && cells[damageColumn] == "1"))];
+        Expect.Equal(78, cases.Length);
+        using var assets = new GlitchAssets();
+        var rooms = new Dictionary<int, GlitchRoom>();
+        var failures = new List<string>();
+        foreach (string[] row in cases)
+        {
+            (int gap, int parity, int kind) = (int.Parse(row[gapColumn]), int.Parse(row[parityColumn]), int.Parse(row[kindColumn]));
+            if (!rooms.TryGetValue(kind, out GlitchRoom? room))
+            {
+                var tiles = new Dictionary<char, Dictionary<string, object>>
+                {
+                    ['S'] = new() { ["kind"] = "block", ["block"] = kind == 0 ? "blocks/air_quicksand_surface.json" : "blocks/air_submerging_quicksand.json" },
+                };
+                string[] rows = [.. Enumerable.Range(0, 16).Select(down => string.Concat(Enumerable.Range(0, 16).Select(across => down == 10 && across == 8 ? 'S' : '.')))];
+                room = rooms[kind] = new GlitchRoom($"pose_sand_{kind}", rows) { Tiles = tiles };
+            }
+
+            var at = new PixelPosition(Pixels.FromWhole(136), Pixels.FromParts(150 - gap, 0x3456));
+            // Play begins away from the block, where an update played to bring the clock to the case's parity meets nothing.
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(40, 40), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            if (play.Session.Clock.Updates % 2 != parity)
+                play.Step();
+            samus.Aim = Aim.Down;
+            samus.ChangeState(new FallingState());
+            Expect.True(samus.TrySetForm(Player.AimingDown), "the short body of a fall aiming down fits");
+            samus.Position = at;
+            samus.Velocity = new PixelVelocity(Pixels.FromParts(1, 0x4000), Pixels.Zero);
+            samus.FallFromRest();
+            play.HoldAlready(GameAction.Down);
+            play.Step(GameAction.Right);
+            bool stopped = samus.Velocity.Y == Pixels.Zero, expected = row[speedColumn] == "00000000";
+            if (stopped != expected)
+                failures.Add($"kind {kind} gap {gap} parity {parity}: her fall's speed stopped {stopped}, expected {expected} (speed {samus.Velocity.Y})");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));
+    }
+
+    /// <summary>
     /// Plays the cases of one of Classic's wall check probes at the check's own distance: a spin that has had its first
     /// update, at one of 17 gaps from the block in row 8 of column 6 (9 when she faces right), with a solid block over or
     /// under it or neither, at no part of a pixel across, half or all but one 65536th, at height 136 and 0x3456 of a

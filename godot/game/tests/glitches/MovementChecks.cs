@@ -2092,6 +2092,69 @@ public sealed class MovementChecks
             samus => samus.Inventory.Capacity(Amounts.Missiles) > 0);
 
     /// <summary>
+    /// The remote door and item triggers of a pose's taller body: falling aiming down, Samus's body is short; holding
+    /// the way ahead, she takes the plain fall's taller body, and what its fitting reaches above or below her is met, a door
+    /// or an item on a block, though her body never lay on it. Falling from rest at 1.25 across, aiming down, at one of
+    /// 13 gaps over a door's or a missile tank's block or under it, on an even or an odd update, she holds the way
+    /// ahead for an update: she meets the door or takes the tank as the original CPU's pose fitting does (<c>$91:F404</c>):
+    /// Classic's pose-change remote trigger (#463, its native capture <c>pose-trigger-463.zip</c>, 104 cases). The room
+    /// is the probe's, 16 blocks square, the block in row 10 of column 8, Samus at 136 across.
+    /// </summary>
+    [Check]
+    public void PoseExpansionTriggersMatchTheCartridge()
+    {
+        string[] lines = Lines("pose-trigger-463.zip", "pose-trigger-463-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int itemColumn, int aboveColumn, int gapColumn, int parityColumn, int doorColumn, int triggerColumn) =
+            (Column("item"), Column("above"), Column("gap"), Column("parity"), Column("door"), Column("trigger"));
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(','))];
+        Expect.Equal(104, cases.Length);
+        using var assets = new GlitchAssets();
+        GlitchRoom open = GlitchRoom.Open("pose_trigger", 16, 16, (_, _) => false);
+        GlitchRoom withDoor = WithDoor(open with { Name = "pose_trigger_door" }, 8, 10, 1);
+        GlitchRoom withItem = open with
+        {
+            Name = "pose_trigger_item",
+            Furnishing = () =>
+            {
+                var tank = ResourceLoader.Load<PackedScene>("res://game/objects/item/item.tscn").Instantiate<Node2D>();
+                tank.Position = new Vector2(8 * 16 + 8, 10 * 16 + 8);
+                tank.Set("TypeFile", "items/missile_tank.json");
+                tank.Set("RememberedAs", "pose_trigger_missile_tank");
+                return [tank];
+            },
+        };
+        var failures = new List<string>();
+        foreach (string[] row in cases)
+        {
+            (bool item, bool above, int gap, int parity) = (row[itemColumn] == "1", row[aboveColumn] == "1", int.Parse(row[gapColumn]), int.Parse(row[parityColumn]));
+            var at = new PixelPosition(Pixels.FromWhole(136), Pixels.FromParts(above ? 185 + gap : 150 - gap, 0x3456));
+            // Play begins away from the block, where an update played to bring the clock to the case's parity meets nothing.
+            using var play = new GlitchPlay(item ? withItem : withDoor, PixelPosition.FromWhole(40, 40), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            if (play.Session.Clock.Updates % 2 != parity)
+                play.Step();
+            samus.Aim = Aim.Down;
+            samus.ChangeState(new FallingState());
+            Expect.True(samus.TrySetForm(Player.AimingDown), "the short body of a fall aiming down fits");
+            samus.Position = at;
+            samus.Velocity = new PixelVelocity(Pixels.FromParts(1, 0x4000), Pixels.Zero);
+            samus.FallFromRest();
+            // The way ahead held takes the aim-down fall to the plain one (its transition list: Right held, $2D to $29).
+            play.Step(GameAction.Right);
+            bool met = item ? samus.Inventory.Capacity(Amounts.Missiles) > 0 : samus.Room.ExitEntered is not null;
+            bool expected = item ? row[triggerColumn] != "0000" : row[doorColumn] != "0000";
+            if (met != expected)
+                failures.Add($"{(item ? "item" : "door")} {(above ? "above" : "below")} gap {gap} parity {parity}: reached {met}, expected {expected}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));
+    }
+
+    /// <summary>
     /// Plays the cases of one of Classic's wall check probes at the check's own distance: a spin that has had its first
     /// update, at one of 17 gaps from the block in row 8 of column 6 (9 when she faces right), with a solid block over or
     /// under it or neither, at no part of a pixel across, half or all but one 65536th, at height 136 and 0x3456 of a

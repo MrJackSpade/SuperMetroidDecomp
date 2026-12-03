@@ -281,7 +281,12 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             if (_thrown is not { } thrown)
                 return;
             thrown.Light.Energy = energy;
-            thrown.Bake.Step();
+            if (!thrown.Bake.Step())
+                return;
+            // A light keeps a copy of its picture, made as it is handed one: a viewport drawing into the picture after
+            // does not renew it. Handed the finished softening again, the light copies it as it is drawn now.
+            thrown.Light.Texture = null;
+            thrown.Light.Texture = thrown.Bake.Light;
         }
 
         /// <summary>How a glow that shines red as shown is drawn; null for one in its pictures' own colours.</summary>
@@ -421,18 +426,24 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         /// <summary>The softened light.</summary>
         public Texture2D Light => _down.GetTexture();
 
-        /// <summary>Has the light softened again: across on the next update, down on that and the one after, so the second pass reads the first's.</summary>
-        public void Again() => _toDraw = 2;
+        /// <summary>
+        /// Has the light softened again: across on the next update, down on that and the one after, so the second pass
+        /// reads the first's, and finished on the update after those.
+        /// </summary>
+        public void Again() => _toDraw = 3;
 
-        /// <summary>Draws what is still to be drawn of a softening, an update at a time.</summary>
-        public void Step()
+        /// <summary>Draws what is still to be drawn of a softening, an update at a time; returns whether the softening was finished on the last update.</summary>
+        public bool Step()
         {
             if (_toDraw <= 0)
-                return;
+                return false;
+            _toDraw--;
+            if (_toDraw == 0)
+                return true;
             if (_toDraw == 2)
                 _across.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
             _down.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
-            _toDraw--;
+            return false;
         }
 
         /// <summary>Has the second pass let go of the first's picture, before the first is freed.</summary>

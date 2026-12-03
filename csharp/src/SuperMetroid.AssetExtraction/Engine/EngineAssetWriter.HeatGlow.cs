@@ -14,7 +14,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// effect changes in any of its steps, in the region the change holds in, as the game's recolouring reads the blocks'
 /// maps of regions. Mother Brain's room's flashing red lights glow the same way, by its colour effect's reds alone (its
 /// glowing blocks are not its red lights); and the escape's red flashes, by the pixels a step turns red alone, which
-/// the game shines in the colours the flash shows them in, as strongly as they are red (#4284).
+/// the game shines in the colours the flash shows them in, as strongly as they are red (#4284). The throbbing blue star
+/// holes of Spore Spawn's room glow by its spores' colour effect's colours, as the room's tiles show them (#4327).
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -28,14 +29,14 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// The colour effects whose colours glow: a hot room's heat, Mother Brain's room's lights, the green lights all over
-    /// the Wrecked Ship's tiles once its power is back, and the escape's red flashes.
+    /// the Wrecked Ship's tiles once its power is back, Spore Spawn's room's blue star holes, and the escape's red flashes.
     /// </summary>
     private static readonly ColourEffectId[] HeatColourEffects =
     [
         ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow,
         ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow,
         ColourEffectId.TourianGlowingArkanoidBlocksAndRedOrbs, ColourEffectId.WreckedShipGreenLights,
-        .. TurnedRedGlow,
+        ColourEffectId.SporeSpawnBlueBackgroundSpores, .. TurnedRedGlow,
     ];
 
     /// <summary>The colour effects whose reds alone glow: Mother Brain's room's, whose red lights flash beside its glowing blocks.</summary>

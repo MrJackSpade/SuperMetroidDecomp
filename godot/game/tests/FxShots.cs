@@ -120,7 +120,7 @@ public partial class FxShots : Node
         ("t4323_crocomire", "res://game/rooms/norfair/crocomire.tscn", "-", 1000, 184, Facing.Right, false, 200),
         ("t4325_missile", "res://game/rooms/brinstar/early_supers.tscn", "-", 360, 440, Facing.Left, false, 40),
         ("t4325_super", "res://game/rooms/brinstar/early_supers.tscn", "-", 130, 104, Facing.Left, false, 40),
-        ("t4327_spore_spawn", "res://game/rooms/brinstar/spore_spawn.tscn", "ToSporeSpawnSuper", -1, -1, Facing.Left, false, 60),
+        ("t4327_spore_spawn_at12.24.36.48", "res://game/rooms/brinstar/spore_spawn.tscn", "ToSporeSpawnSuper", -1, -1, Facing.Left, false, 60),
         ("t4329_t4274_entrance_powered", "res://game/rooms/wrecked_ship/wrecked_ship_entrance.tscn", "-", -1, -1, Facing.Right, false, 60),
         ("t4329_t4274_main_shaft_powered", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "-", -1, -1, Facing.Right, false, 60),
         ("t4328_phantoondies", "res://game/rooms/wrecked_ship/phantoon.tscn", "-", -1, -1, Facing.Right, false, 900),

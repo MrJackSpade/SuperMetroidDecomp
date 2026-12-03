@@ -34,6 +34,9 @@ HEAT_COLOURS = ('HeatGlow', 'HeatPhase')
 SHINING_COLOURS = ('TourianGlowingArkanoidBlocksAndRedOrbs', 'WreckedShipGreenLights')
 # The colour effect of Tourian's throbbing red lights, which light the rooms about them outside Mother Brain's (#4337).
 TOURIAN_LIGHTS = 'TourianGlowingArkanoidBlocksAndRedOrbs'
+# The colour effect of the throbbing blue star holes of Spore Spawn's room, which glow and throw a soft
+# blue light about them (#4327).
+SPORE_HOLES = 'SporeSpawnBlueBackgroundSpores'
 # Colour effects whose colours glow where, and while, they show red, lighting nothing: the escape's red flashes (#4284).
 RED_FLASH_COLOURS = ('TourianBackgroundRedFlashing', 'TourianGeneralLevelRedFlashing',
                      'TourianRedFlashingArkanoidBlocksAndRedOrbs', 'OldTourianRedFlashing', 'UpperCrateriaRedFlashing')

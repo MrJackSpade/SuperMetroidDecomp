@@ -124,6 +124,7 @@ GLOW_KINDS = {
     'lights': ('ThrobbingLights', {'ThrowStrength': '60'}),
     'shine': ('ShiningLights', {'Throws': 'false'}),
     'red': ('RedFlash', {'Throws': 'false', 'GlowsRedAsShown': 'true'}),
+    'holes': ('GlowingHoles', {'ThrowStrength': '12'}),
 }
 ESCAPE_ACID_DELAY = 16
 
@@ -767,6 +768,9 @@ class Generator:
                 elif thing.scene == fx.COLOURS and thing.name == fx.TOURIAN_LIGHTS and room.name != 'MotherBrain':
                     # The red lights of Tourian's halls glow and light the room about them as they throb (#4337).
                     heat.setdefault((thing.only_when, 'lights'), []).append(thing)
+                elif thing.scene == fx.COLOURS and thing.name == fx.SPORE_HOLES:
+                    # Spore Spawn's room's blue star holes glow and throw a soft light as they throb (#4327).
+                    heat.setdefault((thing.only_when, 'holes'), []).append(thing)
                 elif thing.scene == fx.COLOURS and thing.name in fx.SHINING_COLOURS:
                     # Mother Brain's room's red lights shine, lighting nothing.
                     heat.setdefault((thing.only_when, 'shine'), []).append(thing)

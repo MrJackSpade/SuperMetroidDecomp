@@ -2795,6 +2795,71 @@ public sealed class MovementChecks
             }, (play, frame) => recorded.Held(frame)));
     }
 
+    /// <summary>
+    /// A spin falling from rest beside a wall, facing it, the way away held, and the jump from one of 13 delays; then
+    /// one of ten things: nothing more (0), Up (1), Down (2), Up with the jump let go (3), back to the wall and off it
+    /// again (4), a block over her at the wall (5), or a block higher (6), a charge held into the spin (7), the jump
+    /// off the wall again beneath the block (8), or the block cleared, the way turned and the jump again (9); the spin
+    /// fresh or older: her place matches the original CPU's every update: Classic's ordinary wall jump (#473, its
+    /// probe <c>native-walljump-probe.h</c> run again on the original CPU, <c>walljump-473.zip</c>, 520 cases). The
+    /// room is the probe's, 16 blocks by 32 with a floor along row 16, a wall along column 7 (8 facing right) from
+    /// row 0, and the modes' blocks. The probe seeded the pose history: an older spin is a spin that has had an update.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void WallJumpsMatchTheCartridge()
+    {
+        var rooms = new Dictionary<(int Mode, bool Left), GlitchRoom>();
+        GlitchRoom RoomFor(int mode, bool left)
+        {
+            if (rooms.TryGetValue((mode, left), out GlitchRoom? made))
+                return made;
+            int wall = left ? 8 : 7, over = left ? 7 : 8;
+            return rooms[(mode, left)] = GlitchRoom.Open($"walljump_{mode}_{left}", 16, 32, (column, row) =>
+                row == 16 || (row <= 16 && column == wall) || (mode == 5 && row == 7 && column == over)
+                || (mode is 6 or 8 or 9 && row == 6 && column == over) || (mode == 9 && row == 0));
+        }
+
+        RunPositionMatrix("walljump-473.zip", "walljump-473.csv", 520, ["postInput", "history", "left", "delay"], new CaptureRun(), (key, recorded) =>
+        {
+            (int mode, bool older, bool left) = (key[0], key[1] == 1, key[2] == 1);
+            PixelPosition at = PixelPosition.FromWhole(left ? 122 : 134, 160);
+            return (RoomFor(mode, left), at, !left, (play, samus) =>
+            {
+                samus.Inventory.Grant(Equipment.MorphBall);
+                if (mode == 7)
+                {
+                    // The charge held into the spin: built standing, and held on.
+                    samus.Inventory.Grant(Equipment.ChargeBeam);
+                    for (int update = 0; samus.Weapons.ChargedFor < 60; update++)
+                    {
+                        if (update == 200)
+                            throw new CheckFailedException("The beam did not charge.");
+                        play.Step(GameAction.Attack);
+                    }
+                }
+
+                void Spin()
+                {
+                    samus.Position = at;
+                    samus.Facing = left ? Facing.Right : Facing.Left;
+                    samus.Velocity = PixelVelocity.Zero;
+                    samus.FallFromRest();
+                }
+
+                samus.ChangeState(new SpinJumpingState());
+                Spin();
+                // An older spin has had an update of its own.
+                if (older)
+                {
+                    play.Step(mode == 7 ? [GameAction.Attack] : []);
+                    Spin();
+                }
+
+                play.HoldAlready(mode == 7 ? [GameAction.Attack] : []);
+            }, (play, frame) => recorded.Held(frame));
+        });
+    }
+
     /// <summary>Plays the forward captures of the probe's contact <paramref name="contact"/> in each medium and release setting.</summary>
     private static void RunForwardContacts(int contact)
     {

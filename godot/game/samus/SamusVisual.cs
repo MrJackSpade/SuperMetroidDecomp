@@ -57,6 +57,15 @@ public partial class SamusVisual : Node2D
     /// <summary>The cover's picture, from slightly open to fully open, or -1 while it is closed; and whether it is opening (1), closing (-1) or still (0).</summary>
     private int _coverPicture = -1, _coverMoving;
 
+    /// <summary>The look shown by how far she has rolled (her data's "ball_roll"), and the ball's radius; none before her data is read.</summary>
+    private string _rollLook = "";
+    private int _rollRadius;
+
+    /// <summary>How far the ball has rolled to the right in all, and where she was, and in which room, as it was last shown rolling; no place while she is not in its look.</summary>
+    private Pixels _rolled;
+    private PixelPosition? _rolledFrom;
+    private Engine.World.Room? _rolledIn;
+
     /// <summary>
     /// Reads the arm cannon's cover from her data ("arm_cannon"): "steady_updates", how many updates what she has
     /// selected must stay as it is before the cover opens or closes, the changing update counted; "opened_by", the
@@ -97,6 +106,21 @@ public partial class SamusVisual : Node2D
         }
     }
 
+    /// <summary>
+    /// Reads the ball's roll from her data ("ball_roll"): the "look" whose timelines are shown by how far she has
+    /// rolled rather than played, and the ball's "radius" in pixels. Each such timeline is the ball turned through a
+    /// whole turn, clockwise, over its steps, so the step shown is how far the ball's rim has rolled, a step for each
+    /// share of its round.
+    /// </summary>
+    public void ReadBallRoll(DataNode data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        _rollLook = data.Text("look");
+        _rollRadius = data.Int("radius");
+        if (_rollRadius <= 0)
+            throw data.Problem("gives the ball no radius");
+    }
+
     /// <summary>Shows <paramref name="samus"/> as she is at the end of this update.</summary>
     public void Show(Samus samus)
     {
@@ -130,6 +154,8 @@ public partial class SamusVisual : Node2D
                 _passing = false;
         }
 
+        StepRoll(samus);
+
         // Riding an elevator she is drawn on the even counts of the clock only.
         if (name.Length == 0 || (samus.State is RidingElevatorState && samus.Room.Session.Clock.Updates % 2 != 0))
         {
@@ -144,7 +170,7 @@ public partial class SamusVisual : Node2D
             _playing = name;
             _player = new TimelinePlayer(samus.Timelines.Get(name));
         }
-        else if (!ShowsStride(samus))
+        else if (!ShowsStride(samus) && !ShowsRoll())
         {
             _player.Step();
             if (_passing && _player.IsOver)
@@ -166,8 +192,10 @@ public partial class SamusVisual : Node2D
 
         // Her animation's start is its first picture's first update, as on the cartridge, and is not stepped: so the
         // step the next update falls in is the one this update shows. Running, she shows the picture of the stride
-        // play counts her boost by, so her stride quickens through the boost's stages as play's does.
-        _shown = ShowsStride(samus) ? _player.Timeline.Steps[samus.StridePicture] : _player.Current;
+        // play counts her boost by, so her stride quickens through the boost's stages as play's does; as the ball, the
+        // ball turned as far as it has rolled.
+        int step = ShownStep(samus);
+        _shown = _player.Timeline.Steps[step];
         picture.Show(_shown);
         samus.Colours.ShowOn(picture);
 
@@ -177,7 +205,7 @@ public partial class SamusVisual : Node2D
 
         // The cover is not shown on an elevator's ride, which draws her body alone, and it flickers after a hit
         // whatever she is doing.
-        ShowCover(samus, picture, samus.State is RidingElevatorState ? "" : _playing, ShowsStride(samus) ? samus.StridePicture : _player.StepIndex,
+        ShowCover(samus, picture, samus.State is RidingElevatorState ? "" : _playing, step,
             !samus.IsInvincible || samus.Room.Session.Clock.Updates % 2 == 0);
         StepEchoes(samus, picture);
     }
@@ -371,6 +399,42 @@ public partial class SamusVisual : Node2D
 
     /// <summary>Whether her running look is shown by the picture of her stride play is at, rather than played by itself: while she runs, once any pictures passed through on the way into the run are done.</summary>
     private bool ShowsStride(Samus samus) => !_passing && samus.State is RunningState;
+
+    /// <summary>Whether her look is shown by how far she has rolled, rather than played by itself: as the ball, once any pictures passed through on the way into it are done.</summary>
+    private bool ShowsRoll() => !_passing && _rollLook.Length > 0 && _look == _rollLook;
+
+    /// <summary>The step of the timeline being shown that shows her now: her stride's, the ball's roll's, or the one the timeline has played to.</summary>
+    private int ShownStep(Samus samus)
+    {
+        if (ShowsStride(samus))
+            return samus.StridePicture;
+        if (!ShowsRoll())
+            return _player!.StepIndex;
+
+        // A whole turn of the ball is its round, shared out over the steps.
+        int steps = _player!.Timeline.Steps.Count;
+        double share = 2 * Math.PI * _rollRadius / steps;
+        int turned = (int)Math.Floor(_rolled.ToNumber() / share) % steps;
+        return turned < 0 ? turned + steps : turned;
+    }
+
+    /// <summary>
+    /// Rolls the ball on by how far she has moved across since she was last shown, while she is in its look: it turns
+    /// only as she moves, and keeps its turn when she stops or leaves the look. Moving to another room, or into the
+    /// look, is no roll.
+    /// </summary>
+    private void StepRoll(Samus samus)
+    {
+        if (_rollLook.Length == 0 || _look != _rollLook)
+        {
+            _rolledFrom = null;
+            return;
+        }
+
+        if (_rolledFrom is { } from && ReferenceEquals(_rolledIn, samus.Room))
+            _rolled += samus.Position.X - from.X;
+        (_rolledFrom, _rolledIn) = (samus.Position, samus.Room);
+    }
 
     /// <summary>Takes her echoes away at once, as switching the speed booster off on the pause screen does.</summary>
     public void ClearEchoes() => (_echoes[0], _echoes[1], _nextEcho, _echoesLeaving) = (null, null, 0, 0);

@@ -165,7 +165,7 @@ public partial class FxShots : Node
         ("t4319_ripper_red_tower_at20.40.60", "res://game/rooms/brinstar/red_tower.tscn", "-", 190, 520, Facing.Left, false, 80),
         ("t4321_geruta_at60.90", "res://game/rooms/norfair/speed_booster_hall.tscn", "-", 860, 300, Facing.Right, false, 120),
         ("t4321_geruta_noflames_at60.90", "res://game/rooms/norfair/speed_booster_hall.tscn", "-", 860, 300, Facing.Right, false, 120),
-        ("rollright130_t4322_equip_at70.76.82.88", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 94),
+        ("rollright110_t4322_warehouse_equip_at36.40.42.44.46.48.50.52.54.56.58.60.62.64.70.90.120.140", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 48, 150, Facing.Right, false, 141),
         ("t4323_crocomire", "res://game/rooms/norfair/crocomire.tscn", "-", 1000, 184, Facing.Right, false, 200),
         ("t4325_missile", "res://game/rooms/brinstar/early_supers.tscn", "-", 360, 440, Facing.Left, false, 40),
         ("t4325_super", "res://game/rooms/brinstar/early_supers.tscn", "-", 130, 104, Facing.Left, false, 40),
@@ -221,6 +221,11 @@ public partial class FxShots : Node
                 _only = onlyArg["--only=".Length..].Split(',');
             Directory.CreateDirectory(Out);
             StepAside();
+
+            // One update of play for each frame drawn, however slowly they are drawn (a hidden desktop draws slowly),
+            // so a shot taken at a frame is taken at that update.
+            Godot.Engine.MaxPhysicsStepsPerFrame = 1;
+            Godot.Engine.MaxFps = Godot.Engine.PhysicsTicksPerSecond;
             Next();
         }
         catch (Exception exception)
@@ -555,7 +560,7 @@ public partial class FxShots : Node
                 GD.Print($"[crystal] f{_frames} shade {flashing.BodyGlowShade} shines {flashing.BodyShines} tint {(flashing.BodyGlowShade is { } sh ? flashing.Colours.Tint(sh)?.ToHtml(false) : "-")} light {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().Enabled} at {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().GlobalPosition} samus {flashing.GlobalPosition} energy {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().Energy} scale {flashing.GetChildren(true).OfType<Game.BodyGlow>().First().GetChildren().OfType<PointLight2D>().First().TextureScale}");
             }
 
-            if (name.StartsWith("rollright", StringComparison.Ordinal) && _frames >= 60 && _frames <= 130 && _frames % 2 == 0)
+            if (name.StartsWith("rollright", StringComparison.Ordinal) && _frames >= 30 && _frames <= 130 && _frames % 2 == 0)
             {
                 Game.Samus roller = Everything(_loop).OfType<Game.Samus>().First();
                 GD.Print($"[roll] {name} f{_frames} at {roller.Position.X.Whole},{roller.Position.Y.Whole} body {roller.BodyRect}");

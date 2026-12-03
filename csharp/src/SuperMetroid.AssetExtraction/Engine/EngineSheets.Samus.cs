@@ -1,4 +1,5 @@
 using SuperMetroid.AssetExtraction.Artwork;
+using SuperMetroid.Core.Assets;
 
 namespace SuperMetroid.AssetExtraction.Engine;
 
@@ -33,6 +34,33 @@ internal sealed partial class EngineSheets
     {
         _ = Document(family, sheet);
         return CutFrames(tree, family, folder, [.. frames.Select(frame => (frame, sheet))], shade is null ? null : [shade], fileName, regionMaps);
+    }
+
+    /// <summary>
+    /// The pixels of one frame of a sheet as they lie on the canvas its frames were cut onto (<paramref name="cut"/>),
+    /// row by row, as the frame's picture was written; null for a frame that shows nothing.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The sheet has no such frame, or the frame lies off the canvas.</exception>
+    internal RgbaPixel[]? CanvasPixels(string family, string sheet, string frame, EngineSheetPictures cut)
+    {
+        InstalledSheetDocument document = Document(family, sheet);
+        if (!document.Frames.TryGetValue(frame, out InstalledSheetFrameDocument? placed))
+            throw new InvalidDataException($"The sheet {sheet} has no frame {frame}.");
+        if (placed.Picture is null)
+            return null;
+        if (!_images.TryGetValue((family, sheet), out SpriteImagePixels? image))
+            _images[(family, sheet)] = image = _store.Assemble(sheet, document);
+        int across = -placed.Origin.X - cut.OffsetX, down = -placed.Origin.Y - cut.OffsetY;
+        if (across < 0 || down < 0 || across + placed.Size.X > cut.Width || down + placed.Size.Y > cut.Height)
+            throw new InvalidDataException($"The frame {frame} of the sheet {sheet} lies off the canvas its sheet was cut onto.");
+        var canvas = new RgbaPixel[cut.Width * cut.Height];
+        for (int y = 0; y < placed.Size.Y; y++)
+        {
+            image.Pixels.AsSpan((placed.Corner.Y + y) * document.Size.X + placed.Corner.X, placed.Size.X)
+                .CopyTo(canvas.AsSpan((down + y) * cut.Width + across, placed.Size.X));
+        }
+
+        return canvas;
     }
 
     /// <summary>Whether a sheet has a shade of the name given.</summary>

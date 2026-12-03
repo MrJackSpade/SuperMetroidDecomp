@@ -708,6 +708,8 @@ public partial class Samus : Player
 
         if (data.Has("arm_cannon"))
             GetNodeOrNull<SamusVisual>("Visual")?.ReadArmCannon(data.Get("arm_cannon"));
+        if (data.Has("ball_roll"))
+            GetNodeOrNull<SamusVisual>("Visual")?.ReadBallRoll(data.Get("ball_roll"));
         SuitLight.ReadValues(data.Get("suit_light"));
 
         SpecialAttackShots = [];

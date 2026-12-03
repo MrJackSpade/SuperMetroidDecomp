@@ -474,6 +474,7 @@ public sealed partial class EngineAssetWriter
         WriteSamusColours();
         file.Group("shot_heights", heights);
         file.Group("arm_cannon", ArmCannonWritten(coverPlaces, [.. coverAims.Order()]));
+        file.Group("ball_roll", WriteBallRoll(timelines));
         file.Group("suit_light", SuitLightWritten());
         foreach ((string name, JsonNode? timeline) in timelines.ToList())
         {

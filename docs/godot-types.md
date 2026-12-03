@@ -1469,7 +1469,11 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   landing, a crouch, curling up); with "_suited" after any of them while she wears the varia or the gravity suit
   (she faces out of the screen in another pose). Running, the timeline is not played by itself: its step shown is
   the picture of the stride play counts her boost by (`Samus.StridePicture`), so the stride shown quickens through
-  the boost's stages as play's does. Her pictures are written once, in their sheet's own colours.
+  the boost's stages as play's does. As the ball (her data's "ball_roll": the look and the ball's radius) the
+  timeline is not played either: it is the ball turned clockwise through a whole turn, a step for each pixel of its
+  round, its shading, outline and glint unturned, and the step shown is how far she has moved across while in the
+  look, so the ball rolls without slipping, turns only as she moves and keeps its turn when she stops (#4322); a
+  move to another room is no roll. Her pictures are written once, in their sheet's own colours.
   `SamusVisual` shows her arm cannon's cover too (her data's "arm_cannon"): with missiles, super missiles or the
   grapple beam selected, once what she has selected has stayed so for its updates (the changing one counted), it
   opens over three updates, a picture each, and with anything else selected it closes the same way back; it moves on

@@ -90,10 +90,18 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
         var samus = (Samus)owner;
         // The scope gives her input back, which a crystal flash cut short had locked.
         owner.UnlockInputToState();
-        owner.StopAcross();
         _stance = owner.Form == Player.Crouching ? "xray_crouching" : "xray_standing";
-        Look = LookAt(samus, 0);
         _beamGoesOn = false;
+        if (_underOpenBeam)
+        {
+            // Its turn begins at once, as the cartridge's frozen time puts her in the turn's pose as it reads her input.
+            Look = LookAt(samus, samus.Xray?.Swing ?? 0);
+            Turn(samus);
+            return;
+        }
+
+        owner.StopAcross();
+        Look = LookAt(samus, 0);
         samus.Xray?.Open(samus);
         // The X-ray's colouring of her ends a stored shine, as it ends a crystal flash's.
         samus.SpendShine();
@@ -152,6 +160,19 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
         _turn = PictureCount.Begin(samus, samus.TurnPictures).Stepped(samus);
         Look = _stance == "xray_crouching" ? "crouching" : "turning";
     }
+
+    /// <summary>
+    /// Whether the scope's state was taken under its beam already open, holding time still about her own control
+    /// (<see cref="UnderItsOpenBeam"/>): the beam is not opened afresh, and her speeds are left as they are.
+    /// </summary>
+    private bool _underOpenBeam;
+
+    /// <summary>
+    /// The scope's state taken under its beam already open, holding time still about her own control (X-Mode), as the
+    /// cartridge's frozen time turns her into the scope from a crouch or a wall: its turn begins as it is entered, by
+    /// the way behind her held, and the scope is neither set up again nor heard.
+    /// </summary>
+    internal static XrayState UnderItsOpenBeam() => new() { _underOpenBeam = true };
 
     /// <summary>The state she is left in as the scope lets go: crouched if she crouched, else at rest.</summary>
     internal static PlayerState AtRest(Player owner) => owner.Form == Player.Crouching ? new CrouchingState() : owner.StateAtRest();

@@ -457,17 +457,18 @@ public partial class Samus : Player
     /// <summary>
     /// Whether her own movement is held still: while her X-ray scope holds time still about her own control
     /// (<see cref="SamusXray.HoldsTime"/>), as the cartridge's frozen time skips her ordinary movement and runs her
-    /// poses. A shinespark, its windup among it, moves all the same: the cartridge's spark has a movement of its own,
-    /// which frozen time does not skip.
+    /// poses. A shinespark, its windup among it, moves all the same, and so does the scope's own state: each has a
+    /// movement of its own on the cartridge, which frozen time does not skip.
     /// </summary>
-    protected internal override bool HoldsOwnMovement => Xray is { HoldsTime: true } && State is not ShinesparkState;
+    protected internal override bool HoldsOwnMovement => Xray is { HoldsTime: true } && State is not (ShinesparkState or XrayState);
 
     /// <summary>
-    /// Stands her up as the scope ends that held time still about her own control: a crouch is left for the crouch,
-    /// and anything else for standing, at once, as the cartridge's end of the scope puts her pose and her movement
-    /// at rest whatever she was doing (the stand-up glitch), and leaves her speeds as they are.
+    /// Stands her up as the scope ends that held time still about her own control: a crouched body is left for the
+    /// crouch, in the scope's state or out of it, and anything else for standing, at once, as the cartridge's end of
+    /// the scope puts her pose and her movement at rest whatever she was doing (the stand-up glitch), and leaves her
+    /// speeds as they are.
     /// </summary>
-    public void StandUpAsTheScopeEnds() => ChangeState(State is CrouchingState ? new CrouchingState() : new StandingState());
+    public void StandUpAsTheScopeEnds() => ChangeState(Form == Crouching ? new CrouchingState() : new StandingState());
 
     /// <summary>What she holds still: what her state does, and what her X-ray scope suspends, through any state (<see cref="SamusXray.Suspends"/>).</summary>
     public override Engine.World.Stopped Stops => base.Stops | (Xray?.Suspends ?? Engine.World.Stopped.Nothing);
@@ -1832,6 +1833,13 @@ public partial class Samus : Player
     protected override PlayerState? ChooseState(PlayerState current)
     {
         GameInput input = Input;
+
+        // Crouched or stopped by a wall while her scope holds time still about her own control (X-Mode), her input is
+        // the scope's turn alone, as the cartridge's frozen time gives those poses' input to the scope's turning
+        // ($91:FCAF) and not to their lists: the way behind her held turns her in the scope, under its beam, and
+        // nothing else is answered, so a crouch is locked.
+        if (current is CrouchingState or WallStoppedState && Xray is { HoldsTime: true })
+            return input.IsHeld(Facing == Facing.Right ? GameAction.Left : GameAction.Right) ? XrayState.UnderItsOpenBeam() : current;
 
         switch (current)
         {

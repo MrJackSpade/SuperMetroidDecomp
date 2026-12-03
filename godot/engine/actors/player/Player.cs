@@ -1097,7 +1097,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>
     /// Whether the game holds the player's own movement still on this update: their state answers their input, its
     /// changes of state and form among it, but its own movement, and another's in its place, does not run, and they
-    /// stay where they are with the speeds they have. A throw still carries them, as the cartridge's frozen time skips
+    /// stay where they are with the speeds they have, the state's own time going on as under a throw
+    /// (<see cref="PlayerState.WhileMovedInItsPlace"/>). A throw still carries them, as the cartridge's frozen time skips
     /// only her ordinary movement and not a knockback's. None of the engine's own: a game's player says so,
     /// as this game's Samus does while her X-ray scope holds time still about her own control (X-Mode).
     /// </summary>

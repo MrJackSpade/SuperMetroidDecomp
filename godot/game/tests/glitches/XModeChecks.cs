@@ -25,13 +25,81 @@ public sealed class XModeChecks
     [Check]
     public void AScopeTakenUpAsAKnockbackEndsHoldsTimeAboutHerOwnControl()
     {
+        using GlitchPlay play = EnterXMode();
+        Samus samus = play.Samus;
+
+        // In frozen time she answers her input but does not move, and the beam goes on with its course.
+        PixelPosition held = samus.Position;
+        bool looked = false;
+        for (int update = 0; update < 30; update++)
+        {
+            play.Step(update % 2 == 0 ? [GameAction.Left, Actions.Run] : [GameAction.Right, Actions.Run]);
+            Expect.Equal(held, samus.Position, $"update {update} of frozen time leaves her where she was");
+            Expect.True(samus.State is not XrayState, $"update {update} keeps her out of the scope's state");
+            looked |= samus.Xray!.IsLooking;
+        }
+
+        Expect.True(looked, "the beam warms up and is looked along");
+
+        // Run let go, the beam closes and finishes, standing her up, and time runs again.
+        for (int update = 0; update < 40 && samus.Xray!.IsOpen; update++)
+            play.Step();
+        Expect.True(samus.Xray is { IsOpen: false, HoldsTime: false }, "the beam has finished");
+        Expect.False(samus.Stops.HasFlag(Stopped.Enemies), "time runs again");
+        Expect.True(samus.State is StandingState, $"the scope's end stands her up, in {samus.State.GetType().Name}");
+    }
+
+    /// <summary>
+    /// In X-Mode a crouch is locked (https://wiki.supermetroid.run/X-Mode): crouched in frozen time, her input goes to
+    /// the scope's turning alone, as the cartridge's frozen time gives the crouch's input to it (<c>$91:FCAF</c>) and
+    /// not to the crouch's list. Up, the jump and the way she faces leave her crouched; the way behind her turns her
+    /// into the scope's own state, crouched, under the same beam. Run let go once the turn is done, the beam's end
+    /// leaves her crouched.
+    /// </summary>
+    [Check]
+    public void ACrouchInXModeIsLockedButForTheScopesTurn()
+    {
+        using GlitchPlay play = EnterXMode();
+        Samus samus = play.Samus;
+        for (int update = 0; update < 10 && samus.State is not CrouchingState; update++)
+            play.Step(GameAction.Down, Actions.Run);
+        Expect.True(samus.State is CrouchingState, $"she crouches in frozen time, in {samus.State.GetType().Name}");
+
+        foreach (GameAction[] held in new GameAction[][] { [GameAction.Up, Actions.Run], [GameAction.Jump, Actions.Run], [GameAction.Left, Actions.Run], [Actions.Run] })
+        {
+            play.Step(held);
+            Expect.True(samus.State is CrouchingState, $"{string.Join("+", held.Select(action => action.ToString()))} leaves her crouched, in {samus.State.GetType().Name}");
+        }
+
+        play.Step(GameAction.Right, Actions.Run);
+        Expect.True(samus.State is XrayState { IsTurning: true }, $"the way behind her turns her in the scope, in {samus.State.GetType().Name}");
+        Expect.Equal(Facing.Right, samus.Facing, "she faces the way she turned");
+        Expect.True(samus.Xray is { IsOpen: true, HoldsTime: true }, "the beam is the one open from before");
+
+        // The turn done, crouched in the scope, run is let go.
+        for (int update = 0; update < 20 && samus.State is XrayState { IsTurning: true }; update++)
+            play.Step(Actions.Run);
+        Expect.True(samus.State is XrayState { IsTurning: false }, $"the turn is done, in {samus.State.GetType().Name}");
+        for (int update = 0; update < 40 && samus.Xray!.IsOpen; update++)
+            play.Step();
+        Expect.True(samus.Xray is { IsOpen: false }, "the beam has finished");
+        Expect.True(samus.State is CrouchingState, $"the scope's end leaves her crouched, in {samus.State.GetType().Name}");
+    }
+
+    /// <summary>
+    /// Puts Samus in X-Mode as Classic's fixture had her: running left on a floor with the scope selected, through a
+    /// low knockback of three updates, run pressed on its last; checks she is left running, the beam open holding time.
+    /// </summary>
+    private static GlitchPlay EnterXMode()
+    {
         GlitchRoom room = GlitchRoom.Open("x_mode", 32, 16, (_, row) => row >= 12);
-        using var play = new GlitchPlay(room, PixelPosition.FromWhole(256, 160), Facing.Left);
+        var play = new GlitchPlay(room, PixelPosition.FromWhole(256, 160), Facing.Left);
         Samus samus = play.Samus;
         samus.Inventory.Grant(Equipment.XrayScope);
         samus.Inventory.SetCapacity(Amounts.Energy, 99);
         samus.Inventory.Fill(Amounts.Energy);
         samus.Select(Equipment.XrayScope);
+
         // She lands, and runs.
         for (int update = 0; update < 20; update++)
             play.Step();
@@ -50,25 +118,6 @@ public sealed class XModeChecks
         Expect.True(samus.State is RunningState, $"she keeps her own pose, in {samus.State.GetType().Name}");
         Expect.True(samus.Xray is { IsOpen: true, HoldsTime: true }, "the scope's beam is open, holding time still");
         Expect.True(samus.Stops.HasFlag(Stopped.Enemies), "time stands still");
-
-        // In frozen time she answers her input but does not move, and the beam goes on with its course.
-        PixelPosition held = samus.Position;
-        bool looked = false;
-        for (int update = 0; update < 30; update++)
-        {
-            play.Step(update % 2 == 0 ? [GameAction.Left, Actions.Run] : [GameAction.Right, Actions.Run]);
-            Expect.Equal(held, samus.Position, $"update {update} of frozen time leaves her where she was, in {samus.State.GetType().Name} moved as {samus.MovedAs?.GetType().Name} v {samus.Velocity.X} dash {samus.DashSpeed}");
-            Expect.True(samus.State is not XrayState, $"update {update} keeps her out of the scope's state");
-            looked |= samus.Xray!.IsLooking;
-        }
-
-        Expect.True(looked, "the beam warms up and is looked along");
-
-        // Run let go, the beam closes and finishes, standing her up, and time runs again.
-        for (int update = 0; update < 40 && samus.Xray!.IsOpen; update++)
-            play.Step();
-        Expect.True(samus.Xray is { IsOpen: false, HoldsTime: false }, "the beam has finished");
-        Expect.False(samus.Stops.HasFlag(Stopped.Enemies), "time runs again");
-        Expect.True(samus.State is StandingState, $"the scope's end stands her up, in {samus.State.GetType().Name}");
+        return play;
     }
 }

@@ -325,6 +325,13 @@ public abstract class PlayerState : State<Player>
         return instead.Move(owner, this);
     }
 
+    /// <summary>Holds the player where they are in this state's place, the state's own time going on (<see cref="Player.HoldsOwnMovement"/>).</summary>
+    private PlayerState? HeldInItsPlace(Player owner)
+    {
+        WhileMovedInItsPlace(owner);
+        return null;
+    }
+
     /// <summary>Plays one update in the order every state keeps.</summary>
     public sealed override State<Player> Step(Player owner)
     {
@@ -334,10 +341,12 @@ public abstract class PlayerState : State<Player>
         // game's moves them in its place does so while the game has it.
         // A state that moves the player before the enemies act has moved them already, or was entered too late to.
         // A state asked for that takes the player as they stand has them unmoved on this update.
-        // A player whose game holds their own movement still is not moved by it; a throw still carries them.
-        bool unmoved = owner.HoldsOwnMovement || (asked is { TakesPlayerUnmoved: true } && !ReferenceEquals(asked, this));
+        // A player whose game holds their own movement still is not moved by it, the state's own time going on as
+        // under a throw; a throw still carries them.
+        bool unmoved = asked is { TakesPlayerUnmoved: true } && !ReferenceEquals(asked, this);
         PlayerState? met = owner.Thrown is { } thrown ? (HoldsStill ? thrown.CountHeld() : thrown.Carry(owner, this))
             : unmoved ? null
+            : owner.HoldsOwnMovement ? HeldInItsPlace(owner)
             : owner.MovedInsteadBy is { } instead ? MoveInstead(owner, instead)
             : MovesBeforeEnemies ? owner.TakeEarlyMove(this)
             : Move(owner);

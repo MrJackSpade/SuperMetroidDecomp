@@ -695,7 +695,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         Health health = HealthOf(part);
         bool lethal = damage > 0 && health.WouldBeEmptiedBy(damage);
         bool takesStatus = reaction.StatusWhen == StatusWhen.Always ||
-            (reaction.StatusWhen == StatusWhen.InsteadOfDying && lethal && Status != reaction.Status);
+            (reaction.StatusWhen == StatusWhen.InsteadOfDying && lethal && !(Status == reaction.Status && _statusLeft.IsRunning));
         bool wasFrozen = IsFrozen;
         if (takesStatus)
         {

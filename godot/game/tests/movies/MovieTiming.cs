@@ -12,7 +12,8 @@ namespace Game.Tests.Movies;
 /// cartridge. For each frame drawn it writes a row: the movie's update and the game's, where the game is, and the
 /// frame's costs in milliseconds, each the work itself and not a wait on the display: the game's update (with its
 /// sounds' host), what every node does after it before drawing (the presentation's processing), the CPU's drawing of
-/// every viewport, the GPU's, and the time from one frame's start to the next (which takes in presenting).
+/// every viewport, the GPU's, the time from one frame's start to the next (which takes in presenting), and the garbage collector's
+/// pauses and collections since the frame before.
 /// </summary>
 /// <remarks>
 /// Arguments, after Godot's <c>--</c>: the trace's folder, <c>--out &lt;csv&gt;</c>, and optionally <c>--from N</c>
@@ -34,10 +35,18 @@ public partial class MovieTiming : Node
     private int _from, _until = int.MaxValue;
     private bool _drawing, _done;
     private ulong _frameStart, _lastFrameStart, _stepEnd;
+    private TimeSpan _gcPaused;
+    private int _gcs;
     private double _stepMs;
     private string? _firstDifference;
     private int _differing;
     private Tail? _tail;
+
+    /// <summary>The viewports measured and the lights counted, looked for again every <see cref="LookEvery"/> frames: looking every frame cost more than many a frame's own work.</summary>
+    private const int LookEvery = 30;
+
+    private readonly List<Rid> _viewports = [];
+    private int _framesSinceLook = LookEvery, _lightsOn, _shadowed;
 
     /// <summary>Runs after every other node's processing, to time it.</summary>
     private sealed partial class Tail : Node
@@ -72,7 +81,7 @@ public partial class MovieTiming : Node
             if (_out.Length == 0)
                 throw new ArgumentException("Give --out <csv>.");
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_out))!);
-            _rows.AppendLine("movie_update,game_update,where,update_ms,process_ms,cpu_draw_ms,gpu_ms,frame_ms,lights_on,shadowed,differs");
+            _rows.AppendLine("movie_update,game_update,where,update_ms,process_ms,cpu_draw_ms,gpu_ms,frame_ms,gc_ms,gcs,lights_on,shadowed,differs");
 
             StepAside();
             DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
@@ -109,6 +118,7 @@ public partial class MovieTiming : Node
                     if (_update is { } reached && reached.Number >= _from)
                     {
                         _drawing = true;
+                        (_gcPaused, _gcs) = (GC.GetTotalPauseDuration(), GC.CollectionCount(0));
                         RenderingServer.RenderLoopEnabled = true;
                         GD.Print($"[timing] reached update {reached.Number}; timing from here");
                     }
@@ -170,21 +180,31 @@ public partial class MovieTiming : Node
             cpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(viewport);
         }
 
-        _measuring.Clear();
-        _measuring.Add(GetViewport().GetViewportRid());
-        _measuring.AddRange(Everything(this).OfType<SubViewport>().Select(viewport => viewport.GetViewportRid()));
-        foreach (Rid viewport in _measuring)
-            RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
-
-        int on = 0, shadowed = 0;
-        foreach (Light2D light in Everything(this).OfType<Light2D>())
+        if (++_framesSinceLook >= LookEvery)
         {
-            if (!light.Enabled || !light.IsVisibleInTree())
-                continue;
-            on++;
-            if (light.ShadowEnabled)
-                shadowed++;
+            _framesSinceLook = 0;
+            _viewports.Clear();
+            _viewports.Add(GetViewport().GetViewportRid());
+            (_lightsOn, _shadowed) = (0, 0);
+            foreach (Node node in Everything(this))
+            {
+                if (node is SubViewport sub)
+                    _viewports.Add(sub.GetViewportRid());
+                if (node is Light2D { Enabled: true } light && light.IsVisibleInTree())
+                {
+                    _lightsOn++;
+                    if (light.ShadowEnabled)
+                        _shadowed++;
+                }
+            }
+
+            foreach (Rid viewport in _viewports)
+                RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
         }
+
+        _measuring.Clear();
+        _measuring.AddRange(_viewports);
+        (int on, int shadowed) = (_lightsOn, _shadowed);
 
         Engine.Core.GameSession session = _movie!.Session;
         string where = session.RoomInPlay is { } room
@@ -192,6 +212,12 @@ public partial class MovieTiming : Node
             : session.Mode.GetType().Name;
         double process = _tail!.End > _stepEnd ? (_tail.End - _stepEnd) / 1000.0 : 0;
         double frame = (_frameStart - _lastFrameStart) / 1000.0;
+        // The collector's pauses since the row before, and how many collections: the managed heap's cost, wherever it fell.
+        TimeSpan paused = GC.GetTotalPauseDuration();
+        int collections = GC.CollectionCount(0);
+        double gcMs = (paused - _gcPaused).TotalMilliseconds;
+        int gcs = collections - _gcs;
+        (_gcPaused, _gcs) = (paused, collections);
         _rows.Append(update.Number.ToString(CultureInfo.InvariantCulture)).Append(',')
             .Append(session.UpdateNumber.ToString(CultureInfo.InvariantCulture)).Append(',')
             .Append(where).Append(',')
@@ -200,6 +226,8 @@ public partial class MovieTiming : Node
             .Append(cpu.ToString("0.00", CultureInfo.InvariantCulture)).Append(',')
             .Append(gpu.ToString("0.00", CultureInfo.InvariantCulture)).Append(',')
             .Append(frame.ToString("0.00", CultureInfo.InvariantCulture)).Append(',')
+            .Append(gcMs.ToString("0.00", CultureInfo.InvariantCulture)).Append(',')
+            .Append(gcs.ToString(CultureInfo.InvariantCulture)).Append(',')
             .Append(on.ToString(CultureInfo.InvariantCulture)).Append(',')
             .Append(shadowed.ToString(CultureInfo.InvariantCulture)).Append(',')
             .Append(_firstDifference is null ? '0' : '1').AppendLine();

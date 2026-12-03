@@ -349,10 +349,16 @@ public sealed class ContentLibrary
     /// </summary>
     private static Image SurfaceOf(Image picture)
     {
-        Image image = (Image)picture.Duplicate();
-        if (image.IsCompressed())
-            image.Decompress();
-        image.Convert(Image.Format.Rgba8);
+        // Read as it is where it is already four bytes a pixel, as a picture read from its file is; otherwise a copy is.
+        Image image = picture;
+        if (image.IsCompressed() || image.GetFormat() != Image.Format.Rgba8)
+        {
+            image = (Image)picture.Duplicate();
+            if (image.IsCompressed())
+                image.Decompress();
+            image.Convert(Image.Format.Rgba8);
+        }
+
         int width = image.GetWidth(), height = image.GetHeight();
         byte[] colours = image.GetData();
         var heights = new float[width * height];
@@ -363,19 +369,20 @@ public sealed class ContentLibrary
             heights[at] = colours[i + 3] / 255f * (0.55f + 0.45f * bright);
         }
 
-        float HeightAt(int x, int y) => heights[Math.Clamp(y, 0, height - 1) * width + Math.Clamp(x, 0, width - 1)];
+        // Worked out in plain arithmetic, a picture's every pixel, as Godot's own normalising works it.
         var normals = new byte[width * height * 4];
         for (int y = 0; y < height; y++)
         {
+            int row = y * width, above = Math.Max(y - 1, 0) * width, below = Math.Min(y + 1, height - 1) * width;
             for (int x = 0; x < width; x++)
             {
-                float across = (HeightAt(x + 1, y) - HeightAt(x - 1, y)) * SurfaceSteepness;
-                float down = (HeightAt(x, y + 1) - HeightAt(x, y - 1)) * SurfaceSteepness;
-                var normal = new Vector3(-across, down, 1).Normalized();
-                int i = (y * width + x) * 4;
-                normals[i] = (byte)Math.Round((normal.X * 0.5f + 0.5f) * 255);
-                normals[i + 1] = (byte)Math.Round((normal.Y * 0.5f + 0.5f) * 255);
-                normals[i + 2] = (byte)Math.Round((normal.Z * 0.5f + 0.5f) * 255);
+                float across = (heights[row + Math.Min(x + 1, width - 1)] - heights[row + Math.Max(x - 1, 0)]) * SurfaceSteepness;
+                float down = (heights[below + x] - heights[above + x]) * SurfaceSteepness;
+                float length = MathF.Sqrt(across * across + down * down + 1);
+                int i = (row + x) * 4;
+                normals[i] = (byte)Math.Round((-across / length * 0.5f + 0.5f) * 255);
+                normals[i + 1] = (byte)Math.Round((down / length * 0.5f + 0.5f) * 255);
+                normals[i + 2] = (byte)Math.Round((1 / length * 0.5f + 0.5f) * 255);
                 normals[i + 3] = 255;
             }
         }

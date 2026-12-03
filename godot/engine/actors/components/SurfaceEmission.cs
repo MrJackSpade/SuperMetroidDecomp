@@ -244,17 +244,17 @@ public partial class SurfaceEmission : Node2D
         image.Convert(Image.Format.Rgba8);
         Image? regionImage = regions?.GetImage();
         regionImage?.Convert(Image.Format.Rgba8);
+        // Read whole, each pixel's bytes, not a pixel at a time across to Godot: a region is its map's red counted down
+        // from 255.
+        byte[] pixels = image.GetData();
+        byte[]? regionPixels = regionImage?.GetData();
         var found = new HashSet<(Color, int)>();
-        for (int y = 0; y < image.GetHeight(); y++)
+        for (int i = 0; i < pixels.Length; i += 4)
         {
-            for (int x = 0; x < image.GetWidth(); x++)
-            {
-                Color pixel = image.GetPixel(x, y);
-                if (pixel.A <= 0)
-                    continue;
-                int region = regionImage is null ? 0 : (int)Math.Round((1 - regionImage.GetPixel(x, y).R) * 255);
-                found.Add((Color.Color8((byte)pixel.R8, (byte)pixel.G8, (byte)pixel.B8), region));
-            }
+            if (pixels[i + 3] == 0)
+                continue;
+            int region = regionPixels is null ? 0 : 255 - regionPixels[i];
+            found.Add((Color.Color8(pixels[i], pixels[i + 1], pixels[i + 2]), region));
         }
 
         if (found.Count > MostFollowed)
@@ -555,15 +555,16 @@ public partial class SurfaceEmission : Node2D
             // Four passes reach four times as far as one: within the margin, so the light never meets its picture's edge.
             alpha = Soften(alpha, across, down, Spread / 5);
         float peak = alpha.Max();
-        var light = Image.CreateEmpty(across, down, false, Image.Format.Rgba8);
-        for (int y = 0; y < down; y++)
+        // Written whole, cut to eight bits as Godot's own conversion of a colour cuts it, not a pixel at a time across to Godot.
+        var lightPixels = new byte[across * down * 4];
+        for (int i = 0; i < alpha.Length; i++)
         {
-            for (int x = 0; x < across; x++)
-            {
-                float s = peak > 0 ? alpha[y * across + x] / peak : 0;
-                light.SetPixel(x, y, new Color(s, s, s, s));
-            }
+            float s = peak > 0 ? alpha[i] / peak : 0;
+            byte level = (byte)Math.Clamp(s * 255f, 0f, 255f);
+            lightPixels[i * 4] = lightPixels[i * 4 + 1] = lightPixels[i * 4 + 2] = lightPixels[i * 4 + 3] = level;
         }
+
+        Image light = Image.CreateFromData(across, down, false, Image.Format.Rgba8, lightPixels);
 
         if (drawnCount == 0)
             throw new InvalidOperationException("A glowing picture draws nothing to give off light from.");
@@ -572,30 +573,38 @@ public partial class SurfaceEmission : Node2D
         return made;
     }
 
-    /// <summary>One pass of a box blur <paramref name="reach"/> pixels each way, across and then down.</summary>
+    /// <summary>
+    /// One pass of a box blur <paramref name="reach"/> pixels each way, across and then down, the edge pixels standing
+    /// for what lies past them: each sum carried along a row or column, a pixel added at its front and one dropped at
+    /// its back, so a pass costs the same however far it reaches.
+    /// </summary>
     private static float[] Soften(float[] values, int width, int height, int reach)
     {
         var across = new float[values.Length];
         var down = new float[values.Length];
+        float share = 1f / (2 * reach + 1);
         for (int y = 0; y < height; y++)
         {
+            int row = y * width;
+            float sum = 0;
+            for (int d = -reach; d <= reach; d++)
+                sum += values[row + Math.Clamp(d, 0, width - 1)];
             for (int x = 0; x < width; x++)
             {
-                float sum = 0;
-                for (int d = -reach; d <= reach; d++)
-                    sum += values[y * width + Math.Clamp(x + d, 0, width - 1)];
-                across[y * width + x] = sum / (2 * reach + 1);
+                across[row + x] = sum * share;
+                sum += values[row + Math.Min(x + reach + 1, width - 1)] - values[row + Math.Max(x - reach, 0)];
             }
         }
 
-        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
         {
-            for (int x = 0; x < width; x++)
+            float sum = 0;
+            for (int d = -reach; d <= reach; d++)
+                sum += across[Math.Clamp(d, 0, height - 1) * width + x];
+            for (int y = 0; y < height; y++)
             {
-                float sum = 0;
-                for (int d = -reach; d <= reach; d++)
-                    sum += across[Math.Clamp(y + d, 0, height - 1) * width + x];
-                down[y * width + x] = sum / (2 * reach + 1);
+                down[y * width + x] = sum * share;
+                sum += across[Math.Min(y + reach + 1, height - 1) * width + x] - across[Math.Max(y - reach, 0) * width + x];
             }
         }
 

@@ -572,6 +572,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     private readonly List<PixelRect> _reached = [];
 
     /// <summary>
+    /// Whether a move of the player's body reached a block that stops speed up and down on this update
+    /// (<see cref="BlockType.StopsVerticalSpeed"/>): gravity then adds nothing to their speed for the rest of the
+    /// update, as the cartridge's sand stops Samus's gravity with her speed until her next update sets it again.
+    /// </summary>
+    private bool _gravityStopped;
+
+    /// <summary>
     /// Moves the player's body across through the room's mover. Every move of the player's body is made by this or
     /// by <see cref="MoveBodyDown"/>, or tried by <see cref="TryBodyAcross"/> or <see cref="TryBodyDown"/>, whoever
     /// moves it, so that what the move reached is known (<see cref="Reaches"/>).
@@ -636,7 +643,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// and down (<see cref="BlockType.StopsVerticalSpeed"/>), made or only tried and whichever way it went, stops the
     /// player's speed up and down there and then, as the cartridge's scan of a move of Samus's stops hers at each such
     /// block it reaches, and leaves her heading as she was: a move across made before the move down leaves that one only
-    /// the pull of the blocks.
+    /// the pull of the blocks. It stops the update's gravity with it (<see cref="Fall"/>), so that a speed stopped
+    /// before the move down is still at rest after it.
     /// </summary>
     private MoveResult Noted(MoveResult result)
     {
@@ -644,7 +652,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         {
             _reached.Add(reached);
             if (Room.Terrain.BlocksIn(reached).Any(block => block.Type.StopsVerticalSpeed))
+            {
                 StopUpAndDown();
+                _gravityStopped = true;
+            }
         }
         if (result.StoppedByTile is { } tile)
             _met.Add(tile);
@@ -939,6 +950,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     {
         _reached.Clear();
         _met.Clear();
+        _gravityStopped = false;
     }
 
     /// <summary>
@@ -2102,10 +2114,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>
     /// Adds the medium's gravity to the player's speed: to a fall, up to the fastest they fall; to a rise, however far
     /// it takes it, which leaves a rise slowed to rest or past it for the state to turn into a fall; and to the speed
-    /// of a player adrift as to a rise.
+    /// of a player adrift as to a rise. Nothing on an update whose moves have reached a block that stops speed up and
+    /// down (<see cref="BlockType.StopsVerticalSpeed"/>), after it was reached.
     /// </summary>
     public void Fall()
     {
+        if (_gravityStopped)
+            return;
         PlayerMedium medium = Medium;
         Pixels down = IsRising || IsAdrift ? _velocity.Y + Pixels.FromNumber(medium.Gravity) : AfterGravity(_velocity.Y, medium);
         _velocity = _velocity.WithY(down);

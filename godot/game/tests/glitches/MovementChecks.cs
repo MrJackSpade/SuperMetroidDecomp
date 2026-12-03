@@ -2222,12 +2222,13 @@ public sealed class MovementChecks
     /// <summary>
     /// The fitting of <see cref="PoseExpansionTriggersMatchTheCartridge"/> over quicksand: the taller body's fitting
     /// that reaches submerging sand stops her fall's speed, as the sand's touch does (<c>$84:B541</c>), and one that
-    /// reaches the sand's surface, not speed boosting, goes into it and keeps her speed. Falling from rest at 1.25
-    /// across, aiming down, at one of 13 gaps over a quicksand surface or submerging quicksand block, on an even or
-    /// an odd update, she holds the way ahead for an update: her speed down is stopped where the original CPU's pose
-    /// fitting stops it, and kept where it keeps it: Classic's pose-change sand probe (#463, its native capture
-    /// <c>pose-sand-463.zip</c>, 104 cases, 78 of them here). Left out: the 26 cases speed boosting over the surface,
-    /// which is solid to her there on the cartridge and not in the game (#4349). The room is the probe's, 16 blocks
+    /// reaches the sand's surface, not speed boosting, goes into it and keeps her speed; neither lifts her. Falling
+    /// from rest at 1.25 across, aiming down, at one of 13 gaps over a quicksand surface or submerging quicksand block,
+    /// speed boosting or not, on an even or an odd update, she holds the way ahead for an update: her speed down is
+    /// stopped where the original CPU's pose fitting stops it, and kept where it keeps it, and she is not lifted:
+    /// Classic's pose-change sand probe (#463, its native capture <c>pose-sand-463.zip</c>, 104 cases, 78 of them
+    /// here). Left out: the 26 cases speed boosting over the surface, whose fitting the cartridge's surface stops, so
+    /// that the taller body is lifted out of it, and the game's does not (#4349). The room is the probe's, 16 blocks
     /// square, the block in row 10 of column 8, Samus at 136 across.
     /// </summary>
     [Check]
@@ -2237,8 +2238,8 @@ public sealed class MovementChecks
         string[] header = lines[0].Split(',');
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
-        (int gapColumn, int parityColumn, int kindColumn, int damageColumn, int speedColumn) =
-            (Column("gap"), Column("parity"), Column("kind"), Column("damage"), Column("yspeed"));
+        (int gapColumn, int parityColumn, int kindColumn, int damageColumn, int speedColumn, int yColumn) =
+            (Column("gap"), Column("parity"), Column("kind"), Column("damage"), Column("yspeed"), Column("y"));
         string[][] cases = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => !(cells[kindColumn] == "0" && cells[damageColumn] == "1"))];
         Expect.Equal(78, cases.Length);
         using var assets = new GlitchAssets();
@@ -2246,7 +2247,7 @@ public sealed class MovementChecks
         var failures = new List<string>();
         foreach (string[] row in cases)
         {
-            (int gap, int parity, int kind) = (int.Parse(row[gapColumn]), int.Parse(row[parityColumn]), int.Parse(row[kindColumn]));
+            (int gap, int parity, int kind, bool boosting) = (int.Parse(row[gapColumn]), int.Parse(row[parityColumn]), int.Parse(row[kindColumn]), row[damageColumn] == "1");
             if (!rooms.TryGetValue(kind, out GlitchRoom? room))
             {
                 var tiles = new Dictionary<char, Dictionary<string, object>>
@@ -2264,6 +2265,12 @@ public sealed class MovementChecks
             samus.Inventory.Grant(Equipment.MorphBall);
             if (play.Session.Clock.Updates % 2 != parity)
                 play.Step();
+            if (boosting)
+            {
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                samus.BoostFully();
+            }
+
             samus.Aim = Aim.Down;
             samus.ChangeState(new FallingState());
             Expect.True(samus.TrySetForm(Player.AimingDown), "the short body of a fall aiming down fits");
@@ -2274,7 +2281,93 @@ public sealed class MovementChecks
             play.Step(GameAction.Right);
             bool stopped = samus.Velocity.Y == Pixels.Zero, expected = row[speedColumn] == "00000000";
             if (stopped != expected)
-                failures.Add($"kind {kind} gap {gap} parity {parity}: her fall's speed stopped {stopped}, expected {expected} (speed {samus.Velocity.Y})");
+                failures.Add($"kind {kind} boosting {boosting} gap {gap} parity {parity}: her fall's speed stopped {stopped}, expected {expected} (speed {samus.Velocity.Y})");
+            // Held up by the surface, her body's fitting puts her above where she began; her fall takes her below it.
+            bool raised = samus.Position.Y < at.Y, lifted = Convert.ToInt32(row[yColumn][..4], 16) < at.Y.Whole;
+            if (raised != lifted)
+                failures.Add($"kind {kind} boosting {boosting} gap {gap} parity {parity}: raised {raised}, expected {lifted} (y {samus.Position.Y})");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));
+    }
+
+    /// <summary>
+    /// Quicksand met from the side: a move across into submerging sand, or the wall check of a spin that reaches it,
+    /// stops her speed up and down and the gravity of that update (<c>$84:B541</c>), so that her speed up and down is
+    /// nought after it; the sand's surface does neither. A spin rising or falling with her body against a quicksand
+    /// surface or submerging quicksand block beside her, the way toward it held (a move across into it) or the way
+    /// away (the wall check's feeling toward it), speed boosting or not: her speed up and down is nought after the
+    /// update where the original CPU's left it at nought: Classic's horizontal sand probe (#463, its native capture
+    /// <c>wall-sand-463.zip</c>, the 32 cases of a spin, rising or falling, of 64). The probe called the move across
+    /// (<c>$94:971E</c>) and the wall check (<c>$94:967F</c>) alone, at 7 pixels; any move or feeling from her place
+    /// against the block reaches it. Left out: the cases on the ground or at rest up and down, which no spin is. The
+    /// wall check of a falling spin speed boosting meets the surface as a wall on the cartridge (#4349), which her speed
+    /// does not show. The room is the probe's, 16 blocks square, the block in row 8 of column 6 (9 when it is to her
+    /// right).
+    /// </summary>
+    [Check]
+    public void QuicksandMetFromTheSideMatchesTheCartridge()
+    {
+        string[] lines = Lines("wall-sand-463.zip", "wall-sand-463-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int probeColumn, int leftColumn, int kindColumn, int directionColumn, int damageColumn, int speedColumn) =
+            (Column("probe"), Column("left"), Column("kind"), Column("ydir"), Column("damage"), Column("yspeed"));
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(',')).Where(cells => cells[directionColumn] is "1" or "2")];
+        Expect.Equal(32, cases.Length);
+        using var assets = new GlitchAssets();
+        var rooms = new Dictionary<(bool Left, int Kind), GlitchRoom>();
+        var failures = new List<string>();
+        foreach (string[] row in cases)
+        {
+            (bool feels, bool left, int kind, bool rising, bool boosting) =
+                (row[probeColumn] == "1", row[leftColumn] == "1", int.Parse(row[kindColumn]), row[directionColumn] == "1", row[damageColumn] == "1");
+            int block = left ? 6 : 9;
+            if (!rooms.TryGetValue((left, kind), out GlitchRoom? room))
+            {
+                var tiles = new Dictionary<char, Dictionary<string, object>>
+                {
+                    ['S'] = new() { ["kind"] = "block", ["block"] = kind == 0 ? "blocks/air_quicksand_surface.json" : "blocks/air_submerging_quicksand.json" },
+                };
+                string[] rows = [.. Enumerable.Range(0, 16).Select(down => string.Concat(Enumerable.Range(0, 16).Select(across => down == 8 && across == block ? 'S' : '.')))];
+                room = rooms[(left, kind)] = new GlitchRoom($"wall_sand_{left}_{kind}", rows) { Tiles = tiles };
+            }
+
+            // Her body lies against the block, where the probe's did.
+            var at = new PixelPosition(Pixels.FromParts(left ? 117 : 139, 0x4000), Pixels.FromParts(136, 0x3456));
+            Facing facing = left ? Facing.Left : Facing.Right;
+            using var play = new GlitchPlay(room, at, facing, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            if (boosting)
+            {
+                samus.Inventory.Grant(Equipment.SpeedBooster);
+                samus.BoostFully();
+            }
+
+            void Spin()
+            {
+                samus.Position = at;
+                samus.Facing = facing;
+                samus.Velocity = PixelVelocity.Zero;
+                if (rising)
+                    samus.Rise(Pixels.FromWhole(2));
+                else
+                    samus.FallFromRest();
+            }
+
+            // The spin has had its first update, on which it looks for no wall, and is set against the block.
+            samus.ChangeState(new SpinJumpingState());
+            Spin();
+            play.Step();
+            Spin();
+            GameAction held = feels == left ? GameAction.Right : GameAction.Left;
+            play.HoldAlready(held);
+            play.Step(held);
+            bool stopped = samus.Velocity.Y == Pixels.Zero, expected = row[speedColumn] == "00000000";
+            if (stopped != expected)
+                failures.Add($"{(feels ? "feeling" : "moving")} {(left ? "left" : "right")} kind {kind} {(rising ? "rising" : "falling")} boosting {boosting}: her speed up and down stopped {stopped}, expected {expected} (speed {samus.Velocity.Y})");
         }
 
         Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));

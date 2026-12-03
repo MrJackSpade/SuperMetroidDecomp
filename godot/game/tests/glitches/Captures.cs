@@ -27,6 +27,33 @@ internal static class Captures
         return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
+    /// <summary>Lays one of her Power Bombs by hand at <paramref name="at"/>, as her own, whatever she is doing.</summary>
+    internal static PowerBomb LayPowerBomb(Samus samus, PixelPosition at)
+    {
+        WeaponStats bomb = samus.Weapons.Named(Arsenal.PowerBomb);
+        return samus.Weapons.Launch(samus, bomb, at, PixelVelocity.Zero, bomb.ShotsFor(samus.Inventory, charged: false)[0].Projectile) as PowerBomb
+            ?? throw new CheckFailedException("Her Power Bomb is not a power bomb.");
+    }
+
+    /// <summary>
+    /// How many updates after it is laid a Power Bomb's blast ends, offering a crystal flash as that update opens: the
+    /// update it is gone on, laid away from her in <paramref name="room"/>.
+    /// </summary>
+    internal static int PowerBombLifetime(GlitchRoom room)
+    {
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(200, 491), Facing.Right);
+        play.Samus.Inventory.Grant(Equipment.MorphBall);
+        PowerBomb bomb = LayPowerBomb(play.Samus, PixelPosition.FromWhole(600, 491));
+        for (int update = 0; update < 1000; update++)
+        {
+            play.Step();
+            if (!play.Room.Projectiles.Contains(bomb))
+                return update;
+        }
+
+        throw new CheckFailedException("A Power Bomb's blast did not end within 1,000 updates.");
+    }
+
     /// <summary>A word as the captures write it.</summary>
     public static string Hex(int word) => (word & 0xFFFF).ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
 

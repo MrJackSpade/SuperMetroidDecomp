@@ -2655,33 +2655,6 @@ public sealed class MovementChecks
         Expect.Equal(0, failures.Count, string.Join("; ", failures));
     }
 
-    /// <summary>Lays one of her Power Bombs by hand at <paramref name="at"/>, as her own, whatever she is doing.</summary>
-    private static PowerBomb LayPowerBomb(Samus samus, PixelPosition at)
-    {
-        WeaponStats bomb = samus.Weapons.Named(Arsenal.PowerBomb);
-        return samus.Weapons.Launch(samus, bomb, at, PixelVelocity.Zero, bomb.ShotsFor(samus.Inventory, charged: false)[0].Projectile) as PowerBomb
-            ?? throw new CheckFailedException("Her Power Bomb is not a power bomb.");
-    }
-
-    /// <summary>
-    /// How many updates after it is laid a Power Bomb's blast ends, offering a crystal flash as that update opens: the
-    /// update it is gone on, laid away from her in <paramref name="room"/>.
-    /// </summary>
-    private static int PowerBombLifetime(GlitchRoom room)
-    {
-        using var play = new GlitchPlay(room, PixelPosition.FromWhole(200, 491), Facing.Right);
-        play.Samus.Inventory.Grant(Equipment.MorphBall);
-        PowerBomb bomb = LayPowerBomb(play.Samus, PixelPosition.FromWhole(600, 491));
-        for (int update = 0; update < 1000; update++)
-        {
-            play.Step();
-            if (!play.Room.Projectiles.Contains(bomb))
-                return update;
-        }
-
-        throw new CheckFailedException("A Power Bomb's blast did not end within 1,000 updates.");
-    }
-
     /// <summary>
     /// The temporary Blue Suit breaks speed and bomb blocks: a run of 60 or 140 with the Speed Booster, a crouch with the
     /// angle up held, and on update 400 a row of speed blocks (modes 0 and 1, regrowing or not) or bomb blocks (4 and 5,

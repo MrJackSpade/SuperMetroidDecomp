@@ -446,10 +446,11 @@ public partial class Samus : Player
 
     /// <summary>
     /// Whether she reads as holding a shine, as a jump into a windup and her body's flicker test it: a stored shine,
-    /// or a crystal flash's colouring still running, or what is left of a spark's glow standing uncounted, both of
-    /// which the cartridge keeps in the stored shine's timer.
+    /// or a crystal flash's colouring still showing, or what is left of a spark's glow standing uncounted, both of
+    /// which the cartridge keeps in the stored shine's timer. A finished flash's colouring, ending, is not: the
+    /// cartridge's finish clears that timer on the update it lets her go.
     /// </summary>
-    public bool ReadsAsHoldingShine => HasStoredShine || _crystalFlashColouring != CrystalFlashColouring.None || SparkGlowStands;
+    public bool ReadsAsHoldingShine => HasStoredShine || _crystalFlashColouring == CrystalFlashColouring.Showing || SparkGlowStands;
 
     /// <summary>Where a crystal flash's colouring of her is.</summary>
     private enum CrystalFlashColouring

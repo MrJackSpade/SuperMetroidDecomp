@@ -416,12 +416,13 @@ public partial class Samus : Player
 
     /// <summary>
     /// Whether the X-ray scope starts on this update, asked of a Samus who stands, runs, crouches or is stopped by a
-    /// wall: it is the item chosen and the run action is held; she was so on her update before as well; she is not
-    /// settling from a landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her
-    /// withholds it; and no power bomb's blast is under way.
+    /// wall: it is the item chosen and the run action is held; time is not held still, as the cartridge's run handler
+    /// takes the scope up only while it runs; she was so on her update before as well; she is not settling from a
+    /// landing, nor moving up or down; her grapple beam is put away; nothing that has hold of her withholds it; and no
+    /// power bomb's blast is under way.
     /// </summary>
     private bool ScopeStarts(GameInput input) =>
-        Selected == Equipment.XrayScope && input.IsHeld(Actions.Run)
+        Selected == Equipment.XrayScope && input.IsHeld(Actions.Run) && !Stops.HasFlag(Engine.World.Stopped.Enemies)
         && _atRestForScopeBefore && !ScopeWithheld
         && State is not StandingState { IsSettling: true }
         && Velocity.Y.IsZero
@@ -435,11 +436,36 @@ public partial class Samus : Player
     /// </summary>
     private XrayState? TakeUpScope()
     {
-        if (Xray is not { IsOpen: true } beam)
-            return new XrayState();
-        beam.Finish(this);
-        return null;
+        if (Xray is { IsOpen: true } beam)
+        {
+            beam.Finish(this);
+            return null;
+        }
+
+        // Taken up on the last update of a throw, whose end outranks what her input asks, the scope's pose is not
+        // taken: she stays in her own pose and control, and the scope opens holding time still about her, as the
+        // cartridge's knockback's end outranks the scope's command on that update (X-Mode).
+        if (Thrown is { UpdatesLeft: 1 } && Xray is { } scope)
+        {
+            scope.Open(this, holdsTime: true);
+            return null;
+        }
+
+        return new XrayState();
     }
+
+    /// <summary>
+    /// Whether her own movement is held still: while her X-ray scope holds time still about her own control
+    /// (<see cref="SamusXray.HoldsTime"/>), as the cartridge's frozen time skips her movement and runs her poses.
+    /// </summary>
+    protected internal override bool HoldsOwnMovement => Xray is { HoldsTime: true };
+
+    /// <summary>
+    /// Stands her up as the scope ends that held time still about her own control: a crouch is left for the crouch,
+    /// and anything else for standing, at once, as the cartridge's end of the scope puts her pose and her movement
+    /// at rest whatever she was doing (the stand-up glitch), and leaves her speeds as they are.
+    /// </summary>
+    public void StandUpAsTheScopeEnds() => ChangeState(State is CrouchingState ? new CrouchingState() : new StandingState());
 
     /// <summary>What she holds still: what her state does, and what her X-ray scope suspends, through any state (<see cref="SamusXray.Suspends"/>).</summary>
     public override Engine.World.Stopped Stops => base.Stops | (Xray?.Suspends ?? Engine.World.Stopped.Nothing);
@@ -2639,7 +2665,7 @@ public partial class Samus : Player
     /// A turn out of a moonwalk fires the shot handed to it, though a turn cannot attack, as the cartridge's turning
     /// pose runs the beam's input while it holds one.
     /// </summary>
-    protected override bool AttacksNow => base.AttacksNow || HandedWay is not null;
+    protected override bool AttacksNow => (base.AttacksNow || HandedWay is not null) && !HoldsOwnMovement;
 
     /// <summary>A shot handed out of a moonwalk's turn leaves the way the moonwalk aimed, not the way she now faces.</summary>
     public override (int Across, int Down) AimDirection

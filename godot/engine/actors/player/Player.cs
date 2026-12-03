@@ -1037,7 +1037,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
         // A state that moves the player before the enemies act moves them now; a throw, or what else moves them in its
         // place, moves them later.
-        _movedEarly = Thrown is null && MovedInsteadBy is null && State is { MovesBeforeEnemies: true } early ? (early, early.Move(this)) : null;
+        _movedEarly = Thrown is null && MovedInsteadBy is null && !HoldsOwnMovement && State is { MovesBeforeEnemies: true } early ? (early, early.Move(this)) : null;
         if (AttacksNow)
             Attack(input);
         else
@@ -1093,6 +1093,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// player says otherwise, as one does that still owes a shot from the state it has just left.
     /// </summary>
     protected virtual bool AttacksNow => State.CanAttack;
+
+    /// <summary>
+    /// Whether the game holds the player's own movement still on this update: their state answers their input, its
+    /// changes of state and form among it, but its own movement, and another's in its place, does not run, and they
+    /// stay where they are with the speeds they have. A throw still carries them, as the cartridge's frozen time skips
+    /// only her ordinary movement and not a knockback's. None of the engine's own: a game's player says so,
+    /// as this game's Samus does while her X-ray scope holds time still about her own control (X-Mode).
+    /// </summary>
+    protected internal virtual bool HoldsOwnMovement => false;
 
     /// <summary>
     /// Plays the rest of an update, which comes after the room's enemies have acted: the player moves as the state

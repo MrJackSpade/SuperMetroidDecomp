@@ -1220,6 +1220,11 @@ another (`Entering`), and whether a knockback asked for renews one the player st
     throw moves the player ahead of it, and being put into a state from outside ends it. It may answer with the
     state its movement puts the player in. This game's Samus is moved so by a spark's windup a suit's light was laid
     over (`WindupBeneathAPose`), as below.
+  - A game may hold the player's own movement still (`Player.HoldsOwnMovement`): their state answers their input,
+    changes of state and form among it, but neither its own movement nor anything else's in its place runs, and they
+    stay where they are with the speeds they have; a throw still carries them. This game's Samus is held so while
+    her X-ray scope holds time still about her own control (X-Mode, below), as the cartridge's frozen time skips her
+    ordinary movement and runs her poses.
 
   Some states hold an interruption off (`HoldsOffInterruptions`:
   the turns, the changes of posture, a jump's gathering, and standing on the update a landing's settling ends of itself); it waits, and a knockback that waited is shorter by as long as it waited
@@ -1506,6 +1511,14 @@ This game's player: `Samus : Player`, in `game/samus/`. She is the engine's play
   turn of the room's objects. A door
   takes a stranded beam away and leaves the room suspended (`SamusXray.LeaveRoom`, indirect G-Mode), which a passage
   between rooms holds too (`Room.StepForTransition`), until the scope is looked through and put away again.
+- **X-Mode.** The scope taken up on the last update of a throw does not take her into its state: the throw's end
+  outranks what her input asks on that update, as the cartridge's knockback's end outranks the scope's pose. Its beam
+  opens holding time still itself (`SamusXray.HoldsTime`, its `TimeGroups` stopped with the rest), about her own pose
+  and control: she answers her input in what she does but does not move (`Samus.HoldsOwnMovement`), and fires
+  nothing. The scope is not taken up while time is held still, as the cartridge's run handler admits it only while
+  time runs. Run let go, the beam closes and finishes as time is held, which stands her up: a crouch is left for the
+  crouch and anything else for standing (`Samus.StandUpAsTheScopeEnds`), her speeds as they were
+  (https://wiki.supermetroid.run/X-Mode).
 - **The grapple beam's end takes up pickups** (`SamusGrapple.TakePickups`): while the line is out, every pickup
   that has lain `PickupDelay` updates and lies within `PickupReach` pixels of the line's end, across and down, is
   collected (`Pickup.Collect`), judged as the pickup's own turn of that update would find it.

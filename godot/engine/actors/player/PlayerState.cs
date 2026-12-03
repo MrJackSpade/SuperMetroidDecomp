@@ -334,7 +334,8 @@ public abstract class PlayerState : State<Player>
         // game's moves them in its place does so while the game has it.
         // A state that moves the player before the enemies act has moved them already, or was entered too late to.
         // A state asked for that takes the player as they stand has them unmoved on this update.
-        bool unmoved = asked is { TakesPlayerUnmoved: true } && !ReferenceEquals(asked, this);
+        // A player whose game holds their own movement still is not moved by it; a throw still carries them.
+        bool unmoved = owner.HoldsOwnMovement || (asked is { TakesPlayerUnmoved: true } && !ReferenceEquals(asked, this));
         PlayerState? met = owner.Thrown is { } thrown ? (HoldsStill ? thrown.CountHeld() : thrown.Carry(owner, this))
             : unmoved ? null
             : owner.MovedInsteadBy is { } instead ? MoveInstead(owner, instead)

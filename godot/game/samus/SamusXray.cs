@@ -52,8 +52,21 @@ public partial class SamusXray : Node2D
     /// </summary>
     public const Stopped SuspendedGroups = Stopped.Objects | Stopped.Animations | Stopped.Colours | Stopped.Launched;
 
-    /// <summary>What the scope suspends of the room now: <see cref="SuspendedGroups"/> from its opening until it is put away, nothing otherwise.</summary>
+    /// <summary>
+    /// What the scope suspends of the room now: <see cref="SuspendedGroups"/> from its opening until it is put away,
+    /// and <see cref="TimeGroups"/> with them while it holds time still about her own control; nothing otherwise.
+    /// </summary>
     public Stopped Suspends { get; private set; }
+
+    /// <summary>What time held still stops besides <see cref="SuspendedGroups"/>: the enemies, her shots and the rest of the room.</summary>
+    public const Stopped TimeGroups = Stopped.Enemies | Stopped.PlayerShots | Stopped.Room;
+
+    /// <summary>
+    /// Whether the scope holds time still itself, about her own control and not its state's: the cartridge's X-Mode,
+    /// in which the scope was taken up on the update a knockback ended, and the knockback's end outranked the scope's
+    /// pose. While it does, she answers her input in what she does, but does not move (<see cref="Samus.HoldsOwnMovement"/>).
+    /// </summary>
+    public bool HoldsTime { get; private set; }
 
     /// <summary>The updates the beam has still to warm up through, in which the run action is not looked at.</summary>
     private Countdown _warming = Countdown.Over;
@@ -73,11 +86,15 @@ public partial class SamusXray : Node2D
     /// </summary>
     public bool IsStranded { get; private set; }
 
-    /// <summary>Opens the scope, level, with its cone closed, its beam to warm up, and the room suspended.</summary>
-    public void Open(Samus samus)
+    /// <summary>
+    /// Opens the scope, level, with its cone closed, its beam to warm up, and the room suspended; holding time still
+    /// itself where <paramref name="holdsTime"/> (<see cref="HoldsTime"/>).
+    /// </summary>
+    public void Open(Samus samus, bool holdsTime = false)
     {
         IsOpen = true;
-        Suspends = SuspendedGroups;
+        HoldsTime = holdsTime;
+        Suspends = holdsTime ? SuspendedGroups | TimeGroups : SuspendedGroups;
         _warming = Countdown.Of(samus.XrayWarmUpUpdates);
         (_closing, IsStranded, IsLooking) = (null, false, false);
         _widening = Pixels.Zero;
@@ -103,16 +120,20 @@ public partial class SamusXray : Node2D
         {
             // Its last step ends the scope only while time is held still; with time running it stays as it is. Ended
             // so with time held by a refill from her reserves, the scope stands her up beneath it, as the cartridge's
-            // end of the scope stands her up in whatever she is doing (the stand-up glitch).
-            if (!samus.State.Stops.HasFlag(Stopped.Enemies))
+            // end of the scope stands her up in whatever she is doing (the stand-up glitch); and so with time held by
+            // the scope itself, about her own control, it stands her up as she is.
+            if (!samus.Stops.HasFlag(Stopped.Enemies))
             {
                 IsStranded = true;
                 return;
             }
 
+            bool heldTime = HoldsTime;
             Finish(samus);
             if (samus.State is RefillingFromReservesState refill)
                 refill.StandHerUpBeneath();
+            else if (heldTime)
+                samus.StandUpAsTheScopeEnds();
             return;
         }
 
@@ -142,7 +163,7 @@ public partial class SamusXray : Node2D
     {
         if (!IsOpen)
             return;
-        (IsOpen, Suspends, IsStranded, _closing, IsLooking) = (false, Stopped.Nothing, false, null, false);
+        (IsOpen, Suspends, IsStranded, _closing, IsLooking, HoldsTime) = (false, Stopped.Nothing, false, null, false, false);
         _warming = Countdown.Over;
         samus.Room.Session.Sounds.Request(Sounds.XrayEnd, channel: "samus");
         QueueRedraw();

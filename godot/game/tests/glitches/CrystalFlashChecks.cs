@@ -105,6 +105,92 @@ public sealed class CrystalFlashChecks
     public void CrystalFlashesTakeATouchAsOnTheCartridge() => RunFlashes("contact.csv", touched: true, 12264);
 
     /// <summary>
+    /// A crystal flash in Draygon's grip: the grip counts her struggles on the word the flash counts each kind of her
+    /// ammunition's drains down on, so struggles in a flash's drain keep it on one kind past its last, and the count
+    /// runs on below nought; a grip taken during a flash ends the flash and starts the count again. Gripped and then
+    /// flashing, or flashing and gripped twelve updates in, facing either way, with no pad input, one press of Right,
+    /// Left and Right in turn, or Right held: her state (flashing, held or free), her height from where she began, her
+    /// ammunition of each kind and her energy match the original CPU's every update of 120, or to the update Left and
+    /// Right in turn have struggled her free on, after which the probe moved her by nothing of her own. Classic's Draygon crystal
+    /// flash (#431, its native capture <c>draygon-crystal-431.zip</c>, 16 cases). The probe ran the flash's movement
+    /// and the grip's own turn alone, with no flight of Draygon's: here a grip of 60 struggles holds her where she is,
+    /// and she lets herself go as a struggle breaks it, as she does from Draygon's. She has 49 of 99 energy and ten of
+    /// each kind of ammunition.
+    /// </summary>
+    [Check]
+    public void CrystalFlashesInDraygonsGripMatchTheCartridge()
+    {
+        string[] lines = Lines("draygon-crystal-431.zip", "draygon-crystal-431-native.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int order, int right, int mode, int frame, int input, int handler, int y, int health, int missiles, int supers, int pbs) =
+            (Column("order"), Column("right"), Column("mode"), Column("frame"), Column("input"), Column("handler"), Column("y"),
+                Column("health"), Column("missiles"), Column("supers"), Column("pbs"));
+        GlitchRoom open = GlitchRoom.Open("draygon_crystal", 32, 32, (_, _) => false);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        int cases = 0;
+        foreach (var group in lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Order: fields[order], Right: fields[right], Mode: fields[mode])))
+        {
+            cases++;
+            string[][] rows = [.. group];
+            bool gripFirst = group.Key.Order == "0";
+            using var play = new GlitchPlay(open, PixelPosition.FromWhole(256, 398), group.Key.Right == "1" ? Facing.Right : Facing.Left, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            samus.Inventory.Restore(Amounts.Energy, 49);
+            foreach (string amount in new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs })
+            {
+                samus.Inventory.SetCapacity(amount, 10);
+                samus.Inventory.Fill(amount);
+            }
+
+            // The drains fall on the probe's updates 16, 24 and on: its first update reads the clock's count of eight at nought.
+            while (play.Session.Clock.Updates % 8 != 0)
+                play.Step();
+            if (gripFirst)
+                samus.Seize(new Grip(60));
+            samus.ChangeState(new CrystalFlashState());
+            int? startY = null;
+            int expectedStartY = Convert.ToInt32(rows[0][y], 16);
+            foreach (string[] fields in rows)
+            {
+                int update = int.Parse(fields[frame]);
+                if (!gripFirst && update == 12)
+                    samus.Seize(new Grip(60));
+                int pad = Convert.ToInt32(fields[input], 16);
+                var held = new List<GameAction>();
+                if ((pad & 0x0100) != 0)
+                    held.Add(GameAction.Right);
+                if ((pad & 0x0200) != 0)
+                    held.Add(GameAction.Left);
+                play.Step([.. held]);
+                startY ??= samus.Position.Y.Whole;
+                string actual = string.Join(",", samus.State is CrystalFlashState ? "flash" : samus.State is GrabbedState ? "held" : "free",
+                    samus.Position.Y.Whole - startY.Value, Hex(samus.Inventory.Amount(Amounts.Missiles) & 0xFFFF),
+                    Hex(samus.Inventory.Amount(Amounts.SuperMissiles) & 0xFFFF), Hex(samus.Inventory.Amount(Amounts.PowerBombs) & 0xFFFF),
+                    Hex(samus.Inventory.Amount(Amounts.Energy)));
+                string state = fields[handler] is "D678" or "D6CE" ? "flash" : fields[handler] == "E90E" ? "held" : "free";
+                string expected = string.Join(",", state, Convert.ToInt32(fields[y], 16) - expectedStartY, fields[missiles], fields[supers], fields[pbs], fields[health]);
+                if (actual != expected)
+                {
+                    failures.Add($"order {group.Key.Order} right {group.Key.Right} mode {group.Key.Mode} update {update}: state,risen,missiles,supers,pbs,energy expected {expected}, got {actual}");
+                    break;
+                }
+
+                // The probe moved her by nothing of her own once let go.
+                if (state == "free")
+                    break;
+            }
+        }
+
+        Expect.Equal(16, cases);
+        if (failures.Count > 0)
+            throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
+    }
+
+    /// <summary>
     /// Plays each case of one of Classic's crystal flash runs (<paramref name="entry"/> in <c>crystal-flash-408.zip</c>),
     /// keyed by its suit where it has one, its facing and the place on the clock's count of eight its first update
     /// reads, and compares every update, as <see cref="CrystalFlashesRunAsOnTheCartridge"/> says.

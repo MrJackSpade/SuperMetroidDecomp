@@ -116,7 +116,7 @@ public sealed class CrystalFlashChecks
     /// </summary>
     [Check]
     public void CrystalFlashesInDraygonsGripMatchTheCartridge() =>
-        RunFlashesInDraygonsGrip("draygon-crystal-431-native.csv", 120, firstDrain: 16, wholePlay: false);
+        RunFlashesInDraygonsGrip("draygon-crystal-431.zip", "draygon-crystal-431-native.csv", 16, 120, firstDrain: 16, wholePlay: false);
 
     /// <summary>
     /// The same 16 cases played on with all of her own play, 430 updates: the flash done or the grip broken, she falls
@@ -127,22 +127,43 @@ public sealed class CrystalFlashChecks
     /// </summary>
     [Check]
     public void CrystalFlashesInDraygonsGripPlayOnAsOnTheCartridge() =>
-        RunFlashesInDraygonsGrip("draygon-crystal-431-runtime.csv", 430, firstDrain: 14, wholePlay: true);
+        RunFlashesInDraygonsGrip("draygon-crystal-431.zip", "draygon-crystal-431-runtime.csv", 16, 430, firstDrain: 14, wholePlay: true);
+
+    /// <summary>
+    /// The flash cut short by Left and Right in turn, gripped first or twelve updates in, facing either way, and then
+    /// nothing pressed from update 300 to 1,000, as <see cref="RunFlashesInDraygonsGrip"/> plays them: her place, state,
+    /// ammunition and energy match the original CPU's every update while the charge the flash kept runs its course:
+    /// Classic's Shinespark Suit lifetime (#430, its native capture <c>flash-lifetime-430.zip</c>, 4 cases).
+    /// </summary>
+    [Check]
+    public void CrystalFlashChargesKeptInDraygonsGripLastAsOnTheCartridge() =>
+        RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-lifetime.csv", 4, 1000, firstDrain: 14, wholePlay: true);
+
+    /// <summary>
+    /// As <see cref="CrystalFlashChargesKeptInDraygonsGripLastAsOnTheCartridge"/>, with the Speed Booster, from 1,152
+    /// across, Left and Right in turn (<c>mode</c> 2) or one press of Right then held (3): nothing pressed to update 350,
+    /// then a run with Run held the way she faces, to 490 with a store of the charge by Down and the angle up there, or
+    /// stopped at 390 before the boost's fourth stage; nothing after. Her place, state, ammunition and energy match the
+    /// original CPU's every update of 700: Classic's recharge of a kept flash charge (#430, 8 cases).
+    /// </summary>
+    [Check]
+    public void CrystalFlashChargesKeptInDraygonsGripRechargeAsOnTheCartridge() =>
+        RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-recharge.csv", 8, 700, firstDrain: 14, wholePlay: true, startX: 1152, speedBooster: true);
 
     /// <summary>
     /// Plays one of Classic's Draygon crystal flash captures: gripped and then flashing (<c>order</c> 0), or flashing
     /// and gripped twelve updates in (1), facing either way, with no pad input, one press of Right, Left and Right in
     /// turn, or Right held, as the capture's input words have it. A grip of 60 struggles holds her where she is, and she
     /// lets herself go as a struggle breaks it, as she does from Draygon's. She has 49 of 99 energy and ten of each kind
-    /// of ammunition, at (256, 400) in the probe's room, 144 blocks by 80 with a ceiling along row 16 and a floor along
+    /// of ammunition, at (<paramref name="startX"/>, 400), with the Speed Booster where <paramref name="speedBooster"/>, in the probe's room, 144 blocks by 80 with a ceiling along row 16 and a floor along
     /// row 32, the clock's count of eight reading nought
     /// on <paramref name="firstDrain"/>, the update of the flash's first drain in the capture. Each update compares her state (flashing, held or free), her height from where
     /// she began, her ammunition and her energy; with <paramref name="wholePlay"/> her place across and down to the
     /// part of a pixel too, through all <paramref name="updates"/>, and otherwise only to her release.
     /// </summary>
-    private static void RunFlashesInDraygonsGrip(string entry, int updates, int firstDrain, bool wholePlay)
+    private static void RunFlashesInDraygonsGrip(string zip, string entry, int expectedCases, int updates, int firstDrain, bool wholePlay, int startX = 256, bool speedBooster = false)
     {
-        string[] lines = Lines("draygon-crystal-431.zip", entry);
+        string[] lines = Lines(zip, entry);
         string[] header = lines[0].Split(',');
         int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
             : throw new CheckFailedException($"The capture has no column \"{name}\".");
@@ -160,8 +181,10 @@ public sealed class CrystalFlashChecks
             string[][] rows = [.. group];
             Expect.Equal(updates, rows.Length);
             bool gripFirst = group.Key.Order == "0";
-            using var play = new GlitchPlay(room, PixelPosition.FromWhole(256, 400), group.Key.Right == "1" ? Facing.Right : Facing.Left, assets: assets);
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(startX, 400), group.Key.Right == "1" ? Facing.Right : Facing.Left, assets: assets);
             Samus samus = play.Samus;
+            if (speedBooster)
+                samus.Inventory.Grant(Equipment.SpeedBooster);
             samus.Inventory.SetCapacity(Amounts.Energy, 99);
             samus.Inventory.Restore(Amounts.Energy, 49);
             foreach (string amount in new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs })
@@ -174,7 +197,7 @@ public sealed class CrystalFlashChecks
             // reads nought on that update.
             while ((play.Session.Clock.Updates + firstDrain) % 8 != 0)
                 play.Step();
-            samus.Position = PixelPosition.FromWhole(256, 400);
+            samus.Position = PixelPosition.FromWhole(startX, 400);
             samus.Velocity = PixelVelocity.Zero;
             samus.FallFromRest();
             if (gripFirst)
@@ -209,7 +232,7 @@ public sealed class CrystalFlashChecks
             }
         }
 
-        Expect.Equal(16, cases);
+        Expect.Equal(expectedCases, cases);
         if (failures.Count > 0)
             throw new CheckFailedException($"{failures.Count} cases differ: {string.Join("; ", failures)}.");
     }

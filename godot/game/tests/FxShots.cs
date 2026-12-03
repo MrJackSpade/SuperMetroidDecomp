@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
@@ -102,6 +103,52 @@ public partial class EquipThen(Func<GameMode> next) : GameMode
 
 public partial class FxShots : Node
 {
+    /// <summary>
+    /// Hands the focus back to the window it was taken from as the shots' window opened, and sends the shots' window
+    /// below every other, where it goes on drawing: a run of shots does not take over the desktop.
+    /// </summary>
+    private static void StepAside()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.NoFocus, true);
+        // Without a border the window is as large as the shots, whatever the desktop's taskbar leaves free.
+        DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, true);
+        DisplayServer.WindowSetSize(new Vector2I(1920, 1080));
+        var own = (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle);
+        nint before = own;
+        do
+            before = GetWindow(before, NextBelow);
+        while (before != 0 && (!IsWindowVisible(before) || IsIconic(before) || GetWindowTextLength(before) == 0));
+        if (!SetWindowPos(own, Bottom, 0, 0, 0, 0, KeepPlaceAndSize | KeepFocus))
+            throw new InvalidOperationException($"The shots' window could not be sent below the others (error {Marshal.GetLastWin32Error()}).");
+        if (before != 0)
+            SetForegroundWindow(before);
+    }
+
+    private const uint NextBelow = 2;
+    private const uint KeepPlaceAndSize = 0x0001 | 0x0002;
+    private const uint KeepFocus = 0x0010;
+    private static readonly nint Bottom = 1;
+
+    [DllImport("user32.dll")]
+    private static extern nint GetWindow(nint window, uint relation);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowTextLength(nint window);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(nint window);
+
     /// <summary>The assets the checkout it runs in extracted, beside its scenes: each checkout shows its own.</summary>
     private static readonly string Assets = ProjectSettings.GlobalizePath("res://assets");
     // Where the shots go: "--out=<folder>" after "--" on the command line, or the looks folder.
@@ -109,6 +156,8 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("t4324_warehouse_entrance", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 620, 150, Facing.Left, false, 60),
+        ("t4324_warehouse_face", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 470, 150, Facing.Right, false, 60),
         ("t4318_kago", "res://game/rooms/crateria/lower_mushrooms.tscn", "-", 200, 150, Facing.Right, false, 60),
         ("ending_t4342_stars_at7000.7100.7200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 7250),
         ("t4319_bull_noglow", "res://game/rooms/maridia/west_aqueduct_quicksand.tscn", "-", 120, 200, Facing.Left, false, 60),
@@ -171,6 +220,7 @@ public partial class FxShots : Node
             if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--only=", StringComparison.Ordinal)) is { } onlyArg)
                 _only = onlyArg["--only=".Length..].Split(',');
             Directory.CreateDirectory(Out);
+            StepAside();
             Next();
         }
         catch (Exception exception)

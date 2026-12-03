@@ -145,6 +145,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         if (LayoutFile.Length == 0)
             throw new InvalidOperationException($"The terrain \"{Name}\" names no layout file.");
         _layout = TerrainLayout.Read(content.ReadData(LayoutFile));
+        _rockPictures = [.. _layout.Tiles.SelectMany(row => row)
+            .Concat(_layout.Patches.Values.SelectMany(patch => patch.Tiles.SelectMany(row => row)))
+            .Where(tile => tile.Kind == TileKind.Solid && tile.Picture.Length > 0)
+            .Select(tile => tile.Picture)];
 
         // A block type shared by every set of graphics names its pictures with the set left out: the layout's is put in.
         _content = content.DrawnWith(_layout.Graphics);
@@ -1102,7 +1106,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// block wherever the picture it shows now is drawn (a spike block's gaps between its spikes are open), a solid tile
     /// wherever its picture is drawn (a pillar's clear pixels about it are open: light falls past it and on its edges),
     /// a slope wherever it is solid on its own side of its line and its picture is drawn (a rough ledge built of slopes
-    /// is lit about its own outline, not about the half tiles its line cuts, #4334); none of a solid tile, slope or
+    /// is lit about its own outline, not about the half tiles its line cuts, #4334); an open tile drawn as the room's
+    /// rock wherever its picture is drawn, as a solid tile (<see cref="DrawnAsRock"/>); none of a solid tile, slope or
     /// block that draws nothing, as light follows what is drawn (the owner's, 2026-12-01: the closed gaps between a
     /// floor's posts over the Crateria Super Room's acid, solid and drawn as nothing, shut its light in); none of a
     /// tile light falls through (<see cref="LitThrough"/>). A slope's shape and a picture's drawn pixels are worked out
@@ -1129,9 +1134,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                         continue;
                     shape = DrawnPixels(shown);
                 }
-                else if (tile.Kind is not (TileKind.Solid or TileKind.Slope) || tile.Picture.Length == 0 || litThrough.Contains(tile.Picture))
+                else if (!(DrawnAsRock(tile) || tile.Kind == TileKind.Slope) || tile.Picture.Length == 0 || litThrough.Contains(tile.Picture))
                     continue;
-                else if (tile.Kind == TileKind.Solid)
+                else if (tile.Kind != TileKind.Slope)
                     shape = DrawnPixels(tile.Picture);
                 else if (!shapes.TryGetValue(tile, out shape))
                 {
@@ -1189,9 +1194,23 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         return _drawnPixels[picture] = drawn;
     }
 
-    /// <summary>Whether the tile at a row and column casts a shadow: one that is solid all through, or a block that is solid now.</summary>
+    /// <summary>
+    /// Whether the tile at a row and column casts a shadow: one drawn as rock all through (<see cref="DrawnAsRock"/>),
+    /// or a block that is solid now.
+    /// </summary>
     internal bool CastsShadow(int row, int column) =>
-        _blockAt[row][column] is { } block ? block.IsSolid : _tiles[row][column].Kind == TileKind.Solid;
+        _blockAt[row][column] is { } block ? block.IsSolid : DrawnAsRock(_tiles[row][column]);
+
+    /// <summary>The pictures the layout's solid tiles show, its patches' with them: the room's rock as it is drawn.</summary>
+    private HashSet<string> _rockPictures = [];
+
+    /// <summary>
+    /// Whether a tile is drawn as rock, as light meets it: a solid tile, or an open one showing a picture the room's
+    /// solid tiles show, as a false wall Samus passes through. Light follows what is drawn (#4324): a wall drawn whole
+    /// takes light as rock, and the rock beside it shows no lit edge that gives its secret away.
+    /// </summary>
+    private bool DrawnAsRock(TileDefinition tile) =>
+        tile.Kind == TileKind.Solid || (tile.Kind == TileKind.Empty && tile.Picture.Length > 0 && _rockPictures.Contains(tile.Picture));
 
     /// <summary>
     /// Draws on <paramref name="on"/> the pictures, as they are now, of the tiles in <paramref name="tiles"/> (rows and

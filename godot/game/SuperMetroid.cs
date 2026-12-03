@@ -44,7 +44,10 @@ public partial class SuperMetroid : GameDefinition
 
 #if GODOT_ANDROID
     /// <summary>On a handheld the game makes its own assets, from the ROM the player chooses.</summary>
-    public override Engine.Content.AssetsMaker? AssetsMaker => new RomAssets();
+    public override Engine.Content.AssetsMaker AssetsMaker => new RomAssets();
+#else
+    /// <summary>On a computer the program shipped beside the game makes its assets, from the ROM the player chooses.</summary>
+    public override Engine.Content.AssetsMaker AssetsMaker => new ExtractorProgramAssets();
 #endif
 
     /// <summary>The game starts on its title screen.</summary>

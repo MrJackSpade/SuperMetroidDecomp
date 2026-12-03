@@ -64,20 +64,12 @@ public partial class GameLoop : Node
                 ?? throw new InvalidOperationException($"\"{path}\" is not a game definition.");
 
 #if !TOOLS
-            // An exported game with no assets installed has nothing of the game to show. One whose definition says
-            // how its assets are made has them made first, when there are none or they are another version's, and
-            // begins after; any other says where they belong and starts nothing.
-            if (definition.AssetsMaker is { } maker)
+            // An exported game with no assets installed has nothing of the game to show: it has them made first, when
+            // there are none or they are another version's, and begins after.
+            AssetsMaker maker = definition.AssetsMaker;
+            if (AssetsSetup.IsNeeded(maker, ContentLibrary.InstalledFolder))
             {
-                if (AssetsSetup.IsNeeded(maker, ContentLibrary.InstalledFolder))
-                {
-                    AddChild(AssetsSetup.Of(maker, ContentLibrary.InstalledFolder, () => Begin(definition)));
-                    return;
-                }
-            }
-            else if (!Directory.Exists(ContentLibrary.InstalledFolder))
-            {
-                ShowNoAssets(ContentLibrary.InstalledFolder);
+                AddChild(AssetsSetup.Of(maker, ContentLibrary.InstalledFolder, () => Begin(definition)));
                 return;
             }
 #endif
@@ -148,31 +140,6 @@ public partial class GameLoop : Node
         int scale = Math.Max(1, Math.Min(window.X / standard.X, window.Y / standard.Y));
         return new Vector2I(Math.Max(standard.X, window.X / scale), Math.Max(standard.Y, window.Y / scale));
     }
-
-#if !TOOLS
-    /// <summary>Fills the screen with where the game's assets belong, in the engine's own font.</summary>
-    private void ShowNoAssets(string folder)
-    {
-        Vector2 size = GetViewport().GetVisibleRect().Size;
-        var words = new Label
-        {
-            Name = "NoAssets",
-            Text = string.Join(
-                "\n\n",
-                "The game's assets are not installed.",
-                "Make them from your own ROM on a computer and copy them to:",
-                folder),
-            AutowrapMode = TextServer.AutowrapMode.Arbitrary,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Position = Vector2.Zero,
-            Size = size,
-        };
-        words.AddThemeFontSizeOverride("font_size", 8);
-        AddChild(words);
-        GD.PrintErr($"No assets are installed at \"{folder}\".");
-    }
-#endif
 
     /// <inheritdoc/>
     public override void _PhysicsProcess(double delta)

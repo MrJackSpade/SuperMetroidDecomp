@@ -140,6 +140,17 @@ public sealed class CrystalFlashChecks
         RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-lifetime.csv", 4, 1000, firstDrain: 14, wholePlay: true, comparesCharge: true);
 
     /// <summary>
+    /// As <see cref="CrystalFlashChargesKeptInDraygonsGripLastAsOnTheCartridge"/> to update 350: Classic's kept charge's
+    /// beam (#430, entry <c>flash-lifetime-430-beam.csv</c>, 4 cases of 351), whose play matches the original CPU's every
+    /// update. The capture's last columns are the colours and sprite of a shot fired on 350, which the kept charge's
+    /// colouring greys, as her beams' colours are laid over while it shows (<c>Colours.LayOverBeams</c>): presentation,
+    /// not compared here.
+    /// </summary>
+    [Check]
+    public void CrystalFlashChargesKeptPlayAsOnTheCartridgeUnderTheBeamCapture() =>
+        RunFlashesInDraygonsGrip("flash-lifetime-430.zip", "flash-lifetime-430-beam.csv", 4, 351, firstDrain: 14, wholePlay: true, comparesCharge: true);
+
+    /// <summary>
     /// As <see cref="CrystalFlashChargesKeptInDraygonsGripLastAsOnTheCartridge"/> to update 350, and then the game saved
     /// where she stands, as a save station saves it (<see cref="Engine.Core.GameSession.RequestSave"/>), which keeps the
     /// charge she holds; her energy then gone, she dies, and the game over's continue takes the saved game up again,

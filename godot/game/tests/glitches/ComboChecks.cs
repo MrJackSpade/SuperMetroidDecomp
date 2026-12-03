@@ -1068,4 +1068,95 @@ public sealed partial class ComboChecks
             return zoomer;
         }
     }
+
+    /// <summary>
+    /// Shinespark crashes one after another, and the beam combos that hold her shots' places: with the Charge Beam and
+    /// one or none of the Wave, Ice, Spazer and Plasma beams, two Power Bombs chosen, at (128, 128) on one screen, a
+    /// crash played out before (history 1) or not, a combo's lights put out (as Charge, beam and Power Bomb let loose put
+    /// them) and aged 0, 580 or 640 updates, and then three horizontal sparks run out of energy at 29, facing either way,
+    /// twenty updates apart. A combo holding the places the crash's echoes would be let go into keeps its first echo from
+    /// leaving its height, so the next crash's echoes circle once. How many updates each crash holds her matches the
+    /// original CPU's: Classic's successive crashes (#466, <c>spark-sequence-466.zip</c>, 150 crashes of 50 setups). She is
+    /// held where each crash leaves her, as the probe ran her shots alone. Left out: the 10 setups whose crashes begin
+    /// while the earlier crash's echoes still fly, which wait on #4363.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void SuccessiveShinesparkCrashesLastAsOnTheCartridge()
+    {
+        string[] lines = Lines("spark-sequence-466.zip", "spark-sequence-466-v2.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int beamColumn, int leftColumn, int ageColumn, int historyColumn, int sparkColumn) =
+            (Column("beam"), Column("left"), Column("age"), Column("history"), Column("spark"));
+        var setups = lines.Skip(1).Select(line => line.Split(','))
+            .GroupBy(fields => (Beam: int.Parse(fields[beamColumn]), Left: fields[leftColumn] == "1", Age: int.Parse(fields[ageColumn]), History: fields[historyColumn] == "1"))
+            .ToList();
+        Expect.Equal(60, setups.Count);
+        GlitchRoom room = GlitchRoom.Open("spark_sequence", 16, 14, (_, row) => row == 13);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        foreach ((var setup, int index) in setups.Select((setup, at) => (setup, at)))
+        {
+            // Crashes begun while the earlier crash's echoes still fly are #4363's.
+            if (!Engine.Tests.CheckShard.Takes(index) || (setup.Key.History && setup.Key.Age == 0))
+                continue;
+            int[] expected = [.. setup.GroupBy(fields => fields[sparkColumn]).OrderBy(spark => spark.Key).Select(spark => spark.Count())];
+            Facing facing = setup.Key.Left ? Facing.Left : Facing.Right;
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 128), facing, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            string? beam = setup.Key.Beam switch { 1 => Equipment.WaveBeam, 2 => Equipment.IceBeam, 4 => Equipment.Spazer, 8 => Equipment.PlasmaBeam, _ => null };
+            if (beam is not null)
+                samus.Inventory.Grant(beam);
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+
+            int Crash()
+            {
+                samus.Position = PixelPosition.FromWhole(128, 128);
+                samus.Velocity = PixelVelocity.Zero;
+                samus.Facing = facing;
+                samus.Inventory.Restore(Amounts.Energy, 29);
+                // The spark's first update of flight finds her energy below what it costs and crashes, as the probe's
+                // contact began the crash: the crash's updates are counted from the next.
+                samus.ChangeState(ShinesparkState.Launched(setup.Key.Left ? -1 : 1, 0));
+                play.Step();
+                Expect.True(samus.State is ShinesparkState { IsCrashing: true }, "the spark crashes on its first update");
+                for (int update = 1; update <= 200; update++)
+                {
+                    play.Step();
+                    if (samus.State is not ShinesparkState)
+                    {
+                        // Held where the crash left her until the next, as the probe kept her: it ran her shots alone.
+                        samus.HoldAsTheyAre();
+                        return update;
+                    }
+                }
+
+                throw new CheckFailedException("A crash did not end within 200 updates.");
+            }
+
+            samus.HoldAsTheyAre();
+            if (setup.Key.History)
+                Crash();
+            if (beam is not null)
+                Expect.True(samus.PutOutSpecialAttack(beam), $"the {beam}'s combo is put out");
+            for (int update = 0; update < setup.Key.Age; update++)
+                play.Step();
+            var lengths = new List<int>();
+            for (int spark = 0; spark < 3; spark++)
+            {
+                lengths.Add(Crash());
+                for (int update = 0; update < 20; update++)
+                    play.Step();
+            }
+
+            if (!lengths.SequenceEqual(expected))
+                failures.Add($"beam {setup.Key.Beam} {(setup.Key.Left ? "left" : "right")} age {setup.Key.Age} history {(setup.Key.History ? 1 : 0)}: crash lengths expected {string.Join("/", expected)}, got {string.Join("/", lengths)}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
 }

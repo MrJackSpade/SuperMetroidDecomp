@@ -113,7 +113,7 @@ public sealed class WeaponStats
     /// <summary>
     /// Whether a firing the player cannot pay for still takes its places in its pool, held by nothing, and lengthens
     /// the wait by an update: those places come free only as the player's shots are reset on entering a room
-    /// (<see cref="Weapons.FreePlacesHeldByNothing"/>). They are not a firing of the weapon out. This game's Power Bomb,
+    /// (<see cref="Weapons.ResetWithRoom"/>). They are not a firing of the weapon out. This game's Power Bomb,
     /// whose place the cartridge counts among the bombs before its routine finds none to lay ($90:C0E7).
     /// </summary>
     public bool HoldsPlaceUnpaid { get; private init; }

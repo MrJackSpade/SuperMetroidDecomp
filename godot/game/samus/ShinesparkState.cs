@@ -458,7 +458,8 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         // Each let go takes the cartridge's own place, over whatever shot holds it: the first the place before her
         // last, the second her last.
         int places = samus.Weapons.PlacesIn(samus.ShinesparkEchoPool);
-        int free = places - samus.Weapons.PlacesHeld(samus.ShinesparkEchoPool);
+        // What is free goes by the count of her shots, as the cartridge's crash goes by its count and not by its slots.
+        int free = places - samus.Weapons.PlacesCounted(samus.ShinesparkEchoPool);
         if (free >= 2)
         {
             samus.Weapons.TakePlace(samus.ShinesparkEchoPool, places - 2, first, samus.Room);

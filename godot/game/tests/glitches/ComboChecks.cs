@@ -1076,9 +1076,11 @@ public sealed partial class ComboChecks
     /// them) and aged 0, 580 or 640 updates, and then three horizontal sparks run out of energy at 29, facing either way,
     /// twenty updates apart. A combo holding the places the crash's echoes would be let go into keeps its first echo from
     /// leaving its height, so the next crash's echoes circle once. How many updates each crash holds her matches the
-    /// original CPU's: Classic's successive crashes (#466, <c>spark-sequence-466.zip</c>, 150 crashes of 50 setups). She is
-    /// held where each crash leaves her, as the probe ran her shots alone. Left out: the 10 setups whose crashes begin
-    /// while the earlier crash's echoes still fly, which wait on #4363.
+    /// original CPU's: Classic's successive crashes (#466, <c>spark-sequence-466.zip</c>, 174 crashes of 58 setups). She is
+    /// held where each crash leaves her, as the probe ran her shots alone. A combo puts the count of her shots at its four
+    /// lights whatever else is out, and the crash goes by that count (<see cref="Engine.Actors.Weapons.PlacesCounted"/>).
+    /// Left out: the 2 setups with no combo whose first crash began on the update after an earlier crash's finish, which
+    /// a spark's flight cannot (#4363).
     /// </summary>
     [Check(SplitsCases = true)]
     public void SuccessiveShinesparkCrashesLastAsOnTheCartridge()
@@ -1098,8 +1100,9 @@ public sealed partial class ComboChecks
         var failures = new List<string>();
         foreach ((var setup, int index) in setups.Select((setup, at) => (setup, at)))
         {
-            // Crashes begun while the earlier crash's echoes still fly are #4363's.
-            if (!Engine.Tests.CheckShard.Takes(index) || (setup.Key.History && setup.Key.Age == 0))
+            // The probe began a crash on the update after the earlier one's finish, its first echo just let go; a spark
+            // flies an update before it crashes, and the echo is further on: #4363.
+            if (!Engine.Tests.CheckShard.Takes(index) || (setup.Key.Beam == 0 && setup.Key.History && setup.Key.Age == 0))
                 continue;
             int[] expected = [.. setup.GroupBy(fields => fields[sparkColumn]).OrderBy(spark => spark.Key).Select(spark => spark.Count())];
             Facing facing = setup.Key.Left ? Facing.Left : Facing.Right;

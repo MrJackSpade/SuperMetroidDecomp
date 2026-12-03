@@ -66,6 +66,35 @@ public sealed class Weapons
     public int PlacesHeld(string pool) => _held.Where(held => held.Pool == pool && held.StillHolds).Sum(held => held.Places);
 
     /// <summary>
+    /// How far the count of each pool's places stands from the places held, as a game's count of the player's shots may
+    /// stand from the shots it has out: a volley put out at once may put the count at its own number whatever else is
+    /// out (<see cref="CountPlacesAs"/>), and a place taken over one held counts one more without giving up the one it
+    /// took (<see cref="TakePlace"/>). Nothing for a pool the count agrees with.
+    /// </summary>
+    private readonly Dictionary<string, int> _countedOver = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// How many places of <paramref name="pool"/> are counted as held: those held, and what the count stands over them,
+    /// never fewer than none, a count that would fall below none staying at none. What may be fired, and what a game
+    /// lets loose into the pool's free places, go by this.
+    /// </summary>
+    public int PlacesCounted(string pool)
+    {
+        int held = PlacesHeld(pool), over = _countedOver.GetValueOrDefault(pool);
+        if (held + over >= 0)
+            return held + over;
+        _countedOver[pool] = -held;
+        return 0;
+    }
+
+    /// <summary>Puts the count of <paramref name="pool"/>'s places at <paramref name="count"/>, whatever is held: as a volley of that many shots put out at once counts them.</summary>
+    public void CountPlacesAs(string pool, int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        _countedOver[pool] = count - PlacesHeld(pool);
+    }
+
+    /// <summary>
     /// The lowest-numbered places of <paramref name="pool"/> that nothing holds, as many as are wanted or as there
     /// are: a pool's places are numbered from nought, and what is fired takes the lowest free.
     /// </summary>
@@ -157,6 +186,9 @@ public sealed class Weapons
     {
         ArgumentNullException.ThrowIfNull(projectile);
         ArgumentNullException.ThrowIfNull(room);
+        // A place taken over one held is counted once more, and the one it held is not given up from the count.
+        if (_held.Any(held => held.Pool == pool && held.StillHolds && held.Numbers.Contains(place)))
+            _countedOver[pool] = _countedOver.GetValueOrDefault(pool) + 1;
         ClearPlace(pool, place, room);
         var taken = new Held(pool, 1, [place]);
         taken.Shots.Add(projectile);
@@ -372,10 +404,14 @@ public sealed class Weapons
     }
 
     /// <summary>
-    /// Frees the places held by nothing, those of firings that could not be paid for (<see cref="WeaponStats.HoldsPlaceUnpaid"/>),
-    /// as the player's shots are reset on entering a room.
+    /// Resets the player's shots as they enter a room: the places held by nothing, those of firings that could not be
+    /// paid for (<see cref="WeaponStats.HoldsPlaceUnpaid"/>), come free, and each pool's count is its places held again.
     /// </summary>
-    public void FreePlacesHeldByNothing() => _held.RemoveAll(held => held.ByNothing);
+    public void ResetWithRoom()
+    {
+        _held.RemoveAll(held => held.ByNothing);
+        _countedOver.Clear();
+    }
 
     /// <summary>Moves the cooldown on by one update and forgets shots that have ended.</summary>
     public void StepCooldown()
@@ -410,7 +446,7 @@ public sealed class Weapons
             _live[weapon.Name] = live = [];
         IReadOnlyList<WeaponShot> shots = weapon.ShotsFor(player.Inventory, charged);
         int places = weapon.PlacesTaken > 0 ? weapon.PlacesTaken : shots.Count;
-        if (weapon.MaxLive > 0 && PlacesHeld(weapon.Pool) + places > weapon.MaxLive)
+        if (weapon.MaxLive > 0 && PlacesCounted(weapon.Pool) + places > weapon.MaxLive)
             return false;
 
         // A weapon with a limit of its own is held back by its own firings still out, whatever its pool has free.

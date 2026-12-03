@@ -2230,6 +2230,9 @@ public partial class Samus : Player
             Room.Spawn(lights[part]);
         }
 
+        // Her shots are counted as the attack's lights alone, whatever else of hers is out, as the cartridge's attack
+        // puts its count of her shots at four: one still out is counted off it as it ends all the same.
+        Weapons.CountPlacesAs(ShotsPool, lights.Length);
         if (shot.Sound.Length > 0)
             Room.Session.Sounds.Request(shot.Sound, channel: "weapons");
 

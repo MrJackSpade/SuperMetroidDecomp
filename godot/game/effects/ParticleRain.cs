@@ -12,8 +12,10 @@ namespace Game.Effects;
 /// the display shows; and a third far off, behind the room (<see cref="DistantRain"/>). A drop that comes down onto
 /// solid ground stops there and splashes: a few droplets thrown up and out that fall back. The drops are lit by the
 /// room's lights like anything else in it. Where they start is chosen by a generator of the effect's own, never the
-/// game's random number. With rain switched off (<see cref="Look.Rain"/>) the rain overlay's own pictures show.
-/// Presentation alone: nothing of play reads it.
+/// game's random number. It falls always while <see cref="AlwaysWhen"/> holds (the beginning, #4331), and otherwise as the
+/// session's weather has it (<see cref="Weather"/>); the room has it only where it may rain (never in the escape). With
+/// rain switched off (<see cref="Look.Rain"/>) the rain overlay's own pictures show, while <see cref="CartridgeWhen"/>
+/// holds, as on the cartridge. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class ParticleRain : OverlayEffect
 {
@@ -75,6 +77,17 @@ public partial class ParticleRain : OverlayEffect
     private Room? _room;
     private bool _started;
 
+    /// <summary>When it always falls, whatever the weather: the beginning, when the cartridge rains.</summary>
+    [Export]
+    public Condition? AlwaysWhen { get; set; }
+
+    /// <summary>When the cartridge rains, its pictures shown with rain's look switched off.</summary>
+    [Export]
+    public Condition? CartridgeWhen { get; set; }
+
+    /// <summary>Whether, in the room's version, it always falls; and whether the cartridge rains in it.</summary>
+    private bool _always, _cartridge;
+
     public ParticleRain()
     {
         _distant = new DistantRain { Name = "Distant" };
@@ -87,7 +100,10 @@ public partial class ParticleRain : OverlayEffect
         _room = room;
         _started = false;
         _droplets.Clear();
+        _always = (AlwaysWhen ?? throw new InvalidOperationException("The rain does not say when it always falls.")).IsTrue(room);
+        _cartridge = (CartridgeWhen ?? throw new InvalidOperationException("The rain does not say when the cartridge rains.")).IsTrue(room);
         base.OnSetup(room);
+        Fall(room);
     }
 
     /// <inheritdoc/>
@@ -101,6 +117,7 @@ public partial class ParticleRain : OverlayEffect
     {
         if (_room is not { } room)
             return;
+        Fall(room);
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
         float seconds = (float)delta;
         if (!_started)
@@ -162,6 +179,12 @@ public partial class ParticleRain : OverlayEffect
 
         QueueRedraw();
     }
+
+    /// <summary>
+    /// Has it fall now or not: with its own look shown, always at the beginning and otherwise as the weather has it;
+    /// with rain's look switched off, as the cartridge rains.
+    /// </summary>
+    private void Fall(Room room) => SetActive(ShowsOwn ? _always || room.Session.Weather.Raining : _cartridge);
 
     /// <summary>
     /// Moves the wind on: between gusts it is the steady wind; a gust, due after a wait of its own, takes a strength and

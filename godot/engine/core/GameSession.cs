@@ -217,6 +217,9 @@ public sealed class GameSession
     /// <summary>How lit the world is while play is on screen.</summary>
     public WorldLight Light { get; }
 
+    /// <summary>Whether it rains out of doors, for show alone, decided anew every spell of real time.</summary>
+    public Weather Weather { get; } = new();
+
     /// <summary>
     /// Opens an update: each session service that opens one plays its part (<see cref="IUpdateOpener"/>). A room opens
     /// its own updates with this; a mode whose update is no room's calls it where its update opens as one does.

@@ -340,6 +340,14 @@ def condition(scene: Scene, room: legacy.Room, expression: str) -> str:
     raise ValueError(f'The room {room.name} is chosen on a condition this does not know: {expression}')
 
 
+def is_escape(expression: str) -> bool:
+    """Whether one of the old code's conditions on a room's state asks whether the escape has begun."""
+    if legacy.last_name(expression.split('(')[0]) != 'Event':
+        return False
+    event = legacy.last_name(legacy.call_arguments(expression)[0])
+    return EVENT_NAMES.get(event, snake(event)) == 'escape_started'
+
+
 # The theme of each set of music, which a state may ask for without naming it.
 AREA_THEMES = {
     'EmptyCrateria': 'CrateriaArrival', 'LowerCrateria': 'LowerCrateria', 'UpperCrateria': 'SamusTheme',
@@ -948,6 +956,25 @@ class Generator:
                              for name, target in links.get(id(placed), {}).items()}
                     merged[mine] = (placed, set(), named)
                 merged[mine][1].add(version)
+
+        # The surface's rain comes and goes with the session's weather (#4331): it is present in every version but the
+        # escape's, always falls in the version in force before anything is recorded (the beginning), where the
+        # cartridge rains, and otherwise falls as the weather has it; with rain's look switched off it shows the
+        # cartridge's pictures in the versions the cartridge rains in.
+        expressions = [expression for expression, _ in conditional]
+        escape = {version for version, expression in enumerate(expressions) if is_escape(expression)}
+        beginning = len(expressions)
+        everywhere = set(range(len(versions)))
+        for placed, present_in, _ in merged.values():
+            if placed.scene != fx.RAIN:
+                continue
+            if beginning not in present_in:
+                raise ValueError(f'{key}: it rains, and not in the version in force before anything is recorded.')
+            always = scene.resource(CONDITION, {'Kind': '4', 'Parts': scene.listed(CONDITION, [])})
+            placed.properties['CartridgeWhen'] = self.present_when(scene, room, key, present_in) or always
+            placed.properties['AlwaysWhen'] = self.present_when(scene, room, key, {beginning}) or always
+            present_in.clear()
+            present_in.update(everywhere - escape)
 
         # A barrier remembered by one name is one barrier, whatever holds it shut in each version: where the versions
         # differ only in that, it is held shut by each version's condition while that version is in force.

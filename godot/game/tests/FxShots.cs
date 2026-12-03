@@ -88,6 +88,18 @@ public partial class FactThen(string fact, Func<GameMode> next) : GameMode
     }
 }
 
+/// <summary>For a probe: grants every piece of equipment on its first update, then hands over to the mode it is given.</summary>
+public partial class EquipThen(Func<GameMode> next) : GameMode
+{
+    public EquipThen() : this(() => throw new InvalidOperationException("No next mode.")) { }
+
+    public override GameMode Step(GameInput input)
+    {
+        Game.Assists.TesterAssists.GrantEquipment(Session);
+        return next();
+    }
+}
+
 public partial class FxShots : Node
 {
     /// <summary>The assets the checkout it runs in extracted, beside its scenes: each checkout shows its own.</summary>
@@ -112,6 +124,9 @@ public partial class FxShots : Node
         ("t4329_t4274_entrance_powered", "res://game/rooms/wrecked_ship/wrecked_ship_entrance.tscn", "-", -1, -1, Facing.Right, false, 60),
         ("t4329_t4274_main_shaft_powered", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "-", -1, -1, Facing.Right, false, 60),
         ("t4331_landing_site", "res://game/rooms/crateria/landing_site.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
+        ("t4331_landing_site_zebesawake", "res://game/rooms/crateria/landing_site.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
+        ("t4331_landing_site_powerbombs", "res://game/rooms/crateria/landing_site.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
+        ("t4331_landing_site_zebesescape", "res://game/rooms/crateria/landing_site.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
         ("t4332_draygon_at850.870.950", "res://game/rooms/maridia/draygon.tscn", "-", 300, 176, Facing.Left, false, 1000),
         ("t4333_skultera_red_fish", "res://game/rooms/maridia/red_fish.tscn", "-", 640, 432, Facing.Right, false, 40),
         ("t4333_skultera_west_ocean", "res://game/rooms/crateria/west_ocean.tscn", "-", 1100, 1392, Facing.Right, false, 40),
@@ -208,6 +223,12 @@ public partial class FxShots : Node
                 if (room.Name.StartsWith("ending", StringComparison.Ordinal))
                     return new Game.Cinematics.Ending { ClearHours = 1, ClearMinutes = 0, ItemsFound = 100, AnimalsEscaped = true };
                 // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.
+                // A row "_powerbombs" enters its room carrying every piece of equipment, power bombs among them.
+                if (room.Name.Contains("_powerbombs", StringComparison.Ordinal))
+                    return new EquipThen(play);
+                // A row "_zebesawake" plays with Zebes awake.
+                if (room.Name.Contains("_zebesawake", StringComparison.Ordinal))
+                    return new FactThen(Game.Data.StoryEvents.ZebesAwake, play);
                 if (room.Name.Contains("_zebesescape", StringComparison.Ordinal))
                     return new FactThen(Game.Data.StoryEvents.EscapeStarted, play);
                 // A row "_defeated-<boss>" plays with that boss beaten.
@@ -854,7 +875,7 @@ public partial class FxShots : Node
             image.Resize(image.GetWidth() * 4, image.GetHeight() * 4, Image.Interpolation.Nearest);
         string path = Path.Combine(Out, $"{file}.png");
         image.SavePng(path);
-        GD.Print($"[shot] {path} {image.GetWidth()}x{image.GetHeight()}");
+        GD.Print($"[shot] {path} {image.GetWidth()}x{image.GetHeight()} weather {(_loop!.Session.Weather.Raining ? "raining" : "dry")}");
     }
 
     private static IEnumerable<Node> Everything(Node from)

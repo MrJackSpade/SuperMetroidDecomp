@@ -16,6 +16,127 @@ namespace Game.Tests.Glitches;
 /// </summary>
 public sealed class ShotChecks
 {
+    /// <summary>
+    /// The ten-missile Zebetite kill (https://wiki.supermetroid.run/10_Missile_Zebetite_Kill): a Zebetite mends a
+    /// little on each turn it takes, but none for 5 after a hit, and takes turns only while the
+    /// view reaches it, so ten missiles fell it only if it is kept out of view most of the time between them. In Mother
+    /// Brain's room, with one Zebetite fallen (the pair at 632 standing) or three (the last pair, at 248), ten missiles
+    /// of 100 strike it 20 updates apart from update 0, before the enemies' turn of their update, and the view lies over
+    /// it for the first 1 to 6 of each 20 updates, or all of them, and off it just past its right edge otherwise, and
+    /// over it from update 200: whether it stands, its health and how many have fallen match the original CPU's every
+    /// update of 212: Classic's ten-missile Zebetite kill (#443, its capture <c>zebetite-ten-native.csv</c> in
+    /// <c>zebetite-443.zip</c>, 14 cases). Out of view for all but 5 of each 20 updates or more, it falls on update 200
+    /// at the earliest; out of view for 14 or fewer, or never, it stands with 10 or 150 health left.
+    /// </summary>
+    [Check]
+    public void ZebetitesFallToTenMissilesAsOnTheCartridge()
+    {
+        string[] lines = Lines("zebetite-443.zip", "zebetite-ten-native.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int generationColumn, int visibleColumn, int frameColumn, int idColumn, int healthColumn, int eventsColumn) =
+            (Column("generation"), Column("visible"), Column("frame"), Column("id"), Column("health"), Column("events"));
+        var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => (Generation: int.Parse(cells[generationColumn]), Visible: int.Parse(cells[visibleColumn]))).ToList();
+        Expect.Equal(14, cases.Count);
+        foreach (var group in cases)
+        {
+            (int generation, int visible) = group.Key;
+            string label = $"generation {generation}, in view {visible}";
+            using var play = new GlitchPlay("res://game/rooms/tourian/mother_brain.tscn", PixelPosition.FromWhole(984, 136), Facing.Left);
+            for (int fallen = 0; fallen < generation; fallen++)
+                play.Session.Progress.Record($"zebetite_destroyed_{fallen}");
+            play.Restart(PixelPosition.FromWhole(984, 136), Facing.Left);
+            Samus samus = play.Samus;
+            samus.Inventory.SetCapacity(Amounts.Energy, 1499);
+            samus.Inventory.Fill(Amounts.Energy);
+            var zebetite = play.Room.GetNode<Game.Enemies.Zebetite>("Zebetite");
+            Collider hurtbox = zebetite.GetNode<Collider>("Hurtbox");
+            int over = zebetite.Position.X.Whole - 128, past = zebetite.Position.X.Whole + zebetite.BodyHalfWidth + 1;
+            int Fallen() => Enumerable.Range(0, 4).Count(at => play.Session.Progress.Has($"zebetite_destroyed_{at}"));
+            foreach (string[] row in group.OrderBy(cells => int.Parse(cells[frameColumn])))
+            {
+                int frame = int.Parse(row[frameColumn]);
+                if (frame < 200 && frame % 20 == 0)
+                    zebetite.TakeHit(new Hit(100, HitSide.Player, new HitKind(HitKinds.Missile)), hurtbox);
+                play.Session.Camera.MoveTo(frame >= 200 || frame % 20 < visible ? over : past, 0);
+                play.Step();
+
+                bool stands = row[idColumn] != "0";
+                string at = $"{label} update {frame}";
+                Expect.Equal(stands, !zebetite.IsDead, $"{at}: whether a Zebetite stands");
+                if (stands)
+                    Expect.Equal(int.Parse(row[healthColumn]), zebetite.Health.Current, $"{at}: its health");
+                Expect.Equal(int.Parse(row[eventsColumn]) >> 3, Fallen(), $"{at}: how many have fallen");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The Zebetite double kill (https://wiki.supermetroid.run/10_Missile_Zebetite_Kill, "any projectile", "including
+    /// a beam shot"): a lethal missile into the lower stub of a pair empties both, the upper falls on its
+    /// turn and the next Zebetite stands in its place, while the emptied lower stub lies a few updates more; a shot
+    /// striking that stub then hands its empty health to the new Zebetite, which falls too. In Mother Brain's room
+    /// with one Zebetite fallen, the pair at 632 standing at 100 health, a missile of 100 strikes the lower stub, and
+    /// a beam shot of 20 strikes it again before the enemies' turn of update 0 to 8, while it lies; the view lies over
+    /// the pair, and from update 8 over the Zebetite standing then: whether each stub
+    /// stands, the upper's health and how many have fallen match the original CPU's every update of 12: Classic's
+    /// Zebetite double kill (#443, its capture <c>zebetite-double-native.csv</c> in <c>zebetite-443.zip</c>, 9 cases).
+    /// The probe made both stubs before its first update; the check plays an update first, on which the pair makes its
+    /// lower stub, and sets both to 100 after it.
+    /// </summary>
+    [Check]
+    public void ZebetitesFallTwiceToAShotIntoAnEmptiedStubAsOnTheCartridge()
+    {
+        string[] lines = Lines("zebetite-443.zip", "zebetite-double-native.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int delayColumn, int frameColumn, int healthColumn, int lowerColumn, int eventsColumn) =
+            (Column("delay"), Column("frame"), Column("health"), Column("secondaryId"), Column("events"));
+        var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(cells => int.Parse(cells[delayColumn])).ToList();
+        Expect.Equal(9, cases.Count);
+        foreach (var group in cases)
+        {
+            int delay = group.Key;
+            string label = $"the second shot on update {delay}";
+            using var play = new GlitchPlay("res://game/rooms/tourian/mother_brain.tscn", PixelPosition.FromWhole(984, 136), Facing.Left);
+            play.Session.Progress.Record("zebetite_destroyed_0");
+            play.Restart(PixelPosition.FromWhole(984, 136), Facing.Left);
+            Samus samus = play.Samus;
+            samus.Inventory.SetCapacity(Amounts.Energy, 1499);
+            samus.Inventory.Fill(Amounts.Energy);
+            var upper = play.Room.GetNode<Game.Enemies.Zebetite>("Zebetite");
+            int over = upper.Position.X.Whole - 128;
+            play.Session.Camera.MoveTo(over, 0);
+            play.Step();
+            Game.Enemies.Zebetite lower = play.Room.GetChildren().OfType<Game.Enemies.Zebetite>().SingleOrDefault(stub => stub != upper)
+                ?? throw new CheckFailedException("The pair made no lower stub on its first turn.");
+            foreach (Game.Enemies.Zebetite stub in (Game.Enemies.Zebetite[])[upper, lower])
+                stub.Health.Take(stub.Health.Current - 100);
+            Collider lowerHurtbox = lower.GetNode<Collider>("Hurtbox");
+            lower.TakeHit(new Hit(100, HitSide.Player, new HitKind(HitKinds.Missile)), lowerHurtbox);
+            int Fallen() => Enumerable.Range(0, 4).Count(at => play.Session.Progress.Has($"zebetite_destroyed_{at}"));
+            foreach (string[] row in group.OrderBy(cells => int.Parse(cells[frameColumn])))
+            {
+                int frame = int.Parse(row[frameColumn]);
+                bool lowerStands = !lower.IsDead && GodotObject.IsInstanceValid(lower);
+                if (frame == delay && lowerStands)
+                    lower.TakeHit(new Hit(20, HitSide.Player, new HitKind(HitKinds.Beam)), lowerHurtbox);
+                // From update 8 the view is put over the Zebetite standing then, as the probe put it.
+                if (frame == 8)
+                    over = upper.Position.X.Whole - 128;
+                play.Session.Camera.MoveTo(over, 0);
+                play.Step();
+
+                string at = $"{label}, update {frame}";
+                Expect.Equal(row[lowerColumn] != "0", !lower.IsDead && GodotObject.IsInstanceValid(lower), $"{at}: whether the lower stub stands");
+                Expect.Equal(int.Parse(row[healthColumn]), upper.Health.Current, $"{at}: the Zebetite's health");
+                Expect.Equal(int.Parse(row[eventsColumn]) >> 3, Fallen(), $"{at}: how many have fallen");
+            }
+        }
+    }
+
     /// <summary>Classic's fixtures of the original CPU's records, from the repository's root.</summary>
     private static string Fixture(string name) =>
         Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "csharp", "test-fixtures", "movement-release", name);

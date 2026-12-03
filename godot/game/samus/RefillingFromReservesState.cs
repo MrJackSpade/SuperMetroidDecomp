@@ -80,12 +80,27 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
     }
 
     /// <summary>
+    /// Whether the X-ray scope's beam, ending while the refill holds time still, stood her up beneath it
+    /// (<see cref="StandHerUpBeneath"/>).
+    /// </summary>
+    private bool _stoodUp;
+
+    /// <summary>
+    /// Stands her up beneath the refill, as the end of an X-ray scope's beam stranded open does as the refill holds time
+    /// still: what she was doing is left for standing, or a crouch in a crouching body, at its end, as the cartridge's
+    /// end of the scope puts her pose and her movement at rest whatever she was doing, and keeps her boost and her speed
+    /// across: Reserve Mode's way into the Blue Suit (https://wiki.supermetroid.run/Shinespark_Suit#Reserve_Mode).
+    /// </summary>
+    public void StandHerUpBeneath() => _stoodUp = true;
+
+    /// <summary>
     /// Ends the refill as an update begins: she goes on in what she was doing as it began, as she was then, a landing
     /// she was settling from among it, as the cartridge's refill leaves her pose and its count where they were. The
     /// X-ray scope does not take her back: the refill gave her its hold, and she is her own again at rest, with time
-    /// running, while the scope's beam goes on with its course (<see cref="SamusXray.StepBeam"/>).
+    /// running, while the scope's beam goes on with its course (<see cref="SamusXray.StepBeam"/>). Stood up beneath the
+    /// refill, she stands, or crouches in a crouching body (<see cref="StandHerUpBeneath"/>).
     /// </summary>
-    private static void End(Samus samus)
+    private void End(Samus samus)
     {
         samus.NoteRefillEnded();
         samus.Release();
@@ -93,6 +108,12 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
         {
             scope.LeaveBeamOn();
             samus.ChangeState(XrayState.AtRest(samus));
+        }
+        else if (_stoodUp)
+        {
+            // Stood up, never let fall: the cartridge sets a standing pose, or a crouch for a crouching one, wherever
+            // she is, and her movement finds the ground gone afterwards.
+            samus.ChangeState(samus.Form == Player.Crouching ? new CrouchingState() : new StandingState());
         }
     }
 }

@@ -101,11 +101,18 @@ public partial class SamusXray : Node2D
             return;
         if (HasClosed)
         {
-            // Its last step ends the scope only while time is held still; with time running it stays as it is.
-            if (samus.State.Stops.HasFlag(Stopped.Enemies))
-                Finish(samus);
-            else
+            // Its last step ends the scope only while time is held still; with time running it stays as it is. Ended
+            // so with time held by a refill from her reserves, the scope stands her up beneath it, as the cartridge's
+            // end of the scope stands her up in whatever she is doing (the stand-up glitch).
+            if (!samus.State.Stops.HasFlag(Stopped.Enemies))
+            {
                 IsStranded = true;
+                return;
+            }
+
+            Finish(samus);
+            if (samus.State is RefillingFromReservesState refill)
+                refill.StandHerUpBeneath();
             return;
         }
 

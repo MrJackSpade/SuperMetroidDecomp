@@ -2180,6 +2180,185 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Reserve Mode's way into the Blue Suit (https://wiki.supermetroid.run/Shinespark_Suit#Reserve_Mode): the X-ray
+    /// scope's beam stranded open by a refill from her reserves (<see cref="StrandTheScopeByARefill"/>), a horizontal
+    /// shinespark under way on the ground, and a second refill as her energy is gone: the stranded beam ends as the
+    /// refill holds time still, and stands her up beneath it, so that she comes out of the refill standing, keeping the
+    /// spark's boost and its speed across, as the original CPU's does: Classic's forced-state Blue Suit (#428,
+    /// <c>forced-blue-428.zip</c>, entry <c>forced-blue.csv</c>, its case <c>reserve-mode-forced-stand</c>).
+    /// </summary>
+    [Check]
+    public void ReserveModeStandsASparkUpAsOnTheCartridge()
+    {
+        string[] lines = Lines("forced-blue-428.zip", "forced-blue.csv");
+        string[] header = lines[0].Split(',');
+        string[] fields = lines.Skip(1).Select(line => line.Split(',')).Single(cells => cells[Array.IndexOf(header, "owner")] == "reserve-mode-forced-stand");
+        using var play = new GlitchPlay(ReserveModeRoom, PixelPosition.FromWhole(128, 235), Facing.Right);
+        Samus samus = play.Samus;
+        samus.Inventory.Grant(Equipment.SpeedBooster);
+        StrandTheScopeByARefill(play, samus);
+        samus.ChangeState(ShinesparkState.Launched(1, 0));
+        samus.Inventory.Restore(Amounts.ReserveEnergy, 5);
+        samus.Inventory.Restore(Amounts.Energy, 0);
+        samus.CoverWith(new RefillingFromReservesState());
+        Pixels across = samus.DashSpeed;
+        for (int update = 0; samus.State is RefillingFromReservesState; update++)
+        {
+            if (update == 200)
+                throw new CheckFailedException("The second refill did not end.");
+            across = samus.DashSpeed;
+            play.Step();
+        }
+
+        Expect.False(samus.Xray is { IsOpen: true }, "the stranded beam ends as the refill holds time still");
+        string actual = string.Join(",", samus.State.GetType().Name, samus.IsBoosting ? "0400" : "0000", Hex(across.Whole), Hex(across.Fraction));
+        string expected = string.Join(",", nameof(StandingState), fields[Array.IndexOf(header, "boost")], fields[Array.IndexOf(header, "extra_speed")], fields[Array.IndexOf(header, "extra_subspeed")]);
+        Expect.Equal(expected, actual);
+    }
+
+    /// <summary>
+    /// Reserve Mode, the greyout (https://wiki.supermetroid.run/Shinespark_Suit#Reserve_Mode): with the X-ray scope
+    /// looked through, her energy gone with five in her reserves, the refill takes its hold of time from the scope and
+    /// lets her go at rest with time running, so that the beam, closed as Run is let go, is stranded open, the room
+    /// suspended (row <c>0</c>); a scope closed in her own hands puts itself away (row <c>1</c>). Whether the beam is
+    /// still there, at its end, matches the original CPU's: Classic's Reserve Mode (#433,
+    /// <c>reserve-mode-433.zip</c>, entry <c>reserve-mode.csv</c>, both rows). From the greyout, as Classic's own
+    /// verification went on, a crystal flash begins and a crouch with the boost stores a charge, the beam stranded still.
+    /// </summary>
+    [Check]
+    public void ReserveModeMatchesTheCartridge()
+    {
+        string[] lines = Lines("reserve-mode-433.zip", "reserve-mode.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int frozen, int hdma, int phase) = (Column("frozen_before"), Column("hdma_mask"), Column("xray_phase"));
+        var failures = new List<string>();
+        foreach (string[] fields in lines.Skip(1).Select(line => line.Split(',')))
+        {
+            using var play = new GlitchPlay(ReserveModeRoom, PixelPosition.FromWhole(128, 235), Facing.Right);
+            Samus samus = play.Samus;
+            if (fields[frozen] == "0")
+            {
+                StrandTheScopeByARefill(play, samus);
+            }
+            else
+            {
+                samus.Inventory.Grant(Equipment.XrayScope);
+                samus.Select(Equipment.XrayScope);
+                TakeUpTheScope(play, samus);
+                CloseTheScope(play, samus);
+            }
+
+            string actual = samus.Xray is { IsOpen: true, IsStranded: true } ? "04,0005" : samus.Xray is { IsOpen: false } ? "00,0000" : "open,unstranded";
+            if (actual != $"{fields[hdma]},{fields[phase]}")
+                failures.Add($"frozen {fields[frozen]}: beam,phase expected {fields[hdma]},{fields[phase]}, got {actual}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+
+        // A crystal flash from the greyout: a Power Bomb's blast ends where she crouches with the chord held.
+        int lifetime = PowerBombLifetime(ReserveModeRoom);
+        using (var play = new GlitchPlay(ReserveModeRoom, PixelPosition.FromWhole(128, 235), Facing.Right))
+        {
+            Samus samus = play.Samus;
+            StrandTheScopeByARefill(play, samus);
+            samus.Inventory.Grant(Equipment.MorphBall);
+            foreach (string amount in new[] { Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs })
+            {
+                samus.Inventory.SetCapacity(amount, 10);
+                samus.Inventory.Fill(amount);
+            }
+
+            GameAction[] chord = [Actions.AngleUp, Actions.AngleDown, GameAction.Down, GameAction.Attack];
+            for (int update = 0; samus.State is not CrouchingState; update++)
+            {
+                if (update == 30)
+                    throw new CheckFailedException($"She did not crouch from the greyout; she is in {samus.State.GetType().Name}.");
+                play.Step([GameAction.Down]);
+            }
+
+            LayPowerBomb(samus, samus.Position);
+            for (int update = 0; update <= lifetime && samus.State is not CrystalFlashState; update++)
+                play.Step(chord);
+            Expect.True(samus.State is CrystalFlashState, $"a crystal flash begins from the greyout (she is in {samus.State.GetType().Name})");
+            Expect.True(samus.Xray is { IsOpen: true, IsStranded: true }, "the greyout goes on through the crystal flash");
+        }
+
+        // A crouch with the boost from the greyout stores a charge.
+        using (var play = new GlitchPlay(ReserveModeRoom, PixelPosition.FromWhole(128, 235), Facing.Right))
+        {
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.SpeedBooster);
+            StrandTheScopeByARefill(play, samus);
+            samus.BoostFully();
+            for (int update = 0; !samus.HasStoredShine; update++)
+            {
+                if (update == 30)
+                    throw new CheckFailedException($"A crouch with the boost stored no charge from the greyout; she is in {samus.State.GetType().Name}.");
+                play.Step([GameAction.Down]);
+            }
+
+            Expect.True(samus.Xray is { IsOpen: true, IsStranded: true }, "the greyout goes on through the stored charge");
+        }
+    }
+
+    /// <summary>An empty room with a floor at block row 16, in which she stands at (128, 235).</summary>
+    private static GlitchRoom ReserveModeRoom => GlitchRoom.Open("reserve_mode", 32, 20, (_, row) => row == 16);
+
+    /// <summary>
+    /// Takes up the X-ray scope with Run held, from her stand with the scope chosen, and has her energy found gone with
+    /// five in her reserves while she looks through it: the refill lets her go at rest, time running, and the beam,
+    /// closed as Run is let go on the refill's last update, is left stranded open: Reserve Mode.
+    /// </summary>
+    private static void StrandTheScopeByARefill(GlitchPlay play, Samus samus)
+    {
+        samus.Inventory.Grant(Equipment.XrayScope);
+        samus.Inventory.Grant(Equipment.ReserveTank);
+        samus.Inventory.SetCapacity(Amounts.Energy, 99);
+        samus.Inventory.SetCapacity(Amounts.ReserveEnergy, 100);
+        samus.Inventory.Restore(Amounts.ReserveEnergy, 5);
+        samus.Select(Equipment.XrayScope);
+        TakeUpTheScope(play, samus);
+        samus.Inventory.Restore(Amounts.Energy, 0);
+        play.Step([Actions.Run]);
+        Expect.True(samus.State is RefillingFromReservesState, $"the refill holds her once her energy is found gone (she is in {samus.State.GetType().Name})");
+        // Run is held through the refill and let go on its last update, as its hold of time ends: held then, it would
+        // take the scope up again, which finishes a beam still open.
+        for (int update = 0; samus.State is RefillingFromReservesState; update++)
+        {
+            if (update == 200)
+                throw new CheckFailedException("The refill did not end.");
+            play.Step(samus.Inventory.Amount(Amounts.ReserveEnergy) > 1 ? [Actions.Run] : []);
+        }
+
+        Expect.False(samus.State is XrayState, "the refill lets her go out of the scope");
+        CloseTheScope(play, samus);
+    }
+
+    /// <summary>Holds Run until she looks through the X-ray scope.</summary>
+    private static void TakeUpTheScope(GlitchPlay play, Samus samus)
+    {
+        for (int update = 0; samus.Xray is not { IsLooking: true }; update++)
+        {
+            if (update == 60)
+                throw new CheckFailedException($"She did not look through the scope; she is in {samus.State.GetType().Name}.");
+            play.Step([Actions.Run]);
+        }
+    }
+
+    /// <summary>Lets Run go until the scope's beam has closed and taken its last step.</summary>
+    private static void CloseTheScope(GlitchPlay play, Samus samus)
+    {
+        for (int update = 0; samus.Xray is { IsOpen: true, IsStranded: false }; update++)
+        {
+            if (update == 60)
+                throw new CheckFailedException("The scope's beam did not close.");
+            play.Step();
+        }
+    }
+
+    /// <summary>
     /// A suit collected in a spark's windup: the run to update 140 with the Speed Booster, a charge stored, the jump on
     /// 150 that begins the windup, and the suit's light laid over the windup after update 151, the view's top at 355 so
     /// that it puts her at (120, 491). The windup is held off beneath the light, and goes on from where it was once she

@@ -1936,7 +1936,28 @@ public sealed class MovementChecks
     /// then. The room is the probes' of #429.
     /// </summary>
     [Check(SplitsCases = true)]
-    public void DraygonsDeathInASparkLeavesABlueSuitAsOnTheCartridge()
+    public void DraygonsDeathInASparkLeavesABlueSuitAsOnTheCartridge() =>
+        RunDraygonDeathBlueSuit("death.csv", 24, mode => (mode & 1) == 0 ? 175 : 180);
+
+    /// <summary>
+    /// As <see cref="DraygonsDeathInASparkLeavesABlueSuitAsOnTheCartridge"/>, the spark activated in mid-air by the
+    /// probe's input for each mode, and Draygon dying after her update on 180: her place matches the original CPU's
+    /// every update of 400, and her body's contact power: Classic's mid-air activation (#426, entry
+    /// <c>midair.csv</c>, 16 cases). The capture's echo columns are her echoes' drawing, which no check compares.
+    /// </summary>
+    [Check(SplitsCases = true)]
+    public void DraygonsDeathInAMidairSparkLeavesABlueSuitAsOnTheCartridge() =>
+        RunDraygonDeathBlueSuit("midair.csv", 16, _ => 180);
+
+    /// <summary>
+    /// Plays one of Classic's Draygon Blue Suit captures (#426, <c>draygon-blue-suit-426.zip</c>) whose Draygon dies
+    /// after her update on the one <paramref name="diesAfter"/> gives for the case's mode: in the probes' room of #429,
+    /// from 200 facing right or 2100 facing left with the Morph Ball and the Speed Booster, the probe's input played.
+    /// A Draygon at the far end of the runway, still in his opening wait, takes a lethal hit on his belly then, where
+    /// the probe ran his fatal callback (<c>$A5:960D</c>). Her place and her body's contact power are compared on
+    /// every update.
+    /// </summary>
+    private static void RunDraygonDeathBlueSuit(string entry, int cases, Func<int, int> diesAfter)
     {
         Game.Enemies.Draygon? draygon = null;
         GlitchRoom Room(bool left) => GlitchRoom.Open($"draygon_blue_suit_{left}", 144, 80, (_, row) => row == 32) with
@@ -1950,15 +1971,15 @@ public sealed class MovementChecks
             },
         };
         GlitchRoom[] rooms = [Room(false), Room(true)];
-        RunPositionMatrix("draygon-blue-suit-426.zip", "death.csv", 24, ["left", "stop", "aim"], (key, recorded) =>
+        RunPositionMatrix("draygon-blue-suit-426.zip", entry, cases, ["left", "stop", "aim"], (key, recorded) =>
             (rooms[key[0]], PixelPosition.FromWhole(key[0] == 1 ? 2100 : 200, 491), key[0] == 1, (play, samus) =>
             {
                 samus.Inventory.Grant(Equipment.MorphBall);
                 samus.Inventory.Grant(Equipment.SpeedBooster);
             }, (play, frame) =>
             {
-                // His death comes after her update on 175 or 180, before her next.
-                if (frame == ((key[2] & 1) == 0 ? 176 : 181))
+                // His death comes after her update on the one given, before her next.
+                if (frame == diesAfter(key[2]) + 1)
                 {
                     Game.Enemies.Draygon dying = draygon ?? throw new CheckFailedException("Draygon was not made.");
                     Engine.World.HitResult result = dying.TakeHit(new Hit(100_000, HitSide.Player, new HitKind(HitKinds.SuperMissile)), dying.GetNode<Engine.Collision.Collider>("Belly"));

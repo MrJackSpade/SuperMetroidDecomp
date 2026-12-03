@@ -70,6 +70,13 @@ public sealed class BlockType
     /// </summary>
     public bool HeldByRoomObject { get; private init; }
 
+    /// <summary>
+    /// Whether what the block does to whoever is in it is done by a room object it raises for one turn at each point of
+    /// them it is found at, on every update ("acts_by_room_object"): with none of the room's object places free there,
+    /// it does nothing there. This game's sand is, as the cartridge's sand is a PLM.
+    /// </summary>
+    public bool ActsByRoomObject { get; private init; }
+
     /// <summary>How many updates it lasts once stood on, the update it is first stood on being the first, before it breaks.</summary>
     public int StoodOnUpdates { get; private init; }
 
@@ -255,6 +262,7 @@ public sealed class BlockType
             BrokenBy = Kinds("broken_by"),
             BreaksWhenStoodOn = data.Has("breaks_when_stood_on") && data.Flag("breaks_when_stood_on"),
             HeldByRoomObject = data.Has("held_by_room_object") && data.Flag("held_by_room_object"),
+            ActsByRoomObject = data.Has("acts_by_room_object") && data.Flag("acts_by_room_object"),
             StoodOnUpdates = data.Has("stood_on_updates") ? data.Int("stood_on_updates") : 0,
             LatchedUpdates = data.Has("latched_updates") ? data.Int("latched_updates") : 0,
             RegrowsAfter = data.Has("regrows_after") ? data.Int("regrows_after") : 0,

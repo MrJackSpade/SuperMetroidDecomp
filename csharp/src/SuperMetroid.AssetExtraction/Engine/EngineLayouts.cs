@@ -919,6 +919,14 @@ internal sealed partial class EngineLayouts
                     },
                     _ => null,
                 };
+                // Sand acts on her by a PLM it spawns at each point of her the cartridge looks at, every update she
+                // is in it; with none free it does nothing (#4108).
+                if (rules is not null && air is SpecialAirReaction.SlowSandfall or SpecialAirReaction.FastSandfall
+                    or SpecialAirReaction.QuicksandSurface or SpecialAirReaction.SubmergingQuicksand)
+                {
+                    rules["acts_by_room_object"] = true;
+                }
+
                 return rules is null ? null : new ReactingBlock($"air_{EngineSheets.FileName(air.ToString())}", rules);
             }
 

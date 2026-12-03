@@ -699,7 +699,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         if (result.Reached is { IsEmpty: false } reached)
         {
             _reached.Add(reached);
-            if (Room.Terrain.BlocksIn(reached).Any(block => block.Type.StopsVerticalSpeed))
+            if (Room.Terrain.BlocksIn(reached).Any(block => block.Type.StopsVerticalSpeed && ActsNow(block)))
             {
                 StopUpAndDown();
                 _gravityStopped = true;
@@ -716,7 +716,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// theirs does (<see cref="IBodyReadings"/>). A block beside that column, or one the body only lies against, is
     /// not one they are in; nor is a solid block, whatever of the body lies in it, as the cartridge's look at the
     /// blocks Samus is in answers only blocks of air kinds: a solid one, a spike's included, acts on whoever meets it
-    /// (<see cref="BlocksMet"/>).
+    /// (<see cref="BlocksMet"/>). A block that acts by a room object (<see cref="BlockType.ActsByRoomObject"/>) takes one
+    /// of the room's object places for one turn at each of the three it is found at, and is not one they are in there
+    /// when none is free.
     /// </summary>
     private List<Block> BlocksStoodIn()
     {
@@ -728,7 +730,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         {
             foreach (Block block in Room.Terrain.BlocksIn(new PixelRect(x, y, 1, 1)))
             {
-                if (!block.Type.Solid && !blocks.Contains(block))
+                if (block.Type.Solid || (block.Type.ActsByRoomObject && !Room.ObjectPlaces.TakeForOneTurn()))
+                    continue;
+                if (!blocks.Contains(block))
                     blocks.Add(block);
             }
         }
@@ -789,7 +793,15 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>Whether the player's feet are in a block that pulls down and yet holds up what stands in it, as quicksand does.</summary>
     private bool StandsInBlockThatHoldsUp() =>
-        Room.Terrain.BlocksIn(FeetRect).Any(block => block.Type.Contact == BlockContact.PullsDown && block.Type.HoldsUp);
+        Room.Terrain.BlocksIn(FeetRect).Any(block => block.Type.Contact == BlockContact.PullsDown && block.Type.HoldsUp && ActsNow(block));
+
+    /// <summary>
+    /// Whether <paramref name="block"/> acts on the player on this update: one that acts by a room object
+    /// (<see cref="BlockType.ActsByRoomObject"/>) does not while every one of the room's object places is held and it
+    /// took none for them as the update began (<see cref="BlocksStoodIn"/>), as the cartridge's sand does nothing once
+    /// no PLM can be spawned for it.
+    /// </summary>
+    private bool ActsNow(Block block) => !block.Type.ActsByRoomObject || !Room.ObjectPlaces.IsFull || _stoodIn.Contains(block);
 
     /// <summary>The bottom row of the player's body.</summary>
     private PixelRect FeetRect => new(BodyRect.Left, BodyRect.Bottom - 1, BodyRect.Width, 1);
@@ -2519,7 +2531,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         Pixels? held = null;
         foreach (Block under in Room.Terrain.BlocksIn(new PixelRect(body.Left, below, body.Width, reached - below + 1)))
         {
-            if (under.Type.Contact != BlockContact.PullsDown || !under.Type.HoldsUp)
+            if (under.Type.Contact != BlockContact.PullsDown || !under.Type.HoldsUp || !ActsNow(under))
                 continue;
             Pixels limit = under.Type.StandingLimit;
             Pixels landing = !IsFalling && limit > Pixels.Zero && distance > limit ? limit : distance;
@@ -2995,7 +3007,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         foreach (Block under in IsFalling ? [] : Room.Terrain.BlocksIn(new PixelRect(body.Left, row, body.Width, 1)))
         {
             Pixels limit = under.Type.StandingLimit;
-            if (under.Type.Contact == BlockContact.PullsDown && limit > Pixels.Zero && pressed > limit)
+            if (under.Type.Contact == BlockContact.PullsDown && limit > Pixels.Zero && pressed > limit && ActsNow(under))
                 pressed = limit;
         }
 

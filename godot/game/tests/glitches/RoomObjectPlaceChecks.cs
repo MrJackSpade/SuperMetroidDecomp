@@ -1,6 +1,7 @@
 using Engine.Actors;
 using Engine.Shared;
 using Engine.Tests;
+using Game.Data;
 
 namespace Game.Tests.Glitches;
 
@@ -60,5 +61,43 @@ public sealed class RoomObjectPlaceChecks
         }
 
         Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>
+    /// Sand under G-Mode (Classic's <c>VerifyGModeSandOverload</c>; the wiki: "Touching sand spawns PLMs every frame",
+    /// and "Sand is a PLM, so it does not affect Samus in G-mode"): Samus in submerging quicksand from rows 2 to 11,
+    /// a floor below, the room's objects suspended by the X-ray scope's beam opened over her. Each update the three
+    /// points of her in the sand each take a place, so that the room's 40 are all held on the 14th update, by 13 of
+    /// three and one more; until then the sand takes her down at its own pace, and from then it does nothing, and she
+    /// falls faster than it would take her.
+    /// </summary>
+    [Check]
+    public void SandUnderGModeFillsThePlacesAndThenActsNoMore()
+    {
+        var tiles = new Dictionary<char, Dictionary<string, object>> { ['S'] = new() { ["kind"] = "block", ["block"] = "blocks/air_submerging_quicksand.json" } };
+        string[] rows = [.. Enumerable.Range(0, 32).Select(row => string.Concat(Enumerable.Range(0, 16).Select(column =>
+            row >= 28 || column is 0 or 15 ? '#' : row is >= 2 and < 28 ? 'S' : '.')))];
+        var room = new GlitchRoom("sand_overload", rows) { Tiles = tiles };
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 80), Facing.Right);
+        Samus samus = play.Samus;
+        samus.Inventory.Grant(Equipment.XrayScope);
+        samus.Xray!.Open(samus);
+        var taken = new List<int>();
+        var down = new List<Pixels>();
+        for (int update = 0; update < 30; update++)
+        {
+            Pixels before = samus.Position.Y;
+            play.Step();
+            taken.Add(play.Room.ObjectPlaces.Taken);
+            down.Add(samus.Position.Y - before);
+        }
+
+        int full = taken.IndexOf(40);
+        Expect.Equal(13, full, $"the places are all held on the 14th update: {string.Join(",", taken)}");
+        Expect.True(taken.Take(full).Select((count, at) => count - (at == 0 ? 0 : taken[at - 1])).All(step => step is > 0 and <= 3), $"each update takes a place for each point of her in the sand, three at most: {string.Join(",", taken)}");
+        Pixels sinking = Pixels.FromNumber(1.125);
+        // The first update is her arrival's, which also settles her: from the next the sand's pace is hers.
+        Expect.True(down.Skip(1).Take(full - 1).All(step => step == sinking), $"the sand takes her down at its own pace until then: {string.Join(",", down.Take(full))}");
+        Expect.True(down.Skip(full + 1).Any(step => step > sinking), $"then it does nothing, and she falls faster: {string.Join(",", down.Skip(full + 1))}");
     }
 }

@@ -88,6 +88,8 @@ internal static partial class EngineReactions
         Beams(["plasma"], table.Plasma);
         hits.Add((["missile"], shotsHarm ? new Outcome(Halves(table.Ordnance.Missile.Multiplier)) : spared));
         hits.Add((["super_missile"], shotsHarm ? new Outcome(Halves(table.Ordnance.SuperMissile.Multiplier)) : spared));
+        // The Chainsaw's strike, a glitch beam's that the cartridge takes through the Super Missile's column (#4113).
+        hits.Add((["chainsaw"], shotsHarm ? new Outcome(Halves(table.Ordnance.SuperMissile.Multiplier)) : spared));
         hits.Add((["bomb"], shotsHarm ? new Outcome(Halves(table.Ordnance.Bomb.Multiplier)) : sparedBlast));
         // A power bomb's blast takes no notice of an enemy whose table gives the blast nothing against it: the old
         // game passes such an enemy by before anything of the enemy's is asked, so it shows no dud, and it is not

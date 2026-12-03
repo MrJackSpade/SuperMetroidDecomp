@@ -2,6 +2,8 @@ using Engine.Actors;
 using Engine.Input;
 using Engine.Shared;
 using Engine.Tests;
+using Engine.World;
+using Engine.World.Objects;
 using Game.Data;
 using Godot;
 
@@ -59,5 +61,89 @@ public sealed class GlitchBeamChecks
 
         Expect.Equal("800,600,400", string.Join(",", healths), "the Dessgeega's health, each time the shot strikes it");
         Expect.False(shot.HasEnded, "the shot outlasts both strikes");
+    }
+
+    /// <summary>
+    /// The Chainsaw (#4113; Classic #396, <c>VerifyChainsawFiring</c>), with no Power Bomb out: Wave, Spazer and Plasma
+    /// switched on together, Samus standing facing a blue door's cap, a shot let go. Its Wave scan opens the door it
+    /// lies in on the update it is fired, and the shot, unseen and still, is gone after that update, as the cartridge's
+    /// overread callback deletes it on its first.
+    /// </summary>
+    [Check]
+    public void AChainsawShotWithNoPowerBombOpensABlueDoorAndIsGone()
+    {
+        GlitchRoom room = GlitchRoom.Open("chainsaw_door", 16, 16, (_, row) => row >= 12) with
+        {
+            Furnishing = () =>
+            {
+                var cap = ResourceLoader.Load<PackedScene>("res://game/objects/door_cap/door_cap.tscn").Instantiate<Barrier>();
+                cap.Name = "Cap";
+                cap.Set("DataFile", "objects/door_cap_blue_right.json");
+                cap.Position = PixelPosition.FromWhole(144, 128);
+                return [cap];
+            },
+        };
+        using var play = ArmedForTheChainsaw(room, PixelPosition.FromWhole(136, 160));
+        Samus samus = play.Samus;
+        play.Step(GameAction.Attack);
+        Expect.True(play.Room.Projectiles.Any(projectile => projectile.Launcher == samus), "the shot is out on the update it is fired");
+        play.Step();
+        play.Step();
+        Expect.False(play.Room.Projectiles.Any(projectile => projectile.Launcher == samus && !projectile.HasEnded), "the shot is gone");
+        Expect.True(play.Room.Objects.OfType<Barrier>().Single().IsOpen, "the blue door it lay in is open");
+    }
+
+    /// <summary>
+    /// The Chainsaw with a Power Bomb exploding (#4113; Classic #396): the bomb laid away from her and its blast under
+    /// way, a shot let go. It stays, still, for as long as the blast lasts, and a large Dessgeega (800) put on it, held
+    /// off its own movement, takes the cartridge's 150 each time it can be struck (all that is left, the last time),
+    /// through the Super Missile's column as the cartridge strikes it; once the blast is over the shot is gone.
+    /// </summary>
+    [Check]
+    public void AChainsawShotLastsThroughAPowerBombsBlastAndStrikesFor150()
+    {
+        GlitchRoom room = GlitchRoom.Open("chainsaw_blast", 64, 16, (_, row) => row >= 12);
+        using var play = ArmedForTheChainsaw(room, PixelPosition.FromWhole(136, 160));
+        Samus samus = play.Samus;
+        samus.Inventory.SetCapacity(Amounts.PowerBombs, 5);
+        samus.Inventory.Fill(Amounts.PowerBombs);
+        PowerBomb bomb = Captures.LayPowerBomb(samus, PixelPosition.FromWhole(800, 184));
+        for (int update = 0; update < 200 && !bomb.IsExploding; update++)
+            play.Step();
+        Expect.True(bomb.IsExploding, "the Power Bomb's blast is under way");
+        play.Step(GameAction.Attack);
+        Projectile shot = play.Room.Projectiles.Single(projectile => projectile.Launcher == samus && projectile is ChainsawShot);
+        PixelPosition fired = shot.Position;
+        samus.Position = new PixelPosition(Pixels.FromWhole(16 * 3), samus.Position.Y);
+        Enemy hopper = ResourceLoader.Load<PackedScene>("res://game/enemies/hopper/hopper.tscn").Instantiate<Enemy>();
+        hopper.DataFile = "enemies/dessgeega_large.json";
+        hopper.Position = fired;
+        Expect.True(play.Room.Spawn(hopper), "the Dessgeega placed");
+        hopper.HoldOff(100_000);
+        var healths = new List<int> { hopper.Health.Current };
+        while (bomb.IsExploding && !shot.HasEnded)
+        {
+            play.Step();
+            Expect.Equal(fired, shot.Position, "the shot stays where it was fired");
+            if (hopper.Health.Current != healths[^1])
+                healths.Add(hopper.Health.Current);
+        }
+
+        Expect.True(healths.Count >= 2, $"the Dessgeega is struck, its health {string.Join(",", healths)}");
+        Expect.True(healths.Zip(healths.Skip(1)).All(pair => pair.First - pair.Second == 150 || (pair.Second == 0 && pair.First < 150)), $"each strike takes 150, or what is left: {string.Join(",", healths)}");
+        for (int update = 0; update < 4; update++)
+            play.Step();
+        Expect.True(shot.HasEnded, "with the blast over the shot is gone");
+    }
+
+    /// <summary>Samus standing at <paramref name="at"/> facing right in <paramref name="room"/>, Wave, Spazer and Plasma switched on together.</summary>
+    private static GlitchPlay ArmedForTheChainsaw(GlitchRoom room, PixelPosition at)
+    {
+        var play = new GlitchPlay(room, at, Facing.Right);
+        foreach (string beam in new[] { Equipment.WaveBeam, Equipment.Spazer, Equipment.PlasmaBeam })
+            play.Samus.Inventory.Grant(beam);
+        for (int update = 0; update < 20; update++)
+            play.Step();
+        return play;
     }
 }

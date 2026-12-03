@@ -321,6 +321,26 @@ public sealed partial class EngineAssetWriter
         return projectile;
     }
 
+    /// <summary>The damage of the Chainsaw's strike: the cartridge's 150, struck through the Super Missile's column (150 / 2 × 2).</summary>
+    private const int ChainsawDamage = 150;
+
+    /// <summary>
+    /// The Chainsaw's projectile, made from the shot it stands in for: where it starts and its size stay its own, and it is
+    /// still, unseen, gone by no view, and it meets what it touches on every update, striking a target again each time
+    /// the target can be struck.
+    /// </summary>
+    private static JsonObject ChainsawProjectile(JsonObject standard)
+    {
+        var chainsaw = (JsonObject)standard.DeepClone();
+        foreach (string key in new[] { "timeline", "picture", "acceleration", "speed", "view_margin_below" })
+            chainsaw.Remove(key);
+        chainsaw["motion"] = "still";
+        chainsaw["meeting_target"] = "passes_through_and_rehits";
+        chainsaw["hits_each_update"] = true;
+        chainsaw["view_margin"] = -1;
+        return chainsaw;
+    }
+
     /// <summary>The damage of the Murder Beam's charged shot: the record the cartridge's charged all-beams shot reads past the end of its table.</summary>
     private const int MurderBeamDamage = 200;
 
@@ -488,6 +508,23 @@ public sealed partial class EngineAssetWriter
                 glitch["kinds"] = Kinds(beams);
                 foreach (JsonNode? shot in glitch["charged_shots"]!.AsArray())
                     shot!["projectile"] = MurderBeamProjectile(shot["projectile"]!.AsObject());
+            }
+
+            // The Chainsaw's plain shot, the cartridge's uncharged Wave, Spazer and Plasma: unseen and still, struck for
+            // 150, gone on any update no power bomb is exploding through, its first update's Wave scan opening a blue
+            // door it lies in. Its charged shot runs data as code on the cartridge and stays the stub (#4113).
+            if (beams == SamusBeamCombination.SpazerPlasmaWave)
+            {
+                glitch["charged_damage"] = (int)glitch["damage"]! * SamusProjectileDamageDefinitions.ChargedBeamDamageMultiplier;
+                glitch["damage"] = ChainsawDamage;
+                // Its strike is of a kind of its own: enemies take it as a Super Missile, through that column, and a
+                // blue door's cap opens to it, as to the cartridge's beam family; no other door does.
+                glitch["kinds"] = new JsonArray("chainsaw");
+                foreach (JsonNode? shot in glitch["shots"]!.AsArray())
+                {
+                    shot!["projectile"] = ChainsawProjectile(shot["projectile"]!.AsObject());
+                    shot["scene"] = "res://game/samus/chainsaw_shot.tscn";
+                }
             }
 
             variants.Add(glitch);

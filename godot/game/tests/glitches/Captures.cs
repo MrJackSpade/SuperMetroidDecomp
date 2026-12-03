@@ -155,18 +155,28 @@ internal static class Captures
         {
             int frameColumn = Array.IndexOf(Header, "frame"), inputColumn = Array.IndexOf(Header, "input");
             string[] row = Rows.Single(fields => int.Parse(fields[frameColumn], System.Globalization.CultureInfo.InvariantCulture) == frame);
-            int word = Convert.ToInt32(row[inputColumn], 16);
-            (int Bit, GameAction Action)[] buttons =
-            [
-                (0x8000, Actions.Run), (0x4000, Actions.ItemCancel), (0x2000, Actions.ItemSelect), (0x1000, GameAction.Pause),
-                (0x0800, GameAction.Up), (0x0400, GameAction.Down), (0x0200, GameAction.Left), (0x0100, GameAction.Right),
-                (0x0080, GameAction.Jump), (0x0040, GameAction.Attack), (0x0020, Actions.AngleDown), (0x0010, Actions.AngleUp),
-            ];
-            int unknown = buttons.Aggregate(word, (rest, button) => rest & ~button.Bit);
-            if (unknown != 0)
-                throw new InvalidOperationException($"The input word {row[inputColumn]} of update {frame} holds buttons {unknown:X4} no probe set up.");
-            return [.. buttons.Where(button => (word & button.Bit) != 0).Select(button => button.Action)];
+            return ActionsHeld(row[inputColumn]);
         }
+    }
+
+    /// <summary>
+    /// What a probe's controller held, from its recorded input word (<paramref name="input"/>, in hexadecimal), under
+    /// the button setup every probe gave: B runs, A jumps, X shoots, Y cancels the item, Select selects one, R and L
+    /// angle up and down, and Start pauses.
+    /// </summary>
+    public static GameAction[] ActionsHeld(string input)
+    {
+        int word = Convert.ToInt32(input, 16);
+        (int Bit, GameAction Action)[] buttons =
+        [
+            (0x8000, Actions.Run), (0x4000, Actions.ItemCancel), (0x2000, Actions.ItemSelect), (0x1000, GameAction.Pause),
+            (0x0800, GameAction.Up), (0x0400, GameAction.Down), (0x0200, GameAction.Left), (0x0100, GameAction.Right),
+            (0x0080, GameAction.Jump), (0x0040, GameAction.Attack), (0x0020, Actions.AngleDown), (0x0010, Actions.AngleUp),
+        ];
+        int unknown = buttons.Aggregate(word, (rest, button) => rest & ~button.Bit);
+        if (unknown != 0)
+            throw new InvalidOperationException($"The input word {input} holds buttons {unknown:X4} no probe set up.");
+        return [.. buttons.Where(button => (word & button.Bit) != 0).Select(button => button.Action)];
     }
 
     /// <summary>

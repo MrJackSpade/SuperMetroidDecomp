@@ -334,6 +334,20 @@ public sealed class CrystalFlashChecks
     });
 
     /// <summary>
+    /// As <see cref="SuitsCollectedInACrystalFlashMatchTheCartridge"/>, with a bomb of hers laid where she is before the
+    /// flash begins, 7 to 11 updates of its fuse left (<c>bomb</c> 0 to 4). With 9 to 11 left its throw is asked for
+    /// while the suit's light holds her, and waits for her to be let go: it throws her out of the flash then, keeping
+    /// its charge, and the jump at 400 sparks her. With 7 or 8 its throw has passed before the flash, which finishes.
+    /// Classic's bomb fuse around a suit (#434, entry <c>suit-fuse.csv</c>, 20 cases).
+    /// </summary>
+    [Check]
+    public void BombsLaidBeforeASuitInACrystalFlashMatchTheCartridge() => RunSuitsInAFlash("suit-fuse.csv", 20, (samus, bomb, bombs, fuse) =>
+    {
+        samus.Weapons.Launch(samus, bombs, PixelPosition.FromWhole(120, 491), PixelVelocity.Zero, fuse with { LastsUpdates = 7 + bomb });
+        return _ => { };
+    });
+
+    /// <summary>
     /// Plays one of Classic's captures of a suit collected in a crystal flash (#434, <c>flash-interruptions-434.zip</c>),
     /// as <see cref="SuitsCollectedInACrystalFlashMatchTheCartridge"/> says, with the bomb its <c>bomb</c> column
     /// gives laid by <paramref name="layBomb"/>: as the case is set up, or on the updates the action it returns lays it.

@@ -903,6 +903,15 @@ public partial class Samus : Player
         // begin outranks the throw, as the cartridge's knockback clears the bomb's request as it begins.
         if (_bombsHeldOff.IsRunning || BodyPowers.Any(power => power.IsActive) || KnockbackWaits)
             return;
+
+        // In another's hands, as a suit's light holds her, the throw waits and is asked for again as she is let go, as
+        // the cartridge keeps a bomb's request until her movement next looks at it.
+        if (State.InAnothersHands)
+        {
+            _bombThrowWaiting = bomb;
+            return;
+        }
+
         int away = Position.X.Whole - bomb.X.Whole;
         if (State is KnockedBackState)
         {
@@ -926,6 +935,9 @@ public partial class Samus : Player
 
     /// <summary>The throw her bombs last asked for, which may still wait to be taken (<see cref="BombJump"/>).</summary>
     private BombJumpingState? _bombThrowAsked;
+
+    /// <summary>Where the bomb lay that asked to throw her while she was in another's hands, asked again as she is let go.</summary>
+    private PixelPosition? _bombThrowWaiting;
 
     /// <summary>
     /// Withdraws a throw her bombs asked for that has not been taken: a throw that ends by itself on the update a bomb
@@ -2668,6 +2680,13 @@ public partial class Samus : Player
     /// <inheritdoc/>
     protected override void AfterState()
     {
+        // Let go out of another's hands, she answers the bomb's throw that waited for her, as her movement next does.
+        if (_bombThrowWaiting is { } waiting && !State.InAnothersHands)
+        {
+            _bombThrowWaiting = null;
+            BombJump(waiting);
+        }
+
         // Her struggle against a grip is tried once she has moved, whatever she does in it: free, she stands.
         if (Grip is { } grip && grip.Struggle(Input, Compatibility.EscapeAndDrainCount.Of(Room.Session)))
             LetGoOf(grip);

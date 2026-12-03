@@ -420,9 +420,11 @@ public sealed class MovementChecks
     /// by 80 with a floor along row 48 and, for its second geometry, blocks at rows 29 and 32 of the column ahead. Each
     /// entry is the state it names with the probe's place and speeds: 1.25 across, a dash of 4 that no momentum keeps
     /// (the probe left the cartridge's momentum flag clear), unsteered, as the cartridge's retained-momentum mode carries
-    /// her on with nothing held, and nothing down. Left out: the jump and Zoomer-hurt entries, whose probe states the
-    /// game's play does not reach as set (#4259), and the nineteen cases where Down beside a block lifts the cartridge's
-    /// Samus against it, which the game's does not do (#4258).
+    /// her on with nothing held, and nothing down. The probe's Zoomer touched her in the enemies' pass of her first
+    /// update; the game's stands beside her and has had a turn by then, as an enemy has nothing to touch with before
+    /// its first. Left out: the jump entry, whose probe state the game's play does not reach as set (#4259), and the
+    /// nineteen cases where Down beside a block lifts the cartridge's Samus against it, which the game's does not do
+    /// (#4258).
     /// </summary>
     [Check(SplitsCases = true)]
     public void DownbackMatchesTheCartridge()
@@ -436,7 +438,7 @@ public sealed class MovementChecks
         RunPositionMatrix("downback-461.zip", "downback-461-v2.csv", 1360, 5, (key, _) =>
         {
             (bool left, int entry, int geometry, int pattern, int delay) = (key[0] == 1, key[1], key[2], key[3], key[4]);
-            if (entry is 1 or 4 || liftedAgainstABlock.Contains(string.Join(",", key)))
+            if (entry is 1 || liftedAgainstABlock.Contains(string.Join(",", key)))
                 return null;
             int beside = left ? 61 : 66;
             GlitchRoom room = GlitchRoom.Open($"downback_{left}_{geometry}", 144, 80,
@@ -447,25 +449,37 @@ public sealed class MovementChecks
             {
                 samus.Inventory.Grant(Equipment.MorphBall);
                 samus.Inventory.Grant(Equipment.SpeedBooster);
-                samus.ChangeState(entry switch
+                void Seed()
                 {
-                    0 => new FallingState(),
-                    2 => new WallJumpingState(),
-                    3 => new CrawlingState(inAir: true),
-                    _ => new JumpingState(keepsSpeed: true),
-                });
-                samus.Position = PixelPosition.FromWhole(1024, entry == 3 ? 484 : 472);
-                samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
-                samus.BeGivenDash(Pixels.FromWhole(4));
-                samus.HasMomentum = false;
-                samus.SteerAfresh();
+                    samus.ChangeState(entry switch
+                    {
+                        0 => new FallingState(),
+                        2 => new WallJumpingState(),
+                        3 => new CrawlingState(inAir: true),
+                        _ => new JumpingState(keepsSpeed: true),
+                    });
+                    samus.Position = PixelPosition.FromWhole(1024, entry == 3 ? 484 : 472);
+                    samus.Velocity = new PixelVelocity(Signed(Pixels.FromParts(1, 0x4000), left), Pixels.Zero);
+                    samus.BeGivenDash(Pixels.FromWhole(4));
+                    samus.HasMomentum = false;
+                    samus.SteerAfresh();
+                }
+
+                Seed();
                 if (entry == 4)
                 {
-                    // A Zoomer touches her on the first update, beside her on the side behind, and is gone after it.
+                    // The probe's Zoomer touched her once in the enemies' pass of her first update, 8 pixels to her side
+                    // behind, and was gone after it. The game's Zoomer stands still there and has had a turn by then, as
+                    // an enemy shows nothing to touch with before its first: a set-up update with her safe, undone after.
                     zoomer = Godot.ResourceLoader.Load<Godot.PackedScene>("res://game/enemies/crawler/crawler.tscn").Instantiate<Enemy>();
                     zoomer.Set("DataFile", "enemies/zoomer.json");
                     zoomer.Position = PixelPosition.FromWhole(1024 + (left ? 8 : -8), 472);
-                    Expect.True(play.Room.Spawn(zoomer));
+                    Expect.True(play.Room.Spawn(zoomer), "the Zoomer placed");
+                    zoomer.HoldOff(100_000);
+                    samus.BeInvincibleFor(1);
+                    play.Step();
+                    Seed();
+                    play.HoldAlready(forward);
                 }
             }, (play, frame) =>
             {

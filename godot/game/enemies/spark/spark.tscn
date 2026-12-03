@@ -1,9 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://game/enemies/spark/Spark.cs" id="1"]
 [ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
 [ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="3"]
-[ext_resource type="Script" path="res://game/effects/SparkParticles.cs" id="4"]
 [ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="5"]
 
 [node name="Spark" type="Node2D"]
@@ -20,9 +19,6 @@ Role = 0
 [node name="Hurtbox" type="Node2D" parent="."]
 script = ExtResource("2")
 Role = 1
-
-[node name="Particles" type="Node2D" parent="."]
-script = ExtResource("4")
 
 [node name="Glow" type="Node2D" parent="."]
 script = ExtResource("5")

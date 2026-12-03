@@ -6,7 +6,7 @@ namespace Game.Effects;
 /// A bolt of lightning in a 3D scene (the experiment of #3999): energy crackling from one point to another along a
 /// jagged path that jumps to a new one every few updates, in one of its shapes (<see cref="Shape"/>): a sharp zigzag of
 /// even teeth that still shivers (a pirate's eye beam), or a bundle of thin strands of tight, jumpy lightning (the
-/// grapple's line, whose picture is a squiggle of electricity); drawn as a ribbon facing
+/// grapple's line, whose picture is a squiggle of electricity, and the arcs of the Wrecked Ship's sparks); drawn as a ribbon facing
 /// the camera, white-hot along its core and its colour in a soft glow about it, added on. A space pirate's eye beam and
 /// Samus's grapple beam are each one, laid where their pictures lie; it may end in a glowing knot (the grapple's end, the
 /// flare at a pirate's eye before its beam). Presentation alone: nothing of play reads it.
@@ -61,6 +61,12 @@ public sealed class BoltInDepth
     /// pixel or two, re-jagged every update.
     /// </summary>
     public static Shape Crackling { get; } = new(false, 1.8f, 2.2f, 3, 0f, Arcs: true);
+
+    /// <summary>
+    /// A Wrecked Ship spark's arcs (<see cref="SparkInDepth"/>): one erratic bolt lashing out of the spark, kinked every
+    /// two pixels or so, re-jagged every update, forking short sparks.
+    /// </summary>
+    public static Shape Discharge { get; } = new(false, 2.2f, 1.8f, 1, 0f, Arcs: true);
 
     private readonly ImmediateMesh _mesh = new();
     private readonly MeshInstance3D _ribbon;

@@ -200,7 +200,7 @@ public partial class FxShots : Node
         ("walk_left_t4216_crocomire_crocoskel_at20.40.60.80.100.130.160.200.250.300.360", "res://game/rooms/norfair/crocomire.tscn", "-", 760, 184, Facing.Left, false, 370),
         ("walk_left_t4216_crocomire", "res://game/rooms/norfair/crocomire.tscn", "-", 640, 184, Facing.Left, false, 90),
         ("walk_left_t4216_crocomire_defeated-crocomire_at40.80.120_log", "res://game/rooms/norfair/crocomire.tscn", "-", 600, 184, Facing.Left, false, 160),
-        ("t4224_sparks_powered", "res://game/rooms/wrecked_ship/electric_death.tscn", "-", 120, 560, Facing.Left, false, 90),
+        ("t4224_sparks_powered_at20.23.26.29.32.35.38.41.60.80", "res://game/rooms/wrecked_ship/electric_death.tscn", "-", 120, 560, Facing.Left, false, 90),
         ("t4244_metal_pirates", "res://game/rooms/norfair/metal_pirates.tscn", "-", -1, -1, Facing.Right, false, 150),
         ("t4244_metal_pirates_dive_at53.64.70.100.104", "res://game/rooms/norfair/metal_pirates.tscn", "-", 440, 176, Facing.Right, false, 110),
     ];

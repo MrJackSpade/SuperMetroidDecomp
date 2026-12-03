@@ -147,6 +147,15 @@ public partial class ShotsInDepth : Node2D
 
     private readonly Dictionary<ulong, Spitting> _spits = [];
 
+    /// <summary>A Wrecked Ship spark, in the scene (<see cref="SparkInDepth"/>).</summary>
+    private sealed class Sparking
+    {
+        public required SparkInDepth Spark { get; init; }
+        public bool Seen { get; set; }
+    }
+
+    private readonly Dictionary<ulong, Sparking> _sparks = [];
+
     /// <summary>For each picture, how far across its drawn pixels reach from its middle, worked out once.</summary>
     private static readonly PerPicture<float> HalfWidths = new();
 
@@ -288,6 +297,22 @@ public partial class ShotsInDepth : Node2D
             _spits.Remove(gone);
         }
 
+        // The Wrecked Ship's sparks, the ones they drip and the trails those leave: built as what they show, at the depth
+        // each stands at.
+        foreach (Sparking sparking in _sparks.Values)
+            sparking.Seen = false;
+        foreach (Node2D thing in room.GetChildren().OfType<Node2D>().Where(thing => thing is Enemy or Projectile or Effect))
+        {
+            if (thing.GetChildren().OfType<ActorVisual>().FirstOrDefault() is { } visual && SparkInDepth.Of(visual.Picture) is { } sparked)
+                Spark(thing, visual, sparked, StandingAt(visual.ZAsRelative ? thing.ZIndex + visual.ZIndex : visual.ZIndex));
+        }
+
+        foreach (ulong gone in _sparks.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
+        {
+            _sparks[gone].Spark.Free();
+            _sparks.Remove(gone);
+        }
+
         foreach (ulong gone in _beams.Where(pair => !pair.Value.Seen).Select(pair => pair.Key).ToList())
         {
             _beams[gone].Bolt.Free();
@@ -399,6 +424,25 @@ public partial class ShotsInDepth : Node2D
             Vector2 going = spitting.Last is { } last ? inRoom - last : Vector2.Zero;
             spitting.Last = inRoom;
             spitting.Spit.Show(middle, InScene(middle), visual.Picture, picture, (float)delta, going);
+        }
+
+        // A Wrecked Ship spark, its picture made clear, built in the scene: its knot, arcs and sparks while its picture
+        // shows, its sparks burning out between.
+        void Spark(Node2D thing, ActorVisual visual, SparkInDepth.Kind kind, Layer layer)
+        {
+            visual.Modulate = new Color(1, 1, 1, 0);
+            ulong id = thing.GetInstanceId();
+            if (!_sparks.TryGetValue(id, out Sparking? sparking))
+                _sparks[id] = sparking = new Sparking { Spark = new SparkInDepth(layer.Scene, this, kind) };
+            sparking.Seen = true;
+            if (visual.ShownPicture is not { } picture || !visual.IsVisibleInTree())
+            {
+                sparking.Spark.Hide();
+                return;
+            }
+
+            Vector2 middle = visual.ToGlobal(visual.ShownMiddle);
+            sparking.Spark.Show(middle, InScene(middle), visual.Picture, MostColoured(picture), (float)delta);
         }
 
         // Her grapple beam: a bolt from her cannon to the line's end, its pictures made clear, and lights along it.
@@ -525,6 +569,9 @@ public partial class ShotsInDepth : Node2D
         _blasts.Clear();
         _beams.Clear();
         _spits.Clear();
+        foreach (Sparking sparking in _sparks.Values)
+            sparking.Spark.Free();
+        _sparks.Clear();
         _grappleBolt?.Hide();
         _grappleBurst?.Hide();
         foreach (PointLight2D light in _grappleLights)
@@ -536,6 +583,7 @@ public partial class ShotsInDepth : Node2D
             if (thing is not (Effect or Projectile or Remains or Enemy or Pickup) || Showing(thing) is not { } visual)
                 continue;
             bool drawnInDepth = (thing is not (Enemy or Pickup) && BlastInDepth.IsBlast(visual.Picture, room.Content)) || IsPirateBeam(visual.Picture) || SpitInDepth.Of(visual.Picture) is not null
+                || SparkInDepth.Of(visual.Picture) is not null
                 || (thing is Projectile shot && ReferenceEquals(shot.Launcher, samus) && shot.Hit.Kinds.Contains(Beam) && visual.Picture.StartsWith("samus/shots/", StringComparison.Ordinal));
             if (drawnInDepth)
                 visual.Modulate = Colors.White;

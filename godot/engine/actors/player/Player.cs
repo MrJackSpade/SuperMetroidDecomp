@@ -658,10 +658,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Tries a move of the player's body down without making it; what it reached counts as a made move's does.</summary>
     public MoveResult TryBodyDown(Pixels distance, MoveOptions options, out PixelPosition rest, PixelRect? shapedAs = null, bool stillUp = false)
     {
-        // A try of the body she has goes nowhere where a move would (MoveBodyDown): into a block that stops outright
-        // the bearer of an active body power, as the cartridge's quicksand surface answers every scan of a
-        // speed-boosting Samus with no room at all.
-        if (shapedAs is null && distance > Pixels.Zero && IsStoppedOutrightBelow(distance))
+        // A try of the body she has, while she falls, goes nowhere into a block that stops outright the bearer of an
+        // active body power, down or up, as the cartridge's quicksand surface answers a scan of a speed-boosting Samus
+        // on the way down with no room at all, whichever way the scan goes. At rest or on the way up the try goes on.
+        if (shapedAs is null && !distance.IsZero && IsFalling && IsStoppedOutrightBelow(distance))
         {
             rest = Position;
             return Noted(new MoveResult(Pixels.Zero, true, true, null));
@@ -2373,9 +2373,9 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <param name="clearsWay">Whether an active body power first clears the way, as a move by the player's own speed does.</param>
     public MoveResult MoveDownBy(Pixels distance, bool clearsWay = false)
     {
-        // A block that stops outright the bearer of an active body power is not entered by a move down: the move goes
-        // nowhere, and is stopped as by ground.
-        if (distance > Pixels.Zero && IsStoppedOutrightBelow(distance))
+        // A block that stops outright the bearer of an active body power is not entered by a move down, unless they
+        // are on the way up, a rise slowed past its top among it: the move goes nowhere, and is stopped as by ground.
+        if (distance > Pixels.Zero && !IsRising && IsStoppedOutrightBelow(distance))
         {
             (_groundStoppedMove, _stoppedOnTile) = (true, null);
             OnBodyMoved(across: false, distance, Pixels.Zero);
@@ -2920,15 +2920,16 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
-    /// Whether a move down by <paramref name="distance"/> would leave the bottom row of the player's body in a block
-    /// that stops outright the bearer of a body power they have active (<see cref="BlockType.StopsBodyPowers"/>).
+    /// Whether a move down by <paramref name="distance"/> would leave the bottom row of the player's body, or a move up
+    /// its top row, in a block that stops outright the bearer of a body power they have active
+    /// (<see cref="BlockType.StopsBodyPowers"/>).
     /// </summary>
     private bool IsStoppedOutrightBelow(Pixels distance)
     {
         if (!_bodyPowers.Any(power => power.IsActive))
             return false;
         PixelRect body = BodyRect;
-        int row = body.Bottom - 1 + ((Position.Y + distance).Whole - Position.Y.Whole);
+        int row = (distance.IsNegative ? body.Top : body.Bottom - 1) + ((Position.Y + distance).Whole - Position.Y.Whole);
         foreach (Block under in Room.Terrain.BlocksIn(new PixelRect(body.Left, row, body.Width, 1)))
         {
             if (_bodyPowers.Any(power => power.IsActive && under.Type.StopsBodyPowers.Contains(power.Name)))

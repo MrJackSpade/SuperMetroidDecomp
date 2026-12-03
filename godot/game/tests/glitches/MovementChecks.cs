@@ -3119,6 +3119,102 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// Maridia's quicksand surface against a body moved or fitted up or down by 7 pixels into it, her vertical direction
+    /// and her body's contact power as the probe set them, at 136 across in the probe's room (16 blocks square, the surface
+    /// in row 10 of column 8), the spin's body at 149 over it or 185 under it. A move down at rest is the press of a stand on
+    /// it, held to the surface's limit, 0.1875, or stopped dead with her body the boost's weapon; falling, the move is
+    /// kept and held, or stopped dead; on the way up, a rise slowed past its top included, it passes. A move up is a rise
+    /// and passes. A fitting's try is stopped dead only while she falls with the power, up or down. Whether the move or try
+    /// is stopped or held, and how far it goes, match the original CPU's: Classic's sand probe (#463,
+    /// <c>sand-probe-463.zip</c>, entry <c>sand-probe-463-v1.csv</c>, 22 of its 32 cases). The probe's sand flag for a
+    /// fitting is cleared by her next move before anything reads it. Left out: its vertical direction 3, which the
+    /// cartridge reads as 0 (the capture's 8 such rows equal those of 0, as the check confirms) and the game has no
+    /// counterpart for; and a move up while falling (2 cases), which the game's play has none of, a speed up being a rise.
+    /// </summary>
+    [Check]
+    public void QuicksandSurfacesMeetMovesAndFittingsAsOnTheCartridge()
+    {
+        string[] lines = Lines("sand-probe-463.zip", "sand-probe-463-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int probeColumn, int upColumn, int ydirColumn, int damageColumn, int collisionColumn, int amountColumn) =
+            (Column("probe"), Column("up"), Column("ydir"), Column("damage"), Column("collision"), Column("amount"));
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(','))];
+        Expect.Equal(32, cases.Length);
+        string Outcome(string[] fields) => $"{fields[collisionColumn]},{fields[amountColumn]}";
+        foreach (string[] three in cases.Where(fields => fields[ydirColumn] == "3"))
+        {
+            string[] zero = cases.Single(fields => fields[probeColumn] == three[probeColumn] && fields[upColumn] == three[upColumn]
+                && fields[damageColumn] == three[damageColumn] && fields[ydirColumn] == "0");
+            Expect.Equal(Outcome(zero), Outcome(three), "the cartridge reads its vertical direction 3 as 0");
+        }
+
+        var tiles = new Dictionary<char, Dictionary<string, object>> { ['S'] = new() { ["kind"] = "block", ["block"] = "blocks/air_quicksand_surface.json" } };
+        string[] rows = [.. Enumerable.Range(0, 16).Select(down => string.Concat(Enumerable.Range(0, 16).Select(across => down == 10 && across == 8 ? 'S' : '.')))];
+        var room = new GlitchRoom("sand_probe", rows) { Tiles = tiles };
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        int compared = 0;
+        foreach (string[] fields in cases)
+        {
+            (bool fitting, bool up, int ydir, bool damage) = (fields[probeColumn] == "1", fields[upColumn] == "1", int.Parse(fields[ydirColumn]), fields[damageColumn] == "1");
+            if (ydir == 3 || (!fitting && up && ydir == 2))
+                continue;
+            compared++;
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(40, 40), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.SpeedBooster);
+            bool pressed = !fitting && !up && ydir == 0 && !damage;
+            samus.TakeFormOutright(pressed ? Player.Standing : Samus.Spinning, atOnce: true);
+            // Her feet in the surface's top row, or her head in its bottom row.
+            samus.Position = PixelPosition.FromWhole(136, up ? 175 + samus.HalfHeight : 160 - samus.HalfHeight + 1);
+            samus.Velocity = PixelVelocity.Zero;
+            samus.ComeToRestLanded();
+            PixelPosition before = samus.Position;
+            Engine.Collision.MoveResult result;
+            PixelPosition after;
+            if (pressed)
+            {
+                // At rest, the move down is the press of her stand onto it.
+                samus.ChangeState(new StandingState());
+                samus.Position = before;
+                play.Step();
+                result = new Engine.Collision.MoveResult(Pixels.Zero, samus.IsOnGround, samus.IsOnGround, null);
+                after = samus.Position;
+            }
+            else
+            {
+                if (ydir == 1)
+                    samus.Rise(Pixels.FromWhole(up ? 7 : -7));
+                if (ydir == 2)
+                    samus.FallFromRest();
+                if (damage)
+                    (samus.Power(HitKinds.SpeedBoost) ?? throw new CheckFailedException("Her data gives her no speed boost.")).IsActive = true;
+                if (fitting)
+                {
+                    result = samus.TryBodyDown(Pixels.FromWhole(up ? -7 : 7), samus.BodyMoves, out after);
+                }
+                else
+                {
+                    if (ydir != 1)
+                        samus.Velocity = samus.Velocity.WithY(Pixels.FromWhole(up ? -7 : 7));
+                    result = samus.MoveDownUnderGravity();
+                    after = samus.Position;
+                }
+            }
+
+            Pixels moved = (after.Y - before.Y).Abs();
+            string actual = $"{(result.Blocked ? 1 : 0)},{Hex(moved.Whole)}{Hex(moved.Fraction)}";
+            if (actual != Outcome(fields))
+                failures.Add($"{(fitting ? "fitting" : "move")} {(up ? "up" : "down")} direction {ydir} power {(damage ? 1 : 0)}: stopped,distance expected {Outcome(fields)}, got {actual}");
+        }
+
+        Expect.Equal(22, compared);
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
+
+    /// <summary>
     /// The fitting of <see cref="PoseExpansionTriggersMatchTheCartridge"/> over quicksand: the taller body's fitting
     /// that reaches submerging sand stops her fall's speed, as the sand's touch does (<c>$84:B541</c>), and one that
     /// reaches the sand's surface, not speed boosting, goes into it and keeps her speed; neither lifts her. Speed

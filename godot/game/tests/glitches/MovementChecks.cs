@@ -1365,7 +1365,7 @@ public sealed class MovementChecks
     /// A shine stored standing in Maridia's sand under water, the surface sand or the submerging, with and without the
     /// Gravity Suit, and a spark tried three ways: her place and her energy match the original CPU's every update, to
     /// the shine's end or the crash: Classic's shinesparks from sand (#465, <c>spark-sand-465.zip</c>, 24 cases, the 8
-    /// diagonal ones under #4260).
+    /// diagonal ones among them, #4260).
     /// </summary>
     [Check(SplitsCases = true)]
     public void SparksFromSandMatchTheCartridge() =>
@@ -1375,8 +1375,8 @@ public sealed class MovementChecks
     /// <summary>
     /// A spark launched outside the sand, then carried into the surface sand or the submerging three ways, with and
     /// without the Gravity Suit: her place and her energy match the original CPU's every update to the crash:
-    /// Classic's shinesparks into sand (#465, <c>spark-sand-entry-465.zip</c>, 24 cases, the 8 diagonal ones under
-    /// #4260).
+    /// Classic's shinesparks into sand (#465, <c>spark-sand-entry-465.zip</c>, 24 cases, the 8 diagonal ones among
+    /// them, #4260).
     /// </summary>
     [Check(SplitsCases = true)]
     public void SparksIntoSandMatchTheCartridge() =>
@@ -1400,9 +1400,6 @@ public sealed class MovementChecks
     {
         RunPositionMatrix(zip, entry, cases, ["direction", "left", variantColumn], (key, recorded) =>
         {
-            // Diagonal sparks in sand differ, under #4260, which takes them in once fixed.
-            if (sandAt is not null && key[0] == 2)
-                return null;
             var (liquid, gravity, energy, capacity) = variantOf(key[2]);
             bool left = key[1] == 1;
             var rows = new string[32];

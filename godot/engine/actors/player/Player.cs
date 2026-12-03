@@ -2242,6 +2242,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     }
 
     /// <summary>
+    /// The gravity of the medium the player is in, as a pull an update: nothing once a move of this update has reached
+    /// a block that stops speed up and down (<see cref="BlockType.StopsVerticalSpeed"/>), as the cartridge's sand stops
+    /// Samus's gravity with her speed. For a movement of a game's own that gathers speed by gravity.
+    /// </summary>
+    public Pixels GravityNow => _gravityStopped ? Pixels.Zero : Pixels.FromNumber(Medium.Gravity);
+
+    /// <summary>
     /// The player's speed downward after one update of <paramref name="medium"/>'s gravity: how it gains, and where
     /// the gain stops, is the game's to say.
     /// </summary>

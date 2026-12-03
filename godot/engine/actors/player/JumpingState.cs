@@ -205,9 +205,14 @@ public sealed class JumpingState : PlayerState
         if (endedByInput)
         {
             // Ended by what is held, the gathering has still this update's movement: a dash carries her, and what
-            // she is given up or down, nothing else.
+            // she is given up or down, nothing else. A landing that move meets takes the place of the pose what was
+            // held asked for, as the cartridge's landing is written over the pose the input chose: the gathering
+            // gives nothing.
             owner.MoveAcross(byDashAlone: true);
-            return MoveGatheringByGiven(owner);
+            PlayerState? landed = MoveGatheringByGiven(owner);
+            if (landed is not null)
+                _gathered = false;
+            return landed;
         }
 
         if (_gathering.IsRunning)

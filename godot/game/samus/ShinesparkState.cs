@@ -367,10 +367,12 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
 
         if (_down != 0)
         {
-            // Upward its gain itself grows by gravity each update. Its speed goes on growing, but it rises no more
-            // whole pixels in an update than its most. The speed is her speed up or down, from rest at the launch: what
-            // limits that, as quicksand's rise limit does, limits the spark's.
-            _riseGain += gravity;
+            // Upward its gain itself grows by gravity each update, gravity as it stands once she has moved across: a
+            // block her move across reached that stops speed up and down stops gravity with it, as the cartridge's
+            // submerging sand does. Its speed goes on growing, but it rises no more whole pixels in an update than its
+            // most. The speed is her speed up or down, from rest at the launch: what limits that, as quicksand's rise
+            // limit does, limits the spark's.
+            _riseGain += samus.GravityNow;
             Pixels speed = (_fliesFalling ? samus.Velocity.Y : samus.Velocity.Y * _down) + _riseGain;
             Pixels rise = speed.Whole > samus.ShinesparkMostRise ? speed.WithWhole(samus.ShinesparkMostRise) : speed;
 

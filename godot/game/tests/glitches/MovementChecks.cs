@@ -2465,6 +2465,97 @@ public sealed class MovementChecks
     }
 
     /// <summary>
+    /// A save station is started by standing on its block, centred over it, and not by the fitting of a standing
+    /// body that reaches it: Classic's save station probe (#463, its native capture <c>save-probe-463.zip</c>, 80
+    /// cases). Samus at 136 across, centred, or 132, at one of 10 gaps above the save block, on an even or an odd
+    /// update. The probe moved her down by 7 pixels (<c>$94:9763</c>) or called the fitting's probe of a body moving
+    /// down (<c>$94:96AB</c>), in the standing pose. Where its move or probe did not reach the block (gaps 8 and 9),
+    /// she falls from rest above it for an update, and starts nothing. Where its move reached it, she stands on the
+    /// block, and starts the station where the probe's move did, centred; the cartridge's trigger takes her place
+    /// less 8 in the block's column (<c>$84:B590</c>), which the game's station, 16 wide from the block's middle,
+    /// is. Where its fitting's probe reached it, she stands up from a crouch on the block, and starts nothing on the
+    /// update she stands, as the fitting of her standing body is all that reaches the block on it. The room is the
+    /// probe's, 16 blocks square, the save block in row 10 of column 8 and a floor along row 10.
+    /// </summary>
+    [Check]
+    public void SaveStationsStartOnlyFromAStandAsOnTheCartridge()
+    {
+        string[] lines = Lines("save-probe-463.zip", "save-probe-463-v1.csv");
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int probeColumn, int centreColumn, int gapColumn, int parityColumn, int collisionColumn, int activatedColumn) =
+            (Column("probe"), Column("center"), Column("gap"), Column("parity"), Column("collision"), Column("activated"));
+        string[][] cases = [.. lines.Skip(1).Select(line => line.Split(','))];
+        Expect.Equal(80, cases.Length);
+        using var assets = new GlitchAssets();
+        GlitchRoom room = GlitchRoom.Open("save_probe", 16, 16, (_, down) => down == 10) with
+        {
+            Furnishing = () =>
+            {
+                var station = ResourceLoader.Load<PackedScene>("res://game/objects/station/save_station.tscn").Instantiate<Engine.World.Objects.Station>();
+                station.Position = PixelPosition.FromWhole(8 * 16 + 8, 10 * 16 - station.Size.Y);
+                return [station];
+            },
+        };
+        var failures = new List<string>();
+        foreach (string[] row in cases)
+        {
+            (bool fitting, bool centred, int gap, int parity, bool reached) =
+                (row[probeColumn] == "1", row[centreColumn] == "1", int.Parse(row[gapColumn]), int.Parse(row[parityColumn]), row[collisionColumn] == "1");
+            int x = centred ? 136 : 132;
+            // Play begins away from the block, where an update played to bring the clock to the case's parity meets nothing.
+            using var play = new GlitchPlay(room, PixelPosition.FromWhole(40, 40), Facing.Right, assets: assets);
+            Samus samus = play.Samus;
+            samus.Inventory.Grant(Equipment.MorphBall);
+            if (play.Session.Clock.Updates % 2 != parity)
+                play.Step();
+            // The station starts by asking whether to save, and play gives way to the question.
+            bool asked = false;
+            bool Asked() => asked |= play.Session.Mode is not Engine.Core.PlayingMode;
+            bool started;
+            if (!reached)
+            {
+                // Her feet where the probe's were, 160 less the gap, in the air.
+                samus.ChangeState(new FallingState());
+                samus.Position = PixelPosition.FromWhole(x, 160 - gap - samus.HalfHeight);
+                samus.FallFromRest();
+                play.Step();
+                started = Asked();
+            }
+            else if (!fitting)
+            {
+                samus.ChangeState(new StandingState());
+                samus.Position = PixelPosition.FromWhole(x, 160 - samus.HalfHeight);
+                for (int update = 0; update < 3 && !Asked(); update++)
+                    play.Step();
+                started = Asked();
+            }
+            else
+            {
+                samus.ChangeState(new StandingState());
+                samus.Position = PixelPosition.FromWhole(x, 160 - samus.HalfHeight);
+                samus.ChangeState(new CrouchingState());
+                play.Step();
+                started = false;
+                for (int update = 0; update < 30 && samus.State is not StandingState; update++)
+                {
+                    play.Step(GameAction.Up);
+                    started |= Asked();
+                }
+
+                Expect.True(samus.State is StandingState, $"she stands up from the crouch (gap {gap}, centred {centred})");
+            }
+
+            bool expected = row[activatedColumn] == "1";
+            if (started != expected)
+                failures.Add($"{(fitting ? "fitting" : "move")} centred {centred} gap {gap} parity {parity}: started {started}, expected {expected}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures.Take(12)));
+    }
+
+    /// <summary>
     /// Plays the cases of one of Classic's wall check probes at the check's own distance: a spin that has had its first
     /// update, at one of 17 gaps from the block in row 8 of column 6 (9 when she faces right), with a solid block over or
     /// under it or neither, at no part of a pixel across, half or all but one 65536th, at height 136 and 0x3456 of a

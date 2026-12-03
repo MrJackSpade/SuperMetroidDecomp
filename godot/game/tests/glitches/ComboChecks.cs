@@ -1287,4 +1287,147 @@ public sealed partial class ComboChecks
         play.Session.Camera.Place(0, 0);
         play.Step();
     }
+
+    /// <summary>
+    /// A combo's lights and a crash's let-go echoes sharing her shots' places, in either order, the Charge Beam and one of
+    /// the Wave, Ice, Spazer and Plasma beams, at (128, 128): the combo first, which puts her count of shots at four, so
+    /// the crash's finish lets only its second echo go, into the last place; or the crash's finish first, both echoes let
+    /// go, and the combo's lights over the first, the second still out, uncounted, and counted off as it leaves. Her count
+    /// of shots and what holds the last two places (a light, an echo or nothing) match the original CPU's after each of
+    /// the two and on 20 updates after: Classic's shared ownership (#466, entry <c>spark-ownership-466-v1.csv</c>, all
+    /// 176 records). The probe moved only the echoes after; here the lights move too.
+    /// </summary>
+    [Check]
+    public void CombosAndCrashEchoesShareHerShotsAsOnTheCartridge() =>
+        RunSharedPlaces("spark-ownership-466-v1.csv", "order", 8, (play, samus, beam, finishFirst, record) =>
+        {
+            // The capture's order 0 is the combo first.
+            bool comboFirst = !finishFirst;
+            if (comboFirst)
+                Expect.True(samus.PutOutSpecialAttack(beam), "the combo is put out");
+            else
+                FinishACrash(play, samus);
+            record();
+            if (comboFirst)
+                FinishACrash(play, samus);
+            else
+                Expect.True(samus.PutOutSpecialAttack(beam), "the combo is put out");
+            record();
+            for (int update = 0; update < 20; update++)
+            {
+                StepWithTheViewStill(play);
+                record();
+            }
+        });
+
+    /// <summary>
+    /// A crash's finish and then a combo's lights, facing either way, and then her shots reset as she enters a room: her
+    /// count of shots is nought and the last two places hold nothing, as the original CPU's reset leaves them. Before and
+    /// after, both match: Classic's reset (#466, entry <c>spark-reset-466-v1.csv</c>, all 16 records).
+    /// </summary>
+    [Check]
+    public void RoomsResetCrashEchoesAndCombosAsOnTheCartridge() =>
+        RunSharedPlaces("spark-reset-466-v1.csv", "left", 8, (play, samus, beam, left, record) =>
+        {
+            FinishACrash(play, samus);
+            Expect.True(samus.PutOutSpecialAttack(beam), "the combo is put out");
+            record();
+            play.Restart(PixelPosition.FromWhole(128, 128), left ? Facing.Left : Facing.Right);
+            record();
+        });
+
+    /// <summary>
+    /// A crash's finish, a combo's lights over its first echo, and then another crash entered, its energy spent: the new
+    /// crash's echoes circle her and hold no places, the light and the earlier second echo keep theirs, and the count of
+    /// her shots stays four. On its entry and the five updates after, her count of shots and what holds the last two
+    /// places match the original CPU's: Classic's crash reentry (#466, entry <c>spark-reentry-466-v1.csv</c>, all 56
+    /// records).
+    /// </summary>
+    [Check]
+    public void CrashesEnteredOverCombosHoldPlacesAsOnTheCartridge() =>
+        RunSharedPlaces("spark-reentry-466-v1.csv", "left", 8, (play, samus, beam, left, record) =>
+        {
+            FinishACrash(play, samus);
+            Expect.True(samus.PutOutSpecialAttack(beam), "the combo is put out");
+            record();
+            samus.Position = PixelPosition.FromWhole(128, 128);
+            samus.Inventory.Restore(Amounts.Energy, 29);
+            samus.ChangeState(ShinesparkState.Launched(left ? -1 : 1, 0));
+            StepWithTheViewStill(play);
+            Expect.True(samus.State is ShinesparkState { IsCrashing: true }, "the spark crashes on its first update");
+            record();
+            for (int update = 0; update < 5; update++)
+            {
+                StepWithTheViewStill(play);
+                record();
+            }
+        });
+
+    /// <summary>Plays a horizontal spark at (128, 128) out of energy at 29 to the end of its crash, the view at the room's corner.</summary>
+    private static void FinishACrash(GlitchPlay play, Samus samus)
+    {
+        samus.Position = PixelPosition.FromWhole(128, 128);
+        samus.Inventory.Restore(Amounts.Energy, 29);
+        samus.ChangeState(ShinesparkState.Launched(samus.Facing == Facing.Left ? -1 : 1, 0));
+        for (int update = 0; samus.State is ShinesparkState; update++)
+        {
+            if (update == 200)
+                throw new CheckFailedException("A crash did not end within 200 updates.");
+            StepWithTheViewStill(play);
+        }
+
+        samus.HoldAsTheyAre();
+        samus.Position = PixelPosition.FromWhole(128, 128);
+    }
+
+    /// <summary>
+    /// Plays one of Classic's captures of the last two shot places (<c>spark-sequence-466.zip</c>), each case keyed by its
+    /// beam and <paramref name="keyColumn"/> (the order, or the facing), as <paramref name="play"/> plays it, comparing
+    /// her count of shots and what holds each of the last two places with the capture's records in turn.
+    /// </summary>
+    private static void RunSharedPlaces(string entry, string keyColumn, int expectedCases, Action<GlitchPlay, Samus, string, bool, Action> play)
+    {
+        string[] lines = Lines("spark-sequence-466.zip", entry);
+        string[] header = lines[0].Split(',');
+        int Column(string name) => Array.IndexOf(header, name) is var at and >= 0 ? at
+            : throw new CheckFailedException($"The capture has no column \"{name}\".");
+        (int beamColumn, int keyAt, int stageColumn, int countColumn, int type3, int type4) =
+            (Column("beam"), Column(keyColumn), Column("stage"), Column("count"), Column("type3"), Column("type4"));
+        static string Kind(string type) => type switch { "0000" => "none", "8029" => "echo", _ => "light" };
+        GlitchRoom room = GlitchRoom.Open("spark_places", 16, 12, (_, row) => row == 11);
+        using var assets = new GlitchAssets();
+        var failures = new List<string>();
+        var cases = lines.Skip(1).Select(line => line.Split(',')).GroupBy(fields => (Beam: int.Parse(fields[beamColumn]), Key: fields[keyAt] == "1")).ToList();
+        Expect.Equal(expectedCases, cases.Count);
+        foreach (var group in cases)
+        {
+            string beam = group.Key.Beam switch { 1 => Equipment.WaveBeam, 2 => Equipment.IceBeam, 4 => Equipment.Spazer, 8 => Equipment.PlasmaBeam,
+                var other => throw new CheckFailedException($"The capture names a beam {other} with no combo.") };
+            bool left = keyColumn == "left" && group.Key.Key;
+            using var glitch = new GlitchPlay(room, PixelPosition.FromWhole(128, 128), left ? Facing.Left : Facing.Right, assets: assets);
+            Samus samus = glitch.Samus;
+            samus.Inventory.Grant(Equipment.ChargeBeam);
+            samus.Inventory.Grant(beam);
+            samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
+            samus.Inventory.Fill(Amounts.PowerBombs);
+            samus.Inventory.SetCapacity(Amounts.Energy, 99);
+            string pool = samus.ShinesparkEchoPool;
+            int places = samus.Weapons.PlacesIn(pool);
+            string Holder(int place)
+            {
+                Projectile? shot = glitch.Room.Projectiles.FirstOrDefault(projectile => projectile.Launcher == samus && !projectile.HasEnded
+                    && !glitch.Room.IsLeaving(projectile) && samus.Weapons.PlaceOf(projectile) == place);
+                return shot switch { null => "none", ShinesparkEcho => "echo", SpecialAttack => "light", _ => "shot" };
+            }
+
+            var seen = new List<string>();
+            play(glitch, samus, beam, group.Key.Key, () => seen.Add($"{Hex(samus.Weapons.PlacesCounted(pool))},{Holder(places - 2)},{Holder(places - 1)}"));
+            string[] expected = [.. group.OrderBy(fields => int.Parse(fields[stageColumn])).Select(fields => $"{fields[countColumn]},{Kind(fields[type3])},{Kind(fields[type4])}")];
+            int differs = Enumerable.Range(0, Math.Max(expected.Length, seen.Count)).FirstOrDefault(at => at >= expected.Length || at >= seen.Count || expected[at] != seen[at], -1);
+            if (differs >= 0)
+                failures.Add($"beam {group.Key.Beam} {keyColumn} {(group.Key.Key ? 1 : 0)} record {differs}: count,place 3,place 4 expected {(differs < expected.Length ? expected[differs] : "none")}, got {(differs < seen.Count ? seen[differs] : "none")}");
+        }
+
+        Expect.Equal(0, failures.Count, string.Join("; ", failures));
+    }
 }

@@ -145,10 +145,15 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         if (LayoutFile.Length == 0)
             throw new InvalidOperationException($"The terrain \"{Name}\" names no layout file.");
         _layout = TerrainLayout.Read(content.ReadData(LayoutFile));
+        // A picture of rock is one the room shows mostly on its solid tiles: a false wall is a few open tiles showing
+        // the walls' pictures. A picture the room shows mostly in the open is the open's (the plain black every tile of
+        // Ceres Ridley's room shows, the room itself drawn by its floor and backdrop), not rock, wherever it lies.
         _rockPictures = [.. _layout.Tiles.SelectMany(row => row)
             .Concat(_layout.Patches.Values.SelectMany(patch => patch.Tiles.SelectMany(row => row)))
-            .Where(tile => tile.Kind == TileKind.Solid && tile.Picture.Length > 0)
-            .Select(tile => tile.Picture)];
+            .Where(tile => tile.Picture.Length > 0 && tile.Kind is TileKind.Solid or TileKind.Empty)
+            .GroupBy(tile => tile.Picture)
+            .Where(shown => shown.Count(tile => tile.Kind == TileKind.Solid) > shown.Count(tile => tile.Kind == TileKind.Empty))
+            .Select(shown => shown.Key)];
 
         // A block type shared by every set of graphics names its pictures with the set left out: the layout's is put in.
         _content = content.DrawnWith(_layout.Graphics);
@@ -1205,8 +1210,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     private HashSet<string> _rockPictures = [];
 
     /// <summary>
-    /// Whether a tile is drawn as rock, as light meets it: a solid tile, or an open one showing a picture the room's
-    /// solid tiles show, as a false wall Samus passes through. Light follows what is drawn (#4324): a wall drawn whole
+    /// Whether a tile is drawn as rock, as light meets it: a solid tile, or an open one showing a picture of rock (one
+    /// the room shows mostly on its solid tiles), as a false wall Samus passes through. Light follows what is drawn (#4324): a wall drawn whole
     /// takes light as rock, and the rock beside it shows no lit edge that gives its secret away.
     /// </summary>
     private bool DrawnAsRock(TileDefinition tile) =>

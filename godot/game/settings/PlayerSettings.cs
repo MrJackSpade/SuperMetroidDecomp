@@ -17,6 +17,22 @@ public static class PlayerSettings
     /// <summary>Every effect drawn in depth in place of the cartridge's pictures: shots, blasts, liquids and particles.</summary>
     public static readonly FlagSetting Effects3D = new("effects_3d", fallback: true);
 
+    /// <summary>
+    /// RESOLUTION (#4446): the window's size on a computer, by its height, sixteen wide for every nine high; 720 by
+    /// default, 1280x720, as the game opens (#4445). A setting of the machine, not of a game: kept in the home layer alone.
+    /// </summary>
+    public static readonly ChoiceSetting Resolution = new("resolution", ["720", "900", "1080", "1440", "2160"]);
+
+    /// <summary>FULL SCREEN (#4446): the game fills the screen on a computer, in place of a window. Off by default; the machine's, as <see cref="Resolution"/>.</summary>
+    public static readonly FlagSetting FullScreen = new("full_screen", fallback: false);
+
+    /// <summary>The window's size the resolution set names.</summary>
+    public static Godot.Vector2I WindowSize(LayeredSettings settings)
+    {
+        int height = int.Parse(Resolution.In(settings), System.Globalization.CultureInfo.InvariantCulture);
+        return new Godot.Vector2I(height * 16 / 9, height);
+    }
+
     /// <summary>The RetroArch shader preset the picture is drawn through (#4288), by its place in the filters' folder (<see cref="Filters.FilterPresets"/>). Off by default.</summary>
     public static readonly PresetSetting Filter = new("filter");
 

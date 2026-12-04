@@ -157,6 +157,13 @@ public abstract partial class GameDefinition : Resource
     /// <summary>How loud the music and the sounds play, each a share of full, from none to one: asked each update.</summary>
     public abstract (float Music, float Sounds) Volumes(GameSession session);
 
+    /// <summary>
+    /// The window the game is shown in on a computer: its size, and whether it fills the screen in place of it. Asked
+    /// each update by the game's own start alone (<see cref="GameLoop"/>), which sets the window as it changes; a
+    /// handheld's screen is the device's own, and a renderer or a check sizes its window itself.
+    /// </summary>
+    public abstract (Vector2I Size, bool FullScreen) DisplayWindow(GameSession session);
+
     /// <summary>The filter the game's picture is shown through, or none to show it as it is: asked each update.</summary>
     public abstract PictureFilter? FiltersPicture(GameSession session);
 

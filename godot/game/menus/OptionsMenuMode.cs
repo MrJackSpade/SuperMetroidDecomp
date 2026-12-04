@@ -95,6 +95,9 @@ public partial class OptionsMenuMode : GameMode
     private string? _filterFolder;
     private bool _grantedAtEntry;
 
+    /// <summary>Whether a setting of the window was changed, which over play keeps the options as they are at home.</summary>
+    private bool _windowChanged;
+
     private OptionsMenuMode(GameMode? over, GraphicsPreview? preview, string room)
     {
         _over = over;
@@ -167,6 +170,7 @@ public partial class OptionsMenuMode : GameMode
                     by => PlayerSettings.Darkness.Set(_writes, PlayerSettings.Darkness.In(settings) + by * PlayerSettings.Darkness.Step), LightsOff),
                 Flag("3D EFFECTS", PlayerSettings.Effects3D),
                 new("FILTER", () => PlayerSettings.Filter.In(settings) is null ? "OFF" : "ON", Opens: "FILTER"),
+                .. WindowRows(),
             ], Previews: true),
             new("CONTROLS",
             [
@@ -218,6 +222,32 @@ public partial class OptionsMenuMode : GameMode
                 new("STATUS", FilterStatus),
             ], Within: "GRAPHICS", Values: FilterValueX),
         ];
+    }
+
+    /// <summary>
+    /// On a computer, the rows of the window (#4446): its RESOLUTION, held while it fills the screen, and FULL SCREEN.
+    /// They are the machine's, as the buttons are: set in the home layer, over play too, and kept with the options.
+    /// </summary>
+    private Row[] WindowRows()
+    {
+        if (!GameLoop.WindowIsSettable)
+            return [];
+        LayeredSettings settings = Session.Settings;
+        return
+        [
+            new("RESOLUTION", () => PlayerSettings.Resolution.In(settings),
+                by => SetWindow(() => PlayerSettings.Resolution.Step(settings, Session.Options.Settings, by)),
+                () => PlayerSettings.FullScreen.In(settings)),
+            Toggle("FULL SCREEN", () => PlayerSettings.FullScreen.In(settings),
+                on => SetWindow(() => PlayerSettings.FullScreen.Set(Session.Options.Settings, on))),
+        ];
+    }
+
+    /// <summary>Sets a setting of the window, noting that the options are to be kept.</summary>
+    private void SetWindow(Action set)
+    {
+        set();
+        _windowChanged = true;
     }
 
     /// <summary>The folders that hold presets, the filters folder itself first, whether or not it holds any.</summary>
@@ -506,8 +536,8 @@ public partial class OptionsMenuMode : GameMode
         TesterAssists assists = TesterAssists.Of(Session);
         assists.Save();
 
-        // Buttons bound over play are kept as they are at home: they are the machine's, not the game's.
-        if (!AtHomeScreen && _mapping is { Changed: true })
+        // Buttons bound and the window set over play are kept as they are at home: they are the machine's, not the game's.
+        if (!AtHomeScreen && (_mapping is { Changed: true } || _windowChanged))
             Session.Options.Save();
         if (!AtHomeScreen && assists.Settings.GrantsAllEquipment && !_grantedAtEntry)
             TesterAssists.GrantEquipment(Session);

@@ -21,6 +21,16 @@ public partial class GameLoop : Node
     /// <summary>Makes each update's input, once started.</summary>
     private InputSampler? _input;
 
+    /// <summary>
+    /// Whether the loop sets its window as the game asks (<see cref="GameDefinition.DisplayWindow"/>): the game's own
+    /// start on a computer alone; and the window it last set, none until it first does.
+    /// </summary>
+    private bool _setsWindow;
+    private (Vector2I Size, bool FullScreen)? _windowSet;
+
+    /// <summary>Whether the game's window is the player's to set: on a computer, where a handheld's screen is the device's own.</summary>
+    public static bool WindowIsSettable => OS.HasFeature("pc");
+
     /// <summary>A loop, its game drawn into a picture of its own (<see cref="Picture"/>).</summary>
     public GameLoop() => AddChild(Picture);
 
@@ -105,6 +115,8 @@ public partial class GameLoop : Node
             Start(definition, devices, ContentLibrary.ForProject(), saves, options);
             AddChild(new Engine.Audio.AudioDirector(Session));
             FitToWindow();
+            _setsWindow = WindowIsSettable;
+            SetWindow();
         }
         catch (Exception exception)
         {
@@ -160,11 +172,36 @@ public partial class GameLoop : Node
         try
         {
             Step();
+            SetWindow();
         }
         catch (Exception exception)
         {
             Fail(exception);
         }
+    }
+
+    /// <summary>
+    /// Sets the window as the game asks, when it asks for other than was last set: filling the screen, or of its size
+    /// in the middle of the screen. The window the player sizes by hand stays so until the game asks for another.
+    /// </summary>
+    private void SetWindow()
+    {
+        if (!_setsWindow)
+            return;
+        (Vector2I Size, bool FullScreen) asked = Session.Definition.DisplayWindow(Session);
+        if (_windowSet == asked)
+            return;
+        _windowSet = asked;
+        Window window = GetWindow();
+        if (asked.FullScreen)
+        {
+            window.Mode = Window.ModeEnum.Fullscreen;
+            return;
+        }
+
+        window.Mode = Window.ModeEnum.Windowed;
+        window.Size = asked.Size;
+        window.MoveToCenter();
     }
 
     /// <summary>

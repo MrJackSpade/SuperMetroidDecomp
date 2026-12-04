@@ -74,6 +74,10 @@ public partial class SuperMetroid : GameDefinition
     public override (float Music, float Sounds) Volumes(GameSession session) =>
         (Settings.PlayerSettings.MusicVolume.Share(session.Settings), Settings.PlayerSettings.SoundVolume.Share(session.Settings));
 
+    /// <summary>The window is as the player's RESOLUTION and FULL SCREEN have it (#4446).</summary>
+    public override (Vector2I Size, bool FullScreen) DisplayWindow(GameSession session) =>
+        (Settings.PlayerSettings.WindowSize(session.Settings), Settings.PlayerSettings.FullScreen.In(session.Settings));
+
     /// <summary>The picture is shown through the RetroArch preset the player's settings name, if any (#4288).</summary>
     public override PictureFilter? FiltersPicture(GameSession session) => session.Service<Settings.ShownSettings>().Filter(session);
 

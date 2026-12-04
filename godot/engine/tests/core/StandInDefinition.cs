@@ -15,6 +15,9 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>The stand-in game plays everything at full volume.</summary>
     public override (float Music, float Sounds) Volumes(GameSession session) => (1, 1);
 
+    /// <summary>The stand-in game is shown in a window of the standard screen's size.</summary>
+    public override (Godot.Vector2I Size, bool FullScreen) DisplayWindow(GameSession session) => (GameSession.StandardScreen, false);
+
     /// <summary>The stand-in game's picture is shown as it is.</summary>
     public override PictureFilter? FiltersPicture(GameSession session) => null;
 

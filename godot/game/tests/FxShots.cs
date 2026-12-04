@@ -157,6 +157,9 @@ public partial class FxShots : Node
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
         ("t4445_landing_site_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("optionsmenuhome_page1_t4446_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page1_t4446_fullscreen_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenu_page1_t4446_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
         ("optionsmenuhome_t4292_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("optionsmenuhome_page1_t4292_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("optionsmenuhome_page2_t4292_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
@@ -443,6 +446,8 @@ public partial class FxShots : Node
         // A row "_nolights" shows with the lights off, "_no3d" with the 3D effects off, and "_dark<N>" at a darkness of N.
         if (room.Name.Contains("_nolights", StringComparison.Ordinal))
             Game.Settings.PlayerSettings.Lights.Set(options.Settings, false);
+        if (room.Name.Contains("_fullscreen", StringComparison.Ordinal))
+            Game.Settings.PlayerSettings.FullScreen.Set(options.Settings, true);
         if (room.Name.Contains("_no3d", StringComparison.Ordinal))
             Game.Settings.PlayerSettings.Effects3D.Set(options.Settings, false);
         if (System.Text.RegularExpressions.Regex.Match(room.Name, "_dark([0-9]+)") is { Success: true } dark)

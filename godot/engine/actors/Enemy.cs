@@ -243,11 +243,21 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
                 Visual = visual;
         }
 
-        // Every enemy glows faintly all over, but for what glows of it already, so it can be made out in the dark (#4395).
-        foreach (ActorVisual visual in Visuals.ToArray())
-            SurfaceEmission.AddFaintTo(visual);
+        // An enemy glows faintly all over, but for what glows of it already, so it can be made out in the dark (#4395).
+        if (GlowsFaintly)
+        {
+            foreach (ActorVisual visual in Visuals.ToArray())
+                SurfaceEmission.AddFaintTo(visual, SurfaceEmission.CreatureGlow);
+        }
         OnEnterRoom();
     }
+
+    /// <summary>
+    /// Whether its visuals glow faintly all over, but for what glows of them already (<see
+    /// cref="SurfaceEmission.AddFaintTo"/>), so it can be made out in the dark (#4395): every enemy's but what is the
+    /// room's rock, as a face block and Spore Spawn's body are.
+    /// </summary>
+    protected virtual bool GlowsFaintly => true;
 
     /// <summary>
     /// The enemy's visuals: those that are its children, and those of a group of its scene that draws its children as

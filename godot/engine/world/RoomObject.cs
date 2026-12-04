@@ -58,7 +58,7 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IHasVal
         {
             visual.Bind(room.Content);
             if (GlowsFaintly)
-                SurfaceEmission.AddFaintTo(visual);
+                SurfaceEmission.AddFaintTo(visual, SurfaceEmission.CreatureGlow);
         }
 
         OnEnterRoom();

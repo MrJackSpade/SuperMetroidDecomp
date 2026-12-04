@@ -130,10 +130,16 @@ public partial class SurfaceEmission : Node2D
     public string GlowsWithColours { get; set; } = "";
 
     /// <summary>
-    /// How strongly a thing's faint glow shines (<see cref="AddFaintTo"/>): the red Waver's (#4336), which the owner
-    /// found "the perfect balance of visible and subtle" (2026-12-03, #4395).
+    /// How strongly an item's faint glow shines (<see cref="AddFaintTo"/>): the red Waver's (#4336), which the owner
+    /// found "the perfect balance of visible and subtle" (2026-12-03, #4395), as items glow (#4403).
     /// </summary>
-    private const float FaintGlow = 0.35f;
+    public const float PickupGlow = 0.35f;
+
+    /// <summary>
+    /// How strongly a creature's faint glow shines (<see cref="AddFaintTo"/>), an enemy's and what it launches: 30% less
+    /// than an item's (the owner's, 2026-12-03, #4395: "dim the general enemy emission by 30%").
+    /// </summary>
+    public const float CreatureGlow = PickupGlow * 0.7f;
 
     /// <summary>The most other glows of its visual a faint glow leaves their pixels to.</summary>
     private const int MostMasks = 4;
@@ -146,16 +152,17 @@ public partial class SurfaceEmission : Node2D
     private bool _faint;
 
     /// <summary>
-    /// Gives <paramref name="visual"/> a faint glow (#4395, #4403): a subtle glow over every pixel of its pictures that
+    /// Gives <paramref name="visual"/> a faint glow (#4395, #4403), as strong as <paramref name="glow"/> (<see
+    /// cref="CreatureGlow"/> or <see cref="PickupGlow"/>): a subtle glow over every pixel of its pictures that
     /// no other glow of it shows, in their own colours, lighting nothing, under which the room's lights still fall on it,
     /// so a creature, an enemy or an item lying in the dark can be made out. It stands beside the visual.
     /// </summary>
     /// <exception cref="InvalidOperationException">The visual stands under nothing.</exception>
-    public static void AddFaintTo(ActorVisual visual)
+    public static void AddFaintTo(ActorVisual visual, float glow)
     {
         ArgumentNullException.ThrowIfNull(visual);
         Node parent = visual.GetParent() ?? throw new InvalidOperationException($"The visual \"{visual.Name}\" stands under nothing to glow beside.");
-        parent.AddChild(new SurfaceEmission { Name = $"{visual.Name}Faint", Visual = $"../{visual.Name}", Glow = FaintGlow, Strength = 0, _faint = true });
+        parent.AddChild(new SurfaceEmission { Name = $"{visual.Name}Faint", Visual = $"../{visual.Name}", Glow = glow, Strength = 0, _faint = true });
     }
 
     /// <summary>How far from <see cref="RampsWithHue"/> a colour's hue may lie to count, in degrees.</summary>

@@ -103,7 +103,7 @@ public partial class Item : RoomObject, IFinishesAfterMessages
             AddChild(new Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true });
             AddChild(new Actors.Components.SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
             // Every item glows faintly all over, but for those, as an enemy does (#4403).
-            Actors.Components.SurfaceEmission.AddFaintTo(visual);
+            Actors.Components.SurfaceEmission.AddFaintTo(visual, Actors.Components.SurfaceEmission.PickupGlow);
         }
 
         _timeline = _type.Timeline.Length > 0 ? new TimelinePlayer(FrameTimeline.Read(Room.Content.ReadData(_type.Timeline))) : null;

@@ -74,6 +74,9 @@ public partial class SuperMetroid : GameDefinition
     public override (float Music, float Sounds) Volumes(GameSession session) =>
         (Settings.PlayerSettings.MusicVolume.Share(session.Settings), Settings.PlayerSettings.SoundVolume.Share(session.Settings));
 
+    /// <summary>The picture is shown through the RetroArch preset the player's settings name, if any (#4288).</summary>
+    public override PictureFilter? FiltersPicture(GameSession session) => session.Service<Settings.ShownSettings>().Filter(session);
+
     /// <summary>An item is announced as its type has it, or as NO ITEM FANFARE has it where that is allowed.</summary>
     public override Engine.World.Objects.ItemAnnouncement AnnouncesItem(GameSession session, Engine.World.Objects.ItemType type) =>
         Settings.NoItemFanfare.Announces(session, type);

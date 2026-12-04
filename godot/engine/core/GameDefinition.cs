@@ -157,6 +157,9 @@ public abstract partial class GameDefinition : Resource
     /// <summary>How loud the music and the sounds play, each a share of full, from none to one: asked each update.</summary>
     public abstract (float Music, float Sounds) Volumes(GameSession session);
 
+    /// <summary>The filter the game's picture is shown through, or none to show it as it is: asked each update.</summary>
+    public abstract PictureFilter? FiltersPicture(GameSession session);
+
     /// <summary>How the collection of an item of <paramref name="type"/> is heard and how long its message holds: asked as each is collected.</summary>
     public abstract ItemAnnouncement AnnouncesItem(GameSession session, ItemType type);
 

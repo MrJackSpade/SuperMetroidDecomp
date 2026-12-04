@@ -14,17 +14,17 @@ namespace Engine.Core;
 /// </summary>
 public sealed class GameSession
 {
-    /// <summary>The node the mode in control is shown under.</summary>
-    private readonly Node _host;
+    /// <summary>The picture the mode in control is shown in.</summary>
+    private readonly GamePicture _host;
 
     /// <summary>The player, once one has been asked for.</summary>
     private Player? _player;
 
     /// <summary>
-    /// Starts a session of <paramref name="definition"/>'s game, showing its modes under <paramref name="host"/> and
+    /// Starts a session of <paramref name="definition"/>'s game, showing its modes in <paramref name="host"/> and
     /// loading its assets through <paramref name="content"/>.
     /// </summary>
-    public GameSession(GameDefinition definition, Node host, ContentLibrary content, SaveFile saves, Options options)
+    public GameSession(GameDefinition definition, GamePicture host, ContentLibrary content, SaveFile saves, Options options)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(host);
@@ -56,6 +56,9 @@ public sealed class GameSession
         Darkness.DrawWhile(KeepsPlay(Mode));
         Light.DrawWhile(KeepsPlay(Mode));
     }
+
+    /// <summary>The picture the game is drawn into, which the window shows as it is or through a filter.</summary>
+    public GamePicture Picture => _host;
 
     /// <summary>Whether <paramref name="mode"/> is play, or keeps play beneath it.</summary>
     private static bool KeepsPlay(GameMode mode) => Kept(mode).Any(kept => kept is PlayingMode);
@@ -409,6 +412,7 @@ public sealed class GameSession
         // what closes it once the mode has played it.
         Sounds.OpenUpdate(Mode.GivesMusicItsTurn);
         Darkness.OpenUpdate();
+        _host.Filter = Definition.FiltersPicture(this);
         GameMode next = Mode.Step(input)
             ?? throw new InvalidOperationException($"{Mode.GetType().Name} named no mode to be in control next.");
         ClosingSoundWork closing = Mode.SoundWorkAtClose;

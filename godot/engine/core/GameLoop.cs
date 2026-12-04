@@ -21,6 +21,12 @@ public partial class GameLoop : Node
     /// <summary>Makes each update's input, once started.</summary>
     private InputSampler? _input;
 
+    /// <summary>A loop, its game drawn into a picture of its own (<see cref="Picture"/>).</summary>
+    public GameLoop() => AddChild(Picture);
+
+    /// <summary>The picture the game is drawn into, which the window shows once the loop is fitted to it.</summary>
+    public GamePicture Picture { get; } = new();
+
     /// <summary>
     /// Starts a session of <paramref name="definition"/>'s game, taking its input from <paramref name="source"/> and
     /// its assets from <paramref name="content"/>.
@@ -34,7 +40,7 @@ public partial class GameLoop : Node
         definition.CheckRememberedNames(content);
         GodotValuesLetGo.KeepUntilShutdown();
         _input = new InputSampler(source);
-        _session = new GameSession(definition, this, content, saves, options);
+        _session = new GameSession(definition, Picture, content, saves, options);
     }
 
     /// <summary>The running game.</summary>
@@ -107,11 +113,12 @@ public partial class GameLoop : Node
     }
 
     /// <summary>
-    /// Fits the started game's picture to the window it is shown in, now and each time the window changes size
+    /// Shows the started game's picture in the window, fitted to it now and each time the window changes size
     /// (<see cref="FitScreen"/>): for a loop that shows the game, as the game's own start does and a renderer of it.
     /// </summary>
     public void FitToWindow()
     {
+        AddChild(Picture.Shown);
         GetWindow().SizeChanged += FitScreen;
         FitScreen();
     }
@@ -127,7 +134,7 @@ public partial class GameLoop : Node
         Vector2I size = ScreenFor(window.Size, GameSession.StandardScreen);
         window.ContentScaleSize = size;
         Session.Shown.Resize(size);
-        GetViewport().CanvasTransform = new Transform2D(0, Session.Shown.Margin);
+        Picture.Fit(size, ScaleFor(window.Size, GameSession.StandardScreen), Session.Shown.Margin);
     }
 
     /// <summary>
@@ -138,9 +145,12 @@ public partial class GameLoop : Node
     /// </summary>
     public static Vector2I ScreenFor(Vector2I window, Vector2I standard)
     {
-        int scale = Math.Max(1, Math.Min(window.X / standard.X, window.Y / standard.Y));
+        int scale = ScaleFor(window, standard);
         return new Vector2I(Math.Max(standard.X, window.X / scale), Math.Max(standard.Y, window.Y / scale));
     }
+
+    /// <summary>How many of a window's pixels <paramref name="window"/> in size show each of the game's: the largest whole multiple at which the standard screen fits whole.</summary>
+    public static int ScaleFor(Vector2I window, Vector2I standard) => Math.Max(1, Math.Min(window.X / standard.X, window.Y / standard.Y));
 
     /// <inheritdoc/>
     public override void _PhysicsProcess(double delta)

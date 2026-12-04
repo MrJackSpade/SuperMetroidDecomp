@@ -40,8 +40,8 @@ public sealed class GameLoopChecks
         Expect.False(ReferenceEquals(first, second));
         Expect.Equal(1, second.TimesEntered);
         Expect.Equal(0, second.UpdatesRun);
-        Expect.Equal(1, loop.GetChildren().OfType<GameMode>().Count());
-        Expect.True(ReferenceEquals(second, loop.GetChildren().OfType<GameMode>().Single()));
+        Expect.Equal(1, loop.Picture.GetChildren().OfType<GameMode>().Count());
+        Expect.True(ReferenceEquals(second, loop.Picture.GetChildren().OfType<GameMode>().Single()));
 
         loop.Step();
         Expect.Equal(1, second.UpdatesRun);
@@ -60,7 +60,7 @@ public sealed class GameLoopChecks
         Expect.Equal(1, first.TimesEntered);
         Expect.Equal(1, beneath.TimesEntered);
         Expect.True(beneath.EnteredAs < first.EnteredAs, "the mode beneath enters before the one laid over it");
-        Expect.True(loop.GetChildren().OfType<GameMode>().SequenceEqual([beneath, first]), "both are on screen, the one beneath first");
+        Expect.True(loop.Picture.GetChildren().OfType<GameMode>().SequenceEqual([beneath, first]), "both are on screen, the one beneath first");
         loop.Free();
     }
 

@@ -17,6 +17,9 @@ public static class PlayerSettings
     /// <summary>Every effect drawn in depth in place of the cartridge's pictures: shots, blasts, liquids and particles.</summary>
     public static readonly FlagSetting Effects3D = new("effects_3d", fallback: true);
 
+    /// <summary>The RetroArch shader preset the picture is drawn through (#4288), by its place in the filters' folder (<see cref="Filters.FilterPresets"/>). Off by default.</summary>
+    public static readonly PresetSetting Filter = new("filter");
+
     /// <summary>
     /// Play held to the cartridge's frame for frame, for recorded movies (#4375): play goes by the cartridge's own view,
     /// and the options that change what happens in play are set aside (<see cref="CartridgePlay"/>). Off by default.

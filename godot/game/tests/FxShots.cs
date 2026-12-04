@@ -174,6 +174,16 @@ public partial class FxShots : Node
         ("t4235_acid_statue_set-lights=false_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
         ("t4289_acid_statue_set-darkness=50_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
         ("t4234_acid_statue_set-effects_3d=false_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4288_acid_statue_lit_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4288_acid_statue_set-lights=false_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4288_acid_statue_set-darkness=50_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4288_acid_statue_set-effects_3d=false_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4288_acid_statue_set-filter=crt~crt-geom.slangp_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4288_acid_statue_set-filter=crt~zfast-crt.slangp_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4288_acid_statue_set-filter=crt~crt-lottes.slangp_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("optionsmenuhome_page1_t4288_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page7_t4288_set-filter=crt~crt-geom.slangp_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page7_t4288_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("t4393_ice_beam_gate_lamp_r2_at30.60", "res://game/rooms/norfair/ice_beam_gate.tscn", "-", 980, 640, Facing.Right, false, 61),
         ("walk_right_t4394_double_chamber_lower_r2_at100.150.200.250.300.350.400", "res://game/rooms/norfair/double_chamber.tscn", "ToSingleChamberLower", -1, -1, Facing.Right, false, 401),
         ("t4400_xray_scope_orb_r2_at30.40", "res://game/rooms/brinstar/xray_scope.tscn", "ToRedBrinstarFirefleas", -1, -1, Facing.Left, false, 41),
@@ -439,7 +449,7 @@ public partial class FxShots : Node
         }
         if (room.Name.StartsWith("charge", StringComparison.Ordinal) || room.Name.Contains("_equip", StringComparison.Ordinal))
             Game.Assists.TesterAssists.GrantEquipment(_loop.Session);
-        typeof(GameLoop).GetMethod("FitScreen", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(_loop, null);
+        _loop.FitToWindow();
     }
 
     public override void _Process(double delta)
@@ -1031,10 +1041,11 @@ public partial class FxShots : Node
             }
 
             // A row "_set-<name>=<value>+<name>=<value>" sets those settings in the home layer on its first update.
-            if (System.Text.RegularExpressions.Regex.Match(name, "_set-([a-z0-9_=+]+?)(?=_at|$)") is { Success: true } set && _frames == 1)
+            // A value's "~" stands for "/", which a file name cannot hold.
+            if (System.Text.RegularExpressions.Regex.Match(name, "_set-([a-z0-9_=+.~-]+?)(?=_at|$)") is { Success: true } set && _frames == 1)
             {
                 foreach (string pair in set.Groups[1].Value.Split('+'))
-                    _loop.Session.Options.Settings[pair.Split('=')[0]] = pair.Split('=')[1];
+                    _loop.Session.Options.Settings[pair.Split('=')[0]] = pair.Split('=')[1].Replace('~', '/');
                 Game.Settings.ShownSettings.ShowLooks(_loop.Session);
             }
 

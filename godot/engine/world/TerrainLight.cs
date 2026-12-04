@@ -1,3 +1,4 @@
+using Engine.Core;
 using Godot;
 
 namespace Engine.World;
@@ -137,7 +138,7 @@ public partial class TerrainLight : Node2D
         Transform2D shown = item.GetViewport().GetFinalTransform() * item.GetCanvasTransform() * item.GetGlobalTransform();
         look.SetShaderParameter(ShownAtUniform, shown.Origin);
         look.SetShaderParameter(ShownScaleUniform, shown.Scale);
-        look.SetShaderParameter(DisplaySizeUniform, (Vector2)item.GetWindow().Size);
+        look.SetShaderParameter(DisplaySizeUniform, (Vector2)GamePicture.PixelsAround(item));
     }
 
     /// <inheritdoc/>

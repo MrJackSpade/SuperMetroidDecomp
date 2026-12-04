@@ -6,6 +6,7 @@ using Engine.Shared;
 using Engine.Ui;
 using Game.Assists;
 using Game.Data;
+using Game.Filters;
 using Game.Settings;
 using Godot;
 
@@ -53,6 +54,9 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>Where the settings of a page with long names and short settings stand across, clear of its longest row.</summary>
     private const int WideValueX = 216;
 
+    /// <summary>Where the Filter page's settings stand across, clear of its longest row, and how many letters of them fit on the screen.</summary>
+    private const int FilterValueX = 112, FilterValueLetters = 17;
+
     /// <summary>
     /// A page that shows the picture of the game: where its heading and names stand across, where its settings do,
     /// and the line right of which the picture shows, clear of its longest name and setting.
@@ -86,6 +90,9 @@ public partial class OptionsMenuMode : GameMode
 
     /// <summary>The button mapping the Mapping page binds by, made as the menu is come to.</summary>
     private ButtonMapping? _mapping;
+
+    /// <summary>The folder of presets the Filter page shows, "" for the filters folder itself; null until it is first shown.</summary>
+    private string? _filterFolder;
     private bool _grantedAtEntry;
 
     private OptionsMenuMode(GameMode? over, GraphicsPreview? preview, string room)
@@ -150,6 +157,7 @@ public partial class OptionsMenuMode : GameMode
     {
         LayeredSettings settings = Session.Settings;
         AssistSettings assists = TesterAssists.Of(Session).Settings;
+        var presets = new Lazy<IReadOnlyList<string>>(FilterPresets.All);
         return
         [
             new("GRAPHICS",
@@ -158,6 +166,7 @@ public partial class OptionsMenuMode : GameMode
                 new("DARKNESS", () => LightsOff() ? "0" : $"{PlayerSettings.Darkness.In(settings)}",
                     by => PlayerSettings.Darkness.Set(_writes, PlayerSettings.Darkness.In(settings) + by * PlayerSettings.Darkness.Step), LightsOff),
                 Flag("3D EFFECTS", PlayerSettings.Effects3D),
+                new("FILTER", () => PlayerSettings.Filter.In(settings) is null ? "OFF" : "ON", Opens: "FILTER"),
             ], Previews: true),
             new("CONTROLS",
             [
@@ -201,8 +210,66 @@ public partial class OptionsMenuMode : GameMode
                     .Select(row => new Row(row.Name, () => Mapping().ButtonOf(row.Action), Binds: row.Action)),
                 new("RESET TO DEFAULT", () => "", OnConfirm: () => Mapping().Reset()),
             ], Within: "CONTROLS", Values: MappingValueX),
+            new("FILTER",
+            [
+                new("FOLDER", () => FolderShown(presets.Value), by => StepFilterFolder(presets.Value, by)),
+                new("PRESET", () => Fitted(PlayerSettings.Filter.In(settings) is { } preset ? FilterPresets.NameOf(preset) : "OFF"),
+                    by => StepPreset(presets.Value, by)),
+                new("STATUS", FilterStatus),
+            ], Within: "GRAPHICS", Values: FilterValueX),
         ];
     }
+
+    /// <summary>The folders that hold presets, the filters folder itself first, whether or not it holds any.</summary>
+    private static string[] FoldersOf(IReadOnlyList<string> presets) =>
+        ["", .. presets.Select(FilterPresets.FolderOf).Where(folder => folder.Length > 0).Distinct()];
+
+    /// <summary>The folder the Filter page shows: at first, the one the preset chosen is in.</summary>
+    private string FilterFolder(IReadOnlyList<string> presets)
+    {
+        _filterFolder ??= PlayerSettings.Filter.In(Session.Settings) is { } preset ? FilterPresets.FolderOf(preset) : "";
+        if (!FoldersOf(presets).Contains(_filterFolder))
+            _filterFolder = "";
+        return _filterFolder;
+    }
+
+    /// <summary>The folder shown by its own name, the filters folder by "FILTERS", and "NONE" while there are no presets.</summary>
+    private string FolderShown(IReadOnlyList<string> presets)
+    {
+        if (presets.Count == 0)
+            return "NONE";
+        string folder = FilterFolder(presets);
+        return Fitted(folder.Length == 0 ? "FILTERS" : folder[(folder.LastIndexOf('/') + 1)..]);
+    }
+
+    /// <summary>Shows the next or the last folder of presets, round again past either end; the preset chosen stays.</summary>
+    private void StepFilterFolder(IReadOnlyList<string> presets, int by)
+    {
+        string[] folders = FoldersOf(presets);
+        int at = Array.IndexOf(folders, FilterFolder(presets));
+        _filterFolder = folders[(((at + by) % folders.Length) + folders.Length) % folders.Length];
+    }
+
+    /// <summary>Chooses the next or the last of the shown folder's presets, off before the first, round again past either end.</summary>
+    private void StepPreset(IReadOnlyList<string> presets, int by)
+    {
+        string folder = FilterFolder(presets);
+        string?[] choices = [null, .. presets.Where(preset => FilterPresets.FolderOf(preset) == folder)];
+        int at = Math.Max(0, Array.IndexOf(choices, PlayerSettings.Filter.In(Session.Settings)));
+        PlayerSettings.Filter.Set(_writes, choices[(((at + by) % choices.Length) + choices.Length) % choices.Length]);
+    }
+
+    /// <summary>Whether the picture is drawn through the preset chosen: OFF with none, ON, or CAN'T USE when it cannot be.</summary>
+    private string FilterStatus()
+    {
+        ShownSettings shown = Session.Service<ShownSettings>();
+        if (shown.Filter(Session) is not null)
+            return "ON";
+        return shown.FilterFailure is null ? "OFF" : "CAN'T USE";
+    }
+
+    /// <summary>As much of a name as fits on the Filter page.</summary>
+    private static string Fitted(string name) => name.Length <= FilterValueLetters ? name : name[..FilterValueLetters];
 
     private ButtonMapping Mapping() => _mapping ?? throw NotShown();
 

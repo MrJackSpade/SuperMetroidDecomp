@@ -15,6 +15,9 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>The stand-in game plays everything at full volume.</summary>
     public override (float Music, float Sounds) Volumes(GameSession session) => (1, 1);
 
+    /// <summary>The stand-in game's picture is shown as it is.</summary>
+    public override PictureFilter? FiltersPicture(GameSession session) => null;
+
     /// <summary>The stand-in game announces every item as its type has it.</summary>
     public override ItemAnnouncement AnnouncesItem(GameSession session, ItemType type) => ItemAnnouncement.Of(type);
 

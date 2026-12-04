@@ -1,4 +1,5 @@
 using Engine.Actors.Components;
+using Engine.Core;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -164,7 +165,7 @@ public partial class MorphBallInDepth : Node2D
 
         // Drawn at the window's size: as many of the window's pixels to each of the game's as the display shows.
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
-        float each = Math.Max(1f, (float)GetWindow().Size.Y / shown.Height);
+        float each = Math.Max(1f, (float)GamePicture.PixelsAround(this).Y / shown.Height);
         int across = Mathf.CeilToInt(ShellRadius * 2 * each);
         if (_scene.Size.X != across)
             _scene.Size = new Vector2I(across, across);

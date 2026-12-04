@@ -1,6 +1,7 @@
 using Engine.Content;
 using Engine.Actors;
 using Engine.Actors.Components;
+using Engine.Core;
 using Engine.Shared;
 using Engine.World;
 using Godot;
@@ -239,7 +240,7 @@ public partial class ShotsInDepth : Node2D
 
         // Each scene covers the display, a unit to a pixel of the game, drawn at the window's size.
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
-        Vector2I window = GetWindow().Size;
+        Vector2I window = GamePicture.PixelsAround(this);
         _shotsLayer.Cover(room, shown, window);
         _blastsLayer.Cover(room, shown, window);
         _spitsLayer.Cover(room, shown, window);

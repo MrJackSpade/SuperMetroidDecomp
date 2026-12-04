@@ -230,7 +230,7 @@ public partial class Boulder : Enemy
     private void Break()
     {
         if (BreakEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(BreakEffect)), Position, holdsPlace: true));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(BreakEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         Sound(BreakSound);
         Vanish();
     }

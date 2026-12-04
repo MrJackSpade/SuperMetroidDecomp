@@ -164,6 +164,8 @@ public sealed partial class EngineAssetWriter
                     ["ending_effect"] = DustFile(DustExplosionAnimation.SmallDustCloud),
                     // The old piece is deleted and its dust is then one more of the things the enemies launch.
                     ["ending_effect_holds_place"] = true,
+                    // It is the old dust and explosions' kind, gone on its first update outside the view the enemies count.
+                    ["ending_effect_stays_within"] = EnemyView.Extent,
                     ["ending_sound"] = EngineNames.Sound(EnemySound.CeresTileFall),
                 },
             });

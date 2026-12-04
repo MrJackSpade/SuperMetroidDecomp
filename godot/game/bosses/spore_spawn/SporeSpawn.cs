@@ -519,7 +519,8 @@ public partial class SporeSpawn : Enemy
 
     /// <summary>
     /// Leaves an effect at a random place about itself: a fresh number gives how far across and down, within the given
-    /// bit widths, less the centring. One that holds a place is not made when the room has none free.
+    /// bit widths, less the centring. One that holds a place is not made when the room has none free, and is the
+    /// cartridge's dust, gone on an update of its own that finds it outside the view its enemies count.
     /// </summary>
     private void Scatter(string effect, int acrossBits, int downBits, int centreAcross, int centreDown, bool holdsPlace = false)
     {
@@ -527,7 +528,7 @@ public partial class SporeSpawn : Enemy
         if (effect.Length == 0)
             return;
         PixelPosition at = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(draw.Part(0, acrossBits) - centreAcross, draw.Part(8, downBits) - centreDown);
-        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace));
+        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace, staysWithin: holdsPlace ? Compatibility.EnemyView.Extent : null));
     }
 
     /// <summary>Counts each emitter's wait down, and opens any whose wait has run out.</summary>

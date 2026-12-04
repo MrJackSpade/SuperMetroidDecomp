@@ -121,7 +121,7 @@ public partial class CeresElevatorDoor : RoomObject
                 // plays, and is not made with none free, though it is heard all the same.
                 string effect = Room.Session.Random.Draw().Part(14, 2) == 0 ? SmokeEffect : ExplosionEffect;
                 if (effect.Length > 0)
-                    Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true));
+                    Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
                 if (ExplosionSound.Length > 0)
                     Room.Session.Sounds.Request(ExplosionSound, channel: "objects");
                 break;

@@ -497,7 +497,7 @@ public partial class Kraid : Enemy
         // and is not made with none free.
         string dud = hit.CarriesAny([new HitKind(HitKinds.SuperMissile), new HitKind(HitKinds.PowerBomb)]) ? BigDudEffect : DudEffect;
         if (dud.Length > 0 && hit.At is { } shotAt)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(dud)), shotAt, holdsPlace: true));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(dud)), shotAt, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         Sound(DudSound);
         if (IsArmShield(part) || _stage != Stage.Fighting || _fight != Fight.FirstThinking)
             return;

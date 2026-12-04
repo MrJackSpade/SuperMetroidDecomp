@@ -268,6 +268,12 @@ public sealed record ProjectileSettings
     public bool EndingEffectHoldsPlace { get; init; }
 
     /// <summary>
+    /// The side of the square from the view's corner the effect it leaves on ending must lie in to go on
+    /// ("ending_effect_stays_within", <see cref="Effect.StaysWithin"/>); null for none.
+    /// </summary>
+    public int? EndingEffectStaysWithin { get; init; }
+
+    /// <summary>
     /// The data file of the burst it leaves on ending: another projectile with a hit and settings of its own, as an
     /// explosion is; empty for none. The burst plays its first update in the turn that leaves it.
     /// </summary>
@@ -322,6 +328,7 @@ public sealed record ProjectileSettings
             EndingEffect = data.Has("ending_effect") ? data.Text("ending_effect") : "",
             EndingEffectStanding = data.Has("ending_effect_standing") ? data.Get("ending_effect_standing").AsEnum<Engine.World.Standing>() : null,
             EndingEffectHoldsPlace = data.Has("ending_effect_holds_place") && data.Flag("ending_effect_holds_place"),
+            EndingEffectStaysWithin = data.Has("ending_effect_stays_within") ? data.Int("ending_effect_stays_within") : null,
             ShotTimeline = data.Has("shot_timeline") ? data.Text("shot_timeline") : "",
             EndingBurst = data.Has("ending_burst") ? data.Text("ending_burst") : "",
             EndingSound = data.Has("ending_sound") ? data.Text("ending_sound") : "",

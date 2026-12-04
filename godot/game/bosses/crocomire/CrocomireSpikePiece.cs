@@ -62,7 +62,7 @@ public partial class CrocomireSpikePiece : Projectile
         // takes the highest place free, and is not raised with none.
         Leave(room);
         if (_dust.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(_dust)), Position, holdsPlace: true));
+            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(_dust)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (_landingSound.Length > 0)
             room.Session.Sounds.Request(_landingSound, channel: "enemies");
     }

@@ -817,7 +817,7 @@ public partial class Phantoon : Enemy
                 // it plays, and is not made with none free.
                 string effect = big ? BigExplosionEffect : SmallExplosionEffect;
                 if (effect.Length > 0)
-                    Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), PixelPosition.FromWhole(Position.X.Whole + offsetX, Position.Y.Whole + offsetY), holdsPlace: true));
+                    Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), PixelPosition.FromWhole(Position.X.Whole + offsetX, Position.Y.Whole + offsetY), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
                 Sound(big ? BigExplosionSound : SmallExplosionSound);
                 if (++_explosion < DeathExplosions.Length)
                     break;

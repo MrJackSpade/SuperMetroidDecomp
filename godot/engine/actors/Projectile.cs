@@ -1386,7 +1386,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         if (_settings.EndingEffect.Length > 0)
         {
             Effect effect = Effect.Of(
-                FrameTimeline.Read(room.Content.ReadData(_settings.EndingEffect)), at, _settings.EndingEffectHoldsPlace, _settings.EndingEffectStanding);
+                FrameTimeline.Read(room.Content.ReadData(_settings.EndingEffect)), at, _settings.EndingEffectHoldsPlace, _settings.EndingEffectStanding,
+                _settings.EndingEffectStaysWithin);
             if (room.Spawn(effect))
                 LeftOnEnding?.Invoke(effect);
         }

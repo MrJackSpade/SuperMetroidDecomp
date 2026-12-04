@@ -674,7 +674,7 @@ public partial class Botwoon : Enemy
         // The explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays,
         // and is not made with none free.
         if (ExplosionEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(ExplosionEffect)), PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), holdsPlace: true));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(ExplosionEffect)), PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         Sound(ExplosionSound);
     }
 

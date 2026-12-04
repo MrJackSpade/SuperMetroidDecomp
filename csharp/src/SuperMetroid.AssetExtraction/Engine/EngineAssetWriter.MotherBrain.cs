@@ -221,6 +221,8 @@ public sealed partial class EngineAssetWriter
             projectile["ending_effect"] = DustFile(DustExplosionAnimation.SmallExplosion);
             // The old ring is deleted before its explosion is made, which is one more of the things the enemies launch.
             projectile["ending_effect_holds_place"] = true;
+            // It is the old dust and explosions' kind, gone on its first update outside the view the enemies count.
+            projectile["ending_effect_stays_within"] = EnemyView.Extent;
             projectile["ending_sound"] = burstSound;
         });
         mother.ProjectileData("bosses/mother_brain_ring.json", "MotherBrainRing",
@@ -404,6 +406,7 @@ public sealed partial class EngineAssetWriter
                         projectile["meeting_terrain"] = "passes_through";
                         projectile["ending_effect"] = DustFile(DustExplosionAnimation.Smoke);
                         projectile["ending_effect_holds_place"] = true;
+                        projectile["ending_effect_stays_within"] = EnemyView.Extent;
                     });
                     listed["shot"] = name;
                     (listed["x"], listed["y"]) = (top.Start.X, top.Start.Y);

@@ -119,11 +119,17 @@ public abstract partial class GameDefinition : Resource
     public string FontFile { get; set; } = "";
 
     /// <summary>
-    /// The data file, within the assets tree, of how the game's messages are shown: each as a picture in a window
-    /// that opens and closes (<see cref="Ui.MessageBoxStyle"/>). A message asked for with none named is refused.
+    /// The data file, within the assets tree, of how the game's messages are shown: each in a window that opens and
+    /// closes (<see cref="Ui.MessageBoxStyle"/>). A message asked for with none named is refused.
     /// </summary>
     [Export]
     public string MessageBoxFile { get; set; } = "";
+
+    /// <summary>
+    /// The message named <paramref name="message"/> written out, in the lettering of the game's messages
+    /// (<paramref name="lettering"/>), as <paramref name="session"/> shows it now; null for a message shown as its picture.
+    /// </summary>
+    public abstract Ui.WrittenMessage? WritesMessage(GameSession session, string message, Ui.MessageLettering lettering);
 
     /// <summary>The folder, within the assets tree, of the game's sounds: one file per sound, named for it.</summary>
     [Export]

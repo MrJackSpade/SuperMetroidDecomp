@@ -1,0 +1,211 @@
+using Engine.Content;
+using Godot;
+
+namespace Engine.Ui;
+
+/// <summary>
+/// What a written message (<see cref="WrittenMessage"/>) is drawn with, and how it is laid out: its title in the title's
+/// font, centred on the box's first line; under it, after a line left empty, each paragraph broken into lines between
+/// its words, as many as the box's width holds, each centred, a line left empty between paragraphs; a picture or
+/// something the game drew among the words lying on the line's foot, and the line as tall as the tallest of them. The box is as wide as the style says and
+/// as tall as its words, its edge all round them; its ground is a cell of the box's picture, repeated.
+/// </summary>
+/// <remarks>
+/// It is read from the message style's <c>written</c> group: <c>title_font</c> and <c>text_font</c>, the fonts'
+/// data files; <c>box</c>, the picture of a cell of the box; <c>width</c>, the box's width, and <c>margin</c>, its edge
+/// about the words, in pixels; <c>glyphs</c>, the picture of each control's glyph by the control's name; and
+/// <c>icons</c>, the picture of each message's item's icon by the message's name.
+/// </remarks>
+public sealed class MessageLettering
+{
+    private readonly Dictionary<string, string> _glyphs = [];
+    private readonly Dictionary<string, string> _icons = [];
+
+    private MessageLettering()
+    {
+    }
+
+    /// <summary>The title's font's data file.</summary>
+    public string TitleFont { get; private init; } = "";
+
+    /// <summary>The words' font's data file.</summary>
+    public string TextFont { get; private init; } = "";
+
+    /// <summary>The picture of a cell of the box.</summary>
+    public string BoxCell { get; private init; } = "";
+
+    /// <summary>The box's width, in pixels.</summary>
+    public int Width { get; private init; }
+
+    /// <summary>The box's edge about its words, in pixels.</summary>
+    public int Margin { get; private init; }
+
+    /// <summary>Reads the lettering from its group of the message style.</summary>
+    /// <exception cref="ContentException">A value is missing or cannot be what it must be.</exception>
+    public static MessageLettering Read(DataNode data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        var lettering = new MessageLettering
+        {
+            TitleFont = data.Text("title_font"),
+            TextFont = data.Text("text_font"),
+            BoxCell = data.Text("box"),
+            Width = data.Int("width"),
+            Margin = data.Int("margin"),
+        };
+        if (lettering.Margin < 0 || lettering.Width <= 2 * lettering.Margin)
+            throw data.Problem("has a box with no room within its edge for words");
+        foreach ((string control, DataNode picture) in data.Get("glyphs").Entries())
+            lettering._glyphs.Add(control, picture.AsText());
+        foreach ((string message, DataNode picture) in data.Get("icons").Entries())
+            lettering._icons.Add(message, picture.AsText());
+        return lettering;
+    }
+
+    /// <summary>The picture of the glyph of <paramref name="control"/>; null for a control the lettering draws none of.</summary>
+    public string? GlyphOf(string control) => _glyphs.GetValueOrDefault(control);
+
+    /// <summary>The picture of the icon of the item <paramref name="message"/> announces.</summary>
+    /// <exception cref="InvalidOperationException">The lettering has no icon for the message.</exception>
+    public string IconOf(string message) =>
+        _icons.TryGetValue(message, out string? icon) ? icon : throw new InvalidOperationException($"The lettering has no icon for the message \"{message}\".");
+
+    /// <summary>
+    /// Lays <paramref name="message"/> out in its box: the box, its size its own, with the words and pictures in it.
+    /// </summary>
+    /// <param name="message">The message.</param>
+    /// <param name="content">Where the fonts and the pictures are loaded from.</param>
+    /// <exception cref="InvalidOperationException">A word, or a picture with the words joined to it, is wider than the box's line.</exception>
+    public Control Lay(WrittenMessage message, ContentLibrary content)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(content);
+        PixelFont title = PixelFont.Read(content, TitleFont), text = PixelFont.Read(content, TextFont);
+        int line = Width - 2 * Margin;
+        var placed = new List<(Control Node, Vector2I At)>();
+        int y = Margin;
+
+        var titleText = new PixelText { Font = title, Text = message.Title };
+        placed.Add((titleText, new Vector2I((Width - message.Title.Length * title.Cell.X) / 2, y)));
+        y += title.Cell.Y;
+        foreach (IReadOnlyList<WrittenPiece> paragraph in message.Lines)
+        {
+            // A line left empty before each paragraph.
+            y += text.Cell.Y;
+            foreach (List<Word> row in Rows(Words(paragraph, text, content), line, text.Cell.X))
+            {
+                int width = row.Sum(word => word.Width) + (row.Count - 1) * text.Cell.X;
+                int height = row.SelectMany(word => word.Pieces).Max(piece => piece.Height);
+                int x = Margin + (line - width) / 2;
+                foreach (Word word in row)
+                {
+                    foreach (Piece piece in word.Pieces)
+                    {
+                        placed.Add((piece.Node, new Vector2I(x, y + height - piece.Height)));
+                        x += piece.Width;
+                    }
+
+                    x += text.Cell.X;
+                }
+
+                y += height;
+            }
+        }
+
+        y += Margin;
+        var box = new Control { Name = "WrittenMessage", Size = new Vector2(Width, y), MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+        box.AddChild(new TextureRect
+        {
+            Name = "Box", Texture = content.LoadTexture(BoxCell), StretchMode = TextureRect.StretchModeEnum.Tile, Size = box.Size,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        });
+        foreach ((Control node, Vector2I at) in placed)
+        {
+            node.Position = at;
+            box.AddChild(node);
+        }
+
+        return box;
+    }
+
+    /// <summary>A piece of a line as it is drawn: its node, its width and its height.</summary>
+    private sealed record Piece(Control Node, int Width, int Height);
+
+    /// <summary>A word: pieces with no space between them (words and the pictures joined to them), and its width.</summary>
+    private sealed record Word(List<Piece> Pieces)
+    {
+        public int Width => Pieces.Sum(piece => piece.Width);
+    }
+
+    /// <summary>The words of <paramref name="paragraph"/>, broken at its spaces; a picture, or something the game drew, is joined to the words beside it with none between.</summary>
+    private static List<Word> Words(IReadOnlyList<WrittenPiece> paragraph, PixelFont font, ContentLibrary content)
+    {
+        var words = new List<Word>();
+        Word? current = null;
+        void Add(Piece piece)
+        {
+            current ??= new Word([]);
+            current.Pieces.Add(piece);
+        }
+
+        void End()
+        {
+            if (current is { Pieces.Count: > 0 })
+                words.Add(current);
+            current = null;
+        }
+
+        foreach (WrittenPiece piece in paragraph)
+        {
+            if (piece.Drawn is { } drawn)
+            {
+                Add(new Piece(drawn, piece.Size.X, piece.Size.Y));
+                continue;
+            }
+
+            if (piece.Picture.Length > 0)
+            {
+                Texture2D picture = content.LoadTexture(piece.Picture);
+                Add(new Piece(new TextureRect { Texture = picture, MouseFilter = Control.MouseFilterEnum.Ignore }, picture.GetWidth(), picture.GetHeight()));
+                continue;
+            }
+
+            string[] parts = piece.Words.Split(' ');
+            for (int index = 0; index < parts.Length; index++)
+            {
+                if (index > 0)
+                    End();
+                if (parts[index].Length > 0)
+                    Add(new Piece(new PixelText { Font = font, Text = parts[index] }, parts[index].Length * font.Cell.X, font.Cell.Y));
+            }
+        }
+
+        End();
+        return words;
+    }
+
+    /// <summary>The words laid in rows as wide as <paramref name="line"/>, a space of <paramref name="space"/> between each two of a row.</summary>
+    private static List<List<Word>> Rows(List<Word> words, int line, int space)
+    {
+        var rows = new List<List<Word>>();
+        var row = new List<Word>();
+        int width = 0;
+        foreach (Word word in words)
+        {
+            if (word.Width > line)
+                throw new InvalidOperationException($"A word of a written message is {word.Width} pixels wide, wider than its box's line of {line}.");
+            if (row.Count > 0 && width + space + word.Width > line)
+            {
+                rows.Add(row);
+                (row, width) = ([], 0);
+            }
+
+            width += (row.Count > 0 ? space : 0) + word.Width;
+            row.Add(word);
+        }
+
+        if (row.Count > 0)
+            rows.Add(row);
+        return rows;
+    }
+}

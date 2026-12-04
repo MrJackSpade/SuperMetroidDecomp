@@ -22,6 +22,9 @@ public sealed class GameText
     public static GameText Read(DataNode data) =>
         new(data.File, data.Entries().ToDictionary(entry => entry.Key, entry => entry.Value.AsText(), StringComparer.Ordinal));
 
+    /// <summary>Whether there are words under <paramref name="name"/>.</summary>
+    public bool Has(string name) => _texts.ContainsKey(name);
+
     /// <summary>The words under <paramref name="name"/>.</summary>
     /// <exception cref="ContentException">The file has no words under that name.</exception>
     public string Get(string name) =>

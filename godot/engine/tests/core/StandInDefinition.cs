@@ -30,6 +30,9 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>The stand-in game's message boxes do as their style says.</summary>
     public override bool MessagesCutSoundsOff(GameSession session) => true;
 
+    /// <summary>Every message is shown as its picture.</summary>
+    public override Engine.Ui.WrittenMessage? WritesMessage(GameSession session, string message, Engine.Ui.MessageLettering lettering) => null;
+
     /// <summary>The language the stand-in game's words are in.</summary>
     public string Words { get; set; } = "english";
 

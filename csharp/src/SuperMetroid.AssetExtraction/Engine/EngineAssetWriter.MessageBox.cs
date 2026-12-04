@@ -10,9 +10,10 @@ using SuperMetroid.Core.Rooms;
 namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
-/// The game's messages: the picture of each, for every set of graphics a room is drawn with, and how a message is
-/// shown (<c>messages/box.json</c>): the window that opens and closes about it, when a question reads its answer,
-/// and which picture of a message names the button the player has bound.
+/// The game's messages: the picture of each that is shown as a picture, for every set of graphics a room is drawn with;
+/// the lettering and words of the item messages, which the Godot game writes (#4480 to #4500); and how a message is
+/// shown (<c>messages/box.json</c>): the window that opens and closes about it, when a question reads its answer, and
+/// what a written message is drawn with.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -21,7 +22,7 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// The name the Godot game keeps one of the old controller's buttons under: the control an action of play is on,
-    /// which a message's picture names.
+    /// whose glyph a written message draws.
     /// </summary>
     private static string ControlName(ControllerButton button) => button switch
     {
@@ -35,16 +36,8 @@ public sealed partial class EngineAssetWriter
         _ => throw new InvalidDataException($"The Godot game keeps no control for the old button {button}."),
     };
 
-    /// <summary>The ending of the name of a message's picture that names <paramref name="button"/>.</summary>
+    /// <summary>The ending of the name of the picture of <paramref name="button"/>'s glyph.</summary>
     private static string ButtonPictureName(ControllerButton button) => EngineSheets.FileName(ControllerButtonKeys.Installed.Of(button));
-
-    /// <summary>The Godot game's action whose button a message's picture names for <paramref name="binding"/>.</summary>
-    private static string ActionOf(GameplayMessagePanelButtonBinding binding) => binding switch
-    {
-        GameplayMessagePanelButtonBinding.Shoot => "attack",
-        GameplayMessagePanelButtonBinding.Run => "run",
-        _ => throw new InvalidDataException($"A message names the button of {binding}, which the Godot game has no action for."),
-    };
 
     /// <summary>How many updates <paramref name="message"/> stays up before it can be dismissed.</summary>
     /// <exception cref="InvalidDataException">The message is one that is not held.</exception>
@@ -122,21 +115,15 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
-    /// Writes the pictures of the game's messages, once for every set of graphics a room is drawn with: a message is
-    /// drawn with the room's own colours. One that asks yes or no has a picture of each answer chosen. One that names
-    /// the button that uses what was found has a picture for each button the old game can name and one for none.
-    /// Then writes how a message is shown.
+    /// Writes the pictures of the game's messages that are shown as pictures, once for every set of graphics a room is
+    /// drawn with: a message is drawn with the room's own colours. One that asks yes or no has a picture of each answer
+    /// chosen. The item messages are written by the game in place of the old game's pictures, which are not written:
+    /// their lettering and words are. Then writes how a message is shown.
     /// </summary>
     private void WriteMessages()
     {
         const string family = GameInstallationLayout.RoomBlockSheetDirectoryName, folder = "messages";
-        var namesAction = new JsonObject();
-        foreach (GameplayMessageId id in Enum.GetValues<GameplayMessageId>())
-        {
-            if (GameplayMessageBoxDefinitions.Message(id).PanelBinding is { } binding)
-                namesAction[MessageName(id)] = ActionOf(binding);
-        }
-
+        GiveItemMessageWords();
         foreach (string graphicsSet in Layouts.GraphicsSets)
         {
             string sheet = "Messages." + graphicsSet;
@@ -151,26 +138,19 @@ public sealed partial class EngineAssetWriter
             foreach (GameplayMessageId id in Enum.GetValues<GameplayMessageId>())
             {
                 GameplayMessageDefinition message = GameplayMessageBoxDefinitions.Message(id);
+                if (ItemMessageWords.ContainsKey(id))
+                    continue;
+                if (message.PanelBinding is not null)
+                    throw new InvalidDataException($"The message {id} names a button and is no item message the game writes: the Godot game has no picture of it.");
                 if (message.Confirmation != GameplayMessageConfirmation.None)
                 {
-                    if (message.PanelBinding is not null)
-                        throw new InvalidDataException($"The message {id} both asks and names a button, which the Godot game has no pictures for.");
                     Write(new ShownMessage(id, null, SaveChoice.Yes), MessageName(id) + "_yes");
                     Write(new ShownMessage(id, null, SaveChoice.No), MessageName(id) + "_no");
                 }
-                else if (message.PanelBinding is null)
-                    Write(new ShownMessage(id, null, null), MessageName(id));
                 else
-                {
-                    foreach (ControllerButton button in GameplayMessageBoxDefinitions.Buttons.GlyphOrder)
-                        Write(new ShownMessage(id, button, null), $"{MessageName(id)}_{ButtonPictureName(button)}");
-                }
+                    Write(new ShownMessage(id, null, null), MessageName(id));
             }
         }
-
-        var controls = new JsonArray();
-        foreach (ControllerButton button in GameplayMessageBoxDefinitions.Buttons.GlyphOrder)
-            controls.Add(new JsonObject { ["control"] = ControlName(button), ["picture"] = ButtonPictureName(button) });
 
         (int firstRead, int betweenReads) = QuestionReads();
         _tree.WriteData(MessageBoxFile, new JsonObject
@@ -192,8 +172,7 @@ public sealed partial class EngineAssetWriter
             // the choosing of an item to.
             ["move_actions"] = new JsonArray("left", "right", "item_select"),
             ["move_sound"] = EngineNames.Sound(SamusSound.MenuCursor),
-            ["names_action"] = namesAction,
-            ["controls"] = controls,
+            ["written"] = WriteMessageLettering(family, Layouts.GraphicsSets),
         });
     }
 }

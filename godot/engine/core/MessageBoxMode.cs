@@ -5,9 +5,10 @@ namespace Engine.Core;
 
 /// <summary>
 /// A message being shown. The mode it was asked for in is kept beneath it and does not run. The game names how its
-/// messages are shown (<see cref="GameDefinition.MessageBoxFile"/>): each is a picture through a window that opens
-/// and closes, as its <see cref="MessageBoxStyle"/> says. The answer is given to whoever asked as the mode beneath
-/// comes back.
+/// messages are shown (<see cref="GameDefinition.MessageBoxFile"/>): each is seen through a window that opens and
+/// closes, as its <see cref="MessageBoxStyle"/> says, written out where the game writes it
+/// (<see cref="GameDefinition.WritesMessage"/>) and otherwise a picture of it. The answer is given to whoever asked as
+/// the mode beneath comes back.
 /// </summary>
 /// <remarks>
 /// A message goes through these, an update at a time: nothing showing for the style's updates before
@@ -52,6 +53,9 @@ public partial class MessageBoxMode : GameMode
     private MessageBoxStyle? _style;
     private bool _yes = true;
 
+    /// <summary>The message and the answer chosen that the box shows now; null before it shows any.</summary>
+    private (string Message, bool? Answer)? _showing;
+
     /// <summary>A plain message, named <paramref name="message"/> in the game's words, laid over <paramref name="returnsTo"/>.</summary>
     public MessageBoxMode(GameMode returnsTo, string message)
     {
@@ -80,8 +84,8 @@ public partial class MessageBoxMode : GameMode
     public MessageAfterYes? AfterYes { get; init; }
 
     /// <summary>
-    /// Where the message's picture is loaded from, for a game that keeps its messages as pictures: the room's own
-    /// pictures, since a message is drawn as the room's set of graphics draws it.
+    /// Where a message's picture is loaded from: the room's own pictures, since a message is drawn as the room's set of
+    /// graphics draws it.
     /// </summary>
     public Content.ContentLibrary? Pictures { get; init; }
 
@@ -157,16 +161,23 @@ public partial class MessageBoxMode : GameMode
     }
 
     /// <summary>
-    /// Shows the message as it now stands: its picture, of the answer chosen and of the button bound, through the
-    /// window as far as it is open.
+    /// Shows the message as it now stands, written out or its picture, of the answer chosen, through the window as far
+    /// as it is open.
     /// </summary>
     private void ShowMessage()
     {
         MessageBox box = _box ?? throw NotShown();
         MessageBoxStyle style = _style ?? throw NotShown();
-        Content.ContentLibrary pictures = Pictures ?? Session.Content;
-        string picture = style.PicturePath(_shown, _asks ? _yes : null, Session.Options.ControlOf);
-        box.Present(pictures.LoadTexture(picture), style.CentreY, _radius);
+        (string, bool?) showing = (_shown, _asks ? _yes : null);
+        if (_showing != showing)
+        {
+            _showing = showing;
+            box.Show(Session.Definition.WritesMessage(Session, _shown, style.Lettering) is { } written
+                ? style.Lettering.Lay(written, Session.Content)
+                : MessageBox.PictureOf((Pictures ?? Session.Content).LoadTexture(style.PicturePath(_shown, _asks ? _yes : null))));
+        }
+
+        box.Open(style.CentreY, _radius, style.FullRadius);
     }
 
     private static InvalidOperationException NotShown() => new("The message has not been shown.");

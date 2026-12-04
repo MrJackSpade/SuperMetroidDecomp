@@ -102,12 +102,19 @@ public sealed class ButtonMapping
     }
 
     /// <summary>The button that gives <paramref name="action"/>, as a row names it: of the device the player is on where it has one of each.</summary>
-    public string ButtonOf(GameAction action)
+    public string ButtonOf(GameAction action) => NameOf(_session.Options, action.Name, _onController);
+
+    /// <summary>
+    /// The button that gives the action named <paramref name="action"/>, as the Mapping page names it: a controller's
+    /// where <paramref name="onController"/> and it has one, a key's where not and it has one, else whichever it has.
+    /// </summary>
+    public static string NameOf(Options options, string action, bool onController)
     {
-        IReadOnlyList<string> buttons = _session.Options.ButtonsOf(action.Name);
+        ArgumentNullException.ThrowIfNull(options);
+        IReadOnlyList<string> buttons = options.ButtonsOf(action);
         if (buttons.Count == 0)
             return NoButton;
-        return Named(buttons.FirstOrDefault(button => button.StartsWith("key:", StringComparison.Ordinal) != _onController) ?? buttons[0]);
+        return Named(buttons.FirstOrDefault(button => button.StartsWith("key:", StringComparison.Ordinal) != onController) ?? buttons[0]);
     }
 
     /// <summary>

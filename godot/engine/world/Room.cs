@@ -1661,7 +1661,8 @@ public partial class Room : Node2D
     /// <summary>
     /// The area the room is drawn over, in its own pixels: its terrain, and whatever its turning floors cover as they
     /// are now turned, where a floor reaches past the terrain (the Ceres shaft's is a plane far wider than its
-    /// terrain). What lies behind the room, its liquid and what is laid over it are drawn only within it.
+    /// terrain). What lies behind the room and what is laid over it are drawn only within it; its liquid is drawn
+    /// across all the display shows (<see cref="LiquidArea"/>).
     /// </summary>
     public Rect2 DrawnArea
     {
@@ -1713,6 +1714,12 @@ public partial class Room : Node2D
         }
     }
 
+    /// <summary>
+    /// The area the room's liquid is drawn across, and any look drawn in its place, in the room's own pixels: all the
+    /// display shows, past the room's edges too, so that a liquid's level fills the view however wide it is (#4505).
+    /// </summary>
+    public PixelRect LiquidArea => Session.Shown.RectOf(Session.Camera);
+
     /// <summary>Puts every node where its exact place says, with the room where the display has it.</summary>
     private void ShowAll()
     {
@@ -1727,8 +1734,8 @@ public partial class Room : Node2D
             reach.Check(camera.View);
         shown.Follow(camera, reach);
 
-        // What lies behind the room, its liquid and what is laid over it are drawn only within the room's area: of the
-        // display, only the part the room covers.
+        // What lies behind the room and what is laid over it are drawn only within the room's area: of the display,
+        // only the part the room covers. Its liquid is drawn across the whole display.
         Rect2 area = DrawnArea;
         PixelRect display = shown.RectOf(camera);
         int left = Math.Max(display.Left, Mathf.FloorToInt(area.Position.X)), top = Math.Max(display.Top, Mathf.FloorToInt(area.Position.Y));
@@ -1762,7 +1769,7 @@ public partial class Room : Node2D
         }
         foreach (OverlayEffect overlay in _roomEffects.OfType<OverlayEffect>())
             overlay.Follow(screenAt, onDisplay, display);
-        Liquid?.Follow(onDisplay);
+        Liquid?.Follow(display);
         EntityNode.Show(Player, ShownTurn is { } turn ? turn.Turned(Player.Position) : Player.Position);
         foreach (Enemy enemy in _enemies)
         {

@@ -361,10 +361,10 @@ public partial class BoilingLiquid : Node2D, IPlaced
     {
         if (_liquid is not { } liquid || _room is not { } room || liquid.LiesBelowRoom)
             return;
-        // Across what the display shows of the room's own drawn area, from a little above the surface (where lava's
-        // droplets fly) down.
-        PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
-        Rect2 area = new Rect2(shown.Left, shown.Top, shown.Width, shown.Height).Intersection(room.DrawnArea);
+        // Across all the display shows, as the liquid is (Room.LiquidArea), from a little above the surface (where
+        // lava's droplets fly) down.
+        PixelRect shown = room.LiquidArea;
+        var area = new Rect2(shown.Left, shown.Top, shown.Width, shown.Height);
         float top = Math.Max(area.Position.Y, liquid.Surface.Whole - 40);
         float bottom = area.End.Y;
         if (top < bottom && area.Size.X > 0)

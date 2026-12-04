@@ -361,9 +361,11 @@ it is remembered.
   view, aligned to their edges where it cannot be centred, and no further across than the camera could ever show
   from where the player can now get (`ViewReach`), so a wall not yet broken hides what lies behind it as it does on
   the cartridge. Nothing of a room is drawn past its edges: tiles and
-  what stands in a room never lie there, and what lies behind it (`Backdrop`), its liquid and what is laid over it
+  what stands in a room never lie there, and what lies behind it (`Backdrop`) and what is laid over it
   (`OverlayEffect`, as the Ceres escape's red haze) are each cut at the edges of the room's area where they are
-  drawn. The room's area is its terrain and whatever its turning floors cover as they are turned: the Ceres shaft is
+  drawn. A room's liquid, and the look drawn in its place, is the one exception: its level fills all the display
+  shows (`Room.LiquidArea`), past the room's edges too, as the owner's report of lava stopping short of a wide view
+  asked (#4505). The room's area is its terrain and whatever its turning floors cover as they are turned: the Ceres shaft is
   a plane far wider than its terrain, and its haze covers all of it. Where nothing is drawn the display is black,
   the project's clear colour. Nothing is laid over the display to hide part of it:
   where something would be seen that the cartridge never showed, the fix is made where that thing is (the gunship

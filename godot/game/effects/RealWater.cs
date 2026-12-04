@@ -174,10 +174,10 @@ public partial class RealWater : Node2D, IPlaced
     {
         if (_water is not { } water || _room is not { } room || water.LiesBelowRoom)
             return;
-        // Across what the display shows of the room's own drawn area, from just above the surface down; from the top,
-        // where it fills the room.
-        PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
-        Rect2 area = new Rect2(shown.Left, shown.Top, shown.Width, shown.Height).Intersection(room.DrawnArea);
+        // Across all the display shows, as the liquid is (Room.LiquidArea), from just above the surface down; from the
+        // top, where it fills the room.
+        PixelRect shown = room.LiquidArea;
+        var area = new Rect2(shown.Left, shown.Top, shown.Width, shown.Height);
         float top = FillsRoom(water, room) ? area.Position.Y : Math.Max(area.Position.Y, water.Surface.Whole - 4);
         float bottom = area.End.Y;
         if (top < bottom && area.Size.X > 0)

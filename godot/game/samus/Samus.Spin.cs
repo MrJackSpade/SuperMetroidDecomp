@@ -7,8 +7,8 @@ namespace Game;
 
 /// <summary>
 /// What play needs to know of how far a spin's or a wall jump's pictures have got: the cartridge times her spin's
-/// sound and her screw attack's glow by them. She counts it herself, once an update as her update ends, where her
-/// visual steps the same pictures; the visual is never asked.
+/// sound and her screw attack's glow by them. She counts it herself, once an update as her update ends. A spin jump's
+/// own pictures are counted by its state (<see cref="SpinJumpingState.CountedPicture"/>), which her visual shows.
 /// </summary>
 public partial class Samus
 {

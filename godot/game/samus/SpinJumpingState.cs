@@ -85,6 +85,12 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// <summary>The updates left of that picture; nothing while the spin's pictures are not counted.</summary>
     private int _pictureLeft;
 
+    /// <summary>
+    /// The picture of the spin she shows, as play counts it, held as long as her pictures are held where she is: so a
+    /// spin in water turns as slowly as the cartridge's (#4501). Null while the spin's pictures are not counted.
+    /// </summary>
+    internal int? CountedPicture => _pictureLeft > 0 ? _picture : null;
+
     /// <summary>A spin jump from the ground.</summary>
     public SpinJumpingState()
     {

@@ -170,7 +170,7 @@ public partial class SamusVisual : Node2D
             _playing = name;
             _player = new TimelinePlayer(samus.Timelines.Get(name));
         }
-        else if (!ShowsStride(samus) && !ShowsRoll())
+        else if (!ShowsStride(samus) && !ShowsRoll() && !ShowsSpin(samus))
         {
             _player.Step();
             if (_passing && _player.IsOver)
@@ -403,11 +403,20 @@ public partial class SamusVisual : Node2D
     /// <summary>Whether her look is shown by how far she has rolled, rather than played by itself: as the ball, once any pictures passed through on the way into it are done.</summary>
     private bool ShowsRoll() => !_passing && _rollLook.Length > 0 && _look == _rollLook;
 
-    /// <summary>The step of the timeline being shown that shows her now: her stride's, the ball's roll's, or the one the timeline has played to.</summary>
+    /// <summary>
+    /// Whether her spin's look is shown by the picture of the spin play counts, rather than played by itself: in the
+    /// spin's own look, while play counts its pictures, once any pictures passed through on the way into it are done.
+    /// Play holds each the longer in water as the cartridge does, and the look with it (#4501).
+    /// </summary>
+    private bool ShowsSpin(Samus samus) => !_passing && samus.State is SpinJumpingState { CountedPicture: not null } spin && _look == spin.Look;
+
+    /// <summary>The step of the timeline being shown that shows her now: her stride's, her spin's, the ball's roll's, or the one the timeline has played to.</summary>
     private int ShownStep(Samus samus)
     {
         if (ShowsStride(samus))
             return samus.StridePicture;
+        if (ShowsSpin(samus))
+            return ((SpinJumpingState)samus.State).CountedPicture!.Value;
         if (!ShowsRoll())
             return _player!.StepIndex;
 

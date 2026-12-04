@@ -67,11 +67,33 @@ public partial class VisorLight : Node2D
         Name = "Glint", Texture = LightPictures.Round, TextureScale = 0.035f, Color = Visor, Energy = 1.2f, Height = 8,
     };
 
+    /// <summary>How far her beam reaches, as a scale of its cone's picture.</summary>
+    private const float BeamReach = 1.7f;
+
+    /// <summary>
+    /// How far the cone shown in the air reaches, as a share of how far her beam lights what it falls on: 20% short of it
+    /// (the owner's, 2026-12-04, #4467: "lower the stretch of samus visor by 20%. ONLY THE CONE").
+    /// </summary>
+    private const float ShownInAir = 0.8f;
+
+    /// <summary>Her beam as it falls on what it lights: the rock, her foes, the room's things.</summary>
     private readonly PointLight2D _beam = new()
     {
-        Name = "Beam", TextureScale = 1.7f, Color = Visor, Energy = 1.8f, Height = 160,
+        Name = "Beam", TextureScale = BeamReach, Color = Visor, Energy = 1.8f, Height = 160,
         // Its shadows' edges are softened, so the skin of rock it lights fades into the dark.
         ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
+        RangeItemCullMask = BehindFront.Mask,
+    };
+
+    /// <summary>
+    /// Her beam as it shows in the room's air, the cone that shows where her light is cast: the same cone, at the same
+    /// angle, ending sooner (<see cref="ShownInAir"/>), and stopped by rock as her beam is.
+    /// </summary>
+    private readonly PointLight2D _beamInAir = new()
+    {
+        Name = "BeamInAir", TextureScale = BeamReach * ShownInAir, Color = Visor, Energy = 1.8f, Height = 160,
+        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
+        RangeItemCullMask = AirLight.Mask,
     };
 
     private readonly PointLight2D _front = new()
@@ -84,15 +106,16 @@ public partial class VisorLight : Node2D
     {
         // Her light shows in the room's air, as a lamp's beam does, where nothing stands for it to light; thrown from
         // inside her helmet, it never falls on what is drawn in front of her (a door's frame and rim, a tube she is inside).
-        foreach (PointLight2D lamp in new[] { _beam, _front })
-            BehindFront.Throw(lamp);
+        // Her beam's two lights share that between them: one lights what it falls on, the other shows in the air.
+        BehindFront.Throw(_front);
         // The glint on the glass shows on what it falls on alone, not in the air.
         _point.RangeItemCullMask = BehindFront.Mask;
 
-        _beam.Texture = LightPictures.Cone(Across);
+        _beam.Texture = _beamInAir.Texture = LightPictures.Cone(Across);
         AddChild(_front);
         AddChild(_point);
         AddChild(_beam);
+        AddChild(_beamInAir);
     }
 
     /// <inheritdoc/>
@@ -119,7 +142,7 @@ public partial class VisorLight : Node2D
         // Facing the screen (on an elevator, saving, in her gunship, appearing) her aim is left as it was: the look
         // says so, as her form does while she is given a suit.
         bool facesScreen = SamusLooks.FacesOut(samus) || samus.Form == Samus.FacingForward;
-        _beam.Enabled = !facesScreen && samus.State is not SpinJumpingState;
+        _beam.Enabled = _beamInAir.Enabled = !facesScreen && samus.State is not SpinJumpingState;
         _front.Enabled = facesScreen;
         // The cone turns to the way she looks: the way she aims, ahead of the way she faces, up, down or slanting.
         int down = samus.Aim switch
@@ -130,7 +153,7 @@ public partial class VisorLight : Node2D
         };
         int across = samus.Aim is Aim.Up or Aim.Down ? 0 : facing;
         float looking = new Vector2(across, down).Angle();
-        _beam.Rotation = looking;
+        _beam.Rotation = _beamInAir.Rotation = looking;
     }
 
     /// <summary>

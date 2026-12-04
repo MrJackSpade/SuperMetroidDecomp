@@ -76,12 +76,12 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>
     /// The menu laid over <paramref name="over"/>, a mode of the game being played, which it hands back to, setting that
     /// game's layer. The debug page names under its heading the room being played, by the scene it is made from
-    /// (<paramref name="roomScene"/>), so that a tester can report where.
+    /// (<paramref name="roomScene"/>), so that a tester can report where; a room made from no scene is not named.
     /// </summary>
     public static OptionsMenuMode Over(GameMode over, string roomScene)
     {
         ArgumentNullException.ThrowIfNull(over);
-        ArgumentException.ThrowIfNullOrWhiteSpace(roomScene);
+        ArgumentNullException.ThrowIfNull(roomScene);
         return new OptionsMenuMode(over, System.IO.Path.GetFileNameWithoutExtension(roomScene).Replace('_', ' '));
     }
 
@@ -232,6 +232,13 @@ public partial class OptionsMenuMode : GameMode
 
         if (!AtHomeScreen && (input.WasPressed(GameAction.Pause) || input.WasPressed(Actions.ItemSelect)))
             return Leave();
+
+        // Laid over a screen it is a page of, that screen's own buttons turn from it to its other pages.
+        if (_over is IPageRing ring && ring.TurnsFromOptions(input) is { } turned)
+        {
+            Keep();
+            return turned;
+        }
         if (input.WasPressed(GameAction.Cancel))
         {
             Sound("select_sound");
@@ -301,8 +308,7 @@ public partial class OptionsMenuMode : GameMode
     /// </summary>
     private GameMode Leave()
     {
-        TesterAssists assists = TesterAssists.Of(Session);
-        assists.Save();
+        Keep();
         if (AtHomeScreen)
         {
             Session.Options.Save();
@@ -311,9 +317,16 @@ public partial class OptionsMenuMode : GameMode
             return this;
         }
 
-        if (assists.Settings.GrantsAllEquipment && !_grantedAtEntry)
-            TesterAssists.GrantEquipment(Session);
         return _over ?? throw NotShown();
+    }
+
+    /// <summary>Keeps what was set: the tester's settings saved, and over play, the full inventory given if it was switched on here.</summary>
+    private void Keep()
+    {
+        TesterAssists assists = TesterAssists.Of(Session);
+        assists.Save();
+        if (!AtHomeScreen && assists.Settings.GrantsAllEquipment && !_grantedAtEntry)
+            TesterAssists.GrantEquipment(Session);
     }
 
     /// <summary>Shows each row's setting as it now stands.</summary>

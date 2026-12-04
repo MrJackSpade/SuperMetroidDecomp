@@ -64,7 +64,7 @@ namespace Game;
 /// "transfer_selector") and how much pours an update ("pour_per_update").
 /// Every picture is given with where its corner goes.
 /// </remarks>
-public partial class PauseScreen : GameMode
+public partial class PauseScreen : GameMode, Menus.IPageRing
 {
     /// <summary>The data file of what it shows.</summary>
     public string DataFile { get; set; } = "pause/pause.json";
@@ -88,6 +88,14 @@ public partial class PauseScreen : GameMode
         FadingOut,
         Loading,
         FadingIn,
+    }
+
+    /// <summary>What an update of the screen in use comes to: it stays, it is left, or it turns to the options.</summary>
+    private enum InUse
+    {
+        Stays,
+        Leaves,
+        TurnsToOptions,
     }
 
     /// <summary>Which of the buttons along the bottom are lit besides the way out.</summary>
@@ -239,11 +247,16 @@ public partial class PauseScreen : GameMode
 
                 // The Godot game's own: item select opens its options menu, laid over the screen as it stands.
                 if (_turn == PageTurn.None && input.WasPressed(Actions.ItemSelect))
-                    return Menus.OptionsMenuMode.Over(this, _playing.Room.SceneFilePath);
-                if (StepInUse(input))
+                    return OpenOptions();
+                switch (StepInUse(input))
                 {
-                    BeginFade(dark: 0);
-                    Doing = Phase.FadingOut;
+                    case InUse.Leaves:
+                        BeginFade(dark: 0);
+                        Doing = Phase.FadingOut;
+                        break;
+                    case InUse.TurnsToOptions:
+                        Sound("page");
+                        return OpenOptions();
                 }
 
                 return this;
@@ -497,12 +510,18 @@ public partial class PauseScreen : GameMode
         _arrows.Clear();
     }
 
+    /// <summary>The options menu, laid over the screen as it stands, the room being played named on its debug page.</summary>
+    private Menus.OptionsMenuMode OpenOptions() => Menus.OptionsMenuMode.Over(this, _playing.Room.SceneFilePath);
+
     /// <summary>
-    /// Plays one update of the screen in use, and says whether it is being left. A page being turned takes nothing
-    /// from the player. The map page looks for the turn to the equipment, then for leaving, then moves the map; the
-    /// equipment page plays its selector and switches first, then looks for the turn to the map and for leaving.
+    /// Plays one update of the screen in use, and says what it comes to. A page being turned takes nothing from the
+    /// player. The map page looks for the turn to the equipment, then to the options, then for leaving, then moves the
+    /// map; the equipment page plays its selector and switches first, then looks for the turn to the map and to the
+    /// options, and for leaving. The pages turn in a ring, map, equipment, options (#4438): forward with R and back
+    /// with L, the turns the cartridge makes kept as it makes them, so that only presses it does nothing with turn to
+    /// the options; where the area has no map the ring is the equipment and the options alone.
     /// </summary>
-    private bool StepInUse(GameInput input)
+    private InUse StepInUse(GameInput input)
     {
         StepAnimations(inUse: true);
         StepHeldRepeat(input);
@@ -513,22 +532,45 @@ public partial class PauseScreen : GameMode
         }
 
         if (StepPageTurn())
-            return false;
+            return InUse.Stays;
+        bool forward = _repeating.Contains(OnButton(Controls.R)), back = _repeating.Contains(OnButton(Controls.L));
         if (_showsMap)
         {
-            if (_repeating.Contains(OnButton(Controls.R)))
+            if (forward)
                 BeginPageTurn(Lit.OnEquipmentPage);
+            else if (back)
+                return InUse.TurnsToOptions;
             bool leaving = Leaves();
             if (Map().StepScroll(input))
                 Sound("scroll");
             PlaceIndicator();
-            return leaving;
+            return leaving ? InUse.Leaves : InUse.Stays;
         }
 
         StepEquipment(input);
-        if (_repeating.Contains(OnButton(Controls.L)) && _map is not null)
+        if (back && _map is not null)
             BeginPageTurn(Lit.OnMapPage);
-        return Leaves();
+        else if (forward || back)
+            return InUse.TurnsToOptions;
+        return Leaves() ? InUse.Leaves : InUse.Stays;
+    }
+
+    /// <summary>
+    /// From the options, R turns forward to the map and L back to the equipment, or either to the equipment where the
+    /// area has no map; turning to the page already beneath the options shows it as it was.
+    /// </summary>
+    public GameMode? TurnsFromOptions(GameInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        bool forward = input.WasPressed(OnButton(Controls.R));
+        if (!forward && !input.WasPressed(OnButton(Controls.L)))
+            return null;
+        bool toMap = forward && _map is not null;
+        if (toMap != _showsMap)
+            BeginPageTurn(toMap ? Lit.OnMapPage : Lit.OnEquipmentPage);
+        else
+            Sound("page");
+        return this;
     }
 
     /// <summary>

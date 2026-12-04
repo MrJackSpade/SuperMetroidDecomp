@@ -249,14 +249,8 @@ public partial class BoilingLiquid : Node2D, IPlaced
     /// </summary>
     private const int NarrowestShadowed = 48;
 
-    /// <summary>How far over its resting level the posts of a floor it lies under are looked for, in pixels: six tiles.</summary>
-    private const int PostsReach = 96;
-
-    /// <summary>The narrowest gap between posts, or stretch of open surface, that has a lamp, in pixels.</summary>
+    /// <summary>The narrowest gap between platforms, or stretch of open surface, that has a lamp, in pixels.</summary>
     private const int NarrowestGap = 4;
-
-    /// <summary>The fewest gaps between posts there must be to be taken for a floor of posts over it.</summary>
-    private const int FewestGaps = 3;
 
     /// <summary>
     /// The resting level its lamps were placed for, its tide left out; none yet. Placed again at every height of its
@@ -321,9 +315,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
         int restsAt = liquid.Level.Whole;
         if (lit && _placedFor != restsAt)
         {
-            // Lying under a floor of posts, a lamp stands under the middle of every gap between them, the gaps the floor
-            // closes over too (the owner's, 2026-12-01); else they are spread along its surface.
-            _lampsAt = GapsBetweenPosts(room.Terrain, restsAt)?.Select(x => (x, true)).ToList() ?? LampsAlong(room.Terrain, restsAt - LampsOver);
+            _lampsAt = LampsAlong(room.Terrain, restsAt);
             _placedFor = restsAt;
         }
 
@@ -380,62 +372,24 @@ public partial class BoilingLiquid : Node2D, IPlaced
     }
 
     /// <summary>
-    /// The middles of the gaps between the posts of a floor over <paramref name="restsAt"/>, within
-    /// <see cref="PostsReach"/> of it: each column across the room counted as a gap's where no tile is drawn on most of
-    /// that height and a post's where one is, and the middle of each run of gap columns at least
-    /// <see cref="NarrowestGap"/> across taken, whether the gap is open or closed (a closed gap is rock drawn as nothing,
-    /// which stops light as a post does, so where light stops cannot tell the two apart). A row alone misled: the
-    /// posts' feet are notched, and their notches were taken for gaps. None where there are fewer than
-    /// <see cref="FewestGaps"/>: no floor of posts lies over it.
+    /// Where along its resting surface <paramref name="restsAt"/> its lamps stand: a light between each pair of
+    /// platforms, and along a long open stretch spaced evenly (the owner's, 2026-12-03, #4399). The surface is broken
+    /// where a lamp could not stand, at <see cref="LampsOver"/> over it and open above it as deep as light goes into
+    /// rock (<see cref="OpenAbove"/>): rock standing in the liquid, a platform's foot or a post, parts one stretch from
+    /// the next, and rock lying on it with only a slit of air between (the bridge in Crocomire's room, over acid two
+    /// pixels below it) has none, as a lamp under it lit the rock through, and the rock shone as if it gave off light of
+    /// its own (#4270). Every stretch at least <see cref="NarrowestGap"/> across has its lamp, and as many more as its
+    /// length asks, spread evenly over it about <see cref="LampsApart"/> apart. Rock is told as light meets it
+    /// (<see cref="Terrain.StopsLightAt"/>): counting the tiles drawn took the scenery between the Acid Statue room's
+    /// posts, which stops no light, for posts, and stood its lamps inside them; and telling the gaps by rock hanging
+    /// over them stood the Volcano Room's lamps on its mounds' slopes. Each lamp casts shadows when its stretch is at
+    /// least <see cref="NarrowestShadowed"/> wide: the lamps over narrow gaps, casting none, cost little, as the many
+    /// short stretches of the Green Bubbles Missile Room's lava need.
     /// </summary>
-    private static List<float>? GapsBetweenPosts(Terrain terrain, int restsAt)
-    {
-        int top = Math.Max(0, restsAt - PostsReach), bottom = restsAt - LampsOver;
-        if (bottom <= top)
-            return null;
-        var middles = new List<float>();
-        int? from = null;
-        for (int x = 0; x <= terrain.WidthInPixels; x++)
-        {
-            bool gap = false;
-            if (x < terrain.WidthInPixels)
-            {
-                int open = 0;
-                for (int y = top; y < bottom; y++)
-                {
-                    if (!terrain.ShowsTileAt(x, y))
-                        open++;
-                }
-
-                gap = open * 2 > bottom - top;
-            }
-
-            if (gap && from is null)
-                from = x;
-            if (gap || from is not { } start)
-                continue;
-            if (x - start >= NarrowestGap)
-                middles.Add((start + x) / 2f);
-            from = null;
-        }
-
-        return middles.Count >= FewestGaps ? middles : null;
-    }
-
-    /// <summary>
-    /// Where along a height lamps stand: over each stretch of it open to the air (where light does not meet rock), and
-    /// open above it as deep as light goes into rock (<see cref="TerrainShadows.Reach"/>), spread evenly about
-    /// <see cref="LampsApart"/> apart, one at the least over each at least <see cref="NarrowestGap"/> across, however
-    /// near the lamp before it: every gap between the platforms over a lake has its lamp (the owner's, 2026-12-03,
-    /// #4399; two narrow gaps side by side in Crocomire's room had none for the second). Each says whether it casts
-    /// shadows, as one over a stretch at least <see cref="NarrowestShadowed"/> wide does: the lamps over narrow gaps,
-    /// casting none, cost little, as the many short stretches of the Green Bubbles Missile Room's lava need. Rock lying on the surface, with no more than a slit
-    /// of air between (the bridge in Crocomire's room, over acid two pixels below it), has no lamp under it: one there
-    /// stood against the rock, lit it through, and the rock shone as if it gave off light of its own (#4270).
-    /// </summary>
-    private List<(float X, bool Shadows)> LampsAlong(Terrain terrain, int y)
+    private static List<(float X, bool Shadows)> LampsAlong(Terrain terrain, int restsAt)
     {
         Transform2D canvas = terrain.GetGlobalTransform();
+        int y = restsAt - LampsOver;
         var at = new List<(float X, bool Shadows)>();
         int? from = null;
         for (int x = 0; x <= terrain.WidthInPixels; x++)
@@ -445,8 +399,8 @@ public partial class BoilingLiquid : Node2D, IPlaced
                 from = x;
             if (open || from is not { } start)
                 continue;
-            float length = x - start;
             from = null;
+            float length = x - start;
             if (length < NarrowestGap)
                 continue;
             bool wide = length >= NarrowestShadowed;

@@ -16,6 +16,12 @@ namespace Game.Enemies;
 /// <remarks>Its data file names the timeline it lies in, "look", and how many "rows" of it there are to crumble.</remarks>
 public partial class Corpse : Enemy
 {
+    /// <summary>
+    /// A drained husk that crumbles to dust gives off no light, the faint glow of every enemy included (the owner's,
+    /// 2026-12-03, #4437: "the "dusted" enemies that crumble when you touch them should not emit light").
+    /// </summary>
+    protected override bool GlowsFaintly => false;
+
     /// <summary>The timeline it lies in.</summary>
     [Export, DataValue("look")]
     public string LiesIn { get; set; } = "corpse";

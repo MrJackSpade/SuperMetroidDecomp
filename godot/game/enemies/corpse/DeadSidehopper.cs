@@ -3,6 +3,7 @@ using Engine.Actors.Components;
 using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
+using Engine.Ui;
 using Engine.World;
 using Godot;
 
@@ -16,10 +17,18 @@ namespace Game.Enemies;
 /// </summary>
 /// <remarks>
 /// Its timelines are "idle", "hopping", whose cue "end_hop" ends a hop, "corpse" and "initially_dead". Its "Solid"
-/// collider is the husk's, and is only there once it is one.
+/// collider is the husk's, and is only there once it is one. Its data's "drain" lists the change of its colours each
+/// step of its draining shows, from the stage after the Metroid latches on, the last the husk's; "drained" is the
+/// change one placed already dead lies in, the room's other dead's colours (#4436).
 /// </remarks>
 public partial class DeadSidehopper : Enemy
 {
+    /// <summary>
+    /// A drained husk that crumbles to dust gives off no light, the faint glow of every enemy included (the owner's,
+    /// 2026-12-03, #4437: "the "dusted" enemies that crumble when you touch them should not emit light").
+    /// </summary>
+    protected override bool GlowsFaintly => false;
+
     /// <summary>Whether it is a husk from the start.</summary>
     [Export]
     public bool AlreadyDead { get; set; }
@@ -42,10 +51,6 @@ public partial class DeadSidehopper : Enemy
     /// <summary>How far its body reaches up and down from its middle while it lives, in pixels; drained, its colliders are the husk's.</summary>
     [Export]
     public int LivingHalfHeight { get; set; } = 21;
-
-    /// <summary>Its colour once the life has drained from it.</summary>
-    [Export]
-    public Color DrainedTint { get; set; } = new(0.55f, 0.55f, 0.5f);
 
     /// <summary>How many updates it pauses between hops.</summary>
     [Export, DataValue("pause_updates")]
@@ -115,11 +120,32 @@ public partial class DeadSidehopper : Enemy
     private int _floor;
     private int _timer;
     private int _stage;
-    private Color _tint = Colors.White;
     private RowCrumble? _crumble;
+    private ColourChange[] _drain = [];
+    private ColourChange _drained = ColourChange.None;
+
+    /// <summary>The name its draining's colours are shown under.</summary>
+    private const string DrainColours = "drain";
+
+    /// <summary>The stage the Metroid latches on at; each stage after it shows a step of the drain's colours.</summary>
+    private const int LatchedOn = 1;
 
     /// <inheritdoc/>
-    protected override Color RestingTint => _tint;
+    public override void ReadValues(DataNode data)
+    {
+        base.ReadValues(data);
+        _drain = [.. data.List("drain").Select(ColourChange.Read)];
+        _drained = ColourChange.Read(data.Get("drained"));
+        if (_drain.Length != DrainStages - LatchedOn)
+            throw new ContentException(data.File, $"lists {_drain.Length} steps of the dead Sidehopper's drain's colours, not {DrainStages - LatchedOn}");
+    }
+
+    /// <summary>Shows <paramref name="colours"/> on its pictures, in place of the drain's colours shown before.</summary>
+    private void ShowColours(ColourChange colours)
+    {
+        if (Visual is { } visual)
+            colours.ShowOn(visual, DrainColours);
+    }
 
     /// <summary>The Metroid has fed: the life begins to drain out of it.</summary>
     public void BeginDraining()
@@ -152,15 +178,17 @@ public partial class DeadSidehopper : Enemy
         _crumble = null;
         if (AlreadyDead)
         {
-            (_doing, _stage, _tint) = (Doing.Husk, DrainStages, DrainedTint);
+            (_doing, _stage) = (Doing.Husk, DrainStages);
             Play("initially_dead");
+            ShowColours(_drained);
             return;
         }
 
         AlwaysActive = true;
         if (Solid is { } solid)
             solid.Enabled = false;
-        (_doing, _stage, _nextLaunch, _tint) = (Doing.WaitingForView, 0, 0, Colors.White);
+        (_doing, _stage, _nextLaunch) = (Doing.WaitingForView, 0, 0);
+        ShowColours(ColourChange.None);
         Position = PixelPosition.FromWhole(StartPlace.X, StartPlace.Y);
         _floor = StartPlace.Y;
         _huskHalfHeight = -MovingBody().Rect.Top;
@@ -222,7 +250,9 @@ public partial class DeadSidehopper : Enemy
                     break;
                 _timer = DrainStepUpdates;
                 _stage++;
-                _tint = Colors.White.Lerp(DrainedTint, (float)(_stage - 1) / (DrainStages - 1));
+                // Latched on, it keeps the room's colours; each stage after shows its step of the drain's.
+                if (_stage > LatchedOn)
+                    ShowColours(_drain[_stage - LatchedOn - 1]);
                 if (_stage < DrainStages)
                     break;
                 Play("corpse", restart: true);

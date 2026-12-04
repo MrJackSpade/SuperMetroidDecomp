@@ -4,6 +4,7 @@ using SuperMetroid.Core.Bosses.Kraid;
 using SuperMetroid.Core.Bosses.MotherBrain;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Enemies.Corpses;
+using SuperMetroid.Core.Enemies.Corpses.Artwork;
 using SuperMetroid.Core.Enemies.FaceBlocks;
 using SuperMetroid.Core.Enemies.Projectiles;
 using SuperMetroid.Core.Enemies.WreckedShip;
@@ -35,7 +36,10 @@ public sealed partial class EngineAssetWriter
                      ("skree", EnemyDefinitionId.CorpseSkree, DeadTourianCorpseDefinitions.Skree),
                  })
         {
+            // Each lies in the drained colours the cartridge draws the room's dead in (#4436), its pictures cut in them.
             Enemy($"enemies/corpse_{file}.json", "Corpse", id).BodyColliders("Body", "Hurtbox", "Solid")
+                .PictureSets(DrainedSet)
+                .ShadedSet(DrainedSet, TourianCorpseShades.Drained.Key)
                 .Value("look", "corpse")
                 .Value("rows", corpse.RowCount)
                 .Value("disturbed_updates", CorpseRotScheduleDefinitions.PreRotDelayUpdates)
@@ -45,7 +49,10 @@ public sealed partial class EngineAssetWriter
                 .Write();
         }
 
-        Enemy("enemies/dead_sidehopper.json", "DeadSidehopper", EnemyDefinitionId.CorpseSidehopper).BodyColliders("Body", "Hurtbox", "Solid")
+        // The Sidehopper shows the colours of the giant Metroid's room as it lives; each step of its drain, a change of its
+        // colours, from the stage after the Metroid latches on, the last leaving it a husk; and one placed already dead
+        // lies in the drained colours the room's other dead lie in (#4436).
+        EngineEnemy sidehopper = Enemy("enemies/dead_sidehopper.json", "DeadSidehopper", EnemyDefinitionId.CorpseSidehopper).BodyColliders("Body", "Hurtbox", "Solid")
             .Value("pause_updates", DeadSidehopperVictimDefinitions.PostLandingPause)
             .Value("drain_step_updates", DeadSidehopperVictimDefinitions.DrainUpdatesPerStage)
             .Value("rows", DeadSidehopperCorpseDefinitions.RowCount)
@@ -54,9 +61,16 @@ public sealed partial class EngineAssetWriter
             .Value("dust_sound", EngineNames.Sound(EnemySound.LiquidDamage, SoundRequestPriority.Low))
             .Looks(DeadTourianAnimations.Segments, DeadTourianAnimations.StartingWith, CorpseCue,
                 ("idle", DeadTourianSegment.SidehopperIdle), ("hopping", DeadTourianSegment.SidehopperHopping),
-                ("corpse", DeadTourianSegment.SidehopperCorpse), ("initially_dead", DeadTourianSegment.SidehopperInitiallyDead))
-            .Write();
+                ("corpse", DeadTourianSegment.SidehopperCorpse), ("initially_dead", DeadTourianSegment.SidehopperInitiallyDead));
+        const string family = Installation.GameInstallationLayout.EnemySheetDirectoryName;
+        sidehopper.Data["drain"] = EngineNames.List(SidehopperDrainStage.Shaded.Select(stage =>
+            (JsonNode)ShadeChange(TourianCorpseShades.SidehopperDrain(stage).Key, family, sidehopper.Places)));
+        sidehopper.Data["drained"] = ShadeChange(TourianCorpseShades.Drained.Key, family, sidehopper.Places);
+        sidehopper.Write();
     }
+
+    /// <summary>The set of a corpse's pictures cut in the drained colours.</summary>
+    private const string DrainedSet = "_drained";
 
     /// <summary>Writes the Covern and the face block, which show themselves by more than their pictures.</summary>
     private void WriteGlowingEnemies()

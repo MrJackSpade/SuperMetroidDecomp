@@ -361,8 +361,17 @@ public partial class OptionsMenuMode : GameMode
         ? _pages[page].Rows
         : [.. Listed.Select(each => new Row(each.Heading, () => "", Opens: each.Heading))];
 
-    /// <summary>The row to leave the page by, below its settings.</summary>
+    /// <summary>
+    /// Whether the page has a row to leave by, below its settings: every page but the first over play, which the pause
+    /// screen's bar leaves and turns from instead (#4464).
+    /// </summary>
+    private bool HasLeaveRow => AtHomeScreen || _page is not null;
+
+    /// <summary>The row to leave the page by, below its settings, where it has one.</summary>
     private int LeaveRow => Rows.Length;
+
+    /// <summary>How many rows the cursor moves among: the settings, and the row to leave by where there is one.</summary>
+    private int RowCount => Rows.Length + (HasLeaveRow ? 1 : 0);
 
     /// <summary>
     /// Lays out <paramref name="page"/>, or the first page: its heading in its frame, and its rows and their settings with
@@ -393,9 +402,14 @@ public partial class OptionsMenuMode : GameMode
             Add(layer, OptionsMenuLook.Words("Room", _room, OptionsMenuLook.Lettering.Small, Math.Max(0, (OptionsMenuLook.ScreenWidth - roomWidth) / 2), RoomY));
         }
 
+        // Over a screen it is a page of, that screen's bar stands at the foot, and the rows above it.
+        int bottom = OptionsMenuLook.ScreenHeight;
+        if (_over is IPageRing ring)
+            bottom = (int)Add(layer, ring.OptionsBar()).Position.Y;
         int values = previews ? PreviewValueX : page is { } at ? _pages[at].Values : ValueX;
-        _rows = Add(layer, new MenuRows([.. Rows.Select(each => new MenuRows.Row(each.Name, each.Sub)), new(page is null ? "EXIT" : "BACK")],
-            previews ? PreviewNameX : OptionsMenuLook.NameX, values));
+        MenuRows.Row[] leave = HasLeaveRow ? [new(page is null ? "EXIT" : "BACK")] : [];
+        _rows = Add(layer, new MenuRows([.. Rows.Select(each => new MenuRows.Row(each.Name, each.Sub)), .. leave],
+            previews ? PreviewNameX : OptionsMenuLook.NameX, values, bottom: bottom));
         _row = row;
         ShowValues();
         PlaceCursor();
@@ -451,7 +465,7 @@ public partial class OptionsMenuMode : GameMode
         }
 
         // Up wins when both are pressed, as in the options.
-        int rows = Rows.Length + 1;
+        int rows = RowCount;
         int move = input.WasPressed(GameAction.Up) ? rows - 1 : input.WasPressed(GameAction.Down) ? 1 : 0;
         if (move != 0)
         {
@@ -466,7 +480,7 @@ public partial class OptionsMenuMode : GameMode
         int by = confirm || input.WasPressed(GameAction.Right) ? 1 : input.WasPressed(GameAction.Left) ? -1 : 0;
         if (by == 0)
             return this;
-        if (_row == LeaveRow)
+        if (HasLeaveRow && _row == LeaveRow)
         {
             if (!confirm)
                 return this;

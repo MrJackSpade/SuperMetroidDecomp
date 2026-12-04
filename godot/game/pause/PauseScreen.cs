@@ -107,6 +107,17 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         Leaving,
     }
 
+    /// <summary>A page of the ring, as a side of the bar names it: the page its button turns to.</summary>
+    private enum Named
+    {
+        Map,
+        Equipment,
+        Options,
+    }
+
+    /// <summary>The name of the options page on the bar, in the options' small lettering (#4463).</summary>
+    private const string OptionsName = "OPTIONS";
+
     /// <summary>One thing the selector can rest on: a piece of equipment, or one of the two lines of her reserves.</summary>
     private sealed record Line(string Equipment, string Group, DataNode Selector);
 
@@ -1084,14 +1095,83 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
         if (_shownArea.Length > 0)
             Show(data.Get("backdrops").Get(_shownArea), parent: frame);
-        foreach (DataNode picture in data.List("frame"))
-            Show(picture, parent: frame);
 
-        // The way out is always lit; the button of the page that is not showing is lit until the screen is left.
-        string other = _lit switch { Lit.OnMapPage => "samus", Lit.OnEquipmentPage => "map", _ => "" };
-        foreach ((string name, DataNode button) in data.Get("buttons").Entries())
-            Show(button, button.Text(name == "exit" || name == other ? "lit" : "dim"), frame);
+        // As the screen is left only the way out is lit; until then each side names the page its button turns to:
+        // from the map, L back to the options and R on to the equipment; from the equipment, L back to the map (or
+        // the options where there is no map) and R on to the options (#4438).
+        if (_lit == Lit.Leaving)
+        {
+            foreach (DataNode picture in data.List("frame"))
+                Show(picture, parent: frame);
+            foreach ((string name, DataNode button) in data.Get("buttons").Entries())
+                Show(button, button.Text(name == "exit" ? "lit" : "dim"), frame);
+            return;
+        }
+
+        (Named left, Named right) = _lit == Lit.OnMapPage
+            ? (Named.Options, Named.Equipment)
+            : (_map is not null ? Named.Map : Named.Options, Named.Options);
+        ShowBar(frame, Vector2.Zero, left, right);
     }
+
+    /// <inheritdoc/>
+    public Node2D OptionsBar()
+    {
+        // From the options, L turns back to the equipment and R on to the map, or to the equipment where there is none.
+        int top = Data().List("frame").Min(picture => picture.Int("y"));
+        var bar = new Node2D { Name = "Bar", Position = new Vector2(0, top) };
+        ShowBar(bar, new Vector2(0, -top), Named.Equipment, _map is not null ? Named.Map : Named.Equipment);
+        return bar;
+    }
+
+    /// <summary>
+    /// Shows the bar in <paramref name="parent"/>, moved by <paramref name="offset"/>: the way out lit, and at the
+    /// side of L and of R the page each turns to, lit.
+    /// </summary>
+    private void ShowBar(Node2D parent, Vector2 offset, Named left, Named right)
+    {
+        DataNode data = Data(), buttons = data.Get("buttons");
+        foreach (DataNode picture in data.List("frame"))
+            Place(parent, picture.Text("picture"), At(picture) + offset);
+        Place(parent, buttons.Get("exit").Text("lit"), At(buttons.Get("exit")) + offset);
+        ShowSide(parent, At(buttons.Get("map")) + offset, left, growsRight: true);
+        ShowSide(parent, At(buttons.Get("samus")) + offset, right, growsRight: false);
+    }
+
+    /// <summary>
+    /// Shows at <paramref name="at"/>, a side of the bar, the page <paramref name="named"/>: the map's or the equipment's
+    /// lit button, or OPTIONS as text (#4463) in the side's field, which the cartridge draws for five letters and so is
+    /// drawn here as wide as the word, its edges kept, grown toward the middle of the bar.
+    /// </summary>
+    private void ShowSide(Node2D parent, Vector2 at, Named named, bool growsRight)
+    {
+        DataNode buttons = Data().Get("buttons");
+        if (named != Named.Options)
+        {
+            Place(parent, buttons.Get(named == Named.Map ? "map" : "samus").Text("lit"), at);
+            return;
+        }
+
+        Texture2D field = Session.Content.LoadTexture(buttons.Get("map").Text("dim"));
+        int width = OptionsName.Length * Menus.OptionsMenuLook.CellWidth;
+        float x = growsRight ? at.X : at.X + field.GetWidth() - width;
+        parent.AddChild(new NinePatchRect
+        {
+            Name = "OptionsField", Texture = field, Position = new Vector2(x, at.Y), Size = new Vector2(width, field.GetHeight()),
+            PatchMarginLeft = 1, PatchMarginRight = 1, PatchMarginTop = 2, PatchMarginBottom = 2,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
+        });
+        int height = Menus.OptionsMenuLook.CellHeight(Menus.OptionsMenuLook.Lettering.Small);
+        parent.AddChild(Menus.OptionsMenuLook.Words("Options", OptionsName, Menus.OptionsMenuLook.Lettering.Small, (int)x, (int)at.Y + (field.GetHeight() - height) / 2));
+    }
+
+    private static Vector2 At(DataNode placed) => new(placed.Int("x"), placed.Int("y"));
+
+    /// <summary>Puts <paramref name="picture"/> in <paramref name="parent"/> with its corner at <paramref name="at"/>.</summary>
+    private void Place(Node2D parent, string picture, Vector2 at) => parent.AddChild(new Sprite2D
+    {
+        Texture = Session.Content.LoadTexture(picture), Centered = false, Position = at, TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+    });
 
     /// <summary>Shows one of the two pages.</summary>
     private void ShowPage(bool map)

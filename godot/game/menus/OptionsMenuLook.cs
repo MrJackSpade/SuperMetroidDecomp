@@ -34,6 +34,9 @@ public static class OptionsMenuLook
     /// <summary>The standard screen's width, which the menus are laid out on, and where the names of a page's rows stand across.</summary>
     public const int ScreenWidth = 256, NameX = 56;
 
+    /// <summary>The standard screen's height.</summary>
+    public const int ScreenHeight = 224;
+
     /// <summary>
     /// How far a heading's words stand in from either end of their frame, and below its top, as the cartridge's own pages
     /// wrap theirs; and how far in from its edges the frame's corners reach.

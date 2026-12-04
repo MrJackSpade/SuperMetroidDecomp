@@ -29,6 +29,9 @@ public static class PlayerSettings
     /// <summary>VARIA's fast elevators (#3027): an elevator rides at more than twice its speed. Off by default.</summary>
     public static readonly FlagSetting FastElevators = new("fast_elevators", fallback: false);
 
+    /// <summary>VARIA's no item fanfare (#3026): a short sound in place of an item's fanfare (the class NoItemFanfare). Off by default.</summary>
+    public static readonly FlagSetting NoItemFanfare = new("no_item_fanfare", fallback: false);
+
     /// <summary>VARIA's respin (#3028): a fresh press of jump in a plain jump or a fall starts a spin. Off by default.</summary>
     public static readonly FlagSetting Respin = new("respin", fallback: false);
 

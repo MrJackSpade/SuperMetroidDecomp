@@ -3,6 +3,7 @@ using Engine.Actors;
 using Engine.Content;
 using Engine.Shared;
 using Engine.World;
+using Engine.World.Objects;
 using Godot;
 
 namespace Engine.Core;
@@ -152,6 +153,12 @@ public abstract partial class GameDefinition : Resource
 
     /// <summary>How loud the music and the sounds play, each a share of full, from none to one: asked each update.</summary>
     public abstract (float Music, float Sounds) Volumes(GameSession session);
+
+    /// <summary>How the collection of an item of <paramref name="type"/> is heard and how long its message holds: asked as each is collected.</summary>
+    public abstract ItemAnnouncement AnnouncesItem(GameSession session, ItemType type);
+
+    /// <summary>Whether a message box whose style cuts off the sounds playing as it opens does so: asked as each opens.</summary>
+    public abstract bool MessagesCutSoundsOff(GameSession session);
 
     /// <summary>
     /// Makes the mode that plays the player's death. It takes control on the update the player begins to die, and is

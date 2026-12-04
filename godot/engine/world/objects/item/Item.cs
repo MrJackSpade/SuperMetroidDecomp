@@ -197,10 +197,12 @@ public partial class Item : RoomObject, IFinishesAfterMessages
             _held = null;
         }
 
-        if (Type.Sound.Length > 0)
-            Room.Session.Sounds.Request(Type.Sound, channel: "objects");
+        // The game says how it is heard and how long its message holds.
+        ItemAnnouncement announced = Room.Session.Definition.AnnouncesItem(Room.Session, Type);
+        if (announced.Sound.Length > 0)
+            Room.Session.Sounds.Request(announced.Sound, channel: announced.SoundChannel);
         if (Type.Message.Length > 0)
-            Room.Session.RequestMessage(Type.Message, Type.Fanfare, Type.MessageHoldUpdates);
+            Room.Session.RequestMessage(Type.Message, announced.Fanfare, announced.MessageHoldUpdates);
         Room.Player.OnItemCollected();
         _stage = Stage.AwaitingMessage;
         Room.FinishAfterMessages(this);

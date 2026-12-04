@@ -1,4 +1,5 @@
 using Engine.Core;
+using Engine.World.Objects;
 
 namespace Engine.Tests.Core;
 
@@ -13,6 +14,12 @@ public partial class StandInDefinition : GameDefinition
 
     /// <summary>The stand-in game plays everything at full volume.</summary>
     public override (float Music, float Sounds) Volumes(GameSession session) => (1, 1);
+
+    /// <summary>The stand-in game announces every item as its type has it.</summary>
+    public override ItemAnnouncement AnnouncesItem(GameSession session, ItemType type) => ItemAnnouncement.Of(type);
+
+    /// <summary>The stand-in game's message boxes do as their style says.</summary>
+    public override bool MessagesCutSoundsOff(GameSession session) => true;
 
     /// <inheritdoc/>
     public override GameMode CreateFirstMode() => new StandInMode { Name = "First", UpdatesBeforeHandOver = UpdatesBeforeHandOver };

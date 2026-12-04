@@ -70,6 +70,13 @@ public partial class SuperMetroid : GameDefinition
     public override (float Music, float Sounds) Volumes(GameSession session) =>
         (Settings.PlayerSettings.MusicVolume.Share(session.Settings), Settings.PlayerSettings.SoundVolume.Share(session.Settings));
 
+    /// <summary>An item is announced as its type has it, or as NO ITEM FANFARE has it where that is allowed.</summary>
+    public override Engine.World.Objects.ItemAnnouncement AnnouncesItem(GameSession session, Engine.World.Objects.ItemType type) =>
+        Settings.NoItemFanfare.Announces(session, type);
+
+    /// <summary>A message box cuts off the sounds playing as it opens, as on the cartridge, but under NO ITEM FANFARE.</summary>
+    public override bool MessagesCutSoundsOff(GameSession session) => Settings.NoItemFanfare.MessagesCutSoundsOff(session);
+
     /// <summary>Samus's death is played by its own mode, and the game over screen comes after it.</summary>
     public override GameMode CreateDeathMode(PlayingMode playing) => new DeathMode(playing);
 

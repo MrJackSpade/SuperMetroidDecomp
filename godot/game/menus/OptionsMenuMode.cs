@@ -141,6 +141,7 @@ public partial class OptionsMenuMode : GameMode
                 Flag("TAS SYNC", PlayerSettings.TasSync),
                 Flag("FAST DOORS", PlayerSettings.FastDoors),
                 Flag("FAST ELEVATORS", PlayerSettings.FastElevators),
+                Flag("NO ITEM FANFARE", PlayerSettings.NoItemFanfare),
                 Flag("RESPIN", PlayerSettings.Respin),
                 Flag("SPEEDKEEP", PlayerSettings.Speedkeep),
                 Flag("INFINITE SPACE JUMP", PlayerSettings.InfiniteSpaceJump),

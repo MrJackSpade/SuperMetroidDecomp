@@ -45,7 +45,7 @@ public readonly record struct AirStance(Aim Aim, AirArm Arm)
     /// name.
     /// </summary>
     public static string FormFor(Player owner, string airForm) =>
-        owner.Aim == Aim.Down && owner.Forms.ContainsKey(Player.AimingDown) ? Player.AimingDown : owner.FormOr(airForm);
+        owner.Aim == Aim.Down && owner.HasForm(Player.AimingDown) ? Player.AimingDown : owner.FormOr(airForm);
 
     /// <summary>
     /// Whether the input asks nothing of a player in the air: no direction, no aim, no attack, and, where it counts,

@@ -36,6 +36,9 @@ public sealed class ContentLibrary
         public Dictionary<string, (Texture2D Texture, int Stretch)> ByPath { get; } = new(StringComparer.Ordinal);
 
         public int Stretch { get; set; }
+
+        /// <summary>The pictures of rooms' tiles read so far, as images, by path (<see cref="TileSurfaces"/>).</summary>
+        public Dictionary<string, PictureSurfaces> Tiles { get; } = new(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -242,13 +245,29 @@ public sealed class ContentLibrary
     }
 
     /// <summary>
-    /// A picture as images, read each time it is asked for, whoever asks keeping them: the picture, the map of how its
-    /// surface faces, and its map of regions where it has one beside it, as <see cref="LoadTexture"/> makes a texture of
-    /// them. For whatever packs many pictures into one texture (<see cref="World.TileAtlas"/>).
+    /// A picture of a room's tiles as images, four bytes a pixel, as <see cref="LoadTexture"/> makes a texture of them:
+    /// the picture, the map of how its surface faces, and its map of regions where it has one beside it. For whatever
+    /// packs many pictures into one texture (<see cref="World.TileAtlas"/>) and reads where a tile is drawn. Each is read
+    /// once and kept for as long as the library, by it and those made from it, in memory and never on the graphics
+    /// card: every room read each of its tiles' pictures from its file as it was entered, twice, most of the time
+    /// entering it took (#4439). Whoever asks reads them and changes nothing of them.
     /// </summary>
-    public PictureSurfaces ReadSurfaces(string path)
+    public PictureSurfaces TileSurfaces(string path)
     {
         path = ForSet(path);
+        if (_textures.Tiles.TryGetValue(path, out PictureSurfaces? known))
+            return known;
+        PictureSurfaces read = ReadSurfaces(path);
+        read.Picture.Convert(Image.Format.Rgba8);
+        return _textures.Tiles[path] = read;
+    }
+
+    /// <summary>
+    /// A picture as images, read from its files: the picture, the map of how its surface faces, and its map of regions
+    /// where it has one beside it.
+    /// </summary>
+    private PictureSurfaces ReadSurfaces(string path)
+    {
         Image image = ReadImage(path);
         string regions = RegionMapOf(path);
         bool hasRegions = !path.EndsWith(RegionMapEnding, StringComparison.Ordinal) && Has(regions);

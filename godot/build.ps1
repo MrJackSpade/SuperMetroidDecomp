@@ -1,7 +1,11 @@
 # Builds the Godot project's C# assembly. The one way the project is built from the command line.
-# Usage: pwsh -File godot/build.ps1
+# Usage: pwsh -File godot/build.ps1 [-Optimized]
 # Nothing is built when the assembly is newer than the project file and every C# source under engine/ and game/, and
-# those sources are the ones it was last built from: a check or a movie run on unchanged code starts at once.
+# those sources are the ones it was last built from, built the same way: a check or a movie run on unchanged code starts
+# at once.
+# -Optimized builds the same assembly with its code optimised, as an exported game's is: for timing what the game costs a
+# player's machine (#4439). The next build without it builds it again as usual.
+param([switch]$Optimized)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -14,6 +18,7 @@ try {
     $builtFrom = Join-Path $PSScriptRoot '.godot\build.sources'
     $sources = @(Get-Item $project) + @(Get-ChildItem -Recurse -File -Filter '*.cs' -Path (Join-Path $PSScriptRoot 'engine'), (Join-Path $PSScriptRoot 'game'))
     $sourceList = ($sources | ForEach-Object { $_.FullName } | Sort-Object) -join "`n"
+    if ($Optimized) { $sourceList += "`n(optimized)" }
     if ((Test-Path $assembly) -and (Test-Path $builtFrom) -and (Get-Content -Raw $builtFrom) -eq $sourceList) {
         $builtAt = (Get-Item $assembly).LastWriteTimeUtc
         $changed = @($sources | Where-Object { $_.LastWriteTimeUtc -gt $builtAt })
@@ -23,7 +28,10 @@ try {
         }
     }
 
-    & dotnet build $project --configuration Debug --nologo -consoleloggerparameters:NoSummary *> $log
+    # Whether the code is optimised is no input MSBuild weighs in building again: going from one to the other, all of it is.
+    $wasOptimized = (Test-Path $builtFrom) -and (Get-Content -Raw $builtFrom).EndsWith('(optimized)')
+    $whole = if ($wasOptimized -ne $Optimized.IsPresent) { '--no-incremental' } else { '--nologo' }
+    & dotnet build $project --configuration Debug "/p:Optimize=$($Optimized.IsPresent)" $whole --nologo -consoleloggerparameters:NoSummary *> $log
     $exit = $LASTEXITCODE
 
     $problems = Select-String -Path $log -Pattern ': (error|warning) ' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique

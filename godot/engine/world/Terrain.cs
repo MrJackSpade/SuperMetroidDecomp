@@ -165,6 +165,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         // Which pieces are the room's wall is the layout's own: worked out again for the layout loaded.
         _wallPieces = null;
         _rockPixels.Clear();
+        _slopeShapes.Clear();
         ShowCells();
         _updates = 0;
         _tiles = _layout.Tiles.Select(row => row.ToArray()).ToArray();
@@ -217,6 +218,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     private void ShowTilesInPlace()
     {
+        TileChanges++;
         _continuedBy = null;
         _hasMovingTiles = _tiles.Any(row => row.Any(tile => tile.Frames.Count > 0));
         _showsPicturesIn.Clear();
@@ -275,9 +277,22 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         if (row < 0 || column < 0 || row >= _tiles.Length || column >= _tiles[row].Length)
             return false;
         if (_blockAt[row][column] is { } block)
-            return !block.IsSolid || block.Type.BreaksWhenStoodOn;
+            return IsPassable(block);
         return _tiles[row][column].Kind != TileKind.Solid;
     }
+
+    /// <summary>Whether a body could pass through <paramref name="block"/> now: one not solid now, or that gives way when stood on.</summary>
+    public static bool IsPassable(Block block)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        return !block.IsSolid || block.Type.BreaksWhenStoodOn;
+    }
+
+    /// <summary>
+    /// How many times the tiles in place have changed: the layout loaded, a patch come or gone. What follows the tiles,
+    /// though not the state of their blocks, is out of date when it has grown.
+    /// </summary>
+    public int TileChanges { get; private set; }
 
     /// <inheritdoc/>
     public bool IsSolidIn(PixelRect rect, SlopeTreatment slopes)
@@ -1276,65 +1291,79 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     internal bool[] SolidPixels()
     {
-        var litThrough = LitThrough.ToHashSet();
-        int size = TileSize, width = WidthInPixels;
-        var solid = new bool[width * HeightInPixels];
-        var shapes = new Dictionary<TileDefinition, bool[]>();
+        var solid = new bool[WidthInPixels * HeightInPixels];
         for (int row = 0; row < _tiles.Length; row++)
         {
             for (int column = 0; column < _tiles[row].Length; column++)
-            {
-                TileDefinition tile = _tiles[row][column];
-                bool[]? shape = null;
-                // A solid block stops light where its picture is drawn, as a solid tile does: a spike block's gaps
-                // between its spikes let it through. One that shows nothing lets it all through.
-                if (_blockAt[row][column] is { } block)
-                {
-                    string shown = PictureShownAt(row, column);
-                    if (!block.IsSolid || shown.Length == 0)
-                        continue;
-                    shape = DrawnPixels(shown);
-                }
-                else if (!(DrawnAsRock(tile) || tile.Kind == TileKind.Slope) || tile.Picture.Length == 0 || litThrough.Contains(tile.Picture))
-                    continue;
-                else if (tile.Kind != TileKind.Slope)
-                    shape = RockPixels(tile.Picture);
-                else if (!shapes.TryGetValue(tile, out shape))
-                {
-                    // A slope stops light where its picture draws rock, on either side of its line: a rough ledge's
-                    // clear pixels let it through and the rock it draws past its line stops it, so the light follows
-                    // the ledge's drawn outline and never its line (#4334). A slope whose picture covers its open side
-                    // whole draws the open there itself (Ceres's walls, Mother Brain's): there its line is the edge.
-                    bool[] drawn = DrawnPixels(tile.Picture), rock = RockPixels(tile.Picture);
-                    var onItsSide = new bool[size * size];
-                    bool coversOpen = true;
-                    for (int y = 0; y < size; y++)
-                    {
-                        for (int x = 0; x < size; x++)
-                        {
-                            onItsSide[y * size + x] = SlopeStops(tile, column, row, new PixelRect(column * size + x, row * size + y, 1, 1), SlopeTreatment.Climb);
-                            coversOpen &= onItsSide[y * size + x] || drawn[y * size + x];
-                        }
-                    }
-
-                    shape = new bool[size * size];
-                    for (int at = 0; at < shape.Length; at++)
-                        shape[at] = rock[at] && (onItsSide[at] || !coversOpen);
-                    shapes[tile] = shape;
-                }
-
-                if (shape is null)
-                    continue;
-                for (int y = 0; y < size; y++)
-                {
-                    int at = (row * size + y) * width + column * size;
-                    for (int x = 0; x < size; x++)
-                        solid[at + x] = shape[y * size + x];
-                }
-            }
+                WriteSolidPixels(row, column, solid);
         }
 
         return solid;
+    }
+
+    /// <summary>
+    /// Writes the solid pixels of the tile at a row and column as it is now (<see cref="SolidPixels"/>) into
+    /// <paramref name="solid"/>, the room's, row by row: so only the tiles that change are worked out again as they
+    /// change, an animated tile's every step having worked out the whole room's (#4439).
+    /// </summary>
+    internal void WriteSolidPixels(int row, int column, bool[] solid)
+    {
+        ArgumentNullException.ThrowIfNull(solid);
+        bool[]? shape = SolidShapeAt(row, column);
+        int size = TileSize, width = WidthInPixels;
+        for (int y = 0; y < size; y++)
+        {
+            int at = (row * size + y) * width + column * size;
+            if (shape is null)
+                Array.Clear(solid, at, size);
+            else
+                shape.AsSpan(y * size, size).CopyTo(solid.AsSpan(at, size));
+        }
+    }
+
+    /// <summary>Each slope's pixels that stop light, by its tile, worked out once for the layout loaded.</summary>
+    private readonly Dictionary<TileDefinition, bool[]> _slopeShapes = [];
+
+    /// <summary>Which of the tile at a row and column's pixels stop light as it is now, a tile's size row by row; null for none.</summary>
+    private bool[]? SolidShapeAt(int row, int column)
+    {
+        int size = TileSize;
+        TileDefinition tile = _tiles[row][column];
+        // A solid block stops light where its picture is drawn, as a solid tile does: a spike block's gaps
+        // between its spikes let it through. One that shows nothing lets it all through.
+        if (_blockAt[row][column] is { } block)
+        {
+            string shown = PictureShownAt(row, column);
+            return !block.IsSolid || shown.Length == 0 ? null : DrawnPixels(shown);
+        }
+
+        if (!(DrawnAsRock(tile) || tile.Kind == TileKind.Slope) || tile.Picture.Length == 0 || LitThrough.Contains(tile.Picture))
+            return null;
+        if (tile.Kind != TileKind.Slope)
+            return RockPixels(tile.Picture);
+        if (_slopeShapes.TryGetValue(tile, out bool[]? known))
+            return known;
+
+        // A slope stops light where its picture draws rock, on either side of its line: a rough ledge's
+        // clear pixels let it through and the rock it draws past its line stops it, so the light follows
+        // the ledge's drawn outline and never its line (#4334). A slope whose picture covers its open side
+        // whole draws the open there itself (Ceres's walls, Mother Brain's): there its line is the edge.
+        bool[] drawn = DrawnPixels(tile.Picture), rock = RockPixels(tile.Picture);
+        var onItsSide = new bool[size * size];
+        bool coversOpen = true;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                onItsSide[y * size + x] = SlopeStops(tile, column, row, new PixelRect(column * size + x, row * size + y, 1, 1), SlopeTreatment.Climb);
+                coversOpen &= onItsSide[y * size + x] || drawn[y * size + x];
+            }
+        }
+
+        var shape = new bool[size * size];
+        for (int at = 0; at < shape.Length; at++)
+            shape[at] = rock[at] && (onItsSide[at] || !coversOpen);
+        return _slopeShapes[tile] = shape;
     }
 
     /// <summary>
@@ -1367,44 +1396,56 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     internal bool[] OutlinePixels(bool[] solid, bool[] covered)
     {
-        ArgumentNullException.ThrowIfNull(solid);
-        ArgumentNullException.ThrowIfNull(covered);
-        int size = TileSize, width = WidthInPixels, height = HeightInPixels;
-        var outline = new bool[width * height];
+        var outline = new bool[WidthInPixels * HeightInPixels];
         for (int row = 0; row < _tiles.Length; row++)
         {
             for (int column = 0; column < _tiles[row].Length; column++)
+                WriteOutlinePixels(row, column, solid, covered, outline);
+        }
+
+        return outline;
+    }
+
+    /// <summary>
+    /// Writes the outline pixels of the tile at a row and column (<see cref="OutlinePixels"/>) into
+    /// <paramref name="outline"/>, the room's, row by row, from the room's <paramref name="solid"/> and
+    /// <paramref name="covered"/> pixels: a tile's outline reads the pixels about its own, so it changes as its own pixels
+    /// or its neighbours' do (#4439).
+    /// </summary>
+    internal void WriteOutlinePixels(int row, int column, bool[] solid, bool[] covered, bool[] outline)
+    {
+        ArgumentNullException.ThrowIfNull(solid);
+        ArgumentNullException.ThrowIfNull(covered);
+        ArgumentNullException.ThrowIfNull(outline);
+        int size = TileSize, width = WidthInPixels, height = HeightInPixels;
+        for (int y = 0; y < size; y++)
+            Array.Clear(outline, (row * size + y) * width + column * size, size);
+        string picture = PictureShownAt(row, column);
+        if (picture.Length == 0)
+            return;
+        bool[] black = BlackPixels(picture);
+        for (int y = 0; y < size; y++)
+        {
+            int top = row * size + y;
+            for (int x = 0; x < size; x++)
             {
-                string picture = PictureShownAt(row, column);
-                if (picture.Length == 0)
+                int left = column * size + x, at = top * width + left;
+                if (!black[y * size + x] || !solid[at])
                     continue;
-                bool[] black = BlackPixels(picture);
-                for (int y = 0; y < size; y++)
+                for (int down = Math.Max(0, top - 1); down <= Math.Min(height - 1, top + 1) && !outline[at]; down++)
                 {
-                    int top = row * size + y;
-                    for (int x = 0; x < size; x++)
+                    for (int across = Math.Max(0, left - 1); across <= Math.Min(width - 1, left + 1); across++)
                     {
-                        int left = column * size + x, at = top * width + left;
-                        if (!black[y * size + x] || !solid[at])
-                            continue;
-                        for (int down = Math.Max(0, top - 1); down <= Math.Min(height - 1, top + 1) && !outline[at]; down++)
+                        int beside = down * width + across;
+                        if (!solid[beside] && !covered[beside])
                         {
-                            for (int across = Math.Max(0, left - 1); across <= Math.Min(width - 1, left + 1); across++)
-                            {
-                                int beside = down * width + across;
-                                if (!solid[beside] && !covered[beside])
-                                {
-                                    outline[at] = true;
-                                    break;
-                                }
-                            }
+                            outline[at] = true;
+                            break;
                         }
                     }
                 }
             }
         }
-
-        return outline;
     }
 
     /// <summary>Each tile picture's black drawn pixels, row by row, worked out once.</summary>
@@ -1415,16 +1456,12 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     {
         if (_blackPixels.TryGetValue(picture, out bool[]? known))
             return known;
-        Image image = TileImage(picture);
-        int size = TileSize;
-        var black = new bool[size * size];
-        for (int y = 0; y < size; y++)
+        byte[] colours = TileColours(picture);
+        var black = new bool[TileSize * TileSize];
+        for (int at = 0; at < black.Length; at++)
         {
-            for (int x = 0; x < size; x++)
-            {
-                Color colour = image.GetPixel(x, y);
-                black[y * size + x] = colour.A >= 0.5f && colour.R8 == 0 && colour.G8 == 0 && colour.B8 == 0;
-            }
+            int i = at * 4;
+            black[at] = colours[i + 3] >= DrawnAlpha && colours[i] == 0 && colours[i + 1] == 0 && colours[i + 2] == 0;
         }
 
         return _blackPixels[picture] = black;
@@ -1433,26 +1470,31 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>The room's open pixels drawn on, row by row (<see cref="CoverAt"/>): where each such tile's picture is drawn.</summary>
     internal bool[] CoveredPixels()
     {
-        int size = TileSize, width = WidthInPixels;
-        var covered = new bool[width * HeightInPixels];
+        var covered = new bool[WidthInPixels * HeightInPixels];
         for (int row = 0; row < _tiles.Length; row++)
         {
             for (int column = 0; column < _tiles[row].Length; column++)
-            {
-                string picture = CoverAt(row, column);
-                if (picture.Length == 0)
-                    continue;
-                bool[] shape = DrawnPixels(picture);
-                for (int y = 0; y < size; y++)
-                {
-                    int at = (row * size + y) * width + column * size;
-                    for (int x = 0; x < size; x++)
-                        covered[at + x] = shape[y * size + x];
-                }
-            }
+                WriteCoveredPixels(row, column, covered);
         }
 
         return covered;
+    }
+
+    /// <summary>Writes the covered pixels of the tile at a row and column (<see cref="CoveredPixels"/>) into <paramref name="covered"/>, the room's, row by row.</summary>
+    internal void WriteCoveredPixels(int row, int column, bool[] covered)
+    {
+        ArgumentNullException.ThrowIfNull(covered);
+        string picture = CoverAt(row, column);
+        bool[]? shape = picture.Length == 0 ? null : DrawnPixels(picture);
+        int size = TileSize, width = WidthInPixels;
+        for (int y = 0; y < size; y++)
+        {
+            int at = (row * size + y) * width + column * size;
+            if (shape is null)
+                Array.Clear(covered, at, size);
+            else
+                shape.AsSpan(y * size, size).CopyTo(covered.AsSpan(at, size));
+        }
     }
 
     /// <summary>Each tile picture's drawn pixels, row by row, worked out once: those not clear.</summary>
@@ -1485,12 +1527,12 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             return known;
         HashSet<string> wall = _wallPieces ??= WallPieces();
         bool[] rock = (bool[])DrawnPixels(picture).Clone();
-        Image image = TileImage(picture);
+        byte[] colours = TileColours(picture);
         for (int top = 0; top < TileSize; top += PieceSize)
         {
             for (int left = 0; left < TileSize; left += PieceSize)
             {
-                if (PieceOf(image, left, top) is not { } piece || !wall.Contains(piece))
+                if (PieceOf(colours, TileSize, left, top) is not { } piece || !wall.Contains(piece))
                     continue;
                 for (int y = top; y < top + PieceSize; y++)
                 {
@@ -1517,9 +1559,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 continue;
             if (!pieces.TryGetValue(tile.Picture, out string?[]? ofPicture))
             {
-                Image image = TileImage(tile.Picture);
+                byte[] colours = TileColours(tile.Picture);
                 ofPicture = [.. Enumerable.Range(0, (TileSize / PieceSize) * (TileSize / PieceSize))
-                    .Select(at => PieceOf(image, at % (TileSize / PieceSize) * PieceSize, at / (TileSize / PieceSize) * PieceSize))];
+                    .Select(at => PieceOf(colours, TileSize, at % (TileSize / PieceSize) * PieceSize, at / (TileSize / PieceSize) * PieceSize))];
                 pieces[tile.Picture] = ofPicture;
             }
 
@@ -1540,60 +1582,74 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// looks turned whichever of the four ways (as drawn, mirrored, flipped, both) reads first, so a piece turned is the
     /// same piece; none for a piece wholly clear.
     /// </summary>
-    private static string? PieceOf(Image image, int left, int top)
+    private static string? PieceOf(byte[] colours, int size, int left, int top)
     {
         string? least = null;
         bool anyDrawn = false;
-        foreach ((bool mirrored, bool flipped) in new[] { (false, false), (true, false), (false, true), (true, true) })
+        Span<char> looks = stackalloc char[PieceSize * PieceSize * 8];
+        foreach ((bool mirrored, bool flipped) in Turns)
         {
-            var colours = new System.Text.StringBuilder(PieceSize * PieceSize * 8);
+            // Each pixel as its four bytes, red, green, blue and clearness, in hex.
+            int written = 0;
             for (int y = 0; y < PieceSize; y++)
             {
                 for (int x = 0; x < PieceSize; x++)
                 {
-                    Color colour = image.GetPixel(left + (mirrored ? PieceSize - 1 - x : x), top + (flipped ? PieceSize - 1 - y : y));
-                    anyDrawn |= colour.A >= 0.5f;
-                    colours.Append(colour.ToRgba32().ToString("x8"));
+                    int i = ((top + (flipped ? PieceSize - 1 - y : y)) * size + left + (mirrored ? PieceSize - 1 - x : x)) * 4;
+                    anyDrawn |= colours[i + 3] >= DrawnAlpha;
+                    for (int part = 0; part < 4; part++)
+                    {
+                        looks[written++] = Hex[colours[i + part] >> 4];
+                        looks[written++] = Hex[colours[i + part] & 0xF];
+                    }
                 }
             }
 
-            string looks = colours.ToString();
-            if (least is null || string.CompareOrdinal(looks, least) < 0)
-                least = looks;
+            if (least is null || looks.SequenceCompareTo(least) < 0)
+                least = new string(looks);
         }
 
         return anyDrawn ? least : null;
     }
+
+    /// <summary>The four ways a piece may be turned: as drawn, mirrored, flipped, both.</summary>
+    private static readonly (bool Mirrored, bool Flipped)[] Turns = [(false, false), (true, false), (false, true), (true, true)];
+
+    private const string Hex = "0123456789abcdef";
+
+    /// <summary>The least clearness, of 255, of a pixel that is drawn: at least half opaque.</summary>
+    private const byte DrawnAlpha = 128;
 
     /// <summary>Which of a tile picture's pixels are drawn, those at least half opaque, row by row.</summary>
     private bool[] DrawnPixels(string picture)
     {
         if (_drawnPixels.TryGetValue(picture, out bool[]? known))
             return known;
-        Image image = TileImage(picture);
-        int size = TileSize;
-        var drawn = new bool[size * size];
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-                drawn[y * size + x] = image.GetPixel(x, y).A >= 0.5f;
-        }
-
+        byte[] colours = TileColours(picture);
+        var drawn = new bool[TileSize * TileSize];
+        for (int at = 0; at < drawn.Length; at++)
+            drawn[at] = colours[at * 4 + 3] >= DrawnAlpha;
         return _drawnPixels[picture] = drawn;
     }
 
-    /// <summary>A tile picture as an image whose pixels can be read, a tile's size.</summary>
-    private Image TileImage(string picture)
+    /// <summary>Each tile picture's pixels, four bytes each, read once.</summary>
+    private readonly Dictionary<string, byte[]> _tileColours = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// A tile picture's pixels, a tile's size, row by row, four bytes each: red, green, blue and clearness, as the tiles'
+    /// pictures are kept (<see cref="ContentLibrary.TileSurfaces"/>). Read through a texture, a pixel at a time, they were
+    /// most of a room's set-up (#4439).
+    /// </summary>
+    private byte[] TileColours(string picture)
     {
+        if (_tileColours.TryGetValue(picture, out byte[]? known))
+            return known;
         ContentLibrary content = _content ?? throw new InvalidOperationException("The terrain has no content to read its tiles' pictures from.");
-        Texture2D texture = content.LoadTexture(picture);
-        Image image = (texture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : texture).GetImage();
-        if (image.IsCompressed())
-            image.Decompress();
+        Image image = content.TileSurfaces(picture).Picture;
         int size = TileSize;
         if (image.GetWidth() != size || image.GetHeight() != size)
             throw new InvalidOperationException($"The tile picture \"{picture}\" is {image.GetWidth()} by {image.GetHeight()}, not a tile's {size}.");
-        return image;
+        return _tileColours[picture] = image.GetData();
     }
 
     /// <summary>

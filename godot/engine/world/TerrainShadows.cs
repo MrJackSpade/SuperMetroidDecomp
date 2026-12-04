@@ -36,14 +36,28 @@ public partial class TerrainShadows : Node2D
     internal Terrain? Of { get; set; }
 
     /// <summary>Which tiles were solid when it was last built, row by row; none before the first time.</summary>
-    private bool[]? _built;
+    private bool[] _built = [];
 
     /// <summary>
     /// The picture each tile shows, as last followed (<see cref="Terrain.PictureShownAt"/>): what an open tile covers its
     /// open pixels with (<see cref="Terrain.CoverAt"/>) and where a solid tile's black outline lies
     /// (<see cref="Terrain.OutlinePixels"/>) follow from it.
     /// </summary>
-    private string[]? _builtPictures;
+    private string[] _builtPictures = [];
+
+    /// <summary>The terrain's tile changes when it was last followed (<see cref="Terrain.TileChanges"/>).</summary>
+    private int _tileChanges = -1;
+
+    /// <summary>The tiles found changed as it follows the terrain, by their place row by row; and those whose outline is worked out again.</summary>
+    private readonly List<int> _changed = [];
+    private bool[] _outlinedAgain = [];
+
+    /// <summary>
+    /// The room's solid, covered and outline pixels as they were before they were last followed, kept to be written over
+    /// the next time rather than made anew: the size of the room's pixels each, made at every step of an animated tile
+    /// they were garbage on every update one steps (#4439).
+    /// </summary>
+    private bool[] _spareSolid = [], _spareCovered = [], _spareOutline = [];
 
     /// <summary>
     /// The room's open pixels something is drawn on in front of the room's things, a tile Samus passes through (#4391): the rock's face against them
@@ -96,30 +110,86 @@ public partial class TerrainShadows : Node2D
     public void Follow()
     {
         Terrain tiles = Of ?? throw new InvalidOperationException("The terrain's shadows have no terrain.");
-        var casts = new bool[tiles.Rows * tiles.Columns];
-        for (int row = 0; row < tiles.Rows; row++)
-        {
-            for (int column = 0; column < tiles.Columns; column++)
-                casts[row * tiles.Columns + column] = tiles.CastsShadow(row, column);
-        }
-
-        var pictures = new string[casts.Length];
-        for (int row = 0; row < tiles.Rows; row++)
-        {
-            for (int column = 0; column < tiles.Columns; column++)
-                pictures[row * tiles.Columns + column] = tiles.PictureShownAt(row, column);
-        }
-
-        if (_built is { } built && built.AsSpan().SequenceEqual(casts) && _builtPictures is { } builtPictures && builtPictures.AsSpan().SequenceEqual(pictures))
-            return;
-        (_built, _builtPictures) = (casts, pictures);
+        int columns = tiles.Columns, count = tiles.Rows * columns;
         int width = tiles.WidthInPixels, height = tiles.HeightInPixels;
-        bool[] solid = tiles.SolidPixels(), covered = tiles.CoveredPixels();
-        bool[] outline = tiles.OutlinePixels(solid, covered);
-        if (_solid is { } was && width == _width && height == _height)
-            Change(was, solid, covered, outline);
+
+        // Its tiles changed in place, or the room's size, the room's pixels are worked out whole; otherwise only those of
+        // the tiles whose rock or picture changed, an animated tile's every step having worked out the whole room's (#4439).
+        bool whole = _solid is null || width != _width || height != _height || tiles.TileChanges != _tileChanges || _built.Length != count;
+        if (_built.Length != count)
+            (_built, _builtPictures, _outlinedAgain) = (new bool[count], new string[count], new bool[count]);
+        _changed.Clear();
+        for (int row = 0; row < tiles.Rows; row++)
+        {
+            for (int column = 0; column < columns; column++)
+            {
+                int tile = row * columns + column;
+                bool casts = tiles.CastsShadow(row, column);
+                string picture = tiles.PictureShownAt(row, column);
+                if (casts == _built[tile] && picture == _builtPictures[tile])
+                    continue;
+                (_built[tile], _builtPictures[tile]) = (casts, picture);
+                _changed.Add(tile);
+            }
+        }
+
+        if (!whole && _changed.Count == 0)
+            return;
+        _tileChanges = tiles.TileChanges;
+        bool[] solid, covered, outline;
+        if (whole)
+        {
+            (solid, covered) = (tiles.SolidPixels(), tiles.CoveredPixels());
+            outline = tiles.OutlinePixels(solid, covered);
+        }
         else
+        {
+            (solid, covered, outline) = (CopyInto(ref _spareSolid, _solid!), CopyInto(ref _spareCovered, _covered), CopyInto(ref _spareOutline, _outline));
+            foreach (int tile in _changed)
+            {
+                tiles.WriteSolidPixels(tile / columns, tile % columns, solid);
+                tiles.WriteCoveredPixels(tile / columns, tile % columns, covered);
+            }
+
+            // A tile's outline reads the pixels about its own: it is worked out again for each tile changed and those beside it.
+            Array.Clear(_outlinedAgain);
+            foreach (int tile in _changed)
+            {
+                int row = tile / columns, column = tile % columns;
+                for (int down = Math.Max(0, row - 1); down <= Math.Min(tiles.Rows - 1, row + 1); down++)
+                {
+                    for (int across = Math.Max(0, column - 1); across <= Math.Min(columns - 1, column + 1); across++)
+                    {
+                        if (_outlinedAgain[down * columns + across])
+                            continue;
+                        _outlinedAgain[down * columns + across] = true;
+                        tiles.WriteOutlinePixels(down, across, solid, covered, outline);
+                    }
+                }
+            }
+        }
+
+        if (_solid is { } was && width == _width && height == _height)
+        {
+            (bool[] wasCovered, bool[] wasOutline) = (_covered, _outline);
+            Change(was, solid, covered, outline);
+            (_spareSolid, _spareCovered, _spareOutline) = (was, wasCovered, wasOutline);
+        }
+        else
+        {
             Build(solid, covered, outline, width, height);
+        }
+    }
+
+    /// <summary><paramref name="pixels"/> copied into <paramref name="spare"/>, made anew where it is not their size, and it.</summary>
+    private static bool[] CopyInto(ref bool[] spare, bool[] pixels)
+    {
+        if (spare.Length != pixels.Length)
+            spare = new bool[pixels.Length];
+        Array.Copy(pixels, spare, pixels.Length);
+        bool[] copy = spare;
+        spare = [];
+        return copy;
     }
 
     /// <summary>The side of the square patches the room is kept in, in pixels.</summary>

@@ -256,6 +256,26 @@ public sealed class ShownViewChecks
         Expect.Equal(-160, reach.Across(view)!.Value.Start);
     }
 
+    /// <summary>
+    /// The player put past a wall they could not get through is reached from where they are now: the reach found before is
+    /// kept only while nothing changes and the player stays within it (#4439).
+    /// </summary>
+    [Check]
+    public void TheReachFollowsThePlayerPutPastAWall()
+    {
+        using var room = new StandInRoom(WalledRows);
+        var reach = new ViewReach(room.Terrain, "walled");
+        var view = new PixelRect(400, 0, 256, 224);
+        reach.Update(PixelPosition.FromWhole(520, 100), 96, 160, 112, 112);
+        Expect.Equal(336, reach.Across(view)!.Value.Start);
+
+        reach.Update(PixelPosition.FromWhole(100, 100), 96, 160, 112, 112);
+
+        // The wall's left column is 30: the last the player reaches is 29, whose right edge, x 480, the camera keeps
+        // 96 in from its left at the least, and shows its view's width past that.
+        Expect.Equal((-160, 480 - 96 + 256), reach.Across(view)!.Value);
+    }
+
     [Check]
     public void ACameraShowingPastTheReachEndsTheReachInTheRoom()
     {

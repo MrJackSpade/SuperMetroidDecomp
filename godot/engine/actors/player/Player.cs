@@ -53,8 +53,29 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// How far the body reaches above and below its middle in each form, in pixels, by the form's name. The engine's
     /// states use "standing", "crouching" and "crawling"; a game's own states may add forms.
     /// </summary>
+    /// <remarks>
+    /// Each is given whole and never changed in place: the player reads its forms from a plain copy made as it is given,
+    /// as a form looked up in Godot's dictionary had its name made a Godot string every time, several times an update (#4439).
+    /// </remarks>
     [Export, DataValue("forms", ReadByOwner = true)]
-    public Godot.Collections.Dictionary<string, int> Forms { get; set; } = new() { [Standing] = 20, [Crouching] = 14, [Crawling] = 7 };
+    public Godot.Collections.Dictionary<string, int> Forms
+    {
+        get => _forms.Given;
+        set => _forms = Kept(value);
+    }
+
+    private (Godot.Collections.Dictionary<string, int> Given, Dictionary<string, int> ByName) _forms =
+        Kept(new() { [Standing] = 20, [Crouching] = 14, [Crawling] = 7 });
+
+    /// <summary>Forms as given, and a plain copy of them by name.</summary>
+    private static (Godot.Collections.Dictionary<string, int>, Dictionary<string, int>) Kept(Godot.Collections.Dictionary<string, int> forms)
+    {
+        ArgumentNullException.ThrowIfNull(forms);
+        return (forms, forms.ToDictionary(form => form.Key, form => form.Value, StringComparer.Ordinal));
+    }
+
+    /// <summary>Whether the player has a form named <paramref name="form"/>.</summary>
+    public bool HasForm(string form) => _forms.ByName.ContainsKey(form);
 
     /// <summary>How the player moves in each medium. One of them is named "air".</summary>
     [Export, DataValue("mediums", ReadByOwner = true)]
@@ -1018,9 +1039,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
                 _ongoingCancelledBy[source] = equipment.Items().Select(item => item.AsText()).ToList();
         }
 
-        Forms = [];
+        var forms = new Godot.Collections.Dictionary<string, int>();
         foreach ((string form, DataNode halfHeight) in data.Get("forms").Entries())
-            Forms[form] = halfHeight.AsInt();
+            forms[form] = halfHeight.AsInt();
+        Forms = forms;
 
         Mediums = [];
         foreach ((string name, DataNode medium) in data.Get("mediums").Entries())
@@ -1888,7 +1910,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public void ShowPosition() => EntityNode.Show(this, Position);
 
     /// <summary>The form named <paramref name="form"/> when the player has one of that name, and otherwise the upright form.</summary>
-    public string FormOr(string form) => Forms.ContainsKey(form) ? form : Standing;
+    public string FormOr(string form) => HasForm(form) ? form : Standing;
 
     /// <summary>
     /// Changes the body's form, if the new form fits (<see cref="FitForm"/>), and returns whether the player is in
@@ -2831,7 +2853,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>How far the body reaches above and below its middle in a form.</summary>
     public int HalfHeightOf(string form) =>
-        Forms.TryGetValue(form, out int halfHeight) ? halfHeight : throw new InvalidOperationException($"The player has no form named \"{form}\".");
+        _forms.ByName.TryGetValue(form, out int halfHeight) ? halfHeight : throw new InvalidOperationException($"The player has no form named \"{form}\".");
 
     /// <summary>The body's rectangle in a form, from the player's place at its middle.</summary>
     private PixelRect BodyRectFor(string form) => new(-HalfWidth, -HalfHeightOf(form), HalfWidth * 2, HalfHeightOf(form) * 2);

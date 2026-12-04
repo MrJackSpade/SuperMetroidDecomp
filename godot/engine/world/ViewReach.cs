@@ -25,6 +25,13 @@ public sealed class ViewReach
     private readonly string _room;
     private bool[] _reached = [];
     private readonly Queue<int> _waiting = new();
+
+    /// <summary>
+    /// For each row, the first and last columns reached in it, and for each column, the first and last rows: all that
+    /// how far the camera could show either way reads of where the player can get, so it reads no more than a row or a
+    /// column of the room for each (#4439). A row or column with none reached has its first past its last.
+    /// </summary>
+    private (int First, int Last)[] _rowSpans = [], _columnSpans = [];
     private int _columns;
     private int _rows;
     private int _size;
@@ -34,6 +41,14 @@ public sealed class ViewReach
 
     /// <summary>Whether the reach has been found wrong for the room, and allows everything.</summary>
     private bool _wrong;
+
+    /// <summary>
+    /// The cell the reach was last found from, none before the first; the terrain's tile changes then
+    /// (<see cref="Terrain.TileChanges"/>); and whether each of its blocks could be passed then, in its order.
+    /// </summary>
+    private int _start = -1;
+    private int _tileChanges;
+    private bool[] _blocksPassable = [];
 
     /// <summary>A reach over <paramref name="terrain"/>, the terrain of the room named <paramref name="room"/>.</summary>
     public ViewReach(Terrain terrain, string room)
@@ -54,10 +69,15 @@ public sealed class ViewReach
             return;
         _size = _terrain.TileSize;
         (_columns, _rows) = (_terrain.WidthInPixels / _size, _terrain.HeightInPixels / _size);
-        if (_reached.Length != _columns * _rows)
-            _reached = new bool[_columns * _rows];
-        Array.Clear(_reached);
         int startColumn = Math.Clamp(player.X.Whole / _size, 0, _columns - 1), startRow = Math.Clamp(player.Y.Whole / _size, 0, _rows - 1);
+        if (StillReaches(startRow * _columns + startColumn))
+            return;
+        if (_reached.Length != _columns * _rows || _rowSpans.Length != _rows)
+            (_reached, _rowSpans, _columnSpans) = (new bool[_columns * _rows], new (int, int)[_rows], new (int, int)[_columns]);
+        Array.Clear(_reached);
+        Array.Fill(_rowSpans, (int.MaxValue, int.MinValue));
+        Array.Fill(_columnSpans, (int.MaxValue, int.MinValue));
+        _start = startRow * _columns + startColumn;
         Reach(startColumn, startRow);
         while (_waiting.Count > 0)
         {
@@ -93,25 +113,23 @@ public sealed class ViewReach
             return null;
         (int Most, int Least) acrossPlaces = (Math.Max(_places.Right, _places.Left), Math.Min(_places.Right, _places.Left));
         (int Most, int Least) downPlaces = (Math.Max(_above.Rising, _above.Otherwise), Math.Min(_above.Rising, _above.Otherwise));
+        // A camera showing the player in a tile has its corner this far before them to this far, each way. Whether it
+        // meets the view the other way is the tile's row's (across) or column's (down) alone, and how far it shows this
+        // way grows with the tile: so each row or column that meets gives its first tile's start and its last's end.
+        (int Most, int Least) otherPlaces = across ? downPlaces : acrossPlaces;
+        (int Most, int Least) places = across ? acrossPlaces : downPlaces;
+        (int otherLength, int otherStart, int length) = across ? (view.Height, view.Top, view.Width) : (view.Width, view.Left, view.Height);
+        (int First, int Last)[] spans = across ? _rowSpans : _columnSpans;
         int start = int.MaxValue, end = int.MinValue;
-        for (int row = 0; row < _rows; row++)
+        for (int line = 0; line < spans.Length; line++)
         {
-            for (int column = 0; column < _columns; column++)
-            {
-                if (!_reached[row * _columns + column])
-                    continue;
-
-                // A camera showing the player here has its corner this far before them to this far, each way.
-                (int left, int right) = Shows(column, acrossPlaces, view.Width);
-                (int top, int bottom) = Shows(row, downPlaces, view.Height);
-                bool meets = across
-                    ? top < view.Top + view.Height && bottom > view.Top
-                    : left < view.Left + view.Width && right > view.Left;
-                if (!meets)
-                    continue;
-                (int from, int to) = across ? (left, right) : (top, bottom);
-                (start, end) = (Math.Min(start, from), Math.Max(end, to));
-            }
+            (int first, int last) = spans[line];
+            if (first > last)
+                continue;
+            (int from, int to) = Shows(line, otherPlaces, otherLength);
+            if (from >= otherStart + otherLength || to <= otherStart)
+                continue;
+            (start, end) = (Math.Min(start, Shows(first, places, length).From), Math.Max(end, Shows(last, places, length).To));
         }
 
         return start <= end ? (start, end) : null;
@@ -141,6 +159,29 @@ public sealed class ViewReach
             "room until it is left.");
     }
 
+    /// <summary>
+    /// Whether the reach last found is the reach from the cell <paramref name="start"/>, keeping what it was found from up
+    /// to date: no tile and no block's passing changed since, and <paramref name="start"/> the cell it was found from or,
+    /// where that one could be passed, one reached from it, which reaches all it reaches. Found afresh every update, it
+    /// read every tile the player could get to, an eighth of an update's work (#4439).
+    /// </summary>
+    private bool StillReaches(int start)
+    {
+        IReadOnlyList<Block> blocks = _terrain.Blocks;
+        bool same = _start >= 0 && _terrain.TileChanges == _tileChanges && _blocksPassable.Length == blocks.Count;
+        if (_blocksPassable.Length != blocks.Count)
+            _blocksPassable = new bool[blocks.Count];
+        for (int block = 0; block < blocks.Count; block++)
+        {
+            bool passable = Terrain.IsPassable(blocks[block]);
+            same &= _blocksPassable[block] == passable;
+            _blocksPassable[block] = passable;
+        }
+
+        _tileChanges = _terrain.TileChanges;
+        return same && (start == _start || (_reached[start] && _terrain.IsPassable(_start % _columns, _start / _columns)));
+    }
+
     private void Reach(int column, int row)
     {
         int cell = row * _columns + column;
@@ -148,5 +189,7 @@ public sealed class ViewReach
             return;
         _reached[cell] = true;
         _waiting.Enqueue(cell);
+        _rowSpans[row] = (Math.Min(_rowSpans[row].First, column), Math.Max(_rowSpans[row].Last, column));
+        _columnSpans[column] = (Math.Min(_columnSpans[column].First, row), Math.Max(_columnSpans[column].Last, row));
     }
 }

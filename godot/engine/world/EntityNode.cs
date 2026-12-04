@@ -21,11 +21,16 @@ public static class EntityNode
     /// <summary>Puts a node where an exact place says, for drawing.</summary>
     public static void Show(Node2D node, PixelPosition place) => node.Position = place.ToDisplay();
 
-    /// <summary>Every collider under <paramref name="node"/>, in tree order.</summary>
+    /// <summary>
+    /// Every collider under <paramref name="node"/>, in tree order. Its children are read one at a time: asked for all
+    /// at once, Godot makes an array of them each time, and enemies ask several times an update (#4439).
+    /// </summary>
     public static IEnumerable<Collider> CollidersOf(Node node)
     {
-        foreach (Node child in node.GetChildren())
+        int count = node.GetChildCount();
+        for (int index = 0; index < count; index++)
         {
+            Node child = node.GetChild(index);
             if (child is Collider collider)
                 yield return collider;
             if (child is ICollisionOwner)

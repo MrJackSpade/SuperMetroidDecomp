@@ -1479,11 +1479,26 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// <summary>The part of the enemy that overlaps the player's body, if one does: a hitbox, or failing any hitboxes a hurtbox.</summary>
     protected Collider? PartTouchingPlayer()
     {
-        var touching = EntityNode.CollidersOf(this).Where(collider => collider.Enabled && collider.Role == ColliderRole.Hitbox).ToList();
-        if (touching.Count == 0)
-            touching = EntityNode.CollidersOf(this).Where(collider => collider.Enabled && collider.Role == ColliderRole.Hurtbox).ToList();
+        // Its hitboxes touch, if it has any enabled; failing them, its hurtboxes do.
         PixelRect player = Room.Player.BodyRect;
-        return touching.FirstOrDefault(collider => collider.RoomRect.Overlaps(player));
+        Collider? hit = Touching(ColliderRole.Hitbox, player, out bool hasHitbox);
+        return hasHitbox ? hit : Touching(ColliderRole.Hurtbox, player, out _);
+    }
+
+    /// <summary>The first of its enabled colliders of <paramref name="role"/> that overlaps <paramref name="player"/>; whether it has any enabled.</summary>
+    private Collider? Touching(ColliderRole role, PixelRect player, out bool hasAny)
+    {
+        hasAny = false;
+        foreach (Collider collider in EntityNode.CollidersOf(this))
+        {
+            if (!collider.Enabled || collider.Role != role)
+                continue;
+            hasAny = true;
+            if (collider.RoomRect.Overlaps(player))
+                return collider;
+        }
+
+        return null;
     }
 
     /// <summary>Whether the player is standing on the enemy's solid or pressed against it.</summary>

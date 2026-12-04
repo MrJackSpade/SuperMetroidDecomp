@@ -811,9 +811,9 @@ public partial class Samus : Player
         }
 
         if (data.Has("arm_cannon"))
-            GetNodeOrNull<SamusVisual>("Visual")?.ReadArmCannon(data.Get("arm_cannon"));
+            Visual?.ReadArmCannon(data.Get("arm_cannon"));
         if (data.Has("ball_roll"))
-            GetNodeOrNull<SamusVisual>("Visual")?.ReadBallRoll(data.Get("ball_roll"));
+            Visual?.ReadBallRoll(data.Get("ball_roll"));
         SuitLight.ReadValues(data.Get("suit_light"));
 
         SpecialAttackShots = [];
@@ -845,7 +845,7 @@ public partial class Samus : Player
     /// <inheritdoc/>
     protected override void OnEnteredRoom(Room room)
     {
-        GetNodeOrNull<SamusVisual>("Visual")?.Bind(room.Content);
+        Visual?.Bind(room.Content);
 
         // A scope's beam stranded open does not come with her; what it suspended stays suspended.
         Xray?.LeaveRoom();
@@ -1767,7 +1767,7 @@ public partial class Samus : Player
         // Her run's speed stays until her next move looks at it, as the cartridge's does.
         EndBoost();
         EndMomentum();
-        GetNodeOrNull<SamusVisual>("Visual")?.ClearEchoes();
+        Visual?.ClearEchoes();
     }
 
     /// <inheritdoc/>
@@ -2085,16 +2085,33 @@ public partial class Samus : Player
     }
 
     /// <summary>Her grapple beam, when her scene gives her one.</summary>
-    public SamusGrapple? Grapple => GetNodeOrNull<SamusGrapple>("Grapple");
+    public SamusGrapple? Grapple => Parts.Grapple;
 
     /// <summary>The flare at the end of her arm cannon while she holds a charge.</summary>
-    public SamusFlare? Flare => GetNodeOrNull<SamusFlare>("Flare");
+    public SamusFlare? Flare => Parts.Flare;
 
     /// <summary>Her X-ray scope, when her scene gives her one.</summary>
-    public SamusXray? Xray => GetNodeOrNull<SamusXray>("Xray");
+    public SamusXray? Xray => Parts.Xray;
 
     /// <summary>The light that puts a suit on her as she collects it, which her scene must give her: it says how long collecting one lasts.</summary>
-    public SamusSuitLight SuitLight => GetNode<SamusSuitLight>("SuitLight");
+    public SamusSuitLight SuitLight => Parts.SuitLight ?? throw new InvalidOperationException("Samus's scene gives her no SuitLight.");
+
+    /// <summary>How she is drawn, when her scene gives her a picture.</summary>
+    private SamusVisual? Visual => Parts.Visual;
+
+    /// <summary>
+    /// Her parts, as her scene gives them: found by name the first time any is asked for, and kept, as they never change.
+    /// Each was found by its name every time it was asked for, several times an update, a Godot path made from the name
+    /// each time (#4439).
+    /// </summary>
+    private SceneParts Parts => _parts ??= new SceneParts(
+        GetNodeOrNull<SamusGrapple>("Grapple"), GetNodeOrNull<SamusFlare>("Flare"), GetNodeOrNull<SamusXray>("Xray"),
+        GetNodeOrNull<SamusSuitLight>("SuitLight"), GetNodeOrNull<SamusVisual>("Visual"));
+
+    private SceneParts? _parts;
+
+    /// <summary>The parts her scene gives her, each null where it gives none.</summary>
+    private sealed record SceneParts(SamusGrapple? Grapple, SamusFlare? Flare, SamusXray? Xray, SamusSuitLight? SuitLight, SamusVisual? Visual);
 
     /// <summary>The wait between her shots that the X-ray scope holds her weapons at, on every update its time stands still.</summary>
     private const int ScopeShotWait = 32;
@@ -2988,7 +3005,7 @@ public partial class Samus : Player
             _ => _crystalFlashColouring,
         };
         KeepRunningArm();
-        GetNodeOrNull<SamusVisual>("Visual")?.Show(this);
+        Visual?.Show(this);
         SuitLight.Show(this);
         _stepBubbles?.Show(this);
 

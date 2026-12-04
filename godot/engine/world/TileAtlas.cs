@@ -56,7 +56,7 @@ public sealed class TileAtlas
     {
         if (_placed.TryGetValue(path, out (Page Page, Rect2 Region) known))
             return (known.Page.Texture, known.Region);
-        ContentLibrary.PictureSurfaces surfaces = _content.ReadSurfaces(path);
+        ContentLibrary.PictureSurfaces surfaces = _content.TileSurfaces(path);
         if (surfaces.Picture.GetWidth() != _pictureSize || surfaces.Picture.GetHeight() != _pictureSize)
             throw new ContentException(path, $"is {surfaces.Picture.GetWidth()} by {surfaces.Picture.GetHeight()}, not a tile's {_pictureSize} square.");
 
@@ -85,11 +85,13 @@ public sealed class TileAtlas
             Get(path);
     }
 
-    /// <summary>Puts <paramref name="picture"/> on <paramref name="page"/> at <paramref name="at"/>, its cell's border its own edge pixels.</summary>
+    /// <summary>
+    /// Puts <paramref name="picture"/>, four bytes a pixel as every picture of a tile is read
+    /// (<see cref="ContentLibrary.TileSurfaces"/>), on <paramref name="page"/> at <paramref name="at"/>, its cell's border
+    /// its own edge pixels.
+    /// </summary>
     private void Put(Image page, Image picture, Vector2I at)
     {
-        if (picture.GetFormat() != Image.Format.Rgba8)
-            picture.Convert(Image.Format.Rgba8);
         int size = _pictureSize, last = size - 1;
         var inside = new Vector2I(at.X + Inset, at.Y + Inset);
         page.BlitRect(picture, new Rect2I(0, 0, size, size), inside);

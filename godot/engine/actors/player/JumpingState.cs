@@ -97,7 +97,7 @@ public sealed class JumpingState : PlayerState
         if (!_keepsSpeed)
             return new FormAsked(owner.FormOr(Player.Jumping), AroundMiddle: true);
         Aim aim = _stance is { } given ? given.Aim : owner.Aim;
-        string form = aim == Aim.Down && owner.Forms.ContainsKey(Player.AimingDown) ? Player.AimingDown : owner.FormOr(Player.Jumping);
+        string form = aim == Aim.Down && owner.HasForm(Player.AimingDown) ? Player.AimingDown : owner.FormOr(Player.Jumping);
         return new FormAsked(form, AroundMiddle: true);
     }
 

@@ -51,6 +51,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class SporeSpawn : Enemy
 {
+    /// <summary>
+    /// His body is solid rock, as the cartridge draws it with the room's tiles, lit at its edges alone, and glows no more
+    /// than the rock does (the owner's, 2026-12-03, #4401).
+    /// </summary>
+    protected override bool GlowsFaintly => false;
+
     /// <summary>Whether this is the husk left after the fight: solid, still and harmless.</summary>
     [Export]
     public bool Husk { get; set; }

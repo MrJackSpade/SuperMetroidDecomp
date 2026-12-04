@@ -215,15 +215,29 @@ public partial class TerrainShadows : Node2D
 
         (_solid, _covered, _outline, _width, _height) = (solid, covered, outline, width, height);
         (_depth, _deep) = (new byte[width * height], new bool[width * height]);
-        Measure(new Rect2I(0, 0, width, height), retrace: null);
+
+        // Worked out side by side, each part writing only its own: the depth in bands of rows, each read as far again about
+        // it as a patch's is when it changes (Measure), and the specks beside it. Building a room's shadows was most of
+        // the time it took to come in, on the one update (#4439). The occluders are nodes, made here alone.
+        bool[] shut = [];
+        int bands = (height + PatchSize - 1) / PatchSize;
+        System.Threading.Tasks.Parallel.For(0, bands + 1, band =>
+        {
+            if (band == bands)
+                shut = WithoutSpecks(solid, width, height);
+            else
+                Measure(new Rect2I(0, band * PatchSize, width, Math.Min(PatchSize, height - band * PatchSize)), retrace: null);
+        });
+        _shut = shut;
         Depth = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, _depth));
-        _shut = WithoutSpecks(solid, width, height);
         _patchColumns = (width + PatchSize - 1) / PatchSize;
         _patches = new List<LightOccluder2D>[_patchColumns * ((height + PatchSize - 1) / PatchSize)];
+        var traced = new List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)>[_patches.Length];
+        System.Threading.Tasks.Parallel.For(0, _patches.Length, patch => traced[patch] = Trace(patch));
         for (int patch = 0; patch < _patches.Length; patch++)
         {
             _patches[patch] = [];
-            Outline(patch);
+            CastAll(traced[patch], _patches[patch]);
         }
     }
 
@@ -346,11 +360,28 @@ public partial class TerrainShadows : Node2D
         }
 
         occluders.Clear();
+        CastAll(Trace(patch), occluders);
+    }
+
+    /// <summary>
+    /// A patch's outlines, each with how it casts: the edges of its deep rock, casting either way, and of its rock less its
+    /// specks, casting on the far side. Read alone of the room's pixels, so patches are traced side by side.
+    /// </summary>
+    private List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)> Trace(int patch)
+    {
         Rect2I area = PatchArea(patch);
-        foreach ((Vector2[] points, bool closed) in Contours(_deep, _width, _height, area))
-            Cast(points, closed, OccluderPolygon2D.CullModeEnum.Disabled, occluders);
-        foreach ((Vector2[] points, bool closed) in Contours(_shut, _width, _height, area))
-            Cast(points, closed, FarSide, occluders);
+        return
+        [
+            .. Contours(_deep, _width, _height, area).Select(line => (line.Points, line.Closed, OccluderPolygon2D.CullModeEnum.Disabled)),
+            .. Contours(_shut, _width, _height, area).Select(line => (line.Points, line.Closed, FarSide)),
+        ];
+    }
+
+    /// <summary>Casts every outline of <paramref name="lines"/>, each as it casts, kept in <paramref name="into"/>.</summary>
+    private void CastAll(List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)> lines, List<LightOccluder2D> into)
+    {
+        foreach ((Vector2[] points, bool closed, OccluderPolygon2D.CullModeEnum cull) in lines)
+            Cast(points, closed, cull, into);
     }
 
     /// <summary>

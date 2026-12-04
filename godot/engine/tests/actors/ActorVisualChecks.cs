@@ -48,6 +48,42 @@ public sealed class ActorVisualChecks
         }
     }
 
+    /// <summary>
+    /// A visual that keeps its pictures, as the player's do, finds a picture it no longer shows still loaded after the
+    /// rooms change, where another visual's is let go of and read again (#4439).
+    /// </summary>
+    [Check]
+    public void APictureKeptIsNotLetGoOfAsRoomsChangeAndOneNotKeptIs()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("pictures/a.png", Picture(new Color(1, 0, 0)))
+            .WithBytes("pictures/b.png", Picture(new Color(0, 1, 0)))
+            .With("pictures/region_maps.json", """{ "maps": {} }""")
+            .With("pictures/twins.json", """{ "groups": [] }""");
+        foreach (bool keeps in new[] { true, false })
+        {
+            var library = new Engine.Content.ContentLibrary(assets.Folder);
+            var visual = new ActorVisual { KeepsPictures = keeps };
+            try
+            {
+                visual.Bind(library);
+                visual.Show("pictures/a.png");
+                Texture2D first = visual.ShownPicture!;
+                visual.Show("pictures/b.png");
+
+                // Two changes of room: the picture was asked for before the first, and is drawn by nothing.
+                library.LetGoOfUnusedPictures();
+                library.LetGoOfUnusedPictures();
+                visual.Show("pictures/a.png");
+                Expect.Equal(keeps, ReferenceEquals(first, visual.ShownPicture));
+            }
+            finally
+            {
+                visual.Free();
+            }
+        }
+    }
+
     /// <summary>A picture two pixels square, all of one colour, as a file's bytes.</summary>
     private static byte[] Picture(Color colour)
     {

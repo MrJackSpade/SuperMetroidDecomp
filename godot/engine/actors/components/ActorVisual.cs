@@ -70,6 +70,12 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// where is left as it is: a visual that goes on from one room to the next, as the player's does through a door,
     /// is bound again to the next room's library with a timeline's step still showing.
     /// </summary>
+    /// <summary>
+    /// Whether the pictures it shows are kept by the library for as long as it, never let go of between rooms
+    /// (<see cref="ContentLibrary.LoadKeptTexture"/>): the player's own, shown in every room.
+    /// </summary>
+    public bool KeepsPictures { get; set; }
+
     public void Bind(ContentLibrary content)
     {
         _content = content;
@@ -96,9 +102,18 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     {
         _loaded = (Picture, _content);
         bool shows = Picture.Length > 0 && _content is not null;
-        _texture = shows ? _content!.LoadTexture(Picture) : null;
-        _frontTexture = shows ? _content!.LoadFrontOf(Picture) : null;
-        _emissionTexture = shows ? _content!.LoadMapOf(Picture, ContentLibrary.EmissionMap) : null;
+        if (shows)
+        {
+            ContentLibrary content = _content!;
+            Func<string, Texture2D> load = KeepsPictures ? content.LoadKeptTexture : content.LoadTexture;
+            _texture = load(Picture);
+            _frontTexture = content.FrontOf(Picture) is { } front ? load(front) : null;
+            _emissionTexture = content.MapOf(Picture, ContentLibrary.EmissionMap) is { } emission ? load(emission) : null;
+        }
+        else
+        {
+            (_texture, _frontTexture, _emissionTexture) = (null, null, null);
+        }
         if (_frontTexture is not null && _front is null)
         {
             _front = new VisualFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = World.RoomDepth.TilesInFront - (FrontUnderCaps ? 1 : 0), UseParentMaterial = true };

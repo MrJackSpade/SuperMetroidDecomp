@@ -1035,8 +1035,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             OnReady();
         }
 
+        // Her pictures are shown in every room: the library keeps them, never reading one again (#4439).
         foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
+        {
+            visual.KeepsPictures = true;
             visual.Bind(room.Content);
+        }
 
         // Her shots are reset with the room: places held by nothing come free, and the count of each pool is its places held.
         Weapons.ResetWithRoom();

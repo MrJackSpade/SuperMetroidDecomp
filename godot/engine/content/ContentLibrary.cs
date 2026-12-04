@@ -35,6 +35,9 @@ public sealed class ContentLibrary
     {
         public Dictionary<string, (Texture2D Texture, int Stretch)> ByPath { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>The textures kept for as long as the library, never let go of between rooms (<see cref="LoadKeptTexture"/>).</summary>
+        public HashSet<string> Kept { get; } = new(StringComparer.Ordinal);
+
         public int Stretch { get; set; }
 
         /// <summary>The pictures of rooms' tiles read so far, as images, by path (<see cref="TileSurfaces"/>).</summary>
@@ -258,7 +261,7 @@ public sealed class ContentLibrary
         // The library's own hold on a texture is its one reference; a texture drawn by anything has more.
         foreach ((string path, (Texture2D texture, int stretch)) in _textures.ByPath.ToArray())
         {
-            if (stretch < _textures.Stretch && texture.GetReferenceCount() <= 1)
+            if (stretch < _textures.Stretch && texture.GetReferenceCount() <= 1 && !_textures.Kept.Contains(path))
                 _textures.ByPath.Remove(path);
         }
 
@@ -343,7 +346,10 @@ public sealed class ContentLibrary
     /// ending (<c>x.emission.png</c> beside <c>x.png</c>). A picture may have several, each for a glow of its own: a
     /// jet ripper's flame, which lights what is about it, and its eye (<c>eye</c>), which lights nothing. Looked for once.
     /// </summary>
-    public Texture2D? LoadMapOf(string path, string map)
+    public Texture2D? LoadMapOf(string path, string map) => MapOf(path, map) is { } found ? LoadTexture(found) : null;
+
+    /// <summary>The path of the map named <paramref name="map"/> beside the picture at <paramref name="path"/> (<see cref="LoadMapOf"/>), or null where it has none. Looked for once.</summary>
+    public string? MapOf(string path, string map)
     {
         path = ForSet(path);
         if (!_maps.TryGetValue((path, map), out string? found))
@@ -353,7 +359,20 @@ public sealed class ContentLibrary
             _maps[(path, map)] = found = !path.EndsWith(ending, StringComparison.Ordinal) && Has(beside) ? beside : null;
         }
 
-        return found is null ? null : LoadTexture(found);
+        return found;
+    }
+
+    /// <summary>
+    /// The picture at <paramref name="path"/> as <see cref="LoadTexture"/> makes it, kept for as long as the library and
+    /// those made from it: never let go of between rooms. For the player's own pictures, shown in every room, which were
+    /// read again, and their surfaces worked out again, as she came to show each again after a room she did not show it
+    /// in (#4439). They are a bounded set, the player's alone, where #4103's leak grew without bound.
+    /// </summary>
+    public Texture2D LoadKeptTexture(string path)
+    {
+        Texture2D texture = LoadTexture(path);
+        _textures.Kept.Add(ForSet(path));
+        return texture;
     }
 
     /// <summary>

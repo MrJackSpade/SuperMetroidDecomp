@@ -99,6 +99,15 @@ public sealed class ControlsChecks
         GameInput interpreted = ControlStyle.Interprets(play.Session, new GameInput([Actions.Xray], [Actions.Xray]));
         Expect.True(interpreted.IsHeld(Actions.Run), "the X-ray's button holds the run, which the scope is used by");
 
+        // Nothing to cycle through: item select and item cancel do nothing, and have no rows (#4455, #4456).
+        GameAction[] cycling = [Actions.ItemSelect, Actions.ItemCancel];
+        GameInput cycled = ControlStyle.Interprets(play.Session, new GameInput(cycling, cycling));
+        Expect.False(cycling.Any(action => cycled.IsHeld(action) || cycled.WasPressed(action)), "item select and item cancel reach play");
+        play.Step(Actions.ItemSelect);
+        Expect.Equal("", play.Samus.Selected, "item select chooses nothing");
+        Expect.False(ButtonMapping.Rows("MODERN").Any(row => cycling.Contains(row.Action)), "the Modern's Mapping page lists item select or cancel");
+        Expect.True(cycling.All(action => ButtonMapping.Rows("CLASSIC").Any(row => row.Action == action)), "the Classic's lists both");
+
         PlayerSettings.TasSync.Set(play.Session.Options.Settings, true);
         GameInput held = ControlStyle.Interprets(play.Session, new GameInput([Actions.Missile], [Actions.Missile]));
         Expect.False(held.IsHeld(GameAction.Attack), "under TAS SYNC an item button fires nothing");
@@ -124,8 +133,11 @@ public sealed class ControlsChecks
             // The directions and Start keep their buttons.
             Expect.False(mapping.Bind(GameAction.Jump, options.ButtonsOf(GameAction.Up.Name)[0]), "no row takes a direction's button");
 
-            // An item button takes a button of its own, but none of the cartridge's controls'.
-            Expect.False(mapping.Bind(Actions.Missile, options.Bindings[jumpControl][0]), "an item button takes no button of the cartridge's controls");
+            // An item button takes a button of the cartridge's controls, which the control gives up (#4457).
+            string taken = options.Bindings[jumpControl][0];
+            Expect.True(mapping.Bind(Actions.Missile, taken), "an item button takes a button of the cartridge's controls");
+            Expect.True(options.ButtonsOf(Actions.Missile.Name).SequenceEqual([taken]), "the item button has it");
+            Expect.False(options.Bindings[jumpControl].Contains(taken), "and the control it was on gives it up");
             Expect.True(mapping.Bind(Actions.Missile, "key:Q"), "an item button takes a free button");
             Expect.Equal("Q", mapping.ButtonOf(Actions.Missile), "and shows it");
             Expect.True(mapping.Bind(Actions.Grapple, "key:Q"), "another item button takes it from the first");

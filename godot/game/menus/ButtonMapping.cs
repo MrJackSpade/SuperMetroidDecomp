@@ -11,8 +11,8 @@ namespace Game.Menus;
 /// action's row the next button pressed becomes that row's: a button of one of the cartridge's controls puts the row's
 /// action of play on that control, the action that was there taking the one it leaves, and any other button becomes the
 /// button of the control the row's action is on. An item button of the control style (#4295), and the GBA style's ARM,
-/// has a control of its own, which takes any button but those of the cartridge's controls. The directions and Start
-/// keep their buttons. Putting the standard buttons back puts every control back as a new player has it.
+/// has a control of its own, which takes any button: one of a cartridge's control's the control gives up (#4457). The
+/// directions and Start keep their buttons. Putting the standard buttons back puts every control back as a new player has it.
 /// </summary>
 public sealed class ButtonMapping
 {
@@ -46,17 +46,17 @@ public sealed class ButtonMapping
     private static IReadOnlyList<string> OwnControls => [.. Actions.ItemButtons.Select(button => button.Action.Name), Actions.Arm.Name];
 
     /// <summary>
-    /// The Mapping page's rows, each its words and its action, for the control style set: the cartridge's seven, then
-    /// the five item buttons (SELECT and the item in the Classic and GBA styles, the item alone in the Modern), then ARM
-    /// in the GBA.
+    /// The Mapping page's rows, each its words and its action, for the control style set: the cartridge's seven, but
+    /// item select and item cancel in the Modern, where each item has its button and there is nothing to cycle through
+    /// (#4455, #4456); then the five item buttons (SELECT and the item in the Classic and GBA styles, the item alone in
+    /// the Modern), then ARM in the GBA.
     /// </summary>
     public static IReadOnlyList<(string Name, GameAction Action)> Rows(string style)
     {
-        var rows = new List<(string, GameAction)>
-        {
-            ("SHOT", GameAction.Attack), ("JUMP", GameAction.Jump), ("DASH", Actions.Run), ("ITEM SELECT", Actions.ItemSelect),
-            ("ITEM CANCEL", Actions.ItemCancel), ("ANGLE UP", Actions.AngleUp), ("ANGLE DOWN", Actions.AngleDown),
-        };
+        var rows = new List<(string, GameAction)> { ("SHOT", GameAction.Attack), ("JUMP", GameAction.Jump), ("DASH", Actions.Run) };
+        if (style != "MODERN")
+            rows.AddRange([("ITEM SELECT", Actions.ItemSelect), ("ITEM CANCEL", Actions.ItemCancel)]);
+        rows.AddRange([("ANGLE UP", Actions.AngleUp), ("ANGLE DOWN", Actions.AngleDown)]);
 
         // With SELECT before it the Super Missile is the cartridge's SUPER alone, so that every row fits beside its button.
         string[] items = ["MISSILE", "SUPER MISSILE", "POWER BOMB", "X-RAY", "GRAPPLE"];
@@ -112,7 +112,7 @@ public sealed class ButtonMapping
 
     /// <summary>
     /// Makes <paramref name="pressed"/> the button of <paramref name="action"/>'s row, and says whether the row took it: a
-    /// button of the directions or of Start it does not, nor an item button's row one of the cartridge's controls'.
+    /// button of the directions or of Start it does not.
     /// </summary>
     public bool Bind(GameAction action, string pressed)
     {
@@ -135,9 +135,10 @@ public sealed class ButtonMapping
         }
         else
         {
-            // The cartridge's controls keep their buttons: an item button is put on a button of its own.
+            // An item button takes the button pressed from whichever control has it, a cartridge's control too: on a
+            // controller each of its buttons is one of theirs (#4457).
             if (playControl is not null)
-                return false;
+                options.Bindings[playControl] = [.. options.Bindings[playControl].Where(button => button != pressed)];
             LetGo(pressed);
             options.Bindings[action.Name] = [pressed];
         }

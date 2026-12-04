@@ -41,15 +41,16 @@ public static class ControlStyle
     public static bool ItemButtonsWork(GameSession session) => !CartridgePlay.Holds(session);
 
     /// <summary>
-    /// The input play goes by, from what the player is doing (<paramref name="input"/>). In the Modern style an item's
-    /// button held holds the action that uses it, the shot or, for the X-ray scope, the run, and pressed presses it;
-    /// otherwise it is as it is.
+    /// The input play goes by, from what the player is doing (<paramref name="input"/>). In the Modern style item select
+    /// and item cancel do nothing, each item having its button (#4455, #4456), and an item's button held holds the
+    /// action that uses it, the shot or, for the X-ray scope, the run, and pressed presses it; otherwise it is as it is.
     /// </summary>
     public static GameInput Interprets(GameSession session, GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
         if (Of(session) != Kind.Modern)
             return input;
+        input = input.Without(Actions.ItemSelect).Without(Actions.ItemCancel);
         var held = new List<GameAction>();
         var pressed = new List<GameAction>();
         foreach ((GameAction button, string item) in Actions.ItemButtons)

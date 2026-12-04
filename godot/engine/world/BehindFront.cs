@@ -4,10 +4,11 @@ namespace Engine.World;
 
 /// <summary>
 /// Light thrown from among the room's things, behind the room's front: the player's own, from inside her helmet. It
-/// falls on everything lit that stands behind the front (the room's tiles, its things at their own depths) and shows in
-/// the room's air there, and never on what is drawn in front of the player (the tiles drawn in front of what stands in
-/// the room, a door's frame and rim, a tube she passes inside, a thing that stands in front of her): those stand
-/// between her and whoever looks on, out of the way she throws it. Every other light falls on them as on the rest.
+/// falls on everything lit that stands behind the front (the room's tiles, its things at their own depths) and on the
+/// face of the rock drawn in front, the room's walls (#4465), and shows in the room's air there, and never on the rest
+/// of what is drawn in front of the player (the open tiles drawn in front of what stands in the room, a tube she passes
+/// inside, the air over them, a thing that stands in front of her): those stand between her and whoever looks on, out
+/// of the way she throws it. Every other light falls on them as on the rest.
 /// Presentation alone: nothing of play reads it.
 /// </summary>
 public static class BehindFront

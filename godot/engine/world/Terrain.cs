@@ -1158,7 +1158,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     {
         if (_shadows is null || _frontLight is not null)
             return;
-        _frontLight = new TerrainLight { Name = "FrontLight", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, LightMask = 1 | GlowLight.Mask };
+        // The rock in front is the room's walls, most of its rock, and every light falls on its face, her visor's too
+        // (#4465): kept off it with what she stands inside (#4099), no wall showed an edge where her light met it.
+        _frontLight = new TerrainLight { Name = "FrontLight", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, LightMask = BehindFront.Lit };
         AddChild(_frontLight, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _frontLight, (on, tiles) => DrawFront(on, FrontTiles.Rock, tiles));
         // A tile's picture goes on into the next tile's: its edge is no outline. Its pictures lie in the atlas's cells.

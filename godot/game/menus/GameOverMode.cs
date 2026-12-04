@@ -158,7 +158,7 @@ public partial class GameOverMode : GameMode
         {
             if (_yes)
             {
-                _map = SaveMapMode.Of(Session);
+                _map = SaveMapMode.Of(Session, new Dictionary<string, string>());
                 // The game saved on arriving at Ceres starts on this update, with no hold and no fade; the one saved as
                 // Ceres was left fades out first, as one the map shows does.
                 if (_map is null && !GameLoad.SavedLeavingCeres(Session))

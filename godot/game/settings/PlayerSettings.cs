@@ -42,6 +42,21 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting TasSync = new("tas_sync", fallback: false);
 
+    /// <summary>
+    /// The cartridge's ICON CANCEL, a special setting it keeps with each file (#4460): on, a new room finds Samus with the
+    /// beam alone selected; off, an item chosen stays chosen through a door. Off by default, as on a new file.
+    /// </summary>
+    public static readonly FlagSetting IconCancel = new("icon_cancel", fallback: false);
+
+    /// <summary>The cartridge's MOONWALK, a special setting it keeps with each file (#4460): walking backwards while aiming. Off by default, as on a new file.</summary>
+    public static readonly FlagSetting Moonwalk = new("moonwalk", fallback: false);
+
+    /// <summary>
+    /// The LANGUAGE of the game's words (#4460), which the cartridge keeps with each file: the name of its file of words.
+    /// English by default, as on a new file.
+    /// </summary>
+    public static readonly ChoiceSetting Language = new("language", ["english", "japanese"]);
+
     /// <summary>AUTO RUN (#4290): Samus runs without the run held, as in the Game Boy Advance games. Off by default.</summary>
     public static readonly FlagSetting AutoRun = new("auto_run", fallback: false);
 

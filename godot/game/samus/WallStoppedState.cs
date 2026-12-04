@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Input;
 using Engine.Shared;
 using Game.Data;
+using Game.Settings;
 
 namespace Game;
 
@@ -37,7 +38,7 @@ public sealed class WallStoppedState : PlayerState
         if (back && (angleDown || angleUp))
         {
             // Walking backwards switched off, the chord turns her as back alone does.
-            if (!owner.Room.Session.Options.IsOn(Toggles.Moonwalk))
+            if (!PlayerSettings.Moonwalk.In(owner.Room.Session.Settings))
                 return new TurningState();
             return Aiming(owner, angleDown ? Aim.DiagonalDown : Aim.DiagonalUp, new MoonwalkingState());
         }

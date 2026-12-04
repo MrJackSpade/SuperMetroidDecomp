@@ -117,20 +117,14 @@ public sealed class SavingChecks
         // A game's standard buttons come before the engine's for a control with no binding yet.
         var gameStandard = new Dictionary<string, List<string>> { [GameAction.Cancel.Name] = ["key:Q"] };
         Options fresh = Options.Load(file, gameStandard);
-        Expect.Equal("english", fresh.Language);
         Expect.True(fresh.Bindings[GameAction.Jump.Name].SequenceEqual(["key:X", "pad:0"]));
         Expect.True(fresh.Bindings[GameAction.Cancel.Name].SequenceEqual(["key:Q"]));
-        Expect.False(fresh.IsOn("anything"));
 
-        fresh.Language = "japanese";
-        fresh.Toggles["icon cancel"] = true;
         fresh.Bindings[GameAction.Jump.Name] = ["key:Space"];
         fresh.Bindings.Remove(GameAction.Attack.Name);
         fresh.Save(file);
         Options read = Options.Load(file, gameStandard);
 
-        Expect.Equal("japanese", read.Language);
-        Expect.True(read.IsOn("icon cancel"));
         Expect.True(read.Bindings[GameAction.Jump.Name].SequenceEqual(["key:Space"]));
         Expect.True(read.Bindings[GameAction.Attack.Name].SequenceEqual(["key:Z", "pad:2"]));
     }
@@ -171,11 +165,11 @@ public sealed class SavingChecks
     }
 
     [Check]
-    public void TheWordsComeFromTheLanguageTheOptionsName()
+    public void TheWordsComeFromTheLanguageTheGameNames()
     {
         using var game = new StandInGame();
         game.Assets.With("text/french.json", """{ "hello": "BONJOUR" }""");
-        game.Session.Options.Language = "french";
+        ((StandInDefinition)game.Session.Definition).Words = "french";
         Expect.Equal("BONJOUR", game.Session.Text.Get("hello"));
     }
 

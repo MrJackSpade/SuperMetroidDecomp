@@ -111,6 +111,9 @@ public abstract partial class GameDefinition : Resource
     [Export]
     public string TextFolder { get; set; } = "text";
 
+    /// <summary>The language the game's words are in now in <paramref name="session"/>, by the name of its file in the <see cref="TextFolder"/>.</summary>
+    public abstract string Language(GameSession session);
+
     /// <summary>The data file, within the assets tree, of the font the game's words are drawn in; empty for a game that draws no words.</summary>
     [Export]
     public string FontFile { get; set; } = "";

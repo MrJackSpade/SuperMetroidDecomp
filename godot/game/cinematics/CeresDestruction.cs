@@ -5,6 +5,7 @@ using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
 using Game.Data;
+using Game.Settings;
 using Godot;
 
 namespace Game.Cinematics;
@@ -605,7 +606,7 @@ public partial class CeresDestruction : Cinematic
                 (_titleFade, _titleFadesIn) = (0, true);
                 break;
             case "second_title":
-                if (!Data().List("second_title_languages").Any(language => language.AsText() == Session.Options.Language))
+                if (!Data().List("second_title_languages").Any(language => language.AsText() == PlayerSettings.Language.In(Session.Settings)))
                     break;
                 // It shows its first look on this update, stepped once with the title.
                 _secondTitle = Spawn(null, "second_title", Pixels.Zero, loops: false);

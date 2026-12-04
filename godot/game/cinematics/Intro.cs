@@ -3,6 +3,7 @@ using Engine.Core;
 using Engine.Shared;
 using Engine.Ui;
 using Game.Data;
+using Game.Settings;
 using Godot;
 
 namespace Game.Cinematics;
@@ -611,7 +612,7 @@ public partial class Intro : Cinematic
     private int LastPage => Data().List("pages").Count - 1;
 
     private bool IsSubtitled =>
-        Data().Has("subtitled_languages") && Data().List("subtitled_languages").Any(language => language.AsText() == Session.Options.Language);
+        Data().Has("subtitled_languages") && Data().List("subtitled_languages").Any(language => language.AsText() == PlayerSettings.Language.In(Session.Settings));
 
     /// <summary>A sprite playing one of the opening's timelines at the place the data gives a name.</summary>
     private CinematicSprite Sprite(string timeline, string place)

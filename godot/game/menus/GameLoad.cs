@@ -21,11 +21,28 @@ public partial class GameLoad : GameMode
     /// (<see cref="AppearingState"/>), her fanfare plays, and the room's music behind it. A game saved at the
     /// arrival on Ceres does not. A game saved as she left Ceres is taken up with Ceres blowing up behind her, and
     /// she lands from there as she did then. With nothing in the slot a new game begins as this game's new games do.
+    /// Its own layer of settings is as it was saved, the cartridge's file loaded again, as at the game over.
     /// </summary>
-    public static GameLoad OfSlot(bool appears) => new(session =>
+    public static GameLoad OfSlot(bool appears) => OfSlot(appears, new Dictionary<string, string>());
+
+    /// <summary>
+    /// The game in the session's save slot, as <see cref="OfSlot(bool)"/>, its own layer of settings as it was saved
+    /// with <paramref name="chosen"/> over it: the settings chosen for it as it was chosen, which the cartridge's
+    /// options change for the file before it starts, and which hold over what loading the file gives back.
+    /// </summary>
+    public static GameLoad OfSlot(bool appears, IReadOnlyDictionary<string, string> chosen)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        var over = new Dictionary<string, string>(chosen);
+        return new(session => Loaded(session, appears, over));
+    }
+
+    private static GameMode Loaded(GameSession session, bool appears, Dictionary<string, string> chosen)
     {
         if (session.LoadSlot() is not { } save)
             return session.Definition.CreateModeForNewGame(session);
+        foreach ((string name, string value) in chosen)
+            session.GameLayer[name] = value;
 
         // Loading the game sets the copies of the explored map the cartridge keeps from it; the live map stays.
         KeptExploredMaps.Of(session).LoadFile(session, save);
@@ -38,7 +55,20 @@ public partial class GameLoad : GameMode
             return new Cinematics.CeresDestruction { LandingRoom = save.Room, LandingEntry = save.EntryPoint };
         CartridgeSounds.Of(session).SavedGameAppears = appears;
         return new Arrival(new PlayingMode(save.Room, save.EntryPoint), Arrival.OrdinaryWaits, samusAppears: appears);
-    });
+    }
+
+    /// <summary>
+    /// Where the game chosen on the file select starts, its settings chosen for it there (the game's layer): the map
+    /// of where it was saved, which then loads it; a game saved at no place the map marks, loaded; or, with nothing in
+    /// the slot, a new game as this game's begin.
+    /// </summary>
+    public static GameMode OfChosen(GameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (SaveMapMode.Of(session, session.GameLayer) is { } map)
+            return map;
+        return session.Saves.Has(session.Slot) ? OfSlot(appears: false, session.GameLayer) : session.Definition.CreateModeForNewGame(session);
+    }
 
     /// <summary>
     /// Whether the game in <paramref name="session"/>'s save slot is the one the cartridge saved by itself as Ceres

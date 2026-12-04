@@ -13,8 +13,8 @@ using Godot;
 namespace Game.Menus;
 
 /// <summary>
-/// The Godot game's own options menu: a page for each kind of setting (graphics, controls, gameplay, audio, and the
-/// tester's debug settings), listed on its first page, each a row for each setting with what it is now set to. It is
+/// The Godot game's own options menu: a page for each kind of setting (graphics, controls, gameplay, audio, language,
+/// and the tester's debug settings), listed on its first page, each a row for each setting with what it is now set to. It is
 /// come to from the home screen, where what is set is the home layer of the settings that every new game starts from,
 /// and over the paused game, where what is set is that game's own layer, which overrides the home layer for it alone
 /// and is kept with its save (<see cref="LayeredSettings"/>). Up and down move between the rows; left, right and
@@ -150,7 +150,7 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The pages that have rows, as the settings now stand.</summary>
     private Page[] Pages() => [.. MakePages().Where(page => page.Rows.Length > 0)];
 
-    /// <summary>The pages, each with its rows: graphics, controls, gameplay, audio and debug, and the Mapping page under controls.</summary>
+    /// <summary>The pages, each with its rows: graphics, controls, gameplay, audio, language and debug, and the Mapping page under controls.</summary>
     private Page[] MakePages()
     {
         LayeredSettings settings = Session.Settings;
@@ -176,6 +176,9 @@ public partial class OptionsMenuMode : GameMode
             ]),
             new("GAMEPLAY",
             [
+                // The cartridge's special settings, which it keeps with each file (#4460).
+                Flag("ICON CANCEL", PlayerSettings.IconCancel),
+                Flag("MOONWALK", PlayerSettings.Moonwalk),
                 Flag("TAS SYNC", PlayerSettings.TasSync),
                 Flag("ACCURATE TIME", PlayerSettings.AccurateTime),
                 Flag("FAST DOORS", PlayerSettings.FastDoors),
@@ -190,6 +193,11 @@ public partial class OptionsMenuMode : GameMode
             [
                 Level("MUSIC", PlayerSettings.MusicVolume),
                 Level("SOUND EFFECTS", PlayerSettings.SoundVolume),
+            ]),
+            new("LANGUAGE",
+            [
+                // The language of the game's words, the cartridge's ENGLISH TEXT and JAPANESE TEXT (#4460).
+                new("TEXT", () => PlayerSettings.Language.In(settings), by => PlayerSettings.Language.Step(settings, _writes, by)),
             ]),
             new("DEBUG",
             [

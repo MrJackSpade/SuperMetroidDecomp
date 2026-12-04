@@ -5,15 +5,14 @@ using Godot;
 namespace Engine.Core;
 
 /// <summary>
-/// The player's settings: which buttons stand for which control, which control each action is on, the language, and
-/// the game's own toggles. They are kept in one plain text file outside any save slot, and do not change during an
+/// The player's settings: which buttons stand for which control, which control each action is on, and the home layer
+/// of the game's own settings. They are kept in one plain text file outside any save slot, and do not change during an
 /// update. A control is a button of the game's own controller, by name. An action is on one control: its own, of the
 /// action's name, unless the game puts it on another (<see cref="Controls"/>); the player's keys and controller's
 /// buttons are bound to controls (<see cref="Bindings"/>). So what a game keeps of its controls with a save, which
 /// control each of its actions is on, is apart from what belongs to the machine it is played on. A save carries the
-/// controls, the language and the toggles as they stood when it was made (<see cref="SaveData.Controls"/>,
-/// <see cref="SaveData.Toggles"/>, <see cref="SaveData.Language"/>), for a game that gives a chosen save's back to
-/// the options.
+/// controls as they stood when it was made (<see cref="SaveData.Controls"/>), for a game that gives a chosen save's
+/// back to the options.
 /// </summary>
 public sealed class Options
 {
@@ -21,12 +20,6 @@ public sealed class Options
     private string _file = "";
 
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
-
-    /// <summary>The language the game's words are shown in, by name.</summary>
-    public string Language { get; set; } = "english";
-
-    /// <summary>The game's own settings that are on or off, by name.</summary>
-    public Dictionary<string, bool> Toggles { get; set; } = [];
 
     /// <summary>
     /// The home layer of the game's own settings (<see cref="LayeredSettings"/>): values by name as text, set before a
@@ -65,9 +58,6 @@ public sealed class Options
         [GameAction.Confirm.Name] = ["key:X", "pad:0"],
         [GameAction.Cancel.Name] = ["key:Z", "pad:1"],
     };
-
-    /// <summary>Whether a toggle is on. One that has never been set is off.</summary>
-    public bool IsOn(string toggle) => Toggles.GetValueOrDefault(toggle);
 
     /// <summary>The control an action is on: the one the game put it on, or its own, of the action's name.</summary>
     public string ControlOf(string action) => Controls.GetValueOrDefault(action, action);

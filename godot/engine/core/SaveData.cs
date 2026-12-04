@@ -39,15 +39,6 @@ public sealed class SaveData
     public string EntryPoint { get; set; } = "";
 
     /// <summary>
-    /// The game's own settings as they stood when it was saved, by name: what is on. A game keeps with a save the
-    /// settings that change how it plays; whoever chooses a save to play gives them back to the options.
-    /// </summary>
-    public Dictionary<string, bool> Toggles { get; set; } = [];
-
-    /// <summary>The language the game was being played in when it was saved; empty in a save made before this was kept.</summary>
-    public string Language { get; set; } = "";
-
-    /// <summary>
     /// The control each action was on when the game was saved, by the action's name, for the actions the game puts on
     /// a control other than their own; empty in a save made before this was kept.
     /// </summary>
@@ -75,8 +66,6 @@ public sealed class SaveData
             Capacities = inventory.Amounts.ToDictionary(amount => amount, inventory.Capacity),
             Room = room,
             EntryPoint = entryPoint,
-            Toggles = new Dictionary<string, bool>(session.Options.Toggles),
-            Language = session.Options.Language,
             Controls = new Dictionary<string, string>(session.Options.Controls),
             Settings = new Dictionary<string, string>(session.GameLayer),
         };

@@ -161,24 +161,29 @@ public partial class SaveMapMode : GameMode
     private bool _loadsNext;
     private ClosingSoundWork _closing = ClosingSoundWork.Usual;
 
-    private SaveMapMode(SaveData save, DataNode data)
+    /// <summary>The settings chosen for the game as it was chosen, which hold over its saved ones as it loads.</summary>
+    private readonly Dictionary<string, string> _chosen;
+
+    private SaveMapMode(SaveData save, DataNode data, Dictionary<string, string> chosen)
     {
-        (_save, _data) = (save, data);
+        (_save, _data, _chosen) = (save, data, chosen);
         _area = data.Get("stations").Get(save.EntryPoint).Text("area");
     }
 
     /// <summary>
-    /// The map of the saved game in <paramref name="session"/>'s slot; or null when the slot holds no game, or holds
-    /// one saved at no place the map marks, which starts with no map.
+    /// The map of the saved game in <paramref name="session"/>'s slot, which loads it with <paramref name="chosen"/>
+    /// over its saved settings (<see cref="GameLoad.OfSlot(bool, IReadOnlyDictionary{string, string})"/>); or null when
+    /// the slot holds no game, or holds one saved at no place the map marks, which starts with no map.
     /// </summary>
-    public static SaveMapMode? Of(GameSession session)
+    public static SaveMapMode? Of(GameSession session, IReadOnlyDictionary<string, string> chosen)
     {
         ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(chosen);
         if (!session.Saves.Has(session.Slot))
             return null;
         SaveData save = session.Saves.Read(session.Slot);
         DataNode data = session.Content.ReadData(DataFile);
-        return data.Get("stations").Has(save.EntryPoint) ? new SaveMapMode(save, data) : null;
+        return data.Get("stations").Has(save.EntryPoint) ? new SaveMapMode(save, data, new Dictionary<string, string>(chosen)) : null;
     }
 
     /// <summary>
@@ -369,7 +374,7 @@ public partial class SaveMapMode : GameMode
         if (_loadsNext)
         {
             Session.Options.Save();
-            return GameLoad.OfSlot(appears: true);
+            return GameLoad.OfSlot(appears: true, _chosen);
         }
 
         DataNode entry = _data.Get("entry");
@@ -457,10 +462,13 @@ public partial class SaveMapMode : GameMode
                 return this;
 
             case Phase.OptionsRequested:
-                // The screen darkens a level an update, and at black the options come back, made anew as the old
-                // game makes them.
+                // The screen darkens a level an update, and at black the cartridge's options come back, made anew as
+                // the old game makes them, where play is held to the cartridge's; otherwise the choice of saved game,
+                // as the cartridge's options are not stopped at (#4460).
                 _dark++;
-                return _dark == _data.Int("fade_levels") ? new OptionsMode() : this;
+                if (_dark != _data.Int("fade_levels"))
+                    return this;
+                return Settings.CartridgePlay.Holds(Session) ? new OptionsMode() : new FileSelectMode();
 
             case Phase.LoadRequested:
                 if (_waitLeft > 0)

@@ -106,10 +106,11 @@ public sealed class GameSession
     {
         get
         {
-            if (_text is null || _textLanguage != Options.Language)
+            string language = Definition.Language(this);
+            if (_text is null || _textLanguage != language)
             {
-                _text = GameText.Read(Content.ReadData($"{Definition.TextFolder}/{Options.Language}.json"));
-                _textLanguage = Options.Language;
+                _text = GameText.Read(Content.ReadData($"{Definition.TextFolder}/{language}.json"));
+                _textLanguage = language;
             }
 
             return _text;

@@ -61,10 +61,11 @@ public partial class DifficultyMode : GameMode
             return then();
         }
 
+        // Cancel goes back to the choice of saved game, the cartridge's options not stopped at on the way (#4460).
         if (input.WasPressed(GameAction.Cancel))
         {
             Sound("select_sound");
-            FadeOutTo(static () => new OptionsMode());
+            FadeOutTo(static () => new FileSelectMode());
             return this;
         }
 
@@ -81,7 +82,8 @@ public partial class DifficultyMode : GameMode
         if (!input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
             return this;
         Sound("select_sound");
-        var layer = new Dictionary<string, string>();
+        // The new game's layer begins as chosen for it on the file select, with the difficulty.
+        var layer = new Dictionary<string, string>(Session.GameLayer);
         PlayerSettings.HardMode.Set(layer, _row == HardRow);
         FadeOutTo(() => new Intro(layer));
         return this;

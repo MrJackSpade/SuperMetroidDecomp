@@ -205,8 +205,9 @@ public partial class FileSelectMode : GameMode
             case Asking.HelmetTurns:
                 // The turn ends once its last picture has shown its while; confirming again cuts it short. The helmet
                 // keeps the picture it has through the fade.
+                // The cartridge's options follow where play is held to the cartridge's; otherwise the game starts (#4460).
                 if (--_turnLeft <= 0 || Confirms(input))
-                    FadeOutTo(static () => new OptionsMode());
+                    FadeOutTo(() => Settings.CartridgePlay.Holds(Session) ? new OptionsMode() : GameLoad.OfChosen(Session));
                 break;
             case Asking.CopyFrom:
             case Asking.ClearWhich:
@@ -553,37 +554,35 @@ public partial class FileSelectMode : GameMode
         PlaceCursor();
     }
 
-    /// <summary>The language a new game is in, as the cartridge's new file is.</summary>
-    private const string NewGameLanguage = "english";
-
     /// <summary>
-    /// A new game's toggles, as the cartridge's new file has its special settings: the moonwalk off, and icon cancel
-    /// off, so that an item chosen stays chosen through a door, which is this game's manual item cancel on.
-    /// </summary>
-    private static Dictionary<string, bool> NewGameToggles() => new() { [Game.Data.Toggles.ManualItemCancel] = true };
-
-    /// <summary>
-    /// Makes the game's own settings those of the slot just chosen, as the cartridge's options after a file's
-    /// choosing are that file's: a saved game's two toggles and its language as they were saved, and a new game's
-    /// as the cartridge's new file has them and in the language a new file is in. The options screen that follows changes them from there, and
-    /// the game is played and next saved with what they then are. A save made before these were kept leaves them as
-    /// they stand. Which control each action of play is on goes the same way: a saved game's as it was saved, and
-    /// a new game's the cartridge's own layout.
+    /// Makes the game's own layer of settings that of the slot just chosen, as the cartridge's settings after a file's
+    /// choosing are that file's: a saved game's as it was saved; a new game's empty, so that it starts from the home
+    /// layer, but where play is held to the cartridge's, as the cartridge's new file has its special settings and
+    /// language (ICON CANCEL and MOONWALK off, English). The cartridge's options, where they follow, change them from
+    /// there. Which control each action of play is on goes the same way: a saved game's as it was saved, and a new
+    /// game's the cartridge's own layout.
     /// </summary>
     private void TakeSlotSettings()
     {
         Options options = Session.Options;
+        Session.GameLayer.Clear();
         if (!Session.Saves.Has(Session.Slot))
         {
-            (options.Toggles, options.Language) = (NewGameToggles(), NewGameLanguage);
+            if (Settings.CartridgePlay.Holds(Session))
+            {
+                Settings.PlayerSettings.IconCancel.Set(Session.GameLayer, false);
+                Settings.PlayerSettings.Moonwalk.Set(Session.GameLayer, false);
+                Settings.PlayerSettings.Language.Set(Session.GameLayer, Settings.PlayerSettings.Language.Choices[0]);
+            }
+
             options.Controls = new Dictionary<string, string>(Session.Definition.StandardControls);
             options.ApplyBindings(Session.Definition.AllActions);
             return;
         }
 
         SaveData save = Session.Saves.Read(Session.Slot);
-        if (save.Language.Length > 0)
-            (options.Toggles, options.Language) = (new Dictionary<string, bool>(save.Toggles), save.Language);
+        foreach ((string name, string value) in save.Settings)
+            Session.GameLayer[name] = value;
         if (save.Controls.Count > 0)
         {
             options.Controls = new Dictionary<string, string>(save.Controls);

@@ -3,6 +3,7 @@ using Engine.Content;
 using Engine.Core;
 using Engine.Shared;
 using Engine.Ui;
+using Game.Settings;
 using Godot;
 
 namespace Game.Cinematics;
@@ -186,7 +187,7 @@ public partial class Ending
                     percentage.Text = $"{ItemsFound,3}%";
                     percentage.Visible = true;
                     (_subtitle ?? throw NotEntered()).Visible = Data().Get("last_words").Get("japanese_subtitle").List("languages")
-                        .Any(language => language.AsText() == Session.Options.Language);
+                        .Any(language => language.AsText() == PlayerSettings.Language.In(Session.Settings));
                     (_percentageShown, _wait) = (true, PercentageUpdates);
                     break;
                 }

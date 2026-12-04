@@ -186,10 +186,9 @@ public sealed class CartridgeSave
                 : throw new InvalidDataException($"The saved game puts \"{ActionsInOrder[index]}\" on the button {button:X4}, which is no button an action can be on.");
         }
 
-        data.Language = Word(run, JapaneseAt) != 0 ? "japanese" : "english";
-        data.Toggles[Toggles.Moonwalk] = Word(run, MoonwalkAt) != 0;
-        // The cartridge's setting is "icon cancel", on when the beam is selected again at every door; the game's is its opposite.
-        data.Toggles[Toggles.ManualItemCancel] = Word(run, IconCancelAt) == 0;
+        Game.Settings.PlayerSettings.Language.Set(data.Settings, Word(run, JapaneseAt) != 0 ? "japanese" : "english");
+        Game.Settings.PlayerSettings.Moonwalk.Set(data.Settings, Word(run, MoonwalkAt) != 0);
+        Game.Settings.PlayerSettings.IconCancel.Set(data.Settings, Word(run, IconCancelAt) != 0);
 
         // The time played: frames, seconds, minutes and hours, in updates.
         data.PlayUpdates = Word(run, TimeFramesAt) + 60L * (Word(run, TimeFramesAt + 2) + 60L * (Word(run, TimeFramesAt + 4) + 60L * Word(run, TimeFramesAt + 6)));

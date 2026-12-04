@@ -9,25 +9,25 @@ using Godot;
 namespace Game.Menus;
 
 /// <summary>
-/// The options, come to from the choice of saved game. Its first page starts the game, changes the language of the
-/// game's words, and leads to the page of special settings and, where play is held to the cartridge's
-/// (<see cref="Game.Settings.CartridgePlay.Holds"/>), to the page of buttons; a missile points at the row chosen. Otherwise
-/// the buttons are set on the options menu's Mapping page (#4294), and the first page has no row for them. The page of
-/// buttons lists each action of play with what it is bound to: with the mark on an action's row, the next button
-/// pressed becomes that action's, by the <see cref="ButtonMapping"/>; its last two rows leave the page and put the
-/// standard buttons back. The page of special settings shows each of the game's toggles, and confirming one changes it.
-/// Cancelling on the first page goes back to the choice of saved game. Leaving saves them.
+/// The cartridge's options (OPTION MODE), come to from the choice of saved game where play is held to the cartridge's
+/// (<see cref="Game.Settings.CartridgePlay.Holds"/>); otherwise the game starts with no stop here, and these settings are
+/// on the options menu (#4460). Its first page starts the game, changes the language of the game's words, and leads to
+/// the page of buttons and the page of special settings; a missile points at the row chosen. The page of buttons lists
+/// each action of play with what it is bound to: with the mark on an action's row, the next button pressed becomes that
+/// action's, by the <see cref="ButtonMapping"/>; its last two rows leave the page and put the standard buttons back.
+/// The page of special settings shows ICON CANCEL and MOONWALK, and confirming one changes it. The language and the
+/// special settings are set in the game's own layer of settings, chosen for the file, which it starts with. Cancelling
+/// on the first page goes back to the choice of saved game. Leaving saves the buttons.
 /// </summary>
 /// <remarks>
 /// Its data names its "backdrop" colour and "background" picture, with how many columns at each side of it show only
 /// stars ("background_stars_width", shown again beyond the sides of a wide screen); under "headings" the heading of each page
 /// ("primary", "controller", "special"), each a "picture" and the "x" and "y" of its corner; the picture of its
-/// first page ("primary"), and of it with no row for the buttons ("primary_without_buttons": its "picture", and the
-/// cursor's place beside its special settings' row, "cursor_special_settings"); under "special", the picture of the page
+/// first page ("primary"); under "special", the picture of the page
 /// of special settings in each language; under
 /// "languages", for each language, what is laid over the first page while it is the one chosen; under "toggles",
-/// for each language and each toggle, what is laid over the special page while it is "on" and while it is "off";
-/// the toggles of the special page in the order of its rows ("special_rows"); under "places" the cursor beside
+/// for each language and each special setting, what is laid over the special page while it is "on" and while it is
+/// "off"; the special settings in the order of the page's rows, by the names of their settings ("special_rows"); under "places" the cursor beside
 /// each row ("cursor_start_game", "cursor_english_text", "cursor_japanese_text", "cursor_controller_settings",
 /// "cursor_special_settings", "cursor_special_" and a toggle's name, "cursor_special_exit"); the picture of its
 /// page of buttons in each language ("controller"), which has that page's heading and the words of its rows, with
@@ -44,10 +44,7 @@ namespace Game.Menus;
 public partial class OptionsMode : GameMode
 {
     /// <summary>The rows of the cartridge's first page, from the top.</summary>
-    private static readonly string[] CartridgeRows = ["start_game", "english_text", "japanese_text", "controller_settings", "special_settings"];
-
-    /// <summary>The rows of the first page with the buttons set on the options menu's Mapping page instead.</summary>
-    private static readonly string[] RowsWithoutButtons = ["start_game", "english_text", "japanese_text", "special_settings"];
+    private static readonly string[] PrimaryRows = ["start_game", "english_text", "japanese_text", "controller_settings", "special_settings"];
 
     /// <summary>The pages of the options.</summary>
     private enum Page
@@ -74,12 +71,6 @@ public partial class OptionsMode : GameMode
     private int _row;
     private ButtonMapping? _mapping;
 
-    /// <summary>Whether the screen is the cartridge's, its first page with the row of buttons: where play is held to the cartridge's.</summary>
-    private bool AsCartridge => Game.Settings.CartridgePlay.Holds(Session);
-
-    /// <summary>The rows of the first page, from the top.</summary>
-    private string[] PrimaryRows => AsCartridge ? CartridgeRows : RowsWithoutButtons;
-
     /// <summary>
     /// How far the page of buttons is scrolled up, in pixels, and how far it is on its way to being: all the way while
     /// the cursor is on its last two rows, which lie below the screen otherwise. The cursor is not shown while it moves.
@@ -96,9 +87,6 @@ public partial class OptionsMode : GameMode
     /// <summary>The data file of what it shows.</summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "menus/options.json";
-
-    /// <summary>The languages the game's words come in, the first being the one its first language row names.</summary>
-    public string[] Languages { get; set; } = ["english", "japanese"];
 
     /// <summary>
     /// The actions of play, in the order of the page's rows (<see cref="Data.Actions.Play"/>). No two of them are on one
@@ -178,12 +166,9 @@ public partial class OptionsMode : GameMode
         if (_starting)
         {
             Session.Options.Save();
-            if (SaveMapMode.Of(Session) is { } map)
-                return map;
-
             // A game saved where the map marks nothing (at Ceres) is loaded with no map shown; with no game saved a
             // new one begins, its first update the next, as the cartridge's opening plays from the update after.
-            return Session.Saves.Has(Session.Slot) ? GameLoad.OfSlot(appears: false) : Session.Definition.CreateModeForNewGame(Session);
+            return GameLoad.OfChosen(Session);
         }
 
         if (_afterFade is { } then)
@@ -254,8 +239,7 @@ public partial class OptionsMode : GameMode
                 break;
             case "english_text" or "japanese_text":
                 // Either row changes the language to the other one, and the cursor goes back to the top.
-                Options options = Session.Options;
-                options.Language = Languages[(Array.IndexOf(Languages, options.Language) + 1) % Languages.Length];
+                Settings.PlayerSettings.Language.Step(Session.Settings, Session.GameLayer, 1);
                 Show(Page.Primary);
                 break;
             case "controller_settings":
@@ -338,13 +322,18 @@ public partial class OptionsMode : GameMode
             return;
         }
 
-        string toggle = _specialRows[_row];
-        Session.Options.Toggles[toggle] = !Session.Options.IsOn(toggle);
+        Settings.FlagSetting setting = SpecialSetting(_specialRows[_row]);
+        setting.Set(Session.GameLayer, !setting.In(Session.Settings));
         int row = _row;
         Show(Page.Special);
         _row = row;
         PlaceCursor();
     }
+
+    /// <summary>The special setting of a row of the special page, by its name.</summary>
+    private static Settings.FlagSetting SpecialSetting(string name) =>
+        new[] { Settings.PlayerSettings.IconCancel, Settings.PlayerSettings.Moonwalk }.SingleOrDefault(setting => setting.Name == name)
+        ?? throw new InvalidDataException($"The options' special page has a row \"{name}\", which is no special setting.");
 
     /// <summary>Whether a choice is confirmed: by confirm or by the pause button, the cartridge's A or Start.</summary>
     private static bool Confirms(GameInput input) => input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause);
@@ -407,8 +396,7 @@ public partial class OptionsMode : GameMode
         _page = page;
         _row = 0;
         DataNode data = ScreenData();
-        Options options = Session.Options;
-        string language = options.Language;
+        string language = Settings.PlayerSettings.Language.In(Session.Settings);
         Node2D laid = _laidOver ?? throw NotShown();
         foreach (Node old in laid.GetChildren())
         {
@@ -424,14 +412,14 @@ public partial class OptionsMode : GameMode
         {
             case Page.Primary:
                 heading = "primary";
-                picture.Texture = Session.Content.LoadTexture(AsCartridge ? data.Text("primary") : data.Get("primary_without_buttons").Text("picture"));
+                picture.Texture = Session.Content.LoadTexture(data.Text("primary"));
                 laid.AddChild(Laid("Language", data.Get("languages").Get(language)));
                 break;
             case Page.Special:
                 heading = "special";
                 picture.Texture = Session.Content.LoadTexture(data.Get("special").Text(language));
-                foreach (string toggle in _specialRows)
-                    laid.AddChild(Laid(toggle, data.Get("toggles").Get(language).Get(toggle).Get(options.IsOn(toggle) ? "on" : "off")));
+                foreach (string row in _specialRows)
+                    laid.AddChild(Laid(row, data.Get("toggles").Get(language).Get(row).Get(SpecialSetting(row).In(Session.Settings) ? "on" : "off")));
                 break;
             case Page.Buttons:
                 heading = "controller";
@@ -513,11 +501,7 @@ public partial class OptionsMode : GameMode
             string place = _page == Page.Primary
                 ? "cursor_" + PrimaryRows[_row]
                 : _row < _specialRows.Count ? "cursor_special_" + _specialRows[_row] : "cursor_special_exit";
-
-            // Without the row of buttons the special settings' row lies where the buttons' did.
-            at = _page == Page.Primary && !AsCartridge && PrimaryRows[_row] == "special_settings"
-                ? ScreenData().Get("primary_without_buttons").Get(place)
-                : ScreenData().Get("places").Get(place);
+            at = ScreenData().Get("places").Get(place);
         }
 
         CinematicSprite cursor = _cursor ?? throw NotShown();

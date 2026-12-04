@@ -1,6 +1,7 @@
 using Engine.Content;
 using Engine.Ui;
 using Engine.World;
+using Game.Settings;
 using Godot;
 
 namespace Game.Rooms;
@@ -81,7 +82,7 @@ public partial class TypedWarning : RoomSequence
 
         // The second wording is pictures, shown only in the languages that have one.
         DataNode second = layout.Get("second_wordings").Get(Subtitle);
-        if (!second.List("languages").Any(language => language.AsText() == room.Session.Options.Language))
+        if (!second.List("languages").Any(language => language.AsText() == PlayerSettings.Language.In(room.Session.Settings)))
             return null;
         _subtitleAfter = second.Int("shown_after");
         var shown = new Node2D { Name = "Subtitle", Visible = false };

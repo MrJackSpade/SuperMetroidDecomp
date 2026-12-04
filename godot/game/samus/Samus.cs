@@ -864,7 +864,7 @@ public partial class Samus : Player
 
         // Unless the player has chosen to put items away themselves, a new room finds her with the beam alone
         // selected: the old option of icon cancel, whose one effect this is.
-        if (!room.Session.Options.IsOn(Toggles.ManualItemCancel))
+        if (PlayerSettings.IconCancel.In(room.Session.Settings))
             SelectBeam();
     }
 
@@ -1929,7 +1929,7 @@ public partial class Samus : Player
                 // moonwalk and the aim straight up wait an update, as a run and a turn do. A press of down crouches her
                 // before the moonwalk is tried, as the cartridge's list has it: the standing state crouches her.
                 bool crouchAsked = CanCrouch && input.WasPressed(GameAction.Down);
-                if (current is StandingState { LandingEndsNow: false } && !crouchAsked && Room.Session.Options.IsOn(Toggles.Moonwalk) && !IsOnRedux &&
+                if (current is StandingState { LandingEndsNow: false } && !crouchAsked && PlayerSettings.Moonwalk.In(Room.Session.Settings) && !IsOnRedux &&
                     input.IsHeld(GameAction.Attack) && Intent != 0 && Intent > 0 != (Facing == Facing.Right))
                 {
                     // The moonwalk is taken up aiming as asked, angle-down tested first whichever way she faces.

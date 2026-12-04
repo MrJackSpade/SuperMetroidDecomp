@@ -2,6 +2,7 @@ using Engine.Content;
 using Engine.Ui;
 using Engine.World;
 using Game.Data;
+using Game.Settings;
 using Godot;
 
 namespace Game.Rooms.Ceres;
@@ -344,7 +345,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
 
         // The second wording is pictures, shown only in the languages that have one.
         DataNode second = layout.Get("second_wordings").Get(Subtitle);
-        if (!second.List("languages").Any(language => language.AsText() == room.Session.Options.Language))
+        if (!second.List("languages").Any(language => language.AsText() == PlayerSettings.Language.In(room.Session.Settings)))
             return;
         _subtitle = new Node2D { Name = "Subtitle", Visible = false };
         foreach (DataNode line in second.List("pictures"))

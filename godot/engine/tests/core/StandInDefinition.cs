@@ -30,6 +30,12 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>The stand-in game's message boxes do as their style says.</summary>
     public override bool MessagesCutSoundsOff(GameSession session) => true;
 
+    /// <summary>The language the stand-in game's words are in.</summary>
+    public string Words { get; set; } = "english";
+
+    /// <inheritdoc/>
+    public override string Language(GameSession session) => Words;
+
     /// <summary>Whether the first mode is laid over another stand-in mode, which it keeps.</summary>
     public bool FirstLaidOverAnother { get; set; }
 

@@ -19,10 +19,10 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
-    /// <summary>The Godot game's name for each of the old special settings.</summary>
+    /// <summary>The name of the Godot game's setting for each of the old special settings, on as the old one is on.</summary>
     private static readonly IReadOnlyDictionary<GameOptionsToggle, string> SpecialSettingNames = new Dictionary<GameOptionsToggle, string>
     {
-        [GameOptionsToggle.IconCancel] = "manual_item_cancel",
+        [GameOptionsToggle.IconCancel] = "icon_cancel",
         [GameOptionsToggle.Moonwalk] = "moonwalk",
     };
 
@@ -75,13 +75,10 @@ public sealed partial class EngineAssetWriter
             var states = new JsonObject();
             foreach ((GameOptionsToggle toggle, string setting) in SpecialSettingNames)
             {
-                // The old setting is whether a chosen weapon is put away of itself; the Godot game's is whether it is
-                // left to the player, which is the other way about.
-                bool sameSense = toggle != GameOptionsToggle.IconCancel;
                 states[setting] = new JsonObject
                 {
-                    ["on"] = Laid(GameOptionsNames.ToggleFrame(screen, toggle, sameSense), $"{setting}_{name}_on"),
-                    ["off"] = Laid(GameOptionsNames.ToggleFrame(screen, toggle, !sameSense), $"{setting}_{name}_off"),
+                    ["on"] = Laid(GameOptionsNames.ToggleFrame(screen, toggle, true), $"{setting}_{name}_on"),
+                    ["off"] = Laid(GameOptionsNames.ToggleFrame(screen, toggle, false), $"{setting}_{name}_off"),
                 };
             }
 
@@ -147,24 +144,6 @@ public sealed partial class EngineAssetWriter
 
         string background = _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, GameOptionsNames.BackgroundFrame, folder + "/background.png");
 
-        // The first page with no row for the buttons, which the Godot game sets on its own options menu (#4294) where
-        // play is not held to the cartridge's: the special settings' row is drawn where the buttons' row was, and the
-        // cursor stands beside it there. A row of the page is two rows of tiles, about the cursor's place.
-        string primaryFrame = GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Primary, TextLanguage.English));
-        (int _, int _, int primaryOriginX, int primaryOriginY) = _sheets.SpriteSize(SpriteSheetId.MenuPictures, primaryFrame);
-        if (primaryOriginX != 0 || primaryOriginY != 0)
-            throw new InvalidDataException($"The options' first page is drawn from ({-primaryOriginX}, {-primaryOriginY}), not the screen's corner.");
-        (RgbaPixel[] primaryPixels, int pageWidth, int pageHeight) = _sheets.SpritePixels(SpriteSheetId.MenuPictures, primaryFrame);
-        var buttonsRow = placed.CursorPosition(new GameOptionsRow.OnPrimaryPage(GameOptionsPrimaryRow.ControllerSettings));
-        var specialRow = placed.CursorPosition(new GameOptionsRow.OnPrimaryPage(GameOptionsPrimaryRow.SpecialSettings));
-        const int rowHeight = 16;
-        int from = specialRow.Y - rowHeight / 2, to = buttonsRow.Y - rowHeight / 2;
-        if (from < 0 || from + rowHeight > pageHeight || to < 0 || to + rowHeight > pageHeight)
-            throw new InvalidDataException($"The options' first page's rows at {buttonsRow.Y} and {specialRow.Y} do not lie within its {pageHeight} rows.");
-        primaryPixels.AsSpan(from * pageWidth, rowHeight * pageWidth).CopyTo(primaryPixels.AsSpan(to * pageWidth, rowHeight * pageWidth));
-        primaryPixels.AsSpan(from * pageWidth, rowHeight * pageWidth).Clear();
-        string primaryWithoutButtons = folder + "/primary_without_buttons.png";
-        _tree.WritePicture(primaryWithoutButtons, pageWidth, pageHeight, primaryPixels);
         _tree.WriteData("menus/options.json", new JsonObject
         {
             ["backdrop"] = Colour(screens.Backdrops.Menus),
@@ -177,11 +156,6 @@ public sealed partial class EngineAssetWriter
             ["heading_frame"] = headings[Named(GameOptionsPage.Special)]!["picture"]!.GetValue<string>(),
             ["primary"] = _sheets.WriteSprite(
                 _tree, SpriteSheetId.MenuPictures, GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Primary, TextLanguage.English)), folder + "/primary.png"),
-            ["primary_without_buttons"] = new JsonObject
-            {
-                ["picture"] = primaryWithoutButtons,
-                ["cursor_special_settings"] = At(buttonsRow.X, buttonsRow.Y),
-            },
             ["special"] = special,
             ["controller"] = controller,
             ["button_rows"] = buttonRows,

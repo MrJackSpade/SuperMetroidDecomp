@@ -70,7 +70,7 @@ public sealed class GameDefinitionChecks
     {
         IReadOnlyList<string>[] lists =
         [
-            Equipment.All, Amounts.All, HitKinds.All, Areas.All, Bosses.All, StoryEvents.All, Music.All, Toggles.All,
+            Equipment.All, Amounts.All, HitKinds.All, Areas.All, Bosses.All, StoryEvents.All, Music.All,
             [.. Actions.All.Select(action => action.Name)],
         ];
         foreach (IReadOnlyList<string> list in lists)

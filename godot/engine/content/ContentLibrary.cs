@@ -39,6 +39,16 @@ public sealed class ContentLibrary
 
         /// <summary>The pictures of rooms' tiles read so far, as images, by path (<see cref="TileSurfaces"/>).</summary>
         public Dictionary<string, PictureSurfaces> Tiles { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>
+        /// The files found in the assets folder, by their full path: a file found stays, as nothing takes assets away
+        /// while the game runs. One not found is looked for again, as one extracted meanwhile may be there. Every picture
+        /// read looked on the disk for it and its map of regions, as much of reading it as reading the picture (#4439).
+        /// </summary>
+        public HashSet<string> Present { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>Each picture read so far and its map of regions, by path; none where it has none (<see cref="ReadSurfaces"/>).</summary>
+        public Dictionary<string, string?> RegionMaps { get; } = new(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -157,7 +167,18 @@ public sealed class ContentLibrary
     }
 
     /// <summary>Whether the assets tree holds a file at <paramref name="path"/>.</summary>
-    public bool Has(string path) => File.Exists(Resolve(path));
+    public bool Has(string path) => IsPresent(Resolve(path));
+
+    /// <summary>Whether the file at <paramref name="file"/>, a full path, is there, as found once or looked for now.</summary>
+    private bool IsPresent(string file)
+    {
+        if (_textures.Present.Contains(file))
+            return true;
+        if (!File.Exists(file))
+            return false;
+        _textures.Present.Add(file);
+        return true;
+    }
 
     /// <summary>The text of the file at <paramref name="path"/>.</summary>
     public string ReadText(string path) => File.ReadAllText(RequireFile(path));
@@ -269,12 +290,15 @@ public sealed class ContentLibrary
     private PictureSurfaces ReadSurfaces(string path)
     {
         Image image = ReadImage(path);
-        string regions = RegionMapOf(path);
-        bool hasRegions = !path.EndsWith(RegionMapEnding, StringComparison.Ordinal) && Has(regions);
+        if (!_textures.RegionMaps.TryGetValue(path, out string? regions))
+        {
+            string beside = RegionMapOf(path);
+            _textures.RegionMaps[path] = regions = !path.EndsWith(RegionMapEnding, StringComparison.Ordinal) && Has(beside) ? beside : null;
+        }
 
         // A map of regions is written in greys, one value a pixel; it is read as every picture is, four bytes a pixel, its
         // grey in each colour.
-        Image? regionImage = hasRegions ? ReadImage(regions) : null;
+        Image? regionImage = regions is null ? null : ReadImage(regions);
         regionImage?.Convert(Image.Format.Rgba8);
 
         // Every picture carries a map of how its surface faces, worked out from its own shape and shading, so that a
@@ -501,7 +525,7 @@ public sealed class ContentLibrary
     private string RequireFile(string path)
     {
         string file = Resolve(path);
-        return File.Exists(file) ? file : throw new ContentException(path, "does not exist in the assets folder.");
+        return IsPresent(file) ? file : throw new ContentException(path, "does not exist in the assets folder.");
     }
 
     /// <summary>A path with this library's set of graphics put where the path leaves the set to be named.</summary>

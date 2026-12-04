@@ -107,6 +107,46 @@ public sealed class GateGlitchChecks
     }
 
     /// <summary>
+    /// VARIA's fast doors (#3025), through the same door as <see cref="ADoorSquaresTheViewAPixelAnUpdateAndLetsHerRunOnUncounted"/>:
+    /// the view is squared two pixels an update, the scroll is taken in about half the updates, and she comes out
+    /// where she comes out without them.
+    /// </summary>
+    [Check]
+    public void FastDoorsSquareTheViewTwoPixelsAnUpdateAndScrollInHalfTheUpdates()
+    {
+        (List<int> Tops, int Updates, Engine.Shared.PixelPosition At) Through(bool fast)
+        {
+            const string acidStatue = "res://game/rooms/norfair/acid_statue.tscn";
+            using var play = new GlitchPlay("res://game/rooms/norfair/main_hall.tscn", PixelPosition.FromWhole(8, 648), Facing.Right, (0, 512));
+            Game.Settings.PlayerSettings.TasSync.Set(play.Session.Options.Settings, false);
+            Game.Settings.PlayerSettings.FastDoors.Set(play.Session.Options.Settings, fast);
+            play.Samus.ChangeState(new RunningState());
+            GameAction[] held = [GameAction.Left, GameAction.Right];
+            play.Step(held);
+            Expect.False(play.Session.Mode is Engine.Core.PlayingMode);
+            play.Session.Camera.MoveTo(play.Session.Camera.Left, 514);
+            var tops = new List<int> { play.Session.Camera.Top };
+            int updates = 0;
+            for (; updates < 500 && !(play.Session.Mode is Engine.Core.PlayingMode playing && playing.Room.SceneFilePath == acidStatue); updates++)
+            {
+                play.Step(held);
+                if (play.Session.Camera.Top != tops[^1])
+                    tops.Add(play.Session.Camera.Top);
+            }
+
+            Expect.Equal(acidStatue, play.Room.SceneFilePath);
+            return (tops, updates, play.Samus.Position);
+        }
+
+        var cartridge = Through(fast: false);
+        var fast = Through(fast: true);
+        Expect.Equal("514,513,512", string.Join(",", cartridge.Tops.Take(3)));
+        Expect.Equal("514,512", string.Join(",", fast.Tops.Take(2)));
+        Expect.True(cartridge.Updates - fast.Updates >= 30, $"fast doors take {fast.Updates} updates, the cartridge's {cartridge.Updates}");
+        Expect.Equal(cartridge.At, fast.At);
+    }
+
+    /// <summary>
     /// A jump left from beside Kronic Boost's gate, a missile fired up and back over it at a set update, follows the
     /// original CPU's 140 updates exactly, and sets the switch beyond off only where the cartridge does: with the
     /// ordinary jump's shot on update 8, which alone carries her through the opened gate, and with the spin jump's,

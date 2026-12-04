@@ -429,8 +429,16 @@ public partial class DoorTransitionMode : GameMode
                     SetUpEnemies(samus);
                 }
 
+                // VARIA's fast doors (#3025) take the scroll's step twice an update, once if the first ends it.
                 Scroll(samus);
-                if (--_scrollLeft == 0)
+                bool scrolled = --_scrollLeft == 0;
+                if (!scrolled && FastDoors)
+                {
+                    Scroll(samus);
+                    scrolled = --_scrollLeft == 0;
+                }
+
+                if (scrolled)
                 {
                     if (!_enemiesSetUp)
                         throw new InvalidOperationException($"The load of \"{_toRoom}\" outlasts the door's scroll: its enemies were to be set up {_turnIn} and {_enemiesIn} updates on.");
@@ -566,11 +574,21 @@ public partial class DoorTransitionMode : GameMode
         int within = ((coordinate % Camera.Screen) + Camera.Screen) % Camera.Screen;
         if (within == 0)
             return true;
-        int moved = coordinate + (within >= Camera.Screen / 2 ? 1 : -1);
+
+        // A pixel an update, or two with VARIA's fast doors (#3025), never past the screen's edge.
+        bool onward = within >= Camera.Screen / 2;
+        int step = Math.Min(FastDoors ? 2 : 1, onward ? Camera.Screen - within : within);
+        int moved = coordinate + (onward ? step : -step);
         camera.MoveTo(alignsAcross ? moved : camera.Left, alignsAcross ? camera.Top : moved);
         _playing.Room.ShowNow();
         return false;
     }
+
+    /// <summary>
+    /// Whether VARIA's fast doors (#3025) hold: the view squared two pixels an update and the scroll taken twice as
+    /// fast. The fades, the door's own opening and closing and the room's load are as they are.
+    /// </summary>
+    private bool FastDoors => Game.Settings.CartridgePlay.Allows(Session, Game.Settings.PlayerSettings.FastDoors);
 
     /// <summary>Where the view comes to rest in the next room: on the door's screen, a little lower for a door going up.</summary>
     private Vector2I RestingView => new(_toScreen.X * Camera.Screen, _toScreen.Y * Camera.Screen + (_way == Door.Way.Up ? UpwardViewSnap : 0));

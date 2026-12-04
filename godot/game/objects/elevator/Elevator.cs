@@ -51,6 +51,9 @@ public partial class Elevator : RoomObject
     public string RestSound { get; set; } = "";
 
     private int _restY;
+
+    /// <summary>The updates of leaving since the door's passage got under way, none before (<see cref="ElevatorPace"/>).</summary>
+    private int _updatesIntoDoor;
     private TimelineSet _timelines = TimelineSet.None;
     private TimelinePlayer? _showing;
 
@@ -118,6 +121,7 @@ public partial class Elevator : RoomObject
         // It holds still through a door's passage, and while there is no ride and its door is not armed.
         if (door is { PassageBegun: true } || (journey.Status == ElevatorJourney.Stage.None && !journey.DoorArmed))
             return;
+        bool fast = Game.Settings.CartridgePlay.Allows(session, Game.Settings.PlayerSettings.FastElevators);
         switch (journey.Status)
         {
             case ElevatorJourney.Stage.None:
@@ -125,17 +129,18 @@ public partial class Elevator : RoomObject
                 break;
 
             case ElevatorJourney.Stage.Leaving:
-                MoveBy(journey.GoesDown ? Speed : -Speed);
+                _updatesIntoDoor = door is null ? 0 : _updatesIntoDoor + 1;
+                MoveBy(ElevatorPace.Leaving(Speed, fast, journey.GoesDown, _updatesIntoDoor));
                 Hold(samus);
                 break;
 
             case ElevatorJourney.Stage.Arriving:
                 journey.BeginReturn();
-                ReturnToRest(journey, samus);
+                ReturnToRest(journey, samus, ElevatorPace.Arriving(Speed, fast));
                 break;
 
             case ElevatorJourney.Stage.Returning:
-                ReturnToRest(journey, samus);
+                ReturnToRest(journey, samus, ElevatorPace.Arriving(Speed, fast));
                 break;
 
             default:
@@ -170,21 +175,21 @@ public partial class Elevator : RoomObject
     }
 
     /// <summary>
-    /// Moves back toward where it rests. One that takes her up receives her from above and stops once it is no higher
+    /// Moves back toward where it rests by <paramref name="step"/>. One that takes her up receives her from above and stops once it is no higher
     /// than its rest; one that takes her down receives her from below and stops only once it is above its rest. It
     /// then stands at its rest, and she is let go.
     /// </summary>
-    private void ReturnToRest(ElevatorJourney journey, Player samus)
+    private void ReturnToRest(ElevatorJourney journey, Player samus, double step)
     {
         bool stillReturning;
         if (GoesDown)
         {
-            MoveBy(-Speed);
+            MoveBy(-step);
             stillReturning = Position.Y.Whole >= _restY;
         }
         else
         {
-            MoveBy(Speed);
+            MoveBy(step);
             stillReturning = Position.Y.Whole < _restY;
         }
 

@@ -23,6 +23,12 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting TasSync = new("tas_sync", fallback: false);
 
+    /// <summary>VARIA's fast doors (#3025): a door's view squared and its scroll taken twice as fast. Off by default.</summary>
+    public static readonly FlagSetting FastDoors = new("fast_doors", fallback: false);
+
+    /// <summary>VARIA's fast elevators (#3027): an elevator rides at more than twice its speed. Off by default.</summary>
+    public static readonly FlagSetting FastElevators = new("fast_elevators", fallback: false);
+
     /// <summary>VARIA's respin (#3028): a fresh press of jump in a plain jump or a fall starts a spin. Off by default.</summary>
     public static readonly FlagSetting Respin = new("respin", fallback: false);
 

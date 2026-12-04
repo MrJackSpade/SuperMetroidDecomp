@@ -19,6 +19,18 @@ public sealed class GameDefinitionChecks
         Expect.True(ProjectDefinition.Loaded is SuperMetroid);
     }
 
+    /// <summary>The game opens widescreen (#4445): its window shows the standard screen whole and more of the room either side.</summary>
+    [Check]
+    public void TheGameOpensWidescreen()
+    {
+        var window = new Vector2I(
+            ProjectSettings.GetSetting("display/window/size/window_width_override").AsInt32(),
+            ProjectSettings.GetSetting("display/window/size/window_height_override").AsInt32());
+        Expect.Equal(new Vector2I(1280, 720), window);
+        Vector2I screen = GameLoop.ScreenFor(window, GameSession.StandardScreen);
+        Expect.Equal(new Vector2I(426, 240), screen);
+    }
+
     [Check]
     public void TheGamesPlayerIsSamus()
     {

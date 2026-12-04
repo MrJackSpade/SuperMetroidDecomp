@@ -107,14 +107,14 @@ public partial class FxShots : Node
     /// Hands the focus back to the window it was taken from as the shots' window opened, and sends the shots' window
     /// below every other, where it goes on drawing: a run of shots does not take over the desktop.
     /// </summary>
-    private static void StepAside()
+    private static void StepAside(Vector2I size)
     {
         if (!OperatingSystem.IsWindows())
             return;
         DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.NoFocus, true);
         // Without a border the window is as large as the shots, whatever the desktop's taskbar leaves free.
         DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, true);
-        DisplayServer.WindowSetSize(new Vector2I(1920, 1080));
+        DisplayServer.WindowSetSize(size);
         var own = (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle);
         nint before = own;
         do
@@ -156,6 +156,7 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("t4445_landing_site_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("optionsmenuhome_t4292_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("optionsmenuhome_page1_t4292_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("optionsmenuhome_page2_t4292_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
@@ -303,7 +304,16 @@ public partial class FxShots : Node
             if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--only=", StringComparison.Ordinal)) is { } onlyArg)
                 _only = onlyArg["--only=".Length..].Split(',');
             Directory.CreateDirectory(Out);
-            StepAside();
+
+            // "--window=<width>x<height>" shoots in a window of that size, as the game opens in one; 1920x1080 without it.
+            var window = new Vector2I(1920, 1080);
+            if (OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith("--window=", StringComparison.Ordinal)) is { } windowArg)
+            {
+                string[] sides = windowArg["--window=".Length..].Split('x');
+                window = new Vector2I(int.Parse(sides[0], System.Globalization.CultureInfo.InvariantCulture), int.Parse(sides[1], System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            StepAside(window);
 
             // One update of play for each frame drawn, however slowly they are drawn (a hidden desktop draws slowly),
             // so a shot taken at a frame is taken at that update.

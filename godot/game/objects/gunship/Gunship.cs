@@ -39,6 +39,13 @@ public partial class Gunship : RoomObject, ITriggerTarget
     [Export]
     public string SavedMessage { get; set; } = "";
 
+    /// <summary>
+    /// The entry point a game saved in it resumes at: on the ship, with the view where the cartridge puts both as it
+    /// loads a game saved there.
+    /// </summary>
+    [Export]
+    public string SavesAt { get; set; } = "";
+
     /// <summary>The timelines of its hatch, by their data files.</summary>
     [Export, DataValue("pad_closed")]
     public string PadClosed { get; set; } = "";
@@ -256,7 +263,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
                 // She is let go still in the front view.
                 samus.ChangeState(new StandingForwardState());
                 // Having landed, the game is saved.
-                Room.Session.RequestSave(Room.SceneFilePath, Name);
+                Save();
                 break;
 
             case Phase.Idle:
@@ -404,9 +411,17 @@ public partial class Gunship : RoomObject, ITriggerTarget
     private void Answered(bool yes)
     {
         if (yes)
-            Room.Session.RequestSave(Room.SceneFilePath, Name);
+            Save();
         OpenHatch(sounding: false);
         _phase = Phase.WaitForExitHatch;
+    }
+
+    /// <summary>Saves the game, to resume at the entry point it names.</summary>
+    private void Save()
+    {
+        if (SavesAt.Length == 0)
+            throw new InvalidOperationException($"The gunship \"{Name}\" names no entry point for a game saved in it to resume at.");
+        Room.Session.RequestSave(Room.SceneFilePath, SavesAt);
     }
 
     private static bool Refill(Player samus)

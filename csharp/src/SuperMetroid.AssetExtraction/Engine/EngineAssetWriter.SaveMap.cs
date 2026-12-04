@@ -183,10 +183,10 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
-    /// The entry point a game saved at <paramref name="station"/> resumes at in the Godot game: the ship's own name
-    /// for the ship, and for any other the marker the room generator places for it.
+    /// The entry point a game saved at <paramref name="station"/> resumes at in the Godot game: the marker the room
+    /// generator places for it, the ship's among them.
     /// </summary>
-    private static string SavedEntryPoint(LoadStation station) => station == LoadStationDefinitions.Gunship ? "Gunship" : "At" + station.Name;
+    private static string SavedEntryPoint(LoadStation station) => "At" + station.Name;
 
     /// <summary>Writes the map of where a saved game was saved.</summary>
     private void WriteSaveMap()

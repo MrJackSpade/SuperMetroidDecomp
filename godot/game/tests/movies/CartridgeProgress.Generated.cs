@@ -312,7 +312,7 @@ public static class CartridgeProgress
     public static IReadOnlyDictionary<(int Area, int Number), (string Room, string EntryPoint)> Stations { get; } =
         new Dictionary<(int Area, int Number), (string Room, string EntryPoint)>
     {
-        [(0, 0)] = ("res://game/rooms/crateria/landing_site.tscn", "Gunship"),
+        [(0, 0)] = ("res://game/rooms/crateria/landing_site.tscn", "AtGunship"),
         [(0, 1)] = ("res://game/rooms/crateria/crateria_save.tscn", "AtCrateriaSave"),
         [(0, 8)] = ("res://game/rooms/crateria/forgotten_highway_elevator.tscn", "AtForgottenHighwayElevator"),
         [(0, 9)] = ("res://game/rooms/crateria/red_brinstar_elevator.tscn", "AtRedBrinstarElevator"),

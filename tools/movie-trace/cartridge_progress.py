@@ -89,8 +89,7 @@ def main() -> int:
     for station, (door, _, _) in legacy.load_stations().items():
         room = rooms[all_doors[door].to_room]
         scene = generate_rooms.room_scene(room)
-        # A game saved at the gunship is begun again from the gunship itself, as the game's own saves there say.
-        entry = station if station == 'Gunship' else 'At' + station
+        entry = 'At' + station
         if f'[node name="{entry}"' not in open(os.path.join(ROOT, 'godot', scene[len('res://'):]), encoding='utf-8').read():
             raise SystemExit(f'the room {scene} has no entry point {entry}')
         key = (AREAS.index(room.area), int(station_numbers[station]))

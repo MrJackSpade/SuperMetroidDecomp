@@ -418,25 +418,32 @@ public sealed class ContentLibrary
             heights[at] = colours[i + 3] / 255f * (0.55f + 0.45f * bright);
         }
 
-        // Worked out in plain arithmetic, a picture's every pixel, as Godot's own normalising works it.
+        // Worked out in plain arithmetic, a picture's every pixel, as Godot's own normalising works it. Each pixel's
+        // neighbours either side are found once for the picture, and its rows are worked out side by side, each only
+        // writing its own: a backdrop's map was most of the time its room took to come in (#4439).
         var normals = new byte[width * height * 4];
-        for (int y = 0; y < height; y++)
-        {
-            int row = y * width, above = Mirrored(y - 1, height) * width, below = Mirrored(y + 1, height) * width;
-            for (int x = 0; x < width; x++)
-            {
-                float across = (heights[row + Mirrored(x + 1, width)] - heights[row + Mirrored(x - 1, width)]) * SurfaceSteepness;
-                float down = (heights[below + x] - heights[above + x]) * SurfaceSteepness;
-                float length = MathF.Sqrt(across * across + down * down + 1);
-                int i = (row + x) * 4;
-                normals[i] = (byte)Math.Round((-across / length * 0.5f + 0.5f) * 255);
-                normals[i + 1] = (byte)Math.Round((down / length * 0.5f + 0.5f) * 255);
-                normals[i + 2] = (byte)Math.Round((1 / length * 0.5f + 0.5f) * 255);
-                normals[i + 3] = 255;
-            }
-        }
-
+        int[] lefts = new int[width], rights = new int[width];
+        for (int x = 0; x < width; x++)
+            (lefts[x], rights[x]) = (Mirrored(x - 1, width), Mirrored(x + 1, width));
+        System.Threading.Tasks.Parallel.For(0, height, y => SurfaceRow(heights, normals, lefts, rights, y, width, height));
         return Image.CreateFromData(width, height, false, Image.Format.Rgba8, normals);
+    }
+
+    /// <summary>Works out one row, <paramref name="y"/>, of a picture's map of how its surface faces (<see cref="SurfaceOf"/>).</summary>
+    private static void SurfaceRow(float[] heights, byte[] normals, int[] lefts, int[] rights, int y, int width, int height)
+    {
+        int row = y * width, above = Mirrored(y - 1, height) * width, below = Mirrored(y + 1, height) * width;
+        for (int x = 0; x < width; x++)
+        {
+            float across = (heights[row + rights[x]] - heights[row + lefts[x]]) * SurfaceSteepness;
+            float down = (heights[below + x] - heights[above + x]) * SurfaceSteepness;
+            float length = MathF.Sqrt(across * across + down * down + 1);
+            int i = (row + x) * 4;
+            normals[i] = (byte)Math.Round((-across / length * 0.5f + 0.5f) * 255);
+            normals[i + 1] = (byte)Math.Round((down / length * 0.5f + 0.5f) * 255);
+            normals[i + 2] = (byte)Math.Round((1 / length * 0.5f + 0.5f) * 255);
+            normals[i + 3] = 255;
+        }
     }
 
     /// <summary>A place along a picture <paramref name="length"/> pixels long, one past its edge read as its mirror within.</summary>

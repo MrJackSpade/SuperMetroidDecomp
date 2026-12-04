@@ -8,6 +8,9 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>How many updates the first mode runs before handing over.</summary>
     public int UpdatesBeforeHandOver { get; set; } = 3;
 
+    /// <summary>The stand-in game plays by the camera's view alone.</summary>
+    public override bool PlaysByDisplay(GameSession session) => false;
+
     /// <inheritdoc/>
     public override GameMode CreateFirstMode() => new StandInMode { Name = "First", UpdatesBeforeHandOver = UpdatesBeforeHandOver };
 

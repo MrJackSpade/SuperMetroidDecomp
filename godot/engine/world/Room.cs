@@ -1419,7 +1419,7 @@ public partial class Room : Node2D
 
     /// <summary>
     /// Whether an enemy takes its turn this update: one that is always active or frozen does, and otherwise one whose
-    /// middle lies within the view widened as the game's definition says, and to either side by the enemy's own
+    /// middle lies within the view of play (<see cref="GameSession.PlayView"/>) widened as the game's definition says, and to either side by the enemy's own
     /// half-width besides. The edges count as within.
     /// </summary>
     private bool IsActive(Enemy enemy) => enemy.AlwaysActive || enemy.IsFrozen || IsWithinTurnReach(enemy);
@@ -1436,7 +1436,7 @@ public partial class Room : Node2D
     /// </summary>
     private bool IsWithinTurnReach(PixelPosition place, int halfWidth)
     {
-        PixelRect view = Session.Camera.View;
+        PixelRect view = Session.PlayView;
         GameDefinition game = Session.Definition;
         int across = halfWidth + game.EnemyTurnMarginAcross;
         int x = place.X.Whole, y = place.Y.Whole;

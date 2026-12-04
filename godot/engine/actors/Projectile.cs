@@ -358,7 +358,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
         if (_settings.ViewMargin >= 0)
         {
-            PixelRect view = room.Session.Camera.View;
+            PixelRect view = room.Session.PlayView;
             int margin = _settings.ViewMargin;
             int below = _settings.ViewMarginBelow >= 0 ? _settings.ViewMarginBelow : margin;
             var allowed = new PixelRect(view.Left - margin, view.Top - margin, view.Width + margin * 2, view.Height + margin + below);
@@ -370,7 +370,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         else if (_settings.ViewMarginBelow >= 0)
         {
             // It may go anywhere but too far below the view, by its middle.
-            PixelRect view = room.Session.Camera.View;
+            PixelRect view = room.Session.PlayView;
             if (Position.Y.Whole >= view.Top + view.Height + _settings.ViewMarginBelow)
                 Leave(room);
         }

@@ -214,6 +214,24 @@ public sealed class GameSession
     public ShownView Shown { get; }
 
     /// <summary>
+    /// The part of the room play goes by: where enemies take their turns and how far shots go before they are gone.
+    /// The camera's view, as on the cartridge; or, where the game lets play go by the display
+    /// (<see cref="GameDefinition.PlaysByDisplay"/>), the camera's view and all the display shows besides.
+    /// </summary>
+    public PixelRect PlayView
+    {
+        get
+        {
+            PixelRect view = Camera.View;
+            if (!Definition.PlaysByDisplay(this))
+                return view;
+            PixelRect shown = Shown.RectOf(Camera);
+            int left = Math.Min(view.Left, shown.Left), top = Math.Min(view.Top, shown.Top);
+            return new PixelRect(left, top, Math.Max(view.Right, shown.Right) - left, Math.Max(view.Bottom, shown.Bottom) - top);
+        }
+    }
+
+    /// <summary>
     /// The size of the standard screen, which every screen of the game is laid out on and which the camera sees of a
     /// room: the project's viewport size. A display may be wider or taller (<see cref="ShownView"/>).
     /// </summary>

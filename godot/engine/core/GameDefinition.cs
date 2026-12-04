@@ -145,6 +145,12 @@ public abstract partial class GameDefinition : Resource
     public abstract GameMode CreateModeForNewGame();
 
     /// <summary>
+    /// Whether play goes by all the display shows, not the camera's view alone (<see cref="GameSession.PlayView"/>):
+    /// asked each time the view of play is, so it holds from the very update it changes.
+    /// </summary>
+    public abstract bool PlaysByDisplay(GameSession session);
+
+    /// <summary>
     /// Makes the mode that plays the player's death. It takes control on the update the player begins to die, and is
     /// given the play it takes over from, which it may go on playing beneath itself.
     /// </summary>

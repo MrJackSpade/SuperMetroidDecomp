@@ -138,6 +138,7 @@ public partial class OptionsMenuMode : GameMode
             new("CONTROLS", []),
             new("GAMEPLAY",
             [
+                Flag("TAS SYNC", PlayerSettings.TasSync),
                 new("ENDING TIME", () => PlayerSettings.EndingTime.In(settings) is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : "OFF", StepEndingTime),
             ]),
             new("AUDIO", []),

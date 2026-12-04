@@ -63,6 +63,9 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>A new game begins with the opening.</summary>
     public override GameMode CreateModeForNewGame() => new Intro();
 
+    /// <summary>Play goes by the display unless it is held to the cartridge's (TAS SYNC, a demo, the opening).</summary>
+    public override bool PlaysByDisplay(GameSession session) => !Settings.CartridgePlay.Holds(session);
+
     /// <summary>Samus's death is played by its own mode, and the game over screen comes after it.</summary>
     public override GameMode CreateDeathMode(PlayingMode playing) => new DeathMode(playing);
 

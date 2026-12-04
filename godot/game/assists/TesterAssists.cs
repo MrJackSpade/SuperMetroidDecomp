@@ -124,13 +124,7 @@ public sealed class TesterAssists : ISessionService
     public AssistSettings Now(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        for (GameMode? mode = session.Mode; mode is not null; mode = mode.Keeps)
-        {
-            if (mode is Menus.AttractDemoMode or Cinematics.Intro)
-                return Unassisted;
-        }
-
-        return Settings;
+        return Game.Settings.CartridgePlay.PlaysRecording(session) ? Unassisted : Settings;
     }
 
     /// <summary>Keeps the settings as they now are.</summary>

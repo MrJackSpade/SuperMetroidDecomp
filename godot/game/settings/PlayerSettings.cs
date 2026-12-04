@@ -17,6 +17,12 @@ public static class PlayerSettings
     /// <summary>Every effect drawn in depth in place of the cartridge's pictures: shots, blasts, liquids and particles.</summary>
     public static readonly FlagSetting Effects3D = new("effects_3d", fallback: true);
 
+    /// <summary>
+    /// Play held to the cartridge's frame for frame, for recorded movies (#4375): play goes by the cartridge's own view,
+    /// and the options that change what happens in play are set aside (<see cref="CartridgePlay"/>). Off by default.
+    /// </summary>
+    public static readonly FlagSetting TasSync = new("tas_sync", fallback: false);
+
     /// <summary>The time the ending takes the game to have been cleared in, in place of the time played; off for the time played.</summary>
     public static readonly MinutesSetting EndingTime = new("ending_time");
 

@@ -66,6 +66,8 @@ public sealed class GlitchPlay : IDisposable
         _saves = Path.Combine(Path.GetTempPath(), "glitch-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_saves);
         Options options = Options.Load(Path.Combine(_saves, "options.json"), definition.StandardBindings);
+        // Recordings of the cartridge play as the cartridge does (#4375).
+        Game.Settings.PlayerSettings.TasSync.Set(options.Settings, true);
         options.AddMissingControls(definition.StandardControls);
         _loop = new GameLoop { Name = "GlitchLoop" };
         _loop.Start(definition, new NoInput(), content, new SaveFile(_saves, definition.SaveSlots), options);

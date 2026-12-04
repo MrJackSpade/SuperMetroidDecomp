@@ -16,13 +16,37 @@ public sealed partial class EngineAssetWriter
     /// floor, is the plain rock of the cave about it. The Plasma Spark Room's pocket behind its door to Kassiuz's room
     /// (the owner's, #4418: "this area behind the door should be excluded from export, theres no reason to see it in
     /// this room"), entered by no room's door, the second door there leading out of it alone, open to the room's top
-    /// and nowhere else: it and the rock's ragged edges about it are the plain rock below it.
+    /// and nowhere else: it and the rock's ragged edges about it are the plain rock below it. The rock covers the back
+    /// half of each door's frame toward the space too, its ragged edges above and below with it, leaving no air behind
+    /// the half of the door that shows (the owner's, 2026-12-03, #4409, #4418: "it should cover the entire back half of
+    /// the door frame"); a frame's front half is open, so the half behind it is filled apart from the shut-in space.
     /// </summary>
     private void WriteFills()
     {
         foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States().Where(placed => placed.Room == RoomDefinitions.WestOcean))
-            Layouts.FillShutIn(room, state, new Position16<RoomBlocks>(50, 34), (50, 35, 28, 11));
+        {
+            var rock = new Position16<RoomBlocks>(50, 34);
+            Layouts.FillShutIn(room, state, rock, (50, 35, 28, 11));
+            // The frames of the doors at either end, four blocks across, rows 38 to 41: the halves toward the passage.
+            Layouts.FillLike(room, state, rock, [.. Blocks(48, 37, 2, 6), .. Blocks(78, 37, 2, 6)]);
+        }
+
         foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States().Where(placed => placed.Room == RoomDefinitions.PlasmaSpark))
-            Layouts.FillShutIn(room, state, new Position16<RoomBlocks>(45, 31), (49, 0, 14, 22), (50, 22, 13, 8));
+        {
+            var rock = new Position16<RoomBlocks>(45, 31);
+            Layouts.FillShutIn(room, state, rock, (49, 0, 14, 22), (50, 22, 13, 8));
+            // The frame of the door to Kassiuz's room, four blocks across, rows 22 to 25: the half toward the pocket.
+            Layouts.FillLike(room, state, rock, [.. Blocks(48, 21, 2, 6)]);
+        }
+    }
+
+    /// <summary>The blocks of a rectangle of a room, its left column, top row, width and height in blocks, row by row.</summary>
+    private static IEnumerable<Position16<RoomBlocks>> Blocks(int left, int top, int width, int height)
+    {
+        for (int y = top; y < top + height; y++)
+        {
+            for (int x = left; x < left + width; x++)
+                yield return new Position16<RoomBlocks>(x, y);
+        }
     }
 }

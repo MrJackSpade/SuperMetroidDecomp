@@ -69,6 +69,23 @@ public sealed partial class EngineAssetWriter
     private static JsonArray SamusPictureUpdates(P pose, Seg segment) => EngineNames.List(SamusPoseTraits.Of(pose).Animation.Segment(segment).Delays);
 
     /// <summary>
+    /// Which of a spin's pictures <paramref name="place"/> is, counted from the spin's first: every picture of the
+    /// segments before its own, then its place in that one.
+    /// </summary>
+    private static int PictureOfSpin(SamusAnimationPlace place)
+    {
+        int before = 0;
+        foreach (SamusAnimationSegment segment in place.Animation.Segments)
+        {
+            if (segment.Name == place.Frame.Segment)
+                return before + place.Frame.Frame;
+            before += segment.Delays.Count;
+        }
+
+        throw new InvalidOperationException($"The place {place.Name} names a segment its animation does not have.");
+    }
+
+    /// <summary>
     /// The most pixels the surface of any of the old game's sloped shapes (not its square ones, which are steps and
     /// walls) rises or falls between one pixel column and the next, within the block.
     /// </summary>
@@ -289,6 +306,15 @@ public sealed partial class EngineAssetWriter
             .Value("stored_shine_sound_updates", ShinesparkDefinitions.StoredShineSoundDelayFrames)
             .Value("wall_jump_launch_updates", SamusPoseTraits.Of(P.WallJumpRightPose).Animation.Segment(Seg.Launch).Delays.Sum())
             .Value("spin_start_updates", SamusPoseTraits.Of(P.ScrewAttackRightPose).Animation.Segment(Seg.SpinStart).Delays.Sum())
+
+            // A spin's pictures turn round after its first, each spin's at its own pace, and under a liquid without the
+            // gravity suit the underwater spin's sound is asked for on the last update of two of them, counted through
+            // the spin's pictures from its first (Classic: SamusAerialMovement.StepSpinJump).
+            .Value("spin_turn_pictures", SamusPictureUpdates(P.SpinJumpRightPose, Seg.Spin))
+            .Value("space_jump_turn_pictures", SamusPictureUpdates(P.SpaceJumpRightPose, Seg.Spin))
+            .Value("screw_attack_turn_pictures", SamusPictureUpdates(P.ScrewAttackRightPose, Seg.Spin))
+            .Value("underwater_spin_sound_pictures", EngineNames.List([
+                PictureOfSpin(SamusAnimationFrames.SpaceJumpSpinStart), PictureOfSpin(SamusAnimationFrames.SpaceJumpSpinMiddle)]))
             .Value("hurt_sound_count", SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.ImpactSoundUpdate)
             .Value("hurt_flash_coloured_counts", SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.ColouredUpdates)
             .Value("hurt_recovery_count", SuperMetroid.Core.Samus.Colours.SamusHurtFlashDefinitions.SoundRecoveryCount)

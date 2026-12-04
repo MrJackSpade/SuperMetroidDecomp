@@ -69,6 +69,16 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// <summary>Whether this update's input asked the spin to turn.</summary>
     private bool _turnAsked;
 
+    /// <summary>
+    /// The picture of the spin she shows: its first is nothing, and a turn's come round from one. Not counted while
+    /// the spin shows it is ready for a wall, nor in the spin a wall jump goes into, whose pictures are the wall
+    /// jump's own.
+    /// </summary>
+    private int _picture;
+
+    /// <summary>The updates left of that picture; nothing while the spin's pictures are not counted.</summary>
+    private int _pictureLeft;
+
     /// <summary>A spin jump from the ground.</summary>
     public SpinJumpingState()
     {
@@ -113,6 +123,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         bool swamped = owner.IsWhollyInLiquid;
         bool screw = !swamped && owner.Inventory.IsOn(Equipment.ScrewAttack), space = !swamped && owner.Inventory.IsOn(Equipment.SpaceJump);
         _spin = screw ? "screw_attacking" : space ? "space_jumping" : "spin_jumping";
+        if (!IsOfWallJump)
+            BeginPictures((Samus)owner, asChangeBegins: true);
         switch (_start)
         {
             case Start.FromGround:
@@ -243,6 +255,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
 
         // Wholly under a liquid that hinders her, the spin neither jumps again nor hurts anything.
         bool swamped = owner.IsWhollyInLiquid;
+        CountPicture(samus, swamped);
         if (!swamped)
         {
             TrySpaceJump(owner);
@@ -296,6 +309,11 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         bool ready = _ready.IsRunning;
         _showsReady = ready;
         _ready = _ready.Stepped(samus);
+
+        // Its ready picture over, the spin shows its first picture again from the next update, as the cartridge's
+        // ready frame starts the animation over.
+        if (ready && _ready.IsOver && !IsOfWallJump)
+            BeginPictures(samus, asChangeBegins: false);
         if (!_looksForWalls || FeelForWall(owner, out Enemy? enemy) is not { } gap)
             return OffWall.No;
 
@@ -321,7 +339,36 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         }
 
         _ready = PictureCount.Begin(samus, samus.WallJumpReadyPictures, asChangeBegins: false);
+        _pictureLeft = 0;
         return OffWall.No;
+    }
+
+    /// <summary>Shows the spin's first picture, held as long as her pictures are held as it begins.</summary>
+    private void BeginPictures(Samus samus, bool asChangeBegins) =>
+        (_picture, _pictureLeft) = (0, samus.SpinStartUpdates + samus.PictureHold(asChangeBegins));
+
+    /// <summary>
+    /// Counts the picture she shows on by an update, where the cartridge's movement reads it: on the last update of
+    /// one of the pictures that ask for it, a spin wholly under a liquid that hinders her asks for the underwater
+    /// spin's sound. A picture whose time is up gives way to the next of its turn, and the last of a turn to the
+    /// turn's first again, held as long as her pictures are held on this update.
+    /// </summary>
+    private void CountPicture(Samus samus, bool swamped)
+    {
+        if (_pictureLeft <= 0)
+            return;
+        if (swamped && _pictureLeft == 1 && samus.UnderwaterSpinSoundPictures.Contains(_picture))
+            samus.Room.Session.Sounds.Request(Sounds.UnderwaterSpinJump, channel: "samus");
+        if (--_pictureLeft > 0)
+            return;
+        int[] turn = _spin switch
+        {
+            "screw_attacking" => samus.ScrewAttackTurnPictures,
+            "space_jumping" => samus.SpaceJumpTurnPictures,
+            _ => samus.SpinTurnPictures,
+        };
+        _picture = _picture >= turn.Length ? 1 : _picture + 1;
+        _pictureLeft = turn[_picture - 1] + samus.PictureHold(asChangeBegins: false);
     }
 
     /// <summary>What a fresh press of the jump at a wall comes to.</summary>

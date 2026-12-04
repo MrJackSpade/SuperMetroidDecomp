@@ -20,6 +20,26 @@ public partial class Samus
     [Export, DataValue("spin_start_updates")]
     public int SpinStartUpdates { get; set; } = 4;
 
+    /// <summary>How many updates each picture of a turn of the plain spin is held, in order: they come round after its first.</summary>
+    [Export, DataValue("spin_turn_pictures")]
+    public int[] SpinTurnPictures { get; set; } = [];
+
+    /// <summary>How many updates each picture of a turn of the space jump's spin is held, in order.</summary>
+    [Export, DataValue("space_jump_turn_pictures")]
+    public int[] SpaceJumpTurnPictures { get; set; } = [];
+
+    /// <summary>How many updates each picture of a turn of the screw attack's spin is held, in order.</summary>
+    [Export, DataValue("screw_attack_turn_pictures")]
+    public int[] ScrewAttackTurnPictures { get; set; } = [];
+
+    /// <summary>
+    /// The pictures of a spin, counted from its first (nothing) and on through its turns as they come round (a turn's
+    /// first being one), on whose last update a spin wholly under a liquid that hinders her asks for the underwater
+    /// spin's sound, as the cartridge's spin movement asks for it by the frame her pose's animation is on.
+    /// </summary>
+    [Export, DataValue("underwater_spin_sound_pictures")]
+    public int[] UnderwaterSpinSoundPictures { get; set; } = [];
+
     /// <summary>Which spin a wall jump goes into once its launch has been shown.</summary>
     private enum WallJumpSpin
     {

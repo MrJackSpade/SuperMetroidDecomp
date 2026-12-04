@@ -32,6 +32,9 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class FaceBlock : Enemy, Engine.World.ISetInRock
 {
+    /// <summary>It is the room's rock, and glows no more than the rock does (the owner's, 2026-12-03, #4402).</summary>
+    protected override bool GlowsFaintly => false;
+
     /// <summary>How near Samus must come, in pixels across and down, for it to look at her.</summary>
     [Export]
     public int TriggerDistance { get; set; } = 64;

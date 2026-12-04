@@ -35,6 +35,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     /// <summary>How strongly a glowing pixel shines on itself, added over the tile it is.</summary>
     private const float Glow = 0.55f;
 
+    /// <summary>How strongly what a backdrop glows shines and throws its light, as a share of its tiles': half (the owner's, 2026-12-03, #4394: "cut the glow in half").</summary>
+    private const float BackdropShare = 0.5f;
+
     /// <summary>The room's heat colour effects, whose colours glow.</summary>
     [Export]
     public Godot.Collections.Array<NodePath> GlowsWith { get; set; } = [];
@@ -148,9 +151,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         Color plain = RedAsShown.Plain(room.Session.Light);
         foreach (Glowing glow in AllGlows)
         {
-            float strength = (GlowsRedAsShown ? plain.R : Glow) * glow.Brightness;
+            float strength = (GlowsRedAsShown ? plain.R : Glow) * glow.Brightness * glow.Share;
             glow.Shine.SelfModulate = glow.FrontShine.SelfModulate = new Color(strength, strength, strength);
-            glow.Throw(ThrowStrength * glow.Brightness);
+            glow.Throw(ThrowStrength * glow.Brightness * glow.Share);
         }
     }
 
@@ -326,6 +329,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
                     ZIndex = RoomDepth.BackdropInFront, ZAsRelative = false,
                 };
                 at = backdrop.LaidAt;
+                Share = BackdropShare;
             }
             else
             {
@@ -396,6 +400,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         public Node2D FrontShine { get; }
 
         public float Brightness { get; set; }
+
+        /// <summary>Its share of the effect's strength: a backdrop's glow shines and throws less than the tiles'.</summary>
+        public float Share { get; } = 1;
 
         /// <summary>The tiles, by row and column, that glow in its colours in either part.</summary>
         public IEnumerable<(int Row, int Column)> Tiles(int size)

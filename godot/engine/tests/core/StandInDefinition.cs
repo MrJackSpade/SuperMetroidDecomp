@@ -11,6 +11,9 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>The stand-in game plays by the camera's view alone.</summary>
     public override bool PlaysByDisplay(GameSession session) => false;
 
+    /// <summary>The stand-in game plays everything at full volume.</summary>
+    public override (float Music, float Sounds) Volumes(GameSession session) => (1, 1);
+
     /// <inheritdoc/>
     public override GameMode CreateFirstMode() => new StandInMode { Name = "First", UpdatesBeforeHandOver = UpdatesBeforeHandOver };
 

@@ -23,10 +23,16 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting TasSync = new("tas_sync", fallback: false);
 
+    /// <summary>How loud the music plays, from none to full (#3033).</summary>
+    public static readonly LevelSetting MusicVolume = new("music_volume", FullLevel, FullLevel, LevelStep);
+
+    /// <summary>How loud the sound effects play, from none to full (#3033).</summary>
+    public static readonly LevelSetting SoundVolume = new("sound_volume", FullLevel, FullLevel, LevelStep);
+
     /// <summary>The time the ending takes the game to have been cleared in, in place of the time played; off for the time played.</summary>
     public static readonly MinutesSetting EndingTime = new("ending_time");
 
     /// <summary>The darkness as a share of its full strength: none while the lights are off.</summary>
     public static float DarknessShare(LayeredSettings settings) =>
-        Lights.In(settings) ? Darkness.In(settings) / (float)FullLevel : 0;
+        Lights.In(settings) ? Darkness.Share(settings) : 0;
 }

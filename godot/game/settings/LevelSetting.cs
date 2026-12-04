@@ -18,6 +18,9 @@ public sealed class LevelSetting(string name, int fallback, int most, int step) 
         return Math.Clamp(settings.Number(Name, fallback), 0, Most);
     }
 
+    /// <summary>Its level as a share of the most, from none to one.</summary>
+    public float Share(LayeredSettings settings) => In(settings) / (float)Most;
+
     /// <summary>Sets it in <paramref name="layer"/>, kept between none and the most.</summary>
     public void Set(Dictionary<string, string> layer, int level)
     {

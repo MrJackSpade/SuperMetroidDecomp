@@ -12,13 +12,14 @@ public sealed class SoundPlayers(Node parent) : ISoundOutput
 {
     private readonly Dictionary<string, AudioStreamPlayer> _channels = new(StringComparer.Ordinal);
     private AudioStreamPlayer? _music;
+    private float _musicVolume = 1, _soundVolume = 1;
 
     /// <inheritdoc/>
     public void Play(string channel, AudioStream sound)
     {
         if (!_channels.TryGetValue(channel, out AudioStreamPlayer? player))
         {
-            player = Add($"Channel{_channels.Count}");
+            player = Add($"Channel{_channels.Count}", _soundVolume);
             _channels[channel] = player;
         }
 
@@ -36,7 +37,7 @@ public sealed class SoundPlayers(Node parent) : ISoundOutput
     /// <inheritdoc/>
     public void PlayMusic(AudioStream? music)
     {
-        _music ??= Add("Music");
+        _music ??= Add("Music", _musicVolume);
         _music.Stop();
         if (music is null)
             return;
@@ -44,10 +45,22 @@ public sealed class SoundPlayers(Node parent) : ISoundOutput
         _music.Play();
     }
 
-    /// <summary>Adds a player beneath the parent.</summary>
-    private AudioStreamPlayer Add(string name)
+    /// <inheritdoc/>
+    public void SetVolumes(float music, float sounds)
     {
-        var player = new AudioStreamPlayer { Name = name };
+        if (music == _musicVolume && sounds == _soundVolume)
+            return;
+        (_musicVolume, _soundVolume) = (music, sounds);
+        if (_music is not null)
+            _music.VolumeLinear = music;
+        foreach (AudioStreamPlayer player in _channels.Values)
+            player.VolumeLinear = sounds;
+    }
+
+    /// <summary>Adds a player beneath the parent, as loud as <paramref name="volume"/>.</summary>
+    private AudioStreamPlayer Add(string name, float volume)
+    {
+        var player = new AudioStreamPlayer { Name = name, VolumeLinear = volume };
         parent.AddChild(player);
         return player;
     }

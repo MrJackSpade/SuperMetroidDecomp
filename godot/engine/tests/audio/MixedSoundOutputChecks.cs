@@ -49,6 +49,35 @@ public sealed class MixedSoundOutputChecks
     }
 
     [Check]
+    public void TheMusicAndTheSoundsPlayAtTheirOwnVolumes()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("sounds/hum.ogg", LayeredSoundChecks.Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("music/theme.ogg", LayeredSoundChecks.Fixture("tone-loops-from-40.ogg"));
+        short[] Mixed(float music, float sounds, bool withMusic, bool withSound)
+        {
+            var output = new MixedSoundOutput();
+            output.SetVolumes(music, sounds);
+            if (withSound)
+                output.Play("player", assets.Library.LoadSound("sounds/hum.ogg"));
+            if (withMusic)
+                output.PlayMusic(assets.Library.LoadSound("music/theme.ogg"));
+            var mix = new short[200];
+            output.Mix(100, mix);
+            return mix;
+        }
+
+        short[] fullSound = Mixed(1, 1, withMusic: false, withSound: true);
+        short[] halfSound = Mixed(1, 0.5f, withMusic: false, withSound: true);
+        Expect.True(fullSound.Any(sample => sample != 0));
+        Expect.True(fullSound.Zip(halfSound).All(pair => Math.Abs(pair.First / 2.0 - pair.Second) <= 1), "the sounds at half volume are half as loud");
+
+        // The music's volume leaves the sounds alone, and silences the music at none.
+        Expect.True(Mixed(0, 0.5f, withMusic: false, withSound: true).SequenceEqual(halfSound), "the music's volume does not touch the sounds");
+        Expect.True(Mixed(0, 1, withMusic: true, withSound: false).All(sample => sample == 0), "music at no volume is silent");
+    }
+
+    [Check]
     public void AMixOfTheWrongLengthIsAnError()
     {
         var output = new MixedSoundOutput();

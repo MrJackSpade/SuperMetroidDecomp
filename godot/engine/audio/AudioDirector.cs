@@ -39,9 +39,11 @@ public partial class AudioDirector : Node
     /// <inheritdoc/>
     public override void _PhysicsProcess(double delta) => Step();
 
-    /// <summary>Plays what was accepted since the last update, and follows the music asked for.</summary>
+    /// <summary>Plays what was accepted since the last update at the volumes the game sets now, and follows the music asked for.</summary>
     public void Step()
     {
+        (float musicVolume, float soundVolume) = _session.Definition.Volumes(_session);
+        _output.SetVolumes(musicVolume, soundVolume);
         if (_session.Sounds.TakeStop())
             _output.StopChannels();
 

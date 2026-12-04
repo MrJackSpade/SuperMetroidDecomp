@@ -6,8 +6,8 @@ namespace Engine.Audio;
 /// A sound output that plays to no sound card: it mixes what is playing itself, as many frames as it is asked for, at
 /// <see cref="SampleRate"/>, through Godot's own playback of each sound (its decoding, its loops, its layers played
 /// together). A recording asks it for an update's worth after each update, so the sound keeps step with the pictures
-/// however fast or slow the updates run. The mix is every sound added together at full volume, as Godot's players
-/// beneath the master bus, which has nothing else on it, add them.
+/// however fast or slow the updates run. The mix is every sound added together, each at the volume set for the music
+/// or for the sounds, as Godot's players beneath the master bus, which has nothing else on it, add them.
 /// </summary>
 public sealed class MixedSoundOutput : ISoundOutput
 {
@@ -16,6 +16,7 @@ public sealed class MixedSoundOutput : ISoundOutput
 
     private readonly Dictionary<string, AudioStreamPlayback> _channels = new(StringComparer.Ordinal);
     private AudioStreamPlayback? _music;
+    private float _musicVolume = 1, _soundVolume = 1;
 
     /// <summary>
     /// The speed each playback is mixed at so that it steps through a sound made at <see cref="SampleRate"/> one frame
@@ -38,6 +39,9 @@ public sealed class MixedSoundOutput : ISoundOutput
     /// <inheritdoc/>
     public void PlayMusic(AudioStream? music) => _music = music is null ? null : Started(music);
 
+    /// <inheritdoc/>
+    public void SetVolumes(float music, float sounds) => (_musicVolume, _soundVolume) = (music, sounds);
+
     /// <summary>
     /// Mixes the next <paramref name="frames"/> frames of everything playing into <paramref name="into"/>, left then
     /// right for each frame, as sixteen-bit samples held within their range. A sound that ends stops playing.
@@ -51,11 +55,11 @@ public sealed class MixedSoundOutput : ISoundOutput
         sum.Clear();
         foreach (string channel in _channels.Keys.ToArray())
         {
-            if (!AddInto(_channels[channel], frames, sum))
+            if (!AddInto(_channels[channel], frames, sum, _soundVolume))
                 _channels.Remove(channel);
         }
 
-        if (_music is not null && !AddInto(_music, frames, sum))
+        if (_music is not null && !AddInto(_music, frames, sum, _musicVolume))
             _music = null;
         for (int sample = 0; sample < sum.Length; sample++)
             into[sample] = (short)Math.Clamp(Math.Round(sum[sample] * 32768f), short.MinValue, short.MaxValue);
@@ -69,14 +73,14 @@ public sealed class MixedSoundOutput : ISoundOutput
         return playback;
     }
 
-    /// <summary>Adds the next frames of <paramref name="playback"/> to <paramref name="sum"/>; false once it has ended.</summary>
-    private bool AddInto(AudioStreamPlayback playback, int frames, Span<float> sum)
+    /// <summary>Adds the next frames of <paramref name="playback"/> to <paramref name="sum"/> at <paramref name="volume"/>; false once it has ended.</summary>
+    private bool AddInto(AudioStreamPlayback playback, int frames, Span<float> sum, float volume)
     {
         Vector2[] mixed = playback.MixAudio(_speed, frames);
         for (int frame = 0; frame < mixed.Length; frame++)
         {
-            sum[frame * 2] += mixed[frame].X;
-            sum[frame * 2 + 1] += mixed[frame].Y;
+            sum[frame * 2] += mixed[frame].X * volume;
+            sum[frame * 2 + 1] += mixed[frame].Y * volume;
         }
 
         return mixed.Length == frames && playback.IsPlaying();

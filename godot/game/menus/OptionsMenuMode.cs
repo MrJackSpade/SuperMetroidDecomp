@@ -141,7 +141,11 @@ public partial class OptionsMenuMode : GameMode
                 Flag("TAS SYNC", PlayerSettings.TasSync),
                 new("ENDING TIME", () => PlayerSettings.EndingTime.In(settings) is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : "OFF", StepEndingTime),
             ]),
-            new("AUDIO", []),
+            new("AUDIO",
+            [
+                Level("MUSIC", PlayerSettings.MusicVolume),
+                Level("SOUND EFFECTS", PlayerSettings.SoundVolume),
+            ]),
             new("DEBUG",
             [
                 Toggle("INVINCIBILITY", () => assists.Invincible, on => assists.Invincible = on),
@@ -162,6 +166,10 @@ public partial class OptionsMenuMode : GameMode
 
     /// <summary>A row for one of the settings that is on or off: any step changes it to the other, in the layer this menu sets.</summary>
     private Row Flag(string name, FlagSetting setting) => Toggle(name, () => setting.In(Session.Settings), on => setting.Set(_writes, on));
+
+    /// <summary>A row for one of the settings that is a level: each step moves it a step up or down, in the layer this menu sets.</summary>
+    private Row Level(string name, LevelSetting setting) =>
+        new(name, () => $"{setting.In(Session.Settings)}", by => setting.Set(_writes, setting.In(Session.Settings) + by * setting.Step));
 
     /// <summary>A row that is on or off: any step changes it to the other.</summary>
     private static Row Toggle(string name, Func<bool> isOn, Action<bool> set) =>

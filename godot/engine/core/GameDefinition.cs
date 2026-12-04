@@ -150,6 +150,9 @@ public abstract partial class GameDefinition : Resource
     /// </summary>
     public abstract bool PlaysByDisplay(GameSession session);
 
+    /// <summary>How loud the music and the sounds play, each a share of full, from none to one: asked each update.</summary>
+    public abstract (float Music, float Sounds) Volumes(GameSession session);
+
     /// <summary>
     /// Makes the mode that plays the player's death. It takes control on the update the player begins to die, and is
     /// given the play it takes over from, which it may go on playing beneath itself.

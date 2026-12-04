@@ -17,4 +17,7 @@ public interface ISoundOutput
 
     /// <summary>Plays <paramref name="music"/> from its start in place of the music playing, or plays none for null.</summary>
     void PlayMusic(AudioStream? music);
+
+    /// <summary>How loud the music and the channels' sounds play from now on, each a share of full, from none to one.</summary>
+    void SetVolumes(float music, float sounds);
 }

@@ -66,6 +66,10 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>Play goes by the display unless it is held to the cartridge's (TAS SYNC, a demo, the opening).</summary>
     public override bool PlaysByDisplay(GameSession session) => !Settings.CartridgePlay.Holds(session);
 
+    /// <summary>The music and the sound effects play as loud as the player's settings have them.</summary>
+    public override (float Music, float Sounds) Volumes(GameSession session) =>
+        (Settings.PlayerSettings.MusicVolume.Share(session.Settings), Settings.PlayerSettings.SoundVolume.Share(session.Settings));
+
     /// <summary>Samus's death is played by its own mode, and the game over screen comes after it.</summary>
     public override GameMode CreateDeathMode(PlayingMode playing) => new DeathMode(playing);
 

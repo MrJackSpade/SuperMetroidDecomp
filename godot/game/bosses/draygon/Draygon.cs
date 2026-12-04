@@ -611,7 +611,10 @@ public partial class Draygon : Enemy
                 break;
 
             case Phase.RepelGrapple:
-                (samus as Samus)?.Grapple?.Release();
+                // Her line drops her: on her next update it ends and stands her where she is, as the cartridge sets
+                // the line to its dropped step as her line repels it.
+                if (samus is Samus { Grapple: { } line } repelling)
+                    line.Drop(repelling);
                 _phase = Phase.Release;
                 break;
 

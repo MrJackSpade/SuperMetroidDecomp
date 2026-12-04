@@ -648,6 +648,16 @@ public partial class SamusGrapple : Node2D
         // She is stood so whatever she is already: the cartridge sets the pose though it is hers, and that outranks
         // what her input asks on the update, as a stand already standing does too.
         bool low = samus.HalfHeight < StandsFromHalfHeight;
+
+        // Held by something, she is stood within its hold, as the cartridge's pose is set while a Yapping Maw holds
+        // her: held as one standing or crouched, her body taken where she is, and at rest when it lets her go.
+        if (samus.State is HeldState)
+        {
+            samus.TakeFormOutright(low ? Engine.Actors.Player.Crouching : Engine.Actors.Player.Standing);
+            samus.ChangeState(new HeldState(low ? new CrouchingState() : new StandingState()));
+            return;
+        }
+
         samus.Interrupt(low ? new CrouchingState(takenWhereTheyAre: true) : new StandingState(takenWhereTheyAre: true));
     }
 

@@ -389,8 +389,11 @@ public partial class YappingMaw : Enemy
         Engine.Actors.Player samus = Room.Player;
         samus.Position = new PixelPosition(samus.Position.X.WithWhole(at.X.Whole), samus.Position.Y.WithWhole(at.Y.Whole));
 
-        // Each placing drops a grapple she has out, and holds the view to following her by twelve pixels and one more.
-        (samus as Samus)?.Grapple?.Release();
+        // Each placing has a grapple line she has out drop her, which on her next update stands her where she is
+        // within its hold, as the cartridge's sets the line to its dropped step; and it holds the view to following her
+        // by twelve pixels and one more.
+        if (samus is Samus { Grapple: { IsOut: true } line } held)
+            line.Drop(held);
         Samus.CapViewOfHeld(samus);
     }
 

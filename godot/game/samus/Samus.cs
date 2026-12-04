@@ -2550,6 +2550,10 @@ public partial class Samus : Player
             return;
         Grip = null;
         ChangeState(new StandingState());
+
+        // It lets her go in the plain standing pose of her facing, aiming ahead, whatever she aimed at in its hold, as
+        // the cartridge's release does (Classic's SamusDraygonGrabbedState.LetGo).
+        Aim = Aim.Forward;
         Velocity = Velocity.WithX(Pixels.Zero);
         Drift();
     }

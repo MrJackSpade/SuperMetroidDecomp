@@ -4,6 +4,7 @@ using Engine.Input;
 using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
+using Game.Settings;
 using Godot;
 
 namespace Game.Menus;
@@ -11,10 +12,13 @@ namespace Game.Menus;
 /// <summary>
 /// The title. It opens with cards of words typed a letter at a time, each followed by a move across its backdrop
 /// seen from close to, the last by the backdrop drawing back to its own size; then the title fades in over it and the
-/// copyright under that, and it rests. A press during the opening cuts it short. At rest, confirm goes to the choice
-/// of saved game; left alone for a while it shows its demos, a set of them at a time, and comes back from its
-/// opening once a set has played through, or straight to its rest when a demo is cut short. The larva in its tube on
-/// the backdrop pulses throughout.
+/// copyright under that, and it rests. A press during the opening cuts it short. At rest it offers PLAY, OPTIONS and
+/// QUIT (#4461), in the white lettering of the Godot game's own menus with their cursor and sounds: up and down choose,
+/// confirm or Start takes the choice, to the choice of saved game, to the options (which come back to it at rest) or out
+/// of the game. Where play is held to the cartridge's (TAS SYNC) it offers nothing, as the cartridge's does: a press goes
+/// to the choice of saved game. Left alone for a while it shows its demos, a set of them at a time, and comes back from
+/// its opening once a set has played through, or straight to its rest when a demo is cut short. The larva in its tube
+/// on the backdrop pulses throughout.
 /// </summary>
 /// <remarks>
 /// Its data names its "music" at rest, asked for when the opening is cut short; its "backdrop" colour; its "floor",
@@ -61,7 +65,26 @@ public partial class TitleMode : GameMode
 
         /// <summary>Straight at its rest, as a demo comes back cut short.</summary>
         AtRest,
+
+        /// <summary>Straight at its rest, OPTIONS chosen, as the options are left.</summary>
+        FromOptions,
     }
+
+    /// <summary>What its menu offers, top to bottom.</summary>
+    private enum Choice
+    {
+        /// <summary>The choice of saved game.</summary>
+        Play,
+
+        /// <summary>The options menu.</summary>
+        Options,
+
+        /// <summary>Out of the game.</summary>
+        Quit,
+    }
+
+    /// <summary>Where the menu's names stand across, and where its first row stands down: between the title and the copyright.</summary>
+    private const int MenuNameX = 100, MenuFirstRowY = 104;
 
     /// <summary>The data file of what it shows.</summary>
     [Export(PropertyHint.File)]
@@ -94,6 +117,12 @@ public partial class TitleMode : GameMode
         /// <summary>Going dark on the way to the choice of saved game.</summary>
         ToSavedGames,
 
+        /// <summary>Going dark on the way to the options.</summary>
+        ToOptions,
+
+        /// <summary>Going dark on the way out of the game.</summary>
+        ToQuit,
+
         /// <summary>Going dark on the way to a demo.</summary>
         ToDemo,
     }
@@ -120,6 +149,12 @@ public partial class TitleMode : GameMode
     private int _idle;
     private bool _starting;
 
+    /// <summary>The menu at rest and its cursor, where play is not held to the cartridge's; the options' data, whose cursor and sounds it has.</summary>
+    private MenuRows? _menu;
+    private CinematicSprite? _cursor;
+    private DataNode? _menuData;
+    private Choice _choice;
+
     /// <inheritdoc/>
     protected override void Enter()
     {
@@ -144,7 +179,9 @@ public partial class TitleMode : GameMode
         layer.AddChild(_copyright);
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
-        if (_beginning == Beginning.AtRest)
+        if (!CartridgePlay.Holds(Session))
+            LayMenu(layer);
+        if (_beginning is Beginning.AtRest or Beginning.FromOptions)
         {
             Rest(rebuilt: true);
             _fade.FadeIn(opening.Int("skip_fade_updates"));
@@ -188,6 +225,7 @@ public partial class TitleMode : GameMode
         Session.OpenUpdate();
         ScreenFade fade = _fade ?? throw NotShown();
         (_baby ?? throw NotShown()).Step();
+        _cursor?.Step();
         bool pressed = input.WasPressed(GameAction.Confirm) || input.WasPressed(GameAction.Pause) || input.WasPressed(GameAction.Cancel);
         switch (_doing)
         {
@@ -233,6 +271,12 @@ public partial class TitleMode : GameMode
                 // Being left alone long enough wins over a press on the same update.
                 if (DemoSets(data).Count > 0 && ++_idle >= data.Int("demo_after_updates"))
                     (_doing, pressed) = (Doing.ToDemo, false);
+                else if (_menu is not null)
+                {
+                    if (StepMenu(input) is not { } doing)
+                        return this;
+                    _doing = doing;
+                }
                 else if (pressed)
                     _doing = Doing.ToSavedGames;
                 else
@@ -245,6 +289,14 @@ public partial class TitleMode : GameMode
             case Doing.ToSavedGames:
                 fade.Step();
                 return fade.IsDone ? new FileSelectMode() : this;
+            case Doing.ToOptions:
+                fade.Step();
+                return fade.IsDone ? OptionsMenuMode.AtHome() : this;
+            case Doing.ToQuit:
+                fade.Step();
+                if (fade.IsDone)
+                    GetTree().Quit();
+                return this;
             case Doing.ToDemo:
                 fade.Step();
                 if (!fade.IsDone)
@@ -280,6 +332,57 @@ public partial class TitleMode : GameMode
     }
 
     /// <summary>Asks for the opening's music, with the set it is in.</summary>
+    /// <summary>Lays the menu, hidden until the title rests, its cursor on OPTIONS where the options were left for it.</summary>
+    private void LayMenu(ScreenLayer layer)
+    {
+        DataNode data = _menuData = Session.Content.ReadData(OptionsMenuLook.DataFile);
+        _menu = new MenuRows([new("PLAY"), new("OPTIONS"), new("QUIT")], MenuNameX, valueX: null, MenuFirstRowY) { Visible = false };
+        layer.AddChild(_menu);
+        _cursor = CinematicSprite.Of(Session.Content, TimelineSet.ReadFrom(data).Get("cursor"), PixelPosition.Origin);
+        _cursor.Name = "Cursor";
+        _cursor.Visible = false;
+        layer.AddChild(_cursor);
+        _choice = _beginning == Beginning.FromOptions ? Choice.Options : Choice.Play;
+        PlaceCursor();
+    }
+
+    /// <summary>
+    /// Plays one update of input on the menu at rest: up and down move the cursor round it, which counts as not being
+    /// left alone; confirm or Start takes the choice, and says what the title goes on to do.
+    /// </summary>
+    private Doing? StepMenu(GameInput input)
+    {
+        int choices = Enum.GetValues<Choice>().Length;
+        int move = input.WasPressed(GameAction.Up) ? choices - 1 : input.WasPressed(GameAction.Down) ? 1 : 0;
+        if (move != 0)
+        {
+            _choice = (Choice)(((int)_choice + move) % choices);
+            _idle = 0;
+            MenuSound("move_sound");
+            PlaceCursor();
+            return null;
+        }
+
+        if (!input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
+            return null;
+        MenuSound("select_sound");
+        return _choice switch
+        {
+            Choice.Play => Doing.ToSavedGames,
+            Choice.Options => Doing.ToOptions,
+            _ => Doing.ToQuit,
+        };
+    }
+
+    private void PlaceCursor()
+    {
+        CinematicSprite cursor = _cursor ?? throw NotShown();
+        cursor.Place = (_menu ?? throw NotShown()).Choose((int)_choice);
+        cursor.ShowPlace();
+    }
+
+    private void MenuSound(string name) => Session.Sounds.Request((_menuData ?? throw NotShown()).Text(name), channel: "menu");
+
     private void AskForMusic(DataNode opening)
     {
         Compatibility.CartridgeSounds.Of(Session).AskMusicSet("title_sequence");
@@ -423,6 +526,10 @@ public partial class TitleMode : GameMode
         copyright.Visible = true;
         if (rebuilt)
             ShowFaded(copyright, _copyrightFade, "copyright");
+
+        // The menu shows as the title rests.
+        if (_menu is { } menu)
+            menu.Visible = (_cursor ?? throw NotShown()).Visible = true;
     }
 
     /// <summary>Takes the letters of a card away.</summary>

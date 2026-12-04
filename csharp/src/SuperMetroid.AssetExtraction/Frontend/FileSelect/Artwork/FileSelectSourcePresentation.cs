@@ -154,9 +154,8 @@ public sealed partial class FileSelectSourcePresentation
         foreach (SaveSlot slot in SaveSlots.All)
             yield return ScreenPictureSubject.Block(FileSelectParts.LetterFrame(slot), default, cell, new[] { SlotLetter(slot) });
 
-        // The word OPTIONS (#4440), in the lettering the slots' letters are in: the menus' tiles hold that lettering's
-        // alphabet in order from A, the first slot's letter.
-        // The word HARD (#3038), in the same lettering: VARIA marks a file on hard with MODE:H in it.
+        // The word HARD (#3038), in the lettering the slots' letters are in (the menus' tiles hold that lettering's
+        // alphabet in order from A, the first slot's letter): VARIA marks a file on hard with MODE:H in it.
         foreach ((string frame, string text) in Words)
         {
             BackgroundTile a = SlotLetter(SaveSlot.A);
@@ -165,9 +164,8 @@ public sealed partial class FileSelectSourcePresentation
         }
     }
 
-    /// <summary>The words the Godot game's file select shows in the menus' lettering: OPTIONS, which names its options, and HARD, which marks a file on Hard.</summary>
-    private static readonly (string Frame, string Text)[] Words =
-        [(FileSelectParts.OptionsWordFrame, "OPTIONS"), (FileSelectParts.HardWordFrame, "HARD")];
+    /// <summary>The words the Godot game's file select shows in the menus' lettering: HARD, which marks a file on Hard.</summary>
+    private static readonly (string Frame, string Text)[] Words = [(FileSelectParts.HardWordFrame, "HARD")];
 
     /// <summary>
     /// The name of every picture of file select the menus' sheet holds (#1467), in <see cref="Subjects"/> order: the names

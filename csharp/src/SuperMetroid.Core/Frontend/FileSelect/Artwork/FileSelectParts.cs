@@ -38,9 +38,6 @@ public static partial class FileSelectParts
     /// <summary>The menus' picture of a slot field's <paramref name="patch"/>, placed at the patch's anchor (#1467).</summary>
     public static string PatchFrame(FileSelectPatch patch) => $"FileSelect.Patch.{PatchName(patch)}";
 
-    /// <summary>The menus' picture of the word OPTIONS, which the Godot game's file select names its options by (#4440).</summary>
-    public const string OptionsWordFrame = "FileSelect.Word.Options";
-
     /// <summary>The menus' picture of the word HARD, which the Godot game's file select marks a file on Hard with (#3038).</summary>
     public const string HardWordFrame = "FileSelect.Word.Hard";
 

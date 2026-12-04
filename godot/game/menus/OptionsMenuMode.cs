@@ -514,7 +514,7 @@ public partial class OptionsMenuMode : GameMode
         {
             Session.Options.Save();
             (_fade ?? throw NotShown()).FadeOut((_fade ?? throw NotShown()).Levels);
-            _afterFade = static () => new FileSelectMode { StartsOnOptions = true };
+            _afterFade = static () => new TitleMode(TitleMode.Beginning.FromOptions);
             return this;
         }
 

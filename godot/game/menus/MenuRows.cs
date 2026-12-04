@@ -15,8 +15,8 @@ public partial class MenuRows : Control
     /// <summary>One row: its name, and whether it is a sub-item of the row above it.</summary>
     public readonly record struct Row(string Name, bool Sub = false);
 
-    /// <summary>Where the first row's slot stands down, how far apart the slots stand, and the lowest a slot may stand.</summary>
-    private const int FirstRowY = 40, RowStep = 20, LowestRowY = 200;
+    /// <summary>Where a page's first row's slot stands down, how far apart the slots stand, and the lowest a slot may stand.</summary>
+    private const int PageFirstRowY = 40, RowStep = 20, LowestRowY = 200;
 
     /// <summary>How tall a slot is: a large character's height, a small one standing in its middle.</summary>
     private const int SlotHeight = 16;
@@ -29,20 +29,23 @@ public partial class MenuRows : Control
     private readonly Label[] _names;
     private readonly Label?[] _values;
     private readonly int? _valueX;
+    private readonly int _firstRowY;
 
     /// <summary>The first row shown.</summary>
     private int _top;
 
     /// <summary>
     /// The rows, their names standing across at <paramref name="nameX"/> (a sub-item's a character further), and what each
-    /// is set to at <paramref name="valueX"/>, or nothing where the page has no settings; the first row shown.
+    /// is set to at <paramref name="valueX"/>, or nothing where the page has no settings; the first row shown, its slot at
+    /// <paramref name="firstRowY"/> down, under a page's heading unless another is given.
     /// </summary>
-    public MenuRows(IReadOnlyList<Row> rows, int nameX, int? valueX)
+    public MenuRows(IReadOnlyList<Row> rows, int nameX, int? valueX, int firstRowY = PageFirstRowY)
     {
         ArgumentNullException.ThrowIfNull(rows);
         _rows = [.. rows];
         _nameX = nameX;
         _valueX = valueX;
+        _firstRowY = firstRowY;
         Name = "Rows";
         MouseFilter = MouseFilterEnum.Ignore;
         _names = new Label[_rows.Length];
@@ -63,7 +66,7 @@ public partial class MenuRows : Control
     }
 
     /// <summary>How many rows stand on the screen at once.</summary>
-    public static int Fitting => (LowestRowY - FirstRowY) / RowStep + 1;
+    private int Fitting => (LowestRowY - _firstRowY) / RowStep + 1;
 
     /// <summary>Shows what row <paramref name="row"/> is set to.</summary>
     public void Show(int row, string value) =>
@@ -101,7 +104,7 @@ public partial class MenuRows : Control
         label.Position = OptionsMenuLook.PlaceOf(lettering, x, SlotY(row) + (SlotHeight - OptionsMenuLook.CellHeight(lettering)) / 2);
     }
 
-    private int SlotY(int row) => FirstRowY + (row - _top) * RowStep;
+    private int SlotY(int row) => _firstRowY + (row - _top) * RowStep;
 
     private OptionsMenuLook.Lettering LetteringOf(int row) => _rows[row].Sub ? OptionsMenuLook.Lettering.Small : OptionsMenuLook.Lettering.Large;
 

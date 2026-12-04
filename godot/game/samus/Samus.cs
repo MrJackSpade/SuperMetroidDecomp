@@ -1929,7 +1929,7 @@ public partial class Samus : Player
                 // moonwalk and the aim straight up wait an update, as a run and a turn do. A press of down crouches her
                 // before the moonwalk is tried, as the cartridge's list has it: the standing state crouches her.
                 bool crouchAsked = CanCrouch && input.WasPressed(GameAction.Down);
-                if (current is StandingState { LandingEndsNow: false } && !crouchAsked && PlayerSettings.Moonwalk.In(Room.Session.Settings) && !IsOnRedux &&
+                if (current is StandingState { LandingEndsNow: false } && !crouchAsked && PlayerSettings.Moonwalk.In(Room.Session.Settings) &&
                     input.IsHeld(GameAction.Attack) && Intent != 0 && Intent > 0 != (Facing == Facing.Right))
                 {
                     // The moonwalk is taken up aiming as asked, angle-down tested first whichever way she faces.

@@ -72,7 +72,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
     /// <summary>
     /// Whether another just like it takes its place after it is killed: once what it left behind, its death effect and
-    /// its drop, has gone, and a pause after that. Such an enemy is never recorded as gone.
+    /// its drop, has gone, and a pause after that. Such an enemy is never recorded as gone. Turned off while it lives,
+    /// none takes its place (#4502).
     /// </summary>
     [Export]
     public bool RespawnsWhenKilled { get; set; }
@@ -898,10 +899,11 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         if (!RespawnsWhenKilled)
             Room.MarkGone(Name);
         Sound(_deathSound);
-        Enemy? replacement = _replacement;
-        _replacement = null;
+        // One that no longer comes back leaves its copy unused, and the copy goes with it as it leaves the room.
+        Enemy? replacement = RespawnsWhenKilled ? _replacement : null;
         if (replacement is not null)
         {
+            _replacement = null;
             // What comes back in its place takes its turns where it took them.
             Room.GiveTurnOf(this, replacement);
             OnReplacedBy(replacement);

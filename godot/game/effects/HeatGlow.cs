@@ -142,7 +142,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         }
 
         // With glows switched off, nothing of it shows, its light with it.
-        Visible = room.Session.Light.Shows(Look.Glow);
+        Visible = room.Session.Light.Shows(Look.Lighting);
         // It lies over the tiles that glow, wherever they are shown: thrown with them as the room shakes (#4426).
         Position = room.Terrain.Position;
 

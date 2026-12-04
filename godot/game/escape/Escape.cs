@@ -231,8 +231,8 @@ public sealed class Escape : ISessionService
             _leftZebes = false;
             Stop();
             GameSession session = playing.Room.Session;
-            // The tester's assists may give the ending a clear time of their own; the time played is not changed.
-            long minutes = Assists.TesterAssists.Of(session).Now(session).EndingMinutes ?? session.Progress.PlayUpdates / 3600;
+            // The settings may give the ending a clear time of their own; the time played is not changed.
+            long minutes = Settings.PlayerSettings.EndingTime.In(session.Settings) ?? session.Progress.PlayUpdates / 3600;
             return new Ending
             {
                 ClearHours = (int)Math.Min(99, minutes / 60),

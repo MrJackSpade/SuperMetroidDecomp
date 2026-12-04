@@ -41,7 +41,7 @@ public partial class BackdropRedGlow : Node2D
         {
             if (node is Room room)
             {
-                Visible = room.Session.Light.Shows(Look.Glow);
+                Visible = room.Session.Light.Shows(Look.Lighting);
                 SelfModulate = RedAsShown.Plain(room.Session.Light);
                 return;
             }

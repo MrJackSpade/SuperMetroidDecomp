@@ -47,8 +47,20 @@ public partial class FileSelectMode : GameMode
     /// <summary>How many saved games its pages are drawn for.</summary>
     private const int SavedGames = 3;
 
-    /// <summary>The rows of the main page under the saved games, and the row under them on the other pages.</summary>
-    private const int CopyRow = SavedGames, ClearRow = SavedGames + 1, ExitRow = SavedGames + 2, DataExitRow = SavedGames;
+    /// <summary>
+    /// The rows of the main page under the saved games, the Godot game's options beside the way out, and the row under
+    /// the saved games on the other pages.
+    /// </summary>
+    private const int CopyRow = SavedGames, ClearRow = SavedGames + 1, ExitRow = SavedGames + 2, OptionsRow = SavedGames + 3, DataExitRow = SavedGames;
+
+    /// <summary>
+    /// Where the options' row is named and where the cursor lies beside it: on the way out's line, to its right. The
+    /// cartridge's page has no room below it.
+    /// </summary>
+    private const int OptionsX = 136, OptionsY = 208, OptionsCursorX = 118;
+
+    /// <summary>Whether the cursor starts on the options' row, as on coming back from them.</summary>
+    public bool StartsOnOptions { get; init; }
 
     /// <summary>What the screen is asking.</summary>
     private enum Asking
@@ -87,6 +99,7 @@ public partial class FileSelectMode : GameMode
     private Sprite2D? _page;
     private Sprite2D? _border;
     private Node2D? _fields;
+    private ChoiceList? _optionsRow;
     private CinematicSprite? _cursor;
     private ActorVisual? _arrow;
 
@@ -144,7 +157,14 @@ public partial class FileSelectMode : GameMode
         layer.AddChild(_cursor);
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
-        _row = Math.Clamp(Session.Slot, 1, SavedGames) - 1;
+        _optionsRow = new ChoiceList
+        {
+            Name = "OptionsRow", Font = Session.Font ?? throw new InvalidOperationException("The game has no font to name its options in."),
+            Mark = "", Position = new Vector2(OptionsX, OptionsY),
+        };
+        _optionsRow.Present(["OPTIONS"]);
+        layer.AddChild(_optionsRow);
+        _row = StartsOnOptions ? OptionsRow : Math.Clamp(Session.Slot, 1, SavedGames) - 1;
         ShowMain();
         // Its fades go through so many levels of brightness, each lasting so many updates, by the engine's own
         // stepped fade.
@@ -251,9 +271,19 @@ public partial class FileSelectMode : GameMode
     {
         // With nothing saved there is nothing to copy or clear, and the cursor passes those rows by.
         int[] rows = AnySaved ? [0, 1, 2, CopyRow, ClearRow, ExitRow] : [0, 1, 2, ExitRow];
+
+        // Left and right go between the way out and the options beside it, which up and down leave as from the way
+        // out, so that the cartridge's rows are come to by the cartridge's presses.
+        if (_row is ExitRow or OptionsRow && (input.WasPressed(GameAction.Left) || input.WasPressed(GameAction.Right)))
+        {
+            _row = _row == ExitRow ? OptionsRow : ExitRow;
+            MoveSound();
+            PlaceCursor();
+        }
+
         if (input.WasPressed(GameAction.Up) || input.WasPressed(GameAction.Down))
         {
-            int at = Array.IndexOf(rows, _row);
+            int at = Array.IndexOf(rows, _row == OptionsRow ? ExitRow : _row);
             int step = input.WasPressed(GameAction.Up) ? rows.Length - 1 : 1;
             _row = at < 0 ? ExitRow : rows[(at + step) % rows.Length];
             MoveSound();
@@ -292,6 +322,9 @@ public partial class FileSelectMode : GameMode
                 break;
             case ClearRow:
                 FadeOutTo(() => BeginData(Asking.ClearWhich));
+                break;
+            case OptionsRow:
+                FadeOutTo(static () => OptionsMenuMode.AtHome());
                 break;
             default:
                 FadeOutTo(static () => new TitleMode());
@@ -491,6 +524,7 @@ public partial class FileSelectMode : GameMode
         _asking = asking;
         DataNode data = ScreenData();
         bool main = asking is Asking.Main or Asking.HelmetTurns;
+        (_optionsRow ?? throw NotShown()).Visible = main;
         (string page, string border) = asking switch
         {
             Asking.Main or Asking.HelmetTurns => (AnySaved ? "main_with_data" : "main_empty", "main"),
@@ -663,6 +697,7 @@ public partial class FileSelectMode : GameMode
                 < SavedGames => At(data.List("main_slots")[_row].Get("cursor")),
                 CopyRow => Place("cursor_copy"),
                 ClearRow => Place("cursor_clear"),
+                OptionsRow => PixelPosition.FromWhole(OptionsCursorX, Place("cursor_exit").Y.Whole),
                 _ => Place("cursor_exit"),
             },
             Asking.CopyConfirm or Asking.ClearConfirm => Place(_yes ? "cursor_yes" : "cursor_no"),

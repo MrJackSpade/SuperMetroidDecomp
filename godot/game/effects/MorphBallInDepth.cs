@@ -177,7 +177,7 @@ public partial class MorphBallInDepth : Node2D
         _shine.Visible = true;
         (_shine.Position, _shine.Scale, _shine.ZIndex, _shine.ZAsRelative) = (_shown.Position, _shown.Scale, _shown.ZIndex, _shown.ZAsRelative);
         _shineLook.SetShaderParameter(ShiningUniform, room.Session.Light.Shining.R);
-        _light.Enabled = room.Session.Light.Shows(Engine.World.Look.Glow);
+        _light.Enabled = room.Session.Light.Shows(Engine.World.Look.Lighting);
         _light.Position = _shown.Position;
         _light.Color = look.Core;
     }

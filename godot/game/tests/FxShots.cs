@@ -156,6 +156,16 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("optionsmenuhome_t4292_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page1_t4292_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenu_page1_row2_t4292_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
+        ("optionsmenu_page2_t4292_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
+        ("optionsmenu_page3_t4292_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
+        ("fileselect_t4292_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("t4292_acid_statue_lit_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4235_acid_statue_set-lights=false_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4289_acid_statue_set-darkness=50_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4234_acid_statue_set-effects_3d=false_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
         ("t4393_ice_beam_gate_lamp_r2_at30.60", "res://game/rooms/norfair/ice_beam_gate.tscn", "-", 980, 640, Facing.Right, false, 61),
         ("walk_right_t4394_double_chamber_lower_r2_at100.150.200.250.300.350.400", "res://game/rooms/norfair/double_chamber.tscn", "ToSingleChamberLower", -1, -1, Facing.Right, false, 401),
         ("t4400_xray_scope_orb_r2_at30.40", "res://game/rooms/brinstar/xray_scope.tscn", "ToRedBrinstarFirefleas", -1, -1, Facing.Left, false, 41),
@@ -309,9 +319,12 @@ public partial class FxShots : Node
                 Func<GameMode> play = () => room.X == -2 ? new PlayingMode(room.Scene, new RoomEntry(entry, PixelVelocity.Zero, room.Facing))
                     : room.X < 0 ? new PlayingMode(room.Scene, entry)
                     : new PlayingMode(room.Scene, new RoomEntry(entry, PixelVelocity.Zero, room.Facing) { At = PixelPosition.FromWhole(room.X, room.Y) });
-                // A row "debugmenu" opens the debug menu over the room, at the page "_page<N>" names.
-                if (room.Name.StartsWith("debugmenu", StringComparison.Ordinal))
-                    return new Game.Assists.DebugMenuMode(play(), room.Scene);
+                // A row "optionsmenu" opens the options menu over the room, "optionsmenuhome" from the home screen, at
+                // the page "_page<N>" names.
+                if (room.Name.StartsWith("optionsmenuhome", StringComparison.Ordinal))
+                    return Game.Menus.OptionsMenuMode.AtHome();
+                if (room.Name.StartsWith("optionsmenu", StringComparison.Ordinal))
+                    return Game.Menus.OptionsMenuMode.Over(play(), room.Scene);
                 if (room.Name.StartsWith("title", StringComparison.Ordinal))
                     return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
                 if (room.Name.StartsWith("fileselect", StringComparison.Ordinal))
@@ -935,21 +948,20 @@ public partial class FxShots : Node
                     _perfFrom = now;
             }
 
-            // A row "_looksoff-<Look>+<Look>" switches those looks off on its first update, as the debug menu does.
-            if (System.Text.RegularExpressions.Regex.Match(name, "_looksoff-([A-Za-z+]+)") is { Success: true } off && _frames == 1)
+            // A row "_set-<name>=<value>+<name>=<value>" sets those settings in the home layer on its first update.
+            if (System.Text.RegularExpressions.Regex.Match(name, "_set-([a-z0-9_=+]+?)(?=_at|$)") is { Success: true } set && _frames == 1)
             {
-                var assists = Game.Assists.TesterAssists.Of(_loop.Session);
-                foreach (string look in off.Groups[1].Value.Split('+'))
-                    assists.Settings.LooksOff.Add(Enum.Parse<Engine.World.Look>(look));
-                assists.ShowLooks(_loop.Session);
+                foreach (string pair in set.Groups[1].Value.Split('+'))
+                    _loop.Session.Options.Settings[pair.Split('=')[0]] = pair.Split('=')[1];
+                Game.Settings.ShownSettings.ShowLooks(_loop.Session);
             }
 
-            // A row "debugmenu_page<N>" turns the debug menu to its page N on its first update.
-            if (System.Text.RegularExpressions.Regex.Match(name, "^debugmenu_page([0-9]+)") is { Success: true } page && _frames == 1)
+            // A row "optionsmenu..._page<N>" opens the options menu's page N (from 1) on its first update, its row "_row<M>" (from 1).
+            if (System.Text.RegularExpressions.Regex.Match(name, "^optionsmenu[a-z]*_page([0-9]+)(?:_row([0-9]+))?") is { Success: true } page && _frames == 1)
             {
-                Game.Assists.DebugMenuMode menu = Everything(_loop).OfType<Game.Assists.DebugMenuMode>().First();
-                typeof(Game.Assists.DebugMenuMode).GetField("_page", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(menu, int.Parse(page.Groups[1].Value) - 1);
-                typeof(Game.Assists.DebugMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, null);
+                Game.Menus.OptionsMenuMode menu = Everything(_loop).OfType<Game.Menus.OptionsMenuMode>().First();
+                int row = page.Groups[2].Success ? int.Parse(page.Groups[2].Value) - 1 : 0;
+                typeof(Game.Menus.OptionsMenuMode).GetMethod("ShowPage", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(menu, [int.Parse(page.Groups[1].Value) - 1, row]);
             }
 
             // A row "_drops" lays a big energy, a small energy, a missile and a power bomb before Samus on its fifth update.

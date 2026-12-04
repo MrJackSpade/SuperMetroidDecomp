@@ -67,7 +67,7 @@ public partial class FallingSpores : OverlayEffect
     private int _ownDepth;
 
     /// <inheritdoc/>
-    protected override Look? Own => Look.Spores;
+    protected override Look? Own => Look.InDepth;
 
     /// <summary>Drawn as the look blends.</summary>
     protected override Material? OwnMaterial => _ownLook;

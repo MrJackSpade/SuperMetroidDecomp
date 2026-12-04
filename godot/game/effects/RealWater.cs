@@ -142,13 +142,13 @@ public partial class RealWater : Node2D, IPlaced
             return;
 
         // With real water switched off, the liquid draws itself as the cartridge's does, and none of this shows.
-        bool real = room.Session.Light.Shows(Engine.World.Look.RealWater);
+        bool real = room.Session.Light.Shows(Engine.World.Look.InDepth);
         Visible = real;
         water.Visible = !real;
         if (!real)
             return;
-        look.SetShaderParameter(DarkensUniform, room.Session.Light.Shows(Engine.World.Look.UnderwaterDarkness) ? 1f : 0f);
-        look.SetShaderParameter(WarbleUniform, room.Session.Light.Shows(Engine.World.Look.UnderwaterWarble) ? 1f : 0f);
+        look.SetShaderParameter(DarkensUniform, room.Session.Light.Shows(Engine.World.Look.Lighting) ? 1f : 0f);
+        look.SetShaderParameter(WarbleUniform, room.Session.Light.Shows(Engine.World.Look.InDepth) ? 1f : 0f);
 
         // The liquid draws itself no more; its colours, once it is set up, are this one's.
         if (look.GetShaderParameter(ShallowUniform).VariantType == Variant.Type.Nil && water.Type.Body is { } body)

@@ -29,6 +29,12 @@ public sealed class Options
     public Dictionary<string, bool> Toggles { get; set; } = [];
 
     /// <summary>
+    /// The home layer of the game's own settings (<see cref="LayeredSettings"/>): values by name as text, set before a
+    /// game is begun, which every new game starts from.
+    /// </summary>
+    public Dictionary<string, string> Settings { get; set; } = [];
+
+    /// <summary>
     /// The control each action is on, by the action's name, for the actions a game puts on a control other than
     /// their own.
     /// </summary>

@@ -107,7 +107,7 @@ public partial class VisorLight : Node2D
 
         // Curled into the ball she has no visor to see out of; through a crystal flash her body is the light (the owner's,
         // 2026-11-30).
-        Visible = samus.Visible && samus.Form != Player.Crawling && samus.State is not CrystalFlashState && room.Session.Light.Shows(Look.VisorLight)
+        Visible = samus.Visible && samus.Form != Player.Crawling && samus.State is not CrystalFlashState && room.Session.Light.Shows(Look.Lighting)
             // A lit room needs no light of hers (#4329).
             && !room.Session.Light.RoomLit
             // Aboard her gunship, and through the Toilet's tube, it showed through what holds her (#4381, #4417).

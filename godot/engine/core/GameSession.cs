@@ -36,7 +36,8 @@ public sealed class GameSession
         Content = content;
         Saves = saves;
         Options = options;
-        Random = new GameRandom(definition.CreateRandomSequence());
+        Settings = new LayeredSettings(options.Settings, GameLayer);
+        Random =new GameRandom(definition.CreateRandomSequence());
         Services = definition.CreateServices();
         ScrollCells = definition.CreateScrollCells(this);
         Clock = new GameClock(definition.ClockPeriod, definition.ShortClockPeriod);
@@ -131,12 +132,24 @@ public sealed class GameSession
     public PixelFont? Font => Definition.FontFile.Length == 0 ? null : _font ??= PixelFont.Read(Content, Definition.FontFile);
 
     /// <summary>
-    /// Starts the session's game afresh, as after a death or on loading a save: what has happened is forgotten and the
-    /// player is a new one.
+    /// The game's own settings: the home layer of the options under the game's layer (<see cref="LayeredSettings"/>).
+    /// </summary>
+    public LayeredSettings Settings { get; }
+
+    /// <summary>
+    /// The game's layer of the game's own settings: those set while this game is played, which override the home layer
+    /// for it alone. Begun empty with each game, filled from a save loaded, and kept with each save made.
+    /// </summary>
+    public Dictionary<string, string> GameLayer { get; } = [];
+
+    /// <summary>
+    /// Starts the session's game afresh, as after a death or on loading a save: what has happened is forgotten, the
+    /// game's layer of its settings with it, and the player is a new one.
     /// </summary>
     public void BeginAgain()
     {
         Progress = new Progress();
+        GameLayer.Clear();
         EnemyPasses = 0;
         PlaceLeftovers = [];
         // A player left in a room went with the room; one that is in no room is done with here.

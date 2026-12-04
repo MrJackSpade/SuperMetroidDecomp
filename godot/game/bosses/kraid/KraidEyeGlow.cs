@@ -98,7 +98,7 @@ public partial class KraidEyeGlow : Node2D
         Kraid kraid = GetParent<Kraid>();
         ActorVisual head = kraid.GetNode<ActorVisual>("Head");
         IReadOnlyList<(Color Pictured, Color Now)> eyes = kraid.EyesShown;
-        _shown = head.IsVisibleInTree() && eyes.Count > 0 && kraid.Room.Session.Light.Shows(Engine.World.Look.Glow) ? head.ShownEmission : null;
+        _shown = head.IsVisibleInTree() && eyes.Count > 0 && kraid.Room.Session.Light.Shows(Engine.World.Look.Lighting) ? head.ShownEmission : null;
         QueueRedraw();
         if (_shown is not { } map)
         {

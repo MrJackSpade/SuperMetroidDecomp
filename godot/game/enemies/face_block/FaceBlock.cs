@@ -156,7 +156,7 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     {
         base._Process(delta);
         if (!_glowing || Visual is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture
-            || !Room.Session.Light.Shows(Engine.World.Look.Glow))
+            || !Room.Session.Light.Shows(Engine.World.Look.Lighting))
         {
             _light.Enabled = false;
             _shining = null;

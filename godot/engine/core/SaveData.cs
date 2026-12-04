@@ -50,6 +50,12 @@ public sealed class SaveData
     /// </summary>
     public Dictionary<string, string> Controls { get; set; } = [];
 
+    /// <summary>
+    /// The game's layer of the game's own settings (<see cref="GameSession.GameLayer"/>): those set while this game was
+    /// played, each overriding the home layer for this game alone.
+    /// </summary>
+    public Dictionary<string, string> Settings { get; set; } = [];
+
     /// <summary>The saved form of <paramref name="session"/>'s game, to resume in <paramref name="room"/> at <paramref name="entryPoint"/>.</summary>
     public static SaveData Capture(GameSession session, string room, string entryPoint)
     {
@@ -68,6 +74,7 @@ public sealed class SaveData
             Toggles = new Dictionary<string, bool>(session.Options.Toggles),
             Language = session.Options.Language,
             Controls = new Dictionary<string, string>(session.Options.Controls),
+            Settings = new Dictionary<string, string>(session.GameLayer),
         };
     }
 
@@ -102,6 +109,8 @@ public sealed class SaveData
     public void ApplyTo(GameSession session)
     {
         Restore(session.Progress);
+        foreach ((string name, string value) in Settings)
+            session.GameLayer[name] = value;
         Inventory inventory = session.Player.Inventory;
         foreach (string equipment in Owned)
             inventory.Grant(equipment);

@@ -52,7 +52,7 @@ public partial class BodyGlow : Node2D
 
         // Shining, her body is shown at its own colours: the room's dark undone for it, and no other light on it. With
         // glows switched off, it neither shines nor gives off light.
-        bool glows = room.Session.Light.Shows(Look.Glow);
+        bool glows = room.Session.Light.Shows(Look.Lighting);
         bool shines = samus.BodyShines && samus.Visible && glows;
         var figure = samus.GetNode<Node2D>("Visual");
         float shining = room.Session.Light.Shining.R;

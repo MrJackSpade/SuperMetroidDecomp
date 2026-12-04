@@ -60,11 +60,8 @@ public partial class SuperMetroid : GameDefinition
     public override bool PauseMayBeAsked(GameSession session, Engine.World.Room room) =>
         room.Area != Data.Areas.Ceres && !Compatibility.CartridgeSounds.Of(session).PowerBombExploding;
 
-    /// <summary>A new game begins with the opening, or on Ceres at once when the tester has asked for the opening left out.</summary>
-    public override GameMode CreateModeForNewGame() =>
-        (_assists ?? throw new InvalidOperationException("A new game was asked for before the session's services were made.")).Settings.SkipOpening
-            ? Menus.GameLoad.OfNewGame()
-            : new Intro();
+    /// <summary>A new game begins with the opening.</summary>
+    public override GameMode CreateModeForNewGame() => new Intro();
 
     /// <summary>Samus's death is played by its own mode, and the game over screen comes after it.</summary>
     public override GameMode CreateDeathMode(PlayingMode playing) => new DeathMode(playing);
@@ -74,7 +71,7 @@ public partial class SuperMetroid : GameDefinition
     /// demos is due, the elevator's journey, what was held on the pause screen from one pause to the next, the
     /// count of steps the cartridge's gradual fades share, the count Ceres's falling ceiling goes by, the pace of a
     /// stride the cartridge never wrote, the explored maps the cartridge keeps for its scroll checks, and the tester's
-    /// assists.
+    /// assists, and the looks shown as the player's settings have them.
     /// </summary>
     public override IReadOnlyList<ISessionService> CreateServices() =>
     [
@@ -89,7 +86,8 @@ public partial class SuperMetroid : GameDefinition
         new Rooms.Ceres.CeresDebrisCount(),
         new Compatibility.LeftoverStridePace(),
         new Compatibility.KeptExploredMaps(),
-        _assists = CreateAssists(),
+        CreateAssists(),
+        new Settings.ShownSettings(),
     ];
 
     /// <summary>Makes the schedule of the title's demos for a session: the title's own, a set each time it is left alone.</summary>
@@ -97,9 +95,6 @@ public partial class SuperMetroid : GameDefinition
 
     /// <summary>Makes the tester's assists for a session: with the settings the tester last kept.</summary>
     protected virtual Assists.TesterAssists CreateAssists() => new();
-
-    /// <summary>The tester's assists made for the session, which say whether a new game leaves the opening out.</summary>
-    private Assists.TesterAssists? _assists;
 
     /// <summary>The sequence of random numbers made for the session, which the service that draws each update's number also stirs.</summary>
     private Compatibility.CartridgeRandom? _random;

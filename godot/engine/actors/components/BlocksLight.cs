@@ -56,7 +56,7 @@ public partial class BlocksLight : LightOccluder2D
     {
         if (_of is not { } collider)
             return;
-        Visible = collider.Enabled && (FindRoom()?.Session.Light.Shows(World.Look.Shadows) ?? true);
+        Visible = collider.Enabled && (FindRoom()?.Session.Light.Shows(World.Look.Lighting) ?? true);
         PixelRect rect = collider.Rect;
         if (Occluder is not null && rect == _shaped)
             return;

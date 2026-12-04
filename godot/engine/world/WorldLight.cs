@@ -71,9 +71,9 @@ public sealed class WorldLight
     private void Switched(Node node)
     {
         if (node is PointLight2D light)
-            light.Visible = Shows(Look.ThrownLight);
+            light.Visible = Shows(Look.Lighting);
         else if (node is LightOccluder2D occluder and not Actors.Components.BlocksLight)
-            occluder.Visible = Shows(Look.Shadows);
+            occluder.Visible = Shows(Look.Lighting);
     }
 
     /// <summary>Every light and occluder in the game, switched as their looks are now.</summary>
@@ -116,7 +116,26 @@ public sealed class WorldLight
     /// How much light is left on the world, as a share of every colour: the light every light is measured against. All of
     /// it while the dark is switched off; most of it in a lit room.
     /// </summary>
-    public float Left => !Shows(Look.RoomDarkness) ? 1 : _roomLit ? 1 - LitRoomDark : (1 - WorldDark) * (1 - _roomDark);
+    public float Left => !Shows(Look.Lighting) ? 1 : 1 - _darkness * (1 - FullyDarkLeft);
+
+    /// <summary>The light left at the full darkness: most of it in a lit room, the world's own dark and the room's otherwise.</summary>
+    private float FullyDarkLeft => _roomLit ? 1 - LitRoomDark : (1 - WorldDark) * (1 - _roomDark);
+
+    private float _darkness = 1;
+
+    /// <summary>
+    /// How much of the darkness is laid over the world, as a share of its full strength: none, the world as the
+    /// cartridge shows it, to all of it, the usual.
+    /// </summary>
+    public float Darkness
+    {
+        get => _darkness;
+        set
+        {
+            _darkness = Math.Clamp(value, 0f, 1f);
+            Show();
+        }
+    }
 
     /// <summary>Whether the look <paramref name="look"/> is shown: every look is, until it is switched off.</summary>
     public bool Shows(Look look) => !_off.Contains(look);
@@ -130,7 +149,7 @@ public sealed class WorldLight
             _off.Remove(look);
         else
             _off.Add(look);
-        if (look is Look.ThrownLight or Look.Shadows && _host.IsInsideTree())
+        if (look == Look.Lighting && _host.IsInsideTree())
             SwitchAll(_host.GetTree().Root);
         Show();
     }
@@ -159,6 +178,6 @@ public sealed class WorldLight
     {
         float left = Left;
         _cover.Color = new Color(left, left, left);
-        _cover.Visible = _drawn && Shows(Look.RoomDarkness);
+        _cover.Visible = _drawn && Shows(Look.Lighting);
     }
 }

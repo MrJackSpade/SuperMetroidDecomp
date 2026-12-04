@@ -38,7 +38,7 @@ public partial class BackdropGlow : Node2D
     {
         if (FindRoom() is not { } room)
             return;
-        Visible = room.Session.Light.Shows(Look.Glow);
+        Visible = room.Session.Light.Shows(Look.Lighting);
         SelfModulate = room.Session.Light.Shining;
     }
 

@@ -37,7 +37,7 @@ public static class EffectNoise
     /// <c>screen_pixel</c> in size. Less so right at the surface. It warbles quickly enough to be seen as the liquid
     /// moving, not as what lies in it being misshapen (the owner's, 2026-11-30): water and lava alike; and strongly
     /// enough to be seen at all (the owner's, 2026-12-01: half as much again). Its uniform <c>warble</c> is 1 while
-    /// the warble is shown (<see cref="Engine.World.Look.UnderwaterWarble"/>) and 0 while it is switched off.
+    /// the warble is shown (<see cref="Engine.World.Look.InDepth"/>) and 0 while it is switched off.
     /// </summary>
     public const string LiquidBendCode = """
         uniform float warble = 1.0;

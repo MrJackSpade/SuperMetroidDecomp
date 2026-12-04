@@ -14,7 +14,7 @@ namespace Game.Effects;
 /// room's lights like anything else in it. Where they start is chosen by a generator of the effect's own, never the
 /// game's random number. It falls always while <see cref="AlwaysWhen"/> holds (the beginning, #4331), and otherwise as the
 /// session's weather has it (<see cref="Weather"/>); the room has it only where it may rain (never in the escape). With
-/// rain switched off (<see cref="Look.Rain"/>) the rain overlay's own pictures show, while <see cref="CartridgeWhen"/>
+/// rain switched off (<see cref="Look.InDepth"/>) the rain overlay's own pictures show, while <see cref="CartridgeWhen"/>
 /// holds, as on the cartridge. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class ParticleRain : OverlayEffect
@@ -107,7 +107,7 @@ public partial class ParticleRain : OverlayEffect
     }
 
     /// <inheritdoc/>
-    protected override Look? Own => Look.Rain;
+    protected override Look? Own => Look.InDepth;
 
     /// <summary>The drops are lit by the room's lights like anything else in it.</summary>
     protected override int OwnLightMask => 1 | Engine.World.GlowLight.Mask;

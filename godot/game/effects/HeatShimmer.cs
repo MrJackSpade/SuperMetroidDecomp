@@ -89,7 +89,7 @@ public partial class HeatShimmer : BackdropWaveEffect
     }
 
     /// <summary>Whether the shimmer shows now, in place of the cartridge's swaying of what lies behind the room.</summary>
-    private bool Shimmers => _room?.Session.Light.Shows(Look.HeatShimmer) == true;
+    private bool Shimmers => _room?.Session.Light.Shows(Look.InDepth) == true;
 
     /// <summary>What lies behind the room sways as the cartridge's does while the shimmer is switched off; not while it shows.</summary>
     internal override Engine.Ui.RowWave? WaveOver(Room room, int viewTop, int backdropTop) => Shimmers ? null : base.WaveOver(room, viewTop, backdropTop);

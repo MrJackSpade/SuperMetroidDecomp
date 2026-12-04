@@ -237,9 +237,9 @@ public partial class PauseScreen : GameMode
                 Session.Player.NoteHeld(input);
                 Session.OpenUpdate();
 
-                // The Godot game's own: item select opens the tester's menu, laid over the screen as it stands.
+                // The Godot game's own: item select opens its options menu, laid over the screen as it stands.
                 if (_turn == PageTurn.None && input.WasPressed(Actions.ItemSelect))
-                    return new Assists.DebugMenuMode(this, _playing.Room.SceneFilePath);
+                    return Menus.OptionsMenuMode.Over(this, _playing.Room.SceneFilePath);
                 if (StepInUse(input))
                 {
                     BeginFade(dark: 0);
@@ -292,7 +292,7 @@ public partial class PauseScreen : GameMode
     }
 
     /// <summary>
-    /// Back from the tester's menu, the map shows what it is now set to show, and the equipment page what she now
+    /// Back from the options menu, the map shows what it is now set to show, and the equipment page what she now
     /// has, the selector where it lies as the page is come to.
     /// </summary>
     protected internal override void Resume()

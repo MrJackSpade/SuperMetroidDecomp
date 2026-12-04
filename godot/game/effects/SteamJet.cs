@@ -64,7 +64,7 @@ public partial class SteamJet : Node2D
         if (_of is not { } visual)
             return;
         // With steam switched off, the vent's own pictures show, and no puffs.
-        if (FindRoom()?.Session.Light.Shows(Look.Steam) == false)
+        if (FindRoom()?.Session.Light.Shows(Look.InDepth) == false)
         {
             visual.Modulate = Colors.White;
             _jet.Emitting = false;

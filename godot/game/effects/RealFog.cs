@@ -9,7 +9,7 @@ namespace Game.Effects;
 /// Fog filling a room (the experiment of #3999, in place of the cartridge's tiled fog picture): banks of mist of a
 /// changing thickness, two layers of soft noise drifting past each other at the cartridge fog's own drift, anchored in the room so they stay where
 /// they are as the view moves. It lies over everything, what a room keeps hidden too, and takes none of the room's
-/// lights, whose shadows would show in it. With fog switched off (<see cref="Look.Fog"/>) the overlay's own pictures
+/// lights, whose shadows would show in it. With fog switched off (<see cref="Look.InDepth"/>) the overlay's own pictures
 /// show. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class RealFog : OverlayEffect
@@ -108,7 +108,7 @@ public partial class RealFog : OverlayEffect
     public bool Low { get; set; }
 
     /// <inheritdoc/>
-    protected override Look? Own => Look.Fog;
+    protected override Look? Own => Look.InDepth;
 
     /// <inheritdoc/>
     protected override Material? OwnMaterial => _look;

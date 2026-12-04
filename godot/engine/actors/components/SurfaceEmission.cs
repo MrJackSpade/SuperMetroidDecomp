@@ -91,13 +91,6 @@ public partial class SurfaceEmission : Node2D
     public bool FollowsColours { get; set; }
 
     /// <summary>
-    /// The look it is (<see cref="World.Look"/>), switched off with it: a glow, or a door's cap's, which is the doors'
-    /// look apart.
-    /// </summary>
-    [Export]
-    public World.Look Kind { get; set; } = World.Look.Glow;
-
-    /// <summary>
     /// Whether, glowing over all of its picture, it shines past the picture's own colours, as a glow over part of one
     /// does: a fireball, a blast of fire, which blaze. Otherwise a picture glowing all over shows its own colours, its
     /// shading kept (a blue viola's face).
@@ -423,7 +416,7 @@ public partial class SurfaceEmission : Node2D
         _look.SetShaderParameter(GlowUniform, Glow * ramp);
         bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 } || ramp <= 0.02f
             || (GlowsWithColours.Length > 0 && _of?.ShowsColours(GlowsWithColours) != true)
-            || FindRoom()?.Session.Light.Shows(Kind) == false;
+            || FindRoom()?.Session.Light.Shows(World.Look.Lighting) == false;
         // A faint glow is dark where its visual's other glows show all of the picture.
         if (_faint && !dark && _of is { } masked)
             dark = !MaskByOthers(masked);

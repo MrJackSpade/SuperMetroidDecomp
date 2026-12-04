@@ -1,3 +1,4 @@
+using SuperMetroid.AssetExtraction.Frontend.Map;
 using SuperMetroid.AssetExtraction.Hud;
 using System.Text.Json.Nodes;
 using SuperMetroid.Core;
@@ -167,24 +168,121 @@ public sealed partial class EngineAssetWriter
         };
         _tree.WriteData("hud/hud.json", data);
 
-        // The map as the HUD shows it, and as the pause screen does.
-        CheckMapsNeverWrap(screens);
-        WriteAreaMaps(
-            screens, folder + "/areas", SpriteSheetId.PauseHud,
-            cell => new HudMinimapCellImage(cell, MinimapShade.Explored).FrameName, cell => new HudMinimapCellImage(cell, MinimapShade.Unexplored).FrameName,
-            cell => new HudMinimapCellImage(cell, MinimapShade.SamusLocation).FrameName, null, null);
+        // The map as the HUD shows it, VARIA's tiles in the HUD's colours, and as the pause screen does, in VARIA's.
+        CheckMapsNeverWrap();
+        RgbaPixel[] HudCell(VariaMapTile tile, MinimapShade shade)
+        {
+            (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(SpriteSheetId.PauseHud, new HudVariaMinimapCellImage(tile, shade).FrameName);
+            if (width != VariaMap.TilePixels || height != VariaMap.TilePixels)
+                throw new InvalidDataException($"The HUD's picture of the map tile {tile.Name} is {width} by {height}, not {VariaMap.TilePixels} square.");
+            return pixels;
+        }
 
-        // The pause screen's own pictures of the cells are in its own colours.
         WriteAreaMaps(
-            screens, "areas", SpriteSheetId.PausePictures, cell => RoomMapCellFrame(cell, MapCellShade.Explored), cell => RoomMapCellFrame(cell, MapCellShade.Unexplored),
-            null, (area, revealedBy) => AreaMapLabels(screens, area, revealedBy, MapSpriteScreen.Pause, "areas/labels"), null);
+            screens, folder + "/areas",
+            new AreaMapLook(
+                tile => HudCell(tile, MinimapShade.Explored), tile => VariaMap.MinimapUnexplored(tile, HudCell(tile, MinimapShade.Unexplored)),
+                tile => HudCell(tile, MinimapShade.SamusLocation),
+                mark => Picture(new HudVariaMinimapMarkImage(mark))),
+            null, null);
+        WriteAreaMaps(
+            screens, "areas", PauseMapLook(),
+            (area, revealedBy) => AreaMapLabels(screens, area, revealedBy, MapSpriteScreen.Pause, "areas/labels"), DoorMarkers());
     }
+
+    /// <summary>
+    /// The pause map's door icons (#3032), VARIA's: each red, green and yellow door is marked on its cell, in its colour
+    /// on the side it faces, once the cell has been explored and until the door is opened.
+    /// </summary>
+    private Func<AreaId, JsonArray> DoorMarkers()
+    {
+        var doors = new Dictionary<AreaId, JsonArray>();
+        var written = new HashSet<string>(StringComparer.Ordinal);
+        foreach ((SuperMetroid.Core.Rooms.RoomDefinition room, SuperMetroid.Core.World.RoomStates.RoomStateSettings state) in EngineLayouts.States())
+        {
+            foreach (SuperMetroid.Core.Rooms.RoomObjects.RoomObjectPlacement placement in state.ObjectPopulation.Placements.ToArray())
+            {
+                if (placement.Setup is not SuperMetroid.Core.Rooms.RoomObjects.ColoredDoorSetup door)
+                    continue;
+                if (door.LockedBy.Persistence != SuperMetroid.Core.Rooms.RoomObjects.DoorOpeningPersistence.Persistent)
+                    throw new InvalidDataException($"The {door.Door.Color} door {door.LockedBy.Door.Name} does not stay open, as the map's door icons take every coloured door to.");
+                string opened = EngineSheets.FileName(door.LockedBy.Door.Name);
+                if (!written.Add(opened))
+                    continue;
+                var place = new Position16<MapTiles>(
+                    room.MapPosition.X + placement.Block.X / BlocksPerScreen, room.MapPosition.Y + placement.Block.Y / BlocksPerScreen);
+                (RgbaPixel[] pixels, int x, int y) = VariaMap.DoorIcon(door.Door.Color, door.Door.Orientation);
+                string picture = $"areas/doors/{EngineSheets.FileName(door.Door.Color.ToString())}_{EngineSheets.FileName(door.Door.Orientation.ToString())}.png";
+                _tree.WritePicture(picture, VariaMap.TilePixels, VariaMap.TilePixels, pixels);
+                JsonObject marker = At(place.X * VariaMap.TilePixels + x, place.Y * VariaMap.TilePixels + y);
+                marker["column"] = place.X;
+                marker["row"] = place.Y;
+                marker["picture"] = picture;
+                marker["when"] = "explored";
+                marker["unless"] = opened;
+                if (!doors.TryGetValue(room.Area, out JsonArray? area))
+                    doors[room.Area] = area = [];
+                area.Add(marker);
+            }
+        }
+
+        return area => doors.TryGetValue(area, out JsonArray? marked) ? marked : [];
+    }
+
+    /// <summary>
+    /// How the pause screen and the map of a saved game draw an area's map: VARIA's tiles in its colours, explored and
+    /// not yet, and the item marks in the colour of its explored tiles' marks.
+    /// </summary>
+    private AreaMapLook PauseMapLook()
+    {
+        string Mark(VariaMapMark mark)
+        {
+            string path = $"areas/marks/{EngineSheets.FileName(mark.ToString())}.png";
+            _tree.WritePicture(path, VariaMap.TilePixels, VariaMap.TilePixels, VariaMap.PauseMarkPixels(mark));
+            return path;
+        }
+
+        return new AreaMapLook(tile => VariaMap.PausePixels(tile, explored: true), tile => VariaMap.PausePixels(tile, explored: false), null, Mark);
+    }
+
+    /// <summary>
+    /// How one of the maps draws an area: each of VARIA's tiles explored, not yet explored, and, where it shows it
+    /// otherwise, as the cell Samus is in; and the file of each item mark's picture.
+    /// </summary>
+    private sealed partial record AreaMapLook(
+        Func<VariaMapTile, RgbaPixel[]> Explored, Func<VariaMapTile, RgbaPixel[]> Unexplored, Func<VariaMapTile, RgbaPixel[]>? Here, Func<VariaMapMark, string> Mark);
+
+    /// <summary>
+    /// Where every item lies on the map: for each area, each cell holding items and the names the items are
+    /// remembered taken under, as the room generator names them (<c>tools/godot-rooms/objects.py</c>).
+    /// </summary>
+    private static Dictionary<AreaId, Dictionary<Position16<MapTiles>, SortedSet<string>>> ItemCells()
+    {
+        var cells = new Dictionary<AreaId, Dictionary<Position16<MapTiles>, SortedSet<string>>>();
+        foreach ((SuperMetroid.Core.Rooms.RoomDefinition room, SuperMetroid.Core.World.RoomStates.RoomStateSettings state) in EngineLayouts.States())
+        {
+            foreach (SuperMetroid.Core.Rooms.RoomObjects.RoomObjectPlacement placement in state.ObjectPopulation.Placements.ToArray())
+            {
+                if (placement.Setup is not SuperMetroid.Core.Rooms.RoomObjects.CollectibleSetup collectible)
+                    continue;
+                var place = new Position16<MapTiles>(
+                    room.MapPosition.X + placement.Block.X / BlocksPerScreen, room.MapPosition.Y + placement.Block.Y / BlocksPerScreen);
+                if (!cells.TryGetValue(room.Area, out Dictionary<Position16<MapTiles>, SortedSet<string>>? area))
+                    cells[room.Area] = area = [];
+                if (!area.TryGetValue(place, out SortedSet<string>? items))
+                    area[place] = items = new SortedSet<string>(StringComparer.Ordinal);
+                items.Add(EngineSheets.FileName(collectible.Collected.Location.Name));
+            }
+        }
+
+        return cells;
+    }
+
+    /// <summary>How many blocks across and down a room's screen is, which a cell of the map is.</summary>
+    private const int BlocksPerScreen = 16;
 
     /// <summary>The most digits a count of VARIA's max ammo display (#3031) shows, and how wide a digit is.</summary>
     private const int MaxAmmoDigits = 3, MaxAmmoDigitWidth = 8;
-
-    /// <summary>The name of the picture of a cell of an area's map, as the pause screen and the map of a saved game show it.</summary>
-    private static string RoomMapCellFrame(MapCell cell, MapCellShade shade) => $"Map.Cell.{cell.Name}.{MapCellShadeKeys.Installed.Of(shade)}";
 
     /// <summary>
     /// Checks that nothing of the old game's maps reaches across their left and right edges. The old map wraps: a
@@ -193,7 +291,7 @@ public sealed partial class EngineAssetWriter
     /// map lies within the little map's reach of the left or right edge, which is so of the game's own maps.
     /// </summary>
     /// <exception cref="InvalidDataException">A room or a cell of a map would be seen across the map's edge.</exception>
-    private static void CheckMapsNeverWrap(InstalledScreenContent screens)
+    private static void CheckMapsNeverWrap()
     {
         foreach (SuperMetroid.Core.Rooms.RoomDefinition room in EngineLayouts.States().Select(state => state.Room).Distinct())
         {
@@ -207,73 +305,74 @@ public sealed partial class EngineAssetWriter
         int reach = MinimapGrid.Reach.X;
         foreach (AreaId id in AreaIds.All)
         {
-            IAreaMapView map = screens.Get(id);
-            for (int row = 0; row < AreaMapSize.HeightInMapTiles; row++)
+            foreach (Position16<MapTiles> place in VariaMap.Cells(id).Keys)
             {
-                foreach (int column in Enumerable.Range(0, reach).Concat(Enumerable.Range(AreaMapSize.WidthInMapTiles - reach, reach)))
-                {
-                    if (map.Cell(new Position16<MapTiles>(column, row)) != MapCell.Empty)
-                        throw new InvalidDataException($"The map of {id} has a cell in column {column}, which the old little map shows from across the map's edge and the Godot one does not.");
-                }
+                if (place.X < reach || place.X >= AreaMapSize.WidthInMapTiles - reach)
+                    throw new InvalidDataException($"The map of {id} has a cell in column {place.X}, which the old little map shows from across the map's edge and the Godot one does not.");
             }
         }
     }
 
     /// <summary>
-    /// Writes every area's map: its cells and what each shows, which of them the area's map station does not reveal,
-    /// and the sheets of small pictures its cells are drawn from, explored, unexplored and, where there is such a
-    /// picture, as the cell Samus is in.
+    /// Writes every area's map, VARIA's (#3032): its cells and the tile each shows, which of them the area's map station
+    /// does not reveal, the sheets of small pictures its cells are drawn from, explored, unexplored and, where the look
+    /// has them, as the cell Samus is in, and a marker on each cell holding items (#3041): VARIA's circle while one is
+    /// still to be taken, its dot once all are.
     /// </summary>
-    private void WriteAreaMaps(
-        InstalledScreenContent screens, string folder, SpriteSheetId sheet, Func<MapCell, string> explored, Func<MapCell, string> unexplored, Func<MapCell, string>? here,
-        Func<AreaId, string, JsonArray>? labels, Func<AreaId, JsonArray>? markers)
+    private void WriteAreaMaps(InstalledScreenContent screens, string folder, AreaMapLook look, Func<AreaId, string, JsonArray>? labels, Func<AreaId, JsonArray>? markers)
     {
+        Dictionary<AreaId, Dictionary<Position16<MapTiles>, SortedSet<string>>> itemCells = ItemCells();
+        string remaining = look.Mark(VariaMapMark.Remaining), found = look.Mark(VariaMapMark.Found);
         foreach (AreaId id in AreaIds.All)
         {
             IAreaMapView map = screens.Get(id);
+            IReadOnlyDictionary<Position16<MapTiles>, VariaMapTile> shown = VariaMap.Cells(id);
             string name = Named(id);
             var cells = new JsonArray();
-            var kinds = new List<MapCell>();
-            for (int row = 0; row < AreaMapSize.HeightInMapTiles; row++)
+            var kinds = new List<VariaMapTile>();
+            foreach ((Position16<MapTiles> place, VariaMapTile tile) in shown.OrderBy(cell => cell.Key.Y).ThenBy(cell => cell.Key.X))
             {
-                for (int column = 0; column < AreaMapSize.WidthInMapTiles; column++)
-                {
-                    var place = new Position16<MapTiles>(column, row);
-                    MapCell cell = map.Cell(place);
-                    if (cell == MapCell.Empty)
-                        continue;
-                    if (!kinds.Contains(cell))
-                        kinds.Add(cell);
-                    var entry = new JsonObject { ["column"] = column, ["row"] = row, ["shows"] = EngineSheets.FileName(cell.Name) };
-                    if (!map.IsRevealedByMapStation(place))
-                        entry["secret"] = true;
+                if (!kinds.Contains(tile))
+                    kinds.Add(tile);
+                var entry = new JsonObject { ["column"] = place.X, ["row"] = place.Y, ["shows"] = tile.Name };
+                if (!VariaMap.IsRevealed(id, place))
+                    entry["secret"] = true;
 
-                    // The low piece of a sloped hallway's floor has the hallway's other half in the cell above it:
-                    // the cartridge explores that cell with it.
-                    if (cell.Slope is MapCellSlope.RightwardFloorLow or MapCellSlope.LeftwardFloorLow)
-                        entry["explores_above"] = true;
-                    cells.Add(entry);
-                }
+                // The low piece of a sloped hallway's floor has the hallway's other half in the cell above it: the
+                // cartridge explores that cell with it.
+                if (map.Cell(place).Slope is MapCellSlope.RightwardFloorLow or MapCellSlope.LeftwardFloorLow)
+                    entry["explores_above"] = true;
+                cells.Add(entry);
+            }
+
+            // Each cell holding items is marked, as its cell shows; a cell VARIA's map does not draw is the data's mistake.
+            var marked = new JsonArray();
+            foreach ((Position16<MapTiles> place, SortedSet<string> items) in itemCells.GetValueOrDefault(id, []).OrderBy(cell => cell.Key.Y).ThenBy(cell => cell.Key.X))
+            {
+                if (!shown.ContainsKey(place))
+                    throw new InvalidDataException($"The items {string.Join(", ", items)} lie in the cell {place} of {id}, which VARIA's map does not draw.");
+                JsonObject mark = At(place.X * VariaMap.TilePixels, place.Y * VariaMap.TilePixels);
+                mark["column"] = place.X;
+                mark["row"] = place.Y;
+                mark["picture"] = remaining;
+                mark["facts"] = new JsonArray([.. items.Select(item => (JsonNode)item)]);
+                mark["changed_picture"] = found;
+                marked.Add(mark);
             }
 
             // An area with no map (the station above Zebes) still has a file, of no cells.
-            const int size = GameplayHudDefinitions.MinimapSquarePixels;
+            const int size = VariaMap.TilePixels;
             var tiles = new JsonObject();
             for (int kind = 0; kind < kinds.Count; kind++)
-                tiles[EngineSheets.FileName(kinds[kind].Name)] = new JsonObject { ["column"] = kind, ["row"] = 0 };
-            string Sheet(string shade, Func<MapCell, string> frame)
+                tiles[kinds[kind].Name] = new JsonObject { ["column"] = kind, ["row"] = 0 };
+            string Sheet(string shade, Func<VariaMapTile, RgbaPixel[]> drawn)
             {
                 string path = $"{folder}/{name}_{shade}.png";
                 int across = Math.Max(1, kinds.Count);
                 var strip = new RgbaPixel[across * size * size];
                 for (int kind = 0; kind < kinds.Count; kind++)
                 {
-                    // A picture that shows nothing leaves its cell of the sheet clear.
-                    if (!_sheets.SpriteShows(sheet, frame(kinds[kind])))
-                        continue;
-                    (RgbaPixel[] pixels, int cellWidth, int cellHeight) = _sheets.SpritePixels(sheet, frame(kinds[kind]));
-                    if (cellWidth != size || cellHeight != size)
-                        throw new InvalidDataException($"The map picture {frame(kinds[kind])} is {cellWidth} by {cellHeight}, not {size} square.");
+                    RgbaPixel[] pixels = drawn(kinds[kind]);
                     for (int y = 0; y < size; y++)
                         pixels.AsSpan(y * size, size).CopyTo(strip.AsSpan((y * across + kind) * size, size));
                 }
@@ -288,15 +387,24 @@ public sealed partial class EngineAssetWriter
             {
                 ["name"] = name,
                 ["revealed_by"] = revealedBy,
-                ["sheet"] = Sheet("explored", explored),
-                ["unexplored_sheet"] = Sheet("unexplored", unexplored),
+                ["sheet"] = Sheet("explored", look.Explored),
+                ["unexplored_sheet"] = Sheet("unexplored", look.Unexplored),
             };
-            if (here is not null)
-                data["here_sheet"] = Sheet("here", here);
+            if (look.Here is not null)
+                data["here_sheet"] = Sheet("here", look.Here);
             data["tile_size"] = size;
             data["tiles"] = tiles;
             data["cells"] = cells;
-            if (markers?.Invoke(id) is { Count: > 0 } marked)
+            if (markers?.Invoke(id) is { Count: > 0 } others)
+            {
+                foreach (JsonNode? other in others.ToArray())
+                {
+                    others.Remove(other);
+                    marked.Add(other);
+                }
+            }
+
+            if (marked.Count > 0)
                 data["markers"] = marked;
             if (labels?.Invoke(id, revealedBy) is { Count: > 0 } laid)
                 data["labels"] = laid;

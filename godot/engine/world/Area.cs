@@ -24,7 +24,10 @@ namespace Engine.World;
 /// be held for it to show, and "unless", a fact that hides it. A marker may have a picture of its own in place of
 /// one of the sheet's ("picture" for "shows"), with where its corner lies on the map in pixels ("x", "y"); and any
 /// marker may say "when" it shows: "with_cell" (while its cell shows, which is so when it does not say), "explored"
-/// (only once its cell has been explored) or "always".
+/// (only once its cell has been explored) or "always". A marker with a picture of its own may change it: it lists
+/// "facts", and once every one of them is held it shows its "changed_picture", as an item's mark does once the items
+/// of its cell are taken. Any marker may name a fact that hides it once held ("unless"), as a locked door's icon is
+/// once the door is opened.
 /// </remarks>
 public sealed class Area
 {
@@ -113,9 +116,15 @@ public sealed class Area
         AreaMarkerShows when = data.Has("when") ? data.Get("when").AsEnum<AreaMarkerShows>() : AreaMarkerShows.WithCell;
         if (data.Has("picture") == data.Has("shows"))
             throw data.Problem("is a marker that must give either the small picture it \"shows\" or a \"picture\" of its own");
+        if (data.Has("facts") != data.Has("changed_picture"))
+            throw data.Problem("is a marker that changes its picture, which must give both the \"facts\" that change it and the \"changed_picture\"");
+        if (data.Has("facts") && !data.Has("picture"))
+            throw data.Problem("is a marker that changes its picture, which must have a \"picture\" of its own to change");
+        IReadOnlyList<string> facts = data.Has("facts") ? [.. data.List("facts").Select(fact => fact.AsText())] : [];
+        string unless = data.Has("unless") ? data.Text("unless") : "";
         return data.Has("picture")
-            ? new AreaMarker(place, "", data.Text("picture"), new Vector2I(data.Int("x"), data.Int("y")), when)
-            : new AreaMarker(place, data.Text("shows"), "", Vector2I.Zero, when);
+            ? new AreaMarker(place, "", data.Text("picture"), new Vector2I(data.Int("x"), data.Int("y")), when, facts, data.Has("changed_picture") ? data.Text("changed_picture") : "", unless)
+            : new AreaMarker(place, data.Text("shows"), "", Vector2I.Zero, when, [], "", unless);
     }
 
     /// <summary>Reads one label.</summary>

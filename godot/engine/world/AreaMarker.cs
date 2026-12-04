@@ -24,4 +24,8 @@ public enum AreaMarkerShows
 /// <param name="Picture">The file of its own picture; empty for one that shows a small picture of the sheet.</param>
 /// <param name="At">For one with a picture of its own, where that picture's corner lies on the map, in pixels.</param>
 /// <param name="When">When it shows.</param>
-public sealed record AreaMarker(Vector2I Place, string Shows, string Picture, Vector2I At, AreaMarkerShows When);
+/// <param name="Facts">For one with a picture of its own, the facts that change it: once every one is held, it shows <paramref name="ChangedPicture"/>. None for one that never changes.</param>
+/// <param name="ChangedPicture">The file of the picture it shows once every one of <paramref name="Facts"/> is held; empty for one that never changes.</param>
+/// <param name="Unless">The fact that, once held, hides it; empty for none.</param>
+public sealed record AreaMarker(
+    Vector2I Place, string Shows, string Picture, Vector2I At, AreaMarkerShows When, IReadOnlyList<string> Facts, string ChangedPicture, string Unless);

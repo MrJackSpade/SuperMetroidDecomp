@@ -104,6 +104,58 @@ public sealed class UiChecks
     }
 
     [Check]
+    public void AMarkerChangesItsPictureOnceEveryFactThatChangesItIsHeld()
+    {
+        using var assets = MapAssets();
+        assets.With("areas/vault.json", """
+            { "name": "vault", "sheet": "maps/tiles.png", "tile_size": 8,
+              "tiles": { "corridor": { "column": 0, "row": 0 } },
+              "cells": [ { "column": 1, "row": 1, "shows": "corridor" } ],
+              "markers": [ { "column": 1, "row": 1, "x": 8, "y": 8, "picture": "maps/tiles.png",
+                             "facts": [ "first taken", "second taken" ], "changed_picture": "maps/other.png" } ] }
+            """);
+        Image.CreateEmpty(8, 8, false, Image.Format.Rgba8).SavePng(Path.Combine(assets.Folder, "maps", "other.png"));
+        Area area = Area.Read(assets.Library.ReadData("areas/vault.json"));
+        var progress = new Progress();
+        var map = new MapView();
+        map.Present(area, progress, assets.Library);
+        AreaMarker marker = area.Markers[0];
+        Expect.Equal("maps/tiles.png", map.PictureOf(marker));
+
+        progress.Record("first taken");
+        Expect.Equal("maps/tiles.png", map.PictureOf(marker));
+
+        progress.Record("second taken");
+        Expect.Equal("maps/other.png", map.PictureOf(marker));
+        map.Free();
+    }
+
+    [Check]
+    public void AMarkerShowsOnceItsCellIsExploredAndHidesOnceItsHidingFactIsHeld()
+    {
+        using var assets = MapAssets();
+        assets.With("areas/hall.json", """
+            { "name": "hall", "revealed_by": "hall map seen", "sheet": "maps/tiles.png", "tile_size": 8,
+              "tiles": { "corridor": { "column": 0, "row": 0 } },
+              "cells": [ { "column": 1, "row": 1, "shows": "corridor" } ],
+              "markers": [ { "column": 1, "row": 1, "x": 7, "y": 7, "picture": "maps/tiles.png", "when": "explored", "unless": "door opened" } ] }
+            """);
+        Area area = Area.Read(assets.Library.ReadData("areas/hall.json"));
+        var progress = new Progress();
+        var map = new MapView();
+        map.Present(area, progress, assets.Library);
+        progress.Record("hall map seen");
+        Expect.Equal(0, map.MarkersDrawn().Count);
+
+        progress.MarkExplored("hall", 1, 1);
+        Expect.Equal(1, map.MarkersDrawn().Count);
+
+        progress.Record("door opened");
+        Expect.Equal(0, map.MarkersDrawn().Count);
+        map.Free();
+    }
+
+    [Check]
     public void TheMapDrawsOnlyTheCellsInsideItsWindow()
     {
         using var assets = MapAssets();

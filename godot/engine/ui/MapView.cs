@@ -59,7 +59,7 @@ public partial class MapView : Node2D
     private Texture2D? _unexploredSheet;
     private Texture2D? _hereSheet;
     private readonly Dictionary<AreaLabel, Texture2D> _labels = [];
-    private readonly Dictionary<AreaMarker, Texture2D> _markers = [];
+    private readonly Dictionary<string, Texture2D> _markers = new(StringComparer.Ordinal);
 
     /// <summary>Shows <paramref name="area"/>'s map as <paramref name="progress"/> has it, with pictures from <paramref name="content"/>.</summary>
     public void Present(Area area, Progress progress, ContentLibrary content)
@@ -76,8 +76,8 @@ public partial class MapView : Node2D
         foreach (AreaLabel label in area.Labels)
             _labels[label] = content.LoadTexture(label.Picture);
         _markers.Clear();
-        foreach (AreaMarker marker in area.Markers.Where(marker => marker.Picture.Length > 0))
-            _markers[marker] = content.LoadTexture(marker.Picture);
+        foreach (string picture in area.Markers.SelectMany(marker => new[] { marker.Picture, marker.ChangedPicture }).Where(picture => picture.Length > 0))
+            _markers[picture] = content.LoadTexture(picture);
         QueueRedraw();
     }
 
@@ -110,18 +110,29 @@ public partial class MapView : Node2D
 
     /// <summary>
     /// The markers drawn at the moment: each by its own rule, on a cell that shows, on a cell that has been explored,
-    /// or always.
+    /// or always; none whose hiding fact is held.
     /// </summary>
     public IReadOnlyList<AreaMarker> MarkersDrawn()
     {
         (Area area, Progress progress) = Shown();
-        return area.Markers.Where(marker => IsInWindow(marker.Place) && marker.When switch
+        return area.Markers.Where(marker => IsInWindow(marker.Place) && (marker.Unless.Length == 0 || !progress.Has(marker.Unless)) && marker.When switch
         {
             AreaMarkerShows.Always => true,
             AreaMarkerShows.Explored => progress.IsExplored(area.Name, marker.Place.X, marker.Place.Y),
             AreaMarkerShows.WithCell => area.CellAt(marker.Place.X, marker.Place.Y) is { } cell && Shows(cell),
             _ => throw new InvalidOperationException($"A marker shows {marker.When}, which is no rule a marker has."),
         }).ToList();
+    }
+
+    /// <summary>
+    /// The picture of its own <paramref name="marker"/> shows: its changed picture once every fact that changes it is
+    /// held, else its picture; empty for one that shows a small picture of the sheet.
+    /// </summary>
+    public string PictureOf(AreaMarker marker)
+    {
+        ArgumentNullException.ThrowIfNull(marker);
+        Progress progress = Shown().Progress;
+        return marker.Facts.Count > 0 && marker.Facts.All(progress.Has) ? marker.ChangedPicture : marker.Picture;
     }
 
     /// <summary>The labels drawn at the moment: those whose fact is held, whose hiding fact is not, and whose corner is in the window.</summary>
@@ -167,7 +178,7 @@ public partial class MapView : Node2D
         foreach (AreaMarker marker in MarkersDrawn())
         {
             if (marker.Picture.Length > 0)
-                DrawTexture(_markers[marker], marker.At - first * _area.TileSize);
+                DrawTexture(_markers[PictureOf(marker)], marker.At - first * _area.TileSize);
             else
                 DrawSmallPicture(marker.Place, marker.Shows, _sheet, Colors.White);
         }

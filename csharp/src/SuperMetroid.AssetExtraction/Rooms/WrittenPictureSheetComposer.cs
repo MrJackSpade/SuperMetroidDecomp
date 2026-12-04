@@ -151,7 +151,7 @@ internal static partial class WrittenPictureSheetComposer
     {
         Ensure.NotNull(inputs);
         Ensure.NotNull(uploads);
-        HudSheetLayout hud = HudImageSheet.Layout(inputs.Maps.GameplayHud, HudImageSheet.Maps(inputs.Maps.Game));
+        HudSheetLayout hud = HudImageSheet.Layout(inputs.Maps.GameplayHud, HudImageSheet.Maps(inputs.Maps.Game), HudPictures.Cartridge);
         return Compose(inputs, tileset, HudPictureSheet.NameOf(tileset), SpriteImageColours.TwoBppBackground,
             new WrittenSubjects([], [.. HudShelves(hud)], [.. HudFrames(hud)]), Bg3Options(tileset, uploads),
             RoomStaticPaletteImage.Colours(inputs.Palettes.Get(tileset.Palette))).Sheet;

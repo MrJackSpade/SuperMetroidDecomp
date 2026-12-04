@@ -200,10 +200,9 @@ public partial class SaveMapMode : GameMode
     {
         _progress = _save.Remembered();
 
-        var layer = new CanvasLayer { Name = "Screen", Layer = 30 };
+        var layer = new ScreenLayer { Name = "Screen", Layer = 30 };
         AddChild(layer);
-        var black = new ColorRect { Name = "Black", Color = Colors.Black };
-        black.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var black = new ScreenCover { Name = "Black", Color = Colors.Black };
         layer.AddChild(black);
         _areaClip = new Control { Name = "AreaWindow", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(_areaClip);

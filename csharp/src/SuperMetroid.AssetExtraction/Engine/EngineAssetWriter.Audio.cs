@@ -8,8 +8,13 @@ namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
 /// The game's sounds and music. The Godot game plays one file for each name it asks for: a sound's is the old
-/// sound's name after the library it is in, and a piece of music's the old track's name. A request that only stops
-/// sounds has a name too, and its file is of nothing: played where its library sounds, it ends what was sounding.
+/// sound's name after the library it is in, and a piece of music's the old track's name. A sound that goes on and on
+/// is the old game's channels, each looping on its own: its first channel's file is the sound's, and each other one's
+/// lies beside it with its number before the ending (<c>name.1.ogg</c>), which the game plays together with it. A
+/// set's version of a sound that plays some layer as another version already does is a list of its layers' files
+/// instead (<c>name.layers.json</c>), so each layer is written once however many versions play it. A
+/// request that only stops sounds has a name too, and its file is of nothing: played where its library sounds, it ends
+/// what was sounding.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -24,6 +29,13 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>The data file of the tracks a set of music keeps differently: for each, the sets that have a file of it of their own.</summary>
     private const string MusicVersionsFile = "audio/music_versions.json";
+
+    /// <summary>
+    /// Whether a looping piece of music loops after one pass of its song (<see cref="MusicLoopPoint.RepeatedRecord"/>):
+    /// about half the music to render, encode and keep, for the moments after each turn of the loop being the first
+    /// pass's opening rather than the cartridge's later passes'. Turned off, every turn plays as the cartridge plays it.
+    /// </summary>
+    private const bool LoopMusicAfterOnePass = true;
 
     /// <summary>The folder beside the installation's content the Godot game's own clips are rendered into, then removed.</summary>
     private const string RebirthAudioFolder = "rebirth-audio";
@@ -48,7 +60,8 @@ public sealed partial class EngineAssetWriter
             SpcAudioAssetExtractor.Extract(new CartridgeImportAddressSpace(rom), importData);
             ExtractedAudioAssetCatalog catalog = ExtractedAudioAssetCatalog.Load(importData);
             AudioClipManifest manifest = AudioClipExporter.Render(
-                catalog, clips, AudioClipExporter.AllTracks(catalog), AudioClipExporter.AllSoundEffects(catalog), ClipRate.Rebirth);
+                catalog, clips, AudioClipExporter.AllTracks(catalog), AudioClipExporter.AllSoundEffects(catalog), ClipRate.Rebirth,
+                LoopMusicAfterOnePass ? MusicLoopPoint.RepeatedRecord : MusicLoopPoint.RepeatedState);
             WriteAudio(manifest, clips);
         }
         finally
@@ -59,9 +72,16 @@ public sealed partial class EngineAssetWriter
         }
     }
 
-    /// <summary>Writes every sound, every stop of sounds, and every piece of music from the clips <paramref name="manifest"/> indexes under <paramref name="root"/>.</summary>
+    /// <summary>
+    /// Writes every sound, every stop of sounds, and every piece of music from the clips <paramref name="manifest"/>
+    /// indexes under <paramref name="root"/>. Each file is encoded on its own (<see cref="EngineAssetTree.WriteSound"/>),
+    /// so they are gathered first and encoded on every core, the longest first, so no core is left with a long one
+    /// at the end.
+    /// </summary>
     private void WriteAudio(AudioClipManifest manifest, string root)
     {
+        var sounds = new List<SoundFile>();
+
         short[] Samples(AudioClipFile clip)
         {
             string path = Path.Combine(root, clip.Path);
@@ -73,35 +93,43 @@ public sealed partial class EngineAssetWriter
             return read.Samples;
         }
 
-        void WriteSound(string file, short[] samples, long? loopStart) => _tree.WriteSound(file, manifest.SampleRate, samples, loopStart);
+        void WriteSound(string file, AudioClipFile clip, long? loopStart) =>
+            sounds.Add(new SoundFile(file, clip.Frames, () => Samples(clip), loopStart));
 
-        void WriteShape(string file, SoundEffectId sound, InstalledSoundEffectShape shape)
+        // A file of one silent frame: a sound the old game plays with nothing to hear, or a request that only stops sounds.
+        void WriteSilence(string file) =>
+            sounds.Add(new SoundFile(file, 1, () => new short[PcmSampleFormat.StereoChannelCount], null));
+
+        // The layers a shape plays, each the clip and where it loops: a one-shot is one layer, of nothing where the old
+        // game plays it with nothing to hear; a never-ending sound is a layer for each channel, each looping on its own,
+        // as the old game plays it, never mixed into one run through every channel's loop at once, which lasts minutes.
+        // The installation names a clip by what is in it, so equal layers are equal sounds.
+        static SoundLayer[] LayersOf(SoundEffectId sound, InstalledSoundEffectShape shape) => shape switch
         {
-            switch (shape)
-            {
-                case InstalledOneShotSoundEffect { Clip: { } clip }:
-                    WriteSound(file, Samples(clip), null);
-                    break;
-                case InstalledOneShotSoundEffect:
-                    // A sound the old game plays with nothing to hear.
-                    WriteSound(file, new short[PcmSampleFormat.StereoChannelCount], null);
-                    break;
-                case InstalledLoopingSoundEffect looping:
-                    (short[] mixed, long loopStart) = Looped(sound, [.. looping.Layers.Select(layer => (Samples(layer.Clip), layer.LoopStart))]);
-                    WriteSound(file, mixed, loopStart);
-                    break;
-                default:
-                    throw new InvalidDataException($"The sound {sound} is of a shape this does not know.");
-            }
+            InstalledOneShotSoundEffect { Clip: { } clip } => [new SoundLayer(clip, null)],
+            InstalledOneShotSoundEffect => [new SoundLayer(null, null)],
+            InstalledLoopingSoundEffect looping => [.. looping.Layers.Select(layer => new SoundLayer(layer.Clip, layer.LoopStart))],
+            _ => throw new InvalidDataException($"The sound {sound} is of a shape this does not know."),
+        };
+
+        void WriteLayer(string file, SoundLayer layer)
+        {
+            if (layer.Clip is { } clip)
+                WriteSound(file, clip, layer.LoopStart);
+            else
+                WriteSilence(file);
         }
 
-        // The clips a shape plays, which tell one shape from another: the installation names a clip by what is in it.
-        static string ClipsOf(InstalledSoundEffectShape shape) => shape switch
+        // Writes a sound's layers as the sound at file: its first layer there, and each other numbered beside it.
+        void WriteLayers(string file, SoundLayer[] layers, Dictionary<SoundLayer, string> placed)
         {
-            InstalledOneShotSoundEffect oneShot => oneShot.Clip?.Path ?? "",
-            InstalledLoopingSoundEffect looping => string.Join('|', looping.Layers.Select(layer => $"{layer.Clip.Path}@{layer.LoopStart}")),
-            _ => throw new InvalidDataException("A sound is of a shape this does not know."),
-        };
+            for (int layer = 0; layer < layers.Length; layer++)
+            {
+                string layerFile = layer == 0 ? file : $"{file[..^4]}.{layer}.ogg";
+                WriteLayer(layerFile, layers[layer]);
+                placed.TryAdd(layers[layer], layerFile);
+            }
+        }
 
         // One file for each sound, as the old game plays it where the set of music loaded changes nothing of it; and,
         // for a sound some set plays differently because it redefines an instrument the sound plays, one more for
@@ -115,13 +143,41 @@ public sealed partial class EngineAssetWriter
                 continue;
             if (!written.Add(name))
                 throw new InvalidDataException($"The installation keeps the sound {entry.Sound} twice.");
-            WriteShape($"{SoundFolder}/{name}.wav", entry.Sound, entry.Shape);
+            // Where each layer written of this sound is, so another version that plays it names that file.
+            var placed = new Dictionary<SoundLayer, string>();
+            SoundLayer[] own = LayersOf(entry.Sound, entry.Shape);
+            WriteLayers($"{SoundFolder}/{name}.ogg", own, placed);
             var sets = new JsonArray();
             foreach (InstalledSoundEffectSetShape set in entry.ByDataSet)
             {
-                if (ClipsOf(set.Shape) == ClipsOf(entry.Shape))
+                SoundLayer[] layers = LayersOf(entry.Sound, set.Shape);
+                if (layers.SequenceEqual(own))
                     continue;
-                WriteShape($"{SoundFolder}/{MusicSetName(set.DataSet)}/{name}.wav", entry.Sound, set.Shape);
+                string folder = $"{SoundFolder}/{MusicSetName(set.DataSet)}";
+                if (!layers.Any(placed.ContainsKey))
+                {
+                    WriteLayers($"{folder}/{name}.ogg", layers, placed);
+                }
+                else
+                {
+                    // Some layer another version already plays: the set's version is the list of its layers' files,
+                    // each layer no version has yet written in the set's folder, numbered as it lies in the sound.
+                    var files = new JsonArray();
+                    for (int layer = 0; layer < layers.Length; layer++)
+                    {
+                        if (!placed.TryGetValue(layers[layer], out string? file))
+                        {
+                            file = $"{folder}/{name}.{layer}.ogg";
+                            WriteLayer(file, layers[layer]);
+                            placed.Add(layers[layer], file);
+                        }
+
+                        files.Add(file);
+                    }
+
+                    _tree.WriteData($"{folder}/{name}.layers.json", new JsonObject { ["layers"] = files });
+                }
+
                 sets.Add(MusicSetName(set.DataSet));
             }
 
@@ -139,7 +195,7 @@ public sealed partial class EngineAssetWriter
         }
 
         foreach (SoundEffectId stop in EveryStop())
-            WriteSound($"{SoundFolder}/{EngineNames.Stop(stop)}.wav", new short[PcmSampleFormat.StereoChannelCount], null);
+            WriteSilence($"{SoundFolder}/{EngineNames.Stop(stop)}.ogg");
 
         // One file for each track, as the first set listed with it keeps it; and, where another set keeps the same
         // track differently, one more for that set, in a folder named for the set. The game is told which tracks have
@@ -151,13 +207,13 @@ public sealed partial class EngineAssetWriter
             if (kept.Length == 0)
                 throw new InvalidDataException($"The installation keeps no clip for the music {track}.");
             MusicClipEntry entry = kept[0];
-            WriteSound($"{MusicFolder}/{MusicName(track)}.wav", Samples(entry.Clip), entry.LoopStart);
+            WriteSound($"{MusicFolder}/{MusicName(track)}.ogg", entry.Clip, entry.LoopStart);
             var sets = new JsonArray();
             foreach (MusicClipEntry other in kept.Skip(1))
             {
                 if (other.Clip.Path == entry.Clip.Path && other.LoopStart == entry.LoopStart)
                     continue;
-                WriteSound($"{MusicFolder}/{MusicSetName(other.AudioSet)}/{MusicName(track)}.wav", Samples(other.Clip), other.LoopStart);
+                WriteSound($"{MusicFolder}/{MusicSetName(other.AudioSet)}/{MusicName(track)}.ogg", other.Clip, other.LoopStart);
                 sets.Add(MusicSetName(other.AudioSet));
             }
 
@@ -166,7 +222,20 @@ public sealed partial class EngineAssetWriter
         }
 
         _tree.WriteData(MusicVersionsFile, musicVersions);
+
+        SoundFile[] longestFirst = [.. sounds.OrderByDescending(sound => sound.Frames)];
+        InstallationWork.For(0, longestFirst.Length, index =>
+        {
+            SoundFile sound = longestFirst[index];
+            _tree.WriteSound(sound.Path, manifest.SampleRate, sound.Samples(), sound.LoopStart);
+        });
     }
+
+    /// <summary>One layer of a sound: its clip, or none for a moment of nothing, and the frame it loops from, or none for a layer played once.</summary>
+    private readonly partial record struct SoundLayer(AudioClipFile? Clip, long? LoopStart);
+
+    /// <summary>A sound file to write: its path in the tree, how many frames long it is, its samples, read when it is written, and where it loops.</summary>
+    private sealed partial record SoundFile(string Path, long Frames, Func<short[]> Samples, long? LoopStart);
 
     /// <summary>Every sound of the old game's three libraries.</summary>
     private static IEnumerable<SoundEffectId> EverySound()
@@ -188,53 +257,5 @@ public sealed partial class EngineAssetWriter
             yield return stop;
         foreach (RoomSoundStop stop in Enum.GetValues<RoomSoundStop>())
             yield return stop;
-    }
-
-    /// <summary>
-    /// A sound that goes on and on, as one run of samples that loops. The old game plays such a sound as layers, each
-    /// played through once and then round its own loop for good. Together they repeat once every layer has come
-    /// round to where it was, so they are mixed up to the latest loop start and on through the least stretch that is
-    /// a whole number of every layer's loops, and the mix loops from that start.
-    /// </summary>
-    private static (short[] Samples, long LoopStart) Looped(SoundEffectId sound, IReadOnlyList<(short[] Samples, long LoopStart)> layers)
-    {
-        const int channels = PcmSampleFormat.StereoChannelCount;
-        long start = layers.Max(layer => layer.LoopStart);
-        long loop = 1;
-        foreach ((short[] samples, long loopStart) in layers)
-        {
-            long length = samples.Length / channels - loopStart;
-            if (length <= 0)
-                throw new InvalidDataException($"A layer of the sound {sound} loops from its end.");
-            loop = checked(loop / Gcd(loop, length) * length);
-        }
-
-        long frames = checked(start + loop);
-        var mixed = new short[checked(frames * channels)];
-        for (long frame = 0; frame < frames; frame++)
-        {
-            for (int channel = 0; channel < channels; channel++)
-            {
-                int sum = 0;
-                foreach ((short[] samples, long loopStart) in layers)
-                {
-                    long length = samples.Length / channels;
-                    long at = frame < length ? frame : loopStart + (frame - loopStart) % (length - loopStart);
-                    sum += samples[at * channels + channel];
-                }
-
-                // Voices sounding together add, and what is too loud to hold is held at the loudest there is.
-                mixed[frame * channels + channel] = (short)Math.Clamp(sum, short.MinValue, short.MaxValue);
-            }
-        }
-
-        return (mixed, start);
-
-        static long Gcd(long a, long b)
-        {
-            while (b != 0)
-                (a, b) = (b, a % b);
-            return a;
-        }
     }
 }

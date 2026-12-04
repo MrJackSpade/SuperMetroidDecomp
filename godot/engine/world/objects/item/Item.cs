@@ -94,9 +94,16 @@ public partial class Item : RoomObject, IFinishesAfterMessages
 
         if ((_type.Picture.Length > 0 || _type.Timeline.Length > 0) && !GetChildren().OfType<ActorVisual>().Any())
         {
-            var visual = new ActorVisual { Picture = _type.Picture, PictureOffset = new Vector2I(-Size.X / 2, -Size.Y / 2) };
+            var visual = new ActorVisual { Name = "Visual", Picture = _type.Picture, PictureOffset = new Vector2I(-Size.X / 2, -Size.Y / 2) };
             AddChild(visual);
             visual.Bind(Room.Content);
+            // An item whose pictures have emission maps glows by them and lights the room about it (the experiment of
+            // #3999): an energy tank, a power bomb tank; one whose pictures have maps to shine by shines, lighting
+            // nothing: the Varia Suit (#4272).
+            AddChild(new Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true });
+            AddChild(new Actors.Components.SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
+            // Every item glows faintly all over, but for those, as an enemy does (#4403).
+            Actors.Components.SurfaceEmission.AddFaintTo(visual);
         }
 
         _timeline = _type.Timeline.Length > 0 ? new TimelinePlayer(FrameTimeline.Read(Room.Content.ReadData(_type.Timeline))) : null;

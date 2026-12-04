@@ -39,10 +39,10 @@ public abstract partial class GameDefinition : Resource
         [.. Engine.Input.GameAction.Standard, .. Actions.Select(name => new Engine.Input.GameAction(name))];
 
     /// <summary>
-    /// How an exported game that starts with no assets has them made from a file the player supplies
-    /// (<see cref="AssetsSetup"/>); null for a game that only says where its assets belong. None, unless the game says.
+    /// How an exported game that starts with no assets, or another version's, has them made from a file the player
+    /// supplies (<see cref="AssetsSetup"/>).
     /// </summary>
-    public virtual Content.AssetsMaker? AssetsMaker => null;
+    public abstract Content.AssetsMaker AssetsMaker { get; }
 
     /// <summary>Makes the mode a new session starts in: the screen the game starts on.</summary>
     public abstract GameMode CreateFirstMode();

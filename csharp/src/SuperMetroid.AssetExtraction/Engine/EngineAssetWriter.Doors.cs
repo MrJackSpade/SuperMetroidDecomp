@@ -266,11 +266,20 @@ public sealed partial class EngineAssetWriter
             DoorCapLook.NearlyOpen => "nearly-open",
             _ => throw new InvalidDataException($"A cap is shown in the look {shown.Look}, which this does not know."),
         };
-        return colour switch
+        (string directory, string frame) = colour switch
         {
-            "blue" => RoomObjects.Picture(GameInstallationLayout.RoomObjectBlueDoorVisualDirectoryName, $"{side}-{look}", DoorCapFolder),
-            "grey" => RoomObjects.Picture(GameInstallationLayout.RoomObjectGreyDoorVisualDirectoryName, $"grey-{side}-{look}", DoorCapFolder),
-            _ => RoomObjects.Picture(GameInstallationLayout.RoomObjectColoredDoorVisualDirectoryName, $"{colour}-{side}-{look}", DoorCapFolder),
+            "blue" => (GameInstallationLayout.RoomObjectBlueDoorVisualDirectoryName, $"{side}-{look}"),
+            "grey" => (GameInstallationLayout.RoomObjectGreyDoorVisualDirectoryName, $"grey-{side}-{look}"),
+            _ => (GameInstallationLayout.RoomObjectColoredDoorVisualDirectoryName, $"{colour}-{side}-{look}"),
         };
+        string picture = RoomObjects.Picture(directory, frame, DoorCapFolder);
+
+        // A cap gives off light from its surface, its shell and not the metal band behind it: what of it is not as the
+        // cap in another colour in the same pose is, the grey cap for a coloured one and the blue cap for the grey.
+        (string otherDirectory, string otherFrame) = colour == "grey"
+            ? (GameInstallationLayout.RoomObjectBlueDoorVisualDirectoryName, $"{side}-{look}")
+            : (GameInstallationLayout.RoomObjectGreyDoorVisualDirectoryName, $"grey-{side}-{look}");
+        RoomObjects.WriteEmission(directory, frame, otherDirectory, otherFrame, DoorCapFolder);
+        return picture;
     }
 }

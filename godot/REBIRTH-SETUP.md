@@ -6,30 +6,26 @@ pictures, no sound. Its assets are made on your computer from your own ROM, once
 ## Windows
 
 1. Unpack the ZIP into a folder of its own.
-2. Make the assets, from a command prompt in that folder:
+2. Start `SuperMetroidRebirth.exe`. The first time, a window opens for you to choose your ROM.
+3. Wait while the assets are made. A bar shows how far the making has come. Leave the game open until it is done:
+   if it is closed part-way, nothing half-made is kept, and the making starts again the next time.
+4. The game begins.
 
-   ```
-   SuperMetroidRebirthAssets.exe "C:\path\to\your\Super Metroid.smc"
-   ```
-
-   It reads the ROM, never changes it, and writes a folder named `assets` beside itself, saying each step as it
-   starts.
-3. Start `SuperMetroidRebirth.exe`.
-
-The game looks for `assets` beside `SuperMetroidRebirth.exe` and nowhere else. If it finds none it says so, with
-the folder it looked in, and starts nothing.
+The game makes its assets with `SuperMetroidRebirthAssets.exe`, which came beside it; keep the two together. Your
+ROM is read and never changed. The game keeps a copy of it beside its assets, in the game's folder, so that a new
+version unpacked over this one can make its assets again without asking.
 
 ## Android
 
 The game makes its own assets on the device, the first time it starts.
 
 1. Copy your ROM to the device, anywhere its file chooser can reach: `Download`, say.
-2. Install the APK and start the game. It says its assets are not installed.
-3. Press any button, or touch the screen. The device's file chooser opens: choose the ROM.
-4. Wait while the assets are made. A bar shows how far the making has come, with the step under way and a count
+2. Install the APK and start the game. The device's file chooser opens: choose the ROM. (Leave it without one, and
+   any button or a touch of the screen opens it again.)
+3. Wait while the assets are made. A bar shows how far the making has come, with the step under way and a count
    that moves with the work. Leave the game open until it is done: if it is closed part-way, nothing half-made is
    kept, and the making starts again the next time.
-5. The game begins.
+4. The game begins.
 
 Your ROM is read and never changed. The game keeps a copy of it in its own folder on the device, beside its
 assets (`Android/data/org.supermetroid.rebirth/files/Documents`), so that a new version can make its assets again
@@ -39,8 +35,8 @@ without asking. Both go with the game when it is uninstalled.
 
 A new version may read assets the old one did not write.
 
-- **Windows:** make them again with the `SuperMetroidRebirthAssets.exe` that came with the new version. It replaces
-  the `assets` folder.
+- **Windows:** unpacked over the old version, it makes them again from the ROM it kept, the first time it starts.
+  Unpacked into a new folder, it asks for the ROM again.
 - **Android:** nothing to do. A new version sees that the assets were made by another, and makes them again from
   the ROM it kept, the first time it starts. To have it ask for a ROM again, clear the game's storage in the
   device's settings.

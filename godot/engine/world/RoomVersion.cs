@@ -69,4 +69,12 @@ public partial class RoomVersion : Resource
     /// </summary>
     [Export]
     public bool HasBoss { get; set; }
+
+    /// <summary>
+    /// Whether this version of the room is lit: only a slight dark lies over it, not the world's or the room's
+    /// (<see cref="WorldLight.RoomLit"/>), and Samus's visor gives off no light in it, as inside the Wrecked Ship once its
+    /// power is back.
+    /// </summary>
+    [Export]
+    public bool Lit { get; set; }
 }

@@ -41,6 +41,21 @@ public partial class CinematicSprite : Node2D, IRecoloured
         return sprite;
     }
 
+    /// <summary>
+    /// Has it drawn from now on added to what lies beneath it, as a glow, its colours changed or not: asked before any
+    /// change of its colours.
+    /// </summary>
+    public void DrawAdding() =>
+        (_visual ?? throw new InvalidOperationException("The sprite has no picture to draw adding.")).Material =
+            new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
+
+    /// <summary>The sides of the screen its picture is shown again beyond, turned over against its edge; none until it is told.</summary>
+    public MirroredSides MirroredBeyond
+    {
+        get => _visual?.MirroredBeyond ?? MirroredSides.None;
+        set => (_visual ?? throw new InvalidOperationException("The sprite has no picture to mirror.")).MirroredBeyond = value;
+    }
+
     /// <summary>Where it is on the screen.</summary>
     public PixelPosition Place { get; set; }
 

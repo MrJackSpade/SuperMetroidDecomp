@@ -41,16 +41,19 @@ public sealed class GameSession
         ScrollCells = definition.CreateScrollCells(this);
         Clock = new GameClock(definition.ClockPeriod, definition.ShortClockPeriod);
         Sounds = new SoundRequests(definition.CreateSoundFlow(content));
-        int viewHeight = ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32();
-        Camera = new Camera(ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32(), viewHeight)
+        Vector2I standard = StandardScreen;
+        Camera = new Camera(standard.X, standard.Y)
         {
-            LowerRest = Camera.Screen - viewHeight - definition.ViewRestsShortBy,
+            LowerRest = Camera.Screen - standard.Y - definition.ViewRestsShortBy,
             ClosedScreenDrift = definition.ClosedScreenDrift,
         };
+        Shown = new ShownView(standard);
         Darkness = new ScreenDarkness(host, definition.ScreenDarknessLevels);
+        Light = new WorldLight(host);
         Mode = definition.CreateFirstMode();
         Show(Mode);
         Darkness.DrawWhile(KeepsPlay(Mode));
+        Light.DrawWhile(KeepsPlay(Mode));
     }
 
     /// <summary>Whether <paramref name="mode"/> is play, or keeps play beneath it.</summary>
@@ -192,10 +195,30 @@ public sealed class GameSession
     public Camera Camera { get; }
 
     /// <summary>
+    /// The part of the room on the display, about the camera's view: presentation alone, which nothing in play reads.
+    /// The host tells it the display's size.
+    /// </summary>
+    public ShownView Shown { get; }
+
+    /// <summary>
+    /// The size of the standard screen, which every screen of the game is laid out on and which the camera sees of a
+    /// room: the project's viewport size. A display may be wider or taller (<see cref="ShownView"/>).
+    /// </summary>
+    public static Vector2I StandardScreen => new(
+        ProjectSettings.GetSetting("display/window/size/viewport_width").AsInt32(),
+        ProjectSettings.GetSetting("display/window/size/viewport_height").AsInt32());
+
+    /// <summary>
     /// How dark the screen is beneath whatever shows play. It is the session's, so it outlasts whichever mode set it;
     /// it is drawn only while play is on screen or kept beneath the mode in control.
     /// </summary>
     public ScreenDarkness Darkness { get; }
+
+    /// <summary>How lit the world is while play is on screen.</summary>
+    public WorldLight Light { get; }
+
+    /// <summary>Whether it rains out of doors, for show alone, decided anew every spell of real time.</summary>
+    public Weather Weather { get; } = new();
 
     /// <summary>
     /// Opens an update: each session service that opens one plays its part (<see cref="IUpdateOpener"/>). A room opens
@@ -215,6 +238,10 @@ public sealed class GameSession
 
     /// <summary>The player. One lasts the whole session, going from room to room.</summary>
     public Player Player => _player ??= Definition.CreatePlayer();
+
+    /// <summary>The room the player stands in, or null while the player is in none (a screen of menus, or none made yet).</summary>
+    public Room? RoomInPlay =>
+        _player is not null && GodotObject.IsInstanceValid(_player) && _player.GetParent() is Room room ? room : null;
 
     /// <summary>The messages asked for and not yet shown, by name, in the order they were asked for.</summary>
     private readonly Queue<(string Message, string Fanfare, int HoldUpdates)> _messages = new();
@@ -410,6 +437,7 @@ public sealed class GameSession
             }
 
             Darkness.DrawWhile(KeepsPlay(Mode));
+        Light.DrawWhile(KeepsPlay(Mode));
         }
 
         Sounds.CloseUpdate(closing);

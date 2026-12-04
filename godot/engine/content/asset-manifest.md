@@ -33,7 +33,7 @@ type's own remarks say it reads (timelines, colliders, shots, lists of its own).
 | `bosses/kraid_second_nail.json` | `KraidNail` | below_arm, contact_damage, health, launch_delay, launch_reach, past_ledges_left, second_death_effect |
 | `bosses/mother_brain.json` | `MotherBrain` | ascent_dust_sound, attack_cry_sound, big_breath_effect, big_dust_effect, big_explosion_effect, charge_sound, charge_stop_sound, contact_damage, corpse_dust_effect, corpse_dust_sound, door_fragment_effect, drained_grey_step_updates, dust_effect, explosion_effect, explosion_sound, fake_death_grey_step_updates, finish_off_energy, first_phase_health, footstep_sound, from_grey_step_updates, full_strength_health, grey_steps, hand_beam_sound, health, hurt_sound, laser_sound, rainbow_beam_sound, rainbow_beam_stop_sound, samus_stands_energy, second_phase_health, small_breath_effect, smoke_effect, third_phase_health |
 | `bosses/mother_brain_baby.json` | `MotherBrainBaby` | contact_damage, cry_sound, death_sound, dust_effect, explosion_effect, explosion_sound, heal_sound, health, remorse_cry_sound, shielding_health |
-| `bosses/mother_brain_bomb.json` | `MotherBrainBomb` | dust_effect, explosion_effect, explosion_sound, flare, floor, right_wall |
+| `bosses/mother_brain_bomb.json` | `MotherBrainBomb` | dust_effect, explosion_effect, explosion_sound, flame_damage, flare, floor, right_wall |
 | `bosses/mother_brain_ceiling_pipe.json` | `MotherBrainCeilingPipe` | floor, gravity |
 | `bosses/mother_brain_charge_particle.json` | `MotherBrainDrool` | floor, release_drop, splash_rise, splash_timeline |
 | `bosses/mother_brain_drool.json` | `MotherBrainDrool` | floor, release_drop, splash_rise, splash_timeline |
@@ -97,10 +97,10 @@ type's own remarks say it reads (timelines, colliders, shots, lists of its own).
 | `enemies/fune.json` | `Fune` | contact_damage, health, mouth_drop |
 | `enemies/gamet.json` | `Gamet` | contact_damage, health, rise_speed |
 | `enemies/geega.json` | `Geega` | contact_damage, emergence_delay, health, speed_curve, swoop_distance, swoop_start_mark, trigger_distance, trigger_height |
-| `enemies/geruta.json` | `Swooper` | across_speed, contact_damage, dive_sound, dive_speed, health, idles_whenever_perched, lift, reach, return_sound, return_speed, slow_dive_speed |
+| `enemies/geruta.json` | `Swooper`, `SwooperFlames` | across_speed, contact_damage, dive_sound, dive_speed, health, idles_whenever_perched, lift, reach, return_sound, return_speed, slow_dive_speed |
 | `enemies/grapple_ripper.json` | `Ripper` | can_be_latched, contact_damage, health |
 | `enemies/hibashi.json` | `Hibashi` | contact_damage, first_wait, half_width, health |
-| `enemies/holtz.json` | `Swooper` | across_speed, contact_damage, dive_sound, dive_speed, health, idles_whenever_perched, lift, reach, return_sound, return_speed, slow_dive_speed |
+| `enemies/holtz.json` | `Swooper`, `SwooperFlames` | across_speed, contact_damage, dive_sound, dive_speed, health, idles_whenever_perched, lift, reach, return_sound, return_speed, slow_dive_speed |
 | `enemies/jet_ripper.json` | `Ripper` | can_be_latched, contact_damage, health |
 | `enemies/kago.json` | `Kago` | contact_damage, health, shake_reach, shake_strength, shake_updates, shake_way |
 | `enemies/kago_bug.json` | `KagoBug` | across_speed, clear_distance, fall_start_speed, falling_timeline, first_sound_after, gravity, homing_distance, jump_speed, jump_start_timeline, landed_timeline, shortest_wait, sound |
@@ -174,52 +174,52 @@ type's own remarks say it reads (timelines, colliders, shots, lists of its own).
 | `enemies/zoa.json` | `Zoa` | contact_damage, health, reach, rise_speed |
 | `enemies/zoomer.json` | `Crawler` | contact_damage, health, landing_speed, pursues |
 | `hud/hud.json` | `Hud` | area_folder |
-| `objects/ceres_door_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/ceres_door_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
+| `objects/ceres_door_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/ceres_door_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
 | `objects/ceres_elevator_door.json` | `CeresElevatorDoor` | blocked, explosion, explosion_sound, smoke |
-| `objects/ceres_ridley_room_door.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
+| `objects/ceres_ridley_room_door.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
 | `objects/ceres_steam_down.json` | `Hazard` | hit_damage, hits_without_damage |
 | `objects/ceres_steam_left.json` | `Hazard` | hit_damage, hits_without_damage |
 | `objects/ceres_steam_right.json` | `Hazard` | hit_damage, hits_without_damage |
 | `objects/ceres_steam_up.json` | `Hazard` | hit_damage, hits_without_damage |
 | `objects/dachora.json` | `Dachora` | activation_sound, ceiling_sound, charge_sound, echo_spacing, echo_updates, launch_sound, speed_sound, speed_stop_sound |
-| `objects/door_cap_blue_down.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_blue_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_blue_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_blue_up.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_eye_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_eye_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_green_down.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_green_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_green_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_green_up.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_grey_down.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_grey_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_grey_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_grey_up.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_red_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_red_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_yellow_down.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_yellow_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_yellow_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/door_cap_yellow_up.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
+| `objects/door_cap_blue_down.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_blue_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_blue_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_blue_up.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_eye_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_eye_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_green_down.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_green_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_green_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_green_up.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_grey_down.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_grey_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_grey_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_grey_up.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_red_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_red_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_yellow_down.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_yellow_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_yellow_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/door_cap_yellow_up.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
 | `objects/elevator.json` | `Elevator` |  |
 | `objects/escape_dachora.json` | `EscapeDachora` |  |
 | `objects/escape_etecoon.json` | `EscapeEtecoon` |  |
 | `objects/etecoon.json` | `Etecoon` | jump_sound, wake_sound, wall_sound |
-| `objects/gate.json` | `Gate` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/gate_switch_blue_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/gate_switch_blue_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/gate_switch_green_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
-| `objects/gate_switch_green_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
+| `objects/gate.json` | `Gate` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/gate_switch_blue_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/gate_switch_blue_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/gate_switch_green_left.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
+| `objects/gate_switch_green_right.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
 | `objects/glass_tube.json` | `GlassTube` | break_sound, bubble, crack, cracking, dud_sound, intact, open_patch, shattered |
 | `objects/gunship.json` | `Gunship` | bottom, bottom_below_top, glow, hover_sound, pad_above_top, pad_closed, pad_closing, pad_closing_sound, pad_opening, pad_opening_sound, saved_message_before_opening_updates, saved_message_hold_updates, saving_sound, saving_updates, top |
-| `objects/item_shell.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound |
+| `objects/item_shell.json` | `Barrier` | any_hit, close_sound, health, hurt_sound, open_sound, opens_around_player, refused_sound, sealed_sound, shown_on_first_turn |
 | `objects/morph_ball_eye.json` | `MorphBallEye` | activation_sound, beam_stop_sound, transition_updates |
 | `objects/samus_eater.json` | `SamusEaters` |  |
 | `rooms/tourian_statue_hall.json` | `TourianStatueHall` |  |
 | `samus/power_bomb.json` | `PowerBomb` | blast_glows, blast_ovals, blast_reaches, flash_blast_glows, flash_blast_ovals, flash_blast_reaches, fuse_updates, height_parts, rehit_after, width_parts |
-| `samus/samus.json` | `Samus` | bomb_jump_fuse_left, bomb_spread_fuses, bomb_spread_throws, bomb_spread_updates_per_pixel, bomb_spread_wind_up_updates, boost_stride_counts, boost_stride_updates, boosted_dash_cap, breath_bubble_below_top, breath_bubble_effect, breath_bubble_every, breath_bubble_hold_updates, breath_high_sound, breath_low_sound, breath_mouth_above_top, can_crawl, can_crouch, can_jump_while_crawling, charge_sound_updates, charged_spin_updates, climb_per_pixel, crawl_bounce_fall_speed, crawl_bounce_speed, crawl_enter_pictures, crawl_leave_pictures, crawl_needs, crawl_second_bounce_speed, crouch_jump_lift, crouch_pictures, crouch_while_running, crystal_flash_ammunition, crystal_flash_drain_every, crystal_flash_energy_below, crystal_flash_energy_each, dash_acceleration, dash_action, dash_boost_needs, dash_cap, dash_stride_updates, fast_fall_look_speed, forms, gravity_damage_over, half_width, hard_landing_speed, hazard_invincible_updates, hazard_knockback_updates, hurt_end_count, hurt_flash_coloured_counts, hurt_recovery_count, hurt_sound_count, invincible_updates, jump_boost_needs, jump_buffer_updates, jump_cut_speed, jump_start_pictures, jump_while_crawling_needs, knockback_updates, land_effect, landing_pictures, low_energy, mediums, most_whole_across, reserve_refill_per_update, room_damage_sound, room_damage_sound_every, room_damage_sound_least_energy, run_stride_updates, shinespark_crash_updates, shinespark_echo_pool, shinespark_echo_shot, shinespark_least_energy, shinespark_lift, shinespark_most_rise, shinespark_rise_gain, shinespark_speed, shinespark_top_speed, shinespark_windup_updates, spark_finished_glow_updates, spark_glow_updates, spark_hurt_count, spark_windup_glow_updates, special_attack_trails, special_attack_updates, special_attacks, spin_landing_pictures, spin_start_updates, stand_pictures, starting_energy, stored_shine_sound_updates, stored_shine_updates, turn_pictures, varia_damage_over, wall_jump_effect, wall_jump_effect_behind, wall_jump_launch_updates, wall_jump_reach, wall_jump_ready_pictures, weapons, xray_aim_bands, xray_closing_updates, xray_reach, xray_warm_up_updates, xray_widening_step, xray_widest_half_width |
+| `samus/samus.json` | `Samus` | bomb_jump_fuse_left, bomb_spread_fuses, bomb_spread_throws, bomb_spread_updates_per_pixel, bomb_spread_wind_up_updates, boost_stride_counts, boost_stride_updates, boosted_dash_cap, breath_bubble_below_top, breath_bubble_effect, breath_bubble_every, breath_bubble_hold_updates, breath_high_sound, breath_low_sound, breath_mouth_above_top, can_crawl, can_crouch, can_jump_while_crawling, charge_sound_updates, charged_spin_updates, climb_per_pixel, crawl_bounce_fall_speed, crawl_bounce_speed, crawl_enter_pictures, crawl_leave_pictures, crawl_needs, crawl_second_bounce_speed, crouch_jump_lift, crouch_pictures, crouch_while_running, crystal_flash_ammunition, crystal_flash_drain_every, crystal_flash_energy_below, crystal_flash_energy_each, dash_acceleration, dash_action, dash_boost_needs, dash_cap, dash_stride_updates, fast_fall_look_speed, forms, gravity_damage_over, half_width, hard_landing_speed, hazard_invincible_updates, hazard_knockback_updates, hurt_end_count, hurt_flash_coloured_counts, hurt_recovery_count, hurt_sound_count, invincible_updates, jump_boost_needs, jump_buffer_updates, jump_cut_speed, jump_start_pictures, jump_while_crawling_needs, jumpless_turn_aims, knockback_updates, land_effect, landing_pictures, low_energy, mediums, most_whole_across, reserve_refill_per_update, room_damage_sound, room_damage_sound_every, room_damage_sound_least_energy, run_stride_updates, shinespark_crash_updates, shinespark_echo_pool, shinespark_echo_shot, shinespark_least_energy, shinespark_lift, shinespark_most_rise, shinespark_rise_gain, shinespark_speed, shinespark_top_speed, shinespark_windup_updates, spark_finished_glow_updates, spark_glow_updates, spark_hurt_count, spark_windup_glow_updates, special_attack_trails, special_attack_updates, special_attacks, spin_landing_pictures, spin_start_updates, stand_pictures, starting_energy, stored_shine_sound_updates, stored_shine_updates, turn_pictures, varia_damage_over, wall_jump_effect, wall_jump_effect_behind, wall_jump_launch_updates, wall_jump_reach, wall_jump_ready_pictures, weapons, xray_aim_bands, xray_closing_updates, xray_reach, xray_warm_up_updates, xray_widening_step, xray_widest_half_width |
 
 ## Room layouts
 
@@ -254,7 +254,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `rooms/brinstar/hellway_in_red_brinstar_kraid.json` |  |
 | `rooms/brinstar/hopper_energy_tank_in_green_blue_brinstar.json` |  |
 | `rooms/brinstar/kraid_eye_door_in_red_brinstar_kraid.json` |  |
-| `rooms/brinstar/kraid_in_kraid.json` | ceiling_clear, spikes_clear |
+| `rooms/brinstar/kraid_in_kraid.json` | ceiling_clear, ceiling_fill_clear, spikes_clear |
 | `rooms/brinstar/kraid_refill_in_yellow_refill.json` |  |
 | `rooms/brinstar/map_station_room_door_on_right_in_map_statues.json` |  |
 | `rooms/brinstar/mini_kraid_in_red_brinstar_kraid.json` |  |
@@ -701,10 +701,10 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `colours/{graphics}/old_tourian_red_flashing.json` | `game/rooms/crateria/climb.tscn` |
 | `colours/{graphics}/parlor_escape_sky_flicker.json` | `game/rooms/crateria/parlor.tscn` |
 | `colours/{graphics}/spore_spawn_blue_background_spores.json` | `game/rooms/brinstar/spore_spawn.tscn` |
-| `colours/{graphics}/tourian_background_red_flashing.json` | `game/rooms/tourian/tourian_escape1.tscn`, `game/rooms/tourian/tourian_escape2.tscn`, `game/rooms/tourian/tourian_escape3.tscn` and 1 more |
-| `colours/{graphics}/tourian_general_level_red_flashing.json` | `game/rooms/tourian/tourian_escape1.tscn`, `game/rooms/tourian/tourian_escape2.tscn`, `game/rooms/tourian/tourian_escape3.tscn` and 1 more |
+| `colours/{graphics}/tourian_background_red_flashing.json` | `game/rooms/tourian/mother_brain.tscn`, `game/rooms/tourian/tourian_escape1.tscn`, `game/rooms/tourian/tourian_escape2.tscn` and 2 more |
+| `colours/{graphics}/tourian_general_level_red_flashing.json` | `game/rooms/tourian/mother_brain.tscn`, `game/rooms/tourian/tourian_escape1.tscn`, `game/rooms/tourian/tourian_escape2.tscn` and 2 more |
 | `colours/{graphics}/tourian_glowing_arkanoid_blocks_and_red_orbs.json` | `game/rooms/tourian/big_boy.tscn`, `game/rooms/tourian/blue_hopper.tscn`, `game/rooms/tourian/dust_torizo.tscn` and 9 more |
-| `colours/{graphics}/tourian_red_flashing_arkanoid_blocks_and_red_orbs.json` | `game/rooms/tourian/tourian_escape1.tscn`, `game/rooms/tourian/tourian_escape2.tscn`, `game/rooms/tourian/tourian_escape3.tscn` and 1 more |
+| `colours/{graphics}/tourian_red_flashing_arkanoid_blocks_and_red_orbs.json` | `game/rooms/tourian/mother_brain.tscn`, `game/rooms/tourian/tourian_escape1.tscn`, `game/rooms/tourian/tourian_escape2.tscn` and 2 more |
 | `colours/{graphics}/upper_crateria_red_flashing.json` | `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/landing_site.tscn`, `game/rooms/crateria/parlor.tscn` |
 | `colours/{graphics}/wrecked_ship_green_lights.json` | `game/rooms/wrecked_ship/assembly_line.tscn`, `game/rooms/wrecked_ship/attic.tscn`, `game/rooms/wrecked_ship/basement.tscn` and 10 more |
 | `effects/backdrop_wave_heat.json` | `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/crateria_power_bombs.tscn`, `game/rooms/crateria/gauntlet_energy_tank.tscn` and 50 more |
@@ -714,7 +714,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `effects/ceres_debris_light.json` | `game/rooms/ceres/falling_tile.tscn` |
 | `effects/ceres_haze.json` | `game/rooms/ceres/ceres_elevator.tscn`, `game/rooms/ceres/ceres_ridley.tscn`, `game/rooms/ceres/ceres_ridley_hallway.tscn` and 3 more |
 | `effects/ceres_haze_escape.json` | `game/rooms/ceres/ceres_elevator.tscn`, `game/rooms/ceres/ceres_ridley.tscn`, `game/rooms/ceres/ceres_ridley_hallway.tscn` and 3 more |
-| `effects/fog.json` | `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/pit.tscn`, `game/rooms/crateria/statues_hallway.tscn` |
+| `effects/fog.json` | `game/rooms/crateria/bomb_torizo.tscn`, `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/pit.tscn` and 17 more |
 | `effects/rain.json` | `game/rooms/crateria/landing_site.tscn` |
 | `effects/short_big_dust_cloud.json` | `game/rooms/crateria/bomb_torizo.tscn`, `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/flyway.tscn` and 6 more |
 | `effects/small_explosion.json` | `game/rooms/crateria/bomb_torizo.tscn`, `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/flyway.tscn` and 6 more |
@@ -774,9 +774,123 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `objects/save_station_rest.json` | `game/objects/station/save_station.tscn` |
 | `objects/save_station_working.json` | `game/objects/station/save_station.tscn` |
 | `pause/pause.json` | `game/pause/PauseScreen.cs` |
+| `pictures/region_maps.json` | `engine/content/ContentLibrary.cs` |
+| `pictures/twins.json` | `engine/content/ContentLibrary.cs` |
 | `rooms/escape_shaft_wall_blast.json` | `game/rooms/crateria/climb.tscn` |
 | `rooms/scroll_layouts.json` | `game/compatibility/KeptScrollCells.cs` |
 | `samus/colours.json` | `game/samus/Samus.Colours.cs` |
 | `samus/death.json` | `game/samus/DeathMode.cs` |
 | `text/emergency.png` | `game/rooms/ceres/ceres_ridley.tscn` |
+| `tiles/green_blue_brinstar/100.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |
+| `tiles/green_blue_brinstar/100_h.png` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/first_missile.tscn` |
+| `tiles/green_blue_brinstar/101.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |
+| `tiles/green_blue_brinstar/101_h.png` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/first_missile.tscn` |
+| `tiles/green_blue_brinstar/102.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |
+| `tiles/green_blue_brinstar/102_h.png` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/first_missile.tscn` |
+| `tiles/green_blue_brinstar/69.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |
+| `tiles/green_blue_brinstar/69_h.png` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/first_missile.tscn` |
+| `tiles/green_blue_brinstar/70.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |
+| `tiles/green_blue_brinstar/70_h.png` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/first_missile.tscn` |
+| `tiles/green_blue_brinstar/71.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |
+| `tiles/green_blue_brinstar/71_h.png` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/first_missile.tscn` |
+| `tiles/green_blue_brinstar/72.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |
+| `tiles/green_blue_brinstar/72_h.png` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/first_missile.tscn` |
+| `tiles/green_blue_brinstar/73.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |
+| `tiles/green_blue_brinstar/73_h.png` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/first_missile.tscn` |
+| `tiles/heated_norfair/100.png` | `game/rooms/norfair/screw_attack.tscn`, `game/rooms/norfair/speed_booster.tscn`, `game/rooms/norfair/wave_beam.tscn` |
+| `tiles/heated_norfair/101.png` | `game/rooms/norfair/screw_attack.tscn`, `game/rooms/norfair/speed_booster.tscn`, `game/rooms/norfair/wave_beam.tscn` |
+| `tiles/heated_norfair/102.png` | `game/rooms/norfair/screw_attack.tscn`, `game/rooms/norfair/speed_booster.tscn`, `game/rooms/norfair/wave_beam.tscn` |
+| `tiles/heated_norfair/69.png` | `game/rooms/norfair/screw_attack.tscn`, `game/rooms/norfair/speed_booster.tscn`, `game/rooms/norfair/wave_beam.tscn` |
+| `tiles/heated_norfair/70.png` | `game/rooms/norfair/screw_attack.tscn`, `game/rooms/norfair/speed_booster.tscn`, `game/rooms/norfair/wave_beam.tscn` |
+| `tiles/heated_norfair/71.png` | `game/rooms/norfair/screw_attack.tscn`, `game/rooms/norfair/speed_booster.tscn`, `game/rooms/norfair/wave_beam.tscn` |
+| `tiles/heated_norfair/72.png` | `game/rooms/norfair/screw_attack.tscn`, `game/rooms/norfair/speed_booster.tscn`, `game/rooms/norfair/wave_beam.tscn` |
+| `tiles/heated_norfair/73.png` | `game/rooms/norfair/screw_attack.tscn`, `game/rooms/norfair/speed_booster.tscn`, `game/rooms/norfair/wave_beam.tscn` |
+| `tiles/lower_crateria/100_h.png` | `game/rooms/crateria/final_missile.tscn` |
+| `tiles/lower_crateria/101_h.png` | `game/rooms/crateria/final_missile.tscn` |
+| `tiles/lower_crateria/102_h.png` | `game/rooms/crateria/final_missile.tscn` |
+| `tiles/lower_crateria/69_h.png` | `game/rooms/crateria/final_missile.tscn` |
+| `tiles/lower_crateria/70_h.png` | `game/rooms/crateria/final_missile.tscn` |
+| `tiles/lower_crateria/71_h.png` | `game/rooms/crateria/final_missile.tscn` |
+| `tiles/lower_crateria/72_h.png` | `game/rooms/crateria/final_missile.tscn` |
+| `tiles/lower_crateria/73_h.png` | `game/rooms/crateria/final_missile.tscn` |
+| `tiles/red_brinstar_kraid/100.png` | `game/rooms/brinstar/spazer.tscn` |
+| `tiles/red_brinstar_kraid/100_h.png` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/xray_scope.tscn` |
+| `tiles/red_brinstar_kraid/101.png` | `game/rooms/brinstar/spazer.tscn` |
+| `tiles/red_brinstar_kraid/101_h.png` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/xray_scope.tscn` |
+| `tiles/red_brinstar_kraid/102.png` | `game/rooms/brinstar/spazer.tscn` |
+| `tiles/red_brinstar_kraid/102_h.png` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/xray_scope.tscn` |
+| `tiles/red_brinstar_kraid/69.png` | `game/rooms/brinstar/spazer.tscn` |
+| `tiles/red_brinstar_kraid/69_h.png` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/xray_scope.tscn` |
+| `tiles/red_brinstar_kraid/70.png` | `game/rooms/brinstar/spazer.tscn` |
+| `tiles/red_brinstar_kraid/70_h.png` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/xray_scope.tscn` |
+| `tiles/red_brinstar_kraid/71.png` | `game/rooms/brinstar/spazer.tscn` |
+| `tiles/red_brinstar_kraid/71_h.png` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/xray_scope.tscn` |
+| `tiles/red_brinstar_kraid/72.png` | `game/rooms/brinstar/spazer.tscn` |
+| `tiles/red_brinstar_kraid/72_h.png` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/xray_scope.tscn` |
+| `tiles/red_brinstar_kraid/73.png` | `game/rooms/brinstar/spazer.tscn` |
+| `tiles/red_brinstar_kraid/73_h.png` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/xray_scope.tscn` |
+| `tiles/sandless_maridia/100.png` | `game/rooms/maridia/plasma.tscn` |
+| `tiles/sandless_maridia/101.png` | `game/rooms/maridia/plasma.tscn` |
+| `tiles/sandless_maridia/102.png` | `game/rooms/maridia/plasma.tscn` |
+| `tiles/sandless_maridia/69.png` | `game/rooms/maridia/plasma.tscn` |
+| `tiles/sandless_maridia/70.png` | `game/rooms/maridia/plasma.tscn` |
+| `tiles/sandless_maridia/71.png` | `game/rooms/maridia/plasma.tscn` |
+| `tiles/sandless_maridia/72.png` | `game/rooms/maridia/plasma.tscn` |
+| `tiles/sandless_maridia/73.png` | `game/rooms/maridia/plasma.tscn` |
+| `tiles/sandy_maridia/100.png` | `game/rooms/maridia/springball.tscn` |
+| `tiles/sandy_maridia/100_h.png` | `game/rooms/maridia/space_jump.tscn` |
+| `tiles/sandy_maridia/101.png` | `game/rooms/maridia/springball.tscn` |
+| `tiles/sandy_maridia/101_h.png` | `game/rooms/maridia/space_jump.tscn` |
+| `tiles/sandy_maridia/102.png` | `game/rooms/maridia/springball.tscn` |
+| `tiles/sandy_maridia/102_h.png` | `game/rooms/maridia/space_jump.tscn` |
+| `tiles/sandy_maridia/69.png` | `game/rooms/maridia/springball.tscn` |
+| `tiles/sandy_maridia/69_h.png` | `game/rooms/maridia/space_jump.tscn` |
+| `tiles/sandy_maridia/70.png` | `game/rooms/maridia/springball.tscn` |
+| `tiles/sandy_maridia/70_h.png` | `game/rooms/maridia/space_jump.tscn` |
+| `tiles/sandy_maridia/71.png` | `game/rooms/maridia/springball.tscn` |
+| `tiles/sandy_maridia/71_h.png` | `game/rooms/maridia/space_jump.tscn` |
+| `tiles/sandy_maridia/72.png` | `game/rooms/maridia/springball.tscn` |
+| `tiles/sandy_maridia/72_h.png` | `game/rooms/maridia/space_jump.tscn` |
+| `tiles/sandy_maridia/73.png` | `game/rooms/maridia/springball.tscn` |
+| `tiles/sandy_maridia/73_h.png` | `game/rooms/maridia/space_jump.tscn` |
+| `tiles/unheated_norfair/100.png` | `game/rooms/norfair/ice_beam.tscn` |
+| `tiles/unheated_norfair/100_h.png` | `game/rooms/norfair/grapple_beam.tscn`, `game/rooms/norfair/hi_jump_boots.tscn` |
+| `tiles/unheated_norfair/101.png` | `game/rooms/norfair/ice_beam.tscn` |
+| `tiles/unheated_norfair/101_h.png` | `game/rooms/norfair/grapple_beam.tscn`, `game/rooms/norfair/hi_jump_boots.tscn` |
+| `tiles/unheated_norfair/102.png` | `game/rooms/norfair/ice_beam.tscn` |
+| `tiles/unheated_norfair/102_h.png` | `game/rooms/norfair/grapple_beam.tscn`, `game/rooms/norfair/hi_jump_boots.tscn` |
+| `tiles/unheated_norfair/69.png` | `game/rooms/norfair/ice_beam.tscn` |
+| `tiles/unheated_norfair/69_h.png` | `game/rooms/norfair/grapple_beam.tscn`, `game/rooms/norfair/hi_jump_boots.tscn` |
+| `tiles/unheated_norfair/70.png` | `game/rooms/norfair/ice_beam.tscn` |
+| `tiles/unheated_norfair/70_h.png` | `game/rooms/norfair/grapple_beam.tscn`, `game/rooms/norfair/hi_jump_boots.tscn` |
+| `tiles/unheated_norfair/71.png` | `game/rooms/norfair/ice_beam.tscn` |
+| `tiles/unheated_norfair/71_h.png` | `game/rooms/norfair/grapple_beam.tscn`, `game/rooms/norfair/hi_jump_boots.tscn` |
+| `tiles/unheated_norfair/72.png` | `game/rooms/norfair/ice_beam.tscn` |
+| `tiles/unheated_norfair/72_h.png` | `game/rooms/norfair/grapple_beam.tscn`, `game/rooms/norfair/hi_jump_boots.tscn` |
+| `tiles/unheated_norfair/73.png` | `game/rooms/norfair/ice_beam.tscn` |
+| `tiles/unheated_norfair/73_h.png` | `game/rooms/norfair/grapple_beam.tscn`, `game/rooms/norfair/hi_jump_boots.tscn` |
+| `tiles/upper_crateria/100_h.png` | `game/rooms/crateria/gauntlet_energy_tank.tscn` |
+| `tiles/upper_crateria/101_h.png` | `game/rooms/crateria/gauntlet_energy_tank.tscn` |
+| `tiles/upper_crateria/102_h.png` | `game/rooms/crateria/gauntlet_energy_tank.tscn` |
+| `tiles/upper_crateria/69_h.png` | `game/rooms/crateria/gauntlet_energy_tank.tscn` |
+| `tiles/upper_crateria/70_h.png` | `game/rooms/crateria/gauntlet_energy_tank.tscn` |
+| `tiles/upper_crateria/71_h.png` | `game/rooms/crateria/gauntlet_energy_tank.tscn` |
+| `tiles/upper_crateria/72_h.png` | `game/rooms/crateria/gauntlet_energy_tank.tscn` |
+| `tiles/upper_crateria/73_h.png` | `game/rooms/crateria/gauntlet_energy_tank.tscn` |
+| `tiles/wrecked_ship_power_off/100.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_off/101.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_off/102.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_off/69.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_off/70.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_off/71.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_off/72.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_off/73.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_on/100.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_on/101.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_on/102.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_on/69.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_on/70.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_on/71.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_on/72.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_on/73.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/{graphics}/door_lit.json` | `game/rooms/doors/DoorTransitionMode.cs` |

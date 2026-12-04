@@ -14,5 +14,5 @@ script = ExtResource("3")
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("3")
 
-[node name="Beam" type="Polygon2D" parent="."]
-visible = false
+[node name="Beam" type="PointLight2D" parent="."]
+enabled = false

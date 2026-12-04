@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://game/bosses/crocomire/Crocomire.cs" id="1"]
 [ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
 [ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="3"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="4"]
 
 [node name="Crocomire" type="Node2D"]
 script = ExtResource("1")
@@ -10,6 +11,13 @@ DataFile = "bosses/crocomire.json"
 
 [node name="Tongue" type="Node2D" parent="."]
 script = ExtResource("3")
+
+[node name="TongueGlow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Tongue")
+GlowsByMap = true
+Glow = 0.45
+Strength = 0.0
 
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("3")
@@ -101,3 +109,10 @@ Role = 2
 [node name="Part10Touch" type="Node2D" parent="."]
 script = ExtResource("2")
 Role = 2
+
+[node name="Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Strength = 0.0
+Glow = 0.25

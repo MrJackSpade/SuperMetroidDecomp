@@ -16,6 +16,26 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>The definition, with this game's actions.</summary>
     public SuperMetroid() => Actions = [.. Data.Actions.All.Select(action => action.Name)];
 
+    /// <summary>
+    /// The game as <typeparamref name="T"/> runs it, everything <paramref name="game"/> was given kept: the game hosted
+    /// another way, by what plays a recording through it or renders it, or a check that begins it its own way.
+    /// </summary>
+    public static T Hosting<T>(GameDefinition game) where T : SuperMetroid, new()
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        var hosted = new T();
+        foreach (Godot.Collections.Dictionary property in game.GetPropertyList())
+        {
+            var usage = (PropertyUsageFlags)property["usage"].AsInt64();
+            if (!usage.HasFlag(PropertyUsageFlags.ScriptVariable) || !usage.HasFlag(PropertyUsageFlags.Storage))
+                continue;
+            StringName name = property["name"].AsStringName();
+            hosted.Set(name, game.Get(name));
+        }
+
+        return hosted;
+    }
+
     /// <inheritdoc/>
     public override Dictionary<string, List<string>> StandardBindings => Data.Actions.StandardBindings;
 
@@ -24,7 +44,10 @@ public partial class SuperMetroid : GameDefinition
 
 #if GODOT_ANDROID
     /// <summary>On a handheld the game makes its own assets, from the ROM the player chooses.</summary>
-    public override Engine.Content.AssetsMaker? AssetsMaker => new RomAssets();
+    public override Engine.Content.AssetsMaker AssetsMaker => new RomAssets();
+#else
+    /// <summary>On a computer the program shipped beside the game makes its assets, from the ROM the player chooses.</summary>
+    public override Engine.Content.AssetsMaker AssetsMaker => new ExtractorProgramAssets();
 #endif
 
     /// <summary>The game starts on its title screen.</summary>
@@ -57,7 +80,7 @@ public partial class SuperMetroid : GameDefinition
     [
         new Escape(),
         new Compatibility.FrameRandom(_random ?? throw new InvalidOperationException("The session's services were asked for before its random numbers.")),
-        new Menus.DemoSchedule(),
+        CreateDemoSchedule(),
         new ElevatorJourney(),
         new SpacetimeTravel(),
         new PauseHeldButtons(),
@@ -68,6 +91,9 @@ public partial class SuperMetroid : GameDefinition
         new Compatibility.KeptExploredMaps(),
         _assists = CreateAssists(),
     ];
+
+    /// <summary>Makes the schedule of the title's demos for a session: the title's own, a set each time it is left alone.</summary>
+    protected virtual Menus.DemoSchedule CreateDemoSchedule() => new();
 
     /// <summary>Makes the tester's assists for a session: with the settings the tester last kept.</summary>
     protected virtual Assists.TesterAssists CreateAssists() => new();

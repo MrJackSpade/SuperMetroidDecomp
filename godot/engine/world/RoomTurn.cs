@@ -3,8 +3,8 @@ using Engine.Shared;
 namespace Engine.World;
 
 /// <summary>
-/// A turn a room is shown with: the player, and the objects of the room it names, are drawn where turning them about
-/// a point puts them. It changes only where things are shown, never where they are, and what it does not name is
+/// A turn a room is shown with: the player, what the player launches, and the objects of the room it names, are drawn
+/// where turning them about a point puts them. It changes only where things are shown, never where they are, and what it does not name is
 /// shown where it stands.
 /// </summary>
 /// <param name="Radians">How far it is turned, clockwise on screen.</param>

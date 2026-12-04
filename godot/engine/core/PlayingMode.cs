@@ -83,6 +83,12 @@ public partial class PlayingMode : GameMode, IRoomPlay
         AddChild(_room);
         _room.Setup(Session, Session.Player, entry, asksForMusic: true);
         _hud?.Refresh(Session, _room);
+
+        // What the room left drew is let go of, and so is what its C# objects made and held: those are freed only as
+        // the collector reaches them, which on a device that makes little garbage can be never, so they are collected
+        // here, as play changes rooms (#4103).
+        Session.Content.LetGoOfUnusedPictures();
+        GC.Collect();
     }
 
     /// <summary>The input of the update that was suspended for a message, which the rest of it is played with.</summary>

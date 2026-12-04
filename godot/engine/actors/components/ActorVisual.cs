@@ -17,6 +17,9 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <inheritdoc/>
     public void Recolour(string source, IReadOnlyList<Shared.ColourSwap> swaps) => (_recolouring ??= new Ui.Recolouring(this)).Recolour(source, swaps);
 
+    /// <summary>Whether it is showing changed colours that <paramref name="source"/> asked for.</summary>
+    public bool ShowsColours(string source) => _recolouring?.Shows(source) == true;
+
     /// <summary>Whether the picture it is showing is at <paramref name="place"/> or in the folder that names.</summary>
     public bool ShowsPicturesIn(string place) =>
         Picture.Length > 0 && _content is { } content && Ui.Recolouring.LiesIn(content.Named(Picture), place);
@@ -69,9 +72,10 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         bool shows = Picture.Length > 0 && _content is not null;
         _texture = shows ? _content!.LoadTexture(Picture) : null;
         _frontTexture = shows ? _content!.LoadFrontOf(Picture) : null;
+        _emissionTexture = shows ? _content!.LoadMapOf(Picture, ContentLibrary.EmissionMap) : null;
         if (_frontTexture is not null && _front is null)
         {
-            _front = new VisualFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = World.RoomDepth.TilesInFront, UseParentMaterial = true };
+            _front = new VisualFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = World.RoomDepth.TilesInFront - (FrontUnderCaps ? 1 : 0), UseParentMaterial = true };
             AddChild(_front, forceReadableName: false, InternalMode.Back);
         }
 
@@ -133,39 +137,229 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
             Bind(ContentLibrary.ForProject());
     }
 
+    /// <summary>
+    /// Whether the thing gives off its own light now (<see cref="SurfaceEmission"/>): then no other light falls on its
+    /// picture, which would only pile onto its glow (the experiment of #3999). So while any of what glows of it says it
+    /// does (<see cref="GivesOwnLightBy"/>): a jet ripper's flame and eye each glow by a map of their own.
+    /// </summary>
+    public bool GivesOwnLight => _givingLight.Count > 0;
+
+    /// <summary>What glows of it and says it gives off light now.</summary>
+    private readonly HashSet<object> _givingLight = [];
+
+    /// <summary>
+    /// Whether part of its picture glows now (an eye, a flame): the rest is lit by the room's lights but not by that
+    /// glow's own (<see cref="World.GlowLight"/>), which stands nearer to it than to anything.
+    /// </summary>
+    public bool GlowsInPart => _glowingInPart.Count > 0;
+
+    /// <summary>What glows of it over part of its picture now.</summary>
+    private readonly HashSet<object> _glowingInPart = [];
+
+    /// <summary>Says whether <paramref name="glow"/>, something that glows of it, glows over part of its picture now.</summary>
+    public void GlowsInPartBy(object glow, bool glows)
+    {
+        ArgumentNullException.ThrowIfNull(glow);
+        if (glows)
+            _glowingInPart.Add(glow);
+        else
+            _glowingInPart.Remove(glow);
+    }
+
+    /// <summary>Says whether <paramref name="giver"/>, something that glows of it, gives off light now.</summary>
+    public void GivesOwnLightBy(object giver, bool gives)
+    {
+        ArgumentNullException.ThrowIfNull(giver);
+        if (gives)
+            _givingLight.Add(giver);
+        else
+            _givingLight.Remove(giver);
+    }
+
+    /// <summary>
+    /// Whether the part of its picture drawn in front of the room's things lies under the doors' caps there, as a Draygon
+    /// cannon's sparks do, which the cartridge draws behind the cap beside them.
+    /// </summary>
+    [Export]
+    public bool FrontUnderCaps { get; set; }
+
+    /// <summary>
+    /// Whether it is lit as one body with its thing's other pictures wherever it is drawn: drawn in front of the player,
+    /// it is still lit all over, not about its outline alone. Kraid's head, arm and foot, drawn over Samus as the
+    /// cartridge draws them, are lit as his body behind her is; lit about their outlines, his head showed a flat shade
+    /// against his body, flashing grey where his body flashed white.
+    /// </summary>
+    [Export]
+    public bool LitAsOneBody { get; set; }
+
     /// <inheritdoc/>
-    public override void _Draw() => DrawPicture(this, _texture);
+    public override void _Process(double delta)
+    {
+        if (Godot.Engine.IsEditorHint())
+            return;
+        // The room's lights fall on the picture unless it gives off its own. Drawn in front of the room's things (in
+        // front of the player), nearer than every light in the room, it is lit about its outline only, unless it is part
+        // of the wall, as a door is (its thing stops light as rock does, BlocksLight): the light falls on
+        // its face as on the rock's.
+        _partOfWall ??= GetParent()?.GetChildren().OfType<BlocksLight>().Any() == true;
+        bool inFront = Depth() >= World.RoomDepth.InFrontOfThings && !_partOfWall.Value && !LitAsOneBody;
+        LightMask = GivesOwnLight || inFront ? 0 : GlowsInPart ? World.BehindFront.Lit & ~World.GlowLight.Mask : World.BehindFront.Lit;
+        bool edged = !GivesOwnLight && inFront;
+        if (edged && _edges is null)
+        {
+            _edges = new World.EdgeLight { Name = "Edges", Draws = on => DrawPicture(on, _texture, Transform2D.Identity), RedrawsEveryUpdate = true };
+            AddChild(_edges, forceReadableName: false, InternalMode.Back);
+        }
+
+        if (_edges is not null)
+            _edges.Visible = edged;
+    }
+
+    /// <summary>Whether its thing is part of the wall, stopping light as rock does; worked out the first time it is drawn.</summary>
+    private bool? _partOfWall;
+
+    /// <summary>The light about its outline, made the first time it is drawn in front of the room's things.</summary>
+    private World.EdgeLight? _edges;
+
+    /// <summary>The depth it is drawn at among the room's, its own and those above it that it is drawn relative to.</summary>
+    private int Depth()
+    {
+        int depth = 0;
+        for (Node? node = this; node is CanvasItem item; node = node.GetParent())
+        {
+            depth += item.ZIndex;
+            if (!item.ZAsRelative)
+                break;
+        }
+
+        return depth;
+    }
+
+    /// <inheritdoc/>
+    public override void _Draw() => DrawPicture(this, _texture, Transform2D.Identity);
 
     /// <summary>Draws the part of its picture that lies in front, for what shows it at that depth.</summary>
-    internal void DrawFront(CanvasItem front) => DrawPicture(front, _frontTexture);
+    internal void DrawFront(CanvasItem front) => DrawPicture(front, _frontTexture, Transform2D.Identity);
 
-    /// <summary>Draws one of its picture's textures where the picture lies, mirrored and row by row as the picture is.</summary>
-    private void DrawPicture(CanvasItem on, Texture2D? texture)
+    /// <summary>The picture it is showing now; none while it shows nothing.</summary>
+    internal Texture2D? ShownPicture => _texture;
+
+    /// <summary>Whether the picture it is showing is mirrored left to right.</summary>
+    internal bool ShownMirrored => _mirrored;
+
+    /// <summary>Where the picture it is showing has its top-left corner from its own origin before it is mirrored: its own offset and its step's.</summary>
+    internal Vector2I ShownOffset => PictureOffset + _stepOffset;
+
+    /// <summary>The middle of the picture it is showing, from its own origin, mirrored as the picture is.</summary>
+    internal Vector2 ShownMiddle
+    {
+        get
+        {
+            Vector2 size = _texture?.GetSize() ?? Vector2.Zero;
+            Vector2I offset = ShownOffset;
+            return new Vector2(_mirrored ? -offset.X - size.X / 2 : offset.X + size.X / 2, offset.Y + size.Y / 2);
+        }
+    }
+
+    /// <summary>
+    /// Draws the picture it is showing on <paramref name="on"/> where it lies, <paramref name="placed"/> being where it
+    /// lies on <paramref name="on"/>, for what shows it again (a surface's glow).
+    /// </summary>
+    internal void DrawShownOn(CanvasItem on, Transform2D placed) => DrawPicture(on, _texture, placed);
+
+    /// <summary>Whether its picture has a part drawn in front of the room's things (<see cref="VisualFront"/>).</summary>
+    internal bool HasFront => _frontTexture is not null;
+
+    /// <summary>The emission map of its picture now: what of it gives off light of its own; none for a picture without one.</summary>
+    internal Texture2D? ShownEmission => _emissionTexture;
+
+    private Texture2D? _emissionTexture;
+
+    /// <summary>The map named <paramref name="map"/> of its picture now (<see cref="ContentLibrary.LoadMapOf"/>); none for a picture without one.</summary>
+    internal Texture2D? ShownMap(string map) => map == ContentLibrary.EmissionMap ? _emissionTexture
+        : Picture.Length > 0 && _content is not null ? _content.LoadMapOf(Picture, map) : null;
+
+    /// <summary>Draws <paramref name="map"/>, a map of its picture, on <paramref name="on"/>, where the picture lies, it lying at <paramref name="placed"/> there.</summary>
+    internal void DrawMapOn(CanvasItem on, Texture2D map, Transform2D placed) => DrawPicture(on, map, placed);
+
+    /// <summary>
+    /// Draws the part of its picture drawn in front of the room's things on <paramref name="on"/>, where that part lies,
+    /// the picture lying at <paramref name="placed"/> there.
+    /// </summary>
+    internal void DrawFrontOn(CanvasItem on, Transform2D placed) => DrawPicture(on, _frontTexture, placed);
+
+    /// <summary>
+    /// Draws <paramref name="texture"/>, a picture the size of the one it shows (a mask of some of its pixels), on
+    /// <paramref name="on"/> where its picture lies, it lying at <paramref name="placed"/> there, mirrored and row by row
+    /// as the picture is.
+    /// </summary>
+    internal void DrawOverPicture(CanvasItem on, Texture2D texture, Transform2D placed) => DrawPicture(on, texture, placed);
+
+    /// <summary>The colour <paramref name="pictured"/>, drawn in <paramref name="region"/> of its pictures, is shown as now, its changes of colours applied.</summary>
+    internal Color ShownAs(Color pictured, int region) => _recolouring?.ShownAs(pictured, region) ?? pictured;
+
+    /// <summary>
+    /// The sides of the screen its picture is shown again beyond, turned over against its own edge, so a picture [ABC]
+    /// shown beyond both is [CBA][ABC][CBA]: what reaches on into the wide screen with no seam (#4296). None until it is told.
+    /// </summary>
+    public MirroredSides MirroredBeyond
+    {
+        get => _mirroredBeyond;
+        set
+        {
+            _mirroredBeyond = value;
+            QueueRedraw();
+        }
+    }
+
+    private MirroredSides _mirroredBeyond;
+
+    /// <summary>
+    /// Draws one of its picture's textures where the picture lies, <paramref name="placed"/> being where its own place
+    /// lies on <paramref name="on"/>, mirrored and row by row as the picture is, and again turned over beyond each side
+    /// it is shown beyond.
+    /// </summary>
+    private void DrawPicture(CanvasItem on, Texture2D? texture, Transform2D placed)
     {
         if (texture is null)
             return;
         var size = texture.GetSize();
-        Vector2I offset = PictureOffset + _stepOffset;
+        Vector2I offset = ShownOffset;
+        DrawPictureAt(on, placed, texture, size, offset.X, offset.Y, turnedOver: false);
+        // Its own left and right are the screen's, unless it is shown mirrored.
+        MirroredSides beyond = _mirroredBeyond;
+        if (beyond.HasFlag(_mirrored ? MirroredSides.Right : MirroredSides.Left))
+            DrawPictureAt(on, placed, texture, size, offset.X - size.X, offset.Y, turnedOver: true);
+        if (beyond.HasFlag(_mirrored ? MirroredSides.Left : MirroredSides.Right))
+            DrawPictureAt(on, placed, texture, size, offset.X + size.X, offset.Y, turnedOver: true);
+        on.DrawSetTransformMatrix(placed);
+    }
+
+    /// <summary>
+    /// Draws <paramref name="texture"/> of <paramref name="size"/> with its left edge at <paramref name="left"/> as the
+    /// picture lies before it is mirrored, turned over in itself where <paramref name="turnedOver"/> says, and mirrored
+    /// and row by row as the picture is. Turned over, it is drawn through a turn about its own middle, so where it lies
+    /// never hangs on where a rectangle of a width below nought is drawn, which put the turned-over copies beyond a
+    /// picture's sides one picture's width off (#4299).
+    /// </summary>
+    private void DrawPictureAt(CanvasItem on, Transform2D placed, Texture2D texture, Vector2 size, float left, float top, bool turnedOver)
+    {
+        if (_mirrored)
+            (left, turnedOver) = (-(left + size.X), !turnedOver);
+        on.DrawSetTransformMatrix(turnedOver ? placed * new Transform2D(new Vector2(-1, 0), new Vector2(0, 1), new Vector2(2 * left + size.X, 0)) : placed);
+        Rect2 Across(float y, float height) => new(left, y, size.X, height);
         if (_rows is { } rows)
         {
             int count = Math.Min(rows.Count, (int)size.Y);
             for (int row = 0; row < count; row++)
             {
-                if (rows[row] is not { } source)
-                    continue;
-                var from = new Rect2(0, source, size.X, 1);
-                Rect2 at = _mirrored
-                    ? new Rect2(-offset.X, offset.Y + row, -size.X, 1)
-                    : new Rect2(offset.X, offset.Y + row, size.X, 1);
-                on.DrawTextureRectRegion(texture, at, from);
+                if (rows[row] is { } source)
+                    on.DrawTextureRectRegion(texture, Across(top + row, 1), new Rect2(0, source, size.X, 1));
             }
 
             return;
         }
 
-        var area = new Rect2(offset, size);
-        if (_mirrored)
-            area = new Rect2(new Vector2(-offset.X, offset.Y), new Vector2(-size.X, size.Y));
-        on.DrawTextureRect(texture, area, tile: false);
+        on.DrawTextureRect(texture, Across(top, size.Y), tile: false);
     }
 }

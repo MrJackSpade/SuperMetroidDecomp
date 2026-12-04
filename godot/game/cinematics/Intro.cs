@@ -83,6 +83,9 @@ public partial class Intro : Cinematic
 
     private ScreenFade? _fade;
     private GradedView? _sceneRoot;
+
+    /// <summary>The frame of a flashback: black beside the cartridge's shot while one is up, and nowhere else.</summary>
+    private ScreenFrame? _flashbackFrame;
     private Node2D? _narration;
     private Sprite2D? _card;
     private PixelText? _words;
@@ -120,20 +123,23 @@ public partial class Intro : Cinematic
         _data = Session.Content.ReadData(DataFile);
         _timelines = TimelineSet.ReadFrom(_data);
 
+        // A flashback is framed as the cartridge frames it, while it is up; the rest of the opening fills the display.
+        _flashbackFrame = new ScreenFrame { Name = "FlashbackFrame", Visible = false };
+        AddChild(_flashbackFrame);
+
         // The colour behind the scenes lies on a layer of its own beneath them. A room shown in a scene draws its
         // tiles and what lies behind it at depths below everything else of its layer, and a colour laid in the same
         // layer would hide them.
-        var behind = new CanvasLayer { Name = "Backdrop", Layer = 0 };
+        var behind = new ScreenLayer { Name = "Backdrop", Layer = 0 };
         AddChild(behind);
-        var black = new ColorRect { Name = "Black", Color = new Color(_data.Text("backdrop")) };
-        black.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var black = new ScreenCover { Name = "Black", Color = new Color(_data.Text("backdrop")) };
         behind.AddChild(black);
-        var scenes = new CanvasLayer { Name = "Scenes", Layer = 1 };
+        var scenes = new ScreenLayer { Name = "Scenes", Layer = 1 };
         AddChild(scenes);
         _sceneRoot = new GradedView { Name = "Scene", Modulate = new Color(1, 1, 1, 0) };
         scenes.AddChild(_sceneRoot);
 
-        var pages = new CanvasLayer { Name = "Pages", Layer = 2 };
+        var pages = new ScreenLayer { Name = "Pages", Layer = 2 };
         AddChild(pages);
         _card = new Sprite2D { Name = "Card", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("first_card")) };
         pages.AddChild(_card);

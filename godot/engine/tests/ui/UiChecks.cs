@@ -145,7 +145,7 @@ public sealed class UiChecks
     public void TheAudioDirectorPlaysWhatWasAcceptedAndFollowsTheMusic()
     {
         using var game = new StandInGame();
-        game.Assets.WithBytes("sounds/beep.wav", TinyWav()).WithBytes("music/theme.wav", TinyWav());
+        game.Assets.WithBytes("sounds/beep.ogg", LayeredSoundChecks.Fixture("tone.ogg")).WithBytes("music/theme.ogg", LayeredSoundChecks.Fixture("tone.ogg"));
         var director = new AudioDirector(game.Session);
         // Sound plays only from inside the scene tree, which the check's own game is not in.
         TestRunner.Stage.AddChild(director);
@@ -171,32 +171,10 @@ public sealed class UiChecks
     {
         var assets = new TempAssets();
         assets.With("areas/caves.json", CavesMap);
+        // Every extraction lists the pictures that share a map of regions; these share none.
+        assets.With("pictures/region_maps.json", """{ "maps": {} }""");
         Directory.CreateDirectory(Path.Combine(assets.Folder, "maps"));
         Image.CreateEmpty(16, 8, false, Image.Format.Rgba8).SavePng(Path.Combine(assets.Folder, "maps", "tiles.png"));
         return assets;
-    }
-
-    /// <summary>A very short sound file: eight silent samples.</summary>
-    private static byte[] TinyWav()
-    {
-        using var stream = new MemoryStream();
-        using var writer = new BinaryWriter(stream);
-        const int dataBytes = 16;
-        writer.Write("RIFF"u8);
-        writer.Write(36 + dataBytes);
-        writer.Write("WAVE"u8);
-        writer.Write("fmt "u8);
-        writer.Write(16);
-        writer.Write((short)1);
-        writer.Write((short)1);
-        writer.Write(8000);
-        writer.Write(16000);
-        writer.Write((short)2);
-        writer.Write((short)16);
-        writer.Write("data"u8);
-        writer.Write(dataBytes);
-        writer.Write(new byte[dataBytes]);
-        writer.Flush();
-        return stream.ToArray();
     }
 }

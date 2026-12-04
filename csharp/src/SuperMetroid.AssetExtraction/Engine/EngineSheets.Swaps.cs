@@ -96,11 +96,12 @@ internal sealed partial class EngineSheets
     /// <summary>
     /// The colours one shade of a sheet changes. A colour the shade shows alike in every region of the sheet's
     /// pictures that draws it is one swap that holds everywhere; a colour it changes in one region and leaves, or
-    /// shows otherwise, in another is a swap for each region it changes. A colour the shade leaves as it is, or that
-    /// no picture of the sheet draws, is left out.
+    /// shows otherwise, in another is a swap for each region it changes. A colour that no picture of the sheet draws is
+    /// left out, and so is one the shade leaves as it is, unless <paramref name="keepsUnchanged"/>: a shade laid over
+    /// others says every colour it sets, those it sets as they are pictured too, or what lies under it shows through.
     /// </summary>
     /// <exception cref="InvalidDataException">The installation has no such sheet or shade.</exception>
-    internal IReadOnlyList<ShadeSwap> ShadeSwaps(string family, string sheet, string shade)
+    internal IReadOnlyList<ShadeSwap> ShadeSwaps(string family, string sheet, string shade, bool keepsUnchanged = false)
     {
         InstalledSheetDocument document = Document(family, sheet);
         Dictionary<int, SortedSet<int>> drawn = RegionsDrawn(family, sheet, document);
@@ -108,7 +109,7 @@ internal sealed partial class EngineSheets
         foreach (((int colour, int region), RgbaPixel shown) in ShadeOf(sheet, document, shade))
         {
             int to = (shown.R << 16) | (shown.G << 8) | shown.B;
-            if (to == colour || !drawn.TryGetValue(colour, out SortedSet<int>? regions) || !regions.Contains(region))
+            if ((to == colour && !keepsUnchanged) || !drawn.TryGetValue(colour, out SortedSet<int>? regions) || !regions.Contains(region))
                 continue;
             if (!changed.TryGetValue(colour, out SortedDictionary<int, int>? byRegion))
                 changed[colour] = byRegion = [];

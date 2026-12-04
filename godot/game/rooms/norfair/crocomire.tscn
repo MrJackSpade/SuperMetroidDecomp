@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -12,7 +12,8 @@
 [ext_resource type="Script" path="res://engine/world/CameraZone.cs" id="10"]
 [ext_resource type="Script" path="res://engine/world/Trigger.cs" id="11"]
 [ext_resource type="Script" path="res://engine/world/Liquid.cs" id="12"]
-[ext_resource type="Script" path="res://game/rooms/norfair/CrocomireRoomShaking.cs" id="13"]
+[ext_resource type="Script" path="res://game/effects/BoilingLiquid.cs" id="13"]
+[ext_resource type="Script" path="res://game/rooms/norfair/CrocomireRoomShaking.cs" id="14"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -59,6 +60,7 @@ PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160
 ViewAboveOtherwise = 112
 StatusUpdates = Dictionary[String, int]({"frozen": 300})
+PriorityScreens = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0)])
 
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -162,8 +164,13 @@ TideReach = 8
 TideTurnAbove = 0.75
 TideTurnBelow = 1.125
 
-[node name="WallRattles" type="Node" parent="."]
+[node name="BoilingLook" type="Node2D" parent="."]
 script = ExtResource("13")
+position = Vector2(0, 0)
+Liquid = NodePath("../Liquid")
+
+[node name="WallRattles" type="Node" parent="."]
+script = ExtResource("14")
 StartsWhen = SubResource("r5")
 Crocomire = NodePath("../Crocomire")
 PresentWhen = SubResource("r4")

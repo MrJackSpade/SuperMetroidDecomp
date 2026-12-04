@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="2"]
@@ -11,12 +11,14 @@
 [ext_resource type="Script" path="res://engine/world/CameraZone.cs" id="9"]
 [ext_resource type="Script" path="res://engine/world/Trigger.cs" id="10"]
 [ext_resource type="Script" path="res://engine/world/Liquid.cs" id="11"]
-[ext_resource type="Script" path="res://engine/world/BackdropWaveEffect.cs" id="12"]
-[ext_resource type="Script" path="res://engine/world/OverlayEffect.cs" id="13"]
-[ext_resource type="Script" path="res://engine/world/ColourEffect.cs" id="14"]
-[ext_resource type="Script" path="res://game/rooms/RisingLiquidQuake.cs" id="15"]
-[ext_resource type="Script" path="res://game/rooms/LavaBubbling.cs" id="16"]
-[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="17"]
+[ext_resource type="Script" path="res://game/effects/BoilingLiquid.cs" id="12"]
+[ext_resource type="Script" path="res://game/effects/HeatShimmer.cs" id="13"]
+[ext_resource type="Script" path="res://engine/world/OverlayEffect.cs" id="14"]
+[ext_resource type="Script" path="res://engine/world/ColourEffect.cs" id="15"]
+[ext_resource type="Script" path="res://game/effects/HeatGlow.cs" id="16"]
+[ext_resource type="Script" path="res://game/rooms/RisingLiquidQuake.cs" id="17"]
+[ext_resource type="Script" path="res://game/rooms/LavaBubbling.cs" id="18"]
+[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="19"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -246,15 +248,21 @@ MoveDelay = 64
 SetsOffAtOnce = true
 PresentWhen = SubResource("r2")
 
-[node name="BackdropWave" type="Node2D" parent="."]
+[node name="BoilingLook" type="Node2D" parent="."]
 script = ExtResource("12")
 position = Vector2(0, 0)
-EffectName = "backdrop_wave"
+Liquid = NodePath("../Liquid")
+PresentWhen = SubResource("r2")
+
+[node name="HeatShimmer" type="Node2D" parent="."]
+script = ExtResource("13")
+position = Vector2(0, 0)
+EffectName = "heat_shimmer"
 WaveFile = "effects/backdrop_wave_heat.json"
 PresentWhen = SubResource("r2")
 
 [node name="Heat" type="Node2D" parent="."]
-script = ExtResource("13")
+script = ExtResource("14")
 position = Vector2(0, 0)
 EffectName = "heat"
 DamageHundredths = 25
@@ -262,28 +270,28 @@ AmongColours = true
 PresentWhen = SubResource("r2")
 
 [node name="NorfairForegroundAndHeatPhase" type="Node2D" parent="."]
-script = ExtResource("14")
+script = ExtResource("15")
 position = Vector2(0, 0)
 EffectName = "norfair_foreground_and_heat_phase"
 StepsFile = "colours/{graphics}/norfair_foreground_and_heat_phase.json"
 PresentWhen = SubResource("r2")
 
 [node name="NorfairGreenForegroundHeatGlow" type="Node2D" parent="."]
-script = ExtResource("14")
+script = ExtResource("15")
 position = Vector2(0, 0)
 EffectName = "norfair_green_foreground_heat_glow"
 StepsFile = "colours/{graphics}/norfair_green_foreground_heat_glow.json"
 PresentWhen = SubResource("r2")
 
 [node name="NorfairPurpleForegroundHeatGlow" type="Node2D" parent="."]
-script = ExtResource("14")
+script = ExtResource("15")
 position = Vector2(0, 0)
 EffectName = "norfair_purple_foreground_heat_glow"
 StepsFile = "colours/{graphics}/norfair_purple_foreground_heat_glow.json"
 PresentWhen = SubResource("r2")
 
 [node name="NorfairDarkForegroundHeatGlow" type="Node2D" parent="."]
-script = ExtResource("14")
+script = ExtResource("15")
 position = Vector2(0, 0)
 EffectName = "norfair_dark_foreground_heat_glow"
 StepsFile = "colours/{graphics}/norfair_dark_foreground_heat_glow.json"
@@ -297,19 +305,31 @@ LowSurface = 616
 HighSurface = 616
 PresentWhen = SubResource("r3")
 
+[node name="BoilingLook2" type="Node2D" parent="."]
+script = ExtResource("12")
+position = Vector2(0, 0)
+Liquid = NodePath("../Liquid2")
+PresentWhen = SubResource("r3")
+
+[node name="HeatGlow" type="Node2D" parent="."]
+script = ExtResource("16")
+position = Vector2(0, 0)
+GlowsWith = Array[NodePath]([NodePath("../NorfairForegroundAndHeatPhase"), NodePath("../NorfairGreenForegroundHeatGlow"), NodePath("../NorfairPurpleForegroundHeatGlow"), NodePath("../NorfairDarkForegroundHeatGlow")])
+PresentWhen = SubResource("r2")
+
 [node name="LiquidQuake" type="Node" parent="."]
-script = ExtResource("15")
+script = ExtResource("17")
 StartsWhen = SubResource("r4")
 Sound = "enemy_lavaquake"
 
 [node name="LavaBubbling" type="Node" parent="."]
-script = ExtResource("16")
+script = ExtResource("18")
 StartsWhen = SubResource("r4")
 Interval = 112
 Sounds = Array[String](["enemy_lava_bubbling_burst", "enemy_lava_bubbling_falling", "enemy_lava_bubbling_rising"])
 
 [node name="Backdrop" type="Node2D" parent="."]
-script = ExtResource("17")
+script = ExtResource("19")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/level_volcano.png"
 ScrollShare = Vector2(1, 1)

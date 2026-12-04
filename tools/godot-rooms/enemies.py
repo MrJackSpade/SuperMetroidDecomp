@@ -43,6 +43,9 @@ class Placed:
     children: list[tuple[str, str, dict[str, str]]] = field(default_factory=list)
     # For a boss: the name its defeat is recorded under.
     boss: str = ''
+    # For a picture a sequence shows: present in every version of its room (it shows nothing until its sequence, present
+    # only in its own versions, shows it), as a bare picture takes no condition.
+    every_version: bool = False
     # For something that is there only until a boss is beaten: the name that boss's defeat is recorded under.
     until_beaten: str = ''
     # For a Chozo statue that comes to life: which of the two it is.
@@ -713,10 +716,11 @@ BOSSES = {
     'MotherBrainBody': ('mother_brain/mother_brain.tscn', 'mother_brain', {'FightMusic': '"mother_brain_battle"'}),
 }
 
-# The terrain patches a boss's room keeps once the boss is beaten: what its death did to the room.
+# The terrain patches a boss's room keeps once the boss is beaten: what its death did to the room. Kraid's
+# ceiling_fill_clear takes away the pieces the asset extractor fills into its ceiling's gap with the rest (#4390).
 BEATEN_PATCHES = {
     'crocomire': ['bridge_collapsed', 'spike_wall_open'], 'spore_spawn': ['ceiling_open'], 'botwoon': ['wall_down'],
-    'kraid': ['ceiling_clear', 'spikes_clear'], 'mother_brain': ['glass_cleared'],
+    'kraid': ['ceiling_clear', 'ceiling_fill_clear', 'spikes_clear'], 'mother_brain': ['glass_cleared'],
 }
 
 for part_name in ('Top', 'Middle', 'Bottom'):

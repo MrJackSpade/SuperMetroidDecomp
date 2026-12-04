@@ -1,0 +1,33 @@
+using Godot;
+
+namespace Engine.World;
+
+/// <summary>
+/// Light thrown from among the room's things, behind the room's front: the player's own, from inside her helmet. It
+/// falls on everything lit that stands behind the front (the room's tiles, its things at their own depths) and shows in
+/// the room's air there, and never on what is drawn in front of the player (the tiles drawn in front of what stands in
+/// the room, a door's frame and rim, a tube she passes inside, a thing that stands in front of her): those stand
+/// between her and whoever looks on, out of the way she throws it. Every other light falls on them as on the rest.
+/// Presentation alone: nothing of play reads it.
+/// </summary>
+public static class BehindFront
+{
+    /// <summary>The light mask a light thrown from behind the front reaches: none of what is drawn in front of the player has it.</summary>
+    public const int Mask = 32;
+
+    /// <summary>
+    /// The light mask of what is lit and drawn behind the front: lit by every light, those thrown from behind the front
+    /// and glows' too (<see cref="GlowLight"/>).
+    /// </summary>
+    public const int Lit = 1 | Mask | GlowLight.Mask;
+
+    /// <summary>
+    /// Has <paramref name="lamp"/> light only what stands behind the front, and show only in the air there
+    /// (<see cref="AirLight"/>), not over the pieces of the room's tiles drawn in front.
+    /// </summary>
+    public static void Throw(PointLight2D lamp)
+    {
+        ArgumentNullException.ThrowIfNull(lamp);
+        lamp.RangeItemCullMask = Mask | AirLight.Mask;
+    }
+}

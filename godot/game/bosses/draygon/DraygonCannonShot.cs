@@ -26,6 +26,9 @@ public partial class DraygonCannonShot : Projectile, IHasValues
     /// <summary>Whether its timeline has let it loose: it flies from its next move.</summary>
     private bool _flying;
 
+    /// <summary>Whether its timeline has let it loose, or it still gathers at its cannon's muzzle.</summary>
+    public bool IsLetLoose => _flying;
+
     /// <inheritdoc/>
     public void ReadValues(DataNode data)
     {

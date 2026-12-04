@@ -16,8 +16,21 @@ public static class RoomDepth
     /// <summary>In front of the backdrop and behind the room's tiles and everything standing in the room.</summary>
     public const int BehindRoom = -20;
 
-    /// <summary>The room's tiles, which the room gives its terrain.</summary>
+    /// <summary>
+    /// The room's mid-ground: its open tiles with pictures, walls the player walks in front of, behind its wall tiles
+    /// and in front of what lies behind the room (<see cref="TerrainLayer"/>).
+    /// </summary>
+    public const int MidGround = -12;
+
+    /// <summary>The room's wall tiles, which the room gives its terrain: what is solid, slopes and blocks.</summary>
     public const int Tiles = -10;
+
+    /// <summary>
+    /// The room's air, as a lamp's beam shows in it (<see cref="AirLight"/>): in front of all its tiles, mid-ground and
+    /// wall, so it glows over the open part of a rock's edge tile as over the mid-ground beside it (it glows nowhere in
+    /// rock, by how deep in rock each pixel lies), and behind everything that stands in the room.
+    /// </summary>
+    public const int Air = -9;
 
     /// <summary>
     /// In front of the room's tiles and behind everything standing in the room: where a thing puts what it shows
@@ -87,6 +100,9 @@ public static class RoomDepth
 
     /// <summary>What is laid over the whole room.</summary>
     public const int Overlay = 100;
+
+    /// <summary>What a room keeps hidden on a display larger than the camera's view (<see cref="Objects.HiddenArea"/>): over everything of the room.</summary>
+    public const int Hidden = 200;
 
     /// <summary>The depth of a standing against the player.</summary>
     public static int Of(Standing standing) => standing switch

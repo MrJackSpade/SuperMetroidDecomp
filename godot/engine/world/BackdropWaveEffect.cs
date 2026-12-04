@@ -52,7 +52,7 @@ public partial class BackdropWaveEffect : RoomEffect
     /// row below the liquid's surface or the view's top row, starting from the step that shows and the row of the
     /// backdrop's picture at the view's top.
     /// </summary>
-    internal RowWave? WaveOver(Room room, int viewTop, int backdropTop)
+    internal virtual RowWave? WaveOver(Room room, int viewTop, int backdropTop)
     {
         BackdropWaveSteps steps = Steps;
         if (steps.BelowSurface && room.Liquid is null)

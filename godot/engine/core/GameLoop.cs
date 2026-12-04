@@ -32,6 +32,7 @@ public partial class GameLoop : Node
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(content);
         definition.CheckRememberedNames(content);
+        GodotValuesLetGo.KeepUntilShutdown();
         _input = new InputSampler(source);
         _session = new GameSession(definition, this, content, saves, options);
     }
@@ -64,20 +65,12 @@ public partial class GameLoop : Node
                 ?? throw new InvalidOperationException($"\"{path}\" is not a game definition.");
 
 #if !TOOLS
-            // An exported game with no assets installed has nothing of the game to show. One whose definition says
-            // how its assets are made has them made first, when there are none or they are another version's, and
-            // begins after; any other says where they belong and starts nothing.
-            if (definition.AssetsMaker is { } maker)
+            // An exported game with no assets installed has nothing of the game to show: it has them made first, when
+            // there are none or they are another version's, and begins after.
+            AssetsMaker maker = definition.AssetsMaker;
+            if (AssetsSetup.IsNeeded(maker, ContentLibrary.InstalledFolder))
             {
-                if (AssetsSetup.IsNeeded(maker, ContentLibrary.InstalledFolder))
-                {
-                    AddChild(AssetsSetup.Of(maker, ContentLibrary.InstalledFolder, () => Begin(definition)));
-                    return;
-                }
-            }
-            else if (!Directory.Exists(ContentLibrary.InstalledFolder))
-            {
-                ShowNoAssets(ContentLibrary.InstalledFolder);
+                AddChild(AssetsSetup.Of(maker, ContentLibrary.InstalledFolder, () => Begin(definition)));
                 return;
             }
 #endif
@@ -105,6 +98,7 @@ public partial class GameLoop : Node
             var saves = new SaveFile(ProjectSettings.GlobalizePath("user://saves"), definition.SaveSlots);
             Start(definition, devices, ContentLibrary.ForProject(), saves, options);
             AddChild(new Engine.Audio.AudioDirector(Session));
+            FitToWindow();
         }
         catch (Exception exception)
         {
@@ -112,30 +106,41 @@ public partial class GameLoop : Node
         }
     }
 
-#if !TOOLS
-    /// <summary>Fills the screen with where the game's assets belong, in the engine's own font.</summary>
-    private void ShowNoAssets(string folder)
+    /// <summary>
+    /// Fits the started game's picture to the window it is shown in, now and each time the window changes size
+    /// (<see cref="FitScreen"/>): for a loop that shows the game, as the game's own start does and a renderer of it.
+    /// </summary>
+    public void FitToWindow()
     {
-        Vector2 size = GetViewport().GetVisibleRect().Size;
-        var words = new Label
-        {
-            Name = "NoAssets",
-            Text = string.Join(
-                "\n\n",
-                "The game's assets are not installed.",
-                "Make them from your own ROM on a computer and copy them to:",
-                folder),
-            AutowrapMode = TextServer.AutowrapMode.Arbitrary,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Position = Vector2.Zero,
-            Size = size,
-        };
-        words.AddThemeFontSizeOverride("font_size", 8);
-        AddChild(words);
-        GD.PrintErr($"No assets are installed at \"{folder}\".");
+        GetWindow().SizeChanged += FitScreen;
+        FitScreen();
     }
-#endif
+
+    /// <summary>
+    /// Fits the game's picture to the window: the standard screen whole, scaled up by whole multiples, with as much
+    /// more shown either way as the window has room for at that scale. Every screen is laid out on the standard
+    /// screen, which stands in the middle of the display; the room in play shows more of itself about the camera's view.
+    /// </summary>
+    private void FitScreen()
+    {
+        Window window = GetWindow();
+        Vector2I size = ScreenFor(window.Size, GameSession.StandardScreen);
+        window.ContentScaleSize = size;
+        Session.Shown.Resize(size);
+        GetViewport().CanvasTransform = new Transform2D(0, Session.Shown.Margin);
+    }
+
+    /// <summary>
+    /// The size of the picture, in the game's pixels, for a window <paramref name="window"/> pixels in size: scaled by
+    /// the largest whole multiple at which the standard screen fits whole, so the window's short side shows all of it,
+    /// and each side as long as the window has room for at that scale, so the rows or columns left over on the short
+    /// side show more as well. Never smaller than the standard screen either way.
+    /// </summary>
+    public static Vector2I ScreenFor(Vector2I window, Vector2I standard)
+    {
+        int scale = Math.Max(1, Math.Min(window.X / standard.X, window.Y / standard.Y));
+        return new Vector2I(Math.Max(standard.X, window.X / scale), Math.Max(standard.Y, window.Y / scale));
+    }
 
     /// <inheritdoc/>
     public override void _PhysicsProcess(double delta)

@@ -184,11 +184,11 @@ public sealed class RoomChecks
         Expect.False(water.IsSubmerged(world.Player.Feet));
 
         // Its first move after the room is set up only begins its motion. Told to rise, it begins to wait on the
-        // second update, its wait runs out on the third, and it moves two pixels on each of the seven after, from half
-        // a pixel down its line, where its level begins.
+        // second update, its wait runs out on the third, and it moves two pixels on each of the seven after, from
+        // half a pixel down its line, where a liquid's level begins.
         water.Triggered("rise");
         world.Step(10);
-        Expect.Equal(Pixels.FromParts(76, 32768), water.Surface);
+        Expect.Equal(Pixels.FromParts(76, Pixels.FractionsPerPixel / 2), water.Surface);
         Expect.True(water.IsSubmerged(world.Player.Feet));
         world.Step(40);
         Expect.Equal(Pixels.FromWhole(30), water.Surface);

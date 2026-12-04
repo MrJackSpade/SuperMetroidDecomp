@@ -22,7 +22,7 @@ try
 {
 if (args.Length is 2 or 3 && args[0].Equals("install", StringComparison.OrdinalIgnoreCase))
 {
-    var clock = new InstallStepClock();
+    var clock = new StepClock();
     GameInstallation installed = GameAssetInstaller.Install(args[1], args.Length == 3 ? args[2] : GameAssetInstaller.DesktopRoot, progress: clock);
     clock.Finish();
     Console.WriteLine($"ROM installed at {installed.RomPath}");
@@ -35,8 +35,28 @@ if (args.Length is 2 or 3 && args[0].Equals("install", StringComparison.OrdinalI
 if (args.Length is 2 or 3 && args[0].Equals("engine-assets", StringComparison.OrdinalIgnoreCase))
 {
     string assets = Path.GetFullPath(args[^1]);
-    SuperMetroid.AssetExtraction.Engine.EngineAssetWriter.Write(args.Length == 3 ? args[1] : GameAssetInstaller.DesktopRoot, assets);
+    var clock = new StepClock();
+    SuperMetroid.AssetExtraction.Engine.EngineAssetWriter.Write(args.Length == 3 ? args[1] : GameAssetInstaller.DesktopRoot, assets, clock);
+    clock.Finish();
     Console.WriteLine($"The Godot game's assets written into {assets}");
+    return 0;
+}
+
+// The Godot game's assets made from a ROM as the Android game makes them on the device (RebirthAssets.Make), timed:
+// the ROM and the folder.
+if (args.Length == 3 && args[0].Equals("rebirth-assets", StringComparison.OrdinalIgnoreCase))
+{
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    string last = "";
+    SuperMetroid.AssetExtraction.Engine.RebirthAssets.Make(args[1], args[2], new Progress<SuperMetroid.AssetExtraction.Engine.RebirthAssetsProgress>(step =>
+    {
+        if (step.Doing != last)
+        {
+            Console.WriteLine($"{watch.Elapsed.TotalSeconds,7:0.0} s  {step.Doing}");
+            last = step.Doing;
+        }
+    }));
+    Console.WriteLine($"{watch.Elapsed.TotalSeconds,7:0.0} s  made {Path.GetFullPath(args[2])}");
     return 0;
 }
 

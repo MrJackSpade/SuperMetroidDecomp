@@ -24,8 +24,19 @@ public sealed class ContentLibrary
     /// <summary>The assets tree's folder, as an absolute path.</summary>
     private readonly string _root;
 
-    /// <summary>The textures loaded so far, by path. A library and those made from it for a set of graphics share them.</summary>
-    private readonly Dictionary<string, Texture2D> _textures;
+    /// <summary>
+    /// The textures loaded and kept, by path, each with the stretch of play it was last asked for in. A library and those
+    /// made from it for a set of graphics share them.
+    /// </summary>
+    private readonly LoadedPictures _textures;
+
+    /// <summary>The textures a library keeps, and the stretch of play now under way (<see cref="LetGoOfUnusedPictures"/>).</summary>
+    private sealed class LoadedPictures
+    {
+        public Dictionary<string, (Texture2D Texture, int Stretch)> ByPath { get; } = new(StringComparer.Ordinal);
+
+        public int Stretch { get; set; }
+    }
 
     /// <summary>
     /// The scenes loaded so far, by path, by every library of the process: Godot's loader finds a scene, and the
@@ -33,6 +44,21 @@ public sealed class ContentLibrary
     /// many libraries come and go in it.
     /// </summary>
     private static readonly Dictionary<string, PackedScene> Scenes = new(StringComparer.Ordinal);
+
+    /// <summary>Each picture with twins, and its twins and itself, read once. A library and those made from it share them.</summary>
+    private readonly Lazy<Dictionary<string, string[]>> _twins;
+
+    /// <summary>
+    /// Each map of regions shared with another picture's, by the path beside its picture, and the path it lies at, read
+    /// once. A library and those made from it share them.
+    /// </summary>
+    private readonly Lazy<Dictionary<string, string>> _sharedRegionMaps;
+
+    /// <summary>The data file listing the maps of regions shared between pictures.</summary>
+    private const string SharedRegionMapsFile = "pictures/region_maps.json";
+
+    /// <summary>The data file listing the pictures written with the same pixels under different names.</summary>
+    private const string TwinsFile = "pictures/twins.json";
 
     /// <summary>What a picture's path has put for <see cref="GraphicsPlaceholder"/>; empty for a library that puts nothing.</summary>
     private readonly string _graphics = "";
@@ -49,14 +75,61 @@ public sealed class ContentLibrary
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootFolder);
         _root = Path.GetFullPath(rootFolder);
-        _textures = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
+        _textures = new LoadedPictures();
+        _twins = new Lazy<Dictionary<string, string[]>>(ReadTwins);
+        _sharedRegionMaps = new Lazy<Dictionary<string, string>>(ReadSharedRegionMaps);
     }
 
     private ContentLibrary(ContentLibrary whole, string graphics)
     {
         _root = whole._root;
         _textures = whole._textures;
+        _twins = whole._twins;
+        _sharedRegionMaps = whole._sharedRegionMaps;
         _graphics = graphics;
+    }
+
+    /// <summary>Reads the maps of regions shared between pictures.</summary>
+    private Dictionary<string, string> ReadSharedRegionMaps()
+    {
+        var shared = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach ((string beside, DataNode lies) in ReadData(SharedRegionMapsFile).Get("maps").Entries())
+            shared[beside] = lies.AsText();
+        return shared;
+    }
+
+    /// <summary>
+    /// The path of the map of regions of the picture at <paramref name="path"/>: beside it, or another picture's that it
+    /// shares (a boss's pose in each of its states of colour shares one). A picture with no map has none at either.
+    /// </summary>
+    private string RegionMapOf(string path)
+    {
+        string beside = Path.ChangeExtension(path, null) + RegionMapEnding;
+        return _sharedRegionMaps.Value.GetValueOrDefault(beside, beside);
+    }
+
+    /// <summary>
+    /// The pictures with the same pixels as the picture at <paramref name="picture"/>, itself among them: itself alone for
+    /// a picture with no twin. Whatever is drawn in place of a picture can be drawn in place of its twins.
+    /// </summary>
+    public IReadOnlyList<string> TwinsOf(string picture)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(picture);
+        return _twins.Value.TryGetValue(picture, out string[]? twins) ? twins : [picture];
+    }
+
+    /// <summary>Reads the pictures' twins: each picture of a group, by its path, to the whole group.</summary>
+    private Dictionary<string, string[]> ReadTwins()
+    {
+        var twins = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        foreach (DataNode group in ReadData(TwinsFile).List("groups"))
+        {
+            string[] paths = [.. group.Items().Select(path => path.AsText())];
+            foreach (string path in paths)
+                twins[path] = paths;
+        }
+
+        return twins;
     }
 
     /// <summary>
@@ -114,7 +187,8 @@ public sealed class ContentLibrary
     }
 
     /// <summary>
-    /// The picture at <paramref name="path"/>, as a texture. A picture is loaded once and shared. A picture with a map
+    /// The picture at <paramref name="path"/>, as a texture. A picture is loaded once and shared while it is kept
+    /// (<see cref="LetGoOfUnusedPictures"/>). A picture with a map
     /// of regions beside it (the same name ending <see cref="RegionMapEnding"/>: greys, each pixel as far from white
     /// as the number of the region the picture's pixel there lies in) is a texture drawn with that map as its
     /// specular texture, which whatever changes its colours region by region reads (<see cref="Ui.Recolouring"/>).
@@ -122,14 +196,86 @@ public sealed class ContentLibrary
     public Texture2D LoadTexture(string path)
     {
         path = ForSet(path);
-        if (_textures.TryGetValue(path, out Texture2D? loaded))
-            return loaded;
-        Texture2D texture = ReadPicture(path);
-        string regions = Path.ChangeExtension(path, null) + RegionMapEnding;
-        if (!path.EndsWith(RegionMapEnding, StringComparison.Ordinal) && Has(regions))
-            texture = new CanvasTexture { DiffuseTexture = texture, SpecularTexture = ReadPicture(regions) };
-        _textures[path] = texture;
+        if (_textures.ByPath.TryGetValue(path, out (Texture2D Texture, int) loaded))
+        {
+            _textures.ByPath[path] = (loaded.Texture, _textures.Stretch);
+            return loaded.Texture;
+        }
+
+        PictureSurfaces read = ReadSurfaces(path);
+
+        // The specular texture is the map of regions, read by whatever changes a picture's colours region by region; it
+        // gives no shine.
+        Texture2D texture = new CanvasTexture
+        {
+            DiffuseTexture = ImageTexture.CreateFromImage(read.Picture),
+            NormalTexture = ImageTexture.CreateFromImage(read.Surface),
+            SpecularTexture = read.Regions is { } regions ? ImageTexture.CreateFromImage(regions) : null,
+            SpecularColor = Colors.Black,
+        };
+        _textures.ByPath[path] = (texture, _textures.Stretch);
         return texture;
+    }
+
+    /// <summary>
+    /// The picture at <paramref name="path"/> alone, its own colours and clearness, as a shader samples a picture it is
+    /// given: the texture <see cref="LoadTexture"/> draws with, without the surface and regions drawn beside it.
+    /// </summary>
+    public Texture2D LoadPicture(string path) =>
+        ((CanvasTexture)LoadTexture(path)).DiffuseTexture ?? throw new InvalidOperationException($"The picture \"{path}\" has no colours.");
+
+    /// <summary>
+    /// Ends a stretch of play (a room's) and begins the next, letting go of each picture kept that nothing draws now
+    /// and that was not asked for in the stretch ending: one asked for again is loaded again. Kept for ever, every
+    /// picture of a long session stays on the graphics card, until a device runs out of room for them (#4103).
+    /// </summary>
+    public void LetGoOfUnusedPictures()
+    {
+        // The library's own hold on a texture is its one reference; a texture drawn by anything has more.
+        foreach ((string path, (Texture2D texture, int stretch)) in _textures.ByPath.ToArray())
+        {
+            if (stretch < _textures.Stretch && texture.GetReferenceCount() <= 1)
+                _textures.ByPath.Remove(path);
+        }
+
+        _textures.Stretch++;
+    }
+
+    /// <summary>
+    /// A picture as images, read each time it is asked for, whoever asks keeping them: the picture, the map of how its
+    /// surface faces, and its map of regions where it has one beside it, as <see cref="LoadTexture"/> makes a texture of
+    /// them. For whatever packs many pictures into one texture (<see cref="World.TileAtlas"/>).
+    /// </summary>
+    public PictureSurfaces ReadSurfaces(string path)
+    {
+        path = ForSet(path);
+        Image image = ReadImage(path);
+        string regions = RegionMapOf(path);
+        bool hasRegions = !path.EndsWith(RegionMapEnding, StringComparison.Ordinal) && Has(regions);
+
+        // A map of regions is written in greys, one value a pixel; it is read as every picture is, four bytes a pixel, its
+        // grey in each colour.
+        Image? regionImage = hasRegions ? ReadImage(regions) : null;
+        regionImage?.Convert(Image.Format.Rgba8);
+
+        // Every picture carries a map of how its surface faces, worked out from its own shape and shading, so that a
+        // light falling on it picks out its edges and bevels (the experiment of #3999).
+        return new PictureSurfaces(image, SurfaceOf(image), regionImage);
+    }
+
+    /// <summary>A picture as images: the picture, the map of how its surface faces, and its map of regions or none.</summary>
+    public sealed record PictureSurfaces(Image Picture, Image Surface, Image? Regions);
+
+    /// <summary>
+    /// The picture at <paramref name="path"/>, read as a plain image with nothing beside it, four bytes a pixel: for a
+    /// picture that is light itself rather than something light falls on (a hot room's glow), which needs no map of how
+    /// its surface faces, and which its reader changes as it goes. Read each time it is asked for; whoever asks keeps it.
+    /// </summary>
+    public Image ReadPicture(string path)
+    {
+        Image image = ReadImage(ForSet(path));
+        image.Convert(Image.Format.Rgba8);
+        return image;
     }
 
     /// <summary>
@@ -138,7 +284,34 @@ public sealed class ContentLibrary
     /// </summary>
     public const string FrontEnding = ".front.png";
 
-    private readonly Dictionary<string, Texture2D?> _fronts = new(StringComparer.Ordinal);
+    /// <summary>
+    /// The name of a picture's emission map, the map most glows go by (<see cref="LoadMapOf"/>): the picture's own pixels
+    /// where it gives off light of its own, clear elsewhere (a door cap's surface in its colour, not the metal band
+    /// behind it).
+    /// </summary>
+    public const string EmissionMap = "emission";
+
+    /// <summary>Each picture's map by each name, by the path it lies at; null for a picture with none.</summary>
+    private readonly Dictionary<(string Path, string Map), string?> _maps = [];
+
+    /// <summary>
+    /// The map named <paramref name="map"/> of the picture at <paramref name="path"/>, as a texture, or null for a
+    /// picture with none: what of the picture glows by that map, beside it named as it is with the map's name before its
+    /// ending (<c>x.emission.png</c> beside <c>x.png</c>). A picture may have several, each for a glow of its own: a
+    /// jet ripper's flame, which lights what is about it, and its eye (<c>eye</c>), which lights nothing. Looked for once.
+    /// </summary>
+    public Texture2D? LoadMapOf(string path, string map)
+    {
+        path = ForSet(path);
+        if (!_maps.TryGetValue((path, map), out string? found))
+        {
+            string ending = $".{map}.png";
+            string beside = Path.ChangeExtension(path, null) + ending;
+            _maps[(path, map)] = found = !path.EndsWith(ending, StringComparison.Ordinal) && Has(beside) ? beside : null;
+        }
+
+        return found is null ? null : LoadTexture(found);
+    }
 
     /// <summary>
     /// The part of the picture at <paramref name="path"/> that lies in front of the things standing in a room, as a
@@ -147,27 +320,163 @@ public sealed class ContentLibrary
     /// </summary>
     public Texture2D? LoadFrontOf(string path)
     {
-        path = ForSet(path);
-        if (_fronts.TryGetValue(path, out Texture2D? known))
-            return known;
-        string front = Path.ChangeExtension(path, null) + FrontEnding;
-        return _fronts[path] = !path.EndsWith(FrontEnding, StringComparison.Ordinal) && Has(front) ? LoadTexture(front) : null;
+        return FrontOf(path) is { } front ? LoadTexture(front) : null;
     }
 
-    /// <summary>The picture file at <paramref name="path"/>, read as a texture.</summary>
-    private ImageTexture ReadPicture(string path)
+    private readonly Dictionary<string, string?> _frontPaths = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The path of the part of the picture at <paramref name="path"/> that lies in front of the things standing in a
+    /// room (<see cref="LoadFrontOf"/>), or null for a picture with none. Looked for once.
+    /// </summary>
+    public string? FrontOf(string path)
     {
-        Image image = Image.LoadFromFile(RequireFile(path))
-            ?? throw new ContentException(path, "is not a picture the game can read.");
-        return ImageTexture.CreateFromImage(image);
+        path = ForSet(path);
+        if (_frontPaths.TryGetValue(path, out string? known))
+            return known;
+        string front = Path.ChangeExtension(path, null) + FrontEnding;
+        return _frontPaths[path] = !path.EndsWith(FrontEnding, StringComparison.Ordinal) && Has(front) ? front : null;
     }
+
+    /// <summary>The picture file at <paramref name="path"/>, read as an image.</summary>
+    private Image ReadImage(string path) =>
+        Image.LoadFromFile(RequireFile(path)) ?? throw new ContentException(path, "is not a picture the game can read.");
+
+    /// <summary>How steep a picture's surface is made from the change in its height from pixel to pixel.</summary>
+    private const float SurfaceSteepness = 3f;
+
+    /// <summary>
+    /// The map of how a picture's surface faces, as a normal map in Godot's convention (right, up and toward the
+    /// viewer as red, green and blue). The surface is taken to stand as high as each pixel is opaque, lifted a little
+    /// more where it is bright, so a picture's outline and its lighter parts stand up from what is around them. Past its
+    /// edge it is read as its mirror within, so its edge rises or falls no more than the picture does there: read as its
+    /// edge pixel again, a dithered sheet that goes on into the next tile (falling sand) rose steeply at every tile's edge,
+    /// and light showed every tile's edge, a grid (#4416).
+    /// </summary>
+    private static Image SurfaceOf(Image picture)
+    {
+        // Read as it is where it is already four bytes a pixel, as a picture read from its file is; otherwise a copy is.
+        Image image = picture;
+        if (image.IsCompressed() || image.GetFormat() != Image.Format.Rgba8)
+        {
+            image = (Image)picture.Duplicate();
+            if (image.IsCompressed())
+                image.Decompress();
+            image.Convert(Image.Format.Rgba8);
+        }
+
+        int width = image.GetWidth(), height = image.GetHeight();
+        byte[] colours = image.GetData();
+        var heights = new float[width * height];
+        for (int at = 0; at < heights.Length; at++)
+        {
+            int i = at * 4;
+            float bright = (0.299f * colours[i] + 0.587f * colours[i + 1] + 0.114f * colours[i + 2]) / 255f;
+            heights[at] = colours[i + 3] / 255f * (0.55f + 0.45f * bright);
+        }
+
+        // Worked out in plain arithmetic, a picture's every pixel, as Godot's own normalising works it.
+        var normals = new byte[width * height * 4];
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width, above = Mirrored(y - 1, height) * width, below = Mirrored(y + 1, height) * width;
+            for (int x = 0; x < width; x++)
+            {
+                float across = (heights[row + Mirrored(x + 1, width)] - heights[row + Mirrored(x - 1, width)]) * SurfaceSteepness;
+                float down = (heights[below + x] - heights[above + x]) * SurfaceSteepness;
+                float length = MathF.Sqrt(across * across + down * down + 1);
+                int i = (row + x) * 4;
+                normals[i] = (byte)Math.Round((-across / length * 0.5f + 0.5f) * 255);
+                normals[i + 1] = (byte)Math.Round((down / length * 0.5f + 0.5f) * 255);
+                normals[i + 2] = (byte)Math.Round((1 / length * 0.5f + 0.5f) * 255);
+                normals[i + 3] = 255;
+            }
+        }
+
+        return Image.CreateFromData(width, height, false, Image.Format.Rgba8, normals);
+    }
+
+    /// <summary>A place along a picture <paramref name="length"/> pixels long, one past its edge read as its mirror within.</summary>
+    private static int Mirrored(int at, int length) =>
+        at < 0 ? Math.Min(-at, length - 1) : at >= length ? Math.Max(2 * length - 2 - at, 0) : at;
 
     /// <summary>A path as this library reads it: with its set of graphics put where the path leaves the set to be named.</summary>
     public string Named(string path) => ForSet(path);
 
-    /// <summary>The sound at <paramref name="path"/>.</summary>
-    public AudioStream LoadSound(string path) =>
-        AudioStreamWav.LoadFromFile(RequireFile(path)) ?? throw new ContentException(path, "is not a sound the game can read.");
+    /// <summary>What a list of a sound's layers' files is named: the sound's own name with this in place of its ending.</summary>
+    public const string SoundLayersEnding = ".layers.json";
+
+    /// <summary>
+    /// The sound at <paramref name="path"/>, an Ogg Vorbis file. One that says in its comments where it loops from
+    /// (<see cref="OggVorbisHeaders.LoopStart"/>) plays to its end and goes on from there, over and over. A sound of
+    /// several layers, each looping on its own (an old game's channels), is played as all of them together: its first
+    /// layer is the file at the path and the rest lie beside it numbered before its ending, or, where the sound shares
+    /// layers with another, it is a list of its layers' files in place of the file (<see cref="SoundLayersEnding"/>),
+    /// so that each layer is kept once however many sounds play it.
+    /// </summary>
+    public AudioStream LoadSound(string path)
+    {
+        AudioStream Read(string file)
+        {
+            byte[] bytes = File.ReadAllBytes(RequireFile(file));
+            AudioStreamOggVorbis sound = AudioStreamOggVorbis.LoadFromBuffer(bytes)
+                ?? throw new ContentException(file, "is not a sound the game can read.");
+            OggVorbisHeaders headers;
+            long? loopStart;
+            try
+            {
+                headers = OggVorbisHeaders.Read(bytes);
+                loopStart = headers.LoopStart;
+            }
+            catch (InvalidDataException problem)
+            {
+                throw new ContentException(file, problem.Message);
+            }
+
+            if (loopStart is { } frame)
+            {
+                if (frame >= (long)Math.Round(sound.GetLength() * headers.SampleRate))
+                    throw new ContentException(file, $"loops from frame {frame}, past its end.");
+                sound.Loop = true;
+                // Godot's player takes the loop's start in seconds and goes back to the frame that many seconds make,
+                // rounded down: half a frame on, it is that frame whatever the rounding of the division.
+                sound.LoopOffset = (frame + 0.5) / headers.SampleRate;
+            }
+
+            return sound;
+        }
+
+        string stem = Path.ChangeExtension(path, null);
+        string list = stem + SoundLayersEnding;
+        var layers = new List<AudioStream>();
+        if (Has(list))
+        {
+            if (Has(path))
+                throw new ContentException(path, $"is both a sound and the list of layers {list}; a sound is one or the other.");
+            IReadOnlyList<DataNode> files = ReadData(list).List("layers");
+            if (files.Count == 0)
+                throw new ContentException(list, "lists no layers.");
+            foreach (DataNode file in files)
+                layers.Add(Read(file.AsText()));
+        }
+        else
+        {
+            layers.Add(Read(path));
+            for (int layer = 1; Has($"{stem}.{layer}{Path.GetExtension(path)}"); layer++)
+                layers.Add(Read($"{stem}.{layer}{Path.GetExtension(path)}"));
+        }
+
+        if (layers.Count == 1)
+            return layers[0];
+        var together = new AudioStreamSynchronized { StreamCount = layers.Count };
+        for (int layer = 0; layer < layers.Count; layer++)
+        {
+            together.SetSyncStream(layer, layers[layer]);
+            together.SetSyncStreamVolume(layer, 0);
+        }
+
+        return together;
+    }
 
     /// <summary>The file at <paramref name="path"/>, which must exist.</summary>
     private string RequireFile(string path)

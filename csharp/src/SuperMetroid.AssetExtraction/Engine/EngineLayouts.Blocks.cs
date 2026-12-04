@@ -140,6 +140,48 @@ internal sealed partial class EngineLayouts
         string path = LevelBackgroundPath(state, EngineSheets.FileName(tileset));
         if (!_levelBackgrounds.Add(path))
             return;
+        (int width, int height, RgbaPixel[] canvas, int[]? canvasRegions, RgbaPixel[] front, int[]? frontRegions, bool any, bool anyInFront) =
+            LevelBackground(level, tileset);
+        if (any)
+        {
+            _tree.WritePicture(path, width, height, canvas);
+            if (canvasRegions is not null)
+                _tree.WriteRegionMap(path, width, height, canvasRegions);
+            if (anyInFront)
+            {
+                string frontPath = EngineAssetTree.FrontPath(path);
+                _tree.WritePicture(frontPath, width, height, front);
+                if (frontRegions is not null)
+                    _tree.WriteRegionMap(frontPath, width, height, frontRegions);
+            }
+        }
+        else
+        {
+            _tree.WritePicture(path, Block, Block, new RgbaPixel[Block * Block]);
+            if (canvasRegions is not null)
+                _tree.WriteRegionMap(path, Block, Block, new int[Block * Block]);
+        }
+    }
+
+    /// <summary>
+    /// What the level of a state draws behind itself (<see cref="WriteLevelBackground"/>), with its maps of regions,
+    /// the part of it in front of the room's things and that part's; null for a state whose room has a picture of its
+    /// own behind it.
+    /// </summary>
+    internal LevelBackgroundPixels? LevelBackgroundOf(RoomStateSettings state) =>
+        state.Background is not null ? null : LevelBackground(_levels.Get(state.Level), state.GraphicsSet.ToString());
+
+    /// <summary>
+    /// What a level draws behind itself: the pixels of every block of its background where it lies, their regions where
+    /// the set's sheet tells regions apart, the part in front of the room's things and its regions, and whether any
+    /// block, and any part in front, draws anything.
+    /// </summary>
+    internal sealed partial record LevelBackgroundPixels(
+        int Width, int Height, RgbaPixel[] Behind, int[]? Regions, RgbaPixel[] Front, int[]? FrontRegions, bool Any, bool AnyInFront);
+
+    /// <summary>What <paramref name="level"/> draws behind itself in the graphics <paramref name="tileset"/>.</summary>
+    private LevelBackgroundPixels LevelBackground(InstalledRoomLevel level, string tileset)
+    {
         int width = level.Size.X * Block, height = level.Size.Y * Block;
         var canvas = new RgbaPixel[width * height];
 
@@ -186,25 +228,7 @@ internal sealed partial class EngineLayouts
                 regions.AsSpan(y * Block, Block).CopyTo(canvasRegions.AsSpan((top + y) * width + left, Block));
         }
 
-        if (any)
-        {
-            _tree.WritePicture(path, width, height, canvas);
-            if (canvasRegions is not null)
-                _tree.WriteRegionMap(path, width, height, canvasRegions);
-            if (anyInFront)
-            {
-                string frontPath = EngineAssetTree.FrontPath(path);
-                _tree.WritePicture(frontPath, width, height, front);
-                if (frontRegions is not null)
-                    _tree.WriteRegionMap(frontPath, width, height, frontRegions);
-            }
-        }
-        else
-        {
-            _tree.WritePicture(path, Block, Block, new RgbaPixel[Block * Block]);
-            if (canvasRegions is not null)
-                _tree.WriteRegionMap(path, Block, Block, new int[Block * Block]);
-        }
+        return new LevelBackgroundPixels(width, height, canvas, canvasRegions, front, frontRegions, any, anyInFront);
     }
 
     /// <summary>

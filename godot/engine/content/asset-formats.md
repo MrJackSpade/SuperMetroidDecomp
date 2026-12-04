@@ -33,7 +33,7 @@ with comments allowed.
 | How messages are shown | the file the game definition names | `MessageBoxStyle` | For a game whose messages are pictures: their folder, the line the window opens about, its size and step, the waits before and after, when a question looks at the player's presses, and the buttons a message's picture can name. |
 | A font | wherever it is named | `PixelFont` | A picture of a font's characters, each one cell, and the list of them. |
 | A picture | anywhere | `ContentLibrary.LoadTexture` | A PNG, at the size it is drawn. |
-| Sounds and music | the sound and music folders the game definition names | the audio player | One WAV file for each name the game asks for; a name may lead into a folder of the sounds, as this game's do for a sound a set of music plays differently. One that goes on and on says in the file where it loops from, and goes on until something else is asked for on its channel. Such a file ends with the loop's first frame written once more, and gives that frame as the loop's end: Godot's player leaves out one frame at the turn, the end or the start, and this way every frame of the loop is played once a turn. |
+| Sounds and music | the sound and music folders the game definition names | the audio player | One Ogg Vorbis file for each name the game asks for; a name may lead into a folder of the sounds, as this game's do for a sound a set of music plays differently. One that goes on and on says in a comment of the file, `LOOPSTART`, the frame it loops from, counted from its start, and goes on until something else is asked for on its channel: Godot's player plays it to its end and goes back to that frame, frame for frame (`ContentLibrary.LoadSound`, `OggVorbisHeaders`). The file holds exactly the sound's frames, in one channel where the sound's left and right are the same in every frame (Godot plays it on both sides) and in two where they are not. The extractor encodes them at libvorbis's quality 0.8 (#4081). A sound of several layers has its first layer in its own file and the rest beside it numbered before its ending (`name.1.ogg`); one that shares layers with another sound is instead a list of its layers' files, `name.layers.json` (`{ "layers": [paths in the tree] }`), with no file of its own, so each layer is written once however many sounds play it: a set's version of a sound lists the layers the set plays as the shared sound does, and has its own files only for those it plays differently. |
 
 ## Sounds
 
@@ -62,6 +62,9 @@ level:
 - **Backgrounds.** A background picture is coloured by its room's set of graphics, so it is kept once for each set
   that shows it, as `backdrops/{graphics}/<name>.png`. A room whose old background is part of its level is drawn by its layout. One with a background
   picture of its own has a backdrop in its scene, and the picture is an asset.
+- **Drips.** The blocks the old level draws as nothing but drips hanging from a ceiling are drawn with nothing, and
+  beside the layout lies `<layout>.drips.json`, `{ "drips": [[x, y], ...] }`: where each drip those blocks drew hangs,
+  in the room's pixels: its tip's column, at the block's top edge, the ceiling's tile edge. The room's dripping water (`DrippingWater`) lets water drip from each (#4389).
 
 ## Pictures for a set of graphics
 

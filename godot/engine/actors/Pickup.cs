@@ -55,11 +55,14 @@ public partial class Pickup : Node2D, IRoomEntity
         if (picture.Length == 0 && _timeline is null)
             return;
         // A lone picture is centred on the pickup; a timeline's pictures lie where the timeline puts them.
-        _visual = new ActorVisual { Picture = picture };
+        _visual = new ActorVisual { Name = "Visual", Picture = picture };
         if (_timeline is null)
             _visual.PictureOffset = new Vector2I(-Type.Size / 2, -Type.Size / 2);
         AddChild(_visual);
         _visual.Bind(room.Content);
+        // A pickup whose pictures shine by a map shines by it, lighting nothing (the experiment of #3999): a weapon
+        // pickup, on the updates it flashes.
+        AddChild(new Components.SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
         if (_timeline is not null)
             _visual.Show(_timeline.Current);
     }

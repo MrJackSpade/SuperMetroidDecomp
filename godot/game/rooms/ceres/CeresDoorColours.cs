@@ -5,8 +5,9 @@ using Godot;
 namespace Game.Rooms.Ceres;
 
 /// <summary>
-/// The colours Ceres's doors take once Ridley has gone. A door is given them as its room is set up, so it shows
-/// them from the first moment the room is seen, and a door that was there while he left keeps the colours it had
+/// The colours Ceres's doors take once Ridley has gone. A door is given them as its room is set up, or, as a door that
+/// opens when the player is near stands open and unseen until it first looks about it, the moment it first shows a
+/// picture of its own: either way before it is ever seen. A door that was there while he left keeps the colours it had
 /// until the room is entered again. The colours are changed where the doors' pictures are drawn; no picture is kept
 /// twice.
 /// </summary>
@@ -20,10 +21,16 @@ public partial class CeresDoorColours : RoomSequence
     [Export]
     public Godot.Collections.Array<NodePath> Doors { get; set; } = [];
 
+    private ColourChange? _colours;
+
+    /// <summary>The doors' visuals not yet given the colours: those that show no picture of theirs yet.</summary>
+    private readonly List<IRecoloured> _waiting = [];
+
     /// <inheritdoc/>
     protected override void OnStarted()
     {
-        ColourChange colours = ColourChange.Read(Room.Content.ReadData(ColoursFile).Get("colours"));
+        _colours = ColourChange.Read(Room.Content.ReadData(ColoursFile).Get("colours"));
+        _waiting.Clear();
         foreach (NodePath path in Doors)
         {
             Node door = GetNodeOrNull(path)
@@ -31,11 +38,29 @@ public partial class CeresDoorColours : RoomSequence
             IRecoloured[] visuals = [.. door.FindChildren("*", owned: false).Prepend(door).OfType<IRecoloured>()];
             if (visuals.Length == 0)
                 throw new InvalidOperationException($"The door colours \"{Name}\" are for \"{path}\", which has nothing that can be recoloured.");
-            foreach (IRecoloured visual in visuals)
-                colours.ShowOn(visual, Name);
+            _waiting.AddRange(visuals);
+        }
+
+        ShowWhereShown();
+    }
+
+    /// <summary>Gives the colours to each door's visual that now shows a picture they change.</summary>
+    private void ShowWhereShown()
+    {
+        ColourChange colours = _colours ?? throw new InvalidOperationException($"The door colours \"{Name}\" have not started.");
+        for (int i = _waiting.Count - 1; i >= 0; i--)
+        {
+            if (colours.On(_waiting[i]).Count == 0)
+                continue;
+            colours.ShowOn(_waiting[i], Name);
+            _waiting.RemoveAt(i);
         }
     }
 
-    /// <summary>There is nothing to play: the colours were given as it started.</summary>
-    protected override bool Play(Room room, int elapsed) => true;
+    /// <summary>It plays until every door has its colours.</summary>
+    protected override bool Play(Room room, int elapsed)
+    {
+        ShowWhereShown();
+        return _waiting.Count == 0;
+    }
 }

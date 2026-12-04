@@ -239,7 +239,7 @@ public partial class PauseScreen : GameMode
 
                 // The Godot game's own: item select opens the tester's menu, laid over the screen as it stands.
                 if (_turn == PageTurn.None && input.WasPressed(Actions.ItemSelect))
-                    return new Assists.DebugMenuMode(this);
+                    return new Assists.DebugMenuMode(this, _playing.Room.SceneFilePath);
                 if (StepInUse(input))
                 {
                     BeginFade(dark: 0);
@@ -414,10 +414,9 @@ public partial class PauseScreen : GameMode
     private void Prepare()
     {
         DataNode data = Data();
-        _layer = new CanvasLayer { Name = "Screen", Layer = 10 };
+        _layer = new ScreenLayer { Name = "Screen", Layer = 10 };
         AddChild(_layer);
-        var backdrop = new ColorRect { Name = "Backdrop", Color = new Color(data.Text("backdrop")) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(data.Text("backdrop")) };
         _layer.AddChild(backdrop);
         _frame = new Node2D { Name = "Frame" };
         _layer.AddChild(_frame);

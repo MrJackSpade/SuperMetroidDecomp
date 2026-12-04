@@ -243,6 +243,9 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
                 Visual = visual;
         }
 
+        // Every enemy glows faintly all over, but for what glows of it already, so it can be made out in the dark (#4395).
+        foreach (ActorVisual visual in Visuals.ToArray())
+            SurfaceEmission.AddFaintTo(visual);
         OnEnterRoom();
     }
 
@@ -252,7 +255,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// whole stands them in such a group and sets the group's opacity, so that where one visual lies over another
     /// the one beneath does not show through.
     /// </summary>
-    private IEnumerable<ActorVisual> Visuals => GetChildren().SelectMany(child => child switch
+    internal IEnumerable<ActorVisual> Visuals => GetChildren().SelectMany(child => child switch
     {
         ActorVisual visual => [visual],
         CanvasGroup group => group.GetChildren().OfType<ActorVisual>(),
@@ -398,6 +401,42 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     private bool _hadTurn;
 
     /// <summary>
+    /// A copy of the timeline it shows, played for the look alone while it takes no turn but is in sight; dropped as it
+    /// next takes a turn.
+    /// </summary>
+    private TimelinePlayer? _shownOutOfTurn;
+
+    /// <summary>
+    /// Plays one update of the timeline it shows, for the look alone, on an update it takes no turn but is in sight, as
+    /// on a display wider than the camera's view, where it would otherwise stand pinned in one picture. Its own timeline
+    /// stays where it stood and the copy's cues never come, so nothing of play changes; it shows its own timeline again
+    /// as it next takes a turn. One frozen, asleep, dead or holding its timeline is shown as it is.
+    /// </summary>
+    internal void AnimateOutOfTurn()
+    {
+        if (_animation is not { } playing || HoldsTimeline || IsFrozen || IsAsleep || IsDead)
+            return;
+
+        // A timeline that does not loop is followed in play by whatever its cue starts, which the copy never hears: once
+        // it has played out, the copy plays the enemy's rest from its start instead, and again each time that plays out,
+        // so it is never seen held in one picture.
+        if (_shownOutOfTurn is null)
+            _shownOutOfTurn = playing.IsOver ? Rest() : TimelinePlayer.Resuming(playing.Timeline, playing.StepIndex, playing.Timeline.Steps[playing.StepIndex].Cues.Count);
+        else if (_shownOutOfTurn.IsOver)
+            _shownOutOfTurn = Rest();
+        if (_shownOutOfTurn is null)
+            return;
+        _shownOutOfTurn.Step();
+        ShowStep(_shownOutOfTurn.Shown);
+    }
+
+    /// <summary>The timeline it showed first, as it entered the room: its rest.</summary>
+    private string _rest = "";
+
+    /// <summary>A copy of its rest from the start, for the look alone.</summary>
+    private TimelinePlayer? Rest() => _rest.Length > 0 ? new TimelinePlayer(Timelines.Get(_rest)) : null;
+
+    /// <summary>
     /// Plays one update, its turn: its timers move on; its hits are settled, the player's shots tried against it and
     /// then its touch against the player, where it stood before moving; it behaves, unless a status or a hurt stops
     /// it; and its timeline moves on, unless it is frozen.
@@ -405,6 +444,15 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     internal void Step()
     {
         WasJustHurt = false;
+
+        // What was shown for the look alone gives way to its own timeline, where that stood.
+        if (_shownOutOfTurn is not null)
+        {
+            _shownOutOfTurn = null;
+            if (_animation is { } own)
+                ShowStep(own.Shown);
+        }
+
         if (IsAsleep)
             return;
         bool unhittableAtStart = _unhittable.IsRunning;
@@ -534,6 +582,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         if (name == Playing && !restart && _animation is not null)
             return;
         Playing = name;
+        if (_rest.Length == 0)
+            _rest = name;
         _animation = new TimelinePlayer(Timelines.Get(name));
         ShowStep(_animation.Shown);
     }
@@ -838,6 +888,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         if (death.Length > 0)
         {
             var remains = Remains.Of(FrameTimeline.Read(Room.Content.ReadData(death)), Position, _drops);
+            LeftRemains = remains;
             if (replacement is not null)
                 remains.ReplaceWith(replacement, Room.Session.Definition.SpentDropUpdates);
             Room.Spawn(remains);
@@ -852,6 +903,9 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         OnDied();
         Room.Remove(this);
     }
+
+    /// <summary>What it left where it died, for what shows its death another way; none before it dies, or where its death leaves none.</summary>
+    internal Remains? LeftRemains { get; private set; }
 
     /// <summary>The sound of its death, by name, as its data gives it ("death", "sound"); empty when it has none.</summary>
     protected string SoundOfDeath => _deathSound;

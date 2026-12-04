@@ -84,9 +84,6 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     private readonly List<string> _breakSounds = [];
     private readonly List<string> _brokenFacts = [];
 
-    /// <summary>The tiles a revealing ability sees, by row and column, with how many more updates each is shown as seen.</summary>
-    private readonly Dictionary<(int Row, int Column), int> _seenTiles = [];
-
     /// <summary>Every block, in reading order of its top-left tile.</summary>
     private readonly List<Block> _blocks = [];
 
@@ -104,6 +101,26 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
     /// <summary>Where the layout came from, for loading block types and pictures.</summary>
     private ContentLibrary? _content;
+
+    /// <summary>The pictures its tiles show, packed together so that its passes over them draw in a few draw calls; made as its layout loads.</summary>
+    private TileAtlas? _atlas;
+
+    /// <summary>
+    /// What each tile showed when its pieces were last drawn: its picture, whether it lay in the wall's layer, and whether
+    /// it cast a shadow, by row and column; how a change finds the pieces it touches (<see cref="ChangedPieces"/>).
+    /// </summary>
+    private string[][] _drawnPicture = [];
+    private bool[][] _drawnInWall = [];
+    private bool[][] _drawnCasting = [];
+
+    /// <summary>
+    /// Raised when what some tiles show has changed, with the pieces they lie in (<see cref="TileChunks"/>, by row and
+    /// column of pieces), or null when every piece is to be drawn again.
+    /// </summary>
+    internal event Action<IReadOnlyCollection<Vector2I>?>? PiecesChanged;
+
+    /// <summary>Whether it has a layout loaded, and so tiles to draw.</summary>
+    internal bool HasLayout => _layout is not null;
 
     /// <summary>The loaded layout.</summary>
     /// <exception cref="InvalidOperationException">No layout has been loaded.</exception>
@@ -131,11 +148,24 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         if (LayoutFile.Length == 0)
             throw new InvalidOperationException($"The terrain \"{Name}\" names no layout file.");
         _layout = TerrainLayout.Read(content.ReadData(LayoutFile));
+        // A picture of rock is one the room shows mostly on its solid tiles: a false wall is a few open tiles showing
+        // the walls' pictures. A picture the room shows mostly in the open is the open's (the plain black every tile of
+        // Ceres Ridley's room shows, the room itself drawn by its floor and backdrop), not rock, wherever it lies.
+        _rockPictures = [.. _layout.Tiles.SelectMany(row => row)
+            .Concat(_layout.Patches.Values.SelectMany(patch => patch.Tiles.SelectMany(row => row)))
+            .Where(tile => tile.Picture.Length > 0 && tile.Kind is TileKind.Solid or TileKind.Empty)
+            .GroupBy(tile => tile.Picture)
+            .Where(shown => shown.Count(tile => tile.Kind == TileKind.Solid) > shown.Count(tile => tile.Kind == TileKind.Empty))
+            .Select(shown => shown.Key)];
 
         // A block type shared by every set of graphics names its pictures with the set left out: the layout's is put in.
         _content = content.DrawnWith(_layout.Graphics);
-        _seenTiles.Clear();
-        _seenBlocks.Clear();
+        _atlas = new TileAtlas(_content, _layout.TileSize);
+        _drawnPicture = [];
+        // Which pieces are the room's wall is the layout's own: worked out again for the layout loaded.
+        _wallPieces = null;
+        _rockPixels.Clear();
+        ShowCells();
         _updates = 0;
         _tiles = _layout.Tiles.Select(row => row.ToArray()).ToArray();
         _replacedBy.Clear();
@@ -187,10 +217,44 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     private void ShowTilesInPlace()
     {
+        _continuedBy = null;
         _hasMovingTiles = _tiles.Any(row => row.Any(tile => tile.Frames.Count > 0));
         _showsPicturesIn.Clear();
         RebuildBlocks();
+        PackPictures();
         Redraw();
+    }
+
+    /// <summary>
+    /// Packs into its atlas every picture its tiles can show as they are and as its patches would have them: each
+    /// tile's picture, every frame of one that steps through pictures, and the one it shows when seen through, and the
+    /// part of each drawn in front; and what its blocks show now. A picture a block shows later is packed as it is first
+    /// shown.
+    /// </summary>
+    private void PackPictures()
+    {
+        if (_atlas is null || _content is null)
+            return;
+        var pictures = new HashSet<string>(StringComparer.Ordinal);
+        IEnumerable<TileDefinition> tiles = _tiles.SelectMany(row => row)
+            .Concat(Layout.Patches.Values.SelectMany(patch => patch.Tiles.SelectMany(row => row)));
+        foreach (TileDefinition tile in tiles)
+        {
+            pictures.Add(tile.Picture);
+            pictures.UnionWith(tile.Frames);
+            if (tile.SeenPicture is { } seen)
+                pictures.Add(seen);
+        }
+
+        for (int row = 0; row < _tiles.Length; row++)
+        {
+            for (int column = 0; column < _tiles[row].Length; column++)
+                pictures.Add(PictureShownAt(row, column));
+        }
+
+        pictures.Remove("");
+        var fronts = pictures.Select(_content.FrontOf).OfType<string>().ToList();
+        _atlas.Pack(pictures.Concat(fronts));
     }
 
     /// <summary>Whether the layout has a patch of a name.</summary>
@@ -201,6 +265,19 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
     /// <summary>Whether a named patch is in place.</summary>
     public bool IsPatchApplied(string name) => _replacedBy.ContainsKey(name);
+
+    /// <summary>
+    /// Whether a body could pass through the tile at <paramref name="column"/> and <paramref name="row"/>: open space, a
+    /// slope, or a block that is not solid now or gives way when stood on. A tile past the terrain's edges is not.
+    /// </summary>
+    public bool IsPassable(int column, int row)
+    {
+        if (row < 0 || column < 0 || row >= _tiles.Length || column >= _tiles[row].Length)
+            return false;
+        if (_blockAt[row][column] is { } block)
+            return !block.IsSolid || block.Type.BreaksWhenStoodOn;
+        return _tiles[row][column].Kind != TileKind.Solid;
+    }
 
     /// <inheritdoc/>
     public bool IsSolidIn(PixelRect rect, SlopeTreatment slopes)
@@ -702,49 +779,6 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         return facts;
     }
 
-    /// <summary>Shows every hidden block in <paramref name="area"/> that a revealing ability reveals, through this update.</summary>
-    public void RevealBySight(PixelRect area)
-    {
-        foreach (Block block in BlocksIn(area).Where(block => block.Hidden && block.Type.RevealedBySight))
-        {
-            block.SeeBySight();
-            _seenBlocks.Add(block);
-        }
-
-        Redraw();
-    }
-
-    /// <summary>The blocks a revealing ability has seen and that still show for what they are.</summary>
-    private readonly HashSet<Block> _seenBlocks = [];
-
-    /// <summary>
-    /// Lets the tiles and blocks sight showed on the update before look as they always do again, where it did not see
-    /// them again. It is played on every update, whatever holds the room still: what the cartridge's X-ray scope shows
-    /// is only what its cone covers as the update is drawn, though its time stands still.
-    /// </summary>
-    public void StepSight()
-    {
-        bool changed = false;
-        foreach ((int Row, int Column) seen in _seenTiles.Keys.ToList())
-        {
-            if (--_seenTiles[seen] <= 0)
-            {
-                _seenTiles.Remove(seen);
-                changed = true;
-            }
-        }
-
-        foreach (Block block in _seenBlocks.ToList())
-        {
-            changed |= block.StepSight();
-            if (!block.StepSightLeft)
-                _seenBlocks.Remove(block);
-        }
-
-        if (changed)
-            Redraw();
-    }
-
     /// <summary>
     /// Whether the tile at a point of the room draws a picture now: scenery, as against open space. A block broken
     /// away shows none where it lay, as the cartridge's level data shows nothing there. A point outside the room's
@@ -758,32 +792,68 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     }
 
     /// <summary>
-    /// Shows the tile at a point of the room as a revealing ability sees it, through this update, if it looks
-    /// otherwise seen: a tile that names a picture for that. Returns whether it does.
+    /// What the tile at a row and column shows to an ability that reveals by sight (#4404), drawn where its sight falls
+    /// over the tiles as they are shown (<see cref="DrawSeen"/>): a hidden block's own picture (<see cref="Block.PictureSeen"/>),
+    /// or the picture a tile names for it, empty where it is seen as nothing; null for a tile sight sees as it is
+    /// shown. A tile the scope sees as nothing that is no block either, only a picture of the room's background (the
+    /// wall of Spore Spawn's room, its face), keeps its picture: seen as nothing, it left the room's black behind it,
+    /// and the room's background was gone wherever the scope looked (the owner's, 2026-12-01).
     /// </summary>
-    public bool SeeTileAt(int x, int y)
+    internal string? PictureSeenAt(int row, int column)
     {
-        int size = TileSize;
-        if (x < 0 || y < 0 || x >= WidthInPixels || y >= HeightInPixels)
-            return false;
-        (int row, int column) = (y / size, x / size);
-        if (_tiles[row][column].SeenPicture is null)
-            return false;
-        if (!_seenTiles.ContainsKey((row, column)))
-            Redraw();
-        _seenTiles[(row, column)] = 2;
-        return true;
+        TileDefinition tile = _tiles[row][column];
+        if (_blockAt[row][column] is { } block)
+        {
+            int size = TileSize;
+            int part = (row - block.Rect.Top / size) * (block.Rect.Width / size) + column - block.Rect.Left / size;
+            if (block.PictureSeen(tile.PictureAt(_updates), part) is { } own)
+                return own;
+        }
+
+        if (tile.SeenPicture is null || (tile.SeenPicture.Length == 0 && tile.Kind == TileKind.Empty))
+            return null;
+        return tile.SeenPicture;
     }
 
-    /// <summary>Plays one update of the terrain: its animations (<see cref="StepAnimations"/>), its changes (<see cref="StepChanges"/>) and what sight showed (<see cref="StepSight"/>).</summary>
+    /// <summary>
+    /// Draws on <paramref name="on"/>, laid as the tiles are, what sight sees of the tiles in <paramref name="tiles"/>
+    /// (rows and columns) that it sees otherwise than they are shown (<see cref="PictureSeenAt"/>): each one's picture
+    /// as sight sees it, or the room's black where it is seen as nothing. What draws it clips it to where the sight falls.
+    /// </summary>
+    internal void DrawSeen(CanvasItem on, Rect2I tiles)
+    {
+        if (_layout is null || _atlas is null)
+            return;
+        int size = TileSize;
+        for (int row = Math.Max(0, tiles.Position.Y); row < Math.Min(tiles.End.Y, _tiles.Length); row++)
+        {
+            for (int column = Math.Max(0, tiles.Position.X); column < Math.Min(tiles.End.X, _tiles[row].Length); column++)
+            {
+                if (PictureSeenAt(row, column) is not { } picture)
+                    continue;
+                var at = new Rect2(column * size, row * size, size, size);
+                if (picture.Length == 0)
+                {
+                    on.DrawRect(at, Colors.Black);
+                    continue;
+                }
+
+                (Texture2D page, Rect2 region) = _atlas.Get(picture);
+                on.DrawTextureRectRegion(page, at, region);
+            }
+        }
+    }
+
+    /// <summary>Plays one update of the terrain: its animations (<see cref="StepAnimations"/>) and its changes (<see cref="StepChanges"/>).</summary>
     public void Step()
     {
         StepAnimations();
         StepChanges();
-        StepSight();
     }
 
-    /// <summary>Moves the terrain's moving tiles on by one update.</summary>
+    /// <summary>
+    /// Moves the terrain's moving tiles on by one update.
+    /// </summary>
     public void StepAnimations()
     {
         _updates++;
@@ -927,53 +997,713 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     }
 
     /// <inheritdoc/>
-    public override void _Draw() => DrawTiles(this);
+    /// <summary>
+    /// Its layers of tiles, from the back (<see cref="TerrainLayer"/>): the mid-ground, the wall tiles, and the
+    /// foreground. The terrain draws nothing itself: each layer draws its own tiles at its own depth.
+    /// </summary>
+    private TerrainLayer? _midGround, _wall, _foreground;
+
+    /// <summary>Makes its layers of tiles, once: in the editor too, as they are the room's picture.</summary>
+    private void MakeLayers()
+    {
+        if (_wall is not null)
+            return;
+        _midGround = new TerrainLayer { Name = "MidGround", Is = TerrainLayer.Kind.MidGround, ZAsRelative = false, ZIndex = RoomDepth.MidGround, UseParentMaterial = true };
+        _wall = new TerrainLayer { Name = "Wall", Is = TerrainLayer.Kind.Wall, UseParentMaterial = true };
+        _foreground = new TerrainLayer { Name = "Foreground", Is = TerrainLayer.Kind.Foreground, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, UseParentMaterial = true };
+        foreach (TerrainLayer layer in (TerrainLayer[])[_midGround, _wall, _foreground])
+        {
+            AddChild(layer, forceReadableName: false, InternalMode.Back);
+            TerrainLayer.Kind kind = layer.Is;
+            TileChunks.DrawFor(this, layer, (on, tiles) => DrawLayer(on, kind, tiles));
+        }
+    }
+
+    /// <summary>The layer of tiles the tile at a row and column is drawn in, behind the room's things: the wall's or the mid-ground's.</summary>
+    private TerrainLayer.Kind LayerOf(int row, int column) =>
+        _blockAt[row][column] is not null || _tiles[row][column].Kind != TileKind.Empty ? TerrainLayer.Kind.Wall : TerrainLayer.Kind.MidGround;
+
+    /// <summary>Draws one of its layers of the tiles in <paramref name="tiles"/> (rows and columns) on <paramref name="on"/>, as they are now.</summary>
+    private void DrawLayer(CanvasItem on, TerrainLayer.Kind layer, Rect2I tiles)
+    {
+        if (layer == TerrainLayer.Kind.Foreground)
+            DrawFront(on, FrontTiles.All, tiles);
+        else
+            DrawTiles(on, layer, tiles);
+    }
 
     /// <summary>
-    /// Draws every tile's picture as it is now on <paramref name="on"/>, which may be the terrain itself or something
-    /// that shows its tiles again somewhere else (<see cref="LitTiles"/>).
+    /// The shadows its solid tiles cast and the light on its tiles and on the solid part in front, made as it first
+    /// enters play on the main canvas; none in the editor. While they are, the tiles themselves take no light.
     /// </summary>
-    internal void DrawTiles(CanvasItem on)
+    private TerrainShadows? _shadows;
+
+    /// <summary>Whether light meets its rock: it is lit (in play on the main canvas) and its shadows are built.</summary>
+    internal bool HasShadows => _shadows is { IsBuilt: true };
+
+    /// <summary>
+    /// Whether light meets rock at <paramref name="at"/>, a point on the canvas (<see cref="TerrainShadows.StopsLightAt"/>).
+    /// Asked only of a terrain whose light meets its rock (<see cref="HasShadows"/>).
+    /// </summary>
+    internal bool StopsLightAt(Vector2 at) =>
+        (_shadows ?? throw new InvalidOperationException($"The terrain of \"{GetParent()?.Name}\" is not lit: nothing asks where light meets its rock.")).StopsLightAt(at);
+
+    /// <summary>The point of the room nearest <paramref name="at"/>, a point on the canvas: itself where it lies within the room.</summary>
+    internal Vector2 NearestWithin(Vector2 at)
+    {
+        Vector2 local = ToLocal(at);
+        return ToGlobal(new Vector2(Math.Clamp(local.X, 0, WidthInPixels - 1), Math.Clamp(local.Y, 0, HeightInPixels - 1)));
+    }
+
+    private TerrainLight? _light, _frontLight, _frontWallLight, _midLight;
+    private AirLight? _air;
+
+    /// <summary>The air over the open pixels of the tiles' pieces drawn in front, as over the wall beside them.</summary>
+    private AirLight? _frontAir;
+
+    /// <summary>The light on the room's pictures of its rock other than its tiles: a turning floor's (<see cref="LightAlso"/>).</summary>
+    private readonly List<TerrainLight> _alsoLit = [];
+
+    /// <summary>
+    /// Has <paramref name="light"/> read how deep in rock each pixel of the room lies, as its tiles' light does: the
+    /// light on a picture of the room's rock that is not its tiles. Where the terrain is not lit, it reads none, and
+    /// lights nothing.
+    /// </summary>
+    internal void LightAlso(TerrainLight light)
+    {
+        _alsoLit.Add(light);
+        FollowLight();
+    }
+
+    /// <summary>
+    /// Turns its shadows, and the air's reading of the rock, with the room as it is shown turned
+    /// (<see cref="Room.ShownTurn"/>): the room's rock is drawn turned, so where light stops turns with it.
+    /// </summary>
+    internal void TurnLight(Transform2D turn)
+    {
+        if (_shadows is null || _shadows.Transform == turn)
+            return;
+        _shadows.Transform = turn;
+        _air?.Turn(turn);
+        _frontAir?.Turn(turn);
+    }
+
+    /// <inheritdoc/>
+    public override void _EnterTree()
+    {
+        MakeLayers();
+
+        // Only play on the main canvas is lit: not the editor, nor a room a screen lays over everything.
+        if (_shadows is not null || Godot.Engine.IsEditorHint() || GetCanvasLayerNode() is not null)
+            return;
+        _shadows = new TerrainShadows { Name = "Shadows", Of = this };
+        AddChild(_shadows, forceReadableName: false, InternalMode.Back);
+        // Lit, the layers take no light themselves: each has its own light, drawn at its own depth, as it is.
+        foreach (TerrainLayer layer in (TerrainLayer[])[_midGround!, _wall!, _foreground!])
+            layer.LightMask = 0;
+        _light = new TerrainLight { Name = "Light", LightMask = BehindFront.Lit };
+        AddChild(_light, forceReadableName: false, InternalMode.Back);
+        TileChunks.DrawFor(this, _light, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.Wall, tiles));
+        _midLight = new TerrainLight { Name = "MidGroundLight", RoomPlace = this, ZAsRelative = false, ZIndex = RoomDepth.MidGround, LightMask = BehindFront.Lit };
+        AddChild(_midLight, forceReadableName: false, InternalMode.Back);
+        TileChunks.DrawFor(this, _midLight, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.MidGround, tiles));
+        _air = new AirLight { Name = "Air", Of = this };
+        AddChild(_air, forceReadableName: false, InternalMode.Back);
+        LightFront();
+        if (_layout is not null)
+            FollowLight();
+    }
+
+    /// <summary>
+    /// Draws on <paramref name="glow"/> the emission maps of the pictures, as they are now, of the tiles in
+    /// <paramref name="tiles"/> (rows and columns) whose picture has one (<see cref="TerrainGlow"/>).
+    /// </summary>
+    private void DrawGlow(CanvasItem glow, Rect2I tiles)
     {
         if (_layout is null || _content is null)
             return;
         int size = TileSize;
-        for (int row = 0; row < _tiles.Length; row++)
+        for (int row = tiles.Position.Y; row < Math.Min(tiles.End.Y, _tiles.Length); row++)
         {
-            for (int column = 0; column < _tiles[row].Length; column++)
+            for (int column = tiles.Position.X; column < Math.Min(tiles.End.X, _tiles[row].Length); column++)
             {
                 string picture = PictureShownAt(row, column);
-                if (picture.Length > 0)
-                    on.DrawTexture(_content.LoadTexture(picture), new Vector2(column * size, row * size));
+                if (picture.Length > 0 && _content.LoadMapOf(picture, ContentLibrary.EmissionMap) is { } map)
+                    glow.DrawTextureRect(map, new Rect2(column * size, row * size, size, size), tile: false);
             }
         }
     }
 
     /// <summary>
-    /// Draws, on <paramref name="front"/>, the part of every tile's picture that lies in front of the things standing
-    /// in the room, for the tiles whose picture has such a part beside it.
+    /// Lit, the solid part in front takes its light as the tiles do, faded into the rock, and the open part in front
+    /// (grass, a machine she passes behind) about its outline only (<see cref="EdgeLight"/>): once both the light and
+    /// the parts in front are made, whichever is made first (a layout is loaded before the terrain enters play).
     /// </summary>
-    internal void DrawFront(CanvasItem front)
+    private void LightFront()
     {
-        if (_layout is null || _content is null)
+        if (_shadows is null || _frontLight is not null)
             return;
-        int size = TileSize;
-        for (int row = 0; row < _tiles.Length; row++)
+        _frontLight = new TerrainLight { Name = "FrontLight", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, LightMask = 1 | GlowLight.Mask };
+        AddChild(_frontLight, forceReadableName: false, InternalMode.Back);
+        TileChunks.DrawFor(this, _frontLight, (on, tiles) => DrawFront(on, FrontTiles.Rock, tiles));
+        // A tile's picture goes on into the next tile's: its edge is no outline. Its pictures lie in the atlas's cells.
+        _frontOpenLight = new EdgeLight
         {
-            for (int column = 0; column < _tiles[row].Length; column++)
+            Name = "FrontOpenLight", PastEdgeCovered = true, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront,
+        };
+        AddChild(_frontOpenLight, forceReadableName: false, InternalMode.Back);
+        ShowCells();
+        TileChunks.DrawFor(this, _frontOpenLight, (on, tiles) => DrawFront(on, FrontTiles.NotRock, tiles));
+        // The tiles' pieces drawn in front (a slope's and a block's, eight pixels square) hold some of the cave wall's
+        // open pixels beside the rock. Those are the wall, lit as the wall beside them is, by every light, hers too: lit
+        // only about the rock's outline, a piece drawn whole showed a dark square in the lit wall about a rough ledge
+        // (#4334). The air glows over them as over the wall beside them, and nowhere in rock. An open tile's part in
+        // front (a sheet of falling sand, grass) is no wall: it is lit about its outline alone, as all light lies behind
+        // it; lit through, the sand took her visor's light and showed every tile's edge (#4416).
+        _frontWallLight = new TerrainLight
+        {
+            Name = "FrontWallLight", Lights = TerrainLight.Part.Open, RoomPlace = this, ZAsRelative = false,
+            ZIndex = RoomDepth.TilesInFront, LightMask = BehindFront.Lit,
+        };
+        AddChild(_frontWallLight, forceReadableName: false, InternalMode.Back);
+        TileChunks.DrawFor(this, _frontWallLight, (on, tiles) => DrawFront(on, FrontTiles.Shaped, tiles));
+        _frontAir = new AirLight { Name = "FrontAir", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, LightMask = AirLight.FrontMask };
+        AddChild(_frontAir, forceReadableName: false, InternalMode.Back);
+        // What of its tiles glows, over everything of the tiles, their parts in front too: the one lamp that glows is
+        // on a housing drawn in front of her (#4393); drawn at the tiles' own depth, the housing's part in front hid it.
+        var glow = new TerrainGlow { Name = "Glow", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront };
+        AddChild(glow, forceReadableName: false, InternalMode.Back);
+        TileChunks.DrawFor(this, glow, DrawGlow);
+        TileChunks.DrawFor(this, _frontAir, (on, tiles) => DrawFront(on, FrontTiles.All, tiles));
+    }
+
+    private EdgeLight? _frontOpenLight;
+
+    /// <summary>
+    /// Tells the light on the open part in front where its pictures lie in the atlas, once both are made, whichever is
+    /// made first: a terrain may enter play before its layout loads, and its atlas is made as the layout loads.
+    /// </summary>
+    private void ShowCells()
+    {
+        if (_frontOpenLight is not null && _atlas is not null && _layout is not null)
+            _frontOpenLight.Cells = (_layout.TileSize, TileAtlas.Inset, _atlas.Cell);
+    }
+
+    /// <summary>Has the shadows and the light on its tiles follow the tiles as they are now.</summary>
+    private void FollowLight()
+    {
+        if (_shadows is null)
+            return;
+        _shadows.Follow();
+        if (_shadows.Depth is not { } depth)
+            return;
+        var size = new Vector2(Columns * TileSize, Rows * TileSize);
+        _light?.Follow(depth, size);
+        _midLight?.Follow(depth, size);
+        _frontLight?.Follow(depth, size);
+        _frontWallLight?.Follow(depth, size);
+        _air?.Follow(depth, size);
+        _frontAir?.Follow(depth, size);
+        foreach (TerrainLight also in _alsoLit)
+            also.Follow(depth, size);
+    }
+
+    /// <summary>How many rows of tiles the layout has.</summary>
+    internal int Rows => Layout.Rows;
+
+    /// <summary>For each tile that open tiles continue (<see cref="TileDefinition.Continues"/>), those tiles; made when first asked after the tiles change.</summary>
+    private Dictionary<Vector2I, List<Vector2I>>? _continuedBy;
+
+    /// <summary>
+    /// The places, in the room's pixels, of the open tiles that continue a tile lying within <paramref name="area"/>:
+    /// on the cartridge such a cell is met as the block it continues, so what stands on that block reaches over it.
+    /// </summary>
+    internal IEnumerable<PixelRect> ContinuingInto(PixelRect area)
+    {
+        if (_continuedBy is null)
+        {
+            _continuedBy = [];
+            for (int row = 0; row < _tiles.Length; row++)
             {
-                string picture = PictureShownAt(row, column);
-                if (picture.Length > 0 && _content.LoadFrontOf(picture) is { } part)
-                    front.DrawTexture(part, new Vector2(column * size, row * size));
+                for (int column = 0; column < _tiles[row].Length; column++)
+                {
+                    if (_tiles[row][column].Continues is not { } way)
+                        continue;
+                    var into = new Vector2I(column + way.X, row + way.Y);
+                    if (!_continuedBy.TryGetValue(into, out List<Vector2I>? cells))
+                        _continuedBy[into] = cells = [];
+                    cells.Add(new Vector2I(column, row));
+                }
+            }
+        }
+
+        int size = TileSize;
+        for (int row = Math.Max(0, area.Top / size); row <= (area.Top + area.Height - 1) / size; row++)
+        {
+            for (int column = Math.Max(0, area.Left / size); column <= (area.Left + area.Width - 1) / size; column++)
+            {
+                if (!_continuedBy.TryGetValue(new Vector2I(column, row), out List<Vector2I>? cells))
+                    continue;
+                foreach (Vector2I cell in cells)
+                    yield return new PixelRect(cell.X * size, cell.Y * size, size, size);
             }
         }
     }
 
-    /// <summary>The picture the tile at a row and column shows now; empty for one that shows nothing.</summary>
-    private string PictureShownAt(int row, int column)
+    /// <summary>How many columns of tiles the layout has.</summary>
+    internal int Columns => Layout.Columns;
+
+    /// <summary>
+    /// The tile pictures light falls on through and through, as on a thing standing in the room rather than on rock
+    /// (the experiment of #3999): the Chozo statues built of tiles. Each is as the room's layouts name it.
+    /// </summary>
+    [Export]
+    public string[] LitThrough { get; set; } = [];
+
+    /// <summary>
+    /// The room's solid pixels as the terrain is now, row by row, as light meets them (the experiment of #3999): a solid
+    /// block wherever the picture it shows now is drawn (a spike block's gaps between its spikes are open), a solid tile
+    /// wherever its picture draws rock (<see cref="RockPixels"/>: a pillar's clear pixels about it are open, light falls
+    /// past it and on its edges; the room's wall drawn in it is open, #4334), a slope wherever its picture draws rock,
+    /// whichever side of its line (a rough ledge built of slopes is lit about its own drawn outline, not about its line
+    /// nor the half tiles that line cuts, #4334), save that a slope whose picture covers its open side whole draws the
+    /// open there itself and stops light only on its own side of its line; an open tile drawn as the room's rock
+    /// wherever its picture draws rock, as a solid tile (<see cref="DrawnAsRock"/>); none of a solid tile, slope or
+    /// block that draws nothing, as light follows what is drawn (the owner's, 2026-12-01: the closed gaps between a
+    /// floor's posts over the Crateria Super Room's acid, solid and drawn as nothing, shut its light in); none of a
+    /// tile light falls through (<see cref="LitThrough"/>). A slope's shape and a picture's rock are worked out once
+    /// each.
+    /// </summary>
+    internal bool[] SolidPixels()
+    {
+        var litThrough = LitThrough.ToHashSet();
+        int size = TileSize, width = WidthInPixels;
+        var solid = new bool[width * HeightInPixels];
+        var shapes = new Dictionary<TileDefinition, bool[]>();
+        for (int row = 0; row < _tiles.Length; row++)
+        {
+            for (int column = 0; column < _tiles[row].Length; column++)
+            {
+                TileDefinition tile = _tiles[row][column];
+                bool[]? shape = null;
+                // A solid block stops light where its picture is drawn, as a solid tile does: a spike block's gaps
+                // between its spikes let it through. One that shows nothing lets it all through.
+                if (_blockAt[row][column] is { } block)
+                {
+                    string shown = PictureShownAt(row, column);
+                    if (!block.IsSolid || shown.Length == 0)
+                        continue;
+                    shape = DrawnPixels(shown);
+                }
+                else if (!(DrawnAsRock(tile) || tile.Kind == TileKind.Slope) || tile.Picture.Length == 0 || litThrough.Contains(tile.Picture))
+                    continue;
+                else if (tile.Kind != TileKind.Slope)
+                    shape = RockPixels(tile.Picture);
+                else if (!shapes.TryGetValue(tile, out shape))
+                {
+                    // A slope stops light where its picture draws rock, on either side of its line: a rough ledge's
+                    // clear pixels let it through and the rock it draws past its line stops it, so the light follows
+                    // the ledge's drawn outline and never its line (#4334). A slope whose picture covers its open side
+                    // whole draws the open there itself (Ceres's walls, Mother Brain's): there its line is the edge.
+                    bool[] drawn = DrawnPixels(tile.Picture), rock = RockPixels(tile.Picture);
+                    var onItsSide = new bool[size * size];
+                    bool coversOpen = true;
+                    for (int y = 0; y < size; y++)
+                    {
+                        for (int x = 0; x < size; x++)
+                        {
+                            onItsSide[y * size + x] = SlopeStops(tile, column, row, new PixelRect(column * size + x, row * size + y, 1, 1), SlopeTreatment.Climb);
+                            coversOpen &= onItsSide[y * size + x] || drawn[y * size + x];
+                        }
+                    }
+
+                    shape = new bool[size * size];
+                    for (int at = 0; at < shape.Length; at++)
+                        shape[at] = rock[at] && (onItsSide[at] || !coversOpen);
+                    shapes[tile] = shape;
+                }
+
+                if (shape is null)
+                    continue;
+                for (int y = 0; y < size; y++)
+                {
+                    int at = (row * size + y) * width + column * size;
+                    for (int x = 0; x < size; x++)
+                        solid[at + x] = shape[y * size + x];
+                }
+            }
+        }
+
+        return solid;
+    }
+
+    /// <summary>
+    /// What the tile at a row and column draws on the open in front of the room's things, as light meets it (#4391): the
+    /// part in front (<see cref="ContentLibrary.FrontOf"/>) of the picture shown now of an open tile, or of a block not
+    /// solid now, that is not drawn as rock (<see cref="DrawnAsRock"/>) and that light does not fall through
+    /// (<see cref="LitThrough"/>); nothing (empty) for any other, or where nothing of it lies in front. A rock's face
+    /// against it takes no light, as a face against more rock takes none: the light behind it does not show through the
+    /// pipe or the machine drawn there onto the rock (the owner's, 2026-12-03, as #4324 has it for a false wall). Light
+    /// still passes it. What an open tile draws behind the room's things is the room's wall behind (Crocomire's room's
+    /// cave, drawn with its tiles): a rock's face against it faces the open and takes light, as the pillars standing in
+    /// its acid take the light of the lamps over it (#4399).
+    /// </summary>
+    internal string CoverAt(int row, int column)
     {
         TileDefinition tile = _tiles[row][column];
-        string picture = tile.SeenPicture is { } seen && _seenTiles.ContainsKey((row, column)) ? seen : tile.PictureAt(_updates);
+        bool open = _blockAt[row][column] is { } block ? !block.IsSolid : tile.Kind != TileKind.Slope && !DrawnAsRock(tile) && !LitThrough.Contains(tile.Picture);
+        if (!open)
+            return "";
+        string picture = PictureShownAt(row, column);
+        ContentLibrary content = _content ?? throw new InvalidOperationException("The terrain has no content to read its tiles' pictures from.");
+        return picture.Length == 0 ? "" : content.FrontOf(picture) ?? "";
+    }
+
+    /// <summary>
+    /// The rock's black outline against the open room, row by row (#4396): each solid pixel drawn black that touches,
+    /// across, down or slantwise, an open pixel nothing is drawn on. The cartridge's tiles edge their rock in black, the
+    /// black behind its rooms: there the outline is the room's dark. Where light shows in the air, the outline is the
+    /// open's, its glow over it as over the air beside it, and no black line stands between the rock and the lit air.
+    /// </summary>
+    internal bool[] OutlinePixels(bool[] solid, bool[] covered)
+    {
+        ArgumentNullException.ThrowIfNull(solid);
+        ArgumentNullException.ThrowIfNull(covered);
+        int size = TileSize, width = WidthInPixels, height = HeightInPixels;
+        var outline = new bool[width * height];
+        for (int row = 0; row < _tiles.Length; row++)
+        {
+            for (int column = 0; column < _tiles[row].Length; column++)
+            {
+                string picture = PictureShownAt(row, column);
+                if (picture.Length == 0)
+                    continue;
+                bool[] black = BlackPixels(picture);
+                for (int y = 0; y < size; y++)
+                {
+                    int top = row * size + y;
+                    for (int x = 0; x < size; x++)
+                    {
+                        int left = column * size + x, at = top * width + left;
+                        if (!black[y * size + x] || !solid[at])
+                            continue;
+                        for (int down = Math.Max(0, top - 1); down <= Math.Min(height - 1, top + 1) && !outline[at]; down++)
+                        {
+                            for (int across = Math.Max(0, left - 1); across <= Math.Min(width - 1, left + 1); across++)
+                            {
+                                int beside = down * width + across;
+                                if (!solid[beside] && !covered[beside])
+                                {
+                                    outline[at] = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return outline;
+    }
+
+    /// <summary>Each tile picture's black drawn pixels, row by row, worked out once.</summary>
+    private readonly Dictionary<string, bool[]> _blackPixels = new(StringComparer.Ordinal);
+
+    /// <summary>A tile picture's drawn pixels that are black, row by row: the cartridge's black, the dark behind its rooms.</summary>
+    private bool[] BlackPixels(string picture)
+    {
+        if (_blackPixels.TryGetValue(picture, out bool[]? known))
+            return known;
+        Image image = TileImage(picture);
+        int size = TileSize;
+        var black = new bool[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                Color colour = image.GetPixel(x, y);
+                black[y * size + x] = colour.A >= 0.5f && colour.R8 == 0 && colour.G8 == 0 && colour.B8 == 0;
+            }
+        }
+
+        return _blackPixels[picture] = black;
+    }
+
+    /// <summary>The room's open pixels drawn on, row by row (<see cref="CoverAt"/>): where each such tile's picture is drawn.</summary>
+    internal bool[] CoveredPixels()
+    {
+        int size = TileSize, width = WidthInPixels;
+        var covered = new bool[width * HeightInPixels];
+        for (int row = 0; row < _tiles.Length; row++)
+        {
+            for (int column = 0; column < _tiles[row].Length; column++)
+            {
+                string picture = CoverAt(row, column);
+                if (picture.Length == 0)
+                    continue;
+                bool[] shape = DrawnPixels(picture);
+                for (int y = 0; y < size; y++)
+                {
+                    int at = (row * size + y) * width + column * size;
+                    for (int x = 0; x < size; x++)
+                        covered[at + x] = shape[y * size + x];
+                }
+            }
+        }
+
+        return covered;
+    }
+
+    /// <summary>Each tile picture's drawn pixels, row by row, worked out once: those not clear.</summary>
+    private readonly Dictionary<string, bool[]> _drawnPixels = [];
+
+    /// <summary>Each tile picture's pixels that draw rock, row by row, worked out once (<see cref="RockPixels"/>).</summary>
+    private readonly Dictionary<string, bool[]> _rockPixels = [];
+
+    /// <summary>The side of the pieces a tile picture is drawn of, in pixels: the cartridge's own, a quarter of a tile.</summary>
+    private const int PieceSize = 8;
+
+    /// <summary>
+    /// The pieces of the room's wall (<see cref="RockPixels"/>), each as it looks the least way turned
+    /// (<see cref="PieceOf"/>); worked out the first time asked, for the layout loaded.
+    /// </summary>
+    private HashSet<string>? _wallPieces;
+
+    /// <summary>
+    /// Which of a tile picture's pixels draw rock, as light meets them, row by row: those drawn, save those of a piece of
+    /// the room's wall. A tile picture is drawn of pieces a quarter of a tile square, as the cartridge draws them, and a
+    /// piece the room shows mostly on its open tiles is the room's wall wherever it lies, as a picture the room shows
+    /// mostly on its open tiles is (<see cref="DrawnAsRock"/>, #4398): the dark of the cave about the Landing Site's
+    /// rock, drawn in a quarter of a rough ledge's tile beside its rock, is that wall and takes the light as the wall
+    /// beside it does, where taken for rock it showed a dark square in the lit wall about the ledge (#4334). A piece
+    /// counts the same turned any way.
+    /// </summary>
+    private bool[] RockPixels(string picture)
+    {
+        if (_rockPixels.TryGetValue(picture, out bool[]? known))
+            return known;
+        HashSet<string> wall = _wallPieces ??= WallPieces();
+        bool[] rock = (bool[])DrawnPixels(picture).Clone();
+        Image image = TileImage(picture);
+        for (int top = 0; top < TileSize; top += PieceSize)
+        {
+            for (int left = 0; left < TileSize; left += PieceSize)
+            {
+                if (PieceOf(image, left, top) is not { } piece || !wall.Contains(piece))
+                    continue;
+                for (int y = top; y < top + PieceSize; y++)
+                {
+                    for (int x = left; x < left + PieceSize; x++)
+                        rock[y * TileSize + x] = false;
+                }
+            }
+        }
+
+        return _rockPixels[picture] = rock;
+    }
+
+    /// <summary>
+    /// The pieces of the layout loaded, its patches' with it, that it shows on more open tiles than solid ones and
+    /// slopes, each tile counting each of its pieces once.
+    /// </summary>
+    private HashSet<string> WallPieces()
+    {
+        var shown = new Dictionary<string, (int Open, int Rock)>();
+        var pieces = new Dictionary<string, string?[]>();
+        foreach (TileDefinition tile in Layout.Tiles.SelectMany(row => row).Concat(Layout.Patches.Values.SelectMany(patch => patch.Tiles.SelectMany(row => row))))
+        {
+            if (tile.Picture.Length == 0 || tile.Kind is not (TileKind.Empty or TileKind.Solid or TileKind.Slope))
+                continue;
+            if (!pieces.TryGetValue(tile.Picture, out string?[]? ofPicture))
+            {
+                Image image = TileImage(tile.Picture);
+                ofPicture = [.. Enumerable.Range(0, (TileSize / PieceSize) * (TileSize / PieceSize))
+                    .Select(at => PieceOf(image, at % (TileSize / PieceSize) * PieceSize, at / (TileSize / PieceSize) * PieceSize))];
+                pieces[tile.Picture] = ofPicture;
+            }
+
+            foreach (string? piece in ofPicture)
+            {
+                if (piece is null)
+                    continue;
+                (int open, int rock) = shown.GetValueOrDefault(piece);
+                shown[piece] = tile.Kind == TileKind.Empty ? (open + 1, rock) : (open, rock + 1);
+            }
+        }
+
+        return [.. shown.Where(piece => piece.Value.Open > piece.Value.Rock).Select(piece => piece.Key)];
+    }
+
+    /// <summary>
+    /// The piece of a tile picture whose top left pixel is at <paramref name="left"/> and <paramref name="top"/>, as it
+    /// looks turned whichever of the four ways (as drawn, mirrored, flipped, both) reads first, so a piece turned is the
+    /// same piece; none for a piece wholly clear.
+    /// </summary>
+    private static string? PieceOf(Image image, int left, int top)
+    {
+        string? least = null;
+        bool anyDrawn = false;
+        foreach ((bool mirrored, bool flipped) in new[] { (false, false), (true, false), (false, true), (true, true) })
+        {
+            var colours = new System.Text.StringBuilder(PieceSize * PieceSize * 8);
+            for (int y = 0; y < PieceSize; y++)
+            {
+                for (int x = 0; x < PieceSize; x++)
+                {
+                    Color colour = image.GetPixel(left + (mirrored ? PieceSize - 1 - x : x), top + (flipped ? PieceSize - 1 - y : y));
+                    anyDrawn |= colour.A >= 0.5f;
+                    colours.Append(colour.ToRgba32().ToString("x8"));
+                }
+            }
+
+            string looks = colours.ToString();
+            if (least is null || string.CompareOrdinal(looks, least) < 0)
+                least = looks;
+        }
+
+        return anyDrawn ? least : null;
+    }
+
+    /// <summary>Which of a tile picture's pixels are drawn, those at least half opaque, row by row.</summary>
+    private bool[] DrawnPixels(string picture)
+    {
+        if (_drawnPixels.TryGetValue(picture, out bool[]? known))
+            return known;
+        Image image = TileImage(picture);
+        int size = TileSize;
+        var drawn = new bool[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+                drawn[y * size + x] = image.GetPixel(x, y).A >= 0.5f;
+        }
+
+        return _drawnPixels[picture] = drawn;
+    }
+
+    /// <summary>A tile picture as an image whose pixels can be read, a tile's size.</summary>
+    private Image TileImage(string picture)
+    {
+        ContentLibrary content = _content ?? throw new InvalidOperationException("The terrain has no content to read its tiles' pictures from.");
+        Texture2D texture = content.LoadTexture(picture);
+        Image image = (texture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : texture).GetImage();
+        if (image.IsCompressed())
+            image.Decompress();
+        int size = TileSize;
+        if (image.GetWidth() != size || image.GetHeight() != size)
+            throw new InvalidOperationException($"The tile picture \"{picture}\" is {image.GetWidth()} by {image.GetHeight()}, not a tile's {size}.");
+        return image;
+    }
+
+    /// <summary>
+    /// Whether the tile at a row and column casts a shadow: one drawn as rock all through (<see cref="DrawnAsRock"/>),
+    /// or a block that is solid now.
+    /// </summary>
+    internal bool CastsShadow(int row, int column) =>
+        _blockAt[row][column] is { } block ? block.IsSolid : DrawnAsRock(_tiles[row][column]);
+
+    /// <summary>The pictures the layout's solid tiles show, its patches' with them: the room's rock as it is drawn.</summary>
+    private HashSet<string> _rockPictures = [];
+
+    /// <summary>
+    /// Whether a tile is drawn as rock, as light meets it: a solid or open tile showing a picture of rock (one the room
+    /// shows mostly on its solid tiles), as a false wall Samus passes through, or a solid tile showing nothing. Light
+    /// follows what is drawn (#4324): a wall drawn whole takes light as rock, and the rock beside it shows no lit edge
+    /// that gives its secret away. A solid tile showing the open's picture (one the room shows mostly on its open
+    /// tiles), a hidden wall drawn as the cave wall behind (Crocomire's room's wall that holds Samus back until his
+    /// skeleton lies dead), takes light as the cave wall beside it does and casts no shadow (#4398). A room with no
+    /// picture of rock at all, every tile showing one plain picture and the room drawn by its floor and backdrop (Ceres
+    /// Ridley's), tells its rock by its solid tiles alone.
+    /// </summary>
+    private bool DrawnAsRock(TileDefinition tile) =>
+        tile.Kind is TileKind.Solid or TileKind.Empty
+        && (tile.Picture.Length > 0
+            ? _rockPictures.Contains(tile.Picture) || (tile.Kind == TileKind.Solid && _rockPictures.Count == 0)
+            : tile.Kind == TileKind.Solid);
+
+    /// <summary>
+    /// Draws on <paramref name="on"/> the pictures, as they are now, of the tiles in <paramref name="tiles"/> (rows and
+    /// columns) that lie in one layer, or of all of them for none: for a pass over its tiles drawn in pieces
+    /// (<see cref="TileChunks"/>), its own or something that shows its tiles again somewhere else (<see cref="LitTiles"/>).
+    /// </summary>
+    internal void DrawTiles(CanvasItem on, TerrainLayer.Kind? layer, Rect2I tiles)
+    {
+        if (_layout is null || _atlas is null)
+            return;
+        int size = TileSize;
+        for (int row = tiles.Position.Y; row < Math.Min(tiles.End.Y, _tiles.Length); row++)
+        {
+            for (int column = tiles.Position.X; column < Math.Min(tiles.End.X, _tiles[row].Length); column++)
+            {
+                if (layer is { } only && LayerOf(row, column) != only)
+                    continue;
+                string picture = PictureShownAt(row, column);
+                if (picture.Length == 0)
+                    continue;
+                (Texture2D page, Rect2 region) = _atlas.Get(picture);
+                on.DrawTextureRectRegion(page, new Rect2(column * size, row * size, size, size), region);
+            }
+        }
+    }
+
+    /// <summary>Which of the tiles whose picture has a part in front of the room's things a drawing of that part takes.</summary>
+    internal enum FrontTiles
+    {
+        /// <summary>All of them.</summary>
+        All,
+
+        /// <summary>Those that cast shadows (<see cref="CastsShadow"/>): the rock.</summary>
+        Rock,
+
+        /// <summary>Those that cast none: open tiles, and solid ones drawn as the open.</summary>
+        NotRock,
+
+        /// <summary>Those with a shape of their own, solid, sloped or a block: the rock's pieces, not an open tile's.</summary>
+        Shaped,
+    }
+
+    /// <summary>
+    /// Draws on <paramref name="front"/> the part of the picture that lies in front of the things standing in the room,
+    /// of the tiles in <paramref name="tiles"/> (rows and columns) whose picture has such a part beside it, those of them
+    /// <paramref name="which"/> names.
+    /// </summary>
+    internal void DrawFront(CanvasItem front, FrontTiles which, Rect2I tiles)
+    {
+        if (_layout is null || _content is null || _atlas is null)
+            return;
+        int size = TileSize;
+        for (int row = tiles.Position.Y; row < Math.Min(tiles.End.Y, _tiles.Length); row++)
+        {
+            for (int column = tiles.Position.X; column < Math.Min(tiles.End.X, _tiles[row].Length); column++)
+            {
+                bool takes = which switch
+                {
+                    FrontTiles.All => true,
+                    FrontTiles.Rock => CastsShadow(row, column),
+                    FrontTiles.NotRock => !CastsShadow(row, column),
+                    FrontTiles.Shaped => _blockAt[row][column] is not null || _tiles[row][column].Kind != TileKind.Empty,
+                    _ => throw new ArgumentOutOfRangeException(nameof(which), which, "No such tiles in front."),
+                };
+                if (!takes)
+                    continue;
+                string picture = PictureShownAt(row, column);
+                if (picture.Length == 0 || _content.FrontOf(picture) is not { } part)
+                    continue;
+                (Texture2D page, Rect2 region) = _atlas.Get(part);
+                front.DrawTextureRectRegion(page, new Rect2(column * size, row * size, size, size), region);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The picture the tile at a row and column shows now; empty for one that shows nothing. Read also by what follows
+    /// the tiles as they change (<see cref="TilesChanged"/>): a hot room's glow.
+    /// </summary>
+    internal string PictureShownAt(int row, int column)
+    {
+        TileDefinition tile = _tiles[row][column];
+        string picture = tile.PictureAt(_updates);
 
         // A block is drawn at every tile it covers, as it is now.
         if (_blockAt[row][column] is { } block)
@@ -986,21 +1716,57 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         return picture;
     }
 
-    /// <summary>The part of its tiles in front of the room's things, made the first time a layout is loaded.</summary>
-    private TerrainFront? _front;
+    /// <summary>Raised whenever what its tiles show may have changed: a block broken or grown back, a patch applied or taken back.</summary>
+    internal event Action? TilesChanged;
 
-    /// <summary>Has the tiles drawn again, both the part behind the room's things and the part in front of them.</summary>
+    /// <summary>
+    /// Has the pieces of its passes over its tiles drawn again where the tiles show something new (or all of them once
+    /// its tiles are first shown), and their lights follow, and tells whoever follows its tiles.
+    /// </summary>
     private void Redraw()
     {
-        QueueRedraw();
-        if (_front is null)
+        TilesChanged?.Invoke();
+        MakeLayers();
+        IReadOnlyCollection<Vector2I>? changed = ChangedPieces();
+        if (changed is null || changed.Count > 0)
+            PiecesChanged?.Invoke(changed);
+        FollowLight();
+        ShowBackdropColour();
+    }
+
+    /// <summary>
+    /// The pieces (<see cref="TileChunks"/>, by row and column of pieces) whose tiles show something other than they did
+    /// when last drawn: another picture, another layer, or a shadow cast or no longer cast; null when every piece is to
+    /// be drawn, the tiles being shown for the first time. Takes what each tile shows now as what is drawn.
+    /// </summary>
+    private IReadOnlyCollection<Vector2I>? ChangedPieces()
+    {
+        bool first = _drawnPicture.Length != _tiles.Length;
+        if (first)
         {
-            _front = new TerrainFront { Name = "Front", Of = this, ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, UseParentMaterial = true };
-            AddChild(_front, forceReadableName: false, InternalMode.Back);
+            _drawnPicture = [.. _tiles.Select(row => new string[row.Length])];
+            _drawnInWall = [.. _tiles.Select(row => new bool[row.Length])];
+            _drawnCasting = [.. _tiles.Select(row => new bool[row.Length])];
         }
 
-        _front.QueueRedraw();
-        ShowBackdropColour();
+        var changed = new HashSet<Vector2I>();
+        for (int row = 0; row < _tiles.Length; row++)
+        {
+            for (int column = 0; column < _tiles[row].Length; column++)
+            {
+                string picture = PictureShownAt(row, column);
+                bool inWall = LayerOf(row, column) == TerrainLayer.Kind.Wall, casting = CastsShadow(row, column);
+                if (!first && picture == _drawnPicture[row][column] && inWall == _drawnInWall[row][column] && casting == _drawnCasting[row][column])
+                    continue;
+
+                _drawnPicture[row][column] = picture;
+                _drawnInWall[row][column] = inWall;
+                _drawnCasting[row][column] = casting;
+                changed.Add(new Vector2I(column / TileChunks.Size, row / TileChunks.Size));
+            }
+        }
+
+        return first ? null : changed;
     }
 
     /// <summary>The colour shown wherever nothing of the room is drawn, where the layout gives one: one pixel of it, spread over the room.</summary>
@@ -1021,7 +1787,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
         if (_backdropColour is null)
         {
-            _backdropColour = new Sprite2D { Name = "BackdropColour", Centered = false, ZAsRelative = false, ZIndex = RoomDepth.BackdropColour, UseParentMaterial = true };
+            _backdropColour = new Sprite2D
+            {
+                Name = "BackdropColour", Centered = false, ZAsRelative = false, ZIndex = RoomDepth.BackdropColour, UseParentMaterial = true,
+                LightMask = Backdrop.FarLightMask,
+            };
             AddChild(_backdropColour, forceReadableName: false, InternalMode.Back);
         }
 

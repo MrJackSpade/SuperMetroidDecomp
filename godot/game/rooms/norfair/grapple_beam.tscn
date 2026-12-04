@@ -41,6 +41,7 @@ StatusUpdates = Dictionary[String, int]({"frozen": 300})
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("3")
 LayoutFile = "rooms/norfair/grapple_beam_in_unheated_norfair.json"
+LitThrough = PackedStringArray("tiles/unheated_norfair/100_h.png", "tiles/unheated_norfair/101_h.png", "tiles/unheated_norfair/102_h.png", "tiles/unheated_norfair/69_h.png", "tiles/unheated_norfair/70_h.png", "tiles/unheated_norfair/71_h.png", "tiles/unheated_norfair/72_h.png", "tiles/unheated_norfair/73_h.png")
 
 [node name="ToGrappleTutorial1" type="Node2D" parent="."]
 script = ExtResource("4")

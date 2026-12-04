@@ -73,6 +73,9 @@ public partial class Hud : GameHud, IHasValues
     private int _timerSpacing = DigitWidth;
     private ContentLibrary? _content;
 
+    /// <summary>The strip's picture cut where its three parts begin, made the first time it is drawn.</summary>
+    private (Texture2D Picture, int From)[]? _templateParts;
+
     /// <inheritdoc/>
     public void ReadValues(DataNode data)
     {
@@ -121,10 +124,12 @@ public partial class Hud : GameHud, IHasValues
         _content = session.Content;
         DataValues.Fill(this, session.Content);
         if (GetNodeOrNull<MapView>("Minimap") is { } minimap)
-        {
             minimap.Window = MinimapCells;
-            minimap.Position = _minimapAt;
-        }
+
+        // The strip is black all the way across a display wider than it, as nothing of the room shows beside it.
+        var band = new ScreenCover { Name = "StripBand", Color = Colors.Black, RowsOnly = true, Size = new Vector2(0, StripHeight) };
+        AddChild(band);
+        MoveChild(band, 0);
     }
 
     /// <inheritdoc/>
@@ -133,13 +138,24 @@ public partial class Hud : GameHud, IHasValues
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(room);
         ContentLibrary content = _content ?? throw new InvalidOperationException("The HUD has not been presented.");
+
+        // The strip keeps to the display's top, above the rows a taller display shows more of the room in.
+        Offset = new Vector2(0, -session.Shown.Margin.Y);
         Player samus = room.Player;
         Inventory inventory = samus.Inventory;
         var pictures = new List<(Texture2D, Vector2I, Color)>();
         var marks = new List<(Rect2I, Color)>();
         void Draw(string picture, Vector2I at) => pictures.Add((content.LoadTexture(picture), at, Colors.White));
 
-        Draw(_template, Vector2I.Zero);
+        // On a display wider than the standard screen her energy keeps to its left edge and the map to its right;
+        // what she carries stays in the middle. Each part of the strip moves with what lies on it.
+        ShownView display = session.Shown;
+        var left = new Vector2I(-display.Margin.X, 0);
+        var right = new Vector2I(display.Size.X - display.Standard.X - display.Margin.X, 0);
+        Vector2I[] sides = [left, Vector2I.Zero, right];
+        (Texture2D Picture, int From)[] parts = _templateParts ??= CutTemplate(content);
+        for (int part = 0; part < parts.Length; part++)
+            pictures.Add((parts[part].Picture, new Vector2I(parts[part].From, 0) + sides[part], Colors.White));
 
         // Her selectable things: each she has shows, and the one selected shows lit.
         string selected = (samus as Samus)?.Selected ?? "";
@@ -155,8 +171,8 @@ public partial class Hud : GameHud, IHasValues
         int energy = inventory.Amount(Inventory.Energy);
         int tanks = Math.Min(inventory.Capacity(Inventory.Energy) / EnergyPerTank, MostTanks);
         for (int tank = 0; tank < tanks; tank++)
-            Draw(tank < energy / EnergyPerTank ? _tankFull : _tankEmpty, _tankPlaces[tank]);
-        DrawNumber(energy % EnergyPerTank, _energyAt, 2, _digits, DigitWidth);
+            Draw(tank < energy / EnergyPerTank ? _tankFull : _tankEmpty, _tankPlaces[tank] + left);
+        DrawNumber(energy % EnergyPerTank, _energyAt + left, 2, _digits, DigitWidth);
 
         foreach (Counter counter in _counters)
         {
@@ -166,25 +182,30 @@ public partial class Hud : GameHud, IHasValues
 
         // Reserves that refill by themselves show their sign, full or empty; reserves that do not show its place cleared.
         if (inventory.IsOn(Equipment.ReserveTank))
-            Draw(inventory.Amount(Amounts.ReserveEnergy) > 0 ? _reserveFull : _reserveEmpty, _reserveAt);
+            Draw(inventory.Amount(Amounts.ReserveEnergy) > 0 ? _reserveFull : _reserveEmpty, _reserveAt + left);
         else if (inventory.Capacity(Amounts.ReserveEnergy) > 0)
-            Draw(_reserveCleared, _reserveAt);
+            Draw(_reserveCleared, _reserveAt + left);
 
         // Under the map lies a cell that shows nothing, in every place of it.
         Texture2D backing = content.LoadTexture(_minimapBacking);
         for (int row = 0; row < MinimapCells.Y; row++)
         {
             for (int column = 0; column < MinimapCells.X; column++)
-                pictures.Add((backing, _minimapAt + new Vector2I(column * backing.GetWidth(), row * backing.GetHeight()), Colors.White));
+                pictures.Add((backing, _minimapAt + right + new Vector2I(column * backing.GetWidth(), row * backing.GetHeight()), Colors.White));
         }
 
-        ShowMinimap(session, room);
+        ShowMinimap(session, room, _minimapAt + right);
 
         Escape escape = session.Service<Escape>();
         if (escape.IsShown)
         {
+            // On a display larger than the standard screen it waits in the display's middle and settles under the map,
+            // which keeps to the display's right edge: each way, it moves as far on the display as it moves between the
+            // two on the standard screen.
             (int x, int y) = escape.ScreenPlace;
-            var at = new Vector2I(x, y);
+            var at = new Vector2I(
+                x + right.X * (x - Escape.CentreX) / (Escape.SettledX - Escape.CentreX),
+                y + display.Margin.Y * (y - Escape.SettledY) / (Escape.CentreY - Escape.SettledY));
             Draw(_timerLabel, at + _timerLabelAt);
             DrawNumber(escape.Minutes, at + _minutesAt, 2, _timerDigits, _timerSpacing);
             DrawNumber(escape.Seconds, at + _secondsAt, 2, _timerDigits, _timerSpacing);
@@ -208,6 +229,24 @@ public partial class Hud : GameHud, IHasValues
         }
     }
 
+    /// <summary>
+    /// The strip's picture cut into its three parts: under her energy, up to the first of what she carries; under what
+    /// she carries, up to the map; and under the map.
+    /// </summary>
+    private (Texture2D Picture, int From)[] CutTemplate(ContentLibrary content)
+    {
+        Texture2D template = content.LoadTexture(_template);
+        int carried = Math.Min(_icons.Min(icon => icon.At.X), _counters.Min(counter => counter.At.X));
+        int[] from = [0, carried, _minimapAt.X, template.GetWidth()];
+        if (from[1] <= from[0] || from[2] <= from[1] || from[3] <= from[2])
+            throw new InvalidOperationException($"The HUD's strip cannot be cut at {from[1]} and {from[2]}: its parts must lie left to right within its {from[3]} pixels.");
+        return [.. Enumerable.Range(0, 3).Select(part => ((Texture2D)new AtlasTexture
+        {
+            Atlas = template,
+            Region = new Rect2(from[part], 0, from[part + 1] - from[part], template.GetHeight()),
+        }, from[part]))];
+    }
+
     private ScreenFade? _whiteOut;
 
     /// <summary>
@@ -229,10 +268,11 @@ public partial class Hud : GameHud, IHasValues
     }
 
     /// <summary>Shows the map around the cell Samus is in, that cell shown as hers every other while.</summary>
-    private void ShowMinimap(GameSession session, Room room)
+    private void ShowMinimap(GameSession session, Room room, Vector2I at)
     {
         if (GetNodeOrNull<MapView>("Minimap") is not { } minimap)
             return;
+        minimap.Position = at;
         // A room whose map is hidden, as a boss's may be, explores none of it, and its every cell shows blank: the
         // backing beneath, which is the cartridge's own picture of a hidden cell.
         minimap.Visible = room.MapShown && room.Area.Length > 0;

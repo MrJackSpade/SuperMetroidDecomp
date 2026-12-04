@@ -16,11 +16,17 @@ VISUAL = 'res://engine/actors/components/ActorVisual.cs'
 OVERLAY = 'res://engine/world/OverlayEffect.cs'
 BACKDROP = 'res://engine/world/Backdrop.cs'
 BANDED_BACKDROP = 'res://engine/world/BandedBackdrop.cs'
-# The setup of a room state whose background is the scrolling sky with its bands drifting, and the bands' file.
-SKY_BANDS_SETUP = 'SpawnScrollingSkyBands'
+# The setups of a room state whose background is the scrolling sky with its bands drifting: the sky's own, and the
+# Landing Site's escape, which lays the same bands before its quake (pinned to the view, it showed the sky's darkest
+# rows, #4285); and the bands' file.
+SKY_BANDS_SETUPS = {'SpawnScrollingSkyBands', 'LandSkyWithLandingSiteQuake'}
+# The open sky over the escape, flashing red and lit by lightning, is the light of the scene: it shines through the
+# world's dark (the owner's, 2026-12-01: dimmed, it was all but gone).
+SHINING_SKY_SETUPS = {'LandSkyWithLandingSiteQuake'}
 SKY_BANDS_FILE = 'backdrops/scrolling_sky_bands.json'
 TURNING_FLOOR = 'res://engine/world/TurningFloor.cs'
 TRIGGER = 'res://engine/world/Trigger.cs'
+EMISSION = 'res://engine/actors/components/SurfaceEmission.cs'
 SCREEN = 256
 
 # The routines that are the escape as a room shows it, with how each room's differs.
@@ -145,21 +151,24 @@ class Sequences:
         whole = f'Vector2i({room.screens[0] * SCREEN}, {room.screens[1] * SCREEN})'
 
         # The background, where the room has a picture of its own for one; a room's layout draws the others.
-        if state.background not in NOT_PICTURES and 'TurningFloor' not in state.properties and state.setup == SKY_BANDS_SETUP:
+        if state.background not in NOT_PICTURES and 'TurningFloor' not in state.properties and state.setup in SKY_BANDS_SETUPS:
             # The scrolling sky: its rows are the room's rows, so it moves down the screen with the room, and it does
             # not follow the view across; each band of it drifts by itself. The scroll the state gives its background
             # is not what its lines are shown by.
             self.placed.append(Placed(BANDED_BACKDROP, 'Backdrop', {
                 'Picture': quoted(f'backdrops/{{graphics}}/{snake(state.background)}.png'),
                 'ScrollShare': 'Vector2(0, 1)',
-                'BandsFile': quoted(SKY_BANDS_FILE)}, at=(0, 0), enemy=False))
+                'BandsFile': quoted(SKY_BANDS_FILE),
+                **({'Shines': 'true'} if state.setup in SHINING_SKY_SETUPS else {})}, at=(0, 0), enemy=False))
 
         elif state.background not in NOT_PICTURES and 'TurningFloor' not in state.properties:
             modes = legacy.call_arguments(state.background_scroll)
             self.placed.append(Placed(BACKDROP, 'Backdrop', {
                 # A background is coloured by the room's set of graphics, so its picture is kept once for each set.
                 'Picture': quoted(f'backdrops/{{graphics}}/{snake(state.background)}.png'),
-                'ScrollShare': f'Vector2({share(modes[0])}, {share(modes[1])})'}, at=(0, 0), enemy=False))
+                'ScrollShare': f'Vector2({share(modes[0])}, {share(modes[1])})',
+                # The escape's open sky elsewhere shines as the Landing Site's does (SHINING_SKY_SETUPS).
+                **({'Shines': 'true'} if snake(state.background).startswith('scrolling_sky') else {})}, at=(0, 0), enemy=False))
 
         elif state.background == 'null':
             # What the level draws behind itself, which is kept as one picture for each set of graphics it is drawn in.
@@ -272,7 +281,7 @@ class Sequences:
             # The floor he flies off over is put away until he does: the room rests on its own picture.
             # Nothing shows beyond its edges: the cartridge's floor for his flight does not come round again, as
             # the shaft's does.
-            floor = Placed(TURNING_FLOOR, 'Floor', {'Picture': quoted('backdrops/{graphics}/ceres_ridley_floor.png'), 'Repeats': 'false', 'visible': 'false'}, at=(0, 0), enemy=False,
+            floor = Placed(TURNING_FLOOR, 'Floor', {'Picture': quoted('backdrops/{graphics}/ceres_ridley_floor.png'), 'Repeats': 'false', 'CutAtRoom': 'true', 'visible': 'false'}, at=(0, 0), enemy=False,
                            children=[('Capsule', VISUAL, {'position': f'Vector2{FLOOR_CAPSULE_AT}'}),
                                      ('Wings', VISUAL, {'position': f'Vector2{FLOOR_WINGS_AT}'})])
             getaway = sequence('ceres/CeresGetaway.cs', 'Getaway', {
@@ -294,8 +303,10 @@ class Sequences:
             # The cartridge shows a room's picture from the row below the view's, and draws what stands in it where
             # its place says: the shaft, which is all the room's picture, lies a row above the room's own rows, so
             # the black that hides the landing pad until the platform lands covers its top row.
+            # The platform she lands on gives off light of its own as it flickers, as the arrival's pad does (#4377).
             floor = Placed(TURNING_FLOOR, 'Floor', {'Picture': quoted('backdrops/{graphics}/ceres_elevator_shaft.png'), 'LiesAt': 'Vector2i(0, -1)'}, at=(0, 0), enemy=False,
-                           children=[('Platform', VISUAL, {'position': f'Vector2{FLOOR_PLATFORM_AT}'})])
+                           children=[('Platform', VISUAL, {'position': f'Vector2{FLOOR_PLATFORM_AT}'}),
+                                     ('PlatformGlow', EMISSION, {'Visual': 'NodePath("../Platform")'})])
             self.placed.append(floor)
             if 'ElevatorDoor' in named:
                 self.links.append((named['ElevatorDoor'], 'Floor', floor))
@@ -309,24 +320,43 @@ class Sequences:
                 if steam:
                     self.links.append((shaft, 'Steam', steam))
             else:
-                self.placed.append(sequence('ceres/CeresArrival.cs', 'Arrival', {
+                arrival = sequence('ceres/CeresArrival.cs', 'Arrival', {
                     'StartsAtEntry': quoted('AtCeresElevator'),
                     'PadTimeline': quoted('objects/ceres_arrival_pad.json'),
-                    'PlatformTimeline': quoted('objects/ceres_arrival_platform.json')},
-                                            children=[('Pad', VISUAL, {}), ('Platform', VISUAL, {})]))
+                    'PlatformTimeline': quoted('objects/ceres_arrival_platform.json')})
+                # Its pictures stand in the room, not under the sequence (no drawn thing), so they are drawn where the
+                # room is on the display.
+                pad = Placed(VISUAL, 'ArrivalPad', {}, at=(0, 0), enemy=False, every_version=True)
+                platform = Placed(VISUAL, 'ArrivalPlatform', {}, at=(0, 0), enemy=False, every_version=True)
+                # The pad and the platform give off light of their own, as the station's lit machinery (#3999).
+                glows = [Placed(EMISSION, f'{shown.name}Glow', {}, at=(0, 0), enemy=False, every_version=True) for shown in (pad, platform)]
+                self.placed += [arrival, pad, platform, *glows]
+                self.links.append((arrival, 'Pad', pad))
+                self.links.append((arrival, 'Platform', platform))
+                for glow, shown in zip(glows, (pad, platform)):
+                    self.links.append((glow, 'Visual', shown))
 
     def statue_hall(self, ctx, named: dict[str, Placed]) -> None:
         # The statue is a plain thing the hall's sequence moves and shows: its base, a visual for each guardian, and a
         # grey one over each. It stands at the corner of the room's backdrop, which is the picture the statue is part
         # of and sinks with it; the hall's data says where each picture lies from there. The base is drawn over the
         # guardians, as the cartridge draws it.
+        # Each guardian's eyes glow as they are lit (#3999): a glow over each that shines by its pictures' maps.
         statue = Placed('', 'Statue', {}, at=(0, 0), enemy=False,
-                        children=[(guardian + grey, VISUAL, {}) for guardian in GUARDIANS for grey in ('', 'Grey')] + [('Base', VISUAL, {})])
+                        children=[(guardian + grey, VISUAL, {}) for guardian in GUARDIANS for grey in ('', 'Grey')] + [('Base', VISUAL, {})]
+                        + [(guardian + 'Glow', EMISSION, {'Visual': f'NodePath("../{guardian}")', 'GlowsByMap': 'true', 'Strength': '1.2'})
+                           for guardian in GUARDIANS])
         hall = sequence('crateria/TourianStatueHall.cs', 'StatueHall', {
             'DataFile': quoted('rooms/tourian_statue_hall.json'), 'StartsWhen': ctx.always(), 'ClearPatch': quoted('floor_clear')})
         self.placed += [statue, hall]
         self.links.append((hall, 'Statue', statue))
-        self.links.append((hall, 'Backdrop', next(placed for placed in self.placed if placed.name == 'Backdrop')))
+        backdrop = next(placed for placed in self.placed if placed.name == 'Backdrop')
+        # The backdrop the statue is part of goes up and down with the room, as the cartridge shows it in this room
+        # whatever its state's scroll says (the camera's top row and the statue's descent), so the sunk statue stays
+        # where the room has it once the view goes down to the room's lower screen (#4424).
+        across = backdrop.properties['ScrollShare'].removeprefix('Vector2(').split(',')[0]
+        backdrop.properties['ScrollShare'] = f'Vector2({across}, 1)'
+        self.links.append((hall, 'Backdrop', backdrop))
         if 'Screen0x1' in named:
             self.links.append((hall, 'UpperView', named['Screen0x0']))
             self.links.append((hall, 'LowerView', named['Screen0x1']))

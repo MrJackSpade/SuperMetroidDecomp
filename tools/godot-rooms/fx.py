@@ -8,6 +8,8 @@ effect is present only when the room was entered at that door's entry point.
 """
 from __future__ import annotations
 
+import json
+import os
 import re
 
 from enemies import Placed, number, quoted, snake
@@ -18,6 +20,37 @@ LIQUID = 'res://engine/world/Liquid.cs'
 OVERLAY = 'res://engine/world/OverlayEffect.cs'
 WAVE = 'res://engine/world/BackdropWaveEffect.cs'
 DARKNESS = 'res://game/effects/FirefleaDarkness.cs'
+
+# The experiment of #3999: rain as falling drops, fog as drifting mist, a hot room's shimmer, and water's look.
+RAIN = 'res://game/effects/ParticleRain.cs'
+FOG = 'res://game/effects/RealFog.cs'
+SPORES = 'res://game/effects/FallingSpores.cs'
+SHIMMER = 'res://game/effects/HeatShimmer.cs'
+# Water dripping from a ceiling where the cartridge drew drips as blocks (#4389).
+DRIPS = 'res://game/effects/DrippingWater.cs'
+# The glow of a hot room's rock, which the colour effects of its heat pulse (old names ending so) give off light from.
+HEAT_GLOW = 'res://game/effects/HeatGlow.cs'
+HEAT_COLOURS = ('HeatGlow', 'HeatPhase')
+# Colour effects whose colours glow, lighting nothing (the experiment of #3999): Mother Brain's room's flashing red lights,
+# the green lights all over the Wrecked Ship's tiles once its power is back (the owner's, 2026-12-01), and the flashing
+# red lights on the tubes in Red Brinstar's walls (#4386); in the statues' hallway that last effect is the pillars'
+# lights, which throw their light too (BEACON_ROOMS_THROWING).
+SHINING_COLOURS = ('TourianGlowingArkanoidBlocksAndRedOrbs', 'WreckedShipGreenLights', 'BeaconFlashing')
+# The colour effect of Tourian's throbbing red lights, which light the rooms about them outside Mother Brain's (#4337).
+TOURIAN_LIGHTS = 'TourianGlowingArkanoidBlocksAndRedOrbs'
+# The flashing red lights' effect, and the rooms where it throws light as it glows: the statues' hallway, whose
+# pillars' red lights the owner asked to emit and throw (#4337); the tubes' lights elsewhere emit only (#4386).
+BEACON_LIGHTS = 'BeaconFlashing'
+BEACON_ROOMS_THROWING = ('StatuesHallway',)
+# The colour effect of the throbbing blue star holes of Spore Spawn's room, which glow and throw a soft
+# blue light about them (#4327).
+SPORE_HOLES = 'SporeSpawnBlueBackgroundSpores'
+# Colour effects whose colours glow where, and while, they show red, lighting nothing: the escape's red flashes (#4284).
+RED_FLASH_COLOURS = ('TourianBackgroundRedFlashing', 'TourianGeneralLevelRedFlashing',
+                     'TourianRedFlashingArkanoidBlocksAndRedOrbs', 'OldTourianRedFlashing', 'UpperCrateriaRedFlashing')
+WATER_LOOK = 'res://game/effects/RealWater.cs'
+# The look of lava and acid, a hot liquid that boils (the experiment of #3999), linked to its liquid by the generator.
+HOT_LOOK = 'res://game/effects/BoilingLiquid.cs'
 COLOURS = 'res://engine/world/ColourEffect.cs'
 
 # What heat takes from Samus each update, in hundredths of a point of energy.
@@ -132,6 +165,12 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
             # which a door's passage makes before play begins.
             properties['SetsOffAtOnce'] = 'true'
         placed.append(Placed(LIQUID, 'Liquid', properties, at=(0, 0), enemy=False))
+        if LIQUIDS[kind] == 'water':
+            # Its look pairs with it by the number the two are given alike: "WaterLook2" with "Liquid2".
+            placed.append(Placed(WATER_LOOK, 'WaterLook', {}, at=(0, 0), enemy=False))
+        else:
+            # Lava's or acid's look follows it straight after it; the room generator links the two.
+            placed.append(Placed(HOT_LOOK, 'BoilingLook', {}, at=(0, 0), enemy=False))
     elif kind in STIRRING and effect['start'] is None:
         # Lava's or acid's effect with no level: the liquid is the room's, lying below it all through. Nothing is
         # ever under it and it is seen nowhere, but it moves, and the game's random number is stirred by its moves
@@ -144,7 +183,11 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
     # What lies behind the room wavers with its water, or sways with the heat of its lava or acid, where the old
     # effect says so, whether or not any liquid is in sight. The statue's water moves the statue with that motion,
     # not the background.
-    if effect['waves_backdrops'] and kind in ('Water', 'Lava', 'Acid'):
+    if effect['waves_backdrops'] and kind in ('Lava', 'Acid'):
+        # The air shimmers over the heat, in place of the cartridge's swaying, which shows with the shimmer switched off.
+        placed.append(Placed(SHIMMER, 'HeatShimmer', {
+            'EffectName': quoted('heat_shimmer'), 'WaveFile': quoted('effects/backdrop_wave_heat.json')}, at=(0, 0), enemy=False))
+    elif effect['waves_backdrops'] and kind == 'Water':
         placed.append(Placed(WAVE, 'BackdropWave', {
             'EffectName': quoted('backdrop_wave'),
             'WaveFile': quoted(f'effects/backdrop_wave_{"water" if kind == "Water" else "heat"}.json')}, at=(0, 0), enemy=False))
@@ -152,7 +195,17 @@ def effect_things(effect: dict, ctx, told_speed: float | None = None) -> list[Pl
     if 'SamusInHeat' in effect['colours']:
         placed.append(Placed(OVERLAY, 'Heat', {
             'EffectName': quoted('heat'), 'DamageHundredths': str(HEAT_DAMAGE), 'AmongColours': 'true'}, at=(0, 0), enemy=False))
-    if kind in OVERLAYS:
+    if kind == 'Rain':
+        # Rain falls as drops, over the overlay's own pictures, shown with rain switched off.
+        placed.append(Placed(RAIN, kind, {'EffectName': quoted('rain'), 'LookFile': quoted('effects/rain.json')}, at=(0, 0), enemy=False))
+    elif kind == 'Fog':
+        # Fog drifts as the overlay's own look says.
+        placed.append(Placed(FOG, kind, {'EffectName': quoted('fog'), 'LookFile': quoted('effects/fog.json')}, at=(0, 0), enemy=False))
+    elif kind == 'Spores':
+        # Spores fall as petals one by one, cut from the overlay's own pictures, its look the overlay's.
+        placed.append(Placed(SPORES, kind, {
+            'EffectName': quoted('spores'), 'LookFile': quoted('effects/spores.json')}, at=(0, 0), enemy=False))
+    elif kind in OVERLAYS:
         placed.append(Placed(OVERLAY, kind, {
             'EffectName': quoted(OVERLAYS[kind]), 'LookFile': quoted(f'effects/{OVERLAYS[kind]}.json')}, at=(0, 0), enemy=False))
     if kind == 'Fireflea':
@@ -185,3 +238,19 @@ def things(selection: dict, ctx, entry_point, told_speed: float | None = None) -
                 thing.only_when = also(thing, ctx.none_of([ctx.entered_at(point) for point, _ in by_door]))
         placed.extend(mine)
     return placed
+
+
+# The Chozo statues built of tiles (the experiment of #3999): the common tiles 69-73 and 100-102, mirrored or not, in
+# every area's set but Ceres's, whose own tiles of those numbers are other things. Light falls on them through and
+# through, as on a thing standing in the room, not as on rock.
+STATUE_TILE = re.compile(r'^tiles/(?!ceres|blue_ceres|white_ceres)[^/]+/(69|70|71|72|73|100|101|102)(_h)?(_v)?\.png$')
+
+
+def lit_through(godot: str, layouts: list[str]) -> list[str]:
+    """The pictures of a room's layouts that light falls on through and through: its statues' tiles."""
+    pictures = set()
+    for layout in layouts:
+        with open(os.path.join(godot, 'assets', layout), encoding='utf-8') as source:
+            tiles = json.load(source)['tiles']
+        pictures.update(tile['picture'] for tile in tiles.values() if STATUE_TILE.match(tile.get('picture', '')))
+    return sorted(pictures)

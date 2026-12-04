@@ -16,6 +16,13 @@ namespace Engine.Ui;
 /// </remarks>
 public partial class GradedView : SubViewportContainer
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName RampUniform = "ramp";
+    private static readonly StringName RampCountUniform = "ramp_count";
+
     /// <summary>The most colours a ramp may have.</summary>
     public const int MostColours = 16;
 
@@ -63,10 +70,9 @@ public partial class GradedView : SubViewportContainer
     /// <summary>A view with nothing on its stage and no grading.</summary>
     public GradedView()
     {
-        SetAnchorsPreset(LayoutPreset.FullRect);
         Stretch = true;
         MouseFilter = MouseFilterEnum.Ignore;
-        var view = new SubViewport
+        _view = new SubViewport
         {
             Name = "View",
             TransparentBg = true,
@@ -75,9 +81,9 @@ public partial class GradedView : SubViewportContainer
             CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest,
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
         };
-        AddChild(view);
+        AddChild(_view);
         Stage = new Node2D { Name = "Stage" };
-        view.AddChild(Stage);
+        _view.AddChild(Stage);
 
         // The picture is always shown through the shader: with no ramp it only takes the colours back out of how
         // solid they are, so that what is half see-through shows as it was drawn.
@@ -85,8 +91,32 @@ public partial class GradedView : SubViewportContainer
         Material = _grading;
     }
 
+    private readonly SubViewport _view;
+
     /// <summary>Where the view's things are put: whatever is under it is what the view shows.</summary>
     public Node2D Stage { get; }
+
+    /// <inheritdoc/>
+    public override void _EnterTree() => Fit();
+
+    /// <inheritdoc/>
+    public override void _Process(double delta) => Fit();
+
+    /// <summary>
+    /// Covers the whole display, and lays its stage out as what is beside it is: on the standard screen, wherever the
+    /// display places that.
+    /// </summary>
+    private void Fit()
+    {
+        Rect2 whole = ScreenLayer.WholeDisplayAround(this);
+        if (whole.Position != Position)
+            Position = whole.Position;
+        if (whole.Size != Size)
+            Size = whole.Size;
+        var stageAt = new Transform2D(0, -whole.Position);
+        if (_view.CanvasTransform != stageAt)
+            _view.CanvasTransform = stageAt;
+    }
 
     /// <summary>
     /// Shows the view's picture through <paramref name="ramp"/>: each colour as the ramp's colour nearest it in
@@ -101,7 +131,7 @@ public partial class GradedView : SubViewportContainer
         var colours = new Vector3[MostColours];
         for (int index = 0; index < ramp.Count; index++)
             colours[index] = new Vector3(ramp[index].R, ramp[index].G, ramp[index].B);
-        _grading.SetShaderParameter("ramp_count", ramp.Count);
-        _grading.SetShaderParameter("ramp", colours);
+        _grading.SetShaderParameter(RampCountUniform, ramp.Count);
+        _grading.SetShaderParameter(RampUniform, colours);
     }
 }

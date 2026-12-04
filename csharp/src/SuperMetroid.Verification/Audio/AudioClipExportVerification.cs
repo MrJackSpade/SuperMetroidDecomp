@@ -215,6 +215,11 @@ internal static class AudioClipExportVerification
         }
 
         /// <inheritdoc />
+        public void PhraseRecordRead()
+        {
+        }
+
+        /// <inheritdoc />
         public void KeysPublished(int keyOn, int keyOff)
         {
             if (StartSample is null && started(player))

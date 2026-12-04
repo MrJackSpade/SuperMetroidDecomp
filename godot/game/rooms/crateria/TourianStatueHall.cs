@@ -209,7 +209,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         // it is the base's decoration that sees this, so without it the hall never settles.
         if (!_settled && elapsed >= SettleUpdates && _firstGlow.Count == 0 && _releases == Releases.None && _decorationHolds["Base"] is not null)
             Settle(room);
-        Place(room);
+        SinkBackdrop();
         return false;
     }
 
@@ -570,24 +570,32 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     }
 
     /// <summary>Leaves an effect the data names, if it names one, and returns it.</summary>
+    /// <summary>Sinks the backdrop the statue is part of as far as the statue has sunk this update.</summary>
+    private void SinkBackdrop() => BackdropNode().LiesAt = new Vector2I(0, SunkBy);
+
+    private Backdrop BackdropNode() => GetNode(Backdrop) as Backdrop
+        ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is given \"{Backdrop}\" as its backdrop, which is none.");
+
     /// <summary>
-    /// Puts the statue and its backdrop where they are this update. The backdrop stays with the view as it moves up and
-    /// down, and so does what is part of it; what stands in the room does not.
+    /// Lays the statue's pictures where it stands now. The backdrop it is part of goes up and down with the room, sunk
+    /// as far as the statue is, and is thrown as the room shakes it: the guardians drawn in it are greyed by pictures
+    /// over it, which go wherever it goes, so a quake never parts a grey from what it greys (#4423). What stands in the
+    /// room is not thrown with the backdrop. Presentation alone.
     /// </summary>
-    private void Place(Room room)
+    public override void _Process(double delta)
     {
-        int view = room.Session.Camera.Top;
-        StatueNode().Position = _statueHome + new Vector2(0, SunkBy + view);
-        (GetNode(Backdrop) as Backdrop
-            ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is given \"{Backdrop}\" as its backdrop, which is none."))
-            .LiesAt = new Vector2I(0, SunkBy);
-        Visual("Base").Position = new Vector2(0, -view);
+        if (!_begun)
+            return;
+        StatueNode().Position = _statueHome + new Vector2(0, SunkBy);
+        Backdrop backdrop = BackdropNode();
+        // Where the backdrop lies from where the statue stands: what a shake throws it by.
+        Vector2 thrown = backdrop.Position - new Vector2(backdrop.LiesAt.X, backdrop.LiesAt.Y);
         foreach (Guardian guardian in _guardians)
         {
-            if (!Data().Get("statues").Get(guardian.Name.ToLowerInvariant()).Flag("in_room"))
+            if (Data().Get("statues").Get(guardian.Name.ToLowerInvariant()).Flag("in_room"))
                 continue;
-            Visual(guardian.Name).Position = new Vector2(0, -view);
-            Visual(guardian.Name + "Grey").Position = new Vector2(0, -view);
+            Visual(guardian.Name).Position = thrown;
+            Visual(guardian.Name + "Grey").Position = thrown;
         }
     }
 

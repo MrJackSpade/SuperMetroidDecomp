@@ -29,7 +29,7 @@ public partial class MovieGame : SuperMetroid
     internal CapturedSoundProgram? Program { get; private set; }
 
     /// <summary>The definition <paramref name="game"/>, everything it was given kept, as a movie's host begins it.</summary>
-    public static MovieGame Of(GameDefinition game) => DefinitionCopy.Into(game, new MovieGame());
+    public static MovieGame Of(GameDefinition game) => Hosting<MovieGame>(game);
 
     /// <inheritdoc/>
     public override ISoundFlow CreateSoundFlow(Engine.Content.ContentLibrary content)

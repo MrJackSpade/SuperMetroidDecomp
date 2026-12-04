@@ -151,6 +151,19 @@ public sealed partial class ManagedSnesDsp
     public void SetSampleBank(ManagedPcmSampleBank bank) =>
         sampleBank = Ensure.NotNull(bank);
 
+    /// <summary>The source-number map the latest upload installed.</summary>
+    internal ManagedPcmSampleBank SampleBank => sampleBank;
+
+    /// <summary>What a render keeping its footprint has looked up of the samples; null for one that keeps none.</summary>
+    internal RenderFootprint? Footprint { get; set; }
+
+    /// <summary>The installed samples, as looked up for source <paramref name="source"/>.</summary>
+    private ManagedPcmSampleBank SamplesFor(int source)
+    {
+        Footprint?.LookedUp(source);
+        return sampleBank;
+    }
+
     /// <summary>Applies one SPC write to the mirrored S-DSP register file.</summary>
     public void WriteRegister(byte address, byte value)
     {
@@ -356,8 +369,9 @@ public sealed partial class ManagedSnesDsp
     {
         voice.PreviousFlags = BrrBlockEnd.None;
         voice.ReleasedBrrCursor = null;
-        voice.Source = new VoiceSource.Keyed(sampleBank.Resolve(voice.SourceNumber));
-        voice.Played = new PlayedSamples(sampleBank.Resolve(voice.SourceNumber), sampleBank.ResolveLoopEntry(voice.SourceNumber));
+        ManagedPcmSampleBank bank = SamplesFor(voice.SourceNumber);
+        voice.Source = new VoiceSource.Keyed(bank.Resolve(voice.SourceNumber));
+        voice.Played = new PlayedSamples(bank.Resolve(voice.SourceNumber), bank.ResolveLoopEntry(voice.SourceNumber));
         voice.WindowsDecoded = 0;
         voice.SampleCursor = 0;
         Array.Clear(voice.DecodeBuffer);
@@ -544,7 +558,7 @@ public sealed partial class ManagedSnesDsp
             // KON. The sound driver can restore an instrument during release.
             // Preserve the old interpolation window above, then follow the live
             // source for the next window rather than retaining the key-on source.
-            ManagedPcmSampleBank bank = sampleBank;
+            ManagedPcmSampleBank bank = SamplesFor(voice.SourceNumber);
             if (!bank.Samples.ContainsKey(voice.SourceNumber) &&
                 voice.AdsrState == EnvelopeState.Release && voice.Gain == 0)
             {

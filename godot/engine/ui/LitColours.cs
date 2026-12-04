@@ -16,6 +16,14 @@ namespace Engine.Ui;
 /// </remarks>
 public sealed class LitColours
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName LitColourUniform = "lit_colour";
+    private static readonly StringName LitCountUniform = "lit_count";
+    private static readonly StringName LitRegionUniform = "lit_region";
+
     /// <summary>The most colours one list can keep lit.</summary>
     public const int Most = 32;
 
@@ -93,9 +101,9 @@ public sealed class LitColours
         }
 
         _material = new ShaderMaterial { Shader = new Shader { Code = Code } };
-        _material.SetShaderParameter("lit_count", _lit.Length);
-        _material.SetShaderParameter("lit_colour", colours);
-        _material.SetShaderParameter("lit_region", regions);
+        _material.SetShaderParameter(LitCountUniform, _lit.Length);
+        _material.SetShaderParameter(LitColourUniform, colours);
+        _material.SetShaderParameter(LitRegionUniform, regions);
         return _material;
     }
 }

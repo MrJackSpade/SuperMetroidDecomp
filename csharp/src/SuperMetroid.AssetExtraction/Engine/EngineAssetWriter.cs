@@ -34,6 +34,7 @@ public sealed partial class EngineAssetWriter
     [
         ("what the rooms share", writer => writer.WriteShared()),
         ("the rooms' tiles", writer => writer.BuildLayouts()),
+        ("the rooms' filled spaces", writer => writer.WriteFills()),
         ("the enemies", writer => writer.WriteEnemies()),
         ("the doors' caps", writer => writer.WriteDoorCaps()),
         ("the gates", writer => writer.WriteGates()),
@@ -78,7 +79,8 @@ public sealed partial class EngineAssetWriter
         ("the pause screen", writer => writer.WritePause()),
         ("the choice of saved game", writer => writer.WriteFileSelect()),
         ("the options", writer => writer.WriteOptions()),
-        ("the sounds and the music", writer => writer.WriteAudio()),
+        // The sounds and the music, begun with the writing (Write): this part waits for them.
+        ("the sounds and the music", writer => writer._audio!.GetAwaiter().GetResult()),
         ("the save map", writer => writer.WriteSaveMap()),
         ("the rooms' scrolling", writer => writer.WriteScrollLayouts()),
         ("the music sets", writer => writer.WriteMusicSets()),
@@ -87,8 +89,18 @@ public sealed partial class EngineAssetWriter
         ("the looks of the rooms' enemies", writer => writer.WriteRoomLooks()),
         // The layouts after everything that gives them their patches.
         ("the rooms", writer => writer.Layouts.WriteAll()),
+        // The maps of regions once every picture with one has given it, before anything reads one.
+        ("the maps of regions", writer => writer._tree.WriteRegionMaps()),
         // The rooms' colour effects read the rooms' pictures as they were cut, and give nothing to anything else.
         ("the rooms' colour effects", writer => writer.WriteRoomColourEffects()),
+        // The hot rooms' glow reads the rooms' blocks as they were cut and their heat effects' colours.
+        ("the hot rooms' glow", writer => writer.WriteHeatGlows()),
+        // The lamps over the growing shutters read the rooms' blocks as they were cut.
+        ("the shutters' lamps", writer => writer.WriteShutterLampGlows()),
+        // The glowing enemies' emission maps read their pictures once every enemy has written them.
+        ("the glowing enemies", writer => writer.WriteEnemyGlows()),
+        // The pictures' twins once every picture is written.
+        ("the pictures' twins", writer => writer.WritePictureTwins()),
     ];
 
     /// <summary>How many parts the assets are written in: how many times <see cref="Write"/> tells its progress.</summary>
@@ -107,12 +119,40 @@ public sealed partial class EngineAssetWriter
         ArgumentException.ThrowIfNullOrWhiteSpace(installationRoot);
         ArgumentException.ThrowIfNullOrWhiteSpace(assets);
         var writer = new EngineAssetWriter(new GameInstallation(installationRoot), assets, written);
-        foreach ((string writing, Action<EngineAssetWriter> write) in Parts)
+        // The sounds and the music read the cartridge alone and nothing else reads them, and they render on every core:
+        // they are written alongside every other part, which mostly runs on one, rather than after them.
+        writer._audio = Task.Run(writer.WriteAudio);
+        Exception? failed = null;
+        try
         {
-            progress?.Report($"Writing {writing}…");
-            write(writer);
+            foreach ((string writing, Action<EngineAssetWriter> write) in Parts)
+            {
+                progress?.Report($"Writing {writing}…");
+                write(writer);
+            }
         }
+        catch (Exception exception)
+        {
+            failed = exception;
+        }
+
+        // Whatever happened to the rest, the sounds and the music are done before the writing is: never left writing
+        // into a folder about to be removed. Both failures are told when both fail.
+        try
+        {
+            writer._audio.GetAwaiter().GetResult();
+        }
+        catch (Exception audioFailed) when (failed is not null && audioFailed != failed)
+        {
+            throw new AggregateException(failed, audioFailed);
+        }
+
+        if (failed is not null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed).Throw();
     }
+
+    /// <summary>The writing of the sounds and the music, begun with the writing; null before it is.</summary>
+    private Task? _audio;
 
     /// <summary>Reads the rooms' layouts, which say which sets of graphics there are, and readies the pictures of what is drawn with them.</summary>
     private void BuildLayouts()

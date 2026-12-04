@@ -122,11 +122,13 @@ public sealed partial class EngineAssetWriter
             glow.Add(Step(main, "Starburst", held));
         }
 
-        JsonObject Ring(string speed, string side, int[] updates)
+        // A ring of sparks as she faces right; the game mirrors it as she faces left, the cartridge's own left-facing
+        // ring being the same pictures mirrored.
+        JsonObject Ring(string speed, int[] updates)
         {
             var steps = new JsonArray();
             for (int index = 0; index < rings.Length; index++)
-                steps.Add(Step($"Flare{speed}Sparks{side}", "Sparks" + rings[index], updates[index]));
+                steps.Add(Step($"Flare{speed}SparksRight", "Sparks" + rings[index], updates[index]));
             return new JsonObject { ["steps"] = steps, ["loops_to"] = 0 };
         }
 
@@ -180,10 +182,8 @@ public sealed partial class EngineAssetWriter
             ["hyper_first_picture_updates"] = SuperMetroid.Core.Samus.Projectiles.ChargeFlareAnimationDefinitions.HyperBeamFirstPictureUpdates,
             ["pictures"] = byBeams,
             ["main"] = new JsonObject { ["steps"] = glow, ["loops_to"] = loop },
-            ["slow_right"] = Ring("Slow", "Right", slow),
-            ["slow_left"] = Ring("Slow", "Left", slow),
-            ["fast_right"] = Ring("Fast", "Right", fast),
-            ["fast_left"] = Ring("Fast", "Left", fast),
+            ["slow_right"] = Ring("Slow", slow),
+            ["fast_right"] = Ring("Fast", fast),
             ["places"] = new JsonObject { ["standing"] = Places(running: false), ["running"] = Places(running: true) },
             ["grapple_places"] = new JsonObject { ["standing"] = PlacesOf(grapplePlaced, running: false), ["running"] = PlacesOf(grapplePlaced, running: true) },
             ["turning_places"] = turning,

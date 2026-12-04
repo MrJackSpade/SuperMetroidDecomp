@@ -531,6 +531,7 @@ internal sealed partial class SpcMusicSequencer
             }
         }
 
+        observer?.PhraseRecordRead();
         for (int index = 0; index < channels.Length; index++)
         {
             channels[index].PatternOrderPointer = _voices.ReadWord(patternTable);

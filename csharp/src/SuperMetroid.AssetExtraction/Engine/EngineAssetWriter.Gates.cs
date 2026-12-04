@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.AssetExtraction.Installation;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Assets;
@@ -16,6 +17,68 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
+    /// <summary>Where the lamp on a gate's housing lies in its pictures, in pixels from their top left, its last pixel included.</summary>
+    private const int LampLeft = 5, LampTop = 9, LampRight = 10, LampBottom = 12;
+
+    /// <summary>The lamp's colours lit: amber, with a white heart; and its one colour dark.</summary>
+    private static readonly int[] LampLit = [0xffb500, 0xffffff];
+    private const int LampDark = 0x632900;
+
+    /// <summary>
+    /// Writes an emission map beside each picture of a gate whose lamp is lit (the experiment of #3999): the lamp on
+    /// its housing, dark red at rest and lit amber while its column moves, gives off light only while lit (the owner's,
+    /// 2026-11-30). A picture whose lamp is dark, or hidden, has no map, so its lamp does not glow.
+    /// </summary>
+    /// <exception cref="InvalidDataException">No picture of the gate shows its lamp lit.</exception>
+    private void WriteGateLampGlows()
+    {
+        bool any = false;
+        foreach (string picture in _tree.WrittenPaths.Select(path => path.Replace('\\', '/')).Where(path =>
+                     path.StartsWith("objects/gate/", StringComparison.Ordinal) && Path.GetFileName(path).StartsWith("column_", StringComparison.Ordinal)
+                     && path.EndsWith(".png", StringComparison.Ordinal) && Path.GetFileName(path).Count(c => c == '.') == 1).ToArray())
+        {
+            RgbaPixel[] pixels;
+            Extent16<ImagePixels> size;
+            using (FileStream input = File.OpenRead(Path.Combine(_tree.Root, picture)))
+                pixels = RgbaPng.Read(input, out size);
+            // The lamp as it is seen: the housing's part drawn in front lies over the column, which slides behind it, so
+            // the lamp shows lit there all the while the column moves, though the column covers it in the picture itself.
+            string front = EngineAssetTree.FrontPath(picture);
+            if (File.Exists(Path.Combine(_tree.Root, front)))
+            {
+                using FileStream input = File.OpenRead(Path.Combine(_tree.Root, front));
+                RgbaPixel[] inFront = RgbaPng.Read(input, out _);
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    if (inFront[i].A != 0)
+                        pixels[i] = inFront[i];
+                }
+            }
+
+            var lamp = new List<int>();
+            for (int down = LampTop; down <= LampBottom && down < size.Y; down++)
+            {
+                for (int across = LampLeft; across <= LampRight && across < size.X; across++)
+                    lamp.Add(down * size.X + across);
+            }
+
+            static int ColourOf(RgbaPixel pixel) => (pixel.R << 16) | (pixel.G << 8) | pixel.B;
+            if (lamp.Any(i => pixels[i].A != 0 && ColourOf(pixels[i]) == LampDark))
+                continue;
+            int[] lit = [.. lamp.Where(i => pixels[i].A != 0 && LampLit.Contains(ColourOf(pixels[i])))];
+            if (lit.Length == 0)
+                continue;
+            var emission = new RgbaPixel[pixels.Length];
+            foreach (int i in lit)
+                emission[i] = pixels[i];
+            _tree.WritePicture(EngineAssetTree.EmissionPath(picture), size.X, size.Y, emission);
+            any = true;
+        }
+
+        if (!any)
+            throw new InvalidDataException("No picture of the gate shows its lamp lit, where the lamp is taken to lie.");
+    }
+
     /// <summary>Writes the gate and each colour and side of switch.</summary>
     private void WriteGates()
     {
@@ -140,6 +203,7 @@ public sealed partial class EngineAssetWriter
             .Timeline("open", Resting(DownwardGateMovementDefinitions.Open, 0))
             .Timeline("closing", Moving(DownwardGateMovementDefinitions.Closing, DownwardGateMovement.Lowering))
             .Write();
+        WriteGateLampGlows();
 
         // A switch is the one block beside the gate's housing, on its left or its right. The old switch looks the same
         // however often it is struck: it only tells its gate and is ready again, so it has no look for opening or open.
@@ -149,9 +213,14 @@ public sealed partial class EngineAssetWriter
             string frame = $"{colour}-{side}-trigger";
             static bool BesideTheHousing(int across, int down) => across != 0;
             (int left, int top, int columns, int rows) = RoomObjects.Bounds(directory, frame, BesideTheHousing);
+            string picture = RoomObjects.Picture(directory, frame, folder, BesideTheHousing);
+            // A switch gives off light from its surface as a door's cap does (the experiment of #3999): what of it is not
+            // as the switch in another colour on the same side, the green one for the blue and the blue one for the rest.
+            string other = trigger.Color.ToString().Equals("Blue", StringComparison.Ordinal) ? "green" : "blue";
+            RoomObjects.WriteEmission(directory, frame, directory, $"{other}-{side}-trigger", folder, BesideTheHousing);
             var look = new JsonObject
             {
-                ["steps"] = new JsonArray(new JsonObject { ["picture"] = RoomObjects.Picture(directory, frame, folder, BesideTheHousing), ["updates"] = 1 }),
+                ["steps"] = new JsonArray(new JsonObject { ["picture"] = picture, ["updates"] = 1 }),
                 ["loops_to"] = 0,
                 ["offset"] = new JsonObject { ["x"] = left * block, ["y"] = top * block },
             };

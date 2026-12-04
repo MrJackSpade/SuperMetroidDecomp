@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="2"]
@@ -11,8 +11,9 @@
 [ext_resource type="Script" path="res://engine/world/CameraZone.cs" id="9"]
 [ext_resource type="Script" path="res://engine/world/Trigger.cs" id="10"]
 [ext_resource type="Script" path="res://engine/world/Liquid.cs" id="11"]
-[ext_resource type="Script" path="res://engine/world/BackdropWaveEffect.cs" id="12"]
-[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="13"]
+[ext_resource type="Script" path="res://game/effects/BoilingLiquid.cs" id="12"]
+[ext_resource type="Script" path="res://game/effects/HeatShimmer.cs" id="13"]
+[ext_resource type="Script" path="res://engine/world/Backdrop.cs" id="14"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -33,6 +34,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("3")
 LayoutFile = "rooms/crateria/gauntlet_energy_tank_in_upper_crateria.json"
+LitThrough = PackedStringArray("tiles/upper_crateria/100_h.png", "tiles/upper_crateria/101_h.png", "tiles/upper_crateria/102_h.png", "tiles/upper_crateria/69_h.png", "tiles/upper_crateria/70_h.png", "tiles/upper_crateria/71_h.png", "tiles/upper_crateria/72_h.png", "tiles/upper_crateria/73_h.png")
 
 [node name="ToGauntletEntrance" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -113,14 +115,19 @@ TideReach = 32
 TideTurnAbove = 0.5
 TideTurnBelow = 0.875
 
-[node name="BackdropWave" type="Node2D" parent="."]
+[node name="BoilingLook" type="Node2D" parent="."]
 script = ExtResource("12")
 position = Vector2(0, 0)
-EffectName = "backdrop_wave"
+Liquid = NodePath("../Liquid")
+
+[node name="HeatShimmer" type="Node2D" parent="."]
+script = ExtResource("13")
+position = Vector2(0, 0)
+EffectName = "heat_shimmer"
 WaveFile = "effects/backdrop_wave_heat.json"
 
 [node name="Backdrop" type="Node2D" parent="."]
-script = ExtResource("13")
+script = ExtResource("14")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/crateria_horizontal_pattern_rocks.png"
 ScrollShare = Vector2(0.75, 0.75)

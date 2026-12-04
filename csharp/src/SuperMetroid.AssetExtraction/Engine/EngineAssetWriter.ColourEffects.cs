@@ -34,7 +34,7 @@ public sealed partial class EngineAssetWriter
         var shownOn = new SortedDictionary<(string Set, ColourEffectId Effect), SortedDictionary<string, string>>();
         foreach ((RoomDefinition _, RoomStateSettings state) in EngineLayouts.States())
         {
-            foreach (ColourEffectId effect in (state.Fx?.Effects ?? []).SelectMany(record => record.ColourEffects))
+            foreach (ColourEffectId effect in RoomColourEffectsOf(state))
             {
                 if (!ColourEffectRoomColourDefinitions.RoomColours.Contains(ColourEffectAnimations.Definition(effect).Colours))
                     continue;
@@ -48,6 +48,13 @@ public sealed partial class EngineAssetWriter
         foreach (((string set, ColourEffectId effect), SortedDictionary<string, string> places) in shownOn)
             _tree.WriteData(ColourStepsPath(set, effect), ColourSteps(effect, places));
     }
+
+    /// <summary>
+    /// The colour effects a room loading <paramref name="state"/> runs: those its FX records name, and those an enemy's
+    /// code spawns in it (Mother Brain's escape red flashes, #4341).
+    /// </summary>
+    private static IEnumerable<ColourEffectId> RoomColourEffectsOf(RoomStateSettings state) =>
+        (state.Fx?.Effects ?? []).SelectMany(record => record.ColourEffects).Concat(SuperMetroid.AssetExtraction.Fx.PaletteFxRoomShades.SpawnedByEnemiesIn(state));
 
     /// <summary>
     /// Adds the places one state of a room shows pictures of its own from, each with the sheet its pictures were cut
@@ -92,9 +99,38 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static JsonObject ColourSteps(ColourEffectId effect, Func<string, JsonObject> coloursOf)
     {
+        (IReadOnlyList<PlayedColourStep> played, int? loopsTo) = PlayedColourSteps(effect);
+        var steps = new JsonArray();
+        foreach (PlayedColourStep shown in played)
+        {
+            var step = new JsonObject { ["updates"] = shown.Updates, ["colours"] = coloursOf(shown.Shade) };
+            if (shown.Sound is not null)
+                step["sound"] = shown.Sound;
+            steps.Add(step);
+        }
+
+        var data = new JsonObject { ["steps"] = steps };
+        if (loopsTo is { } loop)
+            data["loops_to"] = loop;
+        return data;
+    }
+
+    /// <summary>
+    /// One step a colour effect plays: the frame it shows, that frame's shade, the updates it is shown for, and the sound
+    /// asked for as it begins, if any.
+    /// </summary>
+    private readonly partial record struct PlayedColourStep(ColourEffectFrame Frame, string Shade, int Updates, string? Sound);
+
+    /// <summary>
+    /// The steps a colour effect plays, in order, each play of a phase that comes round written out, and the step it
+    /// goes back to once past its last, for one that comes round again.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The effect plays a beat this does not know, asks for a sound after its last frame, or shows no frame.</exception>
+    private static (IReadOnlyList<PlayedColourStep> Steps, int? LoopsTo) PlayedColourSteps(ColourEffectId effect)
+    {
         ColourEffectDefinition definition = ColourEffectAnimations.Definition(effect);
         Animation<ColourEffectSegment> animation = definition.Frames.Played;
-        var steps = new JsonArray();
+        var steps = new List<PlayedColourStep>();
         var firstStepOfPhase = new List<int>();
         string? sound = null;
         foreach (AnimationPhase<ColourEffectSegment> phase in animation.Phases)
@@ -108,15 +144,9 @@ public sealed partial class EngineAssetWriter
                     switch (beats[beat])
                     {
                         case AnimationBeat<int, ColourEffectCue>.Frame shown:
-                            var step = new JsonObject
-                            {
-                                ["updates"] = shown.Duration,
-                                ["colours"] = coloursOf(ColourEffectShades.Of(definition.Colours, new ColourEffectFrame(effect, shown.Shown)).Key),
-                            };
-                            if (sound is not null)
-                                step["sound"] = sound;
+                            var frame = new ColourEffectFrame(effect, shown.Shown);
+                            steps.Add(new PlayedColourStep(frame, ColourEffectShades.Of(definition.Colours, frame).Key, shown.Duration, sound));
                             sound = null;
-                            steps.Add(step);
                             break;
                         case AnimationBeat<int, ColourEffectCue>.Event { Raised: ColourEffectCue.QueueSound queued }:
                             sound = EngineNames.Sound(queued.Sound, ColourEffectSoundPriorities.CueSound);
@@ -135,10 +165,7 @@ public sealed partial class EngineAssetWriter
             throw new InvalidDataException($"The colour effect {effect} asks for a sound after its last frame.");
         if (steps.Count == 0)
             throw new InvalidDataException($"The colour effect {effect} shows no frame.");
-        var data = new JsonObject { ["steps"] = steps };
-        if (animation.End is AnimationEnd.Loop loop)
-            data["loops_to"] = firstStepOfPhase[loop.Phase];
-        return data;
+        return (steps, animation.End is AnimationEnd.Loop loop ? firstStepOfPhase[loop.Phase] : null);
     }
 
     /// <summary>
@@ -236,11 +263,13 @@ public sealed partial class EngineAssetWriter
     /// <param name="shade">The shade, or several with a plus sign between them, a later one laid over an earlier.</param>
     /// <param name="family">The family of the sheets.</param>
     /// <param name="places">Each place with the sheets its pictures were cut from.</param>
+    /// <param name="keepsUnchanged">Whether the colours the shade sets as they are pictured are written too, as a shade
+    /// laid over others writes them (<see cref="EngineSheets.ShadeSwaps"/>).</param>
     /// <exception cref="InvalidDataException">
     /// The shade changes more colours in one place than a thing can show changed at once, or two sheets of one place
     /// show one colour differently.
     /// </exception>
-    private JsonObject ShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places)
+    private JsonObject ShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places, bool keepsUnchanged = false)
     {
         static string Written(int colour) => colour.ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
         var written = new JsonObject();
@@ -249,7 +278,7 @@ public sealed partial class EngineAssetWriter
             var changed = new SortedDictionary<string, string>(StringComparer.Ordinal);
             foreach (string sheet in sheets)
             {
-                foreach (ShadeSwap swap in _sheets.ShadeSwaps(family, sheet, shade))
+                foreach (ShadeSwap swap in _sheets.ShadeSwaps(family, sheet, shade, keepsUnchanged))
                 {
                     string from = swap.Region == ShadeSwap.Everywhere ? Written(swap.From) : $"{Written(swap.From)}/{swap.Region}";
                     if (changed.TryGetValue(from, out string? shown) && shown != Written(swap.To))

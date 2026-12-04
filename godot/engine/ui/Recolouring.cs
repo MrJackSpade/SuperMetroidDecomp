@@ -21,6 +21,21 @@ namespace Engine.Ui;
 /// </remarks>
 public sealed class Recolouring
 {
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName SwapCountUniform = "swap_count";
+    private static readonly StringName SwapFromUniform = "swap_from";
+    private static readonly StringName SwapOpacityUniform = "swap_opacity";
+    private static readonly StringName SwapRegionUniform = "swap_region";
+    private static readonly StringName SwapToUniform = "swap_to";
+    private static readonly StringName WaveCountUniform = "wave_count";
+    private static readonly StringName WaveDownUniform = "wave_down";
+    private static readonly StringName WaveFirstUniform = "wave_first";
+    private static readonly StringName WaveOffsetsUniform = "wave_offsets";
+    private static readonly StringName WavePhaseUniform = "wave_phase";
+
     /// <summary>The most colours one thing can show changed at once.</summary>
     public const int MostSwaps = 64;
 
@@ -150,14 +165,14 @@ public sealed class Recolouring
             var offsets = new float[MostWaveEntries];
             for (int index = 0; index < wave.Offsets.Count; index++)
                 offsets[index] = wave.Offsets[index];
-            material.SetShaderParameter("wave_count", wave.Offsets.Count);
-            material.SetShaderParameter("wave_offsets", offsets);
+            material.SetShaderParameter(WaveCountUniform, wave.Offsets.Count);
+            material.SetShaderParameter(WaveOffsetsUniform, offsets);
             _waveTableShown = wave.Offsets;
         }
 
-        material.SetShaderParameter("wave_phase", (float)wave.Phase);
-        material.SetShaderParameter("wave_first", (float)wave.FirstRow);
-        material.SetShaderParameter("wave_down", wave.Down);
+        material.SetShaderParameter(WavePhaseUniform, (float)wave.Phase);
+        material.SetShaderParameter(WaveFirstUniform, (float)wave.FirstRow);
+        material.SetShaderParameter(WaveDownUniform, wave.Down);
     }
 
     /// <summary>What each source asked for, the source that asked last first.</summary>
@@ -169,6 +184,30 @@ public sealed class Recolouring
 
     /// <summary>The material that shows the changes, made the first time any is asked for.</summary>
     private ShaderMaterial? _material;
+
+    /// <summary>
+    /// The material the thing was drawn with before its colours were first changed, given back to it once nothing is
+    /// asked: a thing drawn adding (a glow) goes on adding while its colours are changed, and after.
+    /// </summary>
+    private Material? _own;
+
+    /// <summary>Whether the thing's own material has been taken, as its colours were first changed.</summary>
+    private bool _ownTaken;
+
+    /// <summary>The shaders that change colours, plain and waving rows, each as drawn over what lies under it and as added to it.</summary>
+    private Shader? _plainAdding, _wavedAdding;
+
+    /// <summary>Whether the thing is drawn adding to what lies under it: its own material adds.</summary>
+    private bool Adds => _own is CanvasItemMaterial { BlendMode: CanvasItemMaterial.BlendModeEnum.Add };
+
+    /// <summary>A shader's code drawn adding to what lies under it.</summary>
+    private static string Adding(string code)
+    {
+        const string Kind = "shader_type canvas_item;";
+        if (code.IndexOf(Kind, StringComparison.Ordinal) is var at && (at < 0 || code.IndexOf(Kind, at + Kind.Length, StringComparison.Ordinal) >= 0))
+            throw new InvalidOperationException($"The shader that changes colours has not exactly one \"{Kind}\" for its drawing by adding to be put after.");
+        return code.Replace(Kind, Kind + "\nrender_mode blend_add;", StringComparison.Ordinal);
+    }
 
     /// <summary>The changed colours of <paramref name="item"/>.</summary>
     public Recolouring(CanvasItem item)
@@ -203,15 +242,40 @@ public sealed class Recolouring
         Show();
     }
 
+    /// <summary>Whether <paramref name="source"/> has asked for changes of colours that are kept now.</summary>
+    public bool Shows(string source) => _asked.Exists(asked => asked.Source == source);
+
+    /// <summary>
+    /// The colour <paramref name="pictured"/>, drawn in <paramref name="region"/> of its picture, is shown as now: the
+    /// change asked last that holds for it, as the shader shows it; the colour itself where none does.
+    /// </summary>
+    public Color ShownAs(Color pictured, int region)
+    {
+        foreach ((string _, IReadOnlyList<ColourSwap> swaps) in _asked)
+        {
+            foreach (ColourSwap swap in swaps)
+            {
+                if ((swap.Region == ColourSwap.Everywhere || swap.Region == region)
+                    && swap.From.R8 == pictured.R8 && swap.From.G8 == pictured.G8 && swap.From.B8 == pictured.B8)
+                    return swap.To;
+            }
+        }
+
+        return pictured;
+    }
+
     /// <summary>Hands the shader every colour changed, or takes the shader away when nothing is asked.</summary>
     private void Show()
     {
         if (_asked.Count == 0 && _wave is null)
         {
             if (ReferenceEquals(_item.Material, _material))
-                _item.Material = null;
+                _item.Material = _own;
             return;
         }
+
+        if (!_ownTaken)
+            (_own, _ownTaken) = (_item.Material, true);
 
         var from = new Vector3[MostSwaps];
         var to = new Vector3[MostSwaps];
@@ -235,15 +299,21 @@ public sealed class Recolouring
         // A thing whose rows are waved is drawn with the shader that waves them, and any other with the one without.
         _material ??= new ShaderMaterial();
         _showsWaved = _wave is not null;
-        _material.Shader = _showsWaved ? _waved ??= new Shader { Code = WavedCode() } : _plain ??= new Shader { Code = Code };
+        _material.Shader = (_showsWaved, Adds) switch
+        {
+            (true, false) => _waved ??= new Shader { Code = WavedCode() },
+            (true, true) => _wavedAdding ??= new Shader { Code = Adding(WavedCode()) },
+            (false, false) => _plain ??= new Shader { Code = Code },
+            (false, true) => _plainAdding ??= new Shader { Code = Adding(Code) },
+        };
         _waveTableShown = null;
         if (_wave is { } wave)
             ShowWave(_material, wave);
-        _material.SetShaderParameter("swap_count", count);
-        _material.SetShaderParameter("swap_from", from);
-        _material.SetShaderParameter("swap_to", to);
-        _material.SetShaderParameter("swap_opacity", opacity);
-        _material.SetShaderParameter("swap_region", region);
+        _material.SetShaderParameter(SwapCountUniform, count);
+        _material.SetShaderParameter(SwapFromUniform, from);
+        _material.SetShaderParameter(SwapToUniform, to);
+        _material.SetShaderParameter(SwapOpacityUniform, opacity);
+        _material.SetShaderParameter(SwapRegionUniform, region);
         if (!ReferenceEquals(_item.Material, _material))
             _item.Material = _material;
     }

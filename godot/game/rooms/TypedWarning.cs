@@ -49,7 +49,7 @@ public partial class TypedWarning : RoomSequence
                 before.QueueFree();
             }
 
-            var layer = new CanvasLayer { Name = "Warning", Layer = 5 };
+            var layer = new ScreenLayer { Name = "Warning", Layer = 5 };
             AddChild(layer);
             DataNode layout = room.Session.Content.ReadData($"{LayoutFolder}/{Message}.json");
             _text = new TypedText

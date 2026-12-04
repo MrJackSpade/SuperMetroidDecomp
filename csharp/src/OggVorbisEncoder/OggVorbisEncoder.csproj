@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Steve Lillis's managed port of libvorbis's encoder (MIT, LICENSE beside this file), vendored with the fixes README.md
+       lists. The asset extractor encodes the Godot game's sounds and music with it on the device (#4081). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Built into the Godot game's Android build beside the extractor, which runs Godot's .NET 9 template. -->
+    <TargetFramework Condition=" '$(GodotTargetPlatform)' == 'android' ">net9.0</TargetFramework>
+    <RootNamespace>OggVorbisEncoder</RootNamespace>
+    <!-- Kept as it was written upstream: its own nullability and documentation conventions are not this repository's. -->
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- PsyLookup compares spans to null where libvorbis tests a pointer for NULL: an empty span is what stands for none. -->
+    <NoWarn>$(NoWarn);CA2265</NoWarn>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

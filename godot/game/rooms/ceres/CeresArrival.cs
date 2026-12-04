@@ -10,7 +10,10 @@ namespace Game.Rooms.Ceres;
 /// Samus set down in Ceres: she stands facing forward on a pad that, after a moment, lowers her a pixel at a time to
 /// the platform below, and then she is free to move.
 /// </summary>
-/// <remarks>Its visuals "Pad" and "Platform" are shown while it plays and put away when it ends.</remarks>
+/// <remarks>
+/// Its visuals, the pad and the platform, are shown while it plays and put away when it ends. They stand in the room,
+/// not under it (a sequence is no drawn thing), so they are drawn where the room is on the display.
+/// </remarks>
 public partial class CeresArrival : RoomSequence
 {
     /// <summary>The pad's look, by the data file of its timeline: it flickers.</summary>
@@ -20,6 +23,14 @@ public partial class CeresArrival : RoomSequence
     /// <summary>The look of the platform she is lowered to, by the data file of its timeline.</summary>
     [Export(PropertyHint.File)]
     public string PlatformTimeline { get; set; } = "";
+
+    /// <summary>The pad's visual, in the room.</summary>
+    [Export]
+    public NodePath Pad { get; set; } = "";
+
+    /// <summary>The platform's visual, in the room.</summary>
+    [Export]
+    public NodePath Platform { get; set; } = "";
 
     private TimelinePlayer? _pad;
     private TimelinePlayer? _platform;
@@ -50,7 +61,7 @@ public partial class CeresArrival : RoomSequence
     protected override bool Play(Room room, int elapsed)
     {
         Player samus = room.Player;
-        ActorVisual pad = Part("Pad"), platform = Part("Platform");
+        ActorVisual pad = Part(Pad), platform = Part(Platform);
         if (elapsed == 0)
         {
             pad.Bind(room.Content);
@@ -88,6 +99,6 @@ public partial class CeresArrival : RoomSequence
         return true;
     }
 
-    private ActorVisual Part(string name) => GetNodeOrNull<ActorVisual>(name)
-        ?? throw new InvalidOperationException($"The arrival \"{Name}\" has no visual named \"{name}\".");
+    private ActorVisual Part(NodePath path) => GetNodeOrNull<ActorVisual>(path)
+        ?? throw new InvalidOperationException($"The arrival \"{Name}\" has no visual at \"{path}\".");
 }

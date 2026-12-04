@@ -119,7 +119,7 @@ public partial class DeathMode : GameMode
         _data = Session.Content.ReadData(DataFile);
         _cover = new ScreenFade { Name = "Cover", Layer = CoverLayer };
         AddChild(_cover);
-        var above = new CanvasLayer { Name = "Samus", Layer = CoverLayer + 1 };
+        var above = new ScreenLayer { Name = "Samus", Layer = CoverLayer + 1 };
         AddChild(above);
         _figure = new ActorVisual { Name = "Figure" };
         above.AddChild(_figure);
@@ -320,7 +320,8 @@ public partial class DeathMode : GameMode
     {
         ActorVisual figure = _figure ?? throw NotEntered();
         samus.GetNode<SamusVisual>("Visual").ShowEchoOn(samus, figure, shows);
-        figure.Position = new Vector2(samus.Position.X.Whole - Session.Camera.Left, samus.Position.Y.Whole - Session.Camera.Top);
+        Vector2I corner = Session.Shown.CornerOf(Session.Camera);
+        figure.Position = new Vector2(samus.Position.X.Whole - corner.X, samus.Position.Y.Whole - corner.Y);
     }
 
     private static InvalidOperationException NotEntered() => new("Samus's death is stepped before it is entered.");

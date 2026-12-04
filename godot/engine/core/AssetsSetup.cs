@@ -4,9 +4,9 @@ using Godot;
 namespace Engine.Core;
 
 /// <summary>
-/// What an exported game shows when its definition says how its assets are made (<see cref="GameDefinition.AssetsMaker"/>)
-/// and they are not there, or were made by another version of the maker. It asks the player for the file they are
-/// made from with the system's own file chooser, keeps that file, has the assets made off the main thread, shows how
+/// What an exported game shows when its assets (made as its definition says, <see cref="GameDefinition.AssetsMaker"/>)
+/// are not there, or were made by another version of the maker. It opens the system's own file chooser at once for
+/// the file they are made from (a player who leaves it without one may open it again with any button), keeps that file, has the assets made off the main thread, shows how
 /// far the making has come as a bar, the step under way and a count that moves with the work, and then tells whoever
 /// showed it that the game can begin. With the file kept from an earlier time it asks nothing and makes them at
 /// once: a new version of the game makes its assets again by itself. A making that fails is written to the log in
@@ -100,12 +100,17 @@ public partial class AssetsSetup : Control
         };
         AddChild(_bar);
         if (File.Exists(SourceFile(_folder)))
+        {
             Make();
-        else
-            Ask();
+            return;
+        }
+
+        // The chooser opens at once, over the screen that says what it is for, once the window is up to show it.
+        Say("The game's assets are not installed.", Maker.Asks);
+        Callable.From(Choose).CallDeferred();
     }
 
-    /// <summary>Shows what the player is asked for.</summary>
+    /// <summary>Shows what the player is asked for, once they have left the chooser without a file.</summary>
     private void Ask() => Say("The game's assets are not installed.", Maker.Asks, "Press any button.");
 
     /// <summary>Shows lines of words, a blank line between each two.</summary>
@@ -122,9 +127,13 @@ public partial class AssetsSetup : Control
             return;
         bool pressed = @event is InputEventKey { Pressed: true, Echo: false } or InputEventJoypadButton { Pressed: true }
             or InputEventScreenTouch { Pressed: true } or InputEventMouseButton { Pressed: true };
-        if (!pressed)
-            return;
+        if (pressed)
+            Choose();
+    }
 
+    /// <summary>Opens the system's file chooser for the file the assets are made from.</summary>
+    private void Choose()
+    {
         _choosing = true;
         Error shown = DisplayServer.FileDialogShow(
             Maker.Asks, "", "", false, DisplayServer.FileDialogMode.OpenFile, [.. Maker.Filters], Callable.From<bool, string[], int>(Chosen));

@@ -389,7 +389,8 @@ public sealed partial class EngineAssetWriter
         Look("spin_jumping_wall_ready", null, P.SpinJumpRightPose, P.SpinJumpLeftPose, from: Seg.WallJumpReady, oneSegment: true);
         Look("space_jumping_wall_ready", null, P.SpaceJumpRightPose, P.SpaceJumpLeftPose, from: Seg.WallJumpReady, oneSegment: true);
         Look("screw_attacking_wall_ready", null, P.ScrewAttackRightPose, P.ScrewAttackLeftPose, from: Seg.WallJumpReady, oneSegment: true);
-        Look("morph_ball", null, P.MorphBallGroundRightPose, P.MorphBallGroundLeftPose);
+        // The ball's timelines are its roll, written by WriteBallRoll; its shots start as its poses' do.
+        heights["morph_ball"] = SamusShotHeight(P.MorphBallGroundRightPose, P.MorphBallGroundLeftPose);
         Look("knocked_back", null, P.KnockbackRightPose, P.KnockbackLeftPose);
         Look("damage_boost", null, P.DamageBoostRightPose, P.DamageBoostLeftPose);
 

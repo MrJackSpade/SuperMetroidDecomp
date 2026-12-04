@@ -1,16 +1,26 @@
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using SuperMetroid.AssetExtraction.Engine;
 
 namespace SuperMetroid.RebirthAssets;
 
 /// <summary>
-/// Makes the assets of Super Metroid Rebirth, the Godot game, from the player's own ROM. The game ships with none:
-/// on Windows this is run once, beside the game, and writes the folder the game reads them from. The Android game
-/// makes its own on the device, by the same door (<see cref="AssetExtraction.Engine.RebirthAssets"/>).
+/// Makes the assets of Super Metroid Rebirth, the Godot game, from the player's own ROM. The game ships with none: on
+/// a computer it ships with this program beside it, and when it finds no assets of this program's version it asks the
+/// player for their ROM and runs this to make them. The Android game makes its own on the device, by the same door
+/// (<see cref="AssetExtraction.Engine.RebirthAssets"/>).
 /// </summary>
 /// <remarks>
-/// Usage: <c>SuperMetroidRebirthAssets &lt;rom&gt; [assets folder]</c>. Without a folder it writes <c>assets</c> beside
-/// itself, which is where the Windows game looks. The ROM is read and never changed.
+/// <para>
+/// Usage: <c>SuperMetroidRebirthAssets --version</c> prints the version of the extractor, which tells the assets it
+/// makes from another build's. <c>SuperMetroidRebirthAssets &lt;rom&gt; &lt;assets folder&gt;</c> makes the assets
+/// into the folder, printing each report of its progress as one line of JSON (the fields of
+/// <see cref="RebirthAssetsProgress"/>). The ROM is read and never changed.
+/// </para>
+/// <para>
+/// The game that runs it holds its input open: when that closes, because the game went away, the making is given up
+/// and the program ends. What a making leaves half-done is removed by the next.
+/// </para>
 /// </remarks>
 internal static partial class Program
 {
@@ -25,18 +35,20 @@ internal static partial class Program
             _ = SetErrorMode(0x0001 | 0x0002 | 0x8000);
         try
         {
-            if (args.Length is not (1 or 2))
+            if (args is ["--version"])
             {
-                Console.Error.WriteLine("Usage: SuperMetroidRebirthAssets <rom> [assets folder]");
+                Console.WriteLine(AssetExtraction.Engine.RebirthAssets.Version);
+                return 0;
+            }
+
+            if (args.Length != 2)
+            {
+                Console.Error.WriteLine("Usage: SuperMetroidRebirthAssets --version | SuperMetroidRebirthAssets <rom> <assets folder>");
                 return 2;
             }
 
-            string rom = Path.GetFullPath(args[0]);
-            string assets = Path.GetFullPath(args.Length == 2 ? args[1] : Path.Combine(AppContext.BaseDirectory, "assets"));
-            Console.WriteLine($"Reading {rom}");
-            var progress = new Progress();
-            AssetExtraction.Engine.RebirthAssets.Make(rom, assets, progress);
-            Console.WriteLine($"Done: {progress.Files} files. Super Metroid Rebirth reads its assets from {assets}");
+            new Thread(EndWhenTheGameGoes) { IsBackground = true, Name = "Game watch" }.Start();
+            AssetExtraction.Engine.RebirthAssets.Make(Path.GetFullPath(args[0]), Path.GetFullPath(args[1]), new Reports());
             return 0;
         }
         catch (Exception exception)
@@ -46,22 +58,26 @@ internal static partial class Program
         }
     }
 
-    /// <summary>Prints each step of the making as it starts. The reports come one at a time.</summary>
-    private sealed class Progress : IProgress<RebirthAssetsProgress>
+    /// <summary>Waits for the game to close this program's input, and then ends the program.</summary>
+    private static void EndWhenTheGameGoes()
     {
-        private string _printed = "";
-
-        /// <summary>How many files have been written.</summary>
-        internal int Files { get; private set; }
-
-        /// <inheritdoc />
-        public void Report(RebirthAssetsProgress value)
+        try
         {
-            Files = value.Files;
-            if (value.Doing == _printed)
-                return;
-            _printed = value.Doing;
-            Console.WriteLine($"  {value.Doing}");
+            _ = Console.In.ReadToEnd();
+            Console.Error.WriteLine("The game that asked for the assets went away; the making is given up.");
+            Environment.Exit(3);
         }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            Environment.Exit(1);
+        }
+    }
+
+    /// <summary>Prints each report of the making as a line of JSON. The reports come one at a time.</summary>
+    private sealed class Reports : IProgress<RebirthAssetsProgress>
+    {
+        /// <inheritdoc />
+        public void Report(RebirthAssetsProgress value) => Console.WriteLine(JsonSerializer.Serialize(value));
     }
 }

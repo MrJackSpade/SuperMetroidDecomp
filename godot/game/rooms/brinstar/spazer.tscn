@@ -45,6 +45,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("3")
 LayoutFile = "rooms/brinstar/spazer_in_red_brinstar_kraid.json"
+LitThrough = PackedStringArray("tiles/red_brinstar_kraid/100.png", "tiles/red_brinstar_kraid/101.png", "tiles/red_brinstar_kraid/102.png", "tiles/red_brinstar_kraid/69.png", "tiles/red_brinstar_kraid/70.png", "tiles/red_brinstar_kraid/71.png", "tiles/red_brinstar_kraid/72.png", "tiles/red_brinstar_kraid/73.png")
 
 [node name="ToBelowSpazer" type="Node2D" parent="."]
 script = ExtResource("4")

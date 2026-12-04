@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Engine.Actors;
 using Engine.Core;
 using Engine.Ui;
@@ -42,6 +43,12 @@ public sealed class AssistSettings
 
     /// <summary>What the maps show beyond what she has explored and found.</summary>
     public MapReveal MapReveal { get; set; }
+
+    /// <summary>
+    /// The lighting experiment's looks switched off (#3999), each leaving the game as it looked before that
+    /// look existed; none, every look shown.
+    /// </summary>
+    public List<Engine.World.Look> LooksOff { get; set; } = [];
 }
 
 /// <summary>
@@ -78,7 +85,7 @@ public sealed class TesterAssists : ISessionService
     /// <summary>The least an escape's countdown is left at while it is held, in hundredths of a second.</summary>
     public const int CountdownHeldAt = 100;
 
-    private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Format = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
     private static readonly AssistSettings Unassisted = new();
     private readonly string _file = ProjectSettings.GlobalizePath("user://debug.json");
     private readonly List<string> _lent = [];
@@ -103,7 +110,7 @@ public sealed class TesterAssists : ISessionService
             return;
         try
         {
-            Settings = JsonSerializer.Deserialize<AssistSettings>(File.ReadAllText(_file))
+            Settings = JsonSerializer.Deserialize<AssistSettings>(File.ReadAllText(_file), Format)
                 ?? throw new InvalidDataException($"The tester's settings in {_file} hold nothing that can be read.");
         }
         catch (JsonException exception)
@@ -259,11 +266,24 @@ public sealed class TesterAssists : ISessionService
     public void Step(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
+        ShowLooks(session);
         if (!Now(session).Invincible)
             return;
         Player samus = session.Player;
         if (!samus.IsDying && samus.Inventory.Amount(Amounts.Energy) == 0)
             samus.Inventory.Restore(Amounts.Energy, 1);
+    }
+
+    /// <summary>
+    /// Switches the session's looks as the settings have them (<see cref="AssistSettings.LooksOff"/>): every update of
+    /// play, and at once as the tester's menu changes them. Whatever is played, the title's demos too: they change how
+    /// the game looks, not how it plays.
+    /// </summary>
+    public void ShowLooks(GameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        foreach (Engine.World.Look look in Enum.GetValues<Engine.World.Look>())
+            session.Light.Switch(look, !Settings.LooksOff.Contains(look));
     }
 
     /// <inheritdoc/>

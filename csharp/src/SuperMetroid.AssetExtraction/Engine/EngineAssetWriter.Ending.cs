@@ -57,7 +57,16 @@ public sealed partial class EngineAssetWriter
         Explosion("stars", EndingActorDefinitions.ExplosionStars);
         Explosion("explosion_silhouette", EndingActorDefinitions.ExplosionSilhouette);
         Explosion("explosion_stars", EndingActorDefinitions.ExplosionStarsRight);
-        Explosion("explosion_afterglow", EndingActorDefinitions.ExplosionAfterglow);
+        // The afterglow is pictured in its sheet's own colours, each of its colours apart, which the colours it is loaded
+        // with and the pulsing the old game plays over it from the planet escape's setup show (#4304).
+        timelines["explosion_afterglow"] = SpriteTimeline(
+            EndingSceneAnimations.Pictures.Segments, EndingSceneAnimations.Pictures.StartingWith(EndingActorDefinitions.ExplosionAfterglow.Animation),
+            EndingSpriteSheets.Explosion, CinematicSpriteFamily.EndingExplosion, $"{folder}/explosion_afterglow", null,
+            static (EndingSceneCue cue) => throw new InvalidDataException($"The afterglow raises {cue}, which the Godot ending does not know."));
+        var afterglowPlaces = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        foreach (string picture in timelines["explosion_afterglow"]!["steps"]!.AsArray().Select(step => step!["picture"]!.GetValue<string>()).Where(picture => picture.Length > 0))
+            afterglowPlaces[picture] = [EngineSheets.SheetOf(EndingSpriteSheets.Explosion)];
+        string afterglowDrawn = EndingShades.Drawn(EndingActorDefinitions.ExplosionAfterglow.Colouring).Effect;
         if (EndingActorDefinitions.ExplosionStarsLeft.Animation != EndingSceneAnimation.ExplosionLeftStars
             || EndingSceneAnimations.Pictures.Segments.Beats(EndingSceneAnimation.ExplosionLeftStars) is not [AnimationBeat<CinematicSpritePose, EndingSceneCue>.HeldFrame left]
             || EndingSceneAnimations.Pictures.Segments.Beats(EndingSceneAnimation.ExplosionStars) is not [AnimationBeat<CinematicSpritePose, EndingSceneCue>.HeldFrame still]
@@ -153,8 +162,10 @@ public sealed partial class EngineAssetWriter
             throw new InvalidDataException("Samus lands without firing, which the Godot ending waits for.");
         timelines["landing"] = landing;
 
-        // Her emblem.
+        // Her emblem, its pieces pictured in their sheet's own colours, each of its colours apart, which the colours they
+        // are loaded with and the crossfade to the finished emblem show (#4312).
         PictureShade emblem = EndingShade(EndingLogoDefinitions.Colouring, EndingColourLoad.LogoInitial);
+        var logoPiecePlaces = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         (string Name, EndingLogoActorDefinition Part)[] parts =
         [
             ("logo_upper_s", EndingLogoDefinitions.UpperS), ("logo_lower_s", EndingLogoDefinitions.LowerS),
@@ -162,10 +173,14 @@ public sealed partial class EngineAssetWriter
         ];
         foreach ((string name, EndingLogoActorDefinition part) in parts)
         {
-            timelines[name] = SpriteTimeline(
+            JsonObject piece = SpriteTimeline(
                 EndingLogoAnimations.Logo.Segments, EndingLogoAnimations.Logo.StartingWith(part.Animation), EndingSpriteSheets.FallingSamusAndLogo,
-                CinematicSpriteFamily.EndingLogo, $"{folder}/{name}", emblem,
+                CinematicSpriteFamily.EndingLogo, $"{folder}/{name}", null,
                 static (EndingLogoCue cue) => cue == EndingLogoCue.GreyOut ? "grey_out" : throw new InvalidDataException($"The emblem raises {cue}, which this does not know."));
+            // A step that shows nothing names no picture.
+            foreach (string picture in piece["steps"]!.AsArray().Select(step => step!["picture"]!.GetValue<string>()).Where(picture => picture.Length > 0))
+                logoPiecePlaces[picture] = [EngineSheets.SheetOf(EndingSpriteSheets.FallingSamusAndLogo)];
+            timelines[name] = piece;
         }
 
         // The shooting stars, from faintest to fullest.
@@ -192,28 +207,116 @@ public sealed partial class EngineAssetWriter
         string Whole(SpriteSheetId sheet, string frame, string name, EndingColourLoad stage) =>
             _sheets.WriteSprite(_tree, sheet, frame, $"{folder}/{name}.png", EndingShades.Loaded(stage).Key);
         string Floor(EndingFloorShot shot, string name, EndingColourLoad stage) => Whole(EndingFloorDefinitions.Sheets[shot], EndingFloorDefinitions.FrameName, name, stage);
+        // A picture the old game's colour effects play over is pictured in its sheet's own colours, each of its colours
+        // apart: the colours it is loaded with show many of them alike, which the effects show apart. Each is kept
+        // among the places the effects over it change.
+        string Recolourable(SpriteSheetId sheet, string frame, string name, Dictionary<string, IReadOnlyList<string>> places)
+        {
+            string written = _sheets.WriteSpriteWithRegions(_tree, sheet, frame, $"{folder}/{name}.png");
+            places[written] = [EngineSheets.SheetOf(sheet)];
+            return written;
+        }
+
+        var blastPlaces = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var logoPlace = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        string logo = Recolourable(SpriteSheetId.EndingPostCreditsPictures, EndingPictureNames.Logo, "logo", logoPlace);
+
+        // The crossfade from the emblem's pieces to its finished picture ($8B:E58A): a step an update, the picture's
+        // colours brought up from black to grey and the pieces' taken down from their own to black.
+        JsonObject LogoCrossfade()
+        {
+            var steps = new JsonArray();
+            foreach (EndingLogoCrossfadeStep step in EndingLogoCrossfadeStep.All)
+            {
+                PictureShade shade = EndingShades.LogoCrossfade(step);
+                JsonObject colours = ShadeChange(shade.Key, SpriteFamily, logoPlace);
+                // Laid over the colours the pieces are loaded with, every colour of theirs is written.
+                foreach ((string piece, JsonNode? pieceColours) in ShadeChange(
+                    EndingShades.Under(EndingShades.Drawn(EndingLogoDefinitions.Colouring), shade).Key, SpriteFamily, logoPiecePlaces, keepsUnchanged: true).ToList())
+                    colours[piece] = pieceColours!.DeepClone();
+                steps.Add(new JsonObject { ["updates"] = 1, ["colours"] = colours });
+            }
+
+            return new JsonObject { ["steps"] = steps };
+        }
         string Blast(EndingExplosionPicture picture, string name) =>
-            Whole(SpriteSheetId.EndingExplosionPictures, EndingPictureNames.ExplosionPicture(picture), name, EndingColourLoad.ExplosionBackgrounds);
+            Recolourable(SpriteSheetId.EndingExplosionPictures, EndingPictureNames.ExplosionPicture(picture), name, blastPlaces);
+
+        // The escape's cloud floors (#4296): each in the colours of the escape and, over them, step for step, the
+        // effects the old game plays over it, the lava and the crust over the side clouds' and the grey clouds over the
+        // top and bottom clouds'.
+        var sideCloudPlace = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var topAndBottomCloudPlace = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        string CloudFloor(EndingFloorShot shot, string name, Dictionary<string, IReadOnlyList<string>> place) =>
+            Recolourable(EndingFloorDefinitions.Sheets[shot], EndingFloorDefinitions.FrameName, name, place);
+        JsonObject Escape(Dictionary<string, IReadOnlyList<string>> place) => ShadeChange(EndingShades.Loaded(EndingColourLoad.Escape).Key, SpriteFamily, place);
+        JsonObject Steps(SuperMetroid.Core.Fx.ColourEffects.ColourEffectId effect, Dictionary<string, IReadOnlyList<string>> place) =>
+            ColourSteps(effect, shade => ShadeChange(shade, SpriteFamily, place));
         string After(string frame, string name) => Whole(SpriteSheetId.EndingPostCreditsPictures, frame, name, EndingColourLoad.PostCredits);
+
+        SpriteSheetId gunshipSheet = EndingFloorDefinitions.Sheets[EndingFloorShot.Flyaway];
+        string gunshipPicture = $"{folder}/gunship_floor.png";
+        var gunshipPlace = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [gunshipPicture] = [EngineSheets.SheetOf(gunshipSheet)] };
+        // What plays over the explosion's pictures (#4296): the colours they are loaded with, and over those, step for
+        // step, the old game's colour effects of the burst and the finale, and the space behind the planet whitening out,
+        // with the colour it shows behind everything at each of its steps.
+        JsonObject BlastSteps(SuperMetroid.Core.Fx.ColourEffects.ColourEffectId effect) => ColourSteps(effect, shade => ShadeChange(shade, SpriteFamily, blastPlaces));
+        JsonArray SpaceBackdrops()
+        {
+            EndingSpaceBackdrops space = _installation.LoadEndingBackdrops().Space;
+            var backdrops = new JsonArray();
+            foreach (PlayedColourStep step in PlayedColourSteps(EndingColourEffectDefinitions.Explosion).Steps)
+            {
+                RgbColor colour = space.Of(step.Frame);
+                backdrops.Add(((colour.Red << 16) | (colour.Green << 8) | colour.Blue).ToString("x6", System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            return backdrops;
+        }
 
         var data = new JsonObject
         {
-            ["cloud_floor"] = Floor(EndingFloorShot.SideCloudEscape, "cloud_floor", EndingColourLoad.Escape),
-            ["top_and_bottom_cloud_floor"] = Floor(EndingFloorShot.TopAndBottomCloudEscape, "top_and_bottom_cloud_floor", EndingColourLoad.Escape),
-            ["planet_floor"] = Floor(EndingFloorShot.PlanetExplosion, "planet_floor", EndingColourLoad.Explosion),
-            ["gunship_floor"] = Floor(EndingFloorShot.Flyaway, "gunship_floor", EndingColourLoad.FinalGunship),
+            ["cloud_floor"] = CloudFloor(EndingFloorShot.SideCloudEscape, "cloud_floor", sideCloudPlace),
+            ["cloud_floor_colours"] = Escape(sideCloudPlace),
+            ["cloud_lava"] = Steps(EndingColourEffectDefinitions.Lava, sideCloudPlace),
+            ["cloud_crust"] = Steps(EndingColourEffectDefinitions.Crust, sideCloudPlace),
+            ["top_and_bottom_cloud_floor"] = CloudFloor(EndingFloorShot.TopAndBottomCloudEscape, "top_and_bottom_cloud_floor", topAndBottomCloudPlace),
+            ["top_and_bottom_cloud_floor_colours"] = Escape(topAndBottomCloudPlace),
+            ["grey_clouds"] = Steps(EndingColourEffectDefinitions.GreyClouds, topAndBottomCloudPlace),
+            // Zebes' close-up shows in the escape's colours: the explosion loads only its sprites' colours ($8B:D837), and
+            // the close-up fades out of the background colours the escape left (#4301).
+            ["planet_floor"] = Floor(EndingFloorShot.PlanetExplosion, "planet_floor", EndingColourLoad.Escape),
+            // The gunship is pictured in its sheet's own colours, each of its colours apart: the colours it is loaded
+            // with show two of them in one grey, which its flight out of the blast shows apart. It shows the colours of
+            // that flight, step for step, from the planet escape's setup (the old game's change of its colours), and
+            // the colours it is loaded with once they are loaded again, as the completion text shows.
+            ["gunship_floor"] = _sheets.WriteSprite(_tree, gunshipSheet, EndingFloorDefinitions.FrameName, gunshipPicture),
+            ["gunship_emergence"] = ColourSteps(EndingColourEffectDefinitions.GunshipEmergence, shade => ShadeChange(shade, SpriteFamily, gunshipPlace)),
+            ["gunship_colours"] = ShadeChange(EndingShades.Loaded(EndingColourLoad.FinalGunship).Key, SpriteFamily, gunshipPlace),
             ["shot_floor"] = Floor(EndingFloorShot.RewardIcon, "shot_floor", EndingColourLoad.RestoredShot),
             ["planet_explosion"] = Blast(EndingExplosionDisplayDefinitions.PlanetExplosion, "planet_explosion"),
             ["burst_glow"] = Blast(EndingExplosionDisplayDefinitions.BurstGlow, "burst_glow"),
             ["finale_explosion"] = Blast(EndingExplosionDisplayDefinitions.FinaleExplosion, "finale_explosion"),
             ["finale_glow"] = Blast(EndingExplosionDisplayDefinitions.FinaleGlow, "finale_glow"),
+            ["blast_colours"] = ShadeChange(EndingShades.Loaded(EndingColourLoad.ExplosionBackgrounds).Key, SpriteFamily, blastPlaces),
+            ["blast_supernova"] = BlastSteps(EndingColourEffectDefinitions.Supernova),
+            ["blast_wide"] = BlastSteps(EndingColourEffectDefinitions.WideExplosion),
+            ["blast_space"] = BlastSteps(EndingColourEffectDefinitions.Explosion),
+            ["blast_space_backdrops"] = SpaceBackdrops(),
+            ["blast_finale"] = BlastSteps(EndingColourEffectDefinitions.SupernovaFinale),
+            ["explosion_afterglow_colours"] = ShadeChange(
+                EndingShade(EndingActorDefinitions.ExplosionAfterglow.Colouring, EndingColourLoad.Explosion).Key, SpriteFamily, afterglowPlaces),
+            ["explosion_afterglow_pulse"] = ColourSteps(EndingColourEffectDefinitions.PlanetAfterglow,
+                shade => ShadeChange($"{afterglowDrawn}.{shade}", SpriteFamily, afterglowPlaces, keepsUnchanged: true)),
             ["credits_roll"] = credits,
             ["credits_scroll"] = CreditsRollLines.FinishingScroll,
             ["waiting_backdrop"] = After(EndingPictureNames.WaitingBackdrop, "waiting_backdrop"),
             ["wavy_samus"] = Whole(SpriteSheetId.EndingWavySamusPicture, EndingPictureNames.WavySamus, "wavy_samus", EndingColourLoad.PostCredits),
             ["result_panel"] = After(EndingPictureNames.ResultPanel, "result_panel"),
             ["copyright_panel"] = After(EndingPictureNames.CopyrightPanel, "copyright_panel"),
-            ["logo"] = After(EndingPictureNames.Logo, "logo"),
+            ["logo"] = logo,
+            ["logo_piece_colours"] = ShadeChange(emblem.Key, SpriteFamily, logoPiecePlaces),
+            ["logo_crossfade"] = LogoCrossfade(),
             ["shooting_star"] = starPictures,
             ["shooting_star_offset"] = At(stars.OffsetX, stars.OffsetY),
             ["shot_sound"] = EngineNames.Sound(EndingPostShotDefinitions.ShotSound),
@@ -323,7 +426,10 @@ public sealed partial class EngineAssetWriter
             string font = $"{folder}/{EngineSheets.FileName(style.ToString())}_font.json";
             (int _, int glyphHeight, int _, int _) = _sheets.SpriteSize(SpriteSheetId.EndingPostCreditsPictures, glyphs[0].Item2);
             // Rows are counted in cells, whatever the height of the glyphs on them.
-            _sheets.WriteFont(_tree, font, SpriteSheetId.EndingPostCreditsPictures, glyphs, glyphHeight == cell ? null : cell, after);
+            // The sign-off's large letters are in the colours the credits' large letters are, light over a dark shade: in
+            // the colours loaded after the credits both of theirs are white, and each letter was drawn a solid block.
+            string shade = sequence == EndingTextSequence.FinalMessage ? EndingShades.Loaded(EndingColourLoad.Credits).Key : after;
+            _sheets.WriteFont(_tree, font, SpriteSheetId.EndingPostCreditsPictures, glyphs, glyphHeight == cell ? null : cell, shade);
             words[Words(name, text.ToString())] = new JsonObject { ["font"] = font, ["y"] = characters[0].Row * cell };
         }
 

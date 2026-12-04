@@ -77,6 +77,9 @@ public partial class Samus
     /// <summary>The glow a charged shot or a hyper shot started, until it has shown its last colouring; none otherwise.</summary>
     private SamusGlowPlay? _shotGlow;
 
+    /// <summary>Whether the shot's glow is the hyper beam's rainbow, which shines and lights what is about her (#4280).</summary>
+    private bool _shotGlowIsRainbow;
+
     /// <summary>The glow of her suit coming to its colours as she appears where a saved game is taken up, until it has shown its last colouring; none otherwise.</summary>
     private SamusGlowPlay? _appearanceGlow;
 
@@ -180,8 +183,11 @@ public partial class Samus
     /// <summary>A shinespark flying or crashing keeps its glow going for <paramref name="updates"/> more updates.</summary>
     public void KeepSparkGlow(int updates) => _sparkGlow = Countdown.Of(updates);
 
-    /// <summary>A shot of hers starts a glow of her suit: a charged shot's flash, or a hyper shot's glow. It takes the place of one still playing.</summary>
-    private void BeginShotGlow(string glow) => _shotGlow = new SamusGlowPlay(Colours.Glow(glow));
+    /// <summary>
+    /// A shot of hers starts a glow of her suit: a charged shot's flash, or a hyper shot's rainbow
+    /// (<paramref name="rainbow"/>). It takes the place of one still playing.
+    /// </summary>
+    private void BeginShotGlow(string glow, bool rainbow) => (_shotGlow, _shotGlowIsRainbow) = (new SamusGlowPlay(Colours.Glow(glow)), rainbow);
 
     /// <summary>
     /// Has her appear where a saved game is taken up (<see cref="AppearingState"/>): she faces out of the screen in
@@ -217,6 +223,7 @@ public partial class Samus
         if (State is CollectingSuitState)
         {
             Colours.ShowSuit(suit);
+            (BodyGlowShade, BodyShines) = (null, false);
             return;
         }
 
@@ -230,8 +237,23 @@ public partial class Samus
         string? shot = EndingGlowShade(ref _shotGlow);
         string? pulse = ChargePulseShade();
         bool dulled = !Inventory.IsOn(Equipment.GravitySuit) && FeetAreInLiquid;
-        Colours.ShowSuit(appearing ?? drained ?? drain ?? hurt ?? shine ?? (dulled ? null : screw ?? speed) ?? shot ?? pulse ?? suit);
+        string shown = appearing ?? drained ?? drain ?? hurt ?? shine ?? (dulled ? null : screw ?? speed) ?? shot ?? pulse ?? suit;
+        Colours.ShowSuit(shown);
+        bool pseudoScrew = pulse is not null && Power(HitKinds.ChargedSpin) is { IsActive: true };
         StepCrystalFlashColouring();
+        // The screw attack's energy shines as the shinespark's does, and lights what is about her.
+        bool screwing = screw is not null && shown == screw;
+        // The hyper beam's rainbow, as the baby's energy fills her and as a hyper shot leaves her (#4280), shines too, each
+        // of its colours as it cycles, and lights what is about her.
+        bool rainbow = (drained is not null && shown == drained) || (_shotGlowIsRainbow && shot is not null && shown == shot);
+        // A stored shine's flash shines on the updates it colours her, lighting nothing (#4271).
+        bool storedFlash = shine is not null && shown == shine && State is not ShinesparkState && Colours.Tint(shine) is not null;
+        // A full charge's white flash shines and lights what is about her on the updates it colours her (#4397).
+        bool chargeFlash = pulse is not null && shown == pulse && !pseudoScrew && Colours.Tint(pulse) is not null;
+        BodyShines = State is ShinesparkState or CrystalFlashState || screwing || rainbow || storedFlash || chargeFlash;
+        BodyGlowShade = State is CrystalFlashState ? _flashBubble?.Shown ?? _flashBody?.Shown
+            : rainbow || (speed is not null && shown == speed) || (pulse is not null && shown == pulse) || (shine is not null && shown == shine && State is ShinesparkState) || screwing ? shown
+            : null;
     }
 
     /// <summary>
@@ -294,6 +316,21 @@ public partial class Samus
         _screwGlowPlace = 0;
         return null;
     }
+
+    /// <summary>
+    /// The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw
+    /// attack's, the pseudo screw attack's, a full charge's pulse's (#4397) or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal
+    /// flash; null otherwise. Presentation alone: nothing of play reads it.
+    /// </summary>
+    internal string? BodyGlowShade { get; private set; }
+
+    /// <summary>
+    /// Whether her body shines as a lamp does now (the experiment of #3999): through a shinespark, a crystal flash and the
+    /// screw attack's spin,
+    /// when her colours are the flash's own and are to be seen at their own brightness, not dimmed by the room's dark.
+    /// Presentation alone: nothing of play reads it.
+    /// </summary>
+    internal bool BodyShines { get; private set; }
 
     /// <summary>The speed booster's glow: at full boost its colourings in turn, each for its updates, resting on the last.</summary>
     private string? SpeedGlowShade()

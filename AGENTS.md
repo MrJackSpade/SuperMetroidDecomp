@@ -205,6 +205,22 @@ reproducing a reported bug.
   for additional work. Mark implemented player-facing fixes
   `awaiting-player-validation`; passing agent checks is not player confirmation.
 
+## Screenshots of visual fixes
+
+- The owner's rule, 2026-11-30: every visual fix is screenshotted in the real game, and looked at, before any render
+  of the attract sequence (`godot/record.ps1`) is run and before the fix is handed back. "It built" and shader
+  arithmetic are not evidence a look changed. Give the owner the absolute path of each screenshot.
+- Screenshots are taken with the capture scene `godot/game/tests/fx_shots.tscn` (`FxShots.cs`), run through the
+  **Bash** tool with the Godot binary from `GODOT4_BIN`, from `godot/`:
+  `godot_bin=$(powershell.exe -NoProfile -Command "[Environment]::GetEnvironmentVariable('GODOT4_BIN','User')" | tr -d '
+'); "$godot_bin" --path . res://game/tests/fx_shots.tscn --resolution 1920x1080`
+  Each row of its `Rooms` table is one shot: a name, a room scene, the entry Samus arrives by, her place (`-1, -1` for
+  the entry's own), her facing, whether she charges, and the frames to wait. The shots are written to
+  `test-temp/fx/<name>.png` in the worktree. Set the rows to the fix in hand, build (`godot/build.ps1`), run it, and look.
+- Keep a before: copy an earlier shot of the same row aside (`<name>_before.png`) before shooting again, and compare.
+- Do not launch Godot from PowerShell with `Start-Process`, or run the attract renderer, to get a screenshot: that is
+  not how captures are made here, and the permission check refuses it.
+
 ## Regression tests
 
 - Tests may use synthetic rooms and other focused fixtures. A regression test does not need to drive a real retail room when a smaller fixture faithfully reproduces the reported failure.
@@ -237,6 +253,16 @@ reproducing a reported bug.
   under "Design declaration".
 - The hook `tools/require-ticket-declaration.py` (wired in `.claude/settings.json`) refuses `gh issue create`
   by any other route, a script that calls it, and a call of the tool that lacks what the rule asks.
+
+## Reading tickets
+
+- The owner's rule, 2026-12-03, in the owner's words: "you ALWAYS write shit in the fucking comments of tickets, and
+  then you NEVER read it. Which means a ton of work YOU LOG, doesn't get done correctly". A ticket is read whole, its
+  body and every comment, before any work on it, and again when work on it resumes: with
+  `python tools/read-ticket.py N [N ...]`, never cut short.
+- The hook `tools/require-whole-ticket.py` (wired in `.claude/settings.json`) refuses reading a ticket's text by any
+  other route (`gh issue view` with its body or comments, `gh api` on an issue) and refuses the tool's output piped
+  through anything that cuts it.
 
 ## Issue report versions
 

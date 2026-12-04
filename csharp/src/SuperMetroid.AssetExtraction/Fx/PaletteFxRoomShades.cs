@@ -70,6 +70,13 @@ internal static partial class PaletteFxRoomShades
     ];
 
     /// <summary>
+    /// The colour objects an enemy's code spawns in a room loading <paramref name="state"/>, outside its FX records:
+    /// Mother Brain's escape red flashes in her room (#4341).
+    /// </summary>
+    internal static IEnumerable<ColourEffectId> SpawnedByEnemiesIn(RoomStateSettings state) =>
+        CodeSpawned.Where(spawned => spawned.Enemy is not null && spawned.RunsIn(state)).SelectMany(spawned => spawned.Effects);
+
+    /// <summary>
     /// The shades of every record of the room's colour groups that <paramref name="rooms"/>' palette effects show, coloured
     /// from <paramref name="colours"/>.
     /// </summary>

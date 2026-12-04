@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://game/enemies/nuclear_waffle/NuclearWaffle.cs" id="1"]
 [ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
 [ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="3"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="4"]
 
 [node name="NuclearWaffle" type="Node2D"]
 script = ExtResource("1")
@@ -36,3 +37,42 @@ script = ExtResource("3")
 script = ExtResource("2")
 Role = 2
 
+[node name="Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+
+[node name="Link1Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Link1")
+GlowsByMap = true
+
+[node name="Link2Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Link2")
+GlowsByMap = true
+
+[node name="Link3Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Link3")
+GlowsByMap = true
+
+[node name="Link4Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Link4")
+GlowsByMap = true
+
+[node name="Link5Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Link5")
+GlowsByMap = true
+
+[node name="Link6Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Link6")
+GlowsByMap = true
+
+[node name="Link7Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Link7")
+GlowsByMap = true

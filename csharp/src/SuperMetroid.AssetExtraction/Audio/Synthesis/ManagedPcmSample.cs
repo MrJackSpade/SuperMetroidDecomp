@@ -54,4 +54,9 @@ public sealed partial class ManagedPcmSample
 
     /// <summary>Gets the optional zero-based PCM loop frame, or <see langword="null"/> for no intrinsic loop.</summary>
     public int? LoopSampleIndex { get; }
+
+    /// <summary>Whether <paramref name="other"/> plays the same: the same rate, loop and PCM.</summary>
+    internal bool PlaysAs(ManagedPcmSample other) =>
+        ReferenceEquals(this, other)
+        || (SampleRate == other.SampleRate && LoopSampleIndex == other.LoopSampleIndex && samples.AsSpan().SequenceEqual(other.samples));
 }

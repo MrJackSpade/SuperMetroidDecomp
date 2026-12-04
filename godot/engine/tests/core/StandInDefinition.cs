@@ -62,6 +62,10 @@ public partial class StandInDefinition : GameDefinition
     /// <inheritdoc/>
     public override Engine.Collision.MoveOptions BodyMoves(GameSession session, Engine.Collision.MoveOptions plain) => plain;
 
+    /// <summary>The stand-in game is never exported, so it never makes assets: its checks bring their own.</summary>
+    public override Engine.Content.AssetsMaker AssetsMaker =>
+        throw new InvalidOperationException("The stand-in game is never exported and makes no assets.");
+
     /// <summary>The stand-in game has no passage between its rooms: the engine carries none, and its checks try none.</summary>
     public override GameMode CreateRoomTransition(PlayingMode playing, Engine.World.RoomExit exit) =>
         throw new InvalidOperationException("The stand-in game has no way from one room to the next.");

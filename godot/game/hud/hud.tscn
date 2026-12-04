@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://engine/ui/MapView.cs" id="3"]
 
 [node name="Hud" type="CanvasLayer"]
+layer = 6
 script = ExtResource("1")
 DataFile = "hud/hud.json"
 

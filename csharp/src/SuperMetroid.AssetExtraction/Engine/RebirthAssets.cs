@@ -34,7 +34,11 @@ public static partial class RebirthAssets
         var tally = new Tally(progress);
         try
         {
-            InstallationWork.Watching(tally.Read, () => GameAssetInstaller.Install(rom, installation, progress: tally));
+            // The classic game's audio clips are not read by the Godot game's assets, which render their own at its rate:
+            // the installation is made without them.
+            InstallationWork.Watching(tally.Read, () => GameAssetInstaller.Install(rom, installation,
+                [.. GameAssetInstaller.Components.Where(component => component.DirectoryName != Installation.GameInstallationLayout.AudioDirectoryName)],
+                CancellationToken.None, tally));
             tally.BeginWriting();
             EngineAssetWriter.Write(installation, making, tally, tally.Wrote);
             Remove(assets);

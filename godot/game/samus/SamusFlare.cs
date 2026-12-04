@@ -31,17 +31,23 @@ namespace Game;
 /// whatever charge she held (<see cref="Samus.FlareCountedBack"/>); every part still shows on that update. Counted back,
 /// the fast ring is in front of the slow one, in front of the glow.</para>
 /// <para>Its data, "charge_flare" in hers: "shows_from" and "sparks_from"; "hyper_picture_updates" and
-/// "hyper_first_picture_updates"; the timelines "main", and "slow_right", "slow_left", "fast_right" and "fast_left"
-/// (a ring's two are the same steps with the pictures of each way she can face), whose steps name pictures by their
-/// names alone; and "pictures", by the name of her beams, the "folder" those pictures are in for them and where a
+/// "hyper_first_picture_updates"; the timelines "main", "slow_right" and "fast_right", whose steps name pictures by
+/// their names alone, a ring's pictures as she faces right, mirrored as she faces left (the glow is the same either
+/// way); and "pictures", by the name of her beams, the "folder" those pictures are in for them and where a
 /// picture's corner lies from the flare's place ("x", "y").</para>
 /// </remarks>
 public partial class SamusFlare : Node2D
 {
-    /// <summary>One part of the flare: its picture, its timeline for each way she faces, and how far along it is.</summary>
-    private sealed class Part(ActorVisual picture, FrameTimeline right, FrameTimeline left)
+    /// <summary>
+    /// One part of the flare: its picture, its timeline (as she faces right), whether its pictures are mirrored as she
+    /// faces left, and how far along it is.
+    /// </summary>
+    private sealed class Part(ActorVisual picture, FrameTimeline right, bool mirroredFacingLeft)
     {
         public ActorVisual Picture { get; } = picture;
+
+        /// <summary>Whether its pictures are mirrored as she faces left: a ring's are, the glow's are the same either way.</summary>
+        public bool MirroredFacingLeft { get; } = mirroredFacingLeft;
 
         public TimelinePlayer? Playing { get; private set; }
 
@@ -116,15 +122,15 @@ public partial class SamusFlare : Node2D
             return before == 0;
         }
 
-        /// <summary>The name of the picture it is on as it plays forward, for the way she faces.</summary>
-        public string Shown(bool facingRight) =>
-            (facingRight ? right : left).Steps[(Playing ?? throw new InvalidOperationException("A part of the flare that has not started shows nothing.")).StepIndex].Picture;
+        /// <summary>The name of the picture it is on as it plays forward.</summary>
+        public string Shown() =>
+            right.Steps[(Playing ?? throw new InvalidOperationException("A part of the flare that has not started shows nothing.")).StepIndex].Picture;
 
-        /// <summary>The name of the picture it is on as it counts back, for the way she faces; null once it has stepped back past its first.</summary>
-        public string? ShownBack(bool facingRight)
+        /// <summary>The name of the picture it is on as it counts back; null once it has stepped back past its first.</summary>
+        public string? ShownBack()
         {
             (int Step, int Left) back = _back ?? throw new InvalidOperationException("A part of the flare that is not counting back shows nothing of a count back.");
-            return back.Step < 0 ? null : (facingRight ? right : left).Steps[back.Step].Picture;
+            return back.Step < 0 ? null : right.Steps[back.Step].Picture;
         }
     }
 
@@ -153,21 +159,18 @@ public partial class SamusFlare : Node2D
             old.QueueFree();
         }
 
-        Part Made(string name, string right, string left)
+        Part Made(string name, string timeline, bool mirroredFacingLeft)
         {
-            (FrameTimeline toRight, FrameTimeline toLeft) = (FrameTimeline.Read(data.Get(right)), FrameTimeline.Read(data.Get(left)));
-            if (toRight.Steps.Count != toLeft.Steps.Count)
-                throw data.Problem($"gives \"{right}\" {toRight.Steps.Count} steps and \"{left}\" {toLeft.Steps.Count}; a part's two timelines are the same steps");
             var picture = new ActorVisual { Name = name, Visible = false };
             AddChild(picture);
-            return new Part(picture, toRight, toLeft);
+            return new Part(picture, FrameTimeline.Read(data.Get(timeline)), mirroredFacingLeft);
         }
 
         // What is added later is drawn in front.
-        _fast = Made("FastSparks", "fast_right", "fast_left");
-        _slow = Made("SlowSparks", "slow_right", "slow_left");
-        _main = Made("Glow", "main", "main");
-        _grapple = Made("GrappleGlow", "main", "main");
+        _fast = Made("FastSparks", "fast_right", mirroredFacingLeft: true);
+        _slow = Made("SlowSparks", "slow_right", mirroredFacingLeft: true);
+        _main = Made("Glow", "main", mirroredFacingLeft: false);
+        _grapple = Made("GrappleGlow", "main", mirroredFacingLeft: false);
         _grappleFrom = FrameTimeline.Read(data.Get("main")).LoopsTo
             ?? throw data.Problem("gives \"main\" no step it loops to, which is where the grapple's glow takes it up");
     }
@@ -211,7 +214,7 @@ public partial class SamusFlare : Node2D
             grapple.Picture.SetShown(true);
             grapple.Picture.PictureOffset = pictures.Offset;
             grapple.Picture.Position = new Vector2(lies.X.Whole - samus.Position.X.Whole, lies.Y.Whole - samus.Position.Y.Whole);
-            grapple.Picture.Show($"{pictures.Folder}/{grapple.Shown(facingRight: true)}.png");
+            grapple.Picture.Show($"{pictures.Folder}/{grapple.Shown()}.png");
             samus.Colours.ShowOn(grapple.Picture);
             return;
         }
@@ -236,6 +239,7 @@ public partial class SamusFlare : Node2D
                 return;
             part.Picture.PictureOffset = pictures.Offset;
             part.Picture.Position = at;
+            part.Picture.Mirror(part.MirroredFacingLeft && !facingRight);
             part.Picture.Show($"{pictures.Folder}/{picture}.png");
             samus.Colours.ShowOn(part.Picture);
         }
@@ -254,7 +258,7 @@ public partial class SamusFlare : Node2D
             main.StepBack(_backStepUpdates, _backFirstStepUpdates);
             Stack(main, slow, fast);
             foreach (Part part in (Part[])[fast, slow, main])
-                Show(part, part.ShownBack(facingRight));
+                Show(part, part.ShownBack());
             if (ended)
                 samus.FlareCountedBack();
             return;
@@ -277,7 +281,7 @@ public partial class SamusFlare : Node2D
             }
 
             part.Step();
-            Show(part, armOut ? part.Shown(facingRight) : null);
+            Show(part, armOut ? part.Shown() : null);
         }
 
         Stack(fast, slow, main);

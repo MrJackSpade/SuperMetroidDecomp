@@ -31,7 +31,7 @@ namespace Engine.World.Objects;
 /// "plain_" before each of those names where its data has one, and is opened by the kinds its data lists under
 /// "plain_opened_by", or by any hit where it lists none: a red door's cap comes back as a blue one.
 /// </remarks>
-public partial class Barrier : RoomObject, IHittable, ITriggerTarget
+public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Actors.Components.IDarkened, ISetInRock
 {
     /// <summary>What an open barrier does.</summary>
     public enum ComesBackWhen
@@ -206,6 +206,9 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget
 
     /// <summary>Whether the barrier is held shut by its condition right now.</summary>
     public bool IsSealed => !IsOpen && ConditionHoldsShut;
+
+    /// <inheritdoc/>
+    public bool IsDark => IsSealed;
 
     /// <summary>
     /// Whether its condition would hold it shut right now, open or not. One set up plain, opened once and

@@ -28,7 +28,7 @@ ScrollLayout = "Kraid"
 KeepsMusic = true
 HidesBlocksFromSight = true
 HasBoss = true
-Patches = PackedStringArray("ceiling_clear", "spikes_clear")
+Patches = PackedStringArray("ceiling_clear", "ceiling_fill_clear", "spikes_clear")
 
 [sub_resource type="Resource" id="r3"]
 script = ExtResource("2")
@@ -58,6 +58,7 @@ Versions = Array[ExtResource("2")]([SubResource("r2"), SubResource("r3")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160
 ViewAboveOtherwise = 112
+HidesBelowViewRest = true
 
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("4")

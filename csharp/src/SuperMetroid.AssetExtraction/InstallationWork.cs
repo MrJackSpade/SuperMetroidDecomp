@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace SuperMetroid.AssetExtraction;
 
 /// <summary>
@@ -41,12 +43,15 @@ internal sealed partial class InstallationWork
         }
     }
 
-    /// <summary>Runs <paramref name="body"/> for each index of a range at once, as <c>Parallel.For</c> does, each a piece of work.</summary>
+    /// <summary>
+    /// Runs <paramref name="body"/> for each index of a range at once, each a piece of work, handed out one at a time in
+    /// order (<see cref="OneAtATime"/>).
+    /// </summary>
     internal static void For(int from, int to, Action<int> body)
     {
         InstallationWork? work = Watched.Value;
         work?.Expect(to - from);
-        Parallel.For(from, to, index =>
+        Parallel.ForEach(OneAtATime(from, to), index =>
         {
             body(index);
             work?.Did();
@@ -55,19 +60,28 @@ internal sealed partial class InstallationWork
 
     /// <summary>
     /// Runs <paramref name="body"/> for each index of a range at once, each thread with what <paramref name="local"/>
-    /// makes for it, as <c>Parallel.For</c> does, each index a piece of work.
+    /// makes for it, each index a piece of work handed out one at a time in order (<see cref="OneAtATime"/>).
     /// </summary>
     internal static void For<TLocal>(int from, int to, Func<TLocal> local, Func<int, ParallelLoopState, TLocal, TLocal> body, Action<TLocal> finished)
     {
         InstallationWork? work = Watched.Value;
         work?.Expect(to - from);
-        Parallel.For(from, to, local, (index, state, held) =>
+        Parallel.ForEach(OneAtATime(from, to), local, (index, state, held) =>
         {
             held = body(index, state, held);
             work?.Did();
             return held;
         }, finished);
     }
+
+    /// <summary>
+    /// The indices from <paramref name="from"/> to before <paramref name="to"/>, each taken by the next thread free, in
+    /// order. An installation's pieces are few and long (a song, a sheet of pictures): handed out in growing runs, as
+    /// <c>Parallel.For</c> hands out a range, one thread can take several of the longest together while the others run out
+    /// of work.
+    /// </summary>
+    private static OrderablePartitioner<int> OneAtATime(int from, int to) =>
+        Partitioner.Create(Enumerable.Range(from, Math.Max(0, to - from)), EnumerablePartitionerOptions.NoBuffering);
 
     /// <summary>Adds a loop's pieces to those known.</summary>
     private void Expect(int pieces)

@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://game/enemies/space_pirate/WallPirate.cs" id="1"]
 [ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
 [ext_resource type="Script" path="res://engine/actors/components/ActorVisual.cs" id="3"]
+[ext_resource type="Script" path="res://engine/actors/components/SurfaceEmission.cs" id="4"]
 
 [node name="WallPirate" type="Node2D"]
 script = ExtResource("1")
@@ -30,3 +31,18 @@ Role = 2
 [node name="Part2Touch" type="Node2D" parent="."]
 script = ExtResource("2")
 Role = 2
+
+[node name="Glow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Strength = 0.0
+
+[node name="GoldGlow" type="Node2D" parent="."]
+script = ExtResource("4")
+Visual = NodePath("../Visual")
+GlowsByMap = true
+Map = "gold"
+FollowsColours = true
+RampsWithHue = 50.0
+Strength = 0.0

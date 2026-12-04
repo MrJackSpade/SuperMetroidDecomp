@@ -18,6 +18,13 @@ public sealed record TileDefinition(TileKind Kind, SlopeShape? Slope, string Blo
     /// </summary>
     public string? SeenPicture { get; init; }
 
+    /// <summary>
+    /// For an open tile that continues another, the tiles across and down to the one it continues; null for one that
+    /// continues none. On the cartridge such a cell is met as the block it leads to: a scroll trigger's, standing in
+    /// open air, reaches over the cells that continue it (the Crab Hole's hole, #4097).
+    /// </summary>
+    public Godot.Vector2I? Continues { get; init; }
+
     /// <summary>How many updates each of those pictures shows for.</summary>
     public int FrameUpdates { get; init; } = 1;
 

@@ -56,13 +56,11 @@ public sealed partial class ManagedSpcAudioBackend
             {
                 case AudioEvent.ChangeMusicDataSet change:
                     RequireBeforeTicks(ticks, audioEvent);
-                    LoadBank(AudioAssetCatalogDefinitions.BankOf(change.DataSet));
-                    loadedDataSet = change.DataSet;
+                    Install(change.DataSet);
                     break;
                 case AudioEvent.InstallSharedSounds:
                     RequireBeforeTicks(ticks, audioEvent);
-                    LoadBank(AudioAssetCatalogDefinitions.BankOf(null));
-                    loadedDataSet = null;
+                    Install(null);
                     break;
                 case AudioEvent.SelectMusicTrack selection:
                     RequireBeforeTicks(ticks, audioEvent);
@@ -88,7 +86,35 @@ public sealed partial class ManagedSpcAudioBackend
                     throw new InvalidDataException($"Unknown audio event {audioEvent}.");
             }
         }
+        // The frame's loads are done: a render keeping its footprint reads from here on.
+        if (footprint is { Begun: false })
+            footprint.Begin(Player);
         return schedule.AsSpan(0, ticks);
+    }
+
+    /// <summary>What the render reads of the state its loads leave, kept from the end of the first frame's loads; null for none.</summary>
+    private RenderFootprint? footprint;
+
+    /// <summary>Keeps in <paramref name="kept"/> what the render reads once the next frame's loads are done.</summary>
+    /// <exception cref="InvalidOperationException">A footprint is already being kept.</exception>
+    internal void KeepFootprint(RenderFootprint kept)
+    {
+        if (footprint is not null)
+            throw new InvalidOperationException("This render already keeps a footprint.");
+        footprint = Ensure.NotNull(kept);
+    }
+
+    /// <summary>
+    /// Loads <paramref name="dataSet"/>'s bank, or the shared sounds' upload for none, and makes it the loaded set, as a
+    /// bank-load event does.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The render keeping a footprint has begun: what it read no longer holds.</exception>
+    internal void Install(MusicDataSet? dataSet)
+    {
+        if (footprint is { Begun: true })
+            throw new InvalidOperationException("A bank loaded after the render keeping its footprint began.");
+        LoadBank(AudioAssetCatalogDefinitions.BankOf(dataSet));
+        loadedDataSet = dataSet;
     }
 
     /// <summary>Installs one bank's upload and its decoded definitions, as the cartridge upload does.</summary>

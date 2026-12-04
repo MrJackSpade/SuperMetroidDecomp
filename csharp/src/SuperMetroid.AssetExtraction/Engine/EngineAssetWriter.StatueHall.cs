@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.AssetExtraction.Installation;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core;
@@ -232,6 +233,8 @@ public sealed partial class EngineAssetWriter
                 data["grey_offset"] = new JsonObject { ["x"] = greyLeft, ["y"] = greyTop };
             }
 
+            WriteStatueEyeGlows(data["bright"]!.GetValue<string>(), data["dim"]!.GetValue<string>(), data["dark"]!.GetValue<string>());
+
             // What rises and falls as it is let go is coloured by the light of its eyes.
             string[] glowing = [entrance, definition.Eye.Glow.Key];
             (string Name, TourianStatueProjectileSegment Segment, bool Loops)[] effects =
@@ -298,5 +301,64 @@ public sealed partial class EngineAssetWriter
             ["quake_sound"] = EngineNames.Sound(EnemySound.Lavaquake),
             ["release_sound"] = EngineNames.Sound(EnemySound.TourianStatueParticle),
         });
+    }
+
+    /// <summary>
+    /// Writes the emission map beside each look of a guardian's glowing eyes (the experiment of #3999). Its eyes are
+    /// what of its brightest look is not as its darkest, with the glints in them, which are the same in every look:
+    /// a pixel with eye on two of its sides at least. Each look's own pixels glow there, each as bright as its
+    /// strongest colour is against the strongest of the eyes at their brightest, squared, as a space pirate's eye
+    /// glows: the darker ring of an eye dimmer than its middle, so it keeps its shading, and the dim and dark looks
+    /// dimmer than the bright; a glint as bright as its look's eye is against the brightest look's, squared, so it
+    /// dims with the eye.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The looks are not the same size, or its brightest and darkest are alike.</exception>
+    private void WriteStatueEyeGlows(string bright, string dim, string dark)
+    {
+        RgbaPixel[] Read(string picture, out Extent16<ImagePixels> size)
+        {
+            using FileStream input = File.OpenRead(Path.Combine(_tree.Root, picture));
+            return RgbaPng.Read(input, out size);
+        }
+
+        static float Strongest(RgbaPixel pixel) => Math.Max(pixel.R, Math.Max(pixel.G, pixel.B)) / 255f;
+        static byte Dimmed(byte value, float by) => (byte)MathF.Round(value * by);
+
+        RgbaPixel[] brightest = Read(bright, out Extent16<ImagePixels> size), darkest = Read(dark, out Extent16<ImagePixels> darkSize);
+        if (darkSize.X != size.X || darkSize.Y != size.Y)
+            throw new InvalidDataException($"A guardian's looks {bright} and {dark} are not the same size.");
+        int width = size.X, height = size.Y;
+        bool[] eyes = [.. Enumerable.Range(0, brightest.Length).Select(i => brightest[i].A != 0 && !brightest[i].Equals(darkest[i]))];
+        if (!eyes.Any(eye => eye))
+            throw new InvalidDataException($"A guardian's looks {bright} and {dark} show its eyes alike.");
+        bool Eye(int x, int y) => x >= 0 && y >= 0 && x < width && y < height && eyes[y * width + x];
+        bool[] glints = [.. Enumerable.Range(0, brightest.Length).Select(i =>
+        {
+            int x = i % width, y = i / width;
+            return !eyes[i] && brightest[i].A != 0 && (Eye(x - 1, y) ? 1 : 0) + (Eye(x + 1, y) ? 1 : 0) + (Eye(x, y - 1) ? 1 : 0) + (Eye(x, y + 1) ? 1 : 0) >= 2;
+        })];
+        float EyeLevel(RgbaPixel[] look) => Enumerable.Range(0, look.Length).Where(i => eyes[i]).Max(i => Strongest(look[i]));
+        float brightestEye = EyeLevel(brightest);
+        float strongestOfAll = Math.Max(brightestEye, Enumerable.Range(0, brightest.Length).Where(i => glints[i]).Select(i => Strongest(brightest[i])).DefaultIfEmpty(0).Max());
+        if (brightestEye <= 0)
+            throw new InvalidDataException($"A guardian's look {bright} shows its eyes black.");
+        foreach (string look in new[] { bright, dim, dark })
+        {
+            RgbaPixel[] pixels = Read(look, out Extent16<ImagePixels> lookSize);
+            if (lookSize.X != width || lookSize.Y != height)
+                throw new InvalidDataException($"A guardian's looks {bright} and {look} are not the same size.");
+            float glintLevel = MathF.Pow(EyeLevel(pixels) / brightestEye, 2);
+            var emission = new RgbaPixel[pixels.Length];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                if (!eyes[i] && !glints[i])
+                    continue;
+                RgbaPixel pixel = pixels[i];
+                float by = MathF.Pow(Strongest(pixel) / strongestOfAll, 2) * (glints[i] ? glintLevel : 1);
+                emission[i] = new RgbaPixel(Dimmed(pixel.R, by), Dimmed(pixel.G, by), Dimmed(pixel.B, by), pixel.A);
+            }
+
+            _tree.WritePicture(EngineAssetTree.EmissionPath(look), width, height, emission);
+        }
     }
 }

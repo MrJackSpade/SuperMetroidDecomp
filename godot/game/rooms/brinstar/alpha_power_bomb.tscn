@@ -48,6 +48,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("3")
 LayoutFile = "rooms/brinstar/alpha_power_bomb_in_red_brinstar_kraid.json"
+LitThrough = PackedStringArray("tiles/red_brinstar_kraid/100_h.png", "tiles/red_brinstar_kraid/101_h.png", "tiles/red_brinstar_kraid/102_h.png", "tiles/red_brinstar_kraid/69_h.png", "tiles/red_brinstar_kraid/70_h.png", "tiles/red_brinstar_kraid/71_h.png", "tiles/red_brinstar_kraid/72_h.png", "tiles/red_brinstar_kraid/73_h.png")
 
 [node name="ToCaterpillar" type="Node2D" parent="."]
 script = ExtResource("4")

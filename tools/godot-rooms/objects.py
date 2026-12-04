@@ -32,6 +32,11 @@ REMEMBERED_PLAIN = '1'
 # arms are, in blocks. Samus uses it by running against an arm.
 STATIONS = {'Map': ('map_station', -2, 1), 'Energy': ('energy_station', -1, 1), 'Missile': ('missile_station', -1, 1)}
 
+# The rooms whose grey door, shut behind Samus for good on the cartridge, is left a plain door: they lie on the way back
+# from the last save room, before Mother Brain, to the rest of the planet, and shut for good they lock a game saved
+# there in Tourian (the owner's, 2026-12-03, #4420).
+OPEN_WAY_BACK = {'BigBoy', 'DustTorizo'}
+
 # What the old code places that is not a thing here: storage it kept for a room, and platforms that are part of the
 # room's blocks in the new layouts.
 NOT_THINGS = {'EscapeRoomHeldPlaceSetup', 'WreckedShipAtticHeldPlaceSetup', 'ElevatorPlatformSetup', 'MotherBrainEscapeRoomGateSetup'}
@@ -125,6 +130,9 @@ class Objects:
                 'StartsWhen': ctx.always(), 'Until': opens, 'Records': 'PackedStringArray("zebes_awake")'},
                 at=None, enemy=False, kind='Node'))
         elif condition == 'Never':
+            if self.ctx.room.name in OPEN_WAY_BACK:
+                # Its door keeps the blue cap it would otherwise close with.
+                return
             opens = ctx.never()
         elif condition == 'TourianStatueFinished':
             opens = ctx.fact('tourian_unlocked')
@@ -164,9 +172,11 @@ class Objects:
         kind = named(setup, 'InWorldCollectibleKind')
         name = snake(named(setup, 'ItemLocationDefinitions'))
         ITEM_LOCATIONS.add(name)
+        # The Morph Ball lies as a 3D model in place of its pictures (the experiment of #3999).
+        models = [('Model', 'res://game/effects/MorphBallInDepth.cs', {})] if kind == 'MorphBall' else []
         item = Placed(O + 'item/item.tscn', kind, {
             'TypeFile': quoted(f'items/{snake(kind)}.json'), 'RememberedAs': quoted(name)},
-            at=(block[0] * BLOCK + BLOCK // 2, block[1] * BLOCK + BLOCK // 2), enemy=False)
+            at=(block[0] * BLOCK + BLOCK // 2, block[1] * BLOCK + BLOCK // 2), enemy=False, children=models)
         self.placed.append(item)
         # The Speed Booster in its Chozo orb sets its room's lava rising as its message closes
         # (the old CollectibleObjects.Acquire: LavaRisingPlacements).

@@ -72,6 +72,9 @@ internal sealed partial class SpcAudioClipRenderer
     /// </summary>
     internal void Observe(ISpcDriverObserver observer) => backend.Player.Music.observer = Ensure.NotNull(observer);
 
+    /// <summary>Keeps in <paramref name="footprint"/> what the render reads once the first frame's loads are done.</summary>
+    internal void KeepFootprint(RenderFootprint footprint) => backend.KeepFootprint(footprint);
+
     /// <summary>Frames advanced so far; the next frame's first native sample is <c>Frame * 534</c>.</summary>
     internal long Frame { get; private set; }
 

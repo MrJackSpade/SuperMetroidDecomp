@@ -10,8 +10,9 @@ namespace SuperMetroid.AssetExtraction.Artwork;
 
 /// <summary>
 /// Reads and writes the installation's pre-coloured artwork: 8-bit RGBA PNG images, non-interlaced. A pixel with zero
-/// alpha is transparent. Anything else (indexed or greyscale colour, other bit depths, interlacing) is rejected, so an
-/// edited image is saved in the same form as the stock one. The codec owns the file's byte-wide filter bytes, channel
+/// alpha is transparent. Anything else (indexed colour, other bit depths, interlacing) is rejected, so an edited image
+/// is saved in the same form as the stock one. Maps of one value a pixel (a picture's map of regions) are 8-bit
+/// greyscale, read and written alike. The codec owns the file's byte-wide filter bytes, channel
 /// samples and chunk checksums.
 /// </summary>
 public static partial class RgbaPng
@@ -22,6 +23,9 @@ public static partial class RgbaPng
     /// <summary>The colour type of 8-bit-per-channel RGBA.</summary>
     private const byte RgbaColourType = 6;
 
+    /// <summary>The colour type of greyscale, one channel.</summary>
+    private const byte GreyColourType = 0;
+
     /// <summary>Bytes per RGBA pixel.</summary>
     private const int PixelBytes = 4;
 
@@ -30,10 +34,12 @@ public static partial class RgbaPng
 
 
     /// <summary>
-    /// Encodes an RGBA image as a PNG file's bytes: the header chunk, every row unfiltered and compressed as one zlib
-    /// stream at the optimal level in one data chunk, and the end chunk. The rows and their compressed stream are laid out
-    /// in <paramref name="buffers"/>, which the caller reuses from one image to the next (#1490), so encoding allocates
-    /// only the finished file once the buffers have grown to the image's size.
+    /// Encodes an RGBA image as a PNG file's bytes: the header chunk, every row filtered by whichever of the five filters
+    /// leaves the least sum of its bytes' sizes (each taken as signed: the standard choice, which leaves the most runs of
+    /// small values for the compression), compressed as one zlib stream at the smallest size in one data chunk, and the
+    /// end chunk. The rows and their compressed stream are laid out in <paramref name="buffers"/>, which the caller reuses
+    /// from one image to the next, so encoding allocates only the finished file once the buffers have grown to the
+    /// image's size. The pixels read back are exactly those given, whatever the filters.
     /// </summary>
     /// <param name="size">The image's width and height; both are positive.</param>
     /// <param name="pixels">Width times height pixels, row by row from the top.</param>
@@ -45,18 +51,48 @@ public static partial class RgbaPng
         Ensure.NotNull(buffers);
         if (size.X == 0 || size.Y == 0 || pixels.Length != size.X * size.Y)
             throw new ArgumentException($"A {size.X}x{size.Y} image needs {size.X * size.Y} pixels, not {pixels.Length}.", nameof(pixels));
-        int stride = size.X * PixelBytes;
+        // A pixel's four channels are laid out in the order the file stores them.
+        return EncodeRows(size, MemoryMarshal.AsBytes(pixels), PixelBytes, RgbaColourType, buffers);
+    }
+
+    /// <summary>
+    /// Encodes a greyscale map as a PNG file's bytes, one byte a pixel, as <see cref="Encode"/> encodes a picture: each
+    /// row by its best filter, compressed at the smallest size.
+    /// </summary>
+    /// <exception cref="ArgumentException">A dimension is zero or the value count does not match.</exception>
+    internal static byte[] EncodeGrey(Extent16<ImagePixels> size, ReadOnlySpan<byte> greys, RgbaPngBuffers buffers)
+    {
+        Ensure.NotNull(buffers);
+        if (size.X == 0 || size.Y == 0 || greys.Length != size.X * size.Y)
+            throw new ArgumentException($"A {size.X}x{size.Y} map needs {size.X * size.Y} values, not {greys.Length}.", nameof(greys));
+        return EncodeRows(size, greys, 1, GreyColourType, buffers);
+    }
+
+    /// <summary>The PNG file of an image of <paramref name="channels"/> bytes a pixel, of the colour type given.</summary>
+    private static byte[] EncodeRows(Extent16<ImagePixels> size, ReadOnlySpan<byte> image, int channels, byte colourType, RgbaPngBuffers buffers)
+    {
+        int stride = size.X * channels;
         Span<byte> raw = buffers.Scanlines(size.Y * (stride + 1));
+        Span<byte> trial = buffers.Trial(stride);
         for (int row = 0; row < size.Y; row++)
         {
             Span<byte> line = raw.Slice(row * (stride + 1), stride + 1);
-            // The reused buffer still holds the previous image's rows, so each row's filter byte is written too.
-            line[0] = NoFilter;
-            // A pixel's four channels are laid out in the order the file stores them.
-            MemoryMarshal.AsBytes(pixels.Slice(row * size.X, size.X)).CopyTo(line[1..]);
+            ReadOnlySpan<byte> here = image.Slice(row * stride, stride);
+            ReadOnlySpan<byte> above = row > 0 ? image.Slice((row - 1) * stride, stride) : ReadOnlySpan<byte>.Empty;
+            long least = long.MaxValue;
+            foreach (PngRowFilter filter in Filters)
+            {
+                long sum = Filter(filter, here, above, trial, channels);
+                if (sum >= least)
+                    continue;
+                least = sum;
+                // The reused buffer still holds the previous image's rows, so each row's filter byte is written too.
+                line[0] = (byte)filter;
+                trial.CopyTo(line[1..]);
+            }
         }
         MemoryStream compressed = buffers.EmptyCompressed();
-        using (var zlib = new ZLibStream(compressed, CompressionLevel.Fastest, leaveOpen: true))
+        using (var zlib = new ZLibStream(compressed, CompressionLevel.SmallestSize, leaveOpen: true))
             zlib.Write(raw);
         ReadOnlySpan<byte> data = compressed.GetBuffer().AsSpan(0, checked((int)compressed.Length));
         var file = new byte[Signature.Length + ChunkBytes(HeaderLength) + ChunkBytes(data.Length) + ChunkBytes(0)];
@@ -65,15 +101,46 @@ public static partial class RgbaPng
         BinaryPrimitives.WriteUInt32BigEndian(header, size.X);
         BinaryPrimitives.WriteUInt32BigEndian(header[4..], size.Y);
         header[8] = 8;
-        header[9] = RgbaColourType;
+        header[9] = colourType;
         Span<byte> rest = WriteChunk(file.AsSpan(Signature.Length), "IHDR"u8, header);
         rest = WriteChunk(rest, "IDAT"u8, data);
         WriteChunk(rest, "IEND"u8, []);
         return file;
     }
 
-    /// <summary>The filter type of a row stored as its raw bytes.</summary>
-    private const byte NoFilter = 0;
+    /// <summary>The five filters a row may be stored by, in the order they are tried: the first of equals is kept.</summary>
+    private static readonly PngRowFilter[] Filters = [PngRowFilter.None, PngRowFilter.Sub, PngRowFilter.Up, PngRowFilter.Average, PngRowFilter.Paeth];
+
+    /// <summary>
+    /// Filters the row <paramref name="here"/> by <paramref name="filter"/> against the row <paramref name="above"/> (empty
+    /// for the first row, which is taken as zeros) into <paramref name="filtered"/>, and returns the sum of the filtered
+    /// bytes' sizes, each taken as signed. A byte's neighbour to the left is the byte a pixel (<paramref name="channels"/>
+    /// bytes) before it.
+    /// </summary>
+    private static long Filter(PngRowFilter filter, ReadOnlySpan<byte> here, ReadOnlySpan<byte> above, Span<byte> filtered, int channels)
+    {
+        long sum = 0;
+        for (int index = 0; index < here.Length; index++)
+        {
+            int left = index >= channels ? here[index - channels] : 0;
+            int up = above.IsEmpty ? 0 : above[index];
+            int upLeft = above.IsEmpty || index < channels ? 0 : above[index - channels];
+            int prediction = filter switch
+            {
+                PngRowFilter.None => 0,
+                PngRowFilter.Sub => left,
+                PngRowFilter.Up => up,
+                PngRowFilter.Average => (left + up) >> 1,
+                PngRowFilter.Paeth => Paeth(left, up, upLeft),
+                _ => throw new ArgumentOutOfRangeException(nameof(filter), filter, "No such PNG filter."),
+            };
+            byte value = unchecked((byte)(here[index] - prediction));
+            filtered[index] = value;
+            sum += Math.Abs((int)(sbyte)value);
+        }
+
+        return sum;
+    }
 
     /// <summary>The bytes of a chunk's type name.</summary>
     private const int ChunkTypeLength = 4;
@@ -112,10 +179,10 @@ public static partial class RgbaPng
 
     /// <summary>The width and height a header chunk names, which must describe an 8-bit RGBA, non-interlaced image.</summary>
     /// <exception cref="InvalidDataException">The header names another form or a size outside the supported one.</exception>
-    private static Extent16<ImagePixels> Header(byte[] payload)
+    private static Extent16<ImagePixels> Header(byte[] payload, byte colourType = RgbaColourType)
     {
-        if (payload.Length != HeaderLength || payload[8] != 8 || payload[9] != RgbaColourType || payload[10] != 0 || payload[11] != 0 || payload[12] != 0)
-            throw new InvalidDataException("Artwork PNGs are 8-bit RGBA without interlacing.");
+        if (payload.Length != HeaderLength || payload[8] != 8 || payload[9] != colourType || payload[10] != 0 || payload[11] != 0 || payload[12] != 0)
+            throw new InvalidDataException(colourType == RgbaColourType ? "Artwork PNGs are 8-bit RGBA without interlacing." : "Maps are 8-bit greyscale PNGs without interlacing.");
         uint w = BinaryPrimitives.ReadUInt32BigEndian(payload), h = BinaryPrimitives.ReadUInt32BigEndian(payload.AsSpan(4));
         if (w is 0 or > MaximumDimension || h is 0 or > MaximumDimension)
             throw new InvalidDataException($"A {w}x{h} PNG is outside the supported size.");
@@ -128,6 +195,18 @@ public static partial class RgbaPng
     /// <returns>The pixels, row by row from the top.</returns>
     /// <exception cref="InvalidDataException">The data is not a well-formed 8-bit RGBA, non-interlaced PNG.</exception>
     public static RgbaPixel[] Read(Stream input, out Extent16<ImagePixels> size)
+    {
+        byte[] bytes = ReadRows(input, out size, PixelBytes, RgbaColourType);
+        // A pixel's four channels are laid out in the order the file stores them, as Encode writes them.
+        return MemoryMarshal.Cast<byte, RgbaPixel>(bytes).ToArray();
+    }
+
+    /// <summary>Reads an 8-bit greyscale PNG, a map, as <see cref="Read"/> reads a picture: one byte a pixel, row by row from the top.</summary>
+    /// <exception cref="InvalidDataException">The data is not a well-formed 8-bit greyscale, non-interlaced PNG.</exception>
+    public static byte[] ReadGrey(Stream input, out Extent16<ImagePixels> size) => ReadRows(input, out size, 1, GreyColourType);
+
+    /// <summary>The bytes of a PNG of <paramref name="channels"/> bytes a pixel and the colour type given, row by row.</summary>
+    private static byte[] ReadRows(Stream input, out Extent16<ImagePixels> size, int channels, byte colourType)
     {
         Ensure.NotNull(input);
         Span<byte> signature = stackalloc byte[8];
@@ -152,7 +231,7 @@ public static partial class RgbaPng
                 throw new InvalidDataException($"PNG chunk {type} fails its CRC.");
             if (type == "IHDR")
             {
-                Extent16<ImagePixels> header = Header(payload);
+                Extent16<ImagePixels> header = Header(payload, colourType);
                 width = header.X;
                 height = header.Y;
             }
@@ -168,11 +247,11 @@ public static partial class RgbaPng
         if (width == 0)
             throw new InvalidDataException("The PNG has no header.");
         size = new Extent16<ImagePixels>(checked((ushort)width), checked((ushort)height));
-        int stride = width * PixelBytes;
+        int stride = width * channels;
         data.Position = 0;
         // Each row is inflated and unfiltered as it is read, so the decoded image is the only image-sized allocation.
         using var zlib = new ZLibStream(data, CompressionMode.Decompress, leaveOpen: true);
-        var pixels = new RgbaPixel[width * height];
+        var bytes = new byte[stride * height];
         var previous = new byte[stride];
         var current = new byte[stride];
         Span<byte> filter = stackalloc byte[1];
@@ -180,14 +259,13 @@ public static partial class RgbaPng
         {
             zlib.ReadExactly(filter);
             zlib.ReadExactly(current);
-            Unfilter(filter[0], current, previous);
-            // A pixel's four channels are laid out in the order the file stores them, as Encode writes them.
-            MemoryMarshal.Cast<byte, RgbaPixel>(current).CopyTo(pixels.AsSpan(row * width, width));
+            Unfilter(filter[0], current, previous, channels);
+            current.CopyTo(bytes.AsSpan(row * stride, stride));
             byte[] filtered = previous;
             previous = current;
             current = filtered;
         }
-        return pixels;
+        return bytes;
     }
 
     /// <summary>
@@ -195,15 +273,15 @@ public static partial class RgbaPng
     /// left of the row's first pixel, or above-left of it, is zero.
     /// </summary>
     /// <exception cref="InvalidDataException">The filter is none of the five.</exception>
-    private static void Unfilter(byte filter, Span<byte> row, ReadOnlySpan<byte> above)
+    private static void Unfilter(byte filter, Span<byte> row, ReadOnlySpan<byte> above, int channels)
     {
         switch (filter)
         {
             case 0:
                 return;
             case 1:
-                for (int index = PixelBytes; index < row.Length; index++)
-                    row[index] = unchecked((byte)(row[index] + row[index - PixelBytes]));
+                for (int index = channels; index < row.Length; index++)
+                    row[index] = unchecked((byte)(row[index] + row[index - channels]));
                 return;
             case 2:
                 for (int index = 0; index < row.Length; index++)
@@ -212,15 +290,15 @@ public static partial class RgbaPng
             case 3:
                 for (int index = 0; index < row.Length; index++)
                 {
-                    int left = index >= PixelBytes ? row[index - PixelBytes] : 0;
+                    int left = index >= channels ? row[index - channels] : 0;
                     row[index] = unchecked((byte)(row[index] + (left + above[index]) / 2));
                 }
                 return;
             case 4:
                 for (int index = 0; index < row.Length; index++)
                 {
-                    int left = index >= PixelBytes ? row[index - PixelBytes] : 0;
-                    int upLeft = index >= PixelBytes ? above[index - PixelBytes] : 0;
+                    int left = index >= channels ? row[index - channels] : 0;
+                    int upLeft = index >= channels ? above[index - channels] : 0;
                     row[index] = unchecked((byte)(row[index] + Paeth(left, above[index], upLeft)));
                 }
                 return;

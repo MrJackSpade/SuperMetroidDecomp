@@ -66,10 +66,9 @@ public partial class Intro
     /// <summary>Sets up the flight, in the dark; it asks for its music on its first update.</summary>
     private void BeginFlight()
     {
-        var layer = new CanvasLayer { Name = "Flight", Layer = 3 };
+        var layer = new ScreenLayer { Name = "Flight", Layer = 3 };
         AddChild(layer);
-        var backdrop = new ColorRect { Name = "Backdrop", Color = new Color(Data().Text("flight_backdrop")) };
-        backdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(Data().Text("flight_backdrop")) };
         layer.AddChild(backdrop);
         _flightSprites = new Node2D { Name = "Sprites" };
         layer.AddChild(_flightSprites);

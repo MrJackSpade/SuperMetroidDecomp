@@ -15,6 +15,12 @@ internal interface ISpcDriverObserver
     /// <summary>Called when the music sequencer is about to read its next top-level record (the native NextPhrase).</summary>
     void PhraseStarting();
 
+    /// <summary>
+    /// Called once the music sequencer has read the top-level record it plays next, past any jump or control before it,
+    /// and before it starts the record's channels.
+    /// </summary>
+    void PhraseRecordRead();
+
     /// <summary>Called as the tick publishes its pending key-off and key-on voice masks to the DSP.</summary>
     void KeysPublished(int keyOn, int keyOff);
 }

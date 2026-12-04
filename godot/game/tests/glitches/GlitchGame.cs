@@ -22,7 +22,7 @@ public partial class GlitchGame : SuperMetroid
     /// </summary>
     public static GlitchGame Of(GameDefinition game, string room, RoomEntry entry, (GlitchRoom Room, string Layout)? synthetic = null)
     {
-        GlitchGame glitch = DefinitionCopy.Into(game, new GlitchGame());
+        GlitchGame glitch = Hosting<GlitchGame>(game);
         (glitch._room, glitch._entry, glitch._synthetic) = (room, entry, synthetic);
         glitch.FirstRoom = room;
         return glitch;

@@ -58,6 +58,7 @@ Versions = Array[ExtResource("2")]([SubResource("r2"), SubResource("r3")])
 PlayerInView = Vector2i(96, 160)
 ViewAboveWhileRising = 160
 ViewAboveOtherwise = 112
+HidesBelowViewRest = true
 
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("4")
@@ -119,6 +120,7 @@ script = ExtResource("12")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/ceres_ridley_floor.png"
 Repeats = false
+CutAtRoom = true
 visible = false
 PresentWhen = SubResource("r6")
 

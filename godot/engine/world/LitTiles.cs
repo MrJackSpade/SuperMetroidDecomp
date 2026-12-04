@@ -12,15 +12,23 @@ public partial class LitTiles : Node2D
     /// <summary>The terrain whose tiles it draws.</summary>
     public Terrain? Of { get; set; }
 
-    /// <summary>Puts it where its terrain is on screen now, and has it drawn again as the terrain now is.</summary>
+    /// <summary>Puts it where its terrain is on screen now. Its tiles are drawn again as the terrain's change.</summary>
     public void Follow()
     {
         if (Of is null)
             return;
         GlobalPosition = Of.GlobalPosition;
-        QueueRedraw();
     }
 
+    private bool _drawing;
+
     /// <inheritdoc/>
-    public override void _Draw() => Of?.DrawTiles(this);
+    public override void _EnterTree()
+    {
+        // Its tiles, drawn in pieces beneath it (TileChunks) as the terrain's own are, every tile of every layer.
+        if (_drawing || Of is not { } terrain)
+            return;
+        _drawing = true;
+        TileChunks.DrawFor(terrain, this, (on, tiles) => terrain.DrawTiles(on, null, tiles));
+    }
 }

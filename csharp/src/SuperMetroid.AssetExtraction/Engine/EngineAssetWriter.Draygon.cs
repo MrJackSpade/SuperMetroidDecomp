@@ -355,8 +355,10 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// Gives every state of a room with a cannon of Draygon's chamber the patch each of its cannons applies as it
-    /// breaks: its block and the one below become the destroyed cannon's spikes, with the pictures they had, as the
-    /// old cannon writes their collision and behaviour and nothing they show.
+    /// breaks: its block and the one below become the destroyed cannon's spikes, as the old cannon writes their
+    /// collision and behaviour. The old cannon leaves what they show, so its domed cap stayed on the wall once it was
+    /// broken; here it goes (the owner's, 2026-12-03, #4413): its two blocks show what the room's cannon that is broken
+    /// from the start shows, mirrored for the other wall, and the two blocks its cap reaches into show nothing.
     /// </summary>
     private void WriteDraygonCannonPatches()
     {
@@ -364,16 +366,39 @@ public sealed partial class EngineAssetWriter
         bool any = false;
         foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States())
         {
+            var cannons = new List<(DraygonWallCannonSetup Cannon, Position16<RoomBlocks> Block)>();
             foreach (RoomObjectPlacement placement in state.ObjectPopulation.Placements.Span)
             {
-                if (placement.Setup is not DraygonWallCannonSetup cannon)
-                    continue;
-                any = true;
-                Layouts.Patch(room, state, DraygonCannonBrokenPatch(cannon.Cannon), placement.Block,
-                [
-                    new EngineLayouts.PatchCell(0, 0, broken.Type, null, BlockMirroring.None, broken.Behavior, KeepsPicture: true),
-                    new EngineLayouts.PatchCell(0, 1, broken.Type, null, BlockMirroring.None, broken.Behavior, KeepsPicture: true),
-                ]);
+                if (placement.Setup is DraygonWallCannonSetup cannon)
+                    cannons.Add((cannon, placement.Block));
+            }
+
+            if (cannons.Count == 0)
+                continue;
+            any = true;
+            (DraygonWallCannonSetup shownBroken, Position16<RoomBlocks> brokenAt) = cannons.SingleOrDefault(one => one.Cannon.Start == DraygonCannonStart.Destroyed);
+            if (shownBroken is null)
+                throw new InvalidDataException($"The room {room.Name} has no cannon of Draygon's chamber broken from the start, to show how a broken one looks.");
+            RoomBlockAppearance[] brokenLook =
+                [Layouts.ShownAt(room, state, brokenAt.X, brokenAt.Y), Layouts.ShownAt(room, state, brokenAt.X, brokenAt.Y + 1)];
+            if (brokenLook.Any(look => look.Shows != RoomBlockShown.Block))
+                throw new InvalidDataException($"The broken cannon of Draygon's chamber in {room.Name} does not show a block of its graphics.");
+
+            foreach ((DraygonWallCannonSetup cannon, Position16<RoomBlocks> block) in cannons)
+            {
+                bool otherWall = cannon.Orientation != shownBroken.Orientation;
+                // Its cap reaches into the block on the side it faces.
+                int capAcross = cannon.Orientation == DraygonCannonOrientation.Left ? -1 : 1;
+                var cells = new List<EngineLayouts.PatchCell>();
+                for (int down = 0; down < 2; down++)
+                {
+                    RoomBlockAppearance look = brokenLook[down];
+                    BlockMirroring mirroring = otherWall ? look.Mirroring ^ BlockMirroring.Horizontal : look.Mirroring;
+                    cells.Add(new EngineLayouts.PatchCell(0, down, broken.Type, look.Block, mirroring, broken.Behavior));
+                    cells.Add(new EngineLayouts.PatchCell(capAcross, down, RoomCollisionType.Air, null, BlockMirroring.None));
+                }
+
+                Layouts.Patch(room, state, DraygonCannonBrokenPatch(cannon.Cannon), block, cells);
             }
         }
 

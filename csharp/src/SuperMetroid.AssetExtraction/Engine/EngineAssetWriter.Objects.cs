@@ -148,8 +148,24 @@ public sealed partial class EngineAssetWriter
             _sheets.EnemySheet(EnemyDefinitionIdKeys.Installed.Of(EnemyDefinitionId.ShipTop)),
             _sheets.EnemySheet(EnemyDefinitionIdKeys.Installed.Of(EnemyDefinitionId.ShipBottomEntrance)),
         ];
-        _tree.WriteData(glow, ColourSteps(GunshipLightDefinitions.Glow, shade => ShadeChange(
-            shade, GameInstallationLayout.EnemySheetDirectoryName, new Dictionary<string, IReadOnlyList<string>> { [folder] = glowSheets })));
+        JsonObject glowing = ColourSteps(GunshipLightDefinitions.Glow, shade => ShadeChange(
+            shade, GameInstallationLayout.EnemySheetDirectoryName, new Dictionary<string, IReadOnlyList<string>> { [folder] = glowSheets }));
+        // Its band of lights pulses black to red, as the owner sees the cartridge's (2026-11-30): its reds lean to pink by
+        // their blue, which is mostly taken out (the experiment of #3999).
+        foreach (JsonNode? step in glowing["steps"]!.AsArray())
+        {
+            foreach ((string _, JsonNode? swaps) in step!["colours"]!.AsObject())
+            {
+                JsonObject changed = swaps!.AsObject();
+                foreach (string from in changed.Select(swap => swap.Key).ToList())
+                {
+                    int colour = Convert.ToInt32(changed[from]!.GetValue<string>(), 16);
+                    changed[from] = $"{colour >> 16 & 0xff:x2}{colour >> 8 & 0xff:x2}{(colour & 0xff) / 5:x2}";
+                }
+            }
+        }
+
+        _tree.WriteData(glow, glowing);
 
         new EngineObjectFile(_tree, "objects/gunship.json", "Gunship")
             .PictureOffset(pictures)

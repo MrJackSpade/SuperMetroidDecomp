@@ -157,6 +157,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public virtual IReadOnlyList<int> SettlingPicturesAfter(PlayerState from) => LandingPictures;
 
     /// <summary>
+    /// Whether a landing with speed across out of <paramref name="from"/> keeps that speed, running on at it in place
+    /// of landing and standing (<see cref="AirStance.FallAndLand"/>). None does, unless the game says so.
+    /// </summary>
+    public virtual bool KeepsSpeedLanding(PlayerState from) => false;
+
+    /// <summary>
     /// How many updates each picture of a jump's gathering is held, in order: a jump from the ground gathers itself
     /// that long, moving nothing, before it rises.
     /// </summary>
@@ -388,14 +394,18 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// and a jump already held may count as pressed afresh on the next update. A dash is left as it is. The rest
     /// across is the landing's own: where something interrupts the player on the same update, and they are put in
     /// its state and not the landing's, it is not taken (<see cref="LeaveLandingUntaken"/>).
+    /// With <paramref name="keepsSpeedAcross"/> the speed across is kept, the landing bringing only the fall to rest.
     /// </summary>
-    public void Land(Pixels speed)
+    public void Land(Pixels speed, bool keepsSpeedAcross = false)
     {
         LandingSpeed = speed;
         _landingHeld = IsRising || IsAdrift ? -speed : speed;
         _cameDown = true;
         FallFromRest();
-        ComeToRestLanded();
+        if (keepsSpeedAcross)
+            IsFalling = false;
+        else
+            ComeToRestLanded();
         _landingArmsJump = true;
     }
 

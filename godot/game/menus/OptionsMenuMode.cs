@@ -139,6 +139,9 @@ public partial class OptionsMenuMode : GameMode
             new("GAMEPLAY",
             [
                 Flag("TAS SYNC", PlayerSettings.TasSync),
+                Flag("RESPIN", PlayerSettings.Respin),
+                Flag("SPEEDKEEP", PlayerSettings.Speedkeep),
+                Flag("INFINITE SPACE JUMP", PlayerSettings.InfiniteSpaceJump),
                 new("ENDING TIME", () => PlayerSettings.EndingTime.In(settings) is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : "OFF", StepEndingTime),
             ]),
             new("AUDIO",

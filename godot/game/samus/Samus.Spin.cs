@@ -151,4 +151,12 @@ public partial class Samus
                 : WallJumpSpin.Plain;
         }
     }
+
+    /// <summary>
+    /// VARIA's speedkeep (#3029): out of a plain jump, a fall or a spin, a landing with speed across runs on at it, as
+    /// the patch lands her in the running pose when she has momentum.
+    /// </summary>
+    public override bool KeepsSpeedLanding(PlayerState from) =>
+        from is JumpingState or FallingState or WallJumpingState or SpinJumpingState &&
+        Game.Settings.CartridgePlay.Allows(Room.Session, Game.Settings.PlayerSettings.Speedkeep);
 }

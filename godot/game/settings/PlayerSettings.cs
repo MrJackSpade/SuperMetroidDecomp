@@ -23,6 +23,15 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting TasSync = new("tas_sync", fallback: false);
 
+    /// <summary>VARIA's respin (#3028): a fresh press of jump in a plain jump or a fall starts a spin. Off by default.</summary>
+    public static readonly FlagSetting Respin = new("respin", fallback: false);
+
+    /// <summary>VARIA's speedkeep (#3029): a landing with speed across runs on at that speed. Off by default.</summary>
+    public static readonly FlagSetting Speedkeep = new("speedkeep", fallback: false);
+
+    /// <summary>VARIA's infinite Space Jump (#3030): no window of falling speed for the Space Jump. Off by default.</summary>
+    public static readonly FlagSetting InfiniteSpaceJump = new("infinite_space_jump", fallback: false);
+
     /// <summary>How loud the music plays, from none to full (#3033).</summary>
     public static readonly LevelSetting MusicVolume = new("music_volume", FullLevel, FullLevel, LevelStep);
 

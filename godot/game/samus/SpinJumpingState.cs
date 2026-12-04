@@ -46,6 +46,12 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         Turning,
 
         /// <summary>
+        /// Out of a plain jump or a fall, by a fresh press of jump (VARIA's respin, #3028): she spins on the path she
+        /// was on, with no jump of her own.
+        /// </summary>
+        Respin,
+
+        /// <summary>
         /// With no jump begun: she is left adrift in the spin's smaller body, as a moonwalk's turn made with the jump
         /// held leaves her when it runs out.
         /// </summary>
@@ -143,6 +149,10 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
 
             case Start.Turning:
                 Turn(owner);
+                break;
+
+            case Start.Respin:
+                AskForSpinSound(owner);
                 break;
 
             case Start.Adrift:
@@ -416,7 +426,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
 
     /// <summary>
     /// Jumps again in mid-air when the space jump is on: on a fresh press of jump while she is falling, not rising and
-    /// not adrift, and only while her falling speed is within the window of the medium she was last in.
+    /// not adrift, and only while her falling speed is within the window of the medium she was last in, unless the
+    /// infinite Space Jump takes the window away (#3030, VARIA's patch of the branch at $90:A493).
     /// </summary>
     private static void TrySpaceJump(Player owner)
     {
@@ -424,7 +435,8 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
             return;
         Pixels falling = owner.Velocity.Y;
         // The least speed is the medium's she was in as her last update ended, as the cartridge remembers it.
-        if (falling < ((Samus)owner).MediumLastEntered.Speed(SpaceJumpLeastFall) || falling >= owner.Medium.Speed(SpaceJumpMostFall))
+        bool inWindow = falling >= ((Samus)owner).MediumLastEntered.Speed(SpaceJumpLeastFall) && falling < owner.Medium.Speed(SpaceJumpMostFall);
+        if (!inWindow && !Game.Settings.CartridgePlay.Allows(owner.Room.Session, Game.Settings.PlayerSettings.InfiniteSpaceJump))
             return;
         owner.Rise(owner.LaunchSpeed(offWall: false, owner.Form));
         AskForSpinSound(owner);

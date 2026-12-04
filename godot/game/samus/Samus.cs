@@ -1982,6 +1982,12 @@ public partial class Samus : Player
                 // is the one the last update left her with, for she aims once her state is chosen.
                 if (input.WasPressed(GameAction.Down) && Aim == Aim.Down && MayCrawl)
                     return TakeLowForm();
+
+                // VARIA's respin (#3028): a fresh press of jump in a plain jump or a fall spins her, unless she aims
+                // down with down held, which keeps the aim.
+                if (current is not SpinJumpingState && JumpPressed && !(Aim == Aim.Down && input.IsHeld(GameAction.Down)) &&
+                    Game.Settings.CartridgePlay.Allows(Room.Session, Game.Settings.PlayerSettings.Respin))
+                    return new SpinJumpingState(SpinJumpingState.Start.Respin);
                 // A spin jump fires no line: the press turns it into an aimed jump, and the line fires on the next
                 // update, from the jump's pose, as the cartridge's spin, out of reach of the line, does.
                 if (current is not SpinJumpingState && Selected == Equipment.GrappleBeam && GrappleAsked(input) && Grapple is { } inAir)

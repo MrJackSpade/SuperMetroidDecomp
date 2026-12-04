@@ -16,6 +16,17 @@ public static class CartridgePlay
         return PlayerSettings.TasSync.In(session.Settings) || PlaysRecording(session);
     }
 
+    /// <summary>
+    /// Whether an option that changes what happens in play takes effect now: it is set on, and play is not held to the
+    /// cartridge's.
+    /// </summary>
+    public static bool Allows(GameSession session, FlagSetting option)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(option);
+        return option.In(session.Settings) && !Holds(session);
+    }
+
     /// <summary>Whether one of the title's demos or the opening is played now, which are recordings of the cartridge.</summary>
     public static bool PlaysRecording(GameSession session)
     {

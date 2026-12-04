@@ -20,8 +20,34 @@ public static class Actions
     /// <summary>Aim diagonally down.</summary>
     public static GameAction AngleDown { get; } = new("angle_down");
 
+    /// <summary>The Missile's item button (#4295): its SELECT in the Classic and GBA control styles, its use in the Modern.</summary>
+    public static GameAction Missile { get; } = new("missile");
+
+    /// <summary>The Super Missile's item button.</summary>
+    public static GameAction SuperMissile { get; } = new("super_missile");
+
+    /// <summary>The Power Bomb's item button.</summary>
+    public static GameAction PowerBomb { get; } = new("power_bomb");
+
+    /// <summary>The X-ray scope's item button.</summary>
+    public static GameAction Xray { get; } = new("xray");
+
+    /// <summary>The grapple beam's item button.</summary>
+    public static GameAction Grapple { get; } = new("grapple");
+
+    /// <summary>The GBA control style's ARM: held, the item chosen is in her hand.</summary>
+    public static GameAction Arm { get; } = new("arm");
+
+    /// <summary>The item buttons, each with the thing it selects, in the order the Mapping page lists them.</summary>
+    public static IReadOnlyList<(GameAction Action, string Item)> ItemButtons { get; } =
+    [
+        (Missile, Amounts.Missiles), (SuperMissile, Amounts.SuperMissiles), (PowerBomb, Amounts.PowerBombs),
+        (Xray, Equipment.XrayScope), (Grapple, Equipment.GrappleBeam),
+    ];
+
     /// <summary>Every one of them.</summary>
-    public static IReadOnlyList<GameAction> All { get; } = [Run, ItemSelect, ItemCancel, AngleUp, AngleDown];
+    public static IReadOnlyList<GameAction> All { get; } =
+        [Run, ItemSelect, ItemCancel, AngleUp, AngleDown, Missile, SuperMissile, PowerBomb, Xray, Grapple, Arm];
 
     /// <summary>
     /// The seven actions of play, which the player puts on the controller's buttons, one on each, in the order the options
@@ -63,6 +89,8 @@ public static class Actions
         [Controls.Select] = ["key:A", "pad:4"],
         [Controls.R] = ["key:D", "pad:10"],
         [Controls.L] = ["key:F", "pad:9"],
+        // The GBA style's ARM is on a control of its own: the right trigger, and a key beside the cartridge's.
+        [Arm.Name] = ["key:E", "axis:5+"],
     };
 }
 

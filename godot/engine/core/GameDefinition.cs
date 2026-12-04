@@ -157,6 +157,12 @@ public abstract partial class GameDefinition : Resource
     /// <summary>How the collection of an item of <paramref name="type"/> is heard and how long its message holds: asked as each is collected.</summary>
     public abstract ItemAnnouncement AnnouncesItem(GameSession session, ItemType type);
 
+    /// <summary>
+    /// The input the player plays an update of play by, from what they are doing (<paramref name="input"/>): asked each
+    /// update a room hands the player their input.
+    /// </summary>
+    public abstract Engine.Input.GameInput InputOfPlay(GameSession session, Engine.Input.GameInput input);
+
     /// <summary>Whether a message box whose style cuts off the sounds playing as it opens does so: asked as each opens.</summary>
     public abstract bool MessagesCutSoundsOff(GameSession session);
 

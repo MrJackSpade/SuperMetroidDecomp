@@ -10,17 +10,21 @@ namespace Game.Menus;
 
 /// <summary>
 /// The options, come to from the choice of saved game. Its first page starts the game, changes the language of the
-/// game's words, and leads to the page of buttons and the page of special settings; a missile points at the row
-/// chosen. The page of buttons lists each action of play with what it is bound to: with the mark on an action's row,
-/// the next button pressed becomes that action's, and the action that had it takes the one given up; its last two
-/// rows leave the page and put the standard buttons back. The page of special settings shows each of the game's toggles, and confirming one
-/// changes it. Cancelling on the first page goes back to the choice of saved game. Leaving saves them.
+/// game's words, and leads to the page of special settings and, where play is held to the cartridge's
+/// (<see cref="Game.Settings.CartridgePlay.Holds"/>), to the page of buttons; a missile points at the row chosen. Otherwise
+/// the buttons are set on the options menu's Mapping page (#4294), and the first page has no row for them. The page of
+/// buttons lists each action of play with what it is bound to: with the mark on an action's row, the next button
+/// pressed becomes that action's, by the <see cref="ButtonMapping"/>; its last two rows leave the page and put the
+/// standard buttons back. The page of special settings shows each of the game's toggles, and confirming one changes it.
+/// Cancelling on the first page goes back to the choice of saved game. Leaving saves them.
 /// </summary>
 /// <remarks>
 /// Its data names its "backdrop" colour and "background" picture, with how many columns at each side of it show only
 /// stars ("background_stars_width", shown again beyond the sides of a wide screen); under "headings" the heading of each page
 /// ("primary", "controller", "special"), each a "picture" and the "x" and "y" of its corner; the picture of its
-/// first page ("primary") and, under "special", of the page of special settings in each language; under
+/// first page ("primary"), and of it with no row for the buttons ("primary_without_buttons": its "picture", and the
+/// cursor's place beside its special settings' row, "cursor_special_settings"); under "special", the picture of the page
+/// of special settings in each language; under
 /// "languages", for each language, what is laid over the first page while it is the one chosen; under "toggles",
 /// for each language and each toggle, what is laid over the special page while it is "on" and while it is "off";
 /// the toggles of the special page in the order of its rows ("special_rows"); under "places" the cursor beside
@@ -39,8 +43,11 @@ namespace Game.Menus;
 /// </remarks>
 public partial class OptionsMode : GameMode
 {
-    /// <summary>The rows of the first page, from the top.</summary>
-    private static readonly string[] PrimaryRows = ["start_game", "english_text", "japanese_text", "controller_settings", "special_settings"];
+    /// <summary>The rows of the cartridge's first page, from the top.</summary>
+    private static readonly string[] CartridgeRows = ["start_game", "english_text", "japanese_text", "controller_settings", "special_settings"];
+
+    /// <summary>The rows of the first page with the buttons set on the options menu's Mapping page instead.</summary>
+    private static readonly string[] RowsWithoutButtons = ["start_game", "english_text", "japanese_text", "special_settings"];
 
     /// <summary>The pages of the options.</summary>
     private enum Page
@@ -65,6 +72,13 @@ public partial class OptionsMode : GameMode
     private Func<GameMode?>? _afterFade;
     private Page _page;
     private int _row;
+    private ButtonMapping? _mapping;
+
+    /// <summary>Whether the screen is the cartridge's, its first page with the row of buttons: where play is held to the cartridge's.</summary>
+    private bool AsCartridge => Game.Settings.CartridgePlay.Holds(Session);
+
+    /// <summary>The rows of the first page, from the top.</summary>
+    private string[] PrimaryRows => AsCartridge ? CartridgeRows : RowsWithoutButtons;
 
     /// <summary>
     /// How far the page of buttons is scrolled up, in pixels, and how far it is on its way to being: all the way while
@@ -91,9 +105,6 @@ public partial class OptionsMode : GameMode
     /// control: putting one on a control another is on swaps the two, as the cartridge's page does with its seven.
     /// </summary>
     private static IReadOnlyList<string> PlayActions => [.. Data.Actions.Play.Select(action => action.Name)];
-
-    /// <summary>The cartridge's controls, which the actions of play share out between them.</summary>
-    private static IReadOnlyList<string> PlayControls => Data.Controls.All;
 
     /// <inheritdoc/>
     protected override void Enter()
@@ -122,43 +133,13 @@ public partial class OptionsMode : GameMode
         layer.AddChild(_cursor);
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
+        _mapping = new ButtonMapping(Session);
         Show(Page.Primary);
         // Its fades go a level of brightness an update, by the engine's own stepped fade.
         _levels = _data.Int("fade_levels");
         _fade.Levels = _levels;
         _fade.FadeIn(_levels);
     }
-
-    /// <summary>Whether the last key or button pressed in the options was a controller's.</summary>
-    private bool _onController;
-
-    /// <summary>The axes that read as pushed as the page of buttons was shown, as a binding would write each.</summary>
-    private readonly HashSet<string> _restingAxes = [];
-
-    /// <summary>Takes note of the axes that rest past their mark as the page of buttons is shown.</summary>
-    private void BeginTakingButtons()
-    {
-        _restingAxes.Clear();
-        foreach (int controller in Godot.Input.GetConnectedJoypads())
-        {
-            for (int axis = 0; axis < (int)JoyAxis.Max; axis++)
-            {
-                float pushed = Godot.Input.GetJoyAxis(controller, (JoyAxis)axis);
-                if (Math.Abs(pushed) >= Options.AxisPressed)
-                    _restingAxes.Add(Options.AxisButton(axis, pushed > 0));
-            }
-        }
-    }
-
-    /// <summary>
-    /// The buttons no action of play can be given: those that move about and the one that is Start, which the
-    /// cartridge's page keeps as they are.
-    /// </summary>
-    private HashSet<string> KeptButtons() =>
-    [
-        .. new[] { GameAction.Up, GameAction.Down, GameAction.Left, GameAction.Right, GameAction.Pause }
-            .SelectMany(action => Session.Options.ButtonsOf(action.Name)),
-    ];
 
     /// <inheritdoc/>
     public override GameMode Step(GameInput input)
@@ -181,10 +162,8 @@ public partial class OptionsMode : GameMode
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
 
-        // Which device the player is on is whichever they last pressed a key or a button of; an axis pushed says
-        // nothing of it.
-        if (input.ButtonsPressed.LastOrDefault(button => !button.StartsWith("axis:", StringComparison.Ordinal)) is { } last)
-            _onController = !last.StartsWith("key:", StringComparison.Ordinal);
+        // Which device the player is on is whichever they last pressed a key or a button of.
+        Mapping().NoteDevice(input);
 
         // As the old game's options are come to, they hold black a few updates before fading in, the cursor still on
         // the first of them.
@@ -295,11 +274,7 @@ public partial class OptionsMode : GameMode
     /// </summary>
     private void StepButtons(GameInput input)
     {
-        // Whatever is pressed is taken as it comes from the device: a key, a controller's button, or a controller's axis
-        // pushed, which is how a trigger and some pads' shoulder buttons reach the game; the last of the update's, as
-        // each takes the place of the one before. An axis that was past its mark as the page was shown is one that rests
-        // there, and is no press.
-        string? pressed = input.ButtonsPressed.LastOrDefault(button => !_restingAxes.Contains(button));
+        string? pressed = Mapping().Pressed(input);
 
         // On its way from one end to the other the page moves a step an update and takes nothing asked of it.
         if (_buttonsScroll != _buttonsScrollTo)
@@ -323,19 +298,8 @@ public partial class OptionsMode : GameMode
         Sound("select_sound");
         if (_row < PlayActions.Count)
         {
-            if (KeptButtons().Contains(pressed))
-                return;
-
-            // A button that stands for one of the cartridge's controls puts the row's action on that control, the
-            // action that was on it taking the one this leaves, as the cartridge's page swaps its seven. Any other
-            // button becomes the button of the control the row's action is on.
-            Options options = Session.Options;
-            if (PlayControls.FirstOrDefault(held => (options.Bindings.GetValueOrDefault(held) ?? []).Contains(pressed)) is { } control)
-                options.PutOn(PlayActions[_row], control, PlayActions);
-            else
-                options.Bindings[options.ControlOf(PlayActions[_row])] = [pressed];
-            options.ApplyBindings(Session.Definition.AllActions);
-            ShowButtons();
+            if (Mapping().Bind(Data.Actions.Play[_row], pressed))
+                ShowButtons();
             return;
         }
 
@@ -349,11 +313,7 @@ public partial class OptionsMode : GameMode
 
         // Each action goes back on the control a new file has it on, and the controls' standard buttons are put
         // back for the device the row was confirmed on.
-        foreach ((string action, string control) in Session.Definition.StandardControls)
-            Session.Options.Controls[action] = control;
-        Session.Options.RestoreBindings(PlayControls, Session.Definition.StandardBindings);
-        Session.Options.KeepOneButton(PlayControls, _onController);
-        Session.Options.ApplyBindings(Session.Definition.AllActions);
+        Mapping().Reset();
         ShowButtons();
     }
 
@@ -464,7 +424,7 @@ public partial class OptionsMode : GameMode
         {
             case Page.Primary:
                 heading = "primary";
-                picture.Texture = Session.Content.LoadTexture(data.Text("primary"));
+                picture.Texture = Session.Content.LoadTexture(AsCartridge ? data.Text("primary") : data.Get("primary_without_buttons").Text("picture"));
                 laid.AddChild(Laid("Language", data.Get("languages").Get(language)));
                 break;
             case Page.Special:
@@ -479,9 +439,8 @@ public partial class OptionsMode : GameMode
 
                 // A control set here has one button. One that still has its standard two, a key and a controller's,
                 // keeps the one of the device the player came to the page on.
-                options.KeepOneButton(PlayControls, _onController);
-                options.ApplyBindings(Session.Definition.AllActions);
-                BeginTakingButtons();
+                Mapping().KeepOneButton();
+                Mapping().BeginTaking();
                 ShowButtons();
                 break;
             default:
@@ -554,7 +513,11 @@ public partial class OptionsMode : GameMode
             string place = _page == Page.Primary
                 ? "cursor_" + PrimaryRows[_row]
                 : _row < _specialRows.Count ? "cursor_special_" + _specialRows[_row] : "cursor_special_exit";
-            at = ScreenData().Get("places").Get(place);
+
+            // Without the row of buttons the special settings' row lies where the buttons' did.
+            at = _page == Page.Primary && !AsCartridge && PrimaryRows[_row] == "special_settings"
+                ? ScreenData().Get("primary_without_buttons").Get(place)
+                : ScreenData().Get("places").Get(place);
         }
 
         CinematicSprite cursor = _cursor ?? throw NotShown();
@@ -575,6 +538,8 @@ public partial class OptionsMode : GameMode
     };
 
     private void Sound(string name) => Session.Sounds.Request(ScreenData().Text(name), channel: "menu");
+
+    private ButtonMapping Mapping() => _mapping ?? throw NotShown();
 
     private DataNode ScreenData() => _data ?? throw NotShown();
 

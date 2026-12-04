@@ -23,6 +23,12 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting TasSync = new("tas_sync", fallback: false);
 
+    /// <summary>AUTO RUN (#4290): Samus runs without the run held, as in the Game Boy Advance games. Off by default.</summary>
+    public static readonly FlagSetting AutoRun = new("auto_run", fallback: false);
+
+    /// <summary>The control STYLE (#4295): CLASSIC, the default, GBA or MODERN (<see cref="Settings.ControlStyle"/>).</summary>
+    public static readonly ChoiceSetting ControlStyle = new("control_style", ["CLASSIC", "GBA", "MODERN"]);
+
     /// <summary>
     /// ACCURATE TIME (#3035): the ending's clear time shows every update the game was under way (doors, pauses and
     /// messages among them), to the second, in place of the cartridge's hours and minutes of play. Off by default.

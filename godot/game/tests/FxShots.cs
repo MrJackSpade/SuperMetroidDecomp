@@ -161,6 +161,8 @@ public partial class FxShots : Node
         ("optionsmenu_page1_row2_t4292_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
         ("optionsmenu_page2_t4292_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
         ("optionsmenu_page3_t4292_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
+        ("optionsmenu_page2_t4290_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
+        ("optionsmenu_page6_t4294_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
         ("fileselect_t4292_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("t4292_acid_statue_lit_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
         ("t4235_acid_statue_set-lights=false_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
@@ -184,6 +186,9 @@ public partial class FxShots : Node
         ("title_t4435_r2_at60.200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("fileselect_t4435_r2_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("options_t4435_r2_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_t4294_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_tassync_t4294_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4440_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("ceresdestruction_t4435_r2_at176.976.1576", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1577),
         ("introhold_t3034_at1.150.299", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 300),
         ("intro_t4435_r2_at6700.6800.6900.7000.7100.7200.7300.7400", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 7401),
@@ -375,6 +380,10 @@ public partial class FxShots : Node
         Options options = Options.Load(Path.Combine(temp, "options.json"), probe.StandardBindings);
         options.AddMissingControls(probe.StandardControls);
         options.ApplyBindings(probe.AllActions);
+
+        // A row "_tassync" plays with TAS SYNC on, as a recording does.
+        if (room.Name.Contains("_tassync", StringComparison.Ordinal))
+            Game.Settings.PlayerSettings.TasSync.Set(options.Settings, true);
         _loop = new GameLoop { Name = "Loop" };
         GameAction? hold = room.Name.Contains("_right", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_left", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("walk_right", StringComparison.Ordinal) ? GameAction.Right : room.Name.StartsWith("walk_left", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("ride", StringComparison.Ordinal) ? GameAction.Down : room.Name.StartsWith("aim_up", StringComparison.Ordinal) ? GameAction.Up : room.Name.StartsWith("aim_angle", StringComparison.Ordinal) || room.Name.StartsWith("grapple", StringComparison.Ordinal) || room.Name.Contains("_angle", StringComparison.Ordinal) ? Game.Data.Actions.AngleUp : null;
         _loop.Start(probe, room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.StartsWith("introhold", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 400).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("intro", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 200).ToDictionary(i => i * 50, _ => GameAction.Jump)) : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);

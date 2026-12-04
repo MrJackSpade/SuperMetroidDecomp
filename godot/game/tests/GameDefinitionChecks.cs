@@ -31,7 +31,8 @@ public sealed class GameDefinitionChecks
     public void TheGameAddsItsActionsAndBindsEachOne()
     {
         var definition = new SuperMetroid();
-        Expect.True(definition.Actions.SequenceEqual(["run", "item_select", "item_cancel", "angle_up", "angle_down"]));
+        Expect.True(definition.Actions.SequenceEqual(
+            ["run", "item_select", "item_cancel", "angle_up", "angle_down", "missile", "super_missile", "power_bomb", "xray", "grapple", "arm"]));
         Expect.False(definition.Actions.Intersect(GameAction.Standard.Select(action => action.Name)).Any());
 
         using var assets = new TempAssets();
@@ -41,8 +42,11 @@ public sealed class GameDefinitionChecks
         // The menus confirm with the cartridge's A and cancel with its B, which lie where play's A and B lie.
         Expect.True(options.ButtonsOf(GameAction.Confirm.Name).Contains(options.ButtonsOf(GameAction.Jump.Name).Single(button => button.StartsWith("pad:", StringComparison.Ordinal))));
         Expect.True(options.ButtonsOf(GameAction.Cancel.Name).Contains(options.ButtonsOf("run").Single(button => button.StartsWith("pad:", StringComparison.Ordinal))));
-        foreach (string action in definition.Actions)
-            Expect.True(options.ButtonsOf(action).Count > 0);
+        // The actions of play and ARM have buttons from the start; the item buttons have none until the player gives them some.
+        foreach (GameAction action in Actions.Play.Append(Actions.Arm))
+            Expect.True(options.ButtonsOf(action.Name).Count > 0);
+        foreach ((GameAction action, _) in Actions.ItemButtons)
+            Expect.Equal(0, options.ButtonsOf(action.Name).Count);
         options.ApplyBindings(Actions.All);
         Expect.Equal(2, InputMap.ActionGetEvents(Actions.Run.Name).Count);
         foreach (GameAction action in Actions.All)

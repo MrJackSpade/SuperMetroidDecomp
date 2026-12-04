@@ -25,18 +25,33 @@ public partial class OptionsMenuMode : GameMode
 {
     /// <summary>
     /// One row: its name, what it now shows, what a step one way or the other does to it, whether it is held as it is
-    /// for now, and the page it opens, if it is a row of the first page.
+    /// for now, the page it opens by its heading, what confirming it does alone, and the action whose button it takes,
+    /// on the Mapping page.
     /// </summary>
-    private sealed record Row(string Name, Func<string> Shows, Action<int>? Changes = null, Func<bool>? Locked = null, int? Opens = null);
+    private sealed record Row(
+        string Name, Func<string> Shows, Action<int>? Changes = null, Func<bool>? Locked = null, string? Opens = null,
+        Action? OnConfirm = null, GameAction? Binds = null);
 
-    /// <summary>One page: its heading and its rows.</summary>
-    private sealed record Page(string Heading, Row[] Rows);
+    /// <summary>
+    /// One page: its heading, its rows, the page it is opened from if not the first, and where its settings stand
+    /// across.
+    /// </summary>
+    private sealed record Page(string Heading, Row[] Rows, string? Within = null, int Values = ValueX);
 
     private const int HeadingX = 56, HeadingY = 16;
 
     /// <summary>Where the line naming the room stands on the debug page: below the heading, centred on the standard screen.</summary>
     private const int RoomY = 26, ScreenWidth = 256;
     private const int NameX = 56, ValueX = 184, FirstRowY = 40, RowStep = 16;
+
+    /// <summary>The lowest a row may stand: a page with more rows than fit at <see cref="RowStep"/> has them closer.</summary>
+    private const int LastRowY = 208;
+
+    /// <summary>Where the Mapping page's buttons stand across, clear of its longest row.</summary>
+    private const int MappingValueX = 200;
+
+    /// <summary>Where the settings of a page with long names and short settings stand across, clear of its longest row.</summary>
+    private const int WideValueX = 216;
 
     /// <summary>Where the cursor lies beside a row: as far left of the row's name, and as far below its top, as the options' page of buttons has it.</summary>
     private const int CursorX = 40, CursorBelow = 8;
@@ -62,6 +77,12 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The page shown: none for the first page, which lists the others.</summary>
     private int? _page;
     private int _row;
+
+    /// <summary>How far apart the rows of the page shown stand.</summary>
+    private int _rowStep = RowStep;
+
+    /// <summary>The button mapping the Mapping page binds by, made as the menu is come to.</summary>
+    private ButtonMapping? _mapping;
     private bool _grantedAtEntry;
 
     private OptionsMenuMode(GameMode? over, string room)
@@ -95,8 +116,9 @@ public partial class OptionsMenuMode : GameMode
     {
         _data = Session.Content.ReadData(OptionsFile);
         _writes = AtHomeScreen ? Session.Options.Settings : Session.GameLayer;
+        _mapping = new ButtonMapping(Session);
         _grantedAtEntry = TesterAssists.Of(Session).Settings.GrantsAllEquipment;
-        _pages = [.. MakePages().Where(page => page.Rows.Length > 0)];
+        _pages = Pages();
 
         // Over the pause screen and its fade, and covering both; at home, a screen of its own.
         var layer = _layer = new ScreenLayer { Name = "Screen", Layer = AtHomeScreen ? 10 : 30 };
@@ -121,7 +143,10 @@ public partial class OptionsMenuMode : GameMode
         _fade.FadeIn(_fade.Levels);
     }
 
-    /// <summary>The pages, each with its rows: graphics, controls, gameplay, audio and debug.</summary>
+    /// <summary>The pages that have rows, as the settings now stand.</summary>
+    private Page[] Pages() => [.. MakePages().Where(page => page.Rows.Length > 0)];
+
+    /// <summary>The pages, each with its rows: graphics, controls, gameplay, audio and debug, and the Mapping page under controls.</summary>
     private Page[] MakePages()
     {
         LayeredSettings settings = Session.Settings;
@@ -135,7 +160,12 @@ public partial class OptionsMenuMode : GameMode
                     by => PlayerSettings.Darkness.Set(_writes, PlayerSettings.Darkness.In(settings) + by * PlayerSettings.Darkness.Step), LightsOff),
                 Flag("3D EFFECTS", PlayerSettings.Effects3D),
             ]),
-            new("CONTROLS", []),
+            new("CONTROLS",
+            [
+                new("MAPPING", () => "", Opens: "MAPPING"),
+                Flag("AUTO RUN", PlayerSettings.AutoRun),
+                new("STYLE", () => PlayerSettings.ControlStyle.In(settings), by => PlayerSettings.ControlStyle.Step(settings, _writes, by)),
+            ]),
             new("GAMEPLAY",
             [
                 Flag("TAS SYNC", PlayerSettings.TasSync),
@@ -147,7 +177,7 @@ public partial class OptionsMenuMode : GameMode
                 Flag("SPEEDKEEP", PlayerSettings.Speedkeep),
                 Flag("INFINITE SPACE JUMP", PlayerSettings.InfiniteSpaceJump),
                 new("ENDING TIME", () => PlayerSettings.EndingTime.In(settings) is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : "OFF", StepEndingTime),
-            ]),
+            ], Values: WideValueX),
             new("AUDIO",
             [
                 Level("MUSIC", PlayerSettings.MusicVolume),
@@ -165,7 +195,39 @@ public partial class OptionsMenuMode : GameMode
                     () => assists.MapReveal switch { MapReveal.AsPlayed => "OFF", MapReveal.Charted => "PUBLIC", _ => "SECRET" },
                     by => assists.MapReveal = (MapReveal)(((int)assists.MapReveal + by + 3) % 3)),
             ]),
+            new("MAPPING",
+            [
+                .. ButtonMapping.Rows(PlayerSettings.ControlStyle.In(settings))
+                    .Select(row => new Row(row.Name, () => Mapping().ButtonOf(row.Action), Binds: row.Action)),
+                new("RESET TO DEFAULT", () => "", OnConfirm: () => Mapping().Reset()),
+            ], Within: "CONTROLS", Values: MappingValueX),
         ];
+    }
+
+    private ButtonMapping Mapping() => _mapping ?? throw NotShown();
+
+    /// <summary>Where the page headed <paramref name="heading"/> lies among the pages.</summary>
+    private int PageNamed(string heading)
+    {
+        int at = Array.FindIndex(_pages, page => page.Heading == heading);
+        return at >= 0 ? at : throw new InvalidOperationException($"The options menu has no page \"{heading}\".");
+    }
+
+    /// <summary>The pages the first page lists: those opened from no other.</summary>
+    private Page[] Listed => [.. _pages.Where(page => page.Within is null)];
+
+    /// <summary>Goes back from the page shown to the one it was opened from, the cursor on the row that opened it.</summary>
+    private void Back()
+    {
+        Page shown = _pages[_page ?? throw new InvalidOperationException("The first page has no page to go back to.")];
+        if (shown.Within is { } within)
+        {
+            int parent = PageNamed(within);
+            ShowPage(parent, Array.FindIndex(_pages[parent].Rows, row => row.Opens == shown.Heading));
+            return;
+        }
+
+        ShowPage(null, Array.IndexOf(Listed, shown));
     }
 
     /// <summary>Whether the lights are off, which holds the darkness at none.</summary>
@@ -191,10 +253,10 @@ public partial class OptionsMenuMode : GameMode
         PlayerSettings.EndingTime.Set(_writes, at == 0 ? null : (at - 1) * EndingStep);
     }
 
-    /// <summary>The rows of the page shown: on the first page, a row for each page that has any.</summary>
+    /// <summary>The rows of the page shown: on the first page, a row for each page it lists.</summary>
     private Row[] Rows => _page is { } page
         ? _pages[page].Rows
-        : [.. _pages.Select((each, index) => new Row(each.Heading, () => "", Opens: index))];
+        : [.. Listed.Select(each => new Row(each.Heading, () => "", Opens: each.Heading))];
 
     /// <summary>The row to leave the page by, below its settings.</summary>
     private int LeaveRow => Rows.Length;
@@ -203,7 +265,12 @@ public partial class OptionsMenuMode : GameMode
     private void ShowPage(int? page, int row = 0)
     {
         ScreenLayer layer = _layer ?? throw NotShown();
+
+        // The pages are made again as the settings now stand: the Mapping page's rows go by the control style.
+        _pages = Pages();
         _page = page;
+        if (page is { } opened && _pages[opened].Rows.Any(each => each.Binds is not null))
+            Mapping().BeginTaking();
         foreach (Node line in _lines)
             line.QueueFree();
         _lines.Clear();
@@ -216,13 +283,15 @@ public partial class OptionsMenuMode : GameMode
         }
 
         Row[] rows = Rows;
+        _rowStep = rows.Length == 0 ? RowStep : Math.Min(RowStep, (LastRowY - FirstRowY) / rows.Length);
+        int values = page is { } at ? _pages[at].Values : ValueX;
         for (int index = 0; index <= rows.Length; index++)
         {
-            int y = FirstRowY + index * RowStep;
+            int y = FirstRowY + index * _rowStep;
             string name = index < rows.Length ? rows[index].Name : page is null ? "EXIT" : "BACK";
             AddLine(layer, $"Name{index + 1}", name, NameX, y);
             if (index < rows.Length)
-                _values.Add(AddLine(layer, $"Value{index + 1}", "", ValueX, y));
+                _values.Add(AddLine(layer, $"Value{index + 1}", "", values, y));
         }
 
         _row = row;
@@ -246,6 +315,18 @@ public partial class OptionsMenuMode : GameMode
             return then() ?? this;
         }
 
+        // On the Mapping page a row that takes a button takes whatever is pressed but the directions and Start, which
+        // go on to move about and leave as on every page.
+        ButtonMapping mapping = Mapping();
+        mapping.NoteDevice(input);
+        Row[] shown = Rows;
+        if (_row < shown.Length && shown[_row].Binds is { } action && mapping.Pressed(input) is { } pressed && mapping.Bind(action, pressed))
+        {
+            Sound("select_sound");
+            ShowValues();
+            return this;
+        }
+
         if (!AtHomeScreen && (input.WasPressed(GameAction.Pause) || input.WasPressed(Actions.ItemSelect)))
             return Leave();
 
@@ -258,9 +339,9 @@ public partial class OptionsMenuMode : GameMode
         if (input.WasPressed(GameAction.Cancel))
         {
             Sound("select_sound");
-            if (_page is { } open)
+            if (_page is not null)
             {
-                ShowPage(null, open);
+                Back();
                 return this;
             }
 
@@ -288,9 +369,9 @@ public partial class OptionsMenuMode : GameMode
             if (!confirm)
                 return this;
             Sound("select_sound");
-            if (_page is { } open)
+            if (_page is not null)
             {
-                ShowPage(null, open);
+                Back();
                 return this;
             }
 
@@ -303,7 +384,17 @@ public partial class OptionsMenuMode : GameMode
             if (!confirm)
                 return this;
             Sound("select_sound");
-            ShowPage(page);
+            ShowPage(PageNamed(page));
+            return this;
+        }
+
+        if (row.OnConfirm is { } act)
+        {
+            if (!confirm)
+                return this;
+            Sound("select_sound");
+            act();
+            ShowValues();
             return this;
         }
 
@@ -341,6 +432,10 @@ public partial class OptionsMenuMode : GameMode
     {
         TesterAssists assists = TesterAssists.Of(Session);
         assists.Save();
+
+        // Buttons bound over play are kept as they are at home: they are the machine's, not the game's.
+        if (!AtHomeScreen && _mapping is { Changed: true })
+            Session.Options.Save();
         if (!AtHomeScreen && assists.Settings.GrantsAllEquipment && !_grantedAtEntry)
             TesterAssists.GrantEquipment(Session);
     }
@@ -357,7 +452,7 @@ public partial class OptionsMenuMode : GameMode
     private void PlaceCursor()
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
-        cursor.Place = PixelPosition.FromWhole(CursorX, FirstRowY + _row * RowStep + CursorBelow);
+        cursor.Place = PixelPosition.FromWhole(CursorX, FirstRowY + _row * _rowStep + CursorBelow);
         cursor.ShowPlace();
     }
 

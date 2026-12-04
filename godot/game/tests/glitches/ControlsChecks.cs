@@ -1,0 +1,143 @@
+using Engine.Actors;
+using Engine.Core;
+using Engine.Input;
+using Engine.Shared;
+using Engine.Tests;
+using Game.Data;
+using Game.Menus;
+using Game.Settings;
+
+namespace Game.Tests.Glitches;
+
+/// <summary>
+/// The Controls page: AUTO RUN (#4290), the control STYLE's item buttons (#4295) and the button mapping (#4294). Each is
+/// set aside under TAS SYNC.
+/// </summary>
+public sealed class ControlsChecks
+{
+    /// <summary>A flat room to stand in.</summary>
+    private static GlitchRoom Floor() => GlitchRoom.Open("controls_floor", 32, 16, (_, row) => row >= 14);
+
+    /// <summary>A play on the floor with TAS SYNC off, Samus with Missiles and Super Missiles, and the style <paramref name="style"/>.</summary>
+    private static GlitchPlay Standing(GlitchRoom room, string style)
+    {
+        var play = new GlitchPlay(room, PixelPosition.FromWhole(256, 176), Facing.Right);
+        PlayerSettings.TasSync.Set(play.Session.Options.Settings, false);
+        PlayerSettings.ControlStyle.Set(play.Session.Options.Settings, style);
+        foreach (string amount in new[] { Amounts.Missiles, Amounts.SuperMissiles })
+        {
+            play.Samus.Inventory.SetCapacity(amount, 10);
+            play.Samus.Inventory.Fill(amount);
+        }
+
+        play.Step();
+        return play;
+    }
+
+    [Check]
+    public void AutoRunHoldsTheRunButNotUnderTasSync()
+    {
+        GlitchRoom room = Floor();
+        using GlitchPlay play = Standing(room, "CLASSIC");
+        Expect.False(play.Samus.DashIsHeld, "with AUTO RUN off nothing holds the run");
+        PlayerSettings.AutoRun.Set(play.Session.Options.Settings, true);
+        Expect.True(play.Samus.DashIsHeld, "with AUTO RUN on the run is held for her");
+        PlayerSettings.TasSync.Set(play.Session.Options.Settings, true);
+        Expect.False(play.Samus.DashIsHeld, "under TAS SYNC AUTO RUN is set aside");
+    }
+
+    [Check]
+    public void ClassicItemButtonsToggleTheirItem()
+    {
+        GlitchRoom room = Floor();
+        using GlitchPlay play = Standing(room, "CLASSIC");
+        play.Step(Actions.Missile);
+        Expect.Equal(Amounts.Missiles, play.Samus.Selected, "the Missile's button selects Missiles");
+        play.Step();
+        play.Step(Actions.SuperMissile);
+        Expect.Equal(Amounts.SuperMissiles, play.Samus.Selected, "the Super Missile's button selects Super Missiles");
+        play.Step();
+        play.Step(Actions.SuperMissile);
+        Expect.Equal("", play.Samus.Selected, "pressed again it puts the beam back");
+        play.Step();
+        play.Step(Actions.PowerBomb);
+        Expect.Equal("", play.Samus.Selected, "the button of an item she has not does nothing");
+    }
+
+    [Check]
+    public void GbaArmHeldPutsTheChosenItemInHand()
+    {
+        GlitchRoom room = Floor();
+        using GlitchPlay play = Standing(room, "GBA");
+        play.Step(Actions.ItemSelect);
+        Expect.Equal("", play.Samus.Selected, "chosen without ARM, the item stays out of her hand");
+        Expect.Equal(Amounts.Missiles, play.Samus.ShownSelected, "the HUD shows the item chosen");
+        play.Step(Actions.Arm);
+        Expect.Equal(Amounts.Missiles, play.Samus.Selected, "ARM held puts it in her hand");
+        play.Step(Actions.Arm);
+        Expect.Equal(Amounts.Missiles, play.Samus.Selected, "and it stays while ARM is held");
+        play.Step();
+        Expect.Equal("", play.Samus.Selected, "letting go of ARM puts it away");
+        play.Step(Actions.SuperMissile);
+        Expect.Equal(Amounts.SuperMissiles, play.Samus.ShownSelected, "a SELECT button chooses its item");
+    }
+
+    [Check]
+    public void ModernItemButtonsUseTheirItemAtOnce()
+    {
+        GlitchRoom room = Floor();
+        using GlitchPlay play = Standing(room, "MODERN");
+        int before = play.Samus.Inventory.Amount(Amounts.Missiles);
+        play.Step(Actions.Missile);
+        Expect.Equal(Amounts.Missiles, play.Samus.Selected, "the Missile's button puts Missiles in hand");
+        for (int update = 0; update < 4; update++)
+            play.Step(Actions.Missile);
+        Expect.Equal(before - 1, play.Samus.Inventory.Amount(Amounts.Missiles), "and fires one at once");
+        play.Step();
+        Expect.Equal("", play.Samus.Selected, "let go, the beam is back in hand");
+
+        GameInput interpreted = ControlStyle.Interprets(play.Session, new GameInput([Actions.Xray], [Actions.Xray]));
+        Expect.True(interpreted.IsHeld(Actions.Run), "the X-ray's button holds the run, which the scope is used by");
+
+        PlayerSettings.TasSync.Set(play.Session.Options.Settings, true);
+        GameInput held = ControlStyle.Interprets(play.Session, new GameInput([Actions.Missile], [Actions.Missile]));
+        Expect.False(held.IsHeld(GameAction.Attack), "under TAS SYNC an item button fires nothing");
+        play.Step(Actions.Missile);
+        Expect.Equal("", play.Samus.Selected, "under TAS SYNC an item button selects nothing");
+    }
+
+    [Check]
+    public void MappingBindsSwapsAndResets()
+    {
+        GlitchRoom room = Floor();
+        using GlitchPlay play = Standing(room, "CLASSIC");
+        Options options = play.Session.Options;
+        var mapping = new ButtonMapping(play.Session);
+        try
+        {
+            // A button of another of the cartridge's controls swaps the two actions, as on the cartridge's page.
+            string jumpControl = options.ControlOf(GameAction.Jump.Name), shotControl = options.ControlOf(GameAction.Attack.Name);
+            Expect.True(mapping.Bind(GameAction.Attack, options.Bindings[jumpControl][0]), "the shot takes the jump's button");
+            Expect.Equal(jumpControl, options.ControlOf(GameAction.Attack.Name), "the shot is on the jump's control");
+            Expect.Equal(shotControl, options.ControlOf(GameAction.Jump.Name), "and the jump on the one the shot left");
+
+            // The directions and Start keep their buttons.
+            Expect.False(mapping.Bind(GameAction.Jump, options.ButtonsOf(GameAction.Up.Name)[0]), "no row takes a direction's button");
+
+            // An item button takes a button of its own, but none of the cartridge's controls'.
+            Expect.False(mapping.Bind(Actions.Missile, options.Bindings[jumpControl][0]), "an item button takes no button of the cartridge's controls");
+            Expect.True(mapping.Bind(Actions.Missile, "key:Q"), "an item button takes a free button");
+            Expect.Equal("Q", mapping.ButtonOf(Actions.Missile), "and shows it");
+            Expect.True(mapping.Bind(Actions.Grapple, "key:Q"), "another item button takes it from the first");
+            Expect.Equal("NONE", mapping.ButtonOf(Actions.Missile), "which is left with none");
+
+            mapping.Reset();
+            Expect.Equal(play.Session.Definition.StandardControls[GameAction.Attack.Name], options.ControlOf(GameAction.Attack.Name), "reset puts the shot back");
+            Expect.Equal("NONE", mapping.ButtonOf(Actions.Grapple), "and the item buttons back to none");
+        }
+        finally
+        {
+            mapping.Reset();
+        }
+    }
+}

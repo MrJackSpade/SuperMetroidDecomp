@@ -158,7 +158,7 @@ public partial class Hud : GameHud, IHasValues
             pictures.Add((parts[part].Picture, new Vector2I(parts[part].From, 0) + sides[part], Colors.White));
 
         // Her selectable things: each she has shows, and the one selected shows lit.
-        string selected = (samus as Samus)?.Selected ?? "";
+        string selected = (samus as Samus)?.ShownSelected ?? "";
         foreach (Icon icon in _icons)
         {
             bool has = Amounts.All.Contains(icon.Selects) ? inventory.Capacity(icon.Selects) > 0 : inventory.Owns(icon.Selects);

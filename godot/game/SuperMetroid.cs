@@ -74,6 +74,10 @@ public partial class SuperMetroid : GameDefinition
     public override Engine.World.Objects.ItemAnnouncement AnnouncesItem(GameSession session, Engine.World.Objects.ItemType type) =>
         Settings.NoItemFanfare.Announces(session, type);
 
+    /// <summary>Play goes by the input as the control style reads it (<see cref="Settings.ControlStyle"/>).</summary>
+    public override Engine.Input.GameInput InputOfPlay(GameSession session, Engine.Input.GameInput input) =>
+        Game.Settings.ControlStyle.Interprets(session, input);
+
     /// <summary>A message box cuts off the sounds playing as it opens, as on the cartridge, but under NO ITEM FANFARE.</summary>
     public override bool MessagesCutSoundsOff(GameSession session) => Settings.NoItemFanfare.MessagesCutSoundsOff(session);
 

@@ -2417,23 +2417,26 @@ public partial class Samus : Player
         // knockback, a shinespark, a crystal flash, the scope, a boss's grip) still lets her choose.
         if (State.InAnothersHands)
             return;
+
+        // The control style has its say (Samus.Controls.cs): the GBA style chooses apart from what is in her hand, and
+        // the item buttons of the others are taken where neither cancel nor select was pressed.
+        _style = Game.Settings.ControlStyle.Of(Room.Session);
+        if (_style == Game.Settings.ControlStyle.Kind.Gba)
+        {
+            ChooseArmed();
+            return;
+        }
+
         if (Input.WasPressed(Actions.ItemCancel))
         {
             SelectBeam();
         }
         else if (Input.WasPressed(Actions.ItemSelect))
         {
-            string[] ring = ["", Amounts.Missiles, Amounts.SuperMissiles, Amounts.PowerBombs, Equipment.GrappleBeam, Equipment.XrayScope];
-            int at = Array.IndexOf(ring, Selected);
-            do
-            {
-                at = (at + 1) % ring.Length;
-            }
-            while (!CanSelect(ring[at]));
-            Selected = ring[at];
+            Selected = NextOnRing(Selected);
             _autoCancel = Selected.Length > 0 && Input.IsHeld(Actions.ItemCancel);
         }
-        else
+        else if (!UseItemButtons())
         {
             return;
         }
@@ -2450,9 +2453,9 @@ public partial class Samus : Player
     /// </summary>
     private void ShowSelection()
     {
-        if (Selected == _selectedShown)
+        if (ShownSelected == _selectedShown)
             return;
-        _selectedShown = Selected;
+        _selectedShown = ShownSelected;
         if (State is not (SpinJumpingState or WallJumpingState or XrayState) && Grapple is not { IsOut: true })
             Room.Session.Sounds.Request(Sounds.ItemSelect, channel: "hud");
     }

@@ -51,6 +51,10 @@ public sealed class GameInput
     /// <summary>This input with <paramref name="action"/> neither held nor pressed, as for something that must not see it.</summary>
     public GameInput Without(GameAction action) => new(_held.Remove(action), _pressed.Remove(action), ButtonsPressed);
 
+    /// <summary>This input with <paramref name="held"/> held as well, and <paramref name="pressed"/> pressed as well.</summary>
+    public GameInput With(IEnumerable<GameAction> held, IEnumerable<GameAction> pressed) =>
+        new(_held.Union(held), _pressed.Union(pressed), ButtonsPressed);
+
     /// <summary>Whether exactly the same actions are held in this input as in <paramref name="other"/>.</summary>
     public bool HoldsSameAs(GameInput other)
     {

@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
@@ -36,15 +36,10 @@ MusicSet = "baby_metroid_encounter"
 
 [sub_resource type="Resource" id="r4"]
 script = ExtResource("1")
-Kind = 5
-Parts = Array[ExtResource("1")]([])
-
-[sub_resource type="Resource" id="r5"]
-script = ExtResource("1")
 Kind = 8
 About = "0"
 
-[sub_resource type="Resource" id="r6"]
+[sub_resource type="Resource" id="r5"]
 script = ExtResource("1")
 Kind = 4
 Parts = Array[ExtResource("1")]([])
@@ -89,24 +84,23 @@ position = Vector2(288, 148)
 AlwaysActive = true
 
 [node name="GreyCap" parent="." instance=ExtResource("7")]
-position = Vector2(480, 96)
-DataFile = "objects/door_cap_grey_left.json"
-HeldShutBy = SubResource("r4")
-ClosesBehindEntry = "ToBlueHopper"
-
-[node name="GreyCap2" parent="." instance=ExtResource("7")]
 position = Vector2(16, 96)
 DataFile = "objects/door_cap_grey_right.json"
-HeldShutBy = SubResource("r5")
+HeldShutBy = SubResource("r4")
 RememberedAs = "dust_torizo_grey_door_facing_right"
 Remembered = 1
 ClosesBehindEntry = "ToBigBoy"
 
 [node name="ZebesWakes" type="Node" parent="."]
 script = ExtResource("8")
-StartsWhen = SubResource("r6")
-Until = SubResource("r5")
+StartsWhen = SubResource("r5")
+Until = SubResource("r4")
 Records = PackedStringArray("zebes_awake")
+
+[node name="BlueCap" parent="." instance=ExtResource("7")]
+position = Vector2(480, 96)
+DataFile = "objects/door_cap_blue_left.json"
+ClosesBehindEntry = "ToBlueHopper"
 
 [node name="TourianGlowingArkanoidBlocksAndRedOrbs" type="Node2D" parent="."]
 script = ExtResource("9")

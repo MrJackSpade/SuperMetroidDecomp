@@ -243,6 +243,9 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
                 Visual = visual;
         }
 
+        // Every enemy glows faintly all over, but for what glows of it already, so it can be made out in the dark (#4395).
+        foreach (ActorVisual visual in Visuals.ToArray())
+            SurfaceEmission.AddFaintTo(visual);
         OnEnterRoom();
     }
 

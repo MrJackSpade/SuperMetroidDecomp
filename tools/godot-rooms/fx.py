@@ -26,14 +26,22 @@ RAIN = 'res://game/effects/ParticleRain.cs'
 FOG = 'res://game/effects/RealFog.cs'
 SPORES = 'res://game/effects/FallingSpores.cs'
 SHIMMER = 'res://game/effects/HeatShimmer.cs'
+# Water dripping from a ceiling where the cartridge drew drips as blocks (#4389).
+DRIPS = 'res://game/effects/DrippingWater.cs'
 # The glow of a hot room's rock, which the colour effects of its heat pulse (old names ending so) give off light from.
 HEAT_GLOW = 'res://game/effects/HeatGlow.cs'
 HEAT_COLOURS = ('HeatGlow', 'HeatPhase')
 # Colour effects whose colours glow, lighting nothing (the experiment of #3999): Mother Brain's room's flashing red lights,
-# and the green lights all over the Wrecked Ship's tiles once its power is back (the owner's, 2026-12-01).
-SHINING_COLOURS = ('TourianGlowingArkanoidBlocksAndRedOrbs', 'WreckedShipGreenLights')
+# the green lights all over the Wrecked Ship's tiles once its power is back (the owner's, 2026-12-01), and the flashing
+# red lights on the tubes in Red Brinstar's walls (#4386); in the statues' hallway that last effect is the pillars'
+# lights, which throw their light too (BEACON_ROOMS_THROWING).
+SHINING_COLOURS = ('TourianGlowingArkanoidBlocksAndRedOrbs', 'WreckedShipGreenLights', 'BeaconFlashing')
 # The colour effect of Tourian's throbbing red lights, which light the rooms about them outside Mother Brain's (#4337).
 TOURIAN_LIGHTS = 'TourianGlowingArkanoidBlocksAndRedOrbs'
+# The flashing red lights' effect, and the rooms where it throws light as it glows: the statues' hallway, whose
+# pillars' red lights the owner asked to emit and throw (#4337); the tubes' lights elsewhere emit only (#4386).
+BEACON_LIGHTS = 'BeaconFlashing'
+BEACON_ROOMS_THROWING = ('StatuesHallway',)
 # The colour effect of the throbbing blue star holes of Spore Spawn's room, which glow and throw a soft
 # blue light about them (#4327).
 SPORE_HOLES = 'SporeSpawnBlueBackgroundSpores'

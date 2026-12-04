@@ -191,6 +191,13 @@ public partial class Gunship : RoomObject, ITriggerTarget
     private const int RefillEach = 2;
 
     private Phase _phase;
+
+    /// <summary>
+    /// Whether she is inside it now: coming down with it and rising out of it, taken in, refilled, asked and let out
+    /// again, or leaving the planet. Her visor gives off no light while she is (#4381): it showed through the hull.
+    /// </summary>
+    public bool HasHerAboard => _phase is not (Phase.Idle or Phase.FinishLanding or Phase.FinishExit or Phase.WaitForHatchToOpen);
+
     private int _timer;
     private int _restY;
     private int _bob;

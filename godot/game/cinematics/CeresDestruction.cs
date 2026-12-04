@@ -217,8 +217,13 @@ public partial class CeresDestruction : Cinematic
         _navigationLights = new ColourSteps((_data ?? throw NotEntered()).Get("navigation_lights"), "NavigationLights");
         _navigationLights.ShowOn(Floor());
         Spawn(_spaceThings, "large_asteroids", Pixels.FromNumber(0.25), loops: true);
-        Spawn(_spaceThings, "small_asteroids", Pixels.FromNumber(0.03125), loops: true);
-        Spawn(_spaceThings, "vortex", Pixels.Zero, loops: false);
+        CinematicSprite far = Spawn(_spaceThings, "small_asteroids", Pixels.FromNumber(0.03125), loops: true);
+        CinematicSprite vortex = Spawn(_spaceThings, "vortex", Pixels.Zero, loops: false);
+        // Drawn from the farthest to the nearest (the owner's look, #4380): the vortex's sparks about the station, its
+        // stars, then the small asteroids, far off and drifting slowest, then the large ones. Drawn as the cartridge
+        // draws them, a spark showed as a star in front of a large asteroid.
+        Sprites().MoveChild(vortex, 0);
+        Sprites().MoveChild(far, 1);
         Session.Sounds.RequestMusic("");
         Compatibility.CartridgeSounds.Of(Session).AskMusicSet("ceres");
         Session.Sounds.RequestMusic(SamusAboard ? Music.CeresExplosionWithSamusAboard : Music.CeresExplosion, MusicWait);
@@ -423,7 +428,7 @@ public partial class CeresDestruction : Cinematic
         blast.Velocity = BlastDrift;
         blast.Delay(delay - 1);
         Sprites().AddChild(blast);
-        // Blasts are drawn under the small asteroids and the vortex, which were put up before them.
+        // Blasts, at the station, are drawn over the vortex about it and under the asteroids, which lie nearer.
         Sprites().MoveChild(blast, 1);
         _blasts.Add(blast);
     }

@@ -26,9 +26,13 @@ public partial class Samus : Player
         {
             AddChild(new VisorLight { Name = "VisorLight", Of = this }, forceReadableName: false, InternalMode.Back);
             AddChild(new BodyGlow { Name = "BodyGlow", Of = this }, forceReadableName: false, InternalMode.Back);
+            AddChild(_stepBubbles = new StepBubbles { Name = "StepBubbles" }, forceReadableName: false, InternalMode.Back);
             AddChild(new Effects.ShotsInDepth { Name = "ShotsInDepth", Of = this }, forceReadableName: false, InternalMode.Back);
         }
     }
+
+    /// <summary>The bubbles that rise where she steps running under water (#4411); none in the editor.</summary>
+    private StepBubbles? _stepBubbles;
 
     /// <summary>The name of the form her body takes in a spin jump.</summary>
     public const string Spinning = "spinning";
@@ -233,6 +237,13 @@ public partial class Samus : Player
     /// <summary>How many pixels behind her middle a wall jump's dust is left.</summary>
     [Export, DataValue("wall_jump_effect_behind")]
     public int WallJumpEffectBehind { get; set; } = 6;
+
+    /// <summary>
+    /// How many pixels above where it is left a wall jump's dust is drawn: left where the cartridge leaves it, at the
+    /// bottom row of her body, it showed too far beneath her as she rose (the owner's, 2026-12-03, #4383). Its place,
+    /// which says when it leaves the view, is the cartridge's; only its picture is raised.
+    /// </summary>
+    private const int WallJumpDustRaised = 8;
 
     /// <summary>The updates left before another bubble may rise.</summary>
     private Countdown _bubbleWait = Countdown.Over;
@@ -2773,7 +2784,9 @@ public partial class Samus : Player
         if (WallJumpEffect.Length == 0 || FeetAreInLiquid)
             return;
         int x = Position.X.Whole + Facing.Opposite().Toward(Pixels.FromWhole(WallJumpEffectBehind)).Whole;
-        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(WallJumpEffect)), PixelPosition.FromWhole(x, Feet.Y.Whole)));
+        Effect dust = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(WallJumpEffect)), PixelPosition.FromWhole(x, Feet.Y.Whole));
+        dust.PictureOffset += new Vector2I(0, -WallJumpDustRaised);
+        Room.Spawn(dust);
     }
 
     /// <inheritdoc/>
@@ -2893,6 +2906,7 @@ public partial class Samus : Player
         KeepRunningArm();
         GetNodeOrNull<SamusVisual>("Visual")?.Show(this);
         SuitLight.Show(this);
+        _stepBubbles?.Show(this);
 
         // Once she is dying the cartridge no longer shows her the usual way, so nothing is looked at after she is shown,
         // and a spin or a boost her death ends asks for no stop.

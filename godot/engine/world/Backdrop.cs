@@ -273,15 +273,30 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
             Lay(front, _textureInFront);
     }
 
-    /// <summary>Draws, on <paramref name="glow"/>, the emission map of the picture shown now, laid as the picture is.</summary>
+    /// <summary>
+    /// Draws, on <paramref name="glow"/>, the emission map of the picture shown now, laid as the picture is drawn: a
+    /// kind that shows its picture another way (a turning floor) lays its map that way too.
+    /// </summary>
     internal void DrawGlow(CanvasItem glow)
     {
         if (_map is not null)
-            Lay(glow, _map);
+            DrawPicture(glow, _map);
     }
 
     /// <summary>Where, in the layer's own pixels, a picture laid once has its top-left corner.</summary>
     protected virtual Vector2I PictureAt => Vector2I.Zero;
+
+    /// <summary>The picture it shows as its room's content names it, the room's set of graphics put in; empty before it is set up or with no picture.</summary>
+    internal string PictureNamed => _pictureNamed;
+
+    /// <summary>
+    /// Where, in the layer's own pixels, its picture is laid once: where something drawn over one laying of it, a light
+    /// from what glows of it, stands (#4394).
+    /// </summary>
+    internal Vector2I LaidAt => PictureAt;
+
+    /// <summary>Draws <paramref name="texture"/>, the picture's size, on <paramref name="on"/> laid as the picture is drawn now: what glows of it (#4394).</summary>
+    internal void DrawLaid(CanvasItem on, Texture2D texture) => DrawPicture(on, texture);
 
     /// <summary>Lays a picture where the layer lies: once, or over and over as far as the layer fills.</summary>
     private void Lay(CanvasItem on, Texture2D texture)

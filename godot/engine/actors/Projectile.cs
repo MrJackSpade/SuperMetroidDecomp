@@ -159,6 +159,14 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             {
                 AddChild(new SurfaceEmission { Name = "Glow", GlowsByMap = true, ShinesPast = true });
                 AddChild(new SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
+                // And it glows faintly all over, but for those, as its enemy does: Draygon's goop (#4395).
+                SurfaceEmission.AddFaintTo(_visual);
+            }
+            else
+            {
+                // What the player fires shines where its pictures have maps to shine by, lighting nothing: a missile's
+                // coloured head (#4425).
+                AddChild(new SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
             }
         }
 

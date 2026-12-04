@@ -21,9 +21,10 @@ public sealed class WorldLight
 
     /// <summary>
     /// How dark a lit room still is, as a share taken from every colour: slightly, so that what gives off light still
-    /// stands out a little in it (the owner's, 2026-12-02, #4274).
+    /// stands out a little in it (the owner's, 2026-12-02, #4274); a little darker again, so it stands out a little more
+    /// (the owner's, 2026-12-03, #4408).
     /// </summary>
-    public const float LitRoomDark = 0.25f;
+    public const float LitRoomDark = 0.33f;
 
     private readonly CanvasModulate _cover = new() { Name = "WorldLight", Visible = false };
     private readonly HashSet<Look> _off = [];

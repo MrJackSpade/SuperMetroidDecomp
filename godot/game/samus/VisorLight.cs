@@ -36,6 +36,26 @@ public partial class VisorLight : Node2D
     /// <summary>For each of her pictures, where her visor is in it from its middle; null for one that shows none. Found once a picture.</summary>
     private static readonly PerPicture<Vector2?> Visors = new();
 
+    /// <summary>The Toilet, the glass tube she goes down through: her visor gives off no light in it (the owner's, #4417).</summary>
+    private const string DarkTube = "res://game/rooms/maridia/toilet.tscn";
+
+    /// <summary>The gunship of the room she was last in, looked for once a room; null in a room without one.</summary>
+    private (Room Room, Game.Objects.Gunship? Ship)? _gunshipOf;
+
+    /// <summary>Whether she is aboard the gunship of <paramref name="room"/>, where it has one.</summary>
+    private bool Aboard(Room room)
+    {
+        if (_gunshipOf is not { } known || known.Room != room)
+        {
+            Game.Objects.Gunship? ship = null;
+            for (int i = 0; i < room.GetChildCount() && ship is null; i++)
+                ship = room.GetChild(i) as Game.Objects.Gunship;
+            _gunshipOf = (room, ship);
+        }
+
+        return _gunshipOf.Value.Ship is { HasHerAboard: true };
+    }
+
     /// <summary>Where her visor was last seen, from where she is shown; null before it has been.</summary>
     private Vector2? _seenFromHer;
 
@@ -89,7 +109,9 @@ public partial class VisorLight : Node2D
         // 2026-11-30).
         Visible = samus.Visible && samus.Form != Player.Crawling && samus.State is not CrystalFlashState && room.Session.Light.Shows(Look.VisorLight)
             // A lit room needs no light of hers (#4329).
-            && !room.Session.Light.RoomLit;
+            && !room.Session.Light.RoomLit
+            // Aboard her gunship, and through the Toilet's tube, it showed through what holds her (#4381, #4417).
+            && !Aboard(room) && room.SceneFilePath != DarkTube;
         int facing = samus.ViewFacing == Facing.Left ? -1 : 1;
         GlobalPosition = VisorOf(samus, room, facing);
         // Each cone's light stands at the visor, with the cone's picture for the way it is thrown. Facing the screen,

@@ -39,6 +39,26 @@ public partial class TerrainShadows : Node2D
     private bool[]? _built;
 
     /// <summary>
+    /// The picture each tile shows, as last followed (<see cref="Terrain.PictureShownAt"/>): what an open tile covers its
+    /// open pixels with (<see cref="Terrain.CoverAt"/>) and where a solid tile's black outline lies
+    /// (<see cref="Terrain.OutlinePixels"/>) follow from it.
+    /// </summary>
+    private string[]? _builtPictures;
+
+    /// <summary>
+    /// The room's open pixels something is drawn on in front of the room's things, a tile Samus passes through (#4391): the rock's face against them
+    /// is no outline, as a face against more rock is not, though light passes them.
+    /// </summary>
+    private bool[] _covered = [];
+
+    /// <summary>
+    /// The rock's black outline against the open room (<see cref="Terrain.OutlinePixels"/>, #4396): taken as the open,
+    /// as on the cartridge it shows as the black behind the room, so the air glows over it as over the air beside it
+    /// and the rock's face lies within it.
+    /// </summary>
+    private bool[] _outline = [];
+
+    /// <summary>
     /// The room's solid pixels as light meets them when it was last built, row by row; the room's width and height in
     /// pixels; and, for each of its pixels, how deep into rock it lies (<see cref="Depth"/>'s bytes), whether it lies at
     /// least <see cref="Reach"/> deep, and whether it is solid or an open speck shut within rock
@@ -83,15 +103,23 @@ public partial class TerrainShadows : Node2D
                 casts[row * tiles.Columns + column] = tiles.CastsShadow(row, column);
         }
 
-        if (_built is { } built && built.AsSpan().SequenceEqual(casts))
+        var pictures = new string[casts.Length];
+        for (int row = 0; row < tiles.Rows; row++)
+        {
+            for (int column = 0; column < tiles.Columns; column++)
+                pictures[row * tiles.Columns + column] = tiles.PictureShownAt(row, column);
+        }
+
+        if (_built is { } built && built.AsSpan().SequenceEqual(casts) && _builtPictures is { } builtPictures && builtPictures.AsSpan().SequenceEqual(pictures))
             return;
-        _built = casts;
+        (_built, _builtPictures) = (casts, pictures);
         int width = tiles.WidthInPixels, height = tiles.HeightInPixels;
-        bool[] solid = tiles.SolidPixels();
+        bool[] solid = tiles.SolidPixels(), covered = tiles.CoveredPixels();
+        bool[] outline = tiles.OutlinePixels(solid, covered);
         if (_solid is { } was && width == _width && height == _height)
-            Change(was, solid);
+            Change(was, solid, covered, outline);
         else
-            Build(solid, width, height);
+            Build(solid, covered, outline, width, height);
     }
 
     /// <summary>The side of the square patches the room is kept in, in pixels.</summary>
@@ -104,8 +132,8 @@ public partial class TerrainShadows : Node2D
     /// </summary>
     private const int DepthReach = (3 * Reach + 2 + 2) / 3;
 
-    /// <summary>Builds it whole from the room's solid pixels: its depth, its outlines' pixels and every patch's occluders.</summary>
-    private void Build(bool[] solid, int width, int height)
+    /// <summary>Builds it whole from the room's solid pixels and the open ones drawn on: its depth, its outlines' pixels and every patch's occluders.</summary>
+    private void Build(bool[] solid, bool[] covered, bool[] outline, int width, int height)
     {
         foreach (Node old in GetChildren())
         {
@@ -113,7 +141,7 @@ public partial class TerrainShadows : Node2D
             old.QueueFree();
         }
 
-        (_solid, _width, _height) = (solid, width, height);
+        (_solid, _covered, _outline, _width, _height) = (solid, covered, outline, width, height);
         (_depth, _deep) = (new byte[width * height], new bool[width * height]);
         Measure(new Rect2I(0, 0, width, height), retrace: null);
         Depth = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, _depth));
@@ -128,13 +156,14 @@ public partial class TerrainShadows : Node2D
     }
 
     /// <summary>
-    /// Follows the room's solid pixels where they changed from <paramref name="was"/>: the depth measured again about each
-    /// patch whose rock changed, the specks found again, and each patch whose outlines' pixels changed, or those beside
+    /// Follows the room's solid pixels where they changed from <paramref name="was"/>, and its open ones drawn on: the depth
+    /// measured again about each patch whose rock or drawing changed, the specks found again, and each patch whose outlines' pixels changed, or those beside
     /// them, outlined again. The same, to the pixel and the edge, as built whole.
     /// </summary>
-    private void Change(bool[] was, bool[] solid)
+    private void Change(bool[] was, bool[] solid, bool[] covered, bool[] outline)
     {
-        _solid = solid;
+        (bool[] wasCovered, bool[] wasOutline) = (_covered, _outline);
+        (_solid, _covered, _outline) = (solid, covered, outline);
         var retrace = new bool[_patches.Length];
         Rect2I room = new(0, 0, _width, _height);
         for (int patch = 0; patch < _patches.Length; patch++)
@@ -142,7 +171,9 @@ public partial class TerrainShadows : Node2D
             Rect2I area = PatchArea(patch);
             bool changed = false;
             for (int y = area.Position.Y; y < area.End.Y && !changed; y++)
-                changed = !was.AsSpan(y * _width + area.Position.X, area.Size.X).SequenceEqual(solid.AsSpan(y * _width + area.Position.X, area.Size.X));
+                changed = !was.AsSpan(y * _width + area.Position.X, area.Size.X).SequenceEqual(solid.AsSpan(y * _width + area.Position.X, area.Size.X))
+                    || !wasCovered.AsSpan(y * _width + area.Position.X, area.Size.X).SequenceEqual(covered.AsSpan(y * _width + area.Position.X, area.Size.X))
+                    || !wasOutline.AsSpan(y * _width + area.Position.X, area.Size.X).SequenceEqual(outline.AsSpan(y * _width + area.Position.X, area.Size.X));
             if (changed)
                 Measure(area.Grow(DepthReach).Intersection(room), retrace);
         }
@@ -177,7 +208,9 @@ public partial class TerrainShadows : Node2D
     private void Measure(Rect2I area, bool[]? retrace)
     {
         Rect2I read = area.Grow(DepthReach).Intersection(new Rect2I(0, 0, _width, _height));
-        int[] apart = Apart(_solid!, _width, read);
+        bool[] solid = _solid!;
+        bool[] outline = _outline;
+        int[] apart = Apart(solid, _covered, outline, _width, read);
 
         // Plain numbers and arrays, read once: the first build of a room runs before the runtime has worked its code
         // over, and a property read for each pixel was a call for each, most of a large room's build.
@@ -189,7 +222,9 @@ public partial class TerrainShadows : Node2D
             int row = y * width, readRow = (y - readTop) * readWidth - readLeft;
             for (int x = left; x < right; x++)
             {
-                int distance = Math.Min(apart[readRow + x], levels.Length - 1);
+                // An open pixel drawn on is no rock, nor is the rock's black outline against the open: only the
+                // rock's own pixels take a depth.
+                int distance = solid[row + x] && !outline[row + x] ? Math.Min(apart[readRow + x], levels.Length - 1) : 0;
                 depth[row + x] = levels[distance];
 
                 // Rock at least so deep stops light from going on through it, from either side; the rock's outline stops
@@ -339,11 +374,11 @@ public partial class TerrainShadows : Node2D
     }
 
     /// <summary>
-    /// Every pixel of <paramref name="window"/>'s distance to the nearest open pixel within it, in thirds of a pixel (a
-    /// step across or down three, a step slantwise four, close to the true distance), row by row across the window:
-    /// none in the open. Past the window's edges is solid.
+    /// Every pixel of <paramref name="window"/>'s distance to the nearest open pixel within it that nothing is drawn on
+    /// (<paramref name="covered"/>), in thirds of a pixel (a step across or down three, a step slantwise four, close to
+    /// the true distance), row by row across the window: none in the open. Past the window's edges is solid.
     /// </summary>
-    private static int[] Apart(bool[] solid, int roomWidth, Rect2I window)
+    private static int[] Apart(bool[] solid, bool[] covered, bool[] outline, int roomWidth, Rect2I window)
     {
         int width = window.Size.X, height = window.Size.Y;
         // Past the room's edges is solid, as far as can be: each pass reads only what lies within the room. Plain loops
@@ -355,7 +390,7 @@ public partial class TerrainShadows : Node2D
         {
             int from = (window.Position.Y + y) * roomWidth + window.Position.X;
             for (int x = 0; x < width; x++)
-                apart[y * width + x] = solid[from + x] ? Far : 0;
+                apart[y * width + x] = (solid[from + x] && !outline[from + x]) || covered[from + x] ? Far : 0;
         }
 
         for (int y = 0; y < height; y++)

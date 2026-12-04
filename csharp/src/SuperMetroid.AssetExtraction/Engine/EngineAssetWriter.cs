@@ -34,6 +34,7 @@ public sealed partial class EngineAssetWriter
     [
         ("what the rooms share", writer => writer.WriteShared()),
         ("the rooms' tiles", writer => writer.BuildLayouts()),
+        ("the rooms' filled spaces", writer => writer.WriteFills()),
         ("the enemies", writer => writer.WriteEnemies()),
         ("the doors' caps", writer => writer.WriteDoorCaps()),
         ("the gates", writer => writer.WriteGates()),
@@ -94,6 +95,8 @@ public sealed partial class EngineAssetWriter
         ("the rooms' colour effects", writer => writer.WriteRoomColourEffects()),
         // The hot rooms' glow reads the rooms' blocks as they were cut and their heat effects' colours.
         ("the hot rooms' glow", writer => writer.WriteHeatGlows()),
+        // The lamps over the growing shutters read the rooms' blocks as they were cut.
+        ("the shutters' lamps", writer => writer.WriteShutterLampGlows()),
         // The glowing enemies' emission maps read their pictures once every enemy has written them.
         ("the glowing enemies", writer => writer.WriteEnemyGlows()),
         // The pictures' twins once every picture is written.

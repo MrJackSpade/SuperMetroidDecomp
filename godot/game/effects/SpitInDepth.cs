@@ -26,6 +26,12 @@ namespace Game.Effects;
 /// <item>The energy an enemy leaves to be picked up: an orb of its magenta energy, white at its heart, that swells and
 /// throws off a ring of light as its pictures pulse (bright, ringed, dark, scattered), as large as its pictures; where it
 /// lies, when it blinks out and how it is picked up stay the pickup's own.</item>
+/// <item>Mother Brain's blue ring (#4427): a thin hoop of cyan energy, white-hot along its middle, its edge boiling, as
+/// large as its picture as it forms and spreads, tilting as it flies and shimmering, nothing in its middle; it lights the
+/// room about it in its cyan, more widely as it grows.</item>
+/// <item>The beam from Mother Brain's hand (#4428): a fire of its own, redder and fiercer than any other, each piece a
+/// ball of boiling red fire about a white-yellow heart, flames licking up from it, as large and as hot as its picture
+/// (small and red as it is laid, white as it flares); it lights the room about it in its red.</item>
 /// </list>
 /// Its colours are its picture's (its brightest, its most coloured and its darkest). Each lights the room about it in its
 /// colour, flickering, the eye door's spit more brightly as it fills. Its burst, and the cloud of fire a shot leaves of
@@ -69,6 +75,12 @@ public sealed class SpitInDepth
 
         /// <summary>The energy an enemy leaves to be picked up.</summary>
         Energy,
+
+        /// <summary>Mother Brain's blue ring.</summary>
+        BlueRing,
+
+        /// <summary>A piece of the beam from Mother Brain's hand.</summary>
+        HandFire,
     }
 
     /// <summary>What a picture is the spit of, if it is one's in flight.</summary>
@@ -80,6 +92,8 @@ public sealed class SpitInDepth
         : picture.StartsWith("bosses/draygon/cannon_shot/", StringComparison.Ordinal) ? Kind.Orb
         : picture.StartsWith("enemies/rinka/", StringComparison.Ordinal) ? Kind.Ring
         : picture.StartsWith("pickups/small_energy_timeline/", StringComparison.Ordinal) || picture.StartsWith("pickups/big_energy_timeline/", StringComparison.Ordinal) ? Kind.Energy
+        : picture.StartsWith("bosses/mother_brain/ring/", StringComparison.Ordinal) ? Kind.BlueRing
+        : picture.StartsWith("bosses/mother_brain/hand_beam/", StringComparison.Ordinal) ? Kind.HandFire
         : null;
 
     /// <summary>A picture's colours: its brightest, its most coloured, and its darkest.</summary>
@@ -101,6 +115,9 @@ public sealed class SpitInDepth
     private readonly MeshInstance3D _core = Solid();
     private readonly MeshInstance3D _shell = Glowing();
     private readonly MeshInstance3D _ring = Glowing();
+
+    /// <summary>The white-hot line along the middle of Mother Brain's blue ring.</summary>
+    private readonly MeshInstance3D _glint = Glowing();
     private readonly MeshInstance3D _halo = Halo();
     private readonly MeshInstance3D _flame;
     private readonly ShaderMaterial _flameLook = new() { Shader = EffectNoise.Flame };
@@ -127,6 +144,16 @@ public sealed class SpitInDepth
             _shell.MaterialOverride = Rough(OrbRough);
             _ring.MaterialOverride = Rough(RingRough);
         }
+        else if (kind == Kind.BlueRing)
+        {
+            _ring.MaterialOverride = Rough(RingRough);
+        }
+        else if (kind == Kind.HandFire)
+        {
+            // The hand's fire boils all over, its heart less than its shell.
+            _core.MaterialOverride = Rough(HandFireHeartRough);
+            _shell.MaterialOverride = Rough(TurretRough);
+        }
         else if (kind == Kind.Orb)
         {
             // A cannon's orb boils over all its outside, its heart too (the owner's, 2026-12-01: a smooth ball had not
@@ -134,14 +161,20 @@ public sealed class SpitInDepth
             _core.MaterialOverride = Rough(TurretRough);
             _shell.MaterialOverride = Rough(TurretRough);
         }
-        _flame = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(FlameLength, FlameHeight) }, MaterialOverride = _flameLook, Visible = kind is Kind.Fireball or Kind.Blaze or Kind.Flame };
+        _flame = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(FlameLength, FlameHeight) }, MaterialOverride = _flameLook, Visible = kind is Kind.Fireball or Kind.Blaze or Kind.Flame or Kind.HandFire };
         _flameLook.SetShaderParameter(SeedUniform, _random.RandfRange(0, 100));
-        // A rinka's ring is thicker than the eye door's (the owner's, 2026-12-01).
-        _ring.Mesh = kind == Kind.Ring
-            ? new TorusMesh { InnerRadius = 3.3f, OuterRadius = 6.1f, Rings = 32, RingSegments = 12 }
-            : new TorusMesh { InnerRadius = 4, OuterRadius = 5.6f, Rings = 32, RingSegments = 12 };
+        // A rinka's ring is thicker than the eye door's (the owner's, 2026-12-01); Mother Brain's is a thin hoop.
+        _ring.Mesh = kind switch
+        {
+            Kind.Ring => new TorusMesh { InnerRadius = 3.3f, OuterRadius = 6.1f, Rings = 32, RingSegments = 12 },
+            Kind.BlueRing => new TorusMesh { InnerRadius = 4.7f, OuterRadius = 5.6f, Rings = 48, RingSegments = 10 },
+            _ => new TorusMesh { InnerRadius = 4, OuterRadius = 5.6f, Rings = 32, RingSegments = 12 },
+        };
+        _glint.Mesh = new TorusMesh { InnerRadius = 5.05f, OuterRadius = 5.25f, Rings = 48, RingSegments = 6 };
+        _glint.Visible = false;
         // A torus lies flat; stood up, it faces the camera.
         _ring.Rotation = new Vector3(Mathf.Pi / 2, 0, 0);
+        _ring.AddChild(_glint);
         _root.AddChild(_halo);
         _root.AddChild(_flame);
         _root.AddChild(_ring);
@@ -167,7 +200,7 @@ public sealed class SpitInDepth
     public void Show(Vector2 middle, Vector3 at, string picture, Texture2D shown, float delta, Vector2 going)
     {
         _age += delta;
-        Colours colours = ColoursOf(shown);
+        Colours colours = _kind == Kind.HandFire ? HandFireColours : ColoursOf(shown);
         float flicker = _random.RandfRange(0.85f, 1.15f);
         _root.Visible = true;
         _root.Position = at;
@@ -181,14 +214,22 @@ public sealed class SpitInDepth
             Kind.Flame => ShowFireball(colours, flicker, Vector2.Down, Math.Clamp(ExtentOf(shown).Y / FlameStands, 0.2f, 1.4f)),
             Kind.Orb => ShowOrb(picture, shown, colours, flicker),
             Kind.Ring => ShowRing(shown, colours, flicker),
+            Kind.BlueRing => ShowBlueRing(shown, colours, flicker),
+            Kind.HandFire => ShowHandFire(picture, shown, colours, flicker),
             _ => ShowEnergy(picture, shown, colours),
         };
         _light.Enabled = true;
         _light.GlobalPosition = middle;
         _light.Color = colours.Mid;
         _light.Energy = 2.0f * light * flicker;
-        // A cannon's orb lights the chamber about it far and wide; a spit, the room just about it.
-        _light.TextureScale = _kind == Kind.Orb ? 1.2f : 0.3f;
+        // A cannon's orb lights the chamber about it far and wide; Mother Brain's ring more widely as it grows; a spit,
+        // the room just about it.
+        _light.TextureScale = _kind switch
+        {
+            Kind.Orb => 1.2f,
+            Kind.BlueRing => 0.2f + ExtentOf(shown).X / 60f,
+            _ => 0.3f,
+        };
     }
 
     /// <summary>Takes it out of the scene and the room.</summary>
@@ -314,6 +355,69 @@ public sealed class SpitInDepth
         // A ring and nothing in its middle: no soft glow over it, which filled the hole (the owner's: a "cheerio").
         _halo.Scale = Vector3.Zero;
         return 0.8f;
+    }
+
+    /// <summary>
+    /// Mother Brain's blue ring: a thin hoop as large as its picture, white-hot along its middle, its edge boiling,
+    /// tilting as it flies and shimmering, nothing in its middle. How bright its light is.
+    /// </summary>
+    private float ShowBlueRing(Texture2D shown, Colours colours, float flicker)
+    {
+        _flame.Visible = false;
+        _core.Visible = false;
+        _shell.Visible = false;
+        float size = ExtentOf(shown).X / RingAcross;
+        _ring.Visible = true;
+        _ring.Scale = new Vector3(size, size, size);
+        _ring.Rotation = new Vector3(Mathf.Pi / 2 + 0.45f * Mathf.Sin(_age * 3.1f), 0.3f * Mathf.Cos(_age * 2.3f), _age * 0.8f);
+        Tint(_ring, Shown(colours.Mid, 0.75f * flicker) with { A = 0.85f });
+        _glint.Visible = true;
+        Tint(_glint, Shown(colours.Hot.Lerp(Colors.White, 0.6f), 0.7f * flicker) with { A = 0.9f });
+        // A hoop and nothing in its middle: no soft glow over it to fill the hole.
+        _halo.Scale = Vector3.Zero;
+        return 0.6f + 0.04f * ExtentOf(shown).X;
+    }
+
+    /// <summary>The colours of the hand's fire, whatever its picture's: a white-yellow heart, a fierce red, a deep red at its edge.</summary>
+    private static readonly Colours HandFireColours = new(new Color(1f, 0.93f, 0.55f), new Color(1f, 0.2f, 0.03f), new Color(0.5f, 0.02f, 0f));
+
+    /// <summary>How rough the hand fire's heart is, in game pixels: less than its shell (<see cref="TurretRough"/>).</summary>
+    private const float HandFireHeartRough = 2f;
+
+    /// <summary>How wide a piece of the hand's fire stands at its own size (<see cref="ShowFireball"/>'s), in game pixels.</summary>
+    private const float HandFireAcross = 9f;
+
+    /// <summary>
+    /// A piece of the beam from Mother Brain's hand: a ball of boiling red fire about a white-yellow heart, flames licking
+    /// up from it, as large as its picture and as hot as its picture's stage (small and red as it is laid, white as it
+    /// flares). How bright its light is.
+    /// </summary>
+    private float ShowHandFire(string picture, Texture2D shown, Colours colours, float flicker)
+    {
+        string stage = Path.GetFileNameWithoutExtension(picture);
+        float heat = stage switch
+        {
+            "projectile_mother_brain_hand_beam_orb_small" => 0.45f,
+            "projectile_mother_brain_hand_beam_orb_red" => 0.6f,
+            "projectile_mother_brain_hand_beam_orb_red_yellow_core" => 0.75f,
+            "projectile_mother_brain_hand_beam_orb_orange" => 0.85f,
+            "projectile_mother_brain_hand_beam_orb_yellow" => 0.95f,
+            "projectile_mother_brain_hand_beam_orb_white_core" => 1.05f,
+            "projectile_mother_brain_hand_beam_orb_white" => 1.2f,
+            _ => throw new InvalidOperationException($"The hand's fire shows a picture of no stage it is built for: \"{picture}\"."),
+        };
+        float size = Math.Max(0.5f, ExtentOf(shown).X / HandFireAcross);
+        // Its flames rise from it: the ball below, their tips above.
+        ShowFireball(colours, flicker, Vector2.Down, size);
+        _core.Position = Vector3.Zero;
+        _shell.Position = Vector3.Zero;
+        _flame.Position = new Vector3(0, (FlameLength / 2 - FlameHead) * size * 0.6f, -3);
+        _flame.Scale = new Vector3(size * 0.6f, size * 0.8f, 1);
+        Paint(_core, Shown(colours.Hot.Lerp(Colors.White, Math.Max(0, heat - 0.8f)), Math.Min(1f, CoreShows * (0.6f + heat))));
+        Tint(_shell, Shown(colours.Mid, 0.6f + 0.5f * heat) with { A = ShellShows * 2.2f });
+        _halo.Scale = new Vector3(16 * size, 16 * size, 1);
+        Tint(_halo, colours.Mid with { A = HaloShows * (0.8f + 0.6f * heat) });
+        return 0.8f * heat;
     }
 
     /// <summary>

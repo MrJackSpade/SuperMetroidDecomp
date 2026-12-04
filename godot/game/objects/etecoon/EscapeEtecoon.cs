@@ -50,8 +50,15 @@ public partial class EscapeEtecoon : Creature
     private bool HaveEscaped => Room.Session.Progress.Has(StoryEvents.AnimalsEscaped);
 
     /// <inheritdoc/>
+    /// <remarks>Come into once the animals have escaped, its cell is empty: it has gone (the owner's, 2026-12-03, #4429).</remarks>
     protected override void OnEnterRoom()
     {
+        if (HaveEscaped)
+        {
+            Room.Remove(this);
+            return;
+        }
+
         Facing = StartsFacing;
         _thanked = false;
         _doing = Waits ? Doing.Waiting : Doing.Running;

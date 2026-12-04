@@ -16,6 +16,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// glowing blocks are not its red lights); and the escape's red flashes, by the pixels a step turns red alone, which
 /// the game shines in the colours the flash shows them in, as strongly as they are red (#4284). The throbbing blue star
 /// holes of Spore Spawn's room glow by its spores' colour effect's colours, as the room's tiles show them (#4327).
+/// What a level draws behind itself glows the same way (#4394: Double Chamber's background, whose veins the heat pulses):
+/// written beside its picture, "&lt;picture&gt;.&lt;effect&gt;.glow.png" and ".glow_front.png", where any of it glows.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -29,18 +31,22 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>
     /// The colour effects whose colours glow: a hot room's heat, Mother Brain's room's lights, the green lights all over
-    /// the Wrecked Ship's tiles once its power is back, Spore Spawn's room's blue star holes, and the escape's red flashes.
+    /// the Wrecked Ship's tiles once its power is back, Spore Spawn's room's blue star holes, the escape's red flashes,
+    /// and the flashing red lights on the tubes in Red Brinstar's walls (#4386).
     /// </summary>
     private static readonly ColourEffectId[] HeatColourEffects =
     [
         ColourEffectId.NorfairForegroundAndHeatPhase, ColourEffectId.NorfairGreenForegroundHeatGlow,
         ColourEffectId.NorfairPurpleForegroundHeatGlow, ColourEffectId.NorfairDarkForegroundHeatGlow,
         ColourEffectId.TourianGlowingArkanoidBlocksAndRedOrbs, ColourEffectId.WreckedShipGreenLights,
-        ColourEffectId.SporeSpawnBlueBackgroundSpores, .. TurnedRedGlow,
+        ColourEffectId.SporeSpawnBlueBackgroundSpores, ColourEffectId.BeaconFlashing, .. TurnedRedGlow,
     ];
 
-    /// <summary>The colour effects whose reds alone glow: Mother Brain's room's, whose red lights flash beside its glowing blocks.</summary>
-    private static readonly ColourEffectId[] RedsAloneGlow = [ColourEffectId.TourianGlowingArkanoidBlocksAndRedOrbs];
+    /// <summary>
+    /// The colour effects whose reds alone glow: Mother Brain's room's, whose red lights flash beside its glowing blocks;
+    /// and the tubes' beacons, whose red light alone glows, not their yellow and white (#4386).
+    /// </summary>
+    private static readonly ColourEffectId[] RedsAloneGlow = [ColourEffectId.TourianGlowingArkanoidBlocksAndRedOrbs, ColourEffectId.BeaconFlashing];
 
     /// <summary>Whether a colour is red: more red in it than green or blue, by a good deal.</summary>
     private static bool IsRed(int colour) => (colour >> 16 & 0xff) > 2 * Math.Max(colour >> 8 & 0xff, colour & 0xff) && (colour >> 16 & 0xff) > 0x30;
@@ -90,8 +96,39 @@ public sealed partial class EngineAssetWriter
         (RgbaPixel[] pixels, int width, int height, _) = Layouts.RoomPixels(state);
         int[] regions = Layouts.RoomRegions(state);
         bool[] front = Layouts.RoomFront(state);
+        RgbaPixel[] glows = Glowing(pixels, regions, changed, effect);
         var behind = new RgbaPixel[pixels.Length];
         var inFront = new RgbaPixel[pixels.Length];
+        for (int i = 0; i < pixels.Length; i++)
+            (front[i] ? inFront : behind)[i] = glows[i];
+
+        _tree.WritePicture(HeatGlowPath(layout, effect, "glow"), width, height, behind);
+        _tree.WritePicture(HeatGlowPath(layout, effect, "glow_front"), width, height, inFront);
+
+        // What the level draws behind itself, where any of it glows: its picture is the level's, shared by every room
+        // drawing that level in that set of graphics, and written once.
+        if (Layouts.LevelBackgroundOf(state) is not { Any: true } background)
+            return;
+        string picture = EngineLayouts.LevelBackgroundPath(state, EngineSheets.FileName(sheet));
+        if (_tree.Holds(HeatGlowPath(picture[..^".png".Length] + ".json", effect, "glow")))
+            return;
+        int[] everywhere = new int[background.Behind.Length];
+        RgbaPixel[] backGlows = Glowing(background.Behind, background.Regions ?? everywhere, changed, effect);
+        RgbaPixel[] frontGlows = background.AnyInFront ? Glowing(background.Front, background.FrontRegions ?? everywhere, changed, effect) : new RgbaPixel[background.Behind.Length];
+        if (backGlows.All(pixel => pixel.A == 0) && frontGlows.All(pixel => pixel.A == 0))
+            return;
+        _tree.WritePicture(HeatGlowPath(picture[..^".png".Length] + ".json", effect, "glow"), background.Width, background.Height, backGlows);
+        _tree.WritePicture(HeatGlowPath(picture[..^".png".Length] + ".json", effect, "glow_front"), background.Width, background.Height, frontGlows);
+    }
+
+    /// <summary>
+    /// The pixels of <paramref name="pixels"/> that glow in an effect's colours: those in a colour it changes, in the
+    /// region the change holds in (<paramref name="regions"/>, the pixels'), its reds alone for an effect whose reds
+    /// alone glow; clear elsewhere.
+    /// </summary>
+    private static RgbaPixel[] Glowing(RgbaPixel[] pixels, int[] regions, HashSet<(int Colour, int Region)> changed, ColourEffectId effect)
+    {
+        var glows = new RgbaPixel[pixels.Length];
         for (int i = 0; i < pixels.Length; i++)
         {
             RgbaPixel pixel = pixels[i];
@@ -102,10 +139,9 @@ public sealed partial class EngineAssetWriter
                 continue;
             if (RedsAloneGlow.Contains(effect) && !IsRed(colour))
                 continue;
-            (front[i] ? inFront : behind)[i] = pixel;
+            glows[i] = pixel;
         }
 
-        _tree.WritePicture(HeatGlowPath(layout, effect, "glow"), width, height, behind);
-        _tree.WritePicture(HeatGlowPath(layout, effect, "glow_front"), width, height, inFront);
+        return glows;
     }
 }

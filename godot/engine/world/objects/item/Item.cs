@@ -102,6 +102,8 @@ public partial class Item : RoomObject, IFinishesAfterMessages
             // nothing: the Varia Suit (#4272).
             AddChild(new Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true });
             AddChild(new Actors.Components.SurfaceEmission { Name = "Shine", GlowsByMap = true, Map = "shine", Strength = 0 });
+            // Every item glows faintly all over, but for those, as an enemy does (#4403).
+            Actors.Components.SurfaceEmission.AddFaintTo(visual);
         }
 
         _timeline = _type.Timeline.Length > 0 ? new TimelinePlayer(FrameTimeline.Read(Room.Content.ReadData(_type.Timeline))) : null;

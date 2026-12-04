@@ -16,8 +16,11 @@ namespace Game.Effects;
 /// on the graphics card (<see cref="Baked"/>), falls on the rock about it and on Samus, and shows in the room's air.
 /// Each effect's glow pulses with how bright its step shows its colours against the pictures' own. A tile glows only
 /// while it shows what it showed as the room began: a block broken or taken away, or a tile a patch changes, glows no
-/// more, and its light goes with it, until it shows that picture again (a block grown back). Presentation alone:
-/// nothing of play reads it.
+/// more, and its light goes with it, until it shows that picture again (a block grown back). What glows of the room's
+/// backdrops glows the same way (#4394: the veins of Double Chamber's background, which the heat pulses, give off
+/// light): the extractor writes it beside a backdrop's picture ("&lt;picture&gt;.&lt;effect&gt;.glow.png",
+/// ".glow_front.png") where any of it glows, and it is drawn laid as the picture is, over it, its light thrown from
+/// where the picture lies, scrolling with it. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class HeatGlow : Node2D, IPlaced, IRecoloured
 {
@@ -72,6 +75,12 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     /// <summary>Each effect's glow, by the name it shows its colours under.</summary>
     private readonly Dictionary<string, Glowing> _glows = [];
 
+    /// <summary>Each effect's glows of the room's backdrops, by the name it shows its colours under.</summary>
+    private readonly Dictionary<string, List<Glowing>> _backdropGlows = [];
+
+    /// <summary>Every glow it shows now: the tiles' and the backdrops'.</summary>
+    private IEnumerable<Glowing> AllGlows => _glows.Values.Concat(_backdropGlows.Values.SelectMany(glows => glows));
+
     /// <summary>
     /// Every tile that glows in any effect's colours, with the picture it showed as the room began and whether it
     /// glows now: it does while it shows that picture.
@@ -101,7 +110,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             room.Terrain.TilesChanged -= Follow;
 
         // What reads a softening's first pass lets go of it first: its viewports may be freed in either order.
-        foreach (Glowing glow in _glows.Values)
+        foreach (Glowing glow in AllGlows)
             glow.LetGo();
     }
 
@@ -131,11 +140,16 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
 
         // With glows switched off, nothing of it shows, its light with it.
         Visible = room.Session.Light.Shows(Look.Glow);
+        // It lies over the tiles that glow, wherever they are shown: thrown with them as the room shakes (#4426).
+        Position = room.Terrain.Position;
 
-        // Drawn unshaded, the world's dark does not reach it.
-        foreach (Glowing glow in _glows.Values)
+        // Drawn unshaded and added on, at its own strength; one red as shown gives back what the world's dark takes, so
+        // a flash shows as plainly as on the cartridge (#4283).
+        Color plain = RedAsShown.Plain(room.Session.Light);
+        foreach (Glowing glow in AllGlows)
         {
-            glow.Shine.SelfModulate = glow.FrontShine.SelfModulate = new Color(Glow * glow.Brightness, Glow * glow.Brightness, Glow * glow.Brightness);
+            float strength = (GlowsRedAsShown ? plain.R : Glow) * glow.Brightness;
+            glow.Shine.SelfModulate = glow.FrontShine.SelfModulate = new Color(strength, strength, strength);
             glow.Throw(ThrowStrength * glow.Brightness);
         }
     }
@@ -154,6 +168,12 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         {
             if (_glows.Remove(source, out Glowing? gone))
                 gone.Free();
+            if (_backdropGlows.Remove(source, out List<Glowing>? backdrops))
+            {
+                foreach (Glowing backdrop in backdrops)
+                    backdrop.Free();
+            }
+
             return;
         }
 
@@ -164,8 +184,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
                 : throw new InvalidOperationException($"The heat glow \"{Name}\" is shown colours by \"{source}\", which it does not glow with.");
             string layout = room.Terrain.LayoutFile;
             string written = $"{layout[..^".json".Length]}.{effect}";
-            glow = new Glowing(this, source, room.Session.Content.ReadPicture($"{written}.glow.png"), room.Session.Content.ReadPicture($"{written}.glow_front.png"));
+            glow = new Glowing(this, this, source, room.Session.Content.ReadPicture($"{written}.glow.png"), room.Session.Content.ReadPicture($"{written}.glow_front.png"));
             _glows[source] = glow;
+            _backdropGlows[source] = [.. BackdropGlows(room, source, effect)];
             int size = room.Terrain.TileSize;
             foreach ((int row, int column) in glow.Tiles(size))
             {
@@ -182,15 +203,40 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             glow.Changed();
         }
 
-        if (GlowsRedAsShown)
+        foreach (Glowing shown in _backdropGlows[source].Prepend(glow))
         {
-            // Its pixels show as red as the effect shows them, at full strength.
-            glow.ShowColours(swaps);
-            glow.Brightness = 1;
+            if (GlowsRedAsShown)
+            {
+                // Its pixels show as red as the effect shows them, at full strength.
+                shown.ShowColours(swaps);
+                shown.Brightness = 1;
+            }
+            else
+            {
+                shown.Brightness = swaps.Count == 0 ? 1 : BrightnessOf(swaps);
+            }
         }
-        else
+    }
+
+    /// <summary>
+    /// The glows, in one effect's colours, of the room's backdrops whose pictures glow in them: each drawn under its
+    /// backdrop, laid as its picture is, so it scrolls with it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A backdrop whose picture glows steps through pictures: its glow is of its one picture.</exception>
+    private IEnumerable<Glowing> BackdropGlows(Room room, string source, string effect)
+    {
+        foreach (Backdrop backdrop in room.GetChildren().OfType<Backdrop>())
         {
-            glow.Brightness = swaps.Count == 0 ? 1 : BrightnessOf(swaps);
+            string named = backdrop.PictureNamed;
+            if (named.Length == 0)
+                continue;
+            string written = $"{named[..^".png".Length]}.{effect}";
+            if (!room.Session.Content.Has($"{written}.glow.png"))
+                continue;
+            if (backdrop.MovingFile.Length > 0)
+                throw new InvalidOperationException($"The backdrop \"{backdrop.Name}\" of \"{room.Name}\" glows in \"{effect}\" and steps through pictures; its glow is of one picture.");
+            yield return new Glowing(this, backdrop, $"{source}{backdrop.Name}", room.Session.Content.ReadPicture($"{written}.glow.png"),
+                room.Session.Content.ReadPicture($"{written}.glow_front.png"));
         }
     }
 
@@ -229,28 +275,68 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
         return from > 0 ? to / from : 0;
     }
 
+    /// <summary>Draws a backdrop's glow laid as the backdrop lays its picture, again each frame as the backdrop scrolls.</summary>
+    private sealed partial class LaidGlow : Node2D
+    {
+        public Backdrop? Of { get; init; }
+
+        public Texture2D? Map { get; init; }
+
+        /// <inheritdoc/>
+        public override void _Process(double delta) => QueueRedraw();
+
+        /// <inheritdoc/>
+        public override void _Draw()
+        {
+            if (Of is null || Map is null)
+                throw new InvalidOperationException($"The backdrop glow \"{Name}\" is drawn before it is given its backdrop and map.");
+            Of.DrawLaid(this, Map);
+        }
+    }
+
     /// <summary>
-    /// One effect's glow: what shines behind the room's things and in front of them, as written and as it is now with
-    /// the tiles that glow no more taken out, and the light softened from it.
+    /// One effect's glow of the room's tiles or of one of its backdrops: what shines behind the room's things and in
+    /// front of them, as written and as it is now with the tiles that glow no more taken out, and the light softened
+    /// from it.
     /// </summary>
     private sealed class Glowing
     {
         private readonly Image _behind, _front, _behindNow, _frontNow;
         private readonly ImageTexture _behindShown, _frontShown;
 
-        public Glowing(HeatGlow of, string name, Image behind, Image front)
+        /// <summary>
+        /// The glow of <paramref name="on"/>: the heat glow itself for the room's tiles, drawn over them where they lie;
+        /// or a backdrop, drawn under it, laid as its picture is and at the depth of its part in front for what lies in front.
+        /// </summary>
+        public Glowing(HeatGlow of, Node2D on, string name, Image behind, Image front)
         {
             (_behind, _front) = (behind, front);
             _behindNow = (Image)behind.Duplicate();
             _frontNow = (Image)front.Duplicate();
             _behindShown = ImageTexture.CreateFromImage(_behindNow);
             _frontShown = ImageTexture.CreateFromImage(_frontNow);
-            Shine = new Sprite2D { Name = $"{name}Shine", Texture = _behindShown, Centered = false, UseParentMaterial = true };
-            FrontShine = new Sprite2D
+            Vector2 at = Vector2.Zero;
+            if (on is Backdrop backdrop)
             {
-                Name = $"{name}FrontShine", Texture = _frontShown, Centered = false, UseParentMaterial = true,
-                ZIndex = RoomDepth.TilesInFront, ZAsRelative = false,
-            };
+                // Over the backdrop, as it lays its picture; what lies in front with its part in front.
+                Shine = new LaidGlow { Name = $"{name}Shine", Of = backdrop, Map = _behindShown, Material = of.Material };
+                FrontShine = new LaidGlow
+                {
+                    Name = $"{name}FrontShine", Of = backdrop, Map = _frontShown, Material = of.Material,
+                    ZIndex = RoomDepth.BackdropInFront, ZAsRelative = false,
+                };
+                at = backdrop.LaidAt;
+            }
+            else
+            {
+                Shine = new Sprite2D { Name = $"{name}Shine", Texture = _behindShown, Centered = false, UseParentMaterial = true };
+                FrontShine = new Sprite2D
+                {
+                    Name = $"{name}FrontShine", Texture = _frontShown, Centered = false, UseParentMaterial = true,
+                    ZIndex = RoomDepth.TilesInFront, ZAsRelative = false,
+                };
+            }
+
             if (of.GlowsRedAsShown)
             {
                 _look = RedAsShown.Made();
@@ -258,8 +344,8 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
                 Shine.Material = FrontShine.Material = _look;
             }
 
-            of.AddChild(Shine);
-            of.AddChild(FrontShine);
+            on.AddChild(Shine);
+            on.AddChild(FrontShine);
 
             // A glow that throws no light has none, nor anything softening one.
             if (!of.Throws)
@@ -267,13 +353,13 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             var bake = new Baked(of, name, _behindShown, _frontShown);
             var light = new PointLight2D
             {
-                Name = $"{name}Light", Position = new Vector2(behind.GetWidth(), behind.GetHeight()) / 2, Height = 30,
+                Name = $"{name}Light", Position = at + new Vector2(behind.GetWidth(), behind.GetHeight()) / 2, Height = 30,
                 // The light is the glowing rock's own, spread from it: no rock stands between the two.
                 ShadowEnabled = false,
             };
             AirLight.ShowIn(light);
             light.Texture = bake.Light;
-            of.AddChild(light);
+            on.AddChild(light);
             _thrown = (light, bake);
         }
 
@@ -305,9 +391,9 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             RedAsShown.Show(_look, swaps);
         }
 
-        public Sprite2D Shine { get; }
+        public Node2D Shine { get; }
 
-        public Sprite2D FrontShine { get; }
+        public Node2D FrontShine { get; }
 
         public float Brightness { get; set; }
 

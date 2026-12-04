@@ -117,7 +117,8 @@ ESCAPE_ACID_POINT = (240, 1344)
 ESCAPE_ACID_RISE = 0.40625
 # Each kind of glow a room's colour effects give, by its node's name and the properties it is placed with: hot rock,
 # which lights the room about it; Tourian's throbbing red lights, a few pixels each, whose light is thrown stronger so
-# that it shows on the walls about them as the rock's does (#4337); Mother Brain's red lights, which light nothing;
+# that it shows on the walls about them as the rock's does (#4337); the statues' hallway's pillars' flashing red
+# lights, larger, thrown less strongly (#4337); Mother Brain's red lights, which light nothing;
 # and the escape's red flashes, which shine red while they show red, lighting nothing.
 GLOW_KINDS = {
     'heat': ('HeatGlow', {}),
@@ -125,6 +126,7 @@ GLOW_KINDS = {
     'shine': ('ShiningLights', {'Throws': 'false'}),
     'red': ('RedFlash', {'Throws': 'false', 'GlowsRedAsShown': 'true'}),
     'holes': ('GlowingHoles', {'ThrowStrength': '12'}),
+    'beacons': ('FlashingLights', {'ThrowStrength': '20'}),
 }
 ESCAPE_ACID_DELAY = 16
 
@@ -272,6 +274,16 @@ SCREENS_CLOSED_TO_DISPLAY = {
     'MorphBall': [('PowerBombWall', (3, 2), (1008, 640, 16, 64))],
 }
 
+# Not the cartridge's: screens closed to the camera that the display shows (ScreenShownToDisplay), for as long as the
+# room is played: rooms whose camera keeps to one screen at the room's left edge, where a wider display would stand
+# about that screen and show nothing left of the room; it shows the rock of the closed screen beside it instead, the
+# room's left edge kept at its own (the owner's, #4412). By room, each (column, row). The Watering Hole's shaft and the
+# room below it, and the Spring Ball room's first screen, by the door from Shaktool's room.
+SCREENS_SHOWN_TO_DISPLAY = {
+    'WateringHole': [(1, 1), (1, 2)],
+    'Springball': [(1, 0)],
+}
+
 
 def rects(rectangles: list[tuple[int, int, int, int]]) -> str:
     """Rectangles as a scene writes a typed array of them."""
@@ -298,6 +310,13 @@ HIDDEN_AREAS = {
         # The tunnel behind the statue, under the power bomb block, that leads left: revealed only in it, not from the
         # alcove (#4199).
         ('HiddenBehindChargeBeam', [(256, 1792, 256, 256)], [(256, 1792, 256, 256)]),
+    ],
+    'GreenHillZone': [
+        # The Missile's pocket behind the pipe in the rock right of the room's middle, with the glass tube that leads to
+        # it, which the cartridge's view keeps beyond its screen's edge, the rock of the pocket's roof and floor with it:
+        # revealed in the way through the rock, from the
+        # pipe's mouth, or in the pocket (#4384).
+        ('HiddenBehindPipe', [(864, 320, 160, 112)], [(752, 368, 112, 32), (864, 320, 160, 112)]),
     ],
     'Caterpillar': [
         # The tunnel halfway up the right of the shaft, a closed screen: revealed at its mouth in the shaft's wall or in it.
@@ -660,6 +679,8 @@ class Generator:
         """
         default, conditional = self.choices[key]
         versions = [name for _, name in conditional] + [default]
+        # What each version is present under: the default's, nothing.
+        expressions: list[str | None] = [expression for expression, _ in conditional] + [None]
         doors_in = [door for door in self.doors.values() if door.to_room == key]
         merged: dict[tuple, tuple[enemies.Placed, set[int], dict[str, object]]] = {}
         # The default version's things come first, in the order it lists them; the order enemies are listed in is the
@@ -750,9 +771,16 @@ class Generator:
                               told_speed=SPEED_BOOSTER_LAVA_RISE if booster is not None else CHOZO_ACID_FALL if lowers_acid
                                     else ESCAPE_ACID_RISE if raises_acid
                                     else LAVAQUAKE_START if any(thing.name == 'Lavaquake' for thing in placed_objects.placed) else None)
-            if key in LOW_HAZE:
+            # The Wrecked Ship without its power has the haze too, in every room (the owner's, 2026-12-03, #4407).
+            unpowered_ship = snake(room.area) == 'wrecked_ship' and 'BossDead' not in (expressions[version] or '')
+            if key in LOW_HAZE or unpowered_ship:
                 shown.append(enemies.Placed(fx.FOG, 'LowHaze', {
                     'EffectName': quoted('fog'), 'LookFile': quoted('effects/fog.json'), 'Low': 'true'}, at=(0, 0), enemy=False))
+            # Water drips where the cartridge drew drips on the ceiling, which the asset extractor takes out of the
+            # layout and lists beside it (#4389).
+            drips = layout_of(room, state).removesuffix('.json') + '.drips.json'
+            if os.path.exists(os.path.join(GODOT, 'assets', drips)):
+                shown.append(enemies.Placed(fx.DRIPS, 'DrippingWater', {'DripsFile': quoted(drips)}, at=(0, 0), enemy=False))
             # Each look of lava or acid shows the liquid placed just before it.
             for at, thing in enumerate(shown):
                 if thing.scene == fx.HOT_LOOK:
@@ -770,6 +798,9 @@ class Generator:
                 elif thing.scene == fx.COLOURS and thing.name == fx.TOURIAN_LIGHTS and room.name != 'MotherBrain':
                     # The red lights of Tourian's halls glow and light the room about them as they throb (#4337).
                     heat.setdefault((thing.only_when, 'lights'), []).append(thing)
+                elif thing.scene == fx.COLOURS and thing.name == fx.BEACON_LIGHTS and room.name in fx.BEACON_ROOMS_THROWING:
+                    # The statues' hallway's pillars' red lights glow and light the hall about them as they flash (#4337).
+                    heat.setdefault((thing.only_when, 'beacons'), []).append(thing)
                 elif thing.scene == fx.COLOURS and thing.name == fx.SPORE_HOLES:
                     # Spore Spawn's room's blue star holes glow and throw a soft light as they throb (#4327).
                     heat.setdefault((thing.only_when, 'holes'), []).append(thing)
@@ -1140,6 +1171,9 @@ class Generator:
                 'position': f'Vector2({x}, {y})', 'Size': f'Vector2i({width}, {height})', 'Target': f'NodePath("../{name}")',
                 'What': quoted('open'),
             }, script='res://engine/world/Trigger.cs')
+        for column, row in SCREENS_SHOWN_TO_DISPLAY.get(room.name, []):
+            scene.node(f'ShownToDisplay{column}x{row}', '.', {'position': f'Vector2({column * 256}, {row * 256})'},
+                       script='res://engine/world/ScreenShownToDisplay.cs')
         for name, hides, reveals in HIDDEN_AREAS.get(room.name, []):
             scene.node(name, '.', {
                 'RememberedAs': quoted(f'{snake(room.name)}_{snake(name)}'),

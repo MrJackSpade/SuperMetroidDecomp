@@ -252,7 +252,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
     /// <summary>How far over its resting level the posts of a floor it lies under are looked for, in pixels: six tiles.</summary>
     private const int PostsReach = 96;
 
-    /// <summary>The narrowest gap between posts that has a lamp, in pixels.</summary>
+    /// <summary>The narrowest gap between posts, or stretch of open surface, that has a lamp, in pixels.</summary>
     private const int NarrowestGap = 4;
 
     /// <summary>The fewest gaps between posts there must be to be taken for a floor of posts over it.</summary>
@@ -425,9 +425,11 @@ public partial class BoilingLiquid : Node2D, IPlaced
     /// <summary>
     /// Where along a height lamps stand: over each stretch of it open to the air (where light does not meet rock), and
     /// open above it as deep as light goes into rock (<see cref="TerrainShadows.Reach"/>), spread evenly about
-    /// <see cref="LampsApart"/> apart, one at the least over each, however short, but none over a stretch narrower than
-    /// <see cref="NarrowestShadowed"/> within half <see cref="LampsApart"/> of the lamp before it; each saying whether it
-    /// casts shadows, as one over a stretch at least that wide does. Rock lying on the surface, with no more than a slit
+    /// <see cref="LampsApart"/> apart, one at the least over each at least <see cref="NarrowestGap"/> across, however
+    /// near the lamp before it: every gap between the platforms over a lake has its lamp (the owner's, 2026-12-03,
+    /// #4399; two narrow gaps side by side in Crocomire's room had none for the second). Each says whether it casts
+    /// shadows, as one over a stretch at least <see cref="NarrowestShadowed"/> wide does: the lamps over narrow gaps,
+    /// casting none, cost little, as the many short stretches of the Green Bubbles Missile Room's lava need. Rock lying on the surface, with no more than a slit
     /// of air between (the bridge in Crocomire's room, over acid two pixels below it), has no lamp under it: one there
     /// stood against the rock, lit it through, and the rock shone as if it gave off light of its own (#4270).
     /// </summary>
@@ -445,9 +447,9 @@ public partial class BoilingLiquid : Node2D, IPlaced
                 continue;
             float length = x - start;
             from = null;
-            bool wide = length >= NarrowestShadowed;
-            if (!wide && at.Count > 0 && start + length / 2 - at[^1].X < LampsApart / 2f)
+            if (length < NarrowestGap)
                 continue;
+            bool wide = length >= NarrowestShadowed;
             int lamps = Math.Max(1, (int)Math.Round(length / LampsApart));
             for (int i = 0; i < lamps; i++)
                 at.Add((start + (i + 0.5f) * length / lamps, wide));

@@ -36,6 +36,7 @@ namespace Game.Enemies;
 /// (<see cref="ColliderPoses"/>), and "foot_poses", where the foot's pieces are for each of the foot's pictures, taken
 /// on the foot timelines' cue "pose:" and moved as the "place:" before it moves the foot; "body_edge", the left edge of its body from its place for each height at or above
 /// "from"; "ceiling_rocks" and "sink_crumbles", each with where a rock falls and the "crumble" of the terrain there,
+/// a ceiling rock's "also" listing the crumbles of the pieces filled into its ceiling's gap that break with it (#4390),
 /// and "death_spikes", the crumbling of the spikes as it dies (<see cref="PatchSequence"/>); "walks", for each place
 /// it may stand the places it may walk to next, each with a "weight", a "to" and how many "updates" it then thinks;
 /// "spit", where its rocks leave it from, how fast they rise and the eight speeds across that chance picks from;
@@ -235,7 +236,8 @@ public partial class Kraid : Enemy
         PastPause,
     }
 
-    private sealed record Crumble(int At, int RockX, PatchSequence Change);
+    /// <summary>A crumble of its room's terrain: the height it falls at, where its rock falls, the change, and the changes that go with it.</summary>
+    private sealed record Crumble(int At, int RockX, PatchSequence Change, IReadOnlyList<PatchSequence> Also);
 
     private sealed record Walk(int Weight, int To, int Updates);
 
@@ -410,9 +412,10 @@ public partial class Kraid : Enemy
         if (_bodyEdge.Count == 0)
             throw data.Problem("must give at least one row of its body's edge");
         _ceilingRocks.Clear();
-        _ceilingRocks.AddRange(data.List("ceiling_rocks").Select(rock => new Crumble(0, rock.Int("x"), PatchSequence.Read(rock.Get("crumble")))));
+        _ceilingRocks.AddRange(data.List("ceiling_rocks").Select(rock => new Crumble(0, rock.Int("x"), PatchSequence.Read(rock.Get("crumble")),
+            rock.Has("also") ? [.. rock.List("also").Select(PatchSequence.Read)] : [])));
         _sinkCrumbles.Clear();
-        _sinkCrumbles.AddRange(data.List("sink_crumbles").Select(step => new Crumble(step.Int("y"), step.Int("x"), PatchSequence.Read(step.Get("crumble")))));
+        _sinkCrumbles.AddRange(data.List("sink_crumbles").Select(step => new Crumble(step.Int("y"), step.Int("x"), PatchSequence.Read(step.Get("crumble")), [])));
         _walks.Clear();
         foreach (DataNode row in data.List("walks"))
             _walks[row.Int("from")] = [.. row.List("to").Select(walk => new Walk(walk.Int("weight"), walk.Int("to"), walk.Int("updates")))];
@@ -831,6 +834,8 @@ public partial class Kraid : Enemy
                     Crumble rock = _ceilingRocks[_nextCeilingRock++];
                     DropCeilingRock(rock.RockX);
                     Room.Play(rock.Change.FromStart());
+                    foreach (PatchSequence also in rock.Also)
+                        Room.Play(also.FromStart());
                 }
 
                 if (Position.Y.Whole < GrownY)

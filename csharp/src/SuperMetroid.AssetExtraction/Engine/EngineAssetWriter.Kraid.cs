@@ -59,6 +59,68 @@ public sealed partial class EngineAssetWriter
         _ => throw new InvalidDataException("Kraid draws something into its room that is not one of its room's frames."),
     };
 
+    /// <summary>The row of Kraid's ceiling strip, and the columns of the gap the cartridge leaves in it, before its right wall.</summary>
+    private const int KraidCeilingRow = 18, KraidCeilingGapLeft = 17, KraidCeilingGapRight = 29;
+
+    /// <summary>The patch that takes the filled pieces of Kraid's ceiling away in a room where it has been beaten, as its own ceiling's are.</summary>
+    private const string KraidCeilingFillClearPatch = "ceiling_fill_clear";
+
+    /// <summary>
+    /// Fills the gap in Kraid's ceiling strip and has the filled pieces break as the rest do (the owner's, #4390: "I want
+    /// it filled in during extraction so that it looks whole, and then have those pieces break like the rest of them
+    /// when he rises so that it syncs up"). The strip of the cartridge's level ends short of the right wall, open above
+    /// where Kraid stands; each block of that gap is the strip's last block, solid as it is: the cartridge's player
+    /// cannot get up there, and a hole in the ceiling would let them (the owner's, #4390). Each filled piece crumbles as
+    /// the strip's own blocks do, into nothing and air, on the update
+    /// one of the nine ceiling rocks breaks its block: the gap is split in two halves, taken in turn, each from its right
+    /// then its left remaining edge inward, as the cartridge takes its own two gaps (<see cref="KraidCeilingRockDefinitions"/>),
+    /// and the first nine go with the nine rocks, the rest with the first rocks again. A room where Kraid has been beaten
+    /// takes them away with its own ceiling (<see cref="KraidCeilingFillClearPatch"/>).
+    /// </summary>
+    private void FillKraidCeiling(List<(RoomDefinition Room, RoomStateSettings State)> states, JsonArray ceilingRocks, string directory)
+    {
+        List<Position16<RoomBlocks>> gap = [.. Enumerable.Range(KraidCeilingGapLeft, KraidCeilingGapRight - KraidCeilingGapLeft + 1)
+            .Select(column => new Position16<RoomBlocks>(column, KraidCeilingRow))];
+        foreach ((RoomDefinition room, RoomStateSettings state) in states)
+            Layouts.FillLike(room, state, new Position16<RoomBlocks>(KraidCeilingGapLeft - 1, KraidCeilingRow), gap);
+
+        // The halves' columns, each from its right then its left remaining edge inward, the halves taken in turn.
+        static IEnumerable<int> Inward(int left, int right)
+        {
+            for (bool fromRight = true; left <= right; fromRight = !fromRight)
+                yield return fromRight ? right-- : left++;
+        }
+
+        int middle = (KraidCeilingGapLeft + KraidCeilingGapRight) / 2;
+        int[] first = [.. Inward(KraidCeilingGapLeft, middle)], second = [.. Inward(middle + 1, KraidCeilingGapRight)];
+        List<int> order = [];
+        for (int index = 0; index < Math.Max(first.Length, second.Length); index++)
+        {
+            if (index < first.Length)
+                order.Add(first[index]);
+            if (index < second.Length)
+                order.Add(second[index]);
+        }
+
+        for (int index = 0; index < order.Count; index++)
+        {
+            int column = order[index];
+            KraidRoomMutation mutation = column % 2 == 0 ? KraidRoomMutation.CrumbleCeilingInEvenColumn : KraidRoomMutation.CrumbleCeilingInOddColumn;
+            JsonObject crumble = TerrainChangeAt(states, $"ceiling_fill_{index + 1}", new Position16<RoomBlocks>(column, KraidCeilingRow),
+                KraidRoomMutationDefinitions.Changes[mutation], directory, KraidDrawn);
+            JsonObject rock = ceilingRocks[index % ceilingRocks.Count]!.AsObject();
+            if (rock["also"] is not JsonArray also)
+                rock["also"] = also = [];
+            also.Add(crumble);
+        }
+
+        foreach ((RoomDefinition room, RoomStateSettings state) in states)
+        {
+            Layouts.Patch(room, state, KraidCeilingFillClearPatch, gap[0],
+                gap.Select(cell => new EngineLayouts.PatchCell(cell.X - gap[0].X, 0, RoomCollisionType.Air, Block: null, BlockMirroring.None)));
+        }
+    }
+
     /// <summary>Writes Kraid, its spikes, nails and rocks, and the patches of its room.</summary>
     private void WriteKraid()
     {
@@ -88,6 +150,8 @@ public sealed partial class EngineAssetWriter
                     KraidRoomMutationDefinitions.Changes[rock.Crumble.RoomObject], directory, KraidDrawn),
             });
         }
+
+        FillKraidCeiling(states, ceilingRocks, directory);
 
         JsonArray sinkCrumbles = [];
         foreach ((int height, KraidSinkStep step) in KraidArenaDefinitions.SinkCrumbles.OrderBy(crumble => crumble.Key))

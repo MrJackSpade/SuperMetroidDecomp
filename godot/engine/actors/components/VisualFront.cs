@@ -6,7 +6,8 @@ namespace Engine.Actors.Components;
 /// The part of a visual's picture that lies in front of the things standing in a room: a picture made from the
 /// room's blocks has that part beside it, as a tile's has. Its visual makes it, keeps it at the depth of the tiles'
 /// own such part (<see cref="World.RoomDepth.TilesInFront"/>) and draws it; it lies, turns and changes colour with
-/// the visual, and is lit about its outline only.
+/// the visual, and is lit about its outline only, unless its visual is lit as one body (<see cref="ActorVisual.LitAsOneBody"/>):
+/// then it takes the lights its visual takes, all over (a power-up's orb, drawn in front whole, lit by its own core, #4400).
 /// </summary>
 [Tool]
 public partial class VisualFront : Node2D
@@ -33,7 +34,8 @@ public partial class VisualFront : Node2D
             AddChild(_edges, forceReadableName: false, InternalMode.Back);
         }
 
-        _edges.Visible = !visual.GivesOwnLight;
+        LightMask = visual.LitAsOneBody ? visual.LightMask : 0;
+        _edges.Visible = !visual.GivesOwnLight && !visual.LitAsOneBody;
     }
 
     /// <inheritdoc/>

@@ -126,7 +126,7 @@ position = Vector2(0, 0)
 script = ExtResource("12")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/tourian_statues.png"
-ScrollShare = Vector2(0.5, 0)
+ScrollShare = Vector2(0.5, 1)
 
 [node name="Statue" type="Node2D" parent="."]
 position = Vector2(0, 0)

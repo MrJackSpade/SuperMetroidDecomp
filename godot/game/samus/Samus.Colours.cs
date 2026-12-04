@@ -248,9 +248,11 @@ public partial class Samus
         bool rainbow = (drained is not null && shown == drained) || (_shotGlowIsRainbow && shot is not null && shown == shot);
         // A stored shine's flash shines on the updates it colours her, lighting nothing (#4271).
         bool storedFlash = shine is not null && shown == shine && State is not ShinesparkState && Colours.Tint(shine) is not null;
-        BodyShines = State is ShinesparkState or CrystalFlashState || screwing || rainbow || storedFlash;
+        // A full charge's white flash shines and lights what is about her on the updates it colours her (#4397).
+        bool chargeFlash = pulse is not null && shown == pulse && !pseudoScrew && Colours.Tint(pulse) is not null;
+        BodyShines = State is ShinesparkState or CrystalFlashState || screwing || rainbow || storedFlash || chargeFlash;
         BodyGlowShade = State is CrystalFlashState ? _flashBubble?.Shown ?? _flashBody?.Shown
-            : rainbow || (speed is not null && shown == speed) || (pseudoScrew && shown == pulse) || (shine is not null && shown == shine && State is ShinesparkState) || screwing ? shown
+            : rainbow || (speed is not null && shown == speed) || (pulse is not null && shown == pulse) || (shine is not null && shown == shine && State is ShinesparkState) || screwing ? shown
             : null;
     }
 
@@ -317,7 +319,7 @@ public partial class Samus
 
     /// <summary>
     /// The colouring she shows now that her body glows with (the experiment of #3999): the speed booster's, the screw
-    /// attack's, the pseudo screw attack's or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal
+    /// attack's, the pseudo screw attack's, a full charge's pulse's (#4397) or a shinespark's, while that is what she shows, and a crystal flash's bubble's through a crystal
     /// flash; null otherwise. Presentation alone: nothing of play reads it.
     /// </summary>
     internal string? BodyGlowShade { get; private set; }

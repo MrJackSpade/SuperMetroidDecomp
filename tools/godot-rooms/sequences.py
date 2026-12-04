@@ -281,7 +281,7 @@ class Sequences:
             # The floor he flies off over is put away until he does: the room rests on its own picture.
             # Nothing shows beyond its edges: the cartridge's floor for his flight does not come round again, as
             # the shaft's does.
-            floor = Placed(TURNING_FLOOR, 'Floor', {'Picture': quoted('backdrops/{graphics}/ceres_ridley_floor.png'), 'Repeats': 'false', 'visible': 'false'}, at=(0, 0), enemy=False,
+            floor = Placed(TURNING_FLOOR, 'Floor', {'Picture': quoted('backdrops/{graphics}/ceres_ridley_floor.png'), 'Repeats': 'false', 'CutAtRoom': 'true', 'visible': 'false'}, at=(0, 0), enemy=False,
                            children=[('Capsule', VISUAL, {'position': f'Vector2{FLOOR_CAPSULE_AT}'}),
                                      ('Wings', VISUAL, {'position': f'Vector2{FLOOR_WINGS_AT}'})])
             getaway = sequence('ceres/CeresGetaway.cs', 'Getaway', {
@@ -303,8 +303,10 @@ class Sequences:
             # The cartridge shows a room's picture from the row below the view's, and draws what stands in it where
             # its place says: the shaft, which is all the room's picture, lies a row above the room's own rows, so
             # the black that hides the landing pad until the platform lands covers its top row.
+            # The platform she lands on gives off light of its own as it flickers, as the arrival's pad does (#4377).
             floor = Placed(TURNING_FLOOR, 'Floor', {'Picture': quoted('backdrops/{graphics}/ceres_elevator_shaft.png'), 'LiesAt': 'Vector2i(0, -1)'}, at=(0, 0), enemy=False,
-                           children=[('Platform', VISUAL, {'position': f'Vector2{FLOOR_PLATFORM_AT}'})])
+                           children=[('Platform', VISUAL, {'position': f'Vector2{FLOOR_PLATFORM_AT}'}),
+                                     ('PlatformGlow', EMISSION, {'Visual': 'NodePath("../Platform")'})])
             self.placed.append(floor)
             if 'ElevatorDoor' in named:
                 self.links.append((named['ElevatorDoor'], 'Floor', floor))
@@ -348,7 +350,13 @@ class Sequences:
             'DataFile': quoted('rooms/tourian_statue_hall.json'), 'StartsWhen': ctx.always(), 'ClearPatch': quoted('floor_clear')})
         self.placed += [statue, hall]
         self.links.append((hall, 'Statue', statue))
-        self.links.append((hall, 'Backdrop', next(placed for placed in self.placed if placed.name == 'Backdrop')))
+        backdrop = next(placed for placed in self.placed if placed.name == 'Backdrop')
+        # The backdrop the statue is part of goes up and down with the room, as the cartridge shows it in this room
+        # whatever its state's scroll says (the camera's top row and the statue's descent), so the sunk statue stays
+        # where the room has it once the view goes down to the room's lower screen (#4424).
+        across = backdrop.properties['ScrollShare'].removeprefix('Vector2(').split(',')[0]
+        backdrop.properties['ScrollShare'] = f'Vector2({across}, 1)'
+        self.links.append((hall, 'Backdrop', backdrop))
         if 'Screen0x1' in named:
             self.links.append((hall, 'UpperView', named['Screen0x0']))
             self.links.append((hall, 'LowerView', named['Screen0x1']))

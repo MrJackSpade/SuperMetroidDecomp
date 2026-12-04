@@ -27,6 +27,12 @@ public static class RedAsShown
         uniform int swap_count = 0;
         uniform vec3 swap_from[64];
         uniform vec3 swap_to[64];
+        // The strength it is drawn at, its modulation: taken before the picture's colour is multiplied in, which in a
+        // fragment is already in COLOR, and took the glow down to a sliver of its colour (#4283).
+        varying vec4 tint;
+        void vertex() {
+            tint = COLOR;
+        }
         void fragment() {
             vec4 shown = texture(TEXTURE, UV);
             bool changed = false;
@@ -43,9 +49,22 @@ public static class RedAsShown
             }
             // As red as it is: none for a grey, all for a red with half as much of green or blue, or less.
             float red = changed && shown.r > 0.0 ? clamp(2.0 * (shown.r - max(shown.g, shown.b)) / shown.r, 0.0, 1.0) : 0.0;
-            COLOR = vec4(shown.rgb * red * COLOR.rgb, shown.a);
+            COLOR = vec4(shown.rgb * red * tint.rgb, shown.a);
         }
         """;
+
+    /// <summary>
+    /// How strongly a glow red as shown is added over its picture so that a pixel in a flash shows in the colour the
+    /// flash gives it, as plainly as the cartridge shows it, whatever the world's dark (#4283): what the dark takes of
+    /// it, given back. The picture keeps what light is left of its colour; the glow, unshaded, is not darkened, and
+    /// adds the rest. Nothing while the dark is not drawn, when the picture shows plainly.
+    /// </summary>
+    public static Color Plain(World.WorldLight light)
+    {
+        ArgumentNullException.ThrowIfNull(light);
+        float given = 1 - 1 / light.Shining.R;
+        return new Color(given, given, given);
+    }
 
     /// <summary>The one shader, made the first time it is wanted.</summary>
     private static Shader? _shader;

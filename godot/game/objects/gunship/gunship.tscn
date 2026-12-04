@@ -11,13 +11,13 @@ script = ExtResource("1")
 DataFile = "objects/gunship.json"
 TurnHalfWidth = 92
 
+[node name="Pad" type="Node2D" parent="."]
+script = ExtResource("3")
+
 [node name="Bottom" type="Node2D" parent="."]
 script = ExtResource("3")
 
 [node name="Top" type="Node2D" parent="."]
-script = ExtResource("3")
-
-[node name="Pad" type="Node2D" parent="."]
 script = ExtResource("3")
 
 [node name="BottomGlow" type="Node2D" parent="."]

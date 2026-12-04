@@ -37,6 +37,9 @@ public sealed class ShownView
     /// <summary>The room's screens closed to the display alone (<see cref="CloseToDisplay"/>), by column and row.</summary>
     private readonly HashSet<Vector2I> _closedToDisplay = [];
 
+    /// <summary>The room's screens shown to the display alone (<see cref="ShowToDisplay"/>), by column and row.</summary>
+    private readonly HashSet<Vector2I> _shownToDisplay = [];
+
     /// <summary>Whether it has been placed since it was last told of a room or of a new size, and may glide.</summary>
     private bool _placed;
 
@@ -134,6 +137,7 @@ public sealed class ShownView
         (_cells, _columns, _rows, _viewOnly, _hidesBelowViewRest) = (cells, columns, rows, viewOnly, hidesBelowViewRest);
         _priority = [.. priority];
         _closedToDisplay.Clear();
+        _shownToDisplay.Clear();
         _placed = false;
     }
 
@@ -147,6 +151,14 @@ public sealed class ShownView
 
     /// <summary>Opens a screen closed to the display alone (<see cref="CloseToDisplay"/>) to it again: it glides to show it, as when a screen opens.</summary>
     public void OpenToDisplay(Vector2I screen) => _closedToDisplay.Remove(screen);
+
+    /// <summary>
+    /// Shows the room's screen at <paramref name="screen"/> (column and row) to the display alone, whatever the room's
+    /// own screens say of it, while the camera, and play, go by them: for a room whose camera keeps to one screen at
+    /// the room's edge, where the display would otherwise stand about that screen and show nothing past the edge
+    /// (#4412). A room entered has none.
+    /// </summary>
+    public void ShowToDisplay(Vector2I screen) => _shownToDisplay.Add(screen);
 
     /// <summary>
     /// Holds the room shown so far from where the camera alone puts it, whatever the room and the camera say, until let
@@ -290,11 +302,12 @@ public sealed class ShownView
 
     /// <summary>
     /// Whether the room's screen at <paramref name="column"/> and <paramref name="row"/> lies in the room and is open to
-    /// the display: open to the view, and not closed to the display alone.
+    /// the display: open to the view, and not closed to the display alone; or shown to the display alone.
     /// </summary>
     private bool IsOpen(int column, int row) =>
-        column >= 0 && row >= 0 && column < _columns && row < _rows && Cells.Read(column, row) != ScreenScroll.Closed
-        && !_closedToDisplay.Contains(new Vector2I(column, row));
+        column >= 0 && row >= 0 && column < _columns && row < _rows
+        && (_shownToDisplay.Contains(new Vector2I(column, row))
+            || (Cells.Read(column, row) != ScreenScroll.Closed && !_closedToDisplay.Contains(new Vector2I(column, row))));
 
     private IScrollCells Cells => _cells ?? throw new InvalidOperationException("The shown view has been given no room's screens.");
 

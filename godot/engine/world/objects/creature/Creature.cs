@@ -26,6 +26,10 @@ public abstract partial class Creature : RoomObject, IMoves
     public Collider MovingBody =>
         EntityNode.ColliderOf(this, ColliderRole.Body) ?? throw new InvalidOperationException($"The creature \"{Name}\" has no body collider.");
 
+    /// <inheritdoc/>
+    /// <remarks>A creature glows faintly as an enemy does, though it is none (the owner's, 2026-12-03, #4395).</remarks>
+    protected override bool GlowsFaintly => true;
+
     /// <summary>The timelines its data names.</summary>
     public TimelineSet Timelines { get; private set; } = TimelineSet.None;
 

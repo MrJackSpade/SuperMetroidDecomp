@@ -55,9 +55,20 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IHasVal
         Position = EntityNode.StartingPlace(this, Position);
         DataValues.Fill(this, room.Content);
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        {
             visual.Bind(room.Content);
+            if (GlowsFaintly)
+                SurfaceEmission.AddFaintTo(visual);
+        }
+
         OnEnterRoom();
     }
+
+    /// <summary>
+    /// Whether its visuals glow faintly all over, but for what glows of them already (<see
+    /// cref="SurfaceEmission.AddFaintTo"/>), as an enemy's do: a creature's.
+    /// </summary>
+    protected virtual bool GlowsFaintly => false;
 
     /// <inheritdoc/>
     public virtual void ReadValues(DataNode data)

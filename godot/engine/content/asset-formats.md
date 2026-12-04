@@ -62,6 +62,9 @@ level:
 - **Backgrounds.** A background picture is coloured by its room's set of graphics, so it is kept once for each set
   that shows it, as `backdrops/{graphics}/<name>.png`. A room whose old background is part of its level is drawn by its layout. One with a background
   picture of its own has a backdrop in its scene, and the picture is an asset.
+- **Drips.** The blocks the old level draws as nothing but drips hanging from a ceiling are drawn with nothing, and
+  beside the layout lies `<layout>.drips.json`, `{ "drips": [[x, y], ...] }`: where each drip those blocks drew hangs,
+  in the room's pixels: its tip's column, at the block's top edge, the ceiling's tile edge. The room's dripping water (`DrippingWater`) lets water drip from each (#4389).
 
 ## Pictures for a set of graphics
 

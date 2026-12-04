@@ -48,6 +48,9 @@ public sealed partial class EngineAssetWriter
         (int Colour, int Region)[]? InRegions = null, string Map = "emission", int[]? AlsoColours = null, bool Below = false, string? Named = null,
         string[]? NotInSets = null);
 
+    /// <summary>A Chozo statue's ear, its yellow light, dark to bright: no other part of either statue is in these colours.</summary>
+    private static readonly int[] ChozoStatueEar = [0x313100, 0x737318, 0xbdbd31, 0xffff4a];
+
     /// <summary>The colours of an eye door's eye, the same in every set that draws it.</summary>
     private static readonly int[] EyeDoorEye = [0x632900, 0xbd7300, 0xffb500, 0xffffff];
 
@@ -179,6 +182,8 @@ public sealed partial class EngineAssetWriter
         new("enemies/mella", [0x8c0000, 0xd62900, 0xff8400, 0xffe700], Map: "fire"),
         // The platforms with a pulsing light (the kamer, and the suspensor's of Tourian): its greens, dark to bright, and the
         // white of its brightest, lighting nothing.
+        // The throbbing lights in Spore Spawn's mouth: no other part of him is in their colours (#4401).
+        new("bosses/spore_spawn", [0x842900, 0xb58400, 0xffff00]),
         new("enemies/kamer", [0x004a10, 0x00a54a, 0x00ff73]), new("enemies/suspensor_platform", [0x004a10, 0x00a54a, 0x00ff73]),
         // Red eyes, lighting nothing: Mini Kraid's (where it lies, its colours his maw's), the holtz's, Shaktool's.
         new("enemies/fake_kraid", KraidEyeColours, Only: FakeKraidEyeAt, Graded: false),
@@ -218,6 +223,14 @@ public sealed partial class EngineAssetWriter
         // item orb a Chozo statue holds, its yellow sections pulsing.
         new("items", [0xbd7300, 0xffb500], InSets: true, Named: "energy_tank_"),
         new("items", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "power_bomb_tank_"),
+        // Draygon's brood, the mini Draygons that dance before him and bury him: each one's eye, its red and purple, and
+        // its stomach, the yellows of his, by the map they shine by, lighting nothing (#4414).
+        new("bosses/draygon/evir_facing_left", [0x942131, 0xde00b5], AlsoColours: [0x523100, 0x7b6300, 0xa59400, 0xcec600], Map: "shine"),
+        new("bosses/draygon/evir_facing_right", [0x942131, 0xde00b5], AlsoColours: [0x523100, 0x7b6300, 0xa59400, 0xcec600], Map: "shine"),
+        // A Chozo statue's ear, its yellow light, in the Wrecked Ship and in Lower Norfair: glowing, lighting nothing (#4410).
+        new("enemies/chozo_statue_wrecked_ship_own", ChozoStatueEar), new("enemies/chozo_statue_lower_norfair_own", ChozoStatueEar),
+        // The Space Jump, as the power bomb tank (#4415): its oranges and yellows as they flash, not its purple.
+        new("items", [0x632900, 0xbd7300, 0xde3994, 0xffb500], InSets: true, Named: "space_jump_"),
         new("objects/item_shell", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "chozo_orb_"),
         // The Varia Suit waiting to be taken, all through by the map it shines by, lighting nothing (#4272).
         new("items", null, InSets: true, Named: "varia_suit_", Map: "shine"),
@@ -267,6 +280,18 @@ public sealed partial class EngineAssetWriter
         new("enemies/beetom", BeetomGemGreen, Graded: false, AlsoColours: BeetomGemRed),
         // Samus's power bomb, in the pictures of each set of beams: its purple.
         new("samus/shots", [.. PowerBombPurple, .. PowerBombBands], Graded: false, Below: true, Named: "power_bomb_"),
+        // The sparks each statue guardian's eyes burst into as it is let go, and the tails they leave, shining by their
+        // maps, lighting nothing (#4421).
+        .. new[] { "kraid", "phantoon", "draygon", "ridley" }.SelectMany(guardian => new GlowingEnemy[]
+        {
+            new($"rooms/tourian_statue_hall/{guardian}/particle", null, Map: "shine"),
+            new($"rooms/tourian_statue_hall/{guardian}/tail", null, Map: "shine"),
+        }),
+        // Her fired Missiles' and Super Missiles' coloured heads, in the pictures of each set of beams, by the map they
+        // shine by, lighting nothing (#4425): the Missile's two bright pinks (its darkest is also its explosions'), the
+        // Super Missile's greens.
+        new("samus/shots", [0xa500b5, 0xef00ff], Graded: false, Below: true, Named: "missile_", Map: "shine"),
+        new("samus/shots", [0x006329, 0x00a54a, 0x00ff73], Graded: false, Below: true, Named: "super_missile_", Map: "shine"),
         new("enemies/grapple_ripper", [0x0039ad, 0x007bde, 0x00b5ff, 0xd6d6ff]),
         // The grapple ripper's red eye, by its own map, lighting nothing, as the red ripper's blue one.
         new("enemies/grapple_ripper", [0x520000, 0xa50000], Map: "eye"),
@@ -302,8 +327,6 @@ public sealed partial class EngineAssetWriter
         new("enemies/namihe", [0x520000, 0xa50000, 0xef0000]),
         new("enemies/skultera_red_fish", [0x006329, 0x00a54a, 0x00ff73]), new("enemies/skultera_west_ocean", [0x8c3100, 0xbd8c00, 0xffff00]),
         new("enemies/zoa", [0x006329, 0x00a54a, 0x00ff73]),
-        // The red flier of Bubble Mountain, all through, its glow kept faint (#4336); its purple look elsewhere has none.
-        new("enemies/waver_bubble_mountain", null),
         // Draygon's stomach, its four yellows to reds in each of his health's looks, lighting nothing (#4332).
         .. DraygonStomachs.Select(look => new GlowingEnemy(look.Folder, look.Colours, Named: "draygon_body_")),
         // The Missile and Super Missile tanks' tips, pink and green, by the map an item shines by, lighting nothing (#4325).

@@ -13,7 +13,8 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// where the first lies (they rise and fall a pixel as it rolls), and the ball's brightest colour, its glint. The
 /// ball's first picture is turned about its middle, the shading and the glint drawn over it unturned, the ball's
 /// outline kept as it is; a step for each pixel its rim rolls through, a whole turn over the steps, the way it turns
-/// rolling to the right. Each such picture is written once, and steps that turn out alike show the one picture.
+/// rolling to the right. Its panels' seams turn, but their highlight stays on the side toward the glint (#4419). Each
+/// such picture is written once, and steps that turn out alike show the one picture.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -101,6 +102,7 @@ public sealed partial class EngineAssetWriter
         // A step for each pixel the rim rolls through in a whole turn.
         int count = (int)Math.Round(2 * Math.PI * radius);
         double middleX = (left + right) / 2.0, middleY = (top + bottom) / 2.0;
+        (RgbaPixel highlight, RgbaPixel panel, bool[] lit) = BallLight(first, stays, brightest, width, middleX, middleY);
         JsonObject lifted = SamusStepWritten(steps[0]);
         var written = new Dictionary<string, string>(StringComparer.Ordinal);
         var shown = new List<JsonObject>();
@@ -123,6 +125,9 @@ public sealed partial class EngineAssetWriter
                 double dx = i % width + 0.5 - middleX, dy = i / width + 0.5 - middleY;
                 int fromX = (int)Math.Floor(middleX + dx * cos + dy * sin), fromY = (int)Math.Floor(middleY - dx * sin + dy * cos);
                 turned[i] = NearestTurning(turning, fromX, fromY, width, height);
+                // Its panels are lit where they now lie, not where they lay: the highlight stays toward the glint.
+                if (turned[i] == highlight || turned[i] == panel)
+                    turned[i] = lit[i] ? highlight : panel;
             }
 
             string key = Convert.ToBase64String(System.Runtime.InteropServices.MemoryMarshal.AsBytes(turned.AsSpan()));
@@ -141,6 +146,45 @@ public sealed partial class EngineAssetWriter
 
         timelines.Add($"{BallLook}_{side}", SamusTimeline(shown, loopsTo: 0));
         return radius;
+    }
+
+    /// <summary>
+    /// The light the ball's panels take as it turns (#4419): the owner wants its highlight to stay at the top left, where
+    /// its glint is, as it rolls, not turn with the panels. Of what turns in the first picture, the brightest colour is
+    /// the highlight and the next the panels' own; the lit part is the side of the ball toward the glint, as much of it
+    /// as makes the highlight cover as much of the panels as it does in the first picture.
+    /// </summary>
+    private static (RgbaPixel Highlight, RgbaPixel Panel, bool[] Lit) BallLight(
+        RgbaPixel[] first, bool[] stays, RgbaPixel glint, int width, double middleX, double middleY)
+    {
+        RgbaPixel[] shades = first.Where((pixel, i) => pixel.A != 0 && !stays[i]).Distinct()
+            .OrderByDescending(pixel => pixel.R + pixel.G + pixel.B).ToArray();
+        if (shades.Length < 2)
+            throw new InvalidDataException("The morph ball's turning part has no highlight and panel colour.");
+        (RgbaPixel highlight, RgbaPixel panel) = (shades[0], shades[1]);
+
+        double glintX = 0, glintY = 0;
+        int glints = 0;
+        for (int i = 0; i < first.Length; i++)
+        {
+            if (first[i].A == 0 || first[i] != glint)
+                continue;
+            (glintX, glintY, glints) = (glintX + i % width + 0.5, glintY + i / width + 0.5, glints + 1);
+        }
+
+        double towardX = glintX / glints - middleX, towardY = glintY / glints - middleY, length = Math.Sqrt(towardX * towardX + towardY * towardY);
+        if (length == 0)
+            throw new InvalidDataException("The morph ball's glint lies at its middle: its light has no side to come from.");
+        (towardX, towardY) = (towardX / length, towardY / length);
+
+        int[] drawn = Enumerable.Range(0, first.Length).Where(i => first[i].A != 0).ToArray();
+        int highlighted = first.Count(pixel => pixel.A != 0 && pixel == highlight);
+        int panels = first.Count(pixel => pixel.A != 0 && (pixel == highlight || pixel == panel));
+        int litCount = (int)Math.Round((double)highlighted * drawn.Length / panels);
+        var lit = new bool[first.Length];
+        foreach (int i in drawn.OrderByDescending(i => (i % width + 0.5 - middleX) * towardX + (i / width + 0.5 - middleY) * towardY).ThenBy(i => i).Take(litCount))
+            lit[i] = true;
+        return (highlight, panel, lit);
     }
 
     /// <summary>The colour of what turns at a place, or of its nearest pixel that is drawn where the place lies outside it.</summary>

@@ -24,7 +24,17 @@ public partial class EscapeDachora : Creature
     public int LowTideSurface { get; set; } = 206;
 
     /// <inheritdoc/>
-    protected override void OnEnterRoom() => Play("running_around_low_tide");
+    /// <remarks>Come into once the animals have escaped, its cell is empty: it has gone (the owner's, 2026-12-03, #4429).</remarks>
+    protected override void OnEnterRoom()
+    {
+        if (Room.Session.Progress.Has(StoryEvents.AnimalsEscaped))
+        {
+            Room.Remove(this);
+            return;
+        }
+
+        Play("running_around_low_tide");
+    }
 
     /// <inheritdoc/>
     protected override void OnCue(string cue)

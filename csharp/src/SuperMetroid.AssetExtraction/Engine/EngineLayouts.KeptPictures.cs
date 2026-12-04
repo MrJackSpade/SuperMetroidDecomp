@@ -9,6 +9,27 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// <summary>Changes to a room's blocks that change what they are and not how they look.</summary>
 internal sealed partial class EngineLayouts
 {
+    /// <summary>What the level of a room's state shows at a block.</summary>
+    /// <exception cref="InvalidDataException">The layout has not been built, or the block lies outside its level.</exception>
+    internal RoomBlockAppearance ShownAt(RoomDefinition room, RoomStateSettings state, int x, int y)
+    {
+        string path = PathOf(room, state);
+        Layout layout = _layouts.TryGetValue(path, out Layout? built)
+            ? built
+            : throw new InvalidDataException($"The layout {path} has not been built, and is asked what its blocks show.");
+        if (x < 0 || y < 0 || x >= layout.Level.Size.X || y >= layout.Level.Size.Y)
+            throw new InvalidDataException($"The block {x} across and {y} down is outside the level of the layout {path}.");
+        return layout.Level.Foreground[y * layout.Level.Size.X + x].Appearance;
+    }
+
+    /// <summary>The picture the level of a room's state shows at a block, as the layout names it; null for one that shows none.</summary>
+    /// <exception cref="InvalidDataException">The layout has not been built, or the block lies outside its level.</exception>
+    internal string? PictureShownAt(RoomDefinition room, RoomStateSettings state, int x, int y)
+    {
+        RoomBlockAppearance shown = ShownAt(room, state, x, y);
+        return shown.Shows == RoomBlockShown.Block ? Picture(_layouts[PathOf(room, state)].Tileset, shown.Block, shown.Mirroring) : null;
+    }
+
     /// <summary>
     /// The blocks of a patch that gives the blocks of a shape at one place their kinds and leaves each showing what
     /// the level has it show: a wall nobody sees. Each lies from the level's first block, so a patch of several such

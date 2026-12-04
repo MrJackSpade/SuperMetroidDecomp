@@ -30,7 +30,7 @@ namespace Game.Enemies;
 /// play reads it.
 /// </para>
 /// </remarks>
-public partial class FaceBlock : Enemy
+public partial class FaceBlock : Enemy, Engine.World.ISetInRock
 {
     /// <summary>How near Samus must come, in pixels across and down, for it to look at her.</summary>
     [Export]

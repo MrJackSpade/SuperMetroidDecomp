@@ -9,7 +9,10 @@ namespace Game;
 
 /// <summary>
 /// Samus's X-ray scope: a cone of sight from her visor that opens as she holds it, swings up and down, and shows the
-/// hidden blocks it passes over for what they are. It is a child of Samus. While it is open it suspends some of the
+/// hidden blocks it passes over for what they are, to the pixel: what it sees of the room's tiles within its reach
+/// (<see cref="Terrain.DrawSeen"/>) is drawn clipped to the cone, as the cartridge shows its X-ray layer through a
+/// window shaped as the beam, so a block half in the beam shows half and one the beam has left shows nothing (#4404).
+/// It is a child of Samus. While it is open it suspends some of the
 /// room (<see cref="Suspends"/>), and its beam runs its own course (<see cref="StepBeam"/>) whoever has hold of her:
 /// it warms up, is looked along while the run action is held, closes once that is let go, and then finishes, which
 /// puts the scope away, unless time runs as it would, when it is stranded open and the room stays suspended: the
@@ -40,6 +43,34 @@ public partial class SamusXray : Node2D
     private int _halfWidth;
     private Vector2 _eye;
     private bool _facingLeft;
+
+    /// <summary>The terrain it looks over and the tiles (rows and columns) within its reach; none where it sees nothing of the room's tiles.</summary>
+    private (Terrain Terrain, Rect2I Tiles)? _sight;
+
+    /// <summary>What it sees of the tiles, laid where they are; and its tint over all it sees: both clipped to its cone.</summary>
+    private readonly Node2D _seen = new() { Name = "Seen", LightMask = 0 }, _tint = new() { Name = "Tint", LightMask = 0 };
+
+    /// <inheritdoc/>
+    public override void _Ready()
+    {
+        // The cone drawn on itself is the window the two are shown through, not drawn itself.
+        ClipChildren = ClipChildrenMode.Only;
+        _seen.Draw += DrawSeen;
+        _tint.Draw += () => DrawCone(_tint, new Color(1, 1, 1, 0.35f));
+        AddChild(_seen);
+        AddChild(_tint);
+    }
+
+    /// <inheritdoc/>
+    public override void _Process(double delta)
+    {
+        // What it sees lies where the room's tiles are shown, thrown with them as the room shakes.
+        if (_sight is { } sight)
+        {
+            _seen.GlobalPosition = sight.Terrain.GlobalPosition;
+            _seen.QueueRedraw();
+        }
+    }
 
     /// <summary>Whether the scope is being looked through.</summary>
     public bool IsOpen { get; private set; }
@@ -165,8 +196,9 @@ public partial class SamusXray : Node2D
             return;
         (IsOpen, Suspends, IsStranded, _closing, IsLooking, HoldsTime) = (false, Stopped.Nothing, false, null, false, false);
         _warming = Countdown.Over;
+        _sight = null;
         samus.Room.Session.Sounds.Request(Sounds.XrayEnd, channel: "samus");
-        QueueRedraw();
+        Redraw();
     }
 
     /// <summary>
@@ -179,13 +211,15 @@ public partial class SamusXray : Node2D
             return;
         (IsOpen, IsStranded, _closing, IsLooking) = (false, false, null, false);
         _warming = Countdown.Over;
-        QueueRedraw();
+        _sight = null;
+        Redraw();
     }
 
     /// <summary>
     /// Plays one update of looking: the cone opens a little more or, once fully open, swings by
-    /// <paramref name="swing"/> (up when negative), and every hidden block inside it that sight reveals is shown. The
-    /// first update it is looked through it is a ray no wider than a pixel, and it opens from the next.
+    /// <paramref name="swing"/> (up when negative), and what of the room's tiles within its reach sight sees otherwise
+    /// is shown inside it. The first update it is looked through it is a ray no wider than a pixel, and it opens from
+    /// the next.
     /// </summary>
     public void Look(Samus samus, int swing)
     {
@@ -213,65 +247,49 @@ public partial class SamusXray : Node2D
         _eye = new Vector2(ahead, -height);
 
         int reach = samus.XrayReach;
-        int forward = _facingLeft ? -1 : 1;
         var sweep = new PixelRect(_facingLeft ? eye.X.Whole - reach : eye.X.Whole, eye.Y.Whole - reach, reach, reach * 2);
         // In some rooms the scope shows nothing of the room's blocks: the cone still opens, and that is all.
         if (!samus.Room.ShowsBlocksToSight)
         {
-            QueueRedraw();
+            _sight = null;
+            Redraw();
             return;
         }
 
         Terrain terrain = samus.Room.Terrain;
-        foreach (Block block in terrain.BlocksIn(sweep))
-        {
-            if (!block.Hidden || !block.Type.RevealedBySight)
-                continue;
-            long across = (block.Rect.Left + block.Rect.Width / 2 - eye.X.Whole) * forward;
-            long down = block.Rect.Top + block.Rect.Height / 2 - eye.Y.Whole;
-            if (IsInCone(across, down))
-                terrain.RevealBySight(block.Rect);
-        }
-
-        // The plain tiles the scope looks through too: those whose middles its cone covers.
         int size = terrain.TileSize;
-        for (int y = Math.Max(0, sweep.Top / size * size); y < sweep.Bottom; y += size)
-        {
-            for (int x = Math.Max(0, sweep.Left / size * size); x < sweep.Right; x += size)
-            {
-                if (IsInCone((long)(x + size / 2 - eye.X.Whole) * forward, y + size / 2 - eye.Y.Whole))
-                    terrain.SeeTileAt(x, y);
-            }
-        }
-
-        QueueRedraw();
+        int left = Math.Max(0, sweep.Left) / size, top = Math.Max(0, sweep.Top) / size;
+        _sight = (terrain, new Rect2I(left, top, (sweep.Right + size - 1) / size - left, (sweep.Bottom + size - 1) / size - top));
+        Redraw();
     }
 
-    /// <summary>
-    /// Whether a point lies inside the cone, given how far ahead of and below the eye it is: no more than half a pixel
-    /// outside either edge and not behind the eye, so a cone with no width is a ray a pixel wide.
-    /// </summary>
-    private bool IsInCone(long ahead, long below)
+    /// <summary>Draws it again: its cone, what it sees and its tint.</summary>
+    private void Redraw()
     {
-        (long upperAhead, long upperBelow) = Direction(_swing - _halfWidth);
-        (long lowerAhead, long lowerBelow) = Direction(_swing + _halfWidth);
-        return upperAhead * below - upperBelow * ahead >= -HalfPixel
-            && ahead * lowerBelow - below * lowerAhead >= -HalfPixel
-            && ahead * (upperAhead + lowerAhead) + below * (upperBelow + lowerBelow) >= 0;
+        QueueRedraw();
+        _seen.QueueRedraw();
+        _tint.QueueRedraw();
+    }
+
+    /// <summary>Draws what it sees of the room's tiles, laid where they are, on its part that shows them.</summary>
+    private void DrawSeen()
+    {
+        if (IsOpen && _lookedThrough && _sight is { } sight)
+            sight.Terrain.DrawSeen(_seen, sight.Tiles);
     }
 
     /// <summary>The length of a direction in its own numbers: the peak of the cartridge's fine sine.</summary>
     private const int DirectionLength = 32767;
-
-    /// <summary>Half a pixel in a direction's own numbers, against which a point is measured beside an edge.</summary>
-    private const int HalfPixel = (DirectionLength + 1) / 2;
 
     /// <summary>A direction at <paramref name="angle"/> below level, as distances ahead and below by the cartridge's fine sine.</summary>
     private static (long Ahead, long Below) Direction(int angle) =>
         (CartridgeAngles.FineSignedSine(angle + Turns.PerTurn / 4), CartridgeAngles.FineSignedSine(angle));
 
     /// <inheritdoc/>
-    public override void _Draw()
+    public override void _Draw() => DrawCone(this, Colors.White);
+
+    /// <summary>Draws the cone on <paramref name="on"/>, which lies where the scope does, in <paramref name="colour"/>.</summary>
+    private void DrawCone(CanvasItem on, Color colour)
     {
         // Nothing is seen until the scope is first looked through.
         if (!IsOpen || !_lookedThrough)
@@ -280,12 +298,11 @@ public partial class SamusXray : Node2D
         (long upperAhead, long upperBelow) = Direction(_swing - _halfWidth);
         (long lowerAhead, long lowerBelow) = Direction(_swing + _halfWidth);
         const float length = 400f / DirectionLength;
-        var colour = new Color(1, 1, 1, 0.35f);
         Vector2 upperEnd = _eye + new Vector2(upperAhead * forward, upperBelow) * length;
         // A cone with no width is a ray one pixel wide.
         if (_halfWidth == 0)
         {
-            DrawLine(_eye, upperEnd, colour, 1);
+            on.DrawLine(_eye, upperEnd, colour, 1);
             return;
         }
         Vector2[] cone =
@@ -294,6 +311,6 @@ public partial class SamusXray : Node2D
             upperEnd,
             _eye + new Vector2(lowerAhead * forward, lowerBelow) * length,
         ];
-        DrawColoredPolygon(cone, colour);
+        on.DrawColoredPolygon(cone, colour);
     }
 }

@@ -156,6 +156,15 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("blast_super_t4402_construction_zone_powerbombs_shootonce_shakelog_at30.40.50.60", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 90),
+        ("t4386_caterpillar_tube_where_from30", "res://game/rooms/brinstar/caterpillar.tscn", "-", 150, 1390, Facing.Right, false, 120),
+        ("kraid_t4390_rises_eighth_from760", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 1500),
+        ("t4407_basement_haze_at60", "res://game/rooms/wrecked_ship/basement.tscn", "ToWreckedShipMainShaft", -1, -1, Facing.Right, false, 61),
+        ("t4407_bomb_torizo_haze_at60", "res://game/rooms/crateria/bomb_torizo.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("t4399_crocomire_pillars_at30.60", "res://game/rooms/norfair/crocomire.tscn", "ToPostCrocomireFarming", -1, -1, Facing.Right, false, 61),
+        ("t4400_xray_scope_orb_at30.40", "res://game/rooms/brinstar/xray_scope.tscn", "ToRedBrinstarFirefleas", -1, -1, Facing.Left, false, 41),
+        ("blast_missile_t4416_east_aqueduct_powerbombs_at14.16.18.20", "res://game/rooms/maridia/east_aqueduct_quicksand.tscn", "-", 112, 200, Facing.Right, false, 22),
+        ("blast_t4416_beam_west_aqueduct_powerbombs_at14.16.18.20", "res://game/rooms/maridia/west_aqueduct_quicksand.tscn", "-", 112, 200, Facing.Right, false, 22),
         ("t4324_warehouse_entrance", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 620, 150, Facing.Left, false, 60),
         ("t4324_warehouse_face", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 470, 150, Facing.Right, false, 60),
         ("t4318_kago", "res://game/rooms/crateria/lower_mushrooms.tscn", "-", 200, 150, Facing.Right, false, 60),
@@ -179,10 +188,17 @@ public partial class FxShots : Node
         ("t4331_landing_site_powerbombs", "res://game/rooms/crateria/landing_site.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
         ("t4331_landing_site_zebesescape", "res://game/rooms/crateria/landing_site.tscn", "ToParlor", -1, -1, Facing.Right, false, 60),
         ("t4332_draygon_at850.870.950", "res://game/rooms/maridia/draygon.tscn", "-", 300, 176, Facing.Left, false, 1000),
+        ("t4414_draygon_brood_at500.700.900.1100.1300", "res://game/rooms/maridia/draygon.tscn", "-", 300, 176, Facing.Left, false, 1301),
         ("t4333_skultera_red_fish", "res://game/rooms/maridia/red_fish.tscn", "-", 640, 432, Facing.Right, false, 40),
         ("t4333_skultera_west_ocean", "res://game/rooms/crateria/west_ocean.tscn", "-", 1100, 1392, Facing.Right, false, 40),
         ("t4333_zoa", "res://game/rooms/maridia/butterfly.tscn", "-", 200, 216, Facing.Left, false, 60),
         ("t4334_kronic_boost", "res://game/rooms/norfair/kronic_boost.tscn", "ToLavaDive", -1, -1, Facing.Left, false, 40),
+        ("blast_super_t4425_construction_zone_powerbombs_shootonce_lightlog_at12", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 13),
+        ("t4283_parlor_zebesescape_redlog_at10.20.30.40.50.60.70.80.90.100.110.120", "res://game/rooms/crateria/parlor.tscn", "ToLandingSite", -1, -1, Facing.Left, false, 121),
+        ("t4403_billy_mays_faintlog_at30.40", "res://game/rooms/brinstar/billy_mays.tscn", "ToBlueBrinstarBoulders", -1, -1, Facing.Left, false, 41),
+        ("ceresdestruction_t4380_at300.325.350.375.400.425.450.475.500.525.550.575.600.625.650.675.700.725.750.775.800.825.850.875.900.925.950.975.1000", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1001),
+        ("t4422_statues_lightlog_camlog_at60", "res://game/rooms/crateria/statues.tscn", "ToStatuesHallway", -1, -1, Facing.Right, false, 61),
+        ("t4334_landing_pb_solidmask_camlog_at40.60", "res://game/rooms/crateria/landing_site.tscn", "ToCrateriaPowerBombs", -1, -1, Facing.Left, false, 61),
         ("t4335_namihe", "res://game/rooms/norfair/lava_dive.tscn", "-", 430, 264, Facing.Right, false, 60),
         ("t4336_waver_at10.20", "res://game/rooms/norfair/bubble_mountain.tscn", "-", 240, 440, Facing.Left, false, 30),
         ("t4337_tourian_first_mid_at21.51.101", "res://game/rooms/tourian/tourian_first.tscn", "-", 128, 560, Facing.Right, false, 105),
@@ -278,6 +294,9 @@ public partial class FxShots : Node
                     return new Game.Assists.DebugMenuMode(play(), room.Scene);
                 if (room.Name.StartsWith("title", StringComparison.Ordinal))
                     return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
+                // A row "ceresdestruction" plays Ceres's destruction from its start.
+                if (room.Name.StartsWith("ceresdestruction", StringComparison.Ordinal))
+                    return new Game.Cinematics.CeresDestruction { LandingRoom = "res://game/rooms/crateria/landing_site.tscn", LandingEntry = "AtZebesArrival" };
                 // A row "ending" plays the ending from its start, the game cleared in an hour with every item.
                 if (room.Name.StartsWith("ending", StringComparison.Ordinal))
                     return new Game.Cinematics.Ending { ClearHours = 1, ClearMinutes = 0, ItemsFound = 100, AnimalsEscaped = true };
@@ -553,6 +572,9 @@ public partial class FxShots : Node
                 const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
                 if (name.Contains("red", StringComparison.Ordinal) && _frames == 300)
                     kraid.Health.Take(850);
+                // An eighth of its health gone, as the 100% movie's missiles do not take before it dies: it rises to its full height (#4390).
+                if (name.Contains("_eighth", StringComparison.Ordinal) && _frames == 800)
+                    kraid.Health.Take(130);
                 if (name.Contains("eyeglow", StringComparison.Ordinal) && _frames == 430)
                 {
                     System.Reflection.FieldInfo fight = typeof(Game.Enemies.Kraid).GetField("_fight", Hidden)!;
@@ -606,8 +628,44 @@ public partial class FxShots : Node
 
             if ((name.StartsWith("bomb_power", StringComparison.Ordinal) || name.StartsWith("bomb_far", StringComparison.Ordinal)) && _frames == 6)
                 Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.PowerBombs);
+            // A row "_hide-<layer>-<layer>" hides those of the terrain's own layers, by name, as it plays.
+            if (System.Text.RegularExpressions.Regex.Match(name, "_hide((?:-[A-Za-z]+)+)") is { Success: true } hides)
+            {
+                foreach (Engine.World.Terrain hiding in Everything(_loop).OfType<Engine.World.Terrain>())
+                {
+                    foreach (Node layer in hiding.GetChildren(true))
+                    {
+                        if (layer is CanvasItem item && hides.Groups[1].Value.Split('-').Contains(layer.Name.ToString()))
+                            item.Visible = false;
+                    }
+                }
+            }
+
             if (name.StartsWith("blast_missile", StringComparison.Ordinal) && _frames == 6)
                 Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.Missiles);
+
+            if (name.StartsWith("blast_super", StringComparison.Ordinal) && _frames == 6)
+                Everything(_loop).OfType<Game.Samus>().First().Select(Game.Data.Amounts.SuperMissiles);
+
+            if (name.Contains("_faintlog", StringComparison.Ordinal) && _frames == 30)
+                foreach (Engine.Actors.Components.SurfaceEmission glow in Everything(_loop).OfType<Engine.Actors.Components.SurfaceEmission>().Where(glow => glow.GetParent() is Engine.World.Objects.Item))
+                    GD.Print($"[faint] {glow.GetPath()} vis {glow.Visible} tree {glow.IsVisibleInTree()} z {glow.ZIndex} rel {glow.ZAsRelative} glow {((ShaderMaterial)glow.Material).GetShaderParameter("glow")} shining {((ShaderMaterial)glow.Material).GetShaderParameter("shining")} whole {((ShaderMaterial)glow.Material).GetShaderParameter("whole")} masks {((ShaderMaterial)glow.Material).GetShaderParameter("masks")} kids " + string.Join(",", glow.GetChildren(true).OfType<CanvasItem>().Select(k => $"{k.Name}:{k.Visible}:z{k.ZIndex}:{k.ZAsRelative}")) + " visual kids " + string.Join(",", glow.GetParent().GetNode("Visual").GetChildren(true).OfType<CanvasItem>().Select(k => $"{k.Name}:{k.Visible}:z{k.ZIndex}:{k.ZAsRelative}")));
+
+            if (name.Contains("_redlog", StringComparison.Ordinal) && _frames % 5 == 0)
+                GD.Print($"[red] f{_frames} left {_loop.Session.Light.Left:0.000} shining {_loop.Session.Light.Shining.R:0.00} " + string.Join(" | ", Everything(_loop).OfType<Engine.World.BackdropRedGlow>().Select(g => $"{g.GetPath()} vis {g.IsVisibleInTree()} mod {g.SelfModulate.R:0.00} swaps {((ShaderMaterial)g.Material).GetShaderParameter("swap_count")} from {string.Join(",", ((Vector3[])((ShaderMaterial)g.Material).GetShaderParameter("swap_from")).Take((int)((ShaderMaterial)g.Material).GetShaderParameter("swap_count")).Select(v => $"{v.X*255:0}/{v.Y*255:0}/{v.Z*255:0}"))} to {string.Join(",", ((Vector3[])((ShaderMaterial)g.Material).GetShaderParameter("swap_to")).Take((int)((ShaderMaterial)g.Material).GetShaderParameter("swap_count")).Select(v => $"{v.X*255:0}/{v.Y*255:0}/{v.Z*255:0}"))}")));
+
+            if (name.Contains("_lightlog", StringComparison.Ordinal) && (_frames == 60 || _frames == 12))
+                foreach (PointLight2D lamp in Everything(_loop).OfType<PointLight2D>().Where(lamp => lamp.Enabled && lamp.IsVisibleInTree()))
+                    GD.Print($"[light] {lamp.GetPath()} at {lamp.GetGlobalTransformWithCanvas().Origin} offset {lamp.Offset} colour {lamp.Color} energy {lamp.Energy:0.00} scale {lamp.TextureScale:0.00}");
+
+            if (name.Contains("_camlog", StringComparison.Ordinal))
+                GD.Print($"[cam] f{_frames} terrain canvas {Everything(_loop).OfType<Engine.World.Terrain>().First().GetGlobalTransformWithCanvas()}");
+
+            if (name.Contains("_shakelog", StringComparison.Ordinal))
+            {
+                Engine.World.Terrain shaken = Everything(_loop).OfType<Engine.World.Terrain>().First();
+                GD.Print($"[shake] f{_frames} tiles {shaken.Position} thrown {shaken.Thrown} " + string.Join(" ", Everything(_loop).OfType<Engine.World.ISetInRock>().Select(set => $"{((Node)set).Name} {((Node2D)set).Position}")));
+            }
 
             if (name.StartsWith("faceblock", StringComparison.Ordinal) && _frames == 2)
                 Everything(_loop).OfType<Game.Samus>().First().Inventory.Grant(Game.Data.Equipment.MorphBall);
@@ -832,18 +890,6 @@ public partial class FxShots : Node
                 looking.ChangeState(new Game.XrayState());
             }
 
-            // A row "_seetiles" has every tile on the display seen, as the X-ray scope sees them, from its 20th update to its 60th.
-            if (name.Contains("_seetiles", StringComparison.Ordinal) && _frames >= 20 && _frames <= 60)
-            {
-                var seeing = _loop.Session.Shown.RectOf(_loop.Session.Camera);
-                Engine.World.Terrain seen = Everything(_loop).OfType<Engine.World.Terrain>().First();
-                for (int y = Math.Max(0, seeing.Top); y < seeing.Top + seeing.Height; y += seen.TileSize)
-                {
-                    for (int x = Math.Max(0, seeing.Left); x < seeing.Left + seeing.Width; x += seen.TileSize)
-                        seen.SeeTileAt(x, y);
-                }
-            }
-
             // A row "_perf" prints how long its last thirty frames took, on average, as its shot is taken.
             if (name.Contains("_perf", StringComparison.Ordinal))
             {
@@ -907,6 +953,10 @@ public partial class FxShots : Node
             if (_frames < Rooms[_index].Frames && System.Text.RegularExpressions.Regex.Match(name, "_at([0-9.]+)") is { Success: true } shotsAt
                 && shotsAt.Groups[1].Value.Split('.', StringSplitOptions.RemoveEmptyEntries).Contains(_frames.ToString(System.Globalization.CultureInfo.InvariantCulture)))
                 SaveShot($"{name}_f{_frames}");
+            // A row "_from" and a frame ("_from360") saves a shot at every frame from that one on, for a video.
+            else if (_frames < Rooms[_index].Frames && System.Text.RegularExpressions.Regex.Match(name, "_from([0-9]+)") is { Success: true } shotsFrom
+                && _frames >= int.Parse(shotsFrom.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))
+                SaveShot($"{name}_f{_frames:00000}");
             if (_frames < Rooms[_index].Frames)
                 return;
 

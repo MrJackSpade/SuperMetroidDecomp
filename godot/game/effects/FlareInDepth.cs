@@ -111,8 +111,11 @@ public sealed class FlareInDepth
     /// <summary>How far from the cannon, in pixels, a mote is drawn toward it at all.</summary>
     private const float MoteReach = 48;
 
-    /// <summary>How much a mote at the cannon is drawn toward it an update, in pixels an update; less the farther it is, none at its reach.</summary>
-    private const float MotePull = 0.6f;
+    /// <summary>
+    /// How much a mote at the cannon is drawn toward it an update, in pixels an update; less the farther it is, none at its
+    /// reach. Slowed by a third from 0.6, its life lengthened to match (the owner's, 2026-12-03, #4405).
+    /// </summary>
+    private const float MotePull = 0.4f;
 
     /// <summary>How much of its speed a mote keeps from one update to the next.</summary>
     private const float MoteKeeps = 0.85f;
@@ -121,7 +124,7 @@ public sealed class FlareInDepth
     private const float MoteTakenIn = 2;
 
     /// <summary>The updates a mote lives at most, and the last of them it shrinks away over.</summary>
-    private const int MoteLife = 36, MoteFades = 10;
+    private const int MoteLife = 54, MoteFades = 14;
 
     /// <summary>
     /// How far from the cannon, in pixels, a mote left behind begins to shrink away, and how far it is gone: running, she

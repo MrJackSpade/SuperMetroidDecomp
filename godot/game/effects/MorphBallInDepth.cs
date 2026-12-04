@@ -13,7 +13,9 @@ namespace Game.Effects;
 /// going from the band's blue to the rim's colour and its inside black, and the core a shining sphere within it, lit
 /// from above and to the left so the glint stands on it; each takes its colours from whichever look the item shows
 /// now. It is drawn at the window's size where the item's picture lies, at its depth, and takes the room's light and
-/// dark as the picture would. Presentation alone: nothing of play reads it.
+/// dark as the picture would; and it shines strongly over that (the owner's, #4382), drawn again on itself brought back up
+/// to its own colours whatever the dark, but never past them, and throws a light about it in its core's colour.
+/// Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class MorphBallInDepth : Node2D
 {
@@ -76,6 +78,33 @@ public partial class MorphBallInDepth : Node2D
     private readonly StandardMaterial3D _core = new() { Roughness = 0.2f, MetallicSpecular = 1 };
     private readonly Sprite2D _shown = new() { Name = "Shown" };
 
+    /// <summary>
+    /// Its shining: the ball drawn again over itself and added on, as much of each pixel's colour as the world's dark
+    /// takes from it, so it shows at its own colours however dark the room, and never past them (#4382).
+    /// </summary>
+    private const string ShineCode = """
+        shader_type canvas_item;
+        render_mode blend_add, unshaded;
+        uniform float shining = 1.0;
+        void fragment() {
+            vec4 seen = texture(TEXTURE, UV);
+            COLOR = vec4(seen.rgb * max(1.0 - 1.0 / shining, 0.0), seen.a);
+        }
+        """;
+
+    private static readonly StringName ShiningUniform = "shining";
+
+    private readonly ShaderMaterial _shineLook = new() { Shader = new Shader { Code = ShineCode } };
+
+    private readonly Sprite2D _shine = new() { Name = "Shine" };
+
+    /// <summary>The light it throws about it, in its core's colour: strong, reaching some three tiles.</summary>
+    private readonly PointLight2D _light = new()
+    {
+        Name = "Light", Texture = LightPictures.Round, TextureScale = 0.35f, Energy = 1.6f, Height = 60,
+        ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5,
+    };
+
     public MorphBallInDepth()
     {
         _scene.AddChild(_camera);
@@ -92,6 +121,11 @@ public partial class MorphBallInDepth : Node2D
         AddChild(_scene);
         _shown.Texture = _scene.GetTexture();
         AddChild(_shown);
+        _shine.Texture = _scene.GetTexture();
+        _shine.Material = _shineLook;
+        AddChild(_shine);
+        GlowLight.Throw(_light);
+        AddChild(_light);
     }
 
     /// <inheritdoc/>
@@ -102,7 +136,7 @@ public partial class MorphBallInDepth : Node2D
     {
         if (GetParent().GetChildren().OfType<ActorVisual>().FirstOrDefault() is not { } visual || FindRoom() is not { } room)
         {
-            _shown.Visible = false;
+            Hide3D();
             return;
         }
 
@@ -110,14 +144,14 @@ public partial class MorphBallInDepth : Node2D
         if (!room.Session.Light.Shows(Engine.World.Look.InDepth))
         {
             visual.Modulate = Colors.White;
-            _shown.Visible = false;
+            Hide3D();
             return;
         }
 
         visual.Modulate = new Color(1, 1, 1, 0);
         if (!visual.IsVisibleInTree() || visual.ShownPicture is null)
         {
-            _shown.Visible = false;
+            Hide3D();
             return;
         }
 
@@ -139,6 +173,21 @@ public partial class MorphBallInDepth : Node2D
         _shown.Position = visual.Position + visual.ShownMiddle;
         _shown.Scale = new Vector2(ShellRadius * 2 / across, ShellRadius * 2 / across);
         (_shown.ZIndex, _shown.ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
+        // Its shining and its light: the shining lies over it at its depth; the light stands at its middle, its core's colour.
+        _shine.Visible = true;
+        (_shine.Position, _shine.Scale, _shine.ZIndex, _shine.ZAsRelative) = (_shown.Position, _shown.Scale, _shown.ZIndex, _shown.ZAsRelative);
+        _shineLook.SetShaderParameter(ShiningUniform, room.Session.Light.Shining.R);
+        _light.Enabled = room.Session.Light.Shows(Engine.World.Look.Glow);
+        _light.Position = _shown.Position;
+        _light.Color = look.Core;
+    }
+
+    /// <summary>Shows nothing of the ball in depth: not the ball, its shining nor its light.</summary>
+    private void Hide3D()
+    {
+        _shown.Visible = false;
+        _shine.Visible = false;
+        _light.Enabled = false;
     }
 
     /// <summary>The room it is in: the nearest above it.</summary>

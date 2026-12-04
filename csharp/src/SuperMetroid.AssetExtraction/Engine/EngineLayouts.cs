@@ -237,6 +237,8 @@ internal sealed partial class EngineLayouts
             if (layout.Halfway.Count > 0)
                 data["halfway"] = layout.Halfway;
             _tree.WriteData(path, data);
+            if (layout.Drips.Count > 0)
+                _tree.WriteData(DripsPath(path), new JsonObject { ["drips"] = layout.Drips });
         }
     }
 
@@ -657,6 +659,8 @@ internal sealed partial class EngineLayouts
                     : placed.TryGetValue(cell, out JsonObject? put)
                         ? put
                         : Tile(terrain, behavior, elevatorBlocks.Contains(new Position16<RoomBlocks>(x, y)), tileset);
+                if (!capCells.ContainsKey(cell) && !placed.ContainsKey(cell) && terrain.Appearance.Shows == RoomBlockShown.Block && IsDrip(tileset, terrain.Appearance.Block))
+                    DripTips(layout, tileset, terrain.Appearance, x, y, path);
                 if (terrain.Collision is RoomCollisionType.HorizontalExtension or RoomCollisionType.VerticalExtension && !capCells.ContainsKey(cell) && !placed.ContainsKey(cell))
                 {
                     RequireNoHoleAt(level, room, x, y, path);
@@ -863,7 +867,8 @@ internal sealed partial class EngineLayouts
                 break;
         }
 
-        if (terrain.Appearance.Shows == RoomBlockShown.Block)
+        // A block drawn as nothing but drips is drawn with nothing: the game's drips fall from where it hung (#4389).
+        if (terrain.Appearance.Shows == RoomBlockShown.Block && !IsDrip(tileset, terrain.Appearance.Block))
         {
             if (Picture(tileset, terrain.Appearance.Block, terrain.Appearance.Mirroring) is { } picture)
             {

@@ -1,3 +1,4 @@
+using Engine.Collision;
 using Engine.Content;
 using Engine.Shared;
 using Godot;
@@ -32,6 +33,8 @@ public partial class SurfaceEmission : Node2D
     private static readonly StringName ShiningUniform = "shining";
     private static readonly StringName ShownUniform = "shown";
     private static readonly StringName WholeUniform = "whole";
+    private static readonly StringName MasksUniform = "masks";
+    private static readonly StringName[] MaskUniforms = ["mask_0", "mask_1", "mask_2", "mask_3"];
 
     /// <summary>How far the light spreads past the picture's edges, in pixels.</summary>
     private const int Spread = 40;
@@ -69,6 +72,14 @@ public partial class SurfaceEmission : Node2D
     public string Map { get; set; } = ContentLibrary.EmissionMap;
 
     /// <summary>
+    /// The colliders of its thing that its light does not pass, each stopping it as a closed door stops light
+    /// (<see cref="BlocksLight"/>, on <see cref="BlocksLight.OwnGlowMask"/>) while it is enabled, and no other light: Spore
+    /// Spawn's shells, above and below the lights in his mouth, which throw theirs out between them (#4401).
+    /// </summary>
+    [Export]
+    public Godot.Collections.Array<NodePath> BlockedBy { get; set; } = [];
+
+    /// <summary>
     /// Whether its maps hold its pictures' own colours as they are pictured, each to shine in the colour its visual
     /// shows it as now, its changes of colours applied (read by the picture's map of regions where it has one): a
     /// gunship's band of lights, pictured black and pulsing red as its glow turns, shines in the red it shows. Each shade
@@ -95,6 +106,14 @@ public partial class SurfaceEmission : Node2D
     public bool ShinesPast { get; set; }
 
     /// <summary>
+    /// Whether, glowing over part of its picture, its light falls on the rest of the picture too, as on the room about
+    /// it: a power-up's orb, whose shell would otherwise show darker than the wall its core lights (#4400). Otherwise
+    /// the rest of the picture takes no glow's light, as its own, thrown from its middle, fell hardest on it.
+    /// </summary>
+    [Export]
+    public bool LightsOwnPicture { get; set; }
+
+    /// <summary>
     /// The hue, in degrees, its glow ramps up with, where it follows its visual's colours; none (below 0) for a glow
     /// always as strong as it is. With one, it glows as much as its colours are shown in that hue, colourfully: the
     /// Golden Torizo's whole body, nothing while he is a grey statue and more as he turns gold (the owner's,
@@ -109,6 +128,35 @@ public partial class SurfaceEmission : Node2D
     /// </summary>
     [Export]
     public string GlowsWithColours { get; set; } = "";
+
+    /// <summary>
+    /// How strongly a thing's faint glow shines (<see cref="AddFaintTo"/>): the red Waver's (#4336), which the owner
+    /// found "the perfect balance of visible and subtle" (2026-12-03, #4395).
+    /// </summary>
+    private const float FaintGlow = 0.35f;
+
+    /// <summary>The most other glows of its visual a faint glow leaves their pixels to.</summary>
+    private const int MostMasks = 4;
+
+    /// <summary>
+    /// Whether it is a thing's faint glow (<see cref="AddFaintTo"/>): all of its picture glows faintly in its own
+    /// colours, lighting nothing, but for the pixels its visual's other glows show now, which it leaves as they are; and
+    /// the picture still takes the room's lights.
+    /// </summary>
+    private bool _faint;
+
+    /// <summary>
+    /// Gives <paramref name="visual"/> a faint glow (#4395, #4403): a subtle glow over every pixel of its pictures that
+    /// no other glow of it shows, in their own colours, lighting nothing, under which the room's lights still fall on it,
+    /// so a creature, an enemy or an item lying in the dark can be made out. It stands beside the visual.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The visual stands under nothing.</exception>
+    public static void AddFaintTo(ActorVisual visual)
+    {
+        ArgumentNullException.ThrowIfNull(visual);
+        Node parent = visual.GetParent() ?? throw new InvalidOperationException($"The visual \"{visual.Name}\" stands under nothing to glow beside.");
+        parent.AddChild(new SurfaceEmission { Name = $"{visual.Name}Faint", Visual = $"../{visual.Name}", Glow = FaintGlow, Strength = 0, _faint = true });
+    }
 
     /// <summary>How far from <see cref="RampsWithHue"/> a colour's hue may lie to count, in degrees.</summary>
     private const float RampHueReach = 30;
@@ -183,7 +231,17 @@ public partial class SurfaceEmission : Node2D
         uniform bool has_regions = false;
         uniform float followed_brightest = 1.0;
         uniform sampler2D regions : filter_nearest;
+        // A faint glow leaves the pixels its visual's other glows show to them: their maps, laid over the picture.
+        uniform int masks = 0;
+        uniform sampler2D mask_0 : filter_nearest;
+        uniform sampler2D mask_1 : filter_nearest;
+        uniform sampler2D mask_2 : filter_nearest;
+        uniform sampler2D mask_3 : filter_nearest;
         void fragment() {
+            if ((masks > 0 && texture(mask_0, UV).a > 0.0) || (masks > 1 && texture(mask_1, UV).a > 0.0)
+                || (masks > 2 && texture(mask_2, UV).a > 0.0) || (masks > 3 && texture(mask_3, UV).a > 0.0)) {
+                discard;
+            }
             vec4 seen = texture(TEXTURE, UV);
             // Every pixel raised by as much as brings a full colour to full: a picture's shading and its own brightness
             // against its others' are kept; for a surface that follows its colours, each shade as pictured.
@@ -312,6 +370,11 @@ public partial class SurfaceEmission : Node2D
     public override void _Ready()
     {
         _of = GetNode<ActorVisual>(Visual);
+        foreach (NodePath blocking in BlockedBy)
+        {
+            Collider collider = GetNode<Collider>(blocking);
+            AddChild(new BlocksLight { Name = $"Blocks{collider.Name}", Blocking = collider.GetPath(), OccluderLightMask = BlocksLight.OwnGlowMask });
+        }
         Material = _look;
         _look.SetShaderParameter(GlowUniform, Glow);
         // Nothing glows until its first update has seen its thing (dark for a door held shut, at the world's light),
@@ -354,14 +417,18 @@ public partial class SurfaceEmission : Node2D
         bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 } || ramp <= 0.02f
             || (GlowsWithColours.Length > 0 && _of?.ShowsColours(GlowsWithColours) != true)
             || FindRoom()?.Session.Light.Shows(Kind) == false;
+        // A faint glow is dark where its visual's other glows show all of the picture.
+        if (_faint && !dark && _of is { } masked)
+            dark = !MaskByOthers(masked);
         // Only a glow over all of the picture gives it light of its own, which no other light piles onto; one over a part
-        // of it (an eye, a flame) leaves the rest of it lit by the room's lights as anything is.
-        bool allOver = !dark && _of?.ShownPicture is { } whole && GlowsAllOver(whole, _of.ShownMap(Map));
+        // of it (an eye, a flame) leaves the rest of it lit by the room's lights as anything is, and so does a faint glow.
+        bool allOver = !dark && !_faint && _of?.ShownPicture is { } whole && GlowsAllOver(whole, _of.ShownMap(Map));
         _of?.GivesOwnLightBy(this, allOver);
         // A glow over part of it leaves the rest of the picture to the room's lights, but not to its own: thrown from its
         // middle, it fell hardest on the picture itself (a sova's legs shone in its flames' light).
-        _of?.GlowsInPartBy(this, !dark && _of.ShownPicture is not null && !allOver);
-        _look.SetShaderParameter(WholeUniform, allOver && !ShinesPast);
+        _of?.GlowsInPartBy(this, !LightsOwnPicture && !dark && !_faint && _of.ShownPicture is not null && !allOver);
+        // A faint glow keeps the picture's own colours, as a glow over all of one does.
+        _look.SetShaderParameter(WholeUniform, (allOver || _faint) && !ShinesPast);
         if (_of is not { } visual || !visual.IsVisibleInTree() || visual.ShownPicture is not { } picture || dark)
         {
             Lights.Off();
@@ -393,32 +460,52 @@ public partial class SurfaceEmission : Node2D
         // A picture with an emission map gives off light from what the map shows alone (a door's cap, not the metal
         // band behind it); one without, from all of it.
         Texture2D surface = visual.ShownMap(Map) ?? picture;
-        (ImageTexture shape, Color colour, Vector2 drawn) = LightOf(surface);
         float strength = Strength;
+        Color followed = Colors.Black;
         if (FollowsColours)
-            (colour, strength) = Follow(visual, surface, picture);
+            (followed, strength) = Follow(visual, surface, picture);
+        // A glow that lights nothing has no light to shape: the picture of one, made for every picture it shows, cost a
+        // frame's time each (#4326).
+        if (strength <= 0)
+        {
+            Lights.Off();
+            return;
+        }
+
+        (ImageTexture shape, Color colour, Vector2 drawn) = LightOf(surface);
+        if (FollowsColours)
+            colour = followed;
         PointLight2D light = Lights.Of(shape);
+        if (BlockedBy.Count > 0)
+            light.ShadowItemCullMask |= BlocksLight.OwnGlowMask;
         light.Color = colour;
         light.Energy = strength;
         light.Enabled = strength > 0;
         Vector2 middle = visual.Position + visual.ShownMiddle;
-        light.Position = middle;
-        light.Offset = Vector2.Zero;
+        // The light stands at the middle of what glows, and its shape, spread about the middle of the light's picture,
+        // is laid so that what glows lies where it is drawn: spread about the picture's middle, a glow far from it (a
+        // statue's eye) lit the wall twice as far off, at nothing (#4422). A light's offset is in the room's pixels,
+        // not its picture's: taken as its picture's, the eye's light still fell half as far off.
+        Vector2 glowAt = visual.ShownMirrored ? new Vector2(-drawn.X, drawn.Y) : drawn;
+        Vector2 source = middle + glowAt;
+        Vector2 spreadFrom = source - glowAt * LightReach;
+        light.Position = source;
+        light.Offset = spreadFrom - source;
 
         // A surface set in rock, as an elevator's pad over the blocks it rests on, casts its light from the open
         // nearest its middle, its light's picture still laid over it: from inside the rock, the rock's own shadow
         // would swallow it all.
-        if (FindRoom() is { Terrain.HasShadows: true } room && OpenNear(room.Terrain, middle) is var open && open != middle)
+        if (FindRoom() is { Terrain.HasShadows: true } room && OpenNear(room.Terrain, source) is var open && open != source)
         {
             light.Position = open;
-            light.Offset = (middle - open) / LightReach;
+            light.Offset = spreadFrom - open;
         }
 
         // A thing that blocks light, as a closed door, lights only what lies before its surface: the light stands
         // just outside what it blocks, on its surface's side, and takes its shadow, so nothing behind it is lit.
         if (BlocksBeside() is { } blocks && visual.ShownMap(Map) is not null)
         {
-            Vector2 surfaceMiddle = middle + (visual.ShownMirrored ? new Vector2(-drawn.X, drawn.Y) : drawn);
+            Vector2 surfaceMiddle = source;
             PixelRect covers = blocks.Covers;
             Vector2 away = surfaceMiddle - new Vector2(covers.Left + covers.Width / 2f, covers.Top + covers.Height / 2f);
             if (away == Vector2.Zero)
@@ -427,10 +514,40 @@ public partial class SurfaceEmission : Node2D
                 ? new Vector2(away.X > 0 ? covers.Right + 1 : covers.Left - 1, surfaceMiddle.Y)
                 : new Vector2(surfaceMiddle.X, away.Y > 0 ? covers.Bottom + 1 : covers.Top - 1);
             light.Position = before;
-            // The light's picture stays laid over the surface; its offset is counted before it is spread.
-            light.Offset = (middle - before) / LightReach;
+            // The light's picture stays laid over the surface; its offset is in the room's pixels.
+            light.Offset = spreadFrom - before;
             light.ShadowItemCullMask |= BlocksLight.Mask;
         }
+    }
+
+    /// <summary>
+    /// Hands its shader, as a faint glow, the maps of what the other glows beside it on <paramref name="visual"/> show now,
+    /// to leave those pixels to them; returns whether anything of the picture is left to it: nothing is where one of them
+    /// shows the whole picture, having no map.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">More glows show on the visual than a faint glow leaves pixels to.</exception>
+    private bool MaskByOthers(ActorVisual visual)
+    {
+        Node parent = GetParent();
+        int masks = 0;
+        for (int i = 0; i < parent.GetChildCount(); i++)
+        {
+            if (parent.GetChild(i) is not SurfaceEmission { _faint: false, Visible: true } other || other._of != visual)
+                continue;
+            if (visual.ShownMap(other.Map) is not { } map)
+                return false;
+            if (masks == MostMasks)
+                throw new InvalidOperationException($"More than {MostMasks} glows show on \"{visual.Name}\" of \"{parent.Name}\"; its faint glow leaves pixels to {MostMasks} at most.");
+            // A loaded map is drawn with its surface beside it, as every picture is; a shader samples only the map's own
+            // colours, as a sampler given the whole sampled it clear nowhere and left the faint glow nothing (#4403).
+            Texture2D colours = map is CanvasTexture drawn
+                ? drawn.DiffuseTexture ?? throw new InvalidOperationException($"The map \"{other.Map}\" of \"{visual.Name}\" of \"{parent.Name}\" has no colours.")
+                : map;
+            _look.SetShaderParameter(MaskUniforms[masks++], colours);
+        }
+
+        _look.SetShaderParameter(MasksUniform, masks);
+        return true;
     }
 
     /// <summary>How far its light's softened shape is spread past its own size.</summary>
@@ -488,7 +605,7 @@ public partial class SurfaceEmission : Node2D
     {
         if (_of is { } visual && visual.IsVisibleInTree())
         {
-            if (visual.ShownMap(Map) is { } map)
+            if (DrawnMap(visual) is { } map)
                 visual.DrawMapOn(on, map, visual.Transform);
             else
                 visual.DrawFrontOn(on, visual.Transform);
@@ -512,14 +629,17 @@ public partial class SurfaceEmission : Node2D
     {
         // What glows: its emission map where it has one, else all of its picture; drawn where the picture is in front
         // of the room's things by FrontGlow, over that part, when it has one.
-        if (_of is { } visual && visual.IsVisibleInTree() && !(visual.HasFront && visual.ShownMap(Map) is not null))
+        if (_of is { } visual && visual.IsVisibleInTree() && !(visual.HasFront && DrawnMap(visual) is not null))
         {
-            if (visual.ShownMap(Map) is { } map)
+            if (DrawnMap(visual) is { } map)
                 visual.DrawMapOn(this, map, visual.Transform);
             else
                 visual.DrawShownOn(this, visual.Transform);
         }
     }
+
+    /// <summary>The map of <paramref name="visual"/>'s picture it draws, none for all of the picture: a faint glow draws all of it.</summary>
+    private Texture2D? DrawnMap(ActorVisual visual) => _faint ? null : visual.ShownMap(Map);
 
     /// <summary>For each picture and the map it glows by, whether the map covers all of it, found once.</summary>
     private static readonly PerPicture<PerPicture<bool>> AllOver = new();

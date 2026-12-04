@@ -354,6 +354,20 @@ public sealed class ShownViewChecks
     }
 
     [Check]
+    public void AScreenShownToTheDisplayAloneKeepsTheDisplayInTheRoomAndNotTheCamera()
+    {
+        using var assets = new TempAssets();
+        (Camera camera, ShownView shown, RoomScrollCells cells) = Room(assets.Library, 2, 1, left: 0, ScreenScroll.Open, ScreenScroll.Closed);
+        shown.ShowToDisplay(new Vector2I(1, 0));
+
+        shown.Follow(camera, null);
+
+        // The display keeps to the room's left edge and shows the screen beside the camera's, closed to the camera still.
+        Expect.Equal(ScreenScroll.Closed, cells.Read(1, 0));
+        Expect.Equal(new PixelRect(0, 0, 400, 224), shown.RectOf(camera));
+    }
+
+    [Check]
     public void AStretchAgainstTheRoomsEdgeNarrowerThanTheDisplayStandsAboutItsMiddle()
     {
         using var assets = new TempAssets();

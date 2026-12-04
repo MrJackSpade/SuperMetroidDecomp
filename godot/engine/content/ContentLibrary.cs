@@ -348,7 +348,10 @@ public sealed class ContentLibrary
     /// <summary>
     /// The map of how a picture's surface faces, as a normal map in Godot's convention (right, up and toward the
     /// viewer as red, green and blue). The surface is taken to stand as high as each pixel is opaque, lifted a little
-    /// more where it is bright, so a picture's outline and its lighter parts stand up from what is around them.
+    /// more where it is bright, so a picture's outline and its lighter parts stand up from what is around them. Past its
+    /// edge it is read as its mirror within, so its edge rises or falls no more than the picture does there: read as its
+    /// edge pixel again, a dithered sheet that goes on into the next tile (falling sand) rose steeply at every tile's edge,
+    /// and light showed every tile's edge, a grid (#4416).
     /// </summary>
     private static Image SurfaceOf(Image picture)
     {
@@ -376,10 +379,10 @@ public sealed class ContentLibrary
         var normals = new byte[width * height * 4];
         for (int y = 0; y < height; y++)
         {
-            int row = y * width, above = Math.Max(y - 1, 0) * width, below = Math.Min(y + 1, height - 1) * width;
+            int row = y * width, above = Mirrored(y - 1, height) * width, below = Mirrored(y + 1, height) * width;
             for (int x = 0; x < width; x++)
             {
-                float across = (heights[row + Math.Min(x + 1, width - 1)] - heights[row + Math.Max(x - 1, 0)]) * SurfaceSteepness;
+                float across = (heights[row + Mirrored(x + 1, width)] - heights[row + Mirrored(x - 1, width)]) * SurfaceSteepness;
                 float down = (heights[below + x] - heights[above + x]) * SurfaceSteepness;
                 float length = MathF.Sqrt(across * across + down * down + 1);
                 int i = (row + x) * 4;
@@ -392,6 +395,10 @@ public sealed class ContentLibrary
 
         return Image.CreateFromData(width, height, false, Image.Format.Rgba8, normals);
     }
+
+    /// <summary>A place along a picture <paramref name="length"/> pixels long, one past its edge read as its mirror within.</summary>
+    private static int Mirrored(int at, int length) =>
+        at < 0 ? Math.Min(-at, length - 1) : at >= length ? Math.Max(2 * length - 2 - at, 0) : at;
 
     /// <summary>A path as this library reads it: with its set of graphics put where the path leaves the set to be named.</summary>
     public string Named(string path) => ForSet(path);

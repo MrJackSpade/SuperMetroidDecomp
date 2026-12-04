@@ -324,7 +324,8 @@ public partial class Ending
         Spawn("exploding_planet", "exploding_planet", 128, 128, Motion.Still);
         Spawn("explosion_lava", "explosion_lava", 128, 128, Motion.ExplosionLayer);
         Spawn("explosion_glow", "explosion_glow", 128, 128, Motion.ExplosionLayer);
-        Spawn("explosion_stars", "stars", 128, 128, Motion.ExplosionLayer);
+        // The stars about the planet reach on across the wide screen, mirrored either side, as the clouds do (#4342).
+        Spawn("explosion_stars", "stars", 128, 128, Motion.ExplosionLayer, mirroredBeyond: MirroredSides.Left | MirroredSides.Right);
         ShowFloorPicture("planet_floor", AtmosphereCentre, repeats: true);
         SetFloor(0, 0, 64, 0);
         _crossfade = 0;

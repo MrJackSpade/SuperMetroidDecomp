@@ -7,7 +7,8 @@ namespace Engine.Actors.Components;
 /// <summary>
 /// A thing light does not pass (the experiment of #3999), as a closed door does: an occluder over one of its colliders,
 /// casting the room's shadows as the terrain's solid tiles do, while that collider is enabled; none while it is not, as
-/// when the door has opened. It stands where its thing stands. Presentation alone: nothing of play reads it.
+/// when the door has opened. It stands where its thing stands. One a glow makes for itself (<see cref="OwnGlowMask"/>,
+/// <see cref="SurfaceEmission.BlockedBy"/>) stops that glow's light alone. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class BlocksLight : LightOccluder2D
 {
@@ -16,6 +17,12 @@ public partial class BlocksLight : LightOccluder2D
     /// shadows from) but its own thing's glow, which lies within it and would light nothing but the door itself.
     /// </summary>
     public const int Mask = 8;
+
+    /// <summary>
+    /// The occluder mask of what stops a glow's own light alone (<see cref="SurfaceEmission.BlockedBy"/>): Spore Spawn's
+    /// shells, about the lights in his mouth (#4401), which no other light stops at.
+    /// </summary>
+    public const int OwnGlowMask = 256;
 
     public BlocksLight() => OccluderLightMask = Mask;
 

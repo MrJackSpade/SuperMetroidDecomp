@@ -7,8 +7,9 @@ namespace Game.Effects;
 /// <summary>
 /// A power bomb's explosion drawn anew (#4320, the experiment of #3999), in place of the cartridge's oval and its glow.
 /// Over the fuse's last updates the picture within the blast's full reach is drawn in toward the bomb. As the fuse
-/// runs out a shockwave bursts out from it, bending the picture outward as it passes, while the cartridge's first
-/// quick sweep of its oval plays. From then a ball of fire with a noisy, churning surface fills the explosion,
+/// runs out the pinch is let go from the bomb outward: its release ripples out as a ring through the picture, a stone's
+/// ripple on a pond, the pinch still held beyond the ring until it passes (#4385), while the cartridge's first quick
+/// sweep of its oval plays. From then a ball of fire with a noisy, churning surface fills the explosion,
 /// as large as the cartridge's oval as it grows and as bright as the cartridge's glow as it fades, lighting the
 /// room. The enemies the blast kills crumble to dust (<see cref="DustCrumble"/>). With effects in depth switched off
 /// (<see cref="Look.InDepth"/>) none of it is drawn and the bomb draws the cartridge's oval. Presentation alone: it
@@ -19,15 +20,15 @@ public partial class PowerBombInDepth : Node2D
     /// <summary>Over how many of the fuse's last updates the picture is drawn in.</summary>
     private const int PullUpdates = 24;
 
-    /// <summary>How many updates the shockwave takes to run out, and how far it runs, in the blast's full reaches.</summary>
+    /// <summary>How many updates the pinch's release takes to ripple out, and how far it runs, in the blast's full reaches.</summary>
     private const int WaveUpdates = 20;
 
     private const float WaveReach = 1.4f;
 
-    /// <summary>How far the shockwave pushes the picture out as it bursts, in pixels of the game.</summary>
+    /// <summary>How far the ripple of the release moves the picture to and fro at first, in pixels of the game.</summary>
     private const float WavePush = 9f;
 
-    /// <summary>The picture bent: drawn in within the full reach, and pushed outward along the shockwave.</summary>
+    /// <summary>The picture bent: drawn in within the full reach beyond the release's ring, and rippled about the ring.</summary>
     private const string BendCode = """
         shader_type canvas_item;
         render_mode unshaded;
@@ -48,20 +49,20 @@ public partial class PowerBombInDepth : Node2D
             vec2 from = local;
             vec3 added = vec3(0.0);
 
-            // Drawn in: within the full reach each point shows what lay further out, most toward the bomb.
-            if (r < 1.0) {
+            // Drawn in: within the full reach each point shows what lay further out, most toward the bomb; let go
+            // within the release's ring as it runs out.
+            if (r < 1.0 && r > wave_at) {
                 float drawn = pull * 0.6 * (1.0 - r) * (1.0 - r);
                 from *= 1.0 + drawn;
                 added += vec3(0.75, 0.45, 1.0) * pull * pull * 0.35 * pow(1.0 - r, 3.0);
             }
 
-            // The shockwave: about its front the picture shows what lay nearer the bomb, so it is pushed outward,
-            // and the front itself is lit.
-            float band = 0.1;
-            float front = 1.0 - smoothstep(0.0, band, abs(r - wave_at));
-            if (front > 0.0 && r > 0.0001) {
-                from -= normalize(local) * front * wave_push;
-                added += vec3(0.9, 0.85, 1.0) * front * front * wave_push / 30.0;
+            // The release: about its ring the picture swings to and fro as the pinch springs back, a ripple on a
+            // pond, the crests running out ahead of the trough at the ring itself, dying away behind it.
+            if (wave_at >= 0.0 && r > 0.0001) {
+                float d = r - wave_at;
+                float ring = exp(-(d * d) / 0.012);
+                from -= normalize(local) * sin(d * 28.0 + 1.5708) * ring * wave_push;
             }
 
             COLOR = vec4(texture(screen, SCREEN_UV + (from - local) * per).rgb + added, 1.0);
@@ -145,9 +146,10 @@ public partial class PowerBombInDepth : Node2D
         var reach = new Vector2(full, bomb.DownOf(full));
         int shown = bomb.BlastShown;
 
-        // Drawn in over the fuse's last updates, gathering pace; the shockwave from the blast's first update on.
-        float pull = bomb.FuseLeft is > 0 and <= PullUpdates ? Mathf.Pow(1 - (float)bomb.FuseLeft / PullUpdates, 2) : 0;
+        // Drawn in over the fuse's last updates, gathering pace; from the blast's first update on, the pinch is let go
+        // from the bomb outward, held as it was beyond the release's ring.
         float run = shown >= 0 && shown <= WaveUpdates ? (float)shown / WaveUpdates : -1;
+        float pull = run >= 0 ? 1 : bomb.FuseLeft is > 0 and <= PullUpdates ? Mathf.Pow(1 - (float)bomb.FuseLeft / PullUpdates, 2) : 0;
         bool bending = full > 0 && (pull > 0 || run >= 0);
         if (bending)
         {

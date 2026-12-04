@@ -120,6 +120,7 @@ script = ExtResource("12")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/ceres_ridley_floor.png"
 Repeats = false
+CutAtRoom = true
 visible = false
 PresentWhen = SubResource("r6")
 

@@ -8,8 +8,9 @@ namespace Engine.World;
 /// deeper into rock it falls, from all of it at the surface to none <see cref="TerrainShadows.Reach"/> pixels in, so a
 /// lit face shows a soft skin of light rather than a lit block. How deep each pixel lies comes from the terrain's
 /// shadows (<see cref="TerrainShadows.Depth"/>): an open tile's picture, a wall she walks in front of, lies in none,
-/// and takes all the light on it. A terrain has two: one for its tiles, one at their own depth for the
-/// part of its solid tiles in front of the room's things; a turning floor that is the room's picture has one too
+/// and takes all the light on it. A terrain has four: one for its tiles, one for its open tiles' pictures at their own
+/// depth, one at their own depth for the part of its solid tiles in front of the room's things, and one for the cave
+/// wall's open pixels in its tiles' parts drawn in front (<see cref="Part.Open"/>); a turning floor that is the room's picture has one too
 /// (<see cref="TurningFloor"/>), lighting only what of its picture lies in rock, and finding how deep in rock a pixel
 /// of it lies by where the pixel lies with the floor level (<see cref="Unturn"/>). Presentation alone: nothing of play
 /// reads it.
@@ -22,7 +23,7 @@ public partial class TerrainLight : Node2D
     /// </summary>
     private static readonly StringName DepthUniform = "depth";
     private static readonly StringName DisplaySizeUniform = "display_size";
-    private static readonly StringName RockOnlyUniform = "rock_only";
+    private static readonly StringName PartUniform = "part";
     private static readonly StringName RoomSizeUniform = "room_size";
     private static readonly StringName ShownAtUniform = "shown_at";
     private static readonly StringName ShownScaleUniform = "shown_scale";
@@ -40,11 +41,12 @@ public partial class TerrainLight : Node2D
         uniform vec2 shown_at;
         uniform vec2 shown_scale;
         uniform vec2 display_size;
-        // Where a room's pixel as it is shown lies with the room level, and whether only rock is lit.
+        // Where a room's pixel as it is shown lies with the room level, and which of the room it lights: all of it (0),
+        // only what lies in rock (1), or only what lies in the open (2).
         uniform vec2 unturn_x = vec2(1.0, 0.0);
         uniform vec2 unturn_y = vec2(0.0, 1.0);
         uniform vec2 unturn_o = vec2(0.0, 0.0);
-        uniform bool rock_only = false;
+        uniform int part = 0;
         void fragment() {
             // Nothing of the tiles' own colour is added: only the light on them.
             COLOR = vec4(0.0, 0.0, 0.0, COLOR.a);
@@ -54,7 +56,8 @@ public partial class TerrainLight : Node2D
             vec2 room = unturn_x * shown.x + unturn_y * shown.y + unturn_o;
             // How far into rock this pixel lies, as a share of how far light reaches; the light falls away smoothly.
             float deep = texture(depth, room / room_size).r;
-            float left = (1.0 - deep) * (rock_only ? step(0.02, deep) : 1.0);
+            float inRock = step(0.02, deep);
+            float left = (1.0 - deep) * (part == 1 ? inRock : part == 2 ? 1.0 - inRock : 1.0);
             float facing = clamp(dot(normalize(NORMAL), normalize(LIGHT_DIRECTION)), 0.0, 1.0);
             // A clear pixel of a tile takes none, whatever colour it keeps.
             vec4 tile = texture(TEXTURE, UV);
@@ -76,10 +79,26 @@ public partial class TerrainLight : Node2D
     /// <summary>Where a pixel of the room as it is now shown lies with the room level; none for one never turned.</summary>
     internal Func<Transform2D>? Unturn { get; init; }
 
-    /// <summary>Whether it lights only what lies in rock, as a picture of the whole room has its open part behind.</summary>
-    internal bool RockOnly
+    /// <summary>Which of what it is drawn over it lights.</summary>
+    internal enum Part
     {
-        init => _look.SetShaderParameter(RockOnlyUniform, value);
+        /// <summary>All of it, the more the nearer the open.</summary>
+        All,
+
+        /// <summary>Only what lies in rock, as a picture of the whole room has its open part behind.</summary>
+        Rock,
+
+        /// <summary>
+        /// Only what lies in the open: the cave wall's open pixels in a tile's part drawn in front of the room's things,
+        /// lit as the wall beside them is (#4334), where the light on the rock's outline in front finds no outline.
+        /// </summary>
+        Open,
+    }
+
+    /// <summary>Which of what it is drawn over it lights: all of it, unless set.</summary>
+    internal Part Lights
+    {
+        init => _look.SetShaderParameter(PartUniform, (int)value);
     }
 
     public TerrainLight() => Material = _look;

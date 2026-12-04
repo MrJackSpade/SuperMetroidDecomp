@@ -381,6 +381,9 @@ public partial class Room : Node2D
                 case ScreenClosedToDisplay closed:
                     closed.Setup(this);
                     break;
+                case ScreenShownToDisplay shownToDisplay:
+                    shownToDisplay.Setup(this);
+                    break;
                 case ViewFloor floor:
                     floor.Setup();
                     _viewFloors.Add(floor);
@@ -740,7 +743,7 @@ public partial class Room : Node2D
             ExitEntered = null;
         // Held still, the room is shown still: a shake neither counts on nor throws anything on such an update.
         _shownStill = stopped.HasFlag(Stopped.Surroundings);
-        bool shakesEnemies = false;
+        bool shakesEnemies = false, throwsRock = false;
         if (!energyGone)
         {
             foreach (RoomEffect effect in _roomEffects)
@@ -750,6 +753,7 @@ public partial class Room : Node2D
 
                 // A shake with updates left throws the room on this step of it.
                 shakesEnemies |= effect is Earthquake { IsShaking: true, ThrowsThings: true };
+                throwsRock |= effect is Earthquake { IsShaking: true, ThrowsTiles: true };
                 effect.Step(this);
             }
         }
@@ -762,10 +766,12 @@ public partial class Room : Node2D
 
         // A shake that reaches what the enemies have launched does not throw the enemies: it starts the own shake of
         // each that took its turn over, once they have been shown, so that they are shown shaken from the next update
-        // and for their shake's length after the room's last.
+        // and for their shake's length after the room's last. One set in the room's rock (a face block, ISetInRock) is
+        // thrown with the rock by a shake that throws it, and takes no shake of its own as well: the two together
+        // cancelled across, and it shook up and down alone, then sideways alone once the rock was still (#4402).
         if (shakesEnemies)
         {
-            foreach (Enemy enemy in _takingTurns)
+            foreach (Enemy enemy in _takingTurns.Where(enemy => !(throwsRock && enemy is ISetInRock)))
                 enemy.ShakeFor(Session.Definition.ShakenEnemyShows);
         }
     }
@@ -1661,7 +1667,15 @@ public partial class Room : Node2D
     {
         get
         {
-            return new Rect2(0, 0, Terrain.WidthInPixels, Terrain.HeightInPixels);
+            // A floor cut at the room (Ceres Ridley's) adds nothing to it.
+            var area = new Rect2(0, 0, Terrain.WidthInPixels, Terrain.HeightInPixels);
+            foreach (TurningFloor floor in _backdrops.OfType<TurningFloor>())
+            {
+                if (floor.Visible && !floor.CutAtRoom && floor.Covers is { } covers)
+                    area = area.Merge(covers);
+            }
+
+            return area;
         }
     }
 
@@ -1723,7 +1737,8 @@ public partial class Room : Node2D
 
         // The room is put on screen where the display has it, the camera's view among it. A shake throws about what
         // it reaches of the room: its tiles, its backdrops, what its enemies have launched and left. The player and the
-        // enemies themselves are never thrown, and on an update the room is held still nothing is.
+        // enemies themselves are never thrown, but for what is set in its rock (a face block, a door's cap: ISetInRock),
+        // thrown with its tiles; and on an update the room is held still nothing is.
         Earthquake? quake = _shownStill ? null : _roomEffects.OfType<Earthquake>().FirstOrDefault(quake => quake.IsActive);
         Vector2I thrown = quake?.Thrown ?? Vector2I.Zero;
         Vector2I corner = shown.CornerOf(camera);
@@ -1750,7 +1765,11 @@ public partial class Room : Node2D
         Liquid?.Follow(onDisplay);
         EntityNode.Show(Player, ShownTurn is { } turn ? turn.Turned(Player.Position) : Player.Position);
         foreach (Enemy enemy in _enemies)
+        {
             enemy.ShowPosition();
+            if (quake is { ThrowsTiles: true } && enemy is ISetInRock)
+                ((Node2D)enemy).Position += thrown;
+        }
         foreach (Projectile projectile in _projectiles)
         {
             projectile.ShowPosition();
@@ -1777,6 +1796,8 @@ public partial class Room : Node2D
         foreach (RoomObject roomObject in _objects)
         {
             roomObject.ShowPosition();
+            if (quake is { ThrowsTiles: true } && roomObject is ISetInRock)
+                ((Node2D)roomObject).Position += thrown;
             if (ShownTurn is { } turned && turned.Turns(roomObject))
                 EntityNode.Show(roomObject, turned.Turned(roomObject.Position));
         }

@@ -28,7 +28,9 @@ public sealed class GlitchAssets : IDisposable
         Root = Path.Combine(Path.GetTempPath(), "glitch-assets-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Root);
         string project = ProjectSettings.GlobalizePath("res://assets");
-        if (Directory.GetFiles(project).Length > 0)
+        // The one file the assets hold at their top tells Godot to leave the folder alone (godot/assets.ps1); the glitch
+        // room's folder lies outside the project and needs none.
+        if (Directory.GetFiles(project).Any(file => Path.GetFileName(file) != ".gdignore"))
             throw new InvalidOperationException($"The project's assets hold files at their top, which a glitch room's assets do not join: {project}.");
         foreach (string folder in Directory.GetDirectories(project))
         {

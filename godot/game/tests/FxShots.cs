@@ -164,6 +164,11 @@ public partial class FxShots : Node
         ("optionsmenu_page2_t4290_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
         ("optionsmenu_page6_t4294_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
         ("optionsmenuhome_page3_row9_t4291_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page1_t4293_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page1_t4293_nolights_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page1_row2_t4293_dark30_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page1_row3_t4293_no3d_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page2_t4293_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("fileselect_t4292_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("t4292_acid_statue_lit_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
         ("t4235_acid_statue_set-lights=false_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
@@ -410,6 +415,14 @@ public partial class FxShots : Node
         // A row "_tassync" plays with TAS SYNC on, as a recording does.
         if (room.Name.Contains("_tassync", StringComparison.Ordinal))
             Game.Settings.PlayerSettings.TasSync.Set(options.Settings, true);
+
+        // A row "_nolights" shows with the lights off, "_no3d" with the 3D effects off, and "_dark<N>" at a darkness of N.
+        if (room.Name.Contains("_nolights", StringComparison.Ordinal))
+            Game.Settings.PlayerSettings.Lights.Set(options.Settings, false);
+        if (room.Name.Contains("_no3d", StringComparison.Ordinal))
+            Game.Settings.PlayerSettings.Effects3D.Set(options.Settings, false);
+        if (System.Text.RegularExpressions.Regex.Match(room.Name, "_dark([0-9]+)") is { Success: true } dark)
+            Game.Settings.PlayerSettings.Darkness.Set(options.Settings, int.Parse(dark.Groups[1].Value));
         _loop = new GameLoop { Name = "Loop" };
         GameAction? hold = room.Name.Contains("_right", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_left", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("walk_right", StringComparison.Ordinal) ? GameAction.Right : room.Name.StartsWith("walk_left", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("ride", StringComparison.Ordinal) ? GameAction.Down : room.Name.StartsWith("aim_up", StringComparison.Ordinal) ? GameAction.Up : room.Name.StartsWith("aim_angle", StringComparison.Ordinal) || room.Name.StartsWith("grapple", StringComparison.Ordinal) || room.Name.Contains("_angle", StringComparison.Ordinal) ? Game.Data.Actions.AngleUp : null;
         _loop.Start(probe, room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.StartsWith("introhold", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 400).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("pausemap", StringComparison.Ordinal) ? new TapsInput(room.Name.Contains("_switch", StringComparison.Ordinal) ? new Dictionary<int, GameAction>(Enumerable.Range(110, 6).Select(i => KeyValuePair.Create(i, GameAction.Jump))) { [20] = GameAction.Pause } : new() { [20] = GameAction.Pause }) : room.Name.StartsWith("intro", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 200).ToDictionary(i => i * 50, _ => GameAction.Jump)) : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);

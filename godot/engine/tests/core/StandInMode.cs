@@ -5,7 +5,7 @@ namespace Engine.Tests.Core;
 
 /// <summary>
 /// A mode for the engine's own checks. It records what happened to it, and after a set number of updates hands over to
-/// another stand-in mode that never hands over.
+/// another stand-in mode that never hands over. It may be laid over another mode, which it keeps.
 /// </summary>
 public partial class StandInMode : GameMode
 {
@@ -14,6 +14,18 @@ public partial class StandInMode : GameMode
 
     /// <summary>How many times this mode has been entered.</summary>
     public int TimesEntered { get; private set; }
+
+    /// <summary>Where this mode came, as it was entered, among every stand-in mode entered: from one.</summary>
+    public int EnteredAs { get; private set; }
+
+    /// <summary>The mode it is laid over and keeps, if any.</summary>
+    public GameMode? LaidOver { get; init; }
+
+    /// <inheritdoc/>
+    public override GameMode? Keeps => LaidOver;
+
+    /// <summary>How many stand-in modes have been entered, in all sessions.</summary>
+    private static int s_entered;
 
     /// <summary>How many updates this mode has run.</summary>
     public int UpdatesRun { get; private set; }
@@ -25,7 +37,11 @@ public partial class StandInMode : GameMode
     public int JumpPresses { get; private set; }
 
     /// <inheritdoc/>
-    protected override void Enter() => TimesEntered++;
+    protected override void Enter()
+    {
+        TimesEntered++;
+        EnteredAs = ++s_entered;
+    }
 
     /// <inheritdoc/>
     public override GameMode Step(GameInput input)

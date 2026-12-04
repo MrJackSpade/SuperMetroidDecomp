@@ -19,7 +19,9 @@ namespace Game.Menus;
 /// and is kept with its save (<see cref="LayeredSettings"/>). Up and down move between the rows; left, right and
 /// confirm change a setting, confirm opens a page; cancel goes back a page, and from the first leaves, as confirm does
 /// on its last row. Over the paused game, pause and item select leave at once. It is drawn in the look of the game's own
-/// menus (<see cref="OptionsMenuLook"/>), with the options' sounds. Nothing of it is the cartridge's.
+/// menus (<see cref="OptionsMenuLook"/>), with the options' sounds. At home it keeps a picture of the game beneath it
+/// (<see cref="GraphicsPreview"/>), which the Graphics page shows right of its rows, changing as they change (#4293).
+/// Nothing of it is the cartridge's.
 /// </summary>
 public partial class OptionsMenuMode : GameMode
 {
@@ -33,10 +35,10 @@ public partial class OptionsMenuMode : GameMode
         Action? OnConfirm = null, GameAction? Binds = null);
 
     /// <summary>
-    /// One page: its heading, its rows, the page it is opened from if not the first, and where its settings stand
-    /// across.
+    /// One page: its heading, its rows, the page it is opened from if not the first, where its settings stand across,
+    /// and whether it shows the picture of the game right of its rows where there is one.
     /// </summary>
-    private sealed record Page(string Heading, Row[] Rows, string? Within = null, int Values = ValueX);
+    private sealed record Page(string Heading, Row[] Rows, string? Within = null, int Values = ValueX, bool Previews = false);
 
     /// <summary>Where the line naming the room stands on the debug page: below the heading, centred on the standard screen.</summary>
     private const int RoomY = 26, ScreenWidth = 256;
@@ -51,10 +53,17 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>Where the settings of a page with long names and short settings stand across, clear of its longest row.</summary>
     private const int WideValueX = 216;
 
+    /// <summary>
+    /// A page that shows the picture of the game: where its heading and names stand across, where its settings do,
+    /// and the line right of which the picture shows, clear of its longest name and setting.
+    /// </summary>
+    private const int PreviewNameX = 24, PreviewValueX = 136, PreviewEdge = 168;
+
     /// <summary>How many minutes one step of the ending's time is, and the most it can be set to.</summary>
     private const int EndingStep = 60, EndingMost = 99 * 60;
 
     private readonly GameMode? _over;
+    private readonly GraphicsPreview? _preview;
     private readonly string _room;
     private Dictionary<string, string> _writes = [];
     private readonly List<ChoiceList> _values = [];
@@ -63,6 +72,7 @@ public partial class OptionsMenuMode : GameMode
     private DataNode? _data;
     private CinematicSprite? _cursor;
     private ScreenLayer? _layer;
+    private MenuBacking? _backing;
     private ScreenFade? _fade;
     private Func<GameMode?>? _afterFade;
 
@@ -70,21 +80,26 @@ public partial class OptionsMenuMode : GameMode
     private int? _page;
     private int _row;
 
-    /// <summary>How far apart the rows of the page shown stand.</summary>
+    /// <summary>How far apart the rows of the page shown stand, and where their names stand across.</summary>
     private int _rowStep = OptionsMenuLook.RowStep;
+    private int _nameX = OptionsMenuLook.NameX;
 
     /// <summary>The button mapping the Mapping page binds by, made as the menu is come to.</summary>
     private ButtonMapping? _mapping;
     private bool _grantedAtEntry;
 
-    private OptionsMenuMode(GameMode? over, string room)
+    private OptionsMenuMode(GameMode? over, GraphicsPreview? preview, string room)
     {
         _over = over;
+        _preview = preview;
         _room = room;
     }
 
-    /// <summary>The menu come to from the home screen, setting the home layer, and going back to the home screen.</summary>
-    public static OptionsMenuMode AtHome() => new(over: null, room: "");
+    /// <summary>
+    /// The menu come to from the home screen, setting the home layer, and going back to the home screen; with the
+    /// picture of the game its Graphics page shows kept beneath it.
+    /// </summary>
+    public static OptionsMenuMode AtHome() => new(over: null, new GraphicsPreview(), room: "");
 
     /// <summary>
     /// The menu laid over <paramref name="over"/>, a mode of the game being played, which it hands back to, setting that
@@ -95,11 +110,11 @@ public partial class OptionsMenuMode : GameMode
     {
         ArgumentNullException.ThrowIfNull(over);
         ArgumentNullException.ThrowIfNull(roomScene);
-        return new OptionsMenuMode(over, System.IO.Path.GetFileNameWithoutExtension(roomScene).Replace('_', ' '));
+        return new OptionsMenuMode(over, preview: null, System.IO.Path.GetFileNameWithoutExtension(roomScene).Replace('_', ' '));
     }
 
-    /// <inheritdoc/>
-    public override GameMode? Keeps => _over;
+    /// <summary>What it is laid over: over play, the game; at home, the picture of the game.</summary>
+    public override GameMode? Keeps => _over ?? _preview;
 
     private bool AtHomeScreen => _over is null;
 
@@ -113,7 +128,10 @@ public partial class OptionsMenuMode : GameMode
         _pages = Pages();
 
         // Over the pause screen and its fade, and covering both; at home, a screen of its own.
-        (_layer, _cursor) = OptionsMenuLook.Lay(this, Session, _data, depth: AtHomeScreen ? 10 : 30);
+        (_layer, _cursor, _backing) = OptionsMenuLook.Lay(this, Session, _data, depth: AtHomeScreen ? 10 : 30);
+
+        // The picture of the game is drawn as the looks are set from the first.
+        ShownSettings.ShowLooks(Session);
         ShowPage(null);
         if (!AtHomeScreen)
             return;
@@ -140,7 +158,7 @@ public partial class OptionsMenuMode : GameMode
                 new("DARKNESS", () => LightsOff() ? "0" : $"{PlayerSettings.Darkness.In(settings)}",
                     by => PlayerSettings.Darkness.Set(_writes, PlayerSettings.Darkness.In(settings) + by * PlayerSettings.Darkness.Step), LightsOff),
                 Flag("3D EFFECTS", PlayerSettings.Effects3D),
-            ]),
+            ], Previews: true),
             new("CONTROLS",
             [
                 new("MAPPING", () => "", Opens: "MAPPING"),
@@ -247,6 +265,7 @@ public partial class OptionsMenuMode : GameMode
     private void ShowPage(int? page, int row = 0)
     {
         ScreenLayer layer = _layer ?? throw NotShown();
+        MenuBacking backing = _backing ?? throw NotShown();
 
         // The pages are made again as the settings now stand: the Mapping page's rows go by the control style.
         _pages = Pages();
@@ -257,7 +276,12 @@ public partial class OptionsMenuMode : GameMode
             line.QueueFree();
         _lines.Clear();
         _values.Clear();
-        AddLine(layer, "Heading", page is { } shown ? _pages[shown].Heading : "OPTIONS", OptionsMenuLook.HeadingX, OptionsMenuLook.HeadingY);
+
+        // A page that shows the picture of the game, where there is one, keeps its rows left of it.
+        bool previews = page is { } previewed && _pages[previewed].Previews && _preview is not null;
+        backing.LeftOf = previews ? PreviewEdge : null;
+        _nameX = previews ? PreviewNameX : OptionsMenuLook.NameX;
+        AddLine(layer, "Heading", page is { } shown ? _pages[shown].Heading : "OPTIONS", _nameX - OptionsMenuLook.NameX + OptionsMenuLook.HeadingX, OptionsMenuLook.HeadingY);
         if (page is { } open && _pages[open].Heading == "DEBUG" && _room.Length > 0)
         {
             int roomWidth = _room.Length * Font().Cell.X;
@@ -266,12 +290,12 @@ public partial class OptionsMenuMode : GameMode
 
         Row[] rows = Rows;
         _rowStep = rows.Length == 0 ? OptionsMenuLook.RowStep : Math.Min(OptionsMenuLook.RowStep, (LastRowY - OptionsMenuLook.FirstRowY) / rows.Length);
-        int values = page is { } at ? _pages[at].Values : ValueX;
+        int values = previews ? PreviewValueX : page is { } at ? _pages[at].Values : ValueX;
         for (int index = 0; index <= rows.Length; index++)
         {
             int y = OptionsMenuLook.FirstRowY + index * _rowStep;
             string name = index < rows.Length ? rows[index].Name : page is null ? "EXIT" : "BACK";
-            AddLine(layer, $"Name{index + 1}", name, OptionsMenuLook.NameX, y);
+            AddLine(layer, $"Name{index + 1}", name, _nameX, y);
             if (index < rows.Length)
                 _values.Add(AddLine(layer, $"Value{index + 1}", "", values, y));
         }
@@ -434,7 +458,7 @@ public partial class OptionsMenuMode : GameMode
     private void PlaceCursor()
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
-        cursor.Place = OptionsMenuLook.CursorBeside(_row, _rowStep);
+        cursor.Place = OptionsMenuLook.CursorBeside(_row, _rowStep, _nameX);
         cursor.ShowPlace();
     }
 

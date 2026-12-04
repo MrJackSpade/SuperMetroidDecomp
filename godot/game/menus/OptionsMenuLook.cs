@@ -24,21 +24,24 @@ public static class OptionsMenuLook
     public const int NameX = 56, FirstRowY = 40, RowStep = 16;
 
     /// <summary>Where the cursor lies beside a row: as far left of the row's name, and as far below its top, as the options' page of buttons has it.</summary>
-    private const int CursorX = 40, CursorBelow = 8;
+    private const int CursorLeft = 16, CursorBelow = 8;
 
     /// <summary>
     /// Lays the menus' screen over <paramref name="owner"/>, at <paramref name="depth"/> among the screen's layers: the
-    /// options' backdrop and background, and their cursor, which it gives back with the layer.
+    /// options' backdrop and background, within a backing that may reach only part way across, and their cursor, which
+    /// it gives back with the layer and the backing.
     /// </summary>
-    public static (ScreenLayer Layer, CinematicSprite Cursor) Lay(Node owner, GameSession session, DataNode data, int depth)
+    public static (ScreenLayer Layer, CinematicSprite Cursor, MenuBacking Backing) Lay(Node owner, GameSession session, DataNode data, int depth)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(data);
         var layer = new ScreenLayer { Name = "Screen", Layer = depth };
         owner.AddChild(layer);
-        layer.AddChild(new ScreenCover { Name = "Backdrop", Color = new Color(data.Text("backdrop")) });
-        layer.AddChild(new WidePicture
+        var backing = new MenuBacking { Name = "Backing" };
+        layer.AddChild(backing);
+        backing.AddChild(new ScreenCover { Name = "Backdrop", Color = new Color(data.Text("backdrop")) });
+        backing.AddChild(new WidePicture
         {
             Name = "Background", Centered = false, Texture = session.Content.LoadTexture(data.Text("background")),
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MirroredBeyond = MirroredSides.Left | MirroredSides.Right,
@@ -47,7 +50,7 @@ public static class OptionsMenuLook
         CinematicSprite cursor = CinematicSprite.Of(session.Content, TimelineSet.ReadFrom(data).Get("cursor"), PixelPosition.Origin);
         cursor.Name = "Cursor";
         layer.AddChild(cursor);
-        return (layer, cursor);
+        return (layer, cursor, backing);
     }
 
     /// <summary>One line of words in the game's font, with its corner at a place on the screen; empty words show nothing yet.</summary>
@@ -60,8 +63,9 @@ public static class OptionsMenuLook
         return line;
     }
 
-    /// <summary>Where the cursor lies beside row <paramref name="row"/> of rows <paramref name="rowStep"/> apart.</summary>
-    public static PixelPosition CursorBeside(int row, int rowStep) => PixelPosition.FromWhole(CursorX, FirstRowY + row * rowStep + CursorBelow);
+    /// <summary>Where the cursor lies beside row <paramref name="row"/> of rows <paramref name="rowStep"/> apart, whose names stand across at <paramref name="nameX"/>.</summary>
+    public static PixelPosition CursorBeside(int row, int rowStep, int nameX = NameX) =>
+        PixelPosition.FromWhole(nameX - CursorLeft, FirstRowY + row * rowStep + CursorBelow);
 
     /// <summary>The game's font, which the menus are written in.</summary>
     public static PixelFont Font(GameSession session)

@@ -33,7 +33,7 @@ public partial class DifficultyMode : GameMode
     protected override void Enter()
     {
         DataNode data = _data = Session.Content.ReadData(OptionsMenuLook.DataFile);
-        (ScreenLayer layer, CinematicSprite cursor) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
+        (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
         _cursor = cursor;
         layer.AddChild(OptionsMenuLook.Line(Session, "Heading", "DIFFICULTY", OptionsMenuLook.HeadingX, OptionsMenuLook.HeadingY));
         for (int row = 0; row < Choices.Length; row++)

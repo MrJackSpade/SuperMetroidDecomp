@@ -24,8 +24,14 @@ public partial class StandInDefinition : GameDefinition
     /// <summary>The stand-in game's message boxes do as their style says.</summary>
     public override bool MessagesCutSoundsOff(GameSession session) => true;
 
+    /// <summary>Whether the first mode is laid over another stand-in mode, which it keeps.</summary>
+    public bool FirstLaidOverAnother { get; set; }
+
     /// <inheritdoc/>
-    public override GameMode CreateFirstMode() => new StandInMode { Name = "First", UpdatesBeforeHandOver = UpdatesBeforeHandOver };
+    public override GameMode CreateFirstMode() => new StandInMode
+    {
+        Name = "First", UpdatesBeforeHandOver = UpdatesBeforeHandOver, LaidOver = FirstLaidOverAnother ? new StandInMode { Name = "Beneath" } : null,
+    };
 
     /// <inheritdoc/>
     public override Engine.Actors.Player CreatePlayer() => new StandInPlayer { Name = "Player" };

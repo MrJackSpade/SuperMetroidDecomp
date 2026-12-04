@@ -48,6 +48,22 @@ public sealed class GameLoopChecks
         loop.Free();
     }
 
+    /// <summary>A first mode laid over another brings it on screen with it: the one beneath enters first, and both stay.</summary>
+    [Check]
+    public void AFirstModeLaidOverAnotherBringsItOnScreen()
+    {
+        var loop = new GameLoop();
+        loop.StartStandIn(new StandInDefinition { FirstLaidOverAnother = true }, new ScriptedInputSource());
+        var first = (StandInMode)loop.Session.Mode;
+        var beneath = (StandInMode)(first.Keeps ?? throw new CheckFailedException("The first mode keeps no other."));
+
+        Expect.Equal(1, first.TimesEntered);
+        Expect.Equal(1, beneath.TimesEntered);
+        Expect.True(beneath.EnteredAs < first.EnteredAs, "the mode beneath enters before the one laid over it");
+        Expect.True(loop.GetChildren().OfType<GameMode>().SequenceEqual([beneath, first]), "both are on screen, the one beneath first");
+        loop.Free();
+    }
+
     [Check]
     public void TheModeSeesTheUpdatesInput()
     {

@@ -392,7 +392,10 @@ public sealed partial class EngineAssetWriter
         // The ball's timelines are its roll, written by WriteBallRoll; its shots start as its poses' do.
         heights["morph_ball"] = SamusShotHeight(P.MorphBallGroundRightPose, P.MorphBallGroundLeftPose);
         Look("knocked_back", null, P.KnockbackRightPose, P.KnockbackLeftPose);
-        Look("damage_boost", null, P.DamageBoostRightPose, P.DamageBoostLeftPose);
+        // Rebirth faces her in a boost the way it carries her, the cartridge's pose's own facing. The cartridge names its
+        // boost poses the other way, by how she is drawn: a boost carrying her right is DamageBoostLeftPose, drawn facing
+        // left and flipping backwards (#4503).
+        Look("damage_boost", null, P.DamageBoostLeftPose, P.DamageBoostRightPose);
 
         Look("moonwalking", null, P.MoonwalkFacingRightPose, P.MoonwalkFacingLeftPose);
         Look("moonwalking", "diagonal_up", P.MoonwalkAimUpRightPose, P.MoonwalkAimUpLeftPose);

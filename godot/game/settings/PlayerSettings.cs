@@ -23,6 +23,12 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting TasSync = new("tas_sync", fallback: false);
 
+    /// <summary>
+    /// ACCURATE TIME (#3035): the ending's clear time shows every update the game was under way (doors, pauses and
+    /// messages among them), to the second, in place of the cartridge's hours and minutes of play. Off by default.
+    /// </summary>
+    public static readonly FlagSetting AccurateTime = new("accurate_time", fallback: false);
+
     /// <summary>VARIA's fast doors (#3025): a door's view squared and its scroll taken twice as fast. Off by default.</summary>
     public static readonly FlagSetting FastDoors = new("fast_doors", fallback: false);
 

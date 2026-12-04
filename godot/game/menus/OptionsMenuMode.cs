@@ -139,6 +139,7 @@ public partial class OptionsMenuMode : GameMode
             new("GAMEPLAY",
             [
                 Flag("TAS SYNC", PlayerSettings.TasSync),
+                Flag("ACCURATE TIME", PlayerSettings.AccurateTime),
                 Flag("FAST DOORS", PlayerSettings.FastDoors),
                 Flag("FAST ELEVATORS", PlayerSettings.FastElevators),
                 Flag("NO ITEM FANFARE", PlayerSettings.NoItemFanfare),

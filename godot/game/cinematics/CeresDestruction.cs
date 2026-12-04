@@ -129,9 +129,6 @@ public partial class CeresDestruction : Cinematic
     private ScreenFade? _fade;
 
     /// <inheritdoc/>
-    protected override bool CanBeSkipped => false;
-
-    /// <inheritdoc/>
     protected override void Enter()
     {
         _data = Session.Content.ReadData(DataFile);

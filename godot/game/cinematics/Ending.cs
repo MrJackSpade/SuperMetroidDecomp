@@ -32,6 +32,12 @@ public partial class Ending : Cinematic
     /// <summary>The minutes of play past those hours.</summary>
     public int ClearMinutes { get; set; }
 
+    /// <summary>
+    /// The time the clear time shows in place of the hours and minutes of play, to the second (ACCURATE TIME, #3035);
+    /// none to show those. The reward still goes by the hours of play.
+    /// </summary>
+    public TimeSpan? ShownTime { get; set; }
+
     /// <summary>How many of the hundred things to find were found.</summary>
     public int ItemsFound { get; set; }
 
@@ -172,9 +178,6 @@ public partial class Ending : Cinematic
 
     /// <summary>The steps of white the wash over the screen has left, how many updates each takes, and how many until the next.</summary>
     private int _washLeft, _washPace, _washWait;
-
-    /// <inheritdoc/>
-    protected override bool CanBeSkipped => false;
 
     /// <inheritdoc/>
     public override bool GivesMusicItsTurn => !WaitsOutDisplayFrame;

@@ -185,6 +185,7 @@ public partial class FxShots : Node
         ("fileselect_t4435_r2_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("options_t4435_r2_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("ceresdestruction_t4435_r2_at176.976.1576", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1577),
+        ("introhold_t3034_at1.150.299", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 300),
         ("intro_t4435_r2_at6700.6800.6900.7000.7100.7200.7300.7400", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 7401),
         ("blast_super_t4402_construction_zone_powerbombs_shootonce_shakelog_at30.40.50.60", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 90),
         ("t4386_caterpillar_tube_where_from30", "res://game/rooms/brinstar/caterpillar.tscn", "-", 150, 1390, Facing.Right, false, 120),
@@ -198,6 +199,7 @@ public partial class FxShots : Node
         ("t4324_warehouse_entrance", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 620, 150, Facing.Left, false, 60),
         ("t4324_warehouse_face", "res://game/rooms/brinstar/warehouse_entrance.tscn", "-", 470, 150, Facing.Right, false, 60),
         ("t4318_kago", "res://game/rooms/crateria/lower_mushrooms.tscn", "-", 200, 150, Facing.Right, false, 60),
+        ("endingaccurate_t3035_at2000.2500.3000.3500.4000.4500", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 4501),
         ("ending_t4342_stars_at7000.7100.7200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 7250),
         ("t4319_bull_noglow", "res://game/rooms/maridia/west_aqueduct_quicksand.tscn", "-", 120, 200, Facing.Left, false, 60),
         ("t4319_ripper_parlor_at20.40.60", "res://game/rooms/crateria/parlor.tscn", "-", 480, 560, Facing.Left, false, 80),
@@ -331,13 +333,17 @@ public partial class FxShots : Node
                     return new Game.Menus.FileSelectMode();
                 if (room.Name.StartsWith("options", StringComparison.Ordinal))
                     return new Game.Menus.OptionsMode();
-                // A row "intro" plays the opening from its start, a button tapped every fifty updates to turn its pages.
+                // A row "intro" plays the opening from its start, a button tapped every fifty updates to turn its pages;
+                // "introhold" holds shoot from its first update, to skip it.
                 if (room.Name.StartsWith("intro", StringComparison.Ordinal))
                     return new Game.Cinematics.Intro();
                 // A row "ceresdestruction" plays Ceres's destruction from its start.
                 if (room.Name.StartsWith("ceresdestruction", StringComparison.Ordinal))
                     return new Game.Cinematics.CeresDestruction { LandingRoom = "res://game/rooms/crateria/landing_site.tscn", LandingEntry = "AtZebesArrival" };
                 // A row "ending" plays the ending from its start, the game cleared in an hour with every item.
+                // "endingaccurate" shows ACCURATE TIME's clear time in place of the hour, 1:23:45.
+                if (room.Name.StartsWith("endingaccurate", StringComparison.Ordinal))
+                    return new Game.Cinematics.Ending { ClearHours = 1, ClearMinutes = 0, ItemsFound = 100, AnimalsEscaped = true, ShownTime = new TimeSpan(1, 23, 45) };
                 if (room.Name.StartsWith("ending", StringComparison.Ordinal))
                     return new Game.Cinematics.Ending { ClearHours = 1, ClearMinutes = 0, ItemsFound = 100, AnimalsEscaped = true };
                 // A row "_powered" plays with the Wrecked Ship's power back: Phantoon beaten.
@@ -371,7 +377,7 @@ public partial class FxShots : Node
         options.ApplyBindings(probe.AllActions);
         _loop = new GameLoop { Name = "Loop" };
         GameAction? hold = room.Name.Contains("_right", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_left", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("walk_right", StringComparison.Ordinal) ? GameAction.Right : room.Name.StartsWith("walk_left", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("ride", StringComparison.Ordinal) ? GameAction.Down : room.Name.StartsWith("aim_up", StringComparison.Ordinal) ? GameAction.Up : room.Name.StartsWith("aim_angle", StringComparison.Ordinal) || room.Name.StartsWith("grapple", StringComparison.Ordinal) || room.Name.Contains("_angle", StringComparison.Ordinal) ? Game.Data.Actions.AngleUp : null;
-        _loop.Start(probe, room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.StartsWith("intro", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 200).ToDictionary(i => i * 50, _ => GameAction.Jump)) : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
+        _loop.Start(probe, room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.StartsWith("introhold", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 400).ToDictionary(i => i, _ => GameAction.Attack)) : room.Name.StartsWith("intro", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 200).ToDictionary(i => i * 50, _ => GameAction.Jump)) : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
         AddChild(_loop);
         // Samus cannot die in a shot: a room's enemies or its lava would end her before it is taken.
         Game.Assists.TesterAssists.Of(_loop.Session).Settings.Invincible = true;

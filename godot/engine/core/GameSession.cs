@@ -422,6 +422,8 @@ public sealed class GameSession
             ?? throw new InvalidOperationException($"{Mode.GetType().Name} named no mode to be in control next.");
         ClosingSoundWork closing = Mode.SoundWorkAtClose;
         bool counts = Mode.CountsOnClock;
+        if (KeepsPlay(Mode))
+            Progress.CountGameUpdate();
         if (!ReferenceEquals(next, Mode))
         {
             // A mode the next one is laid over is kept, on screen, to be handed back to. The mode that finished, and

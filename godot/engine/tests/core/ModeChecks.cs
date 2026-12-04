@@ -37,6 +37,20 @@ public sealed class ModeChecks
     }
 
     [Check]
+    public void TheGameIsCountedUnderWayThroughThePauseThoughPlayIsNot()
+    {
+        using var game = new StandInGame();
+        game.Step(3);
+        Expect.Equal(3L, game.Session.Progress.GameUpdates);
+        game.Press(GameAction.Pause);
+        Expect.True(game.Mode is PausedMode);
+        (long played, long underWay) = (game.Session.Progress.PlayUpdates, game.Session.Progress.GameUpdates);
+        game.Step(5);
+        Expect.Equal(played, game.Session.Progress.PlayUpdates);
+        Expect.Equal(underWay + 5, game.Session.Progress.GameUpdates);
+    }
+
+    [Check]
     public void ASaveAskedForDuringPlayIsWrittenToTheSessionsSlot()
     {
         using var game = new StandInGame();
@@ -110,13 +124,5 @@ public sealed class ModeChecks
         game.Step(1);
         Expect.True(game.Mode is StandInMode);
         Expect.True(cinematic.Played.SequenceEqual([0, 1, 2, 3]));
-    }
-
-    [Check]
-    public void ConfirmingSkipsACinematic()
-    {
-        using var game = new StandInGame(() => new StandInCinematic { Length = 500 });
-        game.Press(GameAction.Confirm);
-        Expect.True(game.Mode is StandInMode);
     }
 }

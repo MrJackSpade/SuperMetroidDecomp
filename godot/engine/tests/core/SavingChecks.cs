@@ -20,7 +20,7 @@ public sealed class SavingChecks
 
         saves.Write(2, new SaveData
         {
-            Facts = ["one", "two"], Explored = ["caves|3|4"], PlayUpdates = 1234, Owned = ["boots"], SwitchedOn = ["boots"],
+            Facts = ["one", "two"], Explored = ["caves|3|4"], PlayUpdates = 1234, GameUpdates = 5678, Owned = ["boots"], SwitchedOn = ["boots"],
             Amounts = { ["energy"] = 55 }, Capacities = { ["energy"] = 99 }, Room = "room.tscn", EntryPoint = "Save",
         });
         SaveData read = saves.Read(2);
@@ -28,6 +28,7 @@ public sealed class SavingChecks
         Expect.True(read.Facts.SequenceEqual(["one", "two"]));
         Expect.True(read.Explored.SequenceEqual(["caves|3|4"]));
         Expect.Equal(1234L, read.PlayUpdates);
+        Expect.Equal(5678L, read.GameUpdates);
         Expect.Equal(55, read.Amounts["energy"]);
         Expect.Equal(99, read.Capacities["energy"]);
         Expect.Equal("room.tscn", read.Room);

@@ -37,7 +37,23 @@ public partial class Ending
     private const int FlyawayWashPace = 8;
 
     /// <summary>Where the figures of the clear time go across the screen: hours, a colon, minutes.</summary>
-    private static readonly int[] FigureX = [156, 164, 172, 180, 188];
+    private static readonly int[] FigureX = [156, 164, 172, 180, 188, 196, 204, 212];
+
+    /// <summary>
+    /// The figures of the clear time, one put up after another: the hours and minutes of play, as the cartridge shows
+    /// them, or the time shown in their place to the second (<see cref="ShownTime"/>).
+    /// </summary>
+    private string[] ClearTimeFigures()
+    {
+        if (ShownTime is not { } shown)
+            return [$"digit_{ClearHours / 10 % 10}", $"digit_{ClearHours % 10}", "colon", $"digit_{ClearMinutes / 10}", $"digit_{ClearMinutes % 10}"];
+        int hours = (int)Math.Min(99, shown.TotalHours);
+        return
+        [
+            $"digit_{hours / 10}", $"digit_{hours % 10}", "colon", $"digit_{shown.Minutes / 10}", $"digit_{shown.Minutes % 10}",
+            "colon", $"digit_{shown.Seconds / 10}", $"digit_{shown.Seconds % 10}",
+        ];
+    }
 
     /// <summary>Plays one update of the escape, the explosion and the flight away.</summary>
     private void StepEscape()
@@ -570,16 +586,13 @@ public partial class Ending
                 break;
 
             default:
-                if (_digitsShown < FigureX.Length)
+                string[] figures = ClearTimeFigures();
+                if (_digitsShown < figures.Length)
                 {
-                    string[] figures =
-                    [
-                        $"digit_{ClearHours / 10 % 10}", $"digit_{ClearHours % 10}", "colon", $"digit_{ClearMinutes / 10}", $"digit_{ClearMinutes % 10}",
-                    ];
                     // A figure shows its first look on the update it is put up, in front of the gunship.
                     Spawn("clear_time_figure", figures[_digitsShown], FigureX[_digitsShown], 160, Motion.Still, overFloor: true).Sprite.Step();
                     _digitsShown++;
-                    _typeWait = _digitsShown < FigureX.Length ? FigureUpdates : ClearTimeUpdates;
+                    _typeWait = _digitsShown < figures.Length ? FigureUpdates : ClearTimeUpdates;
                     break;
                 }
 

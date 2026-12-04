@@ -16,6 +16,12 @@ public sealed class Progress
     /// <summary>How many updates of play have been recorded.</summary>
     public long PlayUpdates { get; private set; }
 
+    /// <summary>
+    /// How many updates the game has been under way: every update played by play or by a mode that keeps play beneath
+    /// it (a door's passage, the pause, a message), whether or not it counts as play.
+    /// </summary>
+    public long GameUpdates { get; private set; }
+
     /// <summary>Every map cell explored so far, for saving and for drawing the map.</summary>
     public IReadOnlyCollection<(string Area, int Column, int Row)> Explored => _explored;
 
@@ -40,6 +46,16 @@ public sealed class Progress
     {
         ArgumentOutOfRangeException.ThrowIfNegative(updates);
         PlayUpdates = updates;
+    }
+
+    /// <summary>Counts one more update of the game under way.</summary>
+    public void CountGameUpdate() => GameUpdates++;
+
+    /// <summary>Sets how many updates the game has been under way, as loading a save does.</summary>
+    public void RestoreGameUpdates(long updates)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(updates);
+        GameUpdates = updates;
     }
 
     /// <summary>Every fact recorded so far, for saving.</summary>

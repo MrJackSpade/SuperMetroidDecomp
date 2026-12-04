@@ -5,7 +5,7 @@ namespace Engine.Ui;
 
 /// <summary>
 /// A scripted sequence with no gameplay: an introduction, an ending, credits. It plays update by update and, when it
-/// ends or is skipped, hands over to the mode that follows it. It runs no rules of play.
+/// ends, hands over to the mode that follows it. It runs no rules of play.
 /// </summary>
 public abstract partial class Cinematic : GameMode
 {
@@ -15,14 +15,11 @@ public abstract partial class Cinematic : GameMode
     /// <summary>What the player is doing this update, for a cinematic that waits on them.</summary>
     protected GameInput Input { get; private set; } = GameInput.None;
 
-    /// <summary>Whether confirming skips to the end.</summary>
-    protected virtual bool CanBeSkipped => true;
-
     /// <inheritdoc/>
     public sealed override GameMode Step(GameInput input)
     {
         Input = input;
-        bool finished = (CanBeSkipped && Elapsed > 0 && input.WasPressed(GameAction.Confirm)) || Play(Elapsed);
+        bool finished = Play(Elapsed);
         Elapsed++;
         return finished ? Next() : this;
     }

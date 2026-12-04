@@ -17,6 +17,9 @@ public sealed class SaveData
     /// <summary>How many updates of play have passed.</summary>
     public long PlayUpdates { get; set; }
 
+    /// <summary>How many updates the game has been under way (<see cref="Progress.GameUpdates"/>).</summary>
+    public long GameUpdates { get; set; }
+
     /// <summary>The equipment the player owns.</summary>
     public List<string> Owned { get; set; } = [];
 
@@ -65,6 +68,7 @@ public sealed class SaveData
             Facts = [.. session.Progress.Facts.Order(StringComparer.Ordinal)],
             Explored = [.. session.Progress.Explored.Select(cell => $"{cell.Area}|{cell.Column}|{cell.Row}").Order(StringComparer.Ordinal)],
             PlayUpdates = session.Progress.PlayUpdates,
+            GameUpdates = session.Progress.GameUpdates,
             Owned = [.. inventory.Owned.Order(StringComparer.Ordinal)],
             SwitchedOn = [.. inventory.SwitchedOn.Order(StringComparer.Ordinal)],
             Amounts = inventory.Amounts.ToDictionary(amount => amount, inventory.Amount),
@@ -103,6 +107,7 @@ public sealed class SaveData
         }
 
         progress.RestorePlayUpdates(PlayUpdates);
+        progress.RestoreGameUpdates(GameUpdates);
     }
 
     /// <summary>Puts this saved game into <paramref name="session"/>: its progress and its player's inventory.</summary>

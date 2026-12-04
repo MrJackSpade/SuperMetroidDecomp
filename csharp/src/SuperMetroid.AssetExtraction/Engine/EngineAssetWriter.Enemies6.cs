@@ -117,7 +117,7 @@ public sealed partial class EngineAssetWriter
         // The face block: its glow recolours the whole face, a change of its pictures' colours for each level in the
         // order the glow goes through them, written for each look of the room's own it is drawn in. It is the
         // block's own: the Morph Ball eye, which shares the block's colours on the cartridge and so changes with them
-        // there, is not given it.
+        // there, glows by a glow of its own (WriteMorphBallEye).
         // The old game places every face block solid to Samus, by the size its definition gives it; what of hers meets
         // it is answered by the block's own reaction, which only her grapple's line is stopped by.
         EngineEnemy face = Enemy("enemies/face_block.json", "FaceBlock", EnemyDefinitionId.FaceBlock)

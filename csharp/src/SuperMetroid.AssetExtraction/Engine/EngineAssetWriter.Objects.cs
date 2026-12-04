@@ -7,6 +7,7 @@ using SuperMetroid.Core.Compatibility;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Enemies.Artwork;
 using SuperMetroid.Core.Enemies.Elevator;
+using SuperMetroid.Core.Enemies.FaceBlocks;
 using SuperMetroid.Core.Enemies.Gunship;
 using SuperMetroid.Core.Enemies.MorphBallEye;
 using SuperMetroid.Core.Enemies.Projectiles;
@@ -215,9 +216,27 @@ public sealed partial class EngineAssetWriter
             mounts[side] = new JsonObject { ["picture"] = Shown(socket), ["x"] = mount.Offset.X, ["y"] = mount.Offset.Y };
         }
 
+        // Where its look shares the face blocks' colours, as the Morph Ball rooms' look does, the cartridge's eye changes
+        // with their glow; here it glows by a glow of its own, counted as theirs is, for the looks whose sheets have the
+        // glow's shades. Another look is named by none of its levels and shows no change.
+        const string glowFamily = GameInstallationLayout.EnemySheetDirectoryName;
+        var glow = new JsonArray();
+        foreach (FaceBlockGlowLevel level in FaceBlockGlowAnimations.Cycle)
+        {
+            string shade = $"face-block-glow-{level}/0";
+            Dictionary<string, IReadOnlyList<string>> places = drawnIn
+                .Where(look => _sheets.HasShade(glowFamily, look.Sheet, shade))
+                .ToDictionary(look => $"{folder}_{look.Word}", look => (IReadOnlyList<string>)[look.Sheet], StringComparer.Ordinal);
+            if (places.Count == 0)
+                throw new InvalidDataException($"None of the Morph Ball eye's looks has the face blocks' shade {shade}.");
+            glow.Add(ShadeChange(shade, glowFamily, places));
+        }
+
         new EngineObjectFile(_tree, "objects/morph_ball_eye.json", "MorphBallEye")
             .PictureOffset(pictures)
             .Value("transition_updates", MorphBallEyeWatchDefinitions.TransitionDuration)
+            .Value("glow_updates", FaceBlockGlowDefinitions.FrameDuration)
+            .Group("glow", glow)
             .Value("activation_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EyeActivationSound))
             .Value("beam_stop_sound", EngineNames.SoundOrStop(EnemySoundEffectDefinitions.EyeRaySoundStop))
             .Group("aims", aims)

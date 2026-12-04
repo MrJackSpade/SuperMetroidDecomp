@@ -2,6 +2,7 @@ using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Shared;
+using Engine.Ui;
 using Engine.World;
 using Game.Compatibility;
 using Game.Data;
@@ -62,6 +63,10 @@ public partial class MorphBallEye : RoomObject
     [Export]
     public Vector2I StaysOpenWithin { get; set; } = new(176, 128);
 
+    /// <summary>How many updates each level of its glow lasts.</summary>
+    [Export, DataValue("glow_updates")]
+    public int GlowUpdates { get; set; } = 16;
+
     /// <summary>How many updates it takes to open or close.</summary>
     [Export, DataValue("transition_updates")]
     public int TransitionUpdates { get; set; } = 32;
@@ -110,6 +115,21 @@ public partial class MorphBallEye : RoomObject
 
     private float _light;
 
+    /// <summary>The name its glow's colours are asked under on its visuals.</summary>
+    private const string GlowColours = "morph_ball_eye_glow";
+
+    /// <summary>
+    /// The levels of its glow, in the order it goes through them and round again: each a change of the colours of
+    /// its pictures in the looks that glow, as the cartridge's eye shares the face blocks' colours in the rooms that
+    /// have them. A look that does not is named by none, and shows no change.
+    /// </summary>
+    private ColourChange[] _glowLevels = [];
+
+    /// <summary>Whether it glows yet, the level of its glow it shows, and the updates that level has left.</summary>
+    private bool _glowing;
+    private int _glowAt;
+    private int _glowLeft;
+
     /// <inheritdoc/>
     public override void ReadValues(DataNode data)
     {
@@ -122,6 +142,9 @@ public partial class MorphBallEye : RoomObject
         _aims.AddRange(data.List("aims").Select(picture => InLook(picture.AsText())));
         if (_aims.Count == 0)
             throw data.Problem("gives the Morph Ball eye no \"aims\" to look with");
+        _glowLevels = [.. data.List("glow").Select(ColourChange.Read)];
+        if (_glowLevels.Length == 0)
+            throw data.Problem("must give at least one level of its glow");
     }
 
     /// <summary>A picture its data names, in the look it is drawn in.</summary>
@@ -132,6 +155,7 @@ public partial class MorphBallEye : RoomObject
     protected override void OnEnterRoom()
     {
         (_doing, _beam, _halfWidth, _widthGrowth, _shade, _light) = (Doing.WaitingForSamus, Beam.Off, 0, 0, 0, 0f);
+        _glowing = false;
         Play("closed");
         string side = MountedOn switch
         {
@@ -149,6 +173,11 @@ public partial class MorphBallEye : RoomObject
             mount.Show(socket.Picture);
         }
         ShowBeam();
+
+        // Set up, it glows from its first level if Samus already has the Morph Ball, as the face blocks whose colours
+        // it shares on the cartridge do.
+        if (Room.Player.Inventory.Owns(Equipment.MorphBall))
+            Glow();
     }
 
     /// <inheritdoc/>
@@ -162,6 +191,8 @@ public partial class MorphBallEye : RoomObject
             ShowBeam();
             return;
         }
+
+        Glow();
 
         PixelOffset to = samus.Position - Position;
         switch (_doing)
@@ -306,6 +337,23 @@ public partial class MorphBallEye : RoomObject
     }
 
     private void Show(string picture) => GetNodeOrNull<ActorVisual>("Visual")?.Show(picture);
+
+    /// <summary>
+    /// Its glow, its own: it begins on its first level, and each level lasts its updates and gives way to the next,
+    /// round and round, on the eye and its socket. It glows with its room's face blocks only because each counts
+    /// alike, as the face blocks do among themselves.
+    /// </summary>
+    private void Glow()
+    {
+        if (!_glowing)
+            (_glowing, _glowAt, _glowLeft) = (true, 0, GlowUpdates);
+        else if (--_glowLeft > 0)
+            return;
+        else
+            (_glowAt, _glowLeft) = ((_glowAt + 1) % _glowLevels.Length, GlowUpdates);
+        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+            _glowLevels[_glowAt].ShowOn(visual, GlowColours);
+    }
 
     private void Sound(string sound)
     {

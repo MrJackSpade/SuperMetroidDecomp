@@ -1,0 +1,10 @@
+[gd_resource type="LabelSettings" format=3]
+
+[ext_resource type="FontFile" path="res://game/fonts/super-metroid-snes/super-metroid-snes.ttf" id="1"]
+
+[resource]
+font = ExtResource("1")
+font_size = 8
+shadow_size = 0
+shadow_color = Color(0.16078432, 0.22352941, 0.54901963, 1)
+shadow_offset = Vector2(1, 1)

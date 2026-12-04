@@ -65,7 +65,7 @@ ARTIFACTS = {
     "rebirth-windows": "SuperMetroid-Rebirth-windows-x64.zip",
     "rebirth-android": "SuperMetroid-Rebirth-android-arm64.apk",
 }
-REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "REBIRTH-SETUP.md")
+REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "REBIRTH-SETUP.md", "CREDITS.md")
 
 
 def zip_folder(source, target, files):

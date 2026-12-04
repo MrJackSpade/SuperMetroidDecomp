@@ -107,6 +107,12 @@ combat, enemies, bosses, rooms, menus, saving, rendering, and audio are all impl
 Minor known glitches and differences from the original game remain, so playtesting reports
 are welcome.
 
+### Credits
+
+Rebirth's menus are written in Patrick H. Lauke's FontStruct fonts "Super Metroid (Large) (SNES)" and
+"Super Metroid (SNES)", licensed under a [Creative Commons Attribution license](http://creativecommons.org/licenses/by/3.0/).
+See [godot/CREDITS.md](godot/CREDITS.md).
+
 ### Development and references
 
 Start with the [developer guide](csharp/README.md) for build requirements, runnable

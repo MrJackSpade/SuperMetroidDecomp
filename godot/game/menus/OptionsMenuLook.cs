@@ -9,22 +9,101 @@ namespace Game.Menus;
 
 /// <summary>
 /// The look of the Godot game's own menus, the options menu (<see cref="OptionsMenuMode"/>) and the page of
-/// difficulties (<see cref="DifficultyMode"/>): the options' backdrop, background and cursor, and a heading over rows of
-/// words in the game's font, each where the options menu lays it.
+/// difficulties (<see cref="DifficultyMode"/>): the options' backdrop, background and cursor, a heading wrapped in the
+/// cartridge's heading frame, and words in the cartridge's white lettering, large and small, drawn as text in fonts made of
+/// it (<c>game/fonts/</c>, credited in <c>CREDITS.md</c>), with its shadow.
 /// </summary>
 public static class OptionsMenuLook
 {
     /// <summary>The data file of the options, whose background, cursor, fades and sounds these menus use.</summary>
     public const string DataFile = "menus/options.json";
 
-    /// <summary>Where a page's heading stands.</summary>
-    public const int HeadingX = 56, HeadingY = 16;
+    /// <summary>The two sizes of the menus' white lettering, as the cartridge's file select has them.</summary>
+    public enum Lettering
+    {
+        /// <summary>A page's main entries, as the file select's SAMUS DATA: a character 8 pixels by 16.</summary>
+        Large,
 
-    /// <summary>Where the names of the rows stand across, where the first stands down, and how far apart the rows stand.</summary>
-    public const int NameX = 56, FirstRowY = 40, RowStep = 16;
+        /// <summary>An entry's sub-items, as the file select's DATA CLEAR: a character 8 pixels by 8.</summary>
+        Small,
+    }
 
-    /// <summary>Where the cursor lies beside a row: as far left of the row's name, and as far below its top, as the options' page of buttons has it.</summary>
-    private const int CursorLeft = 16, CursorBelow = 8;
+    /// <summary>How wide a character of either lettering is.</summary>
+    public const int CellWidth = 8;
+
+    /// <summary>The standard screen's width, which the menus are laid out on, and where the names of a page's rows stand across.</summary>
+    public const int ScreenWidth = 256, NameX = 56;
+
+    /// <summary>
+    /// How far a heading's words stand in from either end of their frame, and below its top, as the cartridge's own pages
+    /// wrap theirs; and how far in from its edges the frame's corners reach.
+    /// </summary>
+    private const int HeadingPadding = 16, HeadingY = 8, FrameCorner = 8;
+
+    private static readonly LabelSettings LargeLettering = GD.Load<LabelSettings>("res://game/menus/lettering_large.tres");
+    private static readonly LabelSettings SmallLettering = GD.Load<LabelSettings>("res://game/menus/lettering_small.tres");
+
+    /// <summary>How tall a character of <paramref name="lettering"/> is.</summary>
+    public static int CellHeight(Lettering lettering) => lettering == Lettering.Large ? 16 : 8;
+
+    /// <summary>
+    /// Words in <paramref name="lettering"/>, the corner of their first character's cell at (<paramref name="x"/>,
+    /// <paramref name="y"/>): the large font's letters stand two rows into their cell, as the cartridge draws them, and
+    /// its line begins at its letters' tops.
+    /// </summary>
+    public static Label Words(string name, string words, Lettering lettering, int x, int y)
+    {
+        LabelSettings settings = lettering == Lettering.Large ? LargeLettering : SmallLettering;
+        return new Label
+        {
+            Name = name, Text = Shown(settings.Font, words), LabelSettings = settings, MouseFilter = Control.MouseFilterEnum.Ignore,
+            Position = PlaceOf(lettering, x, y),
+        };
+    }
+
+    /// <summary>Where words in <paramref name="lettering"/> stand, the corner of their first character's cell at (<paramref name="x"/>, <paramref name="y"/>).</summary>
+    public static Vector2 PlaceOf(Lettering lettering, int x, int y) => new(x, y + (lettering == Lettering.Large ? 2 : 0));
+
+    /// <summary>Writes <paramref name="words"/> in place of what <paramref name="label"/>, made by <see cref="Words"/>, says.</summary>
+    public static void Rewrite(Label label, string words)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        label.Text = Shown(label.LabelSettings.Font, words);
+    }
+
+    /// <summary>
+    /// A page's heading, in the large lettering wrapped in the cartridge's heading frame (<c>heading_frame</c> of the
+    /// options' data) drawn as wide as the words need, at the screen's top and in the middle of the stretch
+    /// <paramref name="width"/> wide from <paramref name="left"/>, on the grid of the characters.
+    /// </summary>
+    public static Control Heading(GameSession session, DataNode data, string words, int left, int width)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(words);
+        Texture2D frame = session.Content.LoadTexture(data.Text("heading_frame"));
+        int frameWidth = words.Length * CellWidth + 2 * HeadingPadding;
+        var heading = new Control
+        {
+            Name = "Heading", MouseFilter = Control.MouseFilterEnum.Ignore,
+            Position = new Vector2(left + (width - frameWidth) / 2 / CellWidth * CellWidth, 0),
+        };
+        heading.AddChild(new NinePatchRect
+        {
+            Name = "Frame", Texture = frame, TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
+            PatchMarginLeft = FrameCorner, PatchMarginTop = FrameCorner, PatchMarginRight = FrameCorner, PatchMarginBottom = FrameCorner,
+            Size = new Vector2(frameWidth, frame.GetHeight()),
+        });
+        heading.AddChild(Words("Words", words, Lettering.Large, HeadingPadding, HeadingY));
+        return heading;
+    }
+
+    /// <summary>Words as <paramref name="font"/> can show them: in capitals, with a space for each character it has not.</summary>
+    private static string Shown(Font font, string words)
+    {
+        ArgumentNullException.ThrowIfNull(words);
+        return string.Concat(words.ToUpperInvariant().Select(character => character == ' ' || font.HasChar(character) ? character : ' '));
+    }
 
     /// <summary>
     /// Lays the menus' screen over <paramref name="owner"/>, at <paramref name="depth"/> among the screen's layers: the
@@ -51,34 +130,5 @@ public static class OptionsMenuLook
         cursor.Name = "Cursor";
         layer.AddChild(cursor);
         return (layer, cursor, backing);
-    }
-
-    /// <summary>One line of words in the game's font, with its corner at a place on the screen; empty words show nothing yet.</summary>
-    public static ChoiceList Line(GameSession session, string name, string words, int x, int y)
-    {
-        PixelFont font = Font(session);
-        var line = new ChoiceList { Name = name, Font = font, Mark = "", Position = new Vector2(x, y) };
-        if (words.Length > 0)
-            line.Present([InFont(font, words)]);
-        return line;
-    }
-
-    /// <summary>Where the cursor lies beside row <paramref name="row"/> of rows <paramref name="rowStep"/> apart, whose names stand across at <paramref name="nameX"/>.</summary>
-    public static PixelPosition CursorBeside(int row, int rowStep, int nameX = NameX) =>
-        PixelPosition.FromWhole(nameX - CursorLeft, FirstRowY + row * rowStep + CursorBelow);
-
-    /// <summary>The game's font, which the menus are written in.</summary>
-    public static PixelFont Font(GameSession session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        return session.Font ?? throw new InvalidOperationException("The game has no font to show its menus in.");
-    }
-
-    /// <summary>Words as <paramref name="font"/> can show them: in capitals, with a space for each character the font has not.</summary>
-    public static string InFont(PixelFont font, string words)
-    {
-        ArgumentNullException.ThrowIfNull(font);
-        ArgumentNullException.ThrowIfNull(words);
-        return string.Concat(words.ToUpperInvariant().Select(character => font.Has(character) ? character : ' '));
     }
 }

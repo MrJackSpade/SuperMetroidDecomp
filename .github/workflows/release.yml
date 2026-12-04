@@ -125,6 +125,8 @@ jobs:
             -p:PublishSingleFile=true -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool
           cp out/rebirth-assets-tool/SuperMetroidRebirthAssets.exe out/rebirth-windows/
           cp godot/REBIRTH-SETUP.md out/rebirth-windows/
+          # The fonts' credits go beside the game, as their license asks.
+          cp godot/CREDITS.md out/rebirth-windows/
           python tools/release.py package-rebirth-windows out/rebirth-windows out/artifacts
       - name: Export Rebirth for Android and sign it
         env:

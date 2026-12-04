@@ -28,12 +28,12 @@ public partial class OptionsMenuMode : GameMode
 {
     /// <summary>
     /// One row: its name, what it now shows, what a step one way or the other does to it, whether it is held as it is
-    /// for now, the page it opens by its heading, what confirming it does alone, and the action whose button it takes,
-    /// on the Mapping page.
+    /// for now, the page it opens by its heading, what confirming it does alone, the action whose button it takes, on the
+    /// Mapping page, and whether it is a sub-item of the row above it, in the small lettering (#4449).
     /// </summary>
     private sealed record Row(
         string Name, Func<string> Shows, Action<int>? Changes = null, Func<bool>? Locked = null, string? Opens = null,
-        Action? OnConfirm = null, GameAction? Binds = null);
+        Action? OnConfirm = null, GameAction? Binds = null, bool Sub = false);
 
     /// <summary>
     /// One page: its heading, its rows, the page it is opened from if not the first, where its settings stand across,
@@ -41,12 +41,11 @@ public partial class OptionsMenuMode : GameMode
     /// </summary>
     private sealed record Page(string Heading, Row[] Rows, string? Within = null, int Values = ValueX, bool Previews = false);
 
-    /// <summary>Where the line naming the room stands on the debug page: below the heading, centred on the standard screen.</summary>
-    private const int RoomY = 26, ScreenWidth = 256;
-    private const int ValueX = 184;
+    /// <summary>Where the line naming the room stands on the debug page: between the heading and the rows, centred on the standard screen.</summary>
+    private const int RoomY = 31;
 
-    /// <summary>The lowest a row may stand: a page with more rows than fit at <see cref="RowStep"/> has them closer.</summary>
-    private const int LastRowY = 208;
+    /// <summary>Where the settings of a page's rows stand across.</summary>
+    private const int ValueX = 184;
 
     /// <summary>Where the Mapping page's buttons stand across, clear of its longest row.</summary>
     private const int MappingValueX = 200;
@@ -70,8 +69,8 @@ public partial class OptionsMenuMode : GameMode
     private readonly GraphicsPreview? _preview;
     private readonly string _room;
     private Dictionary<string, string> _writes = [];
-    private readonly List<ChoiceList> _values = [];
     private readonly List<Node> _lines = [];
+    private MenuRows? _rows;
     private Page[] _pages = [];
     private DataNode? _data;
     private CinematicSprite? _cursor;
@@ -83,10 +82,6 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The page shown: none for the first page, which lists the others.</summary>
     private int? _page;
     private int _row;
-
-    /// <summary>How far apart the rows of the page shown stand, and where their names stand across.</summary>
-    private int _rowStep = OptionsMenuLook.RowStep;
-    private int _nameX = OptionsMenuLook.NameX;
 
     /// <summary>The button mapping the Mapping page binds by, made as the menu is come to.</summary>
     private ButtonMapping? _mapping;
@@ -174,9 +169,10 @@ public partial class OptionsMenuMode : GameMode
             ], Previews: true),
             new("CONTROLS",
             [
-                new("MAPPING", () => "", Opens: "MAPPING"),
-                Flag("AUTO RUN", PlayerSettings.AutoRun),
+                // The Mapping page's rows go by the style, so MAPPING is the style's sub-item (#4454).
                 new("STYLE", () => PlayerSettings.ControlStyle.In(settings), by => PlayerSettings.ControlStyle.Step(settings, _writes, by)),
+                new("MAPPING", () => "", Opens: "MAPPING", Sub: true),
+                Flag("AUTO RUN", PlayerSettings.AutoRun),
             ]),
             new("GAMEPLAY",
             [
@@ -360,11 +356,15 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The row to leave the page by, below its settings.</summary>
     private int LeaveRow => Rows.Length;
 
-    /// <summary>Lays out <paramref name="page"/>, or the first page: a line for each of its rows and their settings, the cursor on <paramref name="row"/>.</summary>
+    /// <summary>
+    /// Lays out <paramref name="page"/>, or the first page: its heading in its frame, and its rows and their settings with
+    /// the row to leave by under them, the cursor on <paramref name="row"/>.
+    /// </summary>
     private void ShowPage(int? page, int row = 0)
     {
         ScreenLayer layer = _layer ?? throw NotShown();
         MenuBacking backing = _backing ?? throw NotShown();
+        DataNode data = _data ?? throw NotShown();
 
         // The pages are made again as the settings now stand: the Mapping page's rows go by the control style.
         _pages = Pages();
@@ -374,31 +374,20 @@ public partial class OptionsMenuMode : GameMode
         foreach (Node line in _lines)
             line.QueueFree();
         _lines.Clear();
-        _values.Clear();
 
-        // A page that shows the picture of the game, where there is one, keeps its rows left of it.
+        // A page that shows the picture of the game, where there is one, keeps its rows, and its heading, left of it.
         bool previews = page is { } previewed && _pages[previewed].Previews && _preview is not null;
         backing.LeftOf = previews ? PreviewEdge : null;
-        _nameX = previews ? PreviewNameX : OptionsMenuLook.NameX;
-        AddLine(layer, "Heading", page is { } shown ? _pages[shown].Heading : "OPTIONS", _nameX - OptionsMenuLook.NameX + OptionsMenuLook.HeadingX, OptionsMenuLook.HeadingY);
+        Add(layer, OptionsMenuLook.Heading(Session, data, page is { } shown ? _pages[shown].Heading : "OPTIONS", 0, previews ? PreviewEdge : OptionsMenuLook.ScreenWidth));
         if (page is { } open && _pages[open].Heading == "DEBUG" && _room.Length > 0)
         {
-            int roomWidth = _room.Length * Font().Cell.X;
-            AddLine(layer, "Room", _room, Math.Max(0, (ScreenWidth - roomWidth) / 2), RoomY);
+            int roomWidth = _room.Length * OptionsMenuLook.CellWidth;
+            Add(layer, OptionsMenuLook.Words("Room", _room, OptionsMenuLook.Lettering.Small, Math.Max(0, (OptionsMenuLook.ScreenWidth - roomWidth) / 2), RoomY));
         }
 
-        Row[] rows = Rows;
-        _rowStep = rows.Length == 0 ? OptionsMenuLook.RowStep : Math.Min(OptionsMenuLook.RowStep, (LastRowY - OptionsMenuLook.FirstRowY) / rows.Length);
         int values = previews ? PreviewValueX : page is { } at ? _pages[at].Values : ValueX;
-        for (int index = 0; index <= rows.Length; index++)
-        {
-            int y = OptionsMenuLook.FirstRowY + index * _rowStep;
-            string name = index < rows.Length ? rows[index].Name : page is null ? "EXIT" : "BACK";
-            AddLine(layer, $"Name{index + 1}", name, _nameX, y);
-            if (index < rows.Length)
-                _values.Add(AddLine(layer, $"Value{index + 1}", "", values, y));
-        }
-
+        _rows = Add(layer, new MenuRows([.. Rows.Select(each => new MenuRows.Row(each.Name, each.Sub)), new(page is null ? "EXIT" : "BACK")],
+            previews ? PreviewNameX : OptionsMenuLook.NameX, values));
         _row = row;
         ShowValues();
         PlaceCursor();
@@ -548,32 +537,28 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>Shows each row's setting as it now stands.</summary>
     private void ShowValues()
     {
+        MenuRows shown = _rows ?? throw NotShown();
         Row[] rows = Rows;
         for (int row = 0; row < rows.Length; row++)
-            _values[row].Present([InFont(rows[row].Shows())]);
+            shown.Show(row, rows[row].Shows());
     }
 
     /// <summary>Puts the cursor beside the row it points at.</summary>
     private void PlaceCursor()
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
-        cursor.Place = OptionsMenuLook.CursorBeside(_row, _rowStep, _nameX);
+        cursor.Place = (_rows ?? throw NotShown()).Choose(_row);
         cursor.ShowPlace();
     }
 
-    /// <summary>Adds one line in the game's font, with its corner at a place on the screen.</summary>
-    private ChoiceList AddLine(ScreenLayer layer, string name, string words, int x, int y)
+    /// <summary>Adds a part of the page shown, which goes as another page is shown.</summary>
+    private T Add<T>(ScreenLayer layer, T part)
+        where T : Node
     {
-        ChoiceList line = OptionsMenuLook.Line(Session, name, words, x, y);
-        layer.AddChild(line);
-        _lines.Add(line);
-        return line;
+        layer.AddChild(part);
+        _lines.Add(part);
+        return part;
     }
-
-    private PixelFont Font() => OptionsMenuLook.Font(Session);
-
-    /// <summary>Words as the game's font can show them: in capitals, with a space for each character the font has not.</summary>
-    private string InFont(string words) => OptionsMenuLook.InFont(Font(), words);
 
     private void Sound(string name) => Session.Sounds.Request((_data ?? throw NotShown()).Text(name), channel: "menu");
 

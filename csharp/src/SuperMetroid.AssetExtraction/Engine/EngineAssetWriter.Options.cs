@@ -171,6 +171,10 @@ public sealed partial class EngineAssetWriter
             ["background"] = background,
             ["background_stars_width"] = StarsBesidePlanet(background),
             ["headings"] = headings,
+
+            // The frame the special settings' heading is wrapped in, which the Godot game's own pages wrap theirs in at
+            // any width: its edges are even between its corners.
+            ["heading_frame"] = headings[Named(GameOptionsPage.Special)]!["picture"]!.GetValue<string>(),
             ["primary"] = _sheets.WriteSprite(
                 _tree, SpriteSheetId.MenuPictures, GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Primary, TextLanguage.English)), folder + "/primary.png"),
             ["primary_without_buttons"] = new JsonObject

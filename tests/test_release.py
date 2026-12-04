@@ -39,6 +39,7 @@ class ReleaseTests(unittest.TestCase):
                 release.package("rebirth-windows", source, Path(root) / "out")
             (source / "SuperMetroidRebirthAssets.exe").write_bytes(b"synthetic tool")
             (source / "REBIRTH-SETUP.md").write_text("setup")
+            (source / "CREDITS.md").write_text("credits")
             release.package("rebirth-windows", source, Path(root) / "out")
             with zipfile.ZipFile(Path(root) / "out/SuperMetroid-Rebirth-windows-x64.zip") as archive:
                 self.assertEqual(sorted(archive.namelist()), sorted(release.REBIRTH_WINDOWS_FILES))

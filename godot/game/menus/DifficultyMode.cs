@@ -25,6 +25,7 @@ public partial class DifficultyMode : GameMode
 
     private DataNode? _data;
     private CinematicSprite? _cursor;
+    private MenuRows? _rows;
     private ScreenFade? _fade;
     private Func<GameMode>? _afterFade;
     private int _row;
@@ -35,12 +36,10 @@ public partial class DifficultyMode : GameMode
         DataNode data = _data = Session.Content.ReadData(OptionsMenuLook.DataFile);
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
         _cursor = cursor;
-        layer.AddChild(OptionsMenuLook.Line(Session, "Heading", "DIFFICULTY", OptionsMenuLook.HeadingX, OptionsMenuLook.HeadingY));
-        for (int row = 0; row < Choices.Length; row++)
-        {
-            layer.AddChild(OptionsMenuLook.Line(
-                Session, $"Choice{row + 1}", Choices[row], OptionsMenuLook.NameX, OptionsMenuLook.FirstRowY + row * OptionsMenuLook.RowStep));
-        }
+        // Its heading wrapped in the cartridge's frame over its choices in the large white lettering, as the options' (#4458).
+        layer.AddChild(OptionsMenuLook.Heading(Session, data, "DIFFICULTY", 0, OptionsMenuLook.ScreenWidth));
+        _rows = new MenuRows([.. Choices.Select(choice => new MenuRows.Row(choice))], OptionsMenuLook.NameX, valueX: null);
+        layer.AddChild(_rows);
 
         PlaceCursor();
         _fade = new ScreenFade { Name = "Fade", Layer = 20, Levels = data.Int("fade_levels") };
@@ -98,7 +97,7 @@ public partial class DifficultyMode : GameMode
     private void PlaceCursor()
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
-        cursor.Place = OptionsMenuLook.CursorBeside(_row, OptionsMenuLook.RowStep);
+        cursor.Place = (_rows ?? throw NotShown()).Choose(_row);
         cursor.ShowPlace();
     }
 

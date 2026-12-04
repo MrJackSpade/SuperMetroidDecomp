@@ -156,6 +156,19 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("optionsmenuhome_t4449_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page1_t4449_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page2_t4449_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page2_row2_t4449_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page3_row10_t4449_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenu_page5_t4449_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),
+        ("optionsmenuhome_page6_row14_t4449_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("difficulty_t4458_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("t4462_landing_at100.200.300.400.500.600.700.800.900", "res://game/rooms/crateria/landing_site.tscn", "AtZebesArrival", -1, -1, Facing.Right, false, 901),
+        ("load_t4462_ship_at20.60.120.200", "res://game/rooms/crateria/landing_site.tscn", "AtGunship", -1, -1, Facing.Right, false, 201),
+        ("t4465_parlor_right_dark100_at60", "res://game/rooms/crateria/parlor.tscn", "-", 470, 560, Facing.Right, false, 61),
+        ("t4465_parlor_door_dark100_at150", "res://game/rooms/crateria/parlor.tscn", "-", 290, 660, Facing.Left, false, 151),
+        ("t4465_main_shaft_door_dark100_at60", "res://game/rooms/brinstar/green_brinstar_main_shaft.tscn", "-", -1, -1, Facing.Left, false, 61),
         ("t4445_landing_site_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("optionsmenuhome_page3_t4447_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("optionsmenuhome_page5_t4447_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
@@ -374,6 +387,9 @@ public partial class FxShots : Node
                     return Game.Menus.OptionsMenuMode.AtHome();
                 if (room.Name.StartsWith("optionsmenu", StringComparison.Ordinal))
                     return Game.Menus.OptionsMenuMode.Over(play(), room.Scene);
+                // A row "load" takes play up as a saved game is, at the entry it names: Samus appears there.
+                if (room.Name.StartsWith("load", StringComparison.Ordinal))
+                    return new Game.Menus.Arrival(new PlayingMode(room.Scene, entry), Game.Menus.Arrival.OrdinaryWaits, samusAppears: true);
                 if (room.Name.StartsWith("title", StringComparison.Ordinal))
                     return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
                 if (room.Name.StartsWith("fileselect", StringComparison.Ordinal))

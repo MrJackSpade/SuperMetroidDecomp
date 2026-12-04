@@ -95,6 +95,13 @@ internal static partial class HudImageSheet
                     images.Add(new HudIconImage(item, cover, shade));
             }
         }
+        foreach (HudIconShade shade in IconShadeOrder)
+        {
+            for (int numeral = 0; numeral < GameplayHudDefinitions.Numerals; numeral++)
+                images.Add(new HudMaxAmmoDigitImage(numeral, shade));
+            foreach (HudIcon item in VariaMaxAmmoDisplay.Icons)
+                images.Add(new HudMaxAmmoIconImage(item, shade));
+        }
         foreach (HudReserveIndicator indicator in ReserveIndicatorOrder)
             images.Add(new HudReserveIndicatorImage(indicator));
         images.Add(HudMinimapHiddenImage.Instance);
@@ -136,7 +143,8 @@ internal static partial class HudImageSheet
         foreach (HudImage image in Images(maps))
         {
             HudImageTiles tiles = hud.Tiles(image);
-            string shown = $"{tiles.Size.X}x{tiles.Size.Y}:{string.Join(';', tiles.Tiles)}";
+            // Two pictures of the same tiles are one only if they are drawn from the same characters.
+            string shown = $"{(IsMaxAmmo(image) ? "max ammo " : "")}{tiles.Size.X}x{tiles.Size.Y}:{string.Join(';', tiles.Tiles)}";
             if (placedTiles.TryGetValue(shown, out HudSheetPlacement? first))
             {
                 placements.Add(first with { Image = tiles });
@@ -158,6 +166,9 @@ internal static partial class HudImageSheet
     }
 
     /// <summary>The frame names of the pause HUD sheet: each HUD image the installed maps let the HUD place.</summary>
+    /// <summary>Whether <paramref name="image"/> is one of VARIA's max ammo display, drawn from the characters with its patch's tiles.</summary>
+    private static bool IsMaxAmmo(HudImage image) => image is HudMaxAmmoDigitImage or HudMaxAmmoIconImage;
+
     internal static IEnumerable<string> PauseFrameNames(InstalledScreenContent maps) =>
         [.. Images(Maps(maps)).Select(image => image.FrameName)];
 
@@ -172,6 +183,7 @@ internal static partial class HudImageSheet
         Ensure.NotNull(maps);
         ReadOnlyMemory<byte> characters = maps.Characters.Hud.Bytes[..HudTileAtlasFormat.CharacterByteCount];
         MapCellCharacters.RequireOnePicturePerCell(new ScreenCharacters(TileInkDepth.FourColours).Place(0, characters));
+        ReadOnlyMemory<byte> maxAmmoCharacters = VariaMaxAmmoDisplay.Over(characters.Span);
         HudSheetLayout layout = Layout(maps.GameplayHud, Maps(maps.Game));
         const int cell = RoomTileCanvas.CharacterPixels;
         var canvas = new RoomTileCanvas(new Extent16<ImagePixels>(ShelfCells * cell, checked((ushort)(layout.Rows * cell))));
@@ -181,19 +193,20 @@ internal static partial class HudImageSheet
         {
             var corner = new Position16<CharacterCells>(placed.Cell.X, checked((ushort)(layout.ShelfTop(placed.Shelf) + placed.Cell.Y)));
             HudImageTiles image = placed.Image;
+            ReadOnlyMemory<byte> drawnFrom = IsMaxAmmo(image.Image) ? maxAmmoCharacters : characters;
             for (int y = 0; y < image.Size.Y; y++)
             for (int x = 0; x < image.Size.X; x++)
-                Paint(new Position16<CharacterCells>((ushort)(corner.X + x), (ushort)(corner.Y + y)), image.Tiles[y * image.Size.X + x]);
+                Paint(new Position16<CharacterCells>((ushort)(corner.X + x), (ushort)(corner.Y + y)), image.Tiles[y * image.Size.X + x], drawnFrom);
             frames.Add(image.Image.FrameName, WrittenPictureSheetComposer.Frame(canvas, Pixels(corner), Pixels(image.Size), SpriteImageColours.TwoBppBackground));
         }
         return canvas.ToSheet(colours, frames, SpriteImageColours.TwoBppBackground);
 
-        void Paint(Position16<CharacterCells> at, BackgroundTile tile)
+        void Paint(Position16<CharacterCells> at, BackgroundTile tile, ReadOnlyMemory<byte> drawnFrom)
         {
             int start = tile.Tile * RoomTileCanvas.TwoBppCharacterBytes;
-            if (start + RoomTileCanvas.TwoBppCharacterBytes > characters.Length)
+            if (start + RoomTileCanvas.TwoBppCharacterBytes > drawnFrom.Length)
                 return;
-            canvas.PaintTwoBppTile(at.X * cell, at.Y * cell, tile, characters.Span.Slice(start, RoomTileCanvas.TwoBppCharacterBytes), colours);
+            canvas.PaintTwoBppTile(at.X * cell, at.Y * cell, tile, drawnFrom.Span.Slice(start, RoomTileCanvas.TwoBppCharacterBytes), colours);
         }
     }
 

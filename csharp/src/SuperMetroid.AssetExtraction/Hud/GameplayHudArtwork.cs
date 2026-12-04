@@ -103,8 +103,21 @@ public sealed partial class GameplayHudArtwork
         HudReserveIndicatorImage reserve => new HudImageTiles(image, GameplayHudDocumentDefinitions.AutoReserveSize, ReserveTiles(reserve.Indicator)),
         HudMinimapCellImage cell => OneCell(image, MinimapTile(cell)),
         HudMinimapHiddenImage => OneCell(image, parts.MinimapHidden),
+        HudMaxAmmoDigitImage digit => OneCell(image, MaxAmmoTile(VariaMaxAmmoDisplay.DigitTiles[digit.Numeral], digit.Shade)),
+        HudMaxAmmoIconImage icon => new HudImageTiles(
+            image, new(checked((ushort)VariaMaxAmmoDisplay.IconTiles(icon.Item).Count), 1),
+            [.. VariaMaxAmmoDisplay.IconTiles(icon.Item).Select(tile => MaxAmmoTile(tile, icon.Shade))]),
         _ => throw new ArgumentOutOfRangeException(nameof(image), image, "Undefined HUD image."),
     };
+
+    /// <summary>A tile of VARIA's max ammo display, in the colours of a cell selected or not, as its patch draws them.</summary>
+    private BackgroundTile MaxAmmoTile(int tile, HudIconShade shade) => new(
+        tile, shade switch
+        {
+            HudIconShade.Selected => SelectedPalette,
+            HudIconShade.Deselected => DeselectedPalette,
+            _ => throw new ArgumentOutOfRangeException(nameof(shade), shade, "Undefined HUD icon shade."),
+        }, FlipHorizontally: false, FlipVertically: false, HighPriority: false);
 
     /// <summary>The cells of item icon <paramref name="image"/> names: the template, the icon added over it, then the shade.</summary>
     private HudImageTiles IconTiles(HudIconImage image)

@@ -17,8 +17,11 @@ namespace Game;
 /// Its data names its pictures and places. "template" is its background. "digits" and "ammo_digits" are ten pictures
 /// each, nought to nine. "tank_full" and "tank_empty" are an energy tank, and "tank_places" where each of the
 /// fourteen goes. "energy_at" is where the two digits of her energy go. "counters" gives, for "missiles",
-/// "super_missiles" and "power_bombs", where its digits go ("x", "y") and how many "digits". "icons" gives, for each
-/// of those three, "grapple_beam" and "xray_scope", where it goes and its "picture" and "selected_picture".
+/// "super_missiles" and "power_bombs", where its digits go ("x", "y"), how many "digits", and the "most_digits" it
+/// widens to, a digit to the left, for a count that needs them. "max_counters" gives the same for the most she can
+/// carry of each, VARIA's max ammo display (#3031), drawn in "max_digits" or, while it is what she has selected,
+/// "selected_max_digits", ten pictures each. "icons" gives, for each of those three, "grapple_beam" and
+/// "xray_scope", where it goes and its "picture" and "selected_picture".
 /// "auto_reserve" gives where the reserves' sign goes and its "full" and "empty" pictures, and "cleared", shown
 /// when she has reserves that do not refill by themselves. "minimap_at" is the top-left of the map, whose areas'
 /// files are in "area_folder"; "minimap_backing" is the picture of a cell of it that shows nothing, which lies under
@@ -36,7 +39,7 @@ public partial class Hud : GameHud, IHasValues
     [Export, DataValue("area_folder")]
     public string AreaFolder { get; set; } = "areas";
 
-    private sealed record Counter(string Amount, Vector2I At, int Digits);
+    private sealed record Counter(string Amount, Vector2I At, int Digits, int MostDigits);
 
     private sealed record Icon(string Selects, Vector2I At, string Picture, string SelectedPicture);
 
@@ -52,6 +55,9 @@ public partial class Hud : GameHud, IHasValues
     private readonly List<string> _ammoDigits = [];
     private readonly List<Vector2I> _tankPlaces = [];
     private readonly List<Counter> _counters = [];
+    private readonly List<Counter> _maxCounters = [];
+    private readonly List<string> _maxDigits = [];
+    private readonly List<string> _selectedMaxDigits = [];
     private readonly List<Icon> _icons = [];
     private readonly List<string> _timerDigits = [];
     private readonly Dictionary<string, Area> _areas = new(StringComparer.Ordinal);
@@ -76,6 +82,19 @@ public partial class Hud : GameHud, IHasValues
     /// <summary>The strip's picture cut where its three parts begin, made the first time it is drawn.</summary>
     private (Texture2D Picture, int From)[]? _templateParts;
 
+    /// <summary>
+    /// How many digits a count of <paramref name="value"/> is shown in, where it has <paramref name="digits"/> and
+    /// widens, for a count that needs them, as far as <paramref name="mostDigits"/>: VARIA's max ammo display (#3031)
+    /// shows a Super Missile or Power Bomb count in two digits and a third from a hundred.
+    /// </summary>
+    public static int DigitsShown(int value, int digits, int mostDigits)
+    {
+        int shown = digits;
+        for (int reach = (int)Math.Pow(10, digits); shown < mostDigits && value >= reach; reach *= 10)
+            shown++;
+        return shown;
+    }
+
     /// <inheritdoc/>
     public void ReadValues(DataNode data)
     {
@@ -91,7 +110,12 @@ public partial class Hud : GameHud, IHasValues
         _energyAt = Place(data.Get("energy_at"));
         _counters.Clear();
         foreach ((string amount, DataNode counter) in data.Get("counters").Entries())
-            _counters.Add(new Counter(amount, Place(counter), counter.Int("digits")));
+            _counters.Add(new Counter(amount, Place(counter), counter.Int("digits"), counter.Int("most_digits")));
+        _maxCounters.Clear();
+        foreach ((string amount, DataNode counter) in data.Get("max_counters").Entries())
+            _maxCounters.Add(new Counter(amount, Place(counter), counter.Int("digits"), counter.Int("most_digits")));
+        Fill(_maxDigits, data, "max_digits");
+        Fill(_selectedMaxDigits, data, "selected_max_digits");
         _icons.Clear();
         foreach ((string selects, DataNode icon) in data.Get("icons").Entries())
             _icons.Add(new Icon(selects, Place(icon), icon.Text("picture"), icon.Text("selected_picture")));
@@ -177,7 +201,14 @@ public partial class Hud : GameHud, IHasValues
         foreach (Counter counter in _counters)
         {
             if (inventory.Capacity(counter.Amount) > 0)
-                DrawNumber(inventory.Amount(counter.Amount), counter.At, counter.Digits, _ammoDigits, DigitWidth);
+                DrawCount(inventory.Amount(counter.Amount), counter, _ammoDigits);
+        }
+
+        // The most she can carry of each, over its icon, lit with it while it is selected.
+        foreach (Counter counter in _maxCounters)
+        {
+            if (inventory.Capacity(counter.Amount) > 0)
+                DrawCount(inventory.Capacity(counter.Amount), counter, counter.Amount == selected ? _selectedMaxDigits : _maxDigits);
         }
 
         // Reserves that refill by themselves show their sign, full or empty; reserves that do not show its place cleared.
@@ -214,6 +245,13 @@ public partial class Hud : GameHud, IHasValues
 
         GetNode<HudCanvas>("Canvas").Show(pictures, marks);
         ShowWhiteOut(escape.Whitened);
+
+        // A count is drawn in its digits, or in more, as far as its most, a digit further left for each it needs.
+        void DrawCount(int value, Counter counter, List<string> numerals)
+        {
+            int digits = DigitsShown(value, counter.Digits, counter.MostDigits);
+            DrawNumber(value, counter.At - new Vector2I((digits - counter.Digits) * DigitWidth, 0), digits, numerals, DigitWidth);
+        }
 
         void DrawNumber(int value, Vector2I at, int digits, List<string> numerals, int width)
         {

@@ -188,6 +188,8 @@ public partial class FxShots : Node
         ("options_t4435_r2_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("options_t4294_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("options_tassync_t4294_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("hud_t3031_equip", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 20),
+        ("hud_t3031_bigammo_equip", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 20),
         ("fileselect_t4440_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("ceresdestruction_t4435_r2_at176.976.1576", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1577),
         ("introhold_t3034_at1.150.299", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 300),
@@ -571,6 +573,17 @@ public partial class FxShots : Node
                     GD.Print($"[air] {air.Name} visible {air.IsVisibleInTree()} z {air.ZIndex}/{air.ZAsRelative} mask {air.LightMask} parent {air.GetParent().Name} index {air.GetIndex(true)} canvas {air.GetGlobalTransformWithCanvas().Origin}");
                 foreach (PointLight2D lamp in Everything(_loop).OfType<PointLight2D>().Where(l => l.IsVisibleInTree()))
                     GD.Print($"[lamp] {lamp.Name} of {lamp.GetParent().Name} range {lamp.RangeItemCullMask} shadow {lamp.ShadowItemCullMask} z {lamp.RangeZMin}..{lamp.RangeZMax} energy {lamp.Energy}");
+            }
+
+            // A row "_bigammo" carries more than a hundred Super Missiles, selected, and fewer Missiles and Power Bombs than she can (#3031).
+            if (name.Contains("_bigammo", StringComparison.Ordinal) && _frames == 4)
+            {
+                Game.Samus carrier = Everything(_loop).OfType<Game.Samus>().First();
+                carrier.Inventory.SetCapacity(Game.Data.Amounts.SuperMissiles, 105);
+                carrier.Inventory.Restore(Game.Data.Amounts.SuperMissiles, 103);
+                carrier.Inventory.Restore(Game.Data.Amounts.Missiles, 7);
+                carrier.Inventory.Restore(Game.Data.Amounts.PowerBombs, 8);
+                carrier.Select(Game.Data.Amounts.SuperMissiles);
             }
 
             if (name.StartsWith("grapple", StringComparison.Ordinal) && _frames == 4)

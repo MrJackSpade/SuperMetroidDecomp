@@ -1,3 +1,4 @@
+using SuperMetroid.AssetExtraction.Hud;
 using System.Text.Json.Nodes;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Assets;
@@ -48,12 +49,14 @@ public sealed partial class EngineAssetWriter
         for (int tank = 0; tank < GameplayHudDefinitions.EnergyTankCount; tank++)
             tankPlaces.Add(Corner(hud.EnergyTank(tank, HudEnergyTank.Full)));
 
-        // Where a count's first digit goes: the old game lays a count of nothing out from there.
+        // Where a count's first digit goes: the old game lays a count of nothing out from there. VARIA's max ammo
+        // display (#3031) widens a count of two digits to three, a digit to the left, once it reaches a hundred.
         JsonObject Counter(HudAmmoCounter counter)
         {
             PlacedHudImage[] placed = [.. hud.Ammo(counter, 0)];
             JsonObject at = Corner(placed[0]);
             at["digits"] = placed.Length;
+            at["most_digits"] = MaxAmmoDigits;
             return at;
         }
 
@@ -63,7 +66,11 @@ public sealed partial class EngineAssetWriter
             ("missiles", HudIcon.Missile), ("super_missiles", HudIcon.SuperMissile), ("power_bombs", HudIcon.PowerBomb),
             ("grapple_beam", HudIcon.Grapple), ("xray_scope", HudIcon.XRay),
         ];
+        // VARIA's max ammo display (#3031): an ammunition's cell shows the most she can carry in small digits on its top
+        // row, its icon redrawn one row high on the row under, and the count under that. The small digits lie from the
+        // icon's left, as many as the icon is wide, and a third a digit further left from a hundred.
         var icons = new JsonObject();
+        var maxCounters = new JsonObject();
         foreach ((string selects, HudIcon icon) in selectable)
         {
             PlacedHudImage plain = hud.Icon(icon, added: true, HudIconShade.Deselected)
@@ -71,9 +78,35 @@ public sealed partial class EngineAssetWriter
             PlacedHudImage lit = hud.Icon(icon, added: true, HudIconShade.Selected)
                 ?? throw new InvalidDataException($"The HUD shows nothing for {icon} when it is selected.");
             JsonObject at = Corner(plain);
-            at["picture"] = Picture(plain.Image);
-            at["selected_picture"] = Picture(lit.Image);
+            if (VariaMaxAmmoDisplay.Icons.Contains(icon))
+            {
+                int width = VariaMaxAmmoDisplay.IconTiles(icon).Count;
+                maxCounters[selects] = new JsonObject
+                {
+                    ["x"] = plain.Corner.X,
+                    ["y"] = plain.Corner.Y,
+                    ["digits"] = width,
+                    ["most_digits"] = MaxAmmoDigits,
+                };
+                at = At(plain.Corner.X, plain.Corner.Y + MaxAmmoDigitWidth);
+                at["picture"] = Picture(new HudMaxAmmoIconImage(icon, HudIconShade.Deselected));
+                at["selected_picture"] = Picture(new HudMaxAmmoIconImage(icon, HudIconShade.Selected));
+            }
+            else
+            {
+                at["picture"] = Picture(plain.Image);
+                at["selected_picture"] = Picture(lit.Image);
+            }
+
             icons[selects] = at;
+        }
+
+        var maxDigits = new JsonArray();
+        var selectedMaxDigits = new JsonArray();
+        for (int numeral = 0; numeral < GameplayHudDefinitions.Numerals; numeral++)
+        {
+            maxDigits.Add(Picture(new HudMaxAmmoDigitImage(numeral, HudIconShade.Deselected)));
+            selectedMaxDigits.Add(Picture(new HudMaxAmmoDigitImage(numeral, HudIconShade.Selected)));
         }
 
         PlacedHudImage full = hud.AutoReserve(HudReserveIndicator.Filled);
@@ -116,6 +149,9 @@ public sealed partial class EngineAssetWriter
             ["power_bombs"] = Counter(HudAmmoCounter.PowerBombs),
         };
         data["icons"] = icons;
+        data["max_counters"] = maxCounters;
+        data["max_digits"] = maxDigits;
+        data["selected_max_digits"] = selectedMaxDigits;
         data["auto_reserve"] = reserve;
         data["minimap_at"] = Corner(hidden);
         data["minimap_backing"] = Picture(hidden.Image);
@@ -143,6 +179,9 @@ public sealed partial class EngineAssetWriter
             screens, "areas", SpriteSheetId.PausePictures, cell => RoomMapCellFrame(cell, MapCellShade.Explored), cell => RoomMapCellFrame(cell, MapCellShade.Unexplored),
             null, (area, revealedBy) => AreaMapLabels(screens, area, revealedBy, MapSpriteScreen.Pause, "areas/labels"), null);
     }
+
+    /// <summary>The most digits a count of VARIA's max ammo display (#3031) shows, and how wide a digit is.</summary>
+    private const int MaxAmmoDigits = 3, MaxAmmoDigitWidth = 8;
 
     /// <summary>The name of the picture of a cell of an area's map, as the pause screen and the map of a saved game show it.</summary>
     private static string RoomMapCellFrame(MapCell cell, MapCellShade shade) => $"Map.Cell.{cell.Name}.{MapCellShadeKeys.Installed.Of(shade)}";

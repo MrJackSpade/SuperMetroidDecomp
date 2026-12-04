@@ -9,14 +9,14 @@ using Godot;
 
 namespace Game.Tests.Glitches;
 
-/// <summary>The window's RESOLUTION and FULL SCREEN on the options' Graphics page (#4446).</summary>
+/// <summary>The window's ASPECT RATIO, RESOLUTION and FULL SCREEN on the options' Graphics page (#4446, #4469).</summary>
 public sealed class OptionsWindowChecks
 {
     /// <summary>The most updates any one step of the check may take before it is taken to have failed.</summary>
     private const int Most = 400;
 
-    /// <summary>Where RESOLUTION stands on the Graphics page: after ENABLE LIGHTS, DARKNESS, 3D EFFECTS and FILTER.</summary>
-    private const int ResolutionRow = 4;
+    /// <summary>Where RESOLUTION stands on the Graphics page: after ENABLE LIGHTS, DARKNESS, 3D EFFECTS, FILTER and ASPECT RATIO.</summary>
+    private const int ResolutionRow = 5;
 
     /// <summary>
     /// Over play, RESOLUTION steps the window's size and FULL SCREEN fills the screen, both set in the home layer, as the
@@ -35,7 +35,7 @@ public sealed class OptionsWindowChecks
         play.Step(Actions.ItemSelect);
         Expect.True(play.Session.Mode is OptionsMenuMode, "item select opens the options");
 
-        // GRAPHICS is the first page listed; its window rows come after FILTER.
+        // GRAPHICS is the first page listed; its window rows come after FILTER, ASPECT RATIO first.
         Press(play, GameAction.Confirm);
         for (int row = 0; row < ResolutionRow; row++)
             Press(play, GameAction.Down);
@@ -58,9 +58,12 @@ public sealed class OptionsWindowChecks
         Expect.Equal((new Vector2I(1600, 900), true), play.Session.Definition.DisplayWindow(play.Session));
     }
 
-    /// <summary>Every resolution is sixteen wide for every nine high, and the first, the default, is the window the game opens in (#4445).</summary>
+    /// <summary>
+    /// Every resolution is as wide as the aspect ratio makes it, sixteen for every nine high or four for every three
+    /// (#4469), and the first, at the first ratio, the default, is the window the game opens in (#4445).
+    /// </summary>
     [Check]
-    public void EveryResolutionIsWidescreenAndTheDefaultIsTheWindowTheGameOpensIn()
+    public void EveryResolutionTakesTheAspectRatioAndTheDefaultIsTheWindowTheGameOpensIn()
     {
         var layer = new Dictionary<string, string>();
         var settings = new LayeredSettings(layer);
@@ -70,13 +73,22 @@ public sealed class OptionsWindowChecks
         Expect.Equal(opens, PlayerSettings.WindowSize(settings));
         Expect.False(PlayerSettings.FullScreen.In(settings), "the game fills the screen by default");
 
-        Vector2I[] sizes = [.. PlayerSettings.Resolution.Choices.Select(choice =>
+        Vector2I[] Sizes(string ratio)
         {
-            PlayerSettings.Resolution.Set(layer, choice);
-            return PlayerSettings.WindowSize(settings);
-        })];
-        Expect.True(sizes.SequenceEqual([new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440), new(3840, 2160)]),
-            $"the sizes are {string.Join(", ", sizes)}");
+            PlayerSettings.AspectRatio.Set(layer, ratio);
+            return [.. PlayerSettings.Resolution.Choices.Select(choice =>
+            {
+                PlayerSettings.Resolution.Set(layer, choice);
+                return PlayerSettings.WindowSize(settings);
+            })];
+        }
+
+        Expect.True(PlayerSettings.AspectRatio.Choices.SequenceEqual(["16X9", "4X3"]), $"the ratios are {string.Join(", ", PlayerSettings.AspectRatio.Choices)}");
+        Vector2I[] wide = Sizes("16X9"), standard = Sizes("4X3");
+        Expect.True(wide.SequenceEqual([new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440), new(3840, 2160)]),
+            $"the 16:9 sizes are {string.Join(", ", wide)}");
+        Expect.True(standard.SequenceEqual([new(960, 720), new(1200, 900), new(1440, 1080), new(1920, 1440), new(2880, 2160)]),
+            $"the 4:3 sizes are {string.Join(", ", standard)}");
     }
 
     /// <summary>Presses <paramref name="action"/> for one update, after an update with nothing held.</summary>

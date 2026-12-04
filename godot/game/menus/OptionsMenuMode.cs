@@ -21,7 +21,8 @@ namespace Game.Menus;
 /// confirm change a setting, confirm opens a page; cancel goes back a page, and from the first leaves, as confirm does
 /// on its last row. Over the paused game, pause and item select leave at once. It is drawn in the look of the game's own
 /// menus (<see cref="OptionsMenuLook"/>), with the options' sounds. At home it keeps a picture of the game beneath it
-/// (<see cref="GraphicsPreview"/>), which the Graphics page shows right of its rows, changing as they change (#4293).
+/// (<see cref="GraphicsPreview"/>), which the Graphics page shows over the whole display, its rows on a shade left of it,
+/// playing and changing as they change (#4293, #4453), with blasts going off while 3D EFFECTS is chosen (#4452).
 /// Nothing of it is the cartridge's.
 /// </summary>
 public partial class OptionsMenuMode : GameMode
@@ -29,15 +30,16 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>
     /// One row: its name, what it now shows, what a step one way or the other does to it, whether it is held as it is
     /// for now, the page it opens by its heading, what confirming it does alone, the action whose button it takes, on the
-    /// Mapping page, and whether it is a sub-item of the row above it, in the small lettering (#4449).
+    /// Mapping page, whether it is a sub-item of the row above it, in the small lettering (#4449), and whether the
+    /// picture of the game shows blasts going off while it is chosen (#4452).
     /// </summary>
     private sealed record Row(
         string Name, Func<string> Shows, Action<int>? Changes = null, Func<bool>? Locked = null, string? Opens = null,
-        Action? OnConfirm = null, GameAction? Binds = null, bool Sub = false);
+        Action? OnConfirm = null, GameAction? Binds = null, bool Sub = false, bool Blasts = false);
 
     /// <summary>
     /// One page: its heading, its rows, the page it is opened from if not the first, where its settings stand across,
-    /// and whether it shows the picture of the game right of its rows where there is one.
+    /// and whether it shows the picture of the game beneath its rows where there is one.
     /// </summary>
     private sealed record Page(string Heading, Row[] Rows, string? Within = null, int Values = ValueX, bool Previews = false);
 
@@ -58,7 +60,7 @@ public partial class OptionsMenuMode : GameMode
 
     /// <summary>
     /// A page that shows the picture of the game: where its heading and names stand across, where its settings do,
-    /// and the line right of which the picture shows, clear of its longest name and setting.
+    /// and the line the shade its rows stand on reaches to, clear of its longest name and setting.
     /// </summary>
     private const int PreviewNameX = 24, PreviewValueX = 136, PreviewEdge = 168;
 
@@ -75,7 +77,7 @@ public partial class OptionsMenuMode : GameMode
     private DataNode? _data;
     private CinematicSprite? _cursor;
     private ScreenLayer? _layer;
-    private MenuBacking? _backing;
+    private Node2D? _backing;
     private ScreenFade? _fade;
     private Func<GameMode?>? _afterFade;
 
@@ -123,6 +125,9 @@ public partial class OptionsMenuMode : GameMode
 
     private bool AtHomeScreen => _over is null;
 
+    /// <summary>Whether the page shown shows the picture of the game: one that does, where there is a picture.</summary>
+    private bool Previews => _page is { } shown && _pages[shown].Previews && _preview is not null;
+
     /// <inheritdoc/>
     protected override void Enter()
     {
@@ -163,7 +168,7 @@ public partial class OptionsMenuMode : GameMode
                 Flag("ENABLE LIGHTS", PlayerSettings.Lights),
                 new("DARKNESS", () => LightsOff() ? "0" : $"{PlayerSettings.Darkness.In(settings)}",
                     by => PlayerSettings.Darkness.Set(_writes, PlayerSettings.Darkness.In(settings) + by * PlayerSettings.Darkness.Step), LightsOff),
-                Flag("3D EFFECTS", PlayerSettings.Effects3D),
+                Flag("3D EFFECTS", PlayerSettings.Effects3D) with { Blasts = true },
                 new("FILTER", () => PlayerSettings.Filter.In(settings) is null ? "OFF" : "ON", Opens: "FILTER"),
                 .. WindowRows(),
             ], Previews: true),
@@ -241,6 +246,9 @@ public partial class OptionsMenuMode : GameMode
         LayeredSettings settings = Session.Settings;
         return
         [
+            new("ASPECT RATIO", () => PlayerSettings.AspectRatio.In(settings),
+                by => SetWindow(() => PlayerSettings.AspectRatio.Step(settings, Session.Options.Settings, by)),
+                () => PlayerSettings.FullScreen.In(settings)),
             new("RESOLUTION", () => PlayerSettings.Resolution.In(settings),
                 by => SetWindow(() => PlayerSettings.Resolution.Step(settings, Session.Options.Settings, by)),
                 () => PlayerSettings.FullScreen.In(settings)),
@@ -380,7 +388,7 @@ public partial class OptionsMenuMode : GameMode
     private void ShowPage(int? page, int row = 0)
     {
         ScreenLayer layer = _layer ?? throw NotShown();
-        MenuBacking backing = _backing ?? throw NotShown();
+        Node2D backing = _backing ?? throw NotShown();
         DataNode data = _data ?? throw NotShown();
 
         // The pages are made again as the settings now stand: the Mapping page's rows go by the control style.
@@ -392,9 +400,12 @@ public partial class OptionsMenuMode : GameMode
             line.QueueFree();
         _lines.Clear();
 
-        // A page that shows the picture of the game, where there is one, keeps its rows, and its heading, left of it.
-        bool previews = page is { } previewed && _pages[previewed].Previews && _preview is not null;
-        backing.LeftOf = previews ? PreviewEdge : null;
+        // A page that shows the picture of the game, where there is one, shows it over the whole display in place of
+        // the backdrop, its rows and heading standing on a shade at its left, beneath the cursor.
+        bool previews = Previews;
+        backing.Visible = !previews;
+        if (previews)
+            layer.MoveChild(Add(layer, new RowsShade { Name = "Shade", RightEdge = PreviewEdge }), backing.GetIndex() + 1);
         Add(layer, OptionsMenuLook.Heading(Session, data, page is { } shown ? _pages[shown].Heading : "OPTIONS", 0, previews ? PreviewEdge : OptionsMenuLook.ScreenWidth));
         if (page is { } open && _pages[open].Heading == "DEBUG" && _room.Length > 0)
         {
@@ -422,6 +433,8 @@ public partial class OptionsMenuMode : GameMode
         if (!AtHomeScreen)
             Session.Player.NoteHeld(input);
         (_cursor ?? throw NotShown()).Step();
+        if (Previews && _preview is { } preview)
+            preview.Play(blasts: _row < Rows.Length && Rows[_row].Blasts);
         if (_fade is { } fade && !fade.IsDone)
         {
             fade.Step();

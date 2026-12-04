@@ -110,17 +110,17 @@ public static class OptionsMenuLook
 
     /// <summary>
     /// Lays the menus' screen over <paramref name="owner"/>, at <paramref name="depth"/> among the screen's layers: the
-    /// options' backdrop and background, within a backing that may reach only part way across, and their cursor, which
-    /// it gives back with the layer and the backing.
+    /// options' backdrop and background, within a backing that can be hidden as a whole, and their cursor, which it
+    /// gives back with the layer and the backing.
     /// </summary>
-    public static (ScreenLayer Layer, CinematicSprite Cursor, MenuBacking Backing) Lay(Node owner, GameSession session, DataNode data, int depth)
+    public static (ScreenLayer Layer, CinematicSprite Cursor, Node2D Backing) Lay(Node owner, GameSession session, DataNode data, int depth)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(data);
         var layer = new ScreenLayer { Name = "Screen", Layer = depth };
         owner.AddChild(layer);
-        var backing = new MenuBacking { Name = "Backing" };
+        var backing = new Node2D { Name = "Backing" };
         layer.AddChild(backing);
         backing.AddChild(new ScreenCover { Name = "Backdrop", Color = new Color(data.Text("backdrop")) });
         backing.AddChild(new WidePicture

@@ -155,10 +155,11 @@ public partial class BabyTurtle : Enemy
             case Doing.Hiding:
                 if (ridden)
                 {
-                    // Stood on again in its shell, it spins off the way Samus faces.
+                    // Stood on again in its shell, it spins off the way Samus's pose faces, as the cartridge reads it: a
+                    // moonwalk's is the side she walks to.
                     _doing = Doing.SpinningFree;
                     Play("spinning", restart: true);
-                    Facing = Room.Player.Facing;
+                    Facing = Room.Player.PoseFacing;
                     _speed = SpinSpeed;
                     return;
                 }

@@ -268,7 +268,8 @@ public partial class Yard : Enemy
             _mood = Mood.Kicked;
             TakeOff();
             Pixels across = Room.Session.Camera.Speed.X;
-            _flight = new PixelVelocity(samus.Facing == Facing.Left ? Reversed(across) : across, _kicks[Math.Min(across.Whole, _kicks.Count - 1)]);
+            // It flies the way her pose faces, as the cartridge reads it: a moonwalk's is the side she walks to.
+            _flight = new PixelVelocity(samus.PoseFacing == Facing.Left ? Reversed(across) : across, _kicks[Math.Min(across.Whole, _kicks.Count - 1)]);
             Sound(BounceSound);
             return;
         }
@@ -449,7 +450,7 @@ public partial class Yard : Enemy
             TakeOff();
             // Only the whole pixels of its speed are set; what fraction it had it keeps.
             _flight = new PixelVelocity(
-                _flight.X.WithWhole(Room.Player.Facing == Facing.Left ? -ShotLaunchSpeed : ShotLaunchSpeed),
+                _flight.X.WithWhole(Room.Player.PoseFacing == Facing.Left ? -ShotLaunchSpeed : ShotLaunchSpeed),
                 _flight.Y.WithWhole(-ShotLaunchSpeed));
         }
 

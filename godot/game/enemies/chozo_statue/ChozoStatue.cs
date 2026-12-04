@@ -260,7 +260,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
         PlayerState ball = samus.State is HeldState held ? held.Was : samus.State;
         if (ball is not CrawlingState { IsRolling: false } || samus.Velocity.Y.IsNegative || !ball.InControl)
             return false;
-        if (samus.Facing == Facing.Left && !samus.Inventory.Owns(Equipment.SpringBall))
+        if (samus.PoseFacing == Facing.Left && !samus.Inventory.Owns(Equipment.SpringBall))
             return false;
         PixelRect body = samus.BodyRect;
         if (body.Bottom != hand.Top || body.Left >= hand.Right || body.Right <= hand.Left)

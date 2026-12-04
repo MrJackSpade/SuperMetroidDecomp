@@ -157,6 +157,8 @@ public partial class FxShots : Node
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
         ("t4445_landing_site_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("optionsmenuhome_page3_t4447_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("optionsmenuhome_page5_t4447_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("optionsmenuhome_page1_t4446_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("optionsmenuhome_page1_t4446_fullscreen_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("optionsmenu_page1_t4446_acid_statue_at20", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 21),

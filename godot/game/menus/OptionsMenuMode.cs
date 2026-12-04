@@ -189,7 +189,6 @@ public partial class OptionsMenuMode : GameMode
                 Flag("SPEEDKEEP", PlayerSettings.Speedkeep),
                 Flag("INFINITE SPACE JUMP", PlayerSettings.InfiniteSpaceJump),
                 Flag("REDUX PHYSICS", PlayerSettings.ReduxPhysics),
-                new("ENDING TIME", () => PlayerSettings.EndingTime.In(settings) is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : "OFF", StepEndingTime),
             ], Values: WideValueX),
             new("AUDIO",
             [
@@ -207,6 +206,9 @@ public partial class OptionsMenuMode : GameMode
                 new("REVEAL MAP",
                     () => assists.MapReveal switch { MapReveal.AsPlayed => "OFF", MapReveal.Charted => "PUBLIC", _ => "SECRET" },
                     by => assists.MapReveal = (MapReveal)(((int)assists.MapReveal + by + 3) % 3)),
+
+                // The clear time the ending takes, a tester's tool for reaching each of its endings (#4447).
+                new("ENDING TIME", () => PlayerSettings.EndingTime.In(settings) is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : "OFF", StepEndingTime),
             ]),
             new("MAPPING",
             [

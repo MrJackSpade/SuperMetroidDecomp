@@ -21,18 +21,22 @@ namespace Game;
 /// screen its bounds are kept to ("left_edge", "right_edge", "top_edge", "bottom_edge"); how it first lies
 /// ("centre_column", across which the middle of what shows is put; "centre_line" and "row_middle_above_centre",
 /// down; "here_leftmost", "here_rightmost" and "here_top", which the given place must not lie beyond;
-/// "lowest_map_top"); the cells its bounds are taken to be while none of it shows ("unrevealed"); and how far a
-/// press moves it ("scroll_step"), how many updates that takes ("scroll_updates") and on which of them it moves
-/// ("scroll_moves_at").
+/// "lowest_map_top"); the cells its bounds are taken to be while none of it shows ("unrevealed"); and how it is
+/// moved, as VARIA's smooth map controls move it (#3032): the most pixels an update it moves each way
+/// ("scroll_top_speed"), and every how many updates the speed each way changes ("scroll_speed_every").
 /// </remarks>
 public partial class ScrollingMap : Node2D
 {
-    /// <summary>The ways the map can be moved, in the order they are tried when several are held.</summary>
+    /// <summary>The ways the map can be moved: left and right, across, and up and down.</summary>
     public static readonly (string Name, GameAction Action, Vector2I Step)[] Ways =
     [
         ("left", GameAction.Left, new Vector2I(-1, 0)), ("right", GameAction.Right, new Vector2I(1, 0)),
         ("up", GameAction.Up, new Vector2I(0, -1)), ("down", GameAction.Down, new Vector2I(0, 1)),
     ];
+
+    /// <summary>The two lines the map moves along, each with its two ways: across, and up and down.</summary>
+    private static readonly ((string Name, GameAction Action, Vector2I Step) One, (string Name, GameAction Action, Vector2I Step) Other)[] Lines =
+        [(Ways[0], Ways[1]), (Ways[2], Ways[3])];
 
     private DataNode? _data;
     private MapView? _cells;
@@ -44,8 +48,12 @@ public partial class ScrollingMap : Node2D
     private Vector2I _plane;
     private int _cell;
     private Rect2I _bounds;
-    private string? _moving;
-    private int _movingFor;
+
+    /// <summary>How many pixels an update the map is moving each way.</summary>
+    private readonly Dictionary<string, int> _speeds = Ways.ToDictionary(way => way.Name, _ => 0, StringComparer.Ordinal);
+
+    /// <summary>The updates of moving played, which say on which the speeds change.</summary>
+    private int _updates;
 
     /// <summary>How far the screen's corner lies from the map's, in pixels: what the map has been moved by.</summary>
     public Vector2I Scroll { get; private set; }
@@ -98,19 +106,7 @@ public partial class ScrollingMap : Node2D
         map._markersOpening.AddChild(map._markers);
         map._markers.Present(area, progress, content);
 
-        // Its bounds are those of what the area's map shows once had, or of what has been explored while it is not.
-        bool had = area.RevealedBy.Length > 0 && progress.Has(area.RevealedBy);
-        // What has been explored counts wherever it is, a place whose cell shows nothing too, as the cartridge's
-        // map counts every explored place.
-        List<Vector2I> counted = had
-            ? [.. area.Cells.Where(found => !found.Secret).Select(found => found.Place)]
-            : [.. progress.Explored.Where(found => found.Area == area.Name).Select(found => new Vector2I(found.Column, found.Row))];
-        DataNode none = data.Get("unrevealed");
-        int left = counted.Count > 0 ? counted.Min(found => found.X) : none.Int("left");
-        int right = counted.Count > 0 ? counted.Max(found => found.X) : none.Int("right");
-        int top = counted.Count > 0 ? counted.Min(found => found.Y) : none.Int("top");
-        int bottom = counted.Count > 0 ? counted.Max(found => found.Y) : none.Int("bottom");
-        map._bounds = new Rect2I(left * cell, top * cell, (right - left) * cell, (bottom - top) * cell);
+        map._bounds = BoundsOf(data, area, progress);
 
         int across = map._bounds.Position.X + map._bounds.Size.X / 2 - data.Int("centre_column");
         int hereAcross = here.X - across;
@@ -127,6 +123,40 @@ public partial class ScrollingMap : Node2D
         map.Scroll = new Vector2I(across, down);
         map.Place();
         return map;
+    }
+
+    /// <summary>
+    /// The middle of the bounds of <paramref name="area"/>'s map as <paramref name="progress"/> has it, in its pixels:
+    /// where the map of an area Samus is not in is first laid about (#3032).
+    /// </summary>
+    public static Vector2I MiddleOf(DataNode data, Area area, Progress progress)
+    {
+        Rect2I bounds = BoundsOf(data, area, progress);
+        return bounds.Position + bounds.Size / 2;
+    }
+
+    /// <summary>
+    /// The bounds of <paramref name="area"/>'s map, in its pixels: those of what it shows once had, or of what has
+    /// been explored while it is not.
+    /// </summary>
+    private static Rect2I BoundsOf(DataNode data, Area area, Progress progress)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(area);
+        ArgumentNullException.ThrowIfNull(progress);
+        int cell = data.Int("cell");
+        bool had = area.RevealedBy.Length > 0 && progress.Has(area.RevealedBy);
+        // What has been explored counts wherever it is, a place whose cell shows nothing too, as the cartridge's
+        // map counts every explored place.
+        List<Vector2I> counted = had
+            ? [.. area.Cells.Where(found => !found.Secret).Select(found => found.Place)]
+            : [.. progress.Explored.Where(found => found.Area == area.Name).Select(found => new Vector2I(found.Column, found.Row))];
+        DataNode none = data.Get("unrevealed");
+        int left = counted.Count > 0 ? counted.Min(found => found.X) : none.Int("left");
+        int right = counted.Count > 0 ? counted.Max(found => found.X) : none.Int("right");
+        int top = counted.Count > 0 ? counted.Min(found => found.Y) : none.Int("top");
+        int bottom = counted.Count > 0 ? counted.Max(found => found.Y) : none.Int("bottom");
+        return new Rect2I(left * cell, top * cell, (right - left) * cell, (bottom - top) * cell);
     }
 
     /// <summary>Whether the map's cells show; without them only the frame's opening is left.</summary>
@@ -175,40 +205,56 @@ public partial class ScrollingMap : Node2D
     }
 
     /// <summary>
-    /// Plays one update of the map's moving, and says whether a move finished on it. A direction held starts a move,
-    /// which takes its while and moves the map part way through; once started it runs on though the direction is let
-    /// go, and only a move down is stopped short, when the map can go no further down.
+    /// Plays one update of the map's moving, as VARIA's smooth map controls move it (#3032), and says whether it came
+    /// to an edge with speed to lose there, which sounds. Along each line, across and down, the map first moves by the
+    /// speed of each way it can still go, and a way it can no longer go loses its speed; a line it can go neither way
+    /// along keeps its speeds. Then, every few updates, along each line the way held, where the map can go that way,
+    /// gains a pixel of speed up to the most and the other way loses one, and with neither held both lose one. A
+    /// direction held along each line moves it both ways at once, so it moves in eight directions.
     /// </summary>
     public bool StepScroll(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
         DataNode at = Data();
-        if (_moving is null)
+        Dictionary<string, bool> open = Ways.ToDictionary(way => way.Name, way => CanScroll(way.Name), StringComparer.Ordinal);
+        bool bumped = false;
+        Vector2I moved = Vector2I.Zero;
+        foreach (var (one, other) in Lines)
         {
-            foreach ((string way, GameAction action, _) in Ways)
+            if (!open[one.Name] && !open[other.Name])
+                continue;
+            foreach (var way in new[] { one, other })
             {
-                if (!CanScroll(way) || !input.IsHeld(action))
-                    continue;
-                (_moving, _movingFor) = (way, 0);
-                break;
+                if (open[way.Name])
+                    moved += way.Step * _speeds[way.Name];
+                else if (_speeds[way.Name] > 0)
+                    (_speeds[way.Name], bumped) = (0, true);
             }
         }
 
-        if (_moving == "down" && !CanScroll("down"))
-            _moving = null;
-        if (_moving is not { } moving)
-            return false;
-        _movingFor++;
-        if (_movingFor == at.Int("scroll_moves_at"))
+        if (moved != Vector2I.Zero)
         {
-            Scroll += Ways.First(found => found.Name == moving).Step * at.Int("scroll_step");
+            Scroll += moved;
             Place();
         }
 
-        if (_movingFor < at.Int("scroll_updates"))
-            return false;
-        _moving = null;
-        return true;
+        if (_updates % at.Int("scroll_speed_every") == 0)
+        {
+            foreach (var (one, other) in Lines)
+            {
+                bool towardOne = input.IsHeld(one.Action) && open[one.Name], towardOther = input.IsHeld(other.Action) && open[other.Name];
+                string gains = towardOne == towardOther ? "" : towardOne ? one.Name : other.Name;
+                foreach (var way in new[] { one, other })
+                {
+                    _speeds[way.Name] = way.Name == gains
+                        ? Math.Min(_speeds[way.Name] + 1, at.Int("scroll_top_speed"))
+                        : Math.Max(_speeds[way.Name] - 1, 0);
+                }
+            }
+        }
+
+        _updates++;
+        return bumped;
     }
 
     /// <summary>Puts the map where it has been moved to.</summary>

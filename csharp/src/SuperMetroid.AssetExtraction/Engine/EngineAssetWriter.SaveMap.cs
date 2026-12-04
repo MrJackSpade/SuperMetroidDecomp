@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using SuperMetroid.AssetExtraction.Frontend.Map;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Assets;
@@ -58,9 +59,9 @@ public sealed partial class EngineAssetWriter
             ["left"] = MapFramingDefinitions.UnrevealedLeftColumn, ["right"] = MapFramingDefinitions.UnrevealedRightColumn,
             ["top"] = MapFramingDefinitions.UnrevealedTopRow, ["bottom"] = MapFramingDefinitions.UnrevealedBottomRow,
         },
-        ["scroll_step"] = MapScrollDefinitions.StepPixels,
-        ["scroll_updates"] = MapScrollDefinitions.StepTicks,
-        ["scroll_moves_at"] = MapScrollDefinitions.PulseTick,
+        // How the map is moved: VARIA's smooth map controls (#3032).
+        ["scroll_top_speed"] = VariaMap.ScrollTopSpeed,
+        ["scroll_speed_every"] = VariaMap.ScrollSpeedEvery,
     };
 
     /// <summary>

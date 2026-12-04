@@ -6,6 +6,7 @@ using Engine.Shared;
 using Engine.Ui;
 using Engine.World;
 using Game.Data;
+using Game.Settings;
 using Godot;
 
 namespace Game;
@@ -36,9 +37,9 @@ namespace Game;
 /// to ("left_edge", "right_edge", "top_edge", "bottom_edge"); how it first lies ("centre_column", across which the
 /// middle of what shows is put; "centre_line" and "row_middle_above_centre", down; "here_leftmost",
 /// "here_rightmost" and "here_top", which the sign of where Samus is must not lie beyond; "lowest_map_top"); the
-/// cells its bounds are taken to be while none of it shows ("unrevealed"); how far a press moves it
-/// ("scroll_step"), how many updates that takes ("scroll_updates") and on which of them it moves
-/// ("scroll_moves_at"); the "highlight" its arrows are coloured by (the "updates" each of its looks lasts, the
+/// cells its bounds are taken to be while none of it shows ("unrevealed"); the most pixels an update it moves
+/// ("scroll_top_speed") and how often its speed changes ("scroll_speed_every"), as VARIA's smooth map controls
+/// move it (#3032); the "highlight" its arrows are coloured by (the "updates" each of its looks lasts, the
 /// first of them "first_updates" the first time; it goes round on every update the screen is in use, and sounds
 /// each time it comes round); the "arrows" that show which ways it can be moved ("left", "right", "up", "down",
 /// each a place and its "pictures", one for each look of the highlight); and "indicator", the timeline of the sign of where Samus is, its pictures placed from
@@ -134,6 +135,12 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private int _pageDark;
     private int _fadeWaitLeft;
     private Vector2I _here;
+
+    /// <summary>The area whose map the map page shows: Samus's own, or another she has explored (#3032); empty with no map.</summary>
+    private string _shownArea = "";
+
+    /// <summary>The area whose map a turn of the map page is switching to; empty while none is.</summary>
+    private string _switchingTo = "";
     private readonly Dictionary<string, Sprite2D> _arrows = new(StringComparer.Ordinal);
     private int _look;
     private int _lookLeft;
@@ -439,17 +446,13 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         Room room = _playing.Room;
         DataNode map = data.Get("map");
         bool hasMap = room.Area.Length > 0;
+        (_shownArea, _switchingTo) = ("", "");
         if (hasMap)
         {
-            Area area = Area.Read(Session.Content.ReadData($"{data.Text("area_folder")}/{room.Area}.json"));
-            DataNode picture = data.Get("backdrops").Get(room.Area);
-            var plane = new Vector2I(picture.Int("x"), picture.Int("y"));
             _here = new Vector2I(
                 room.MapCell.X + Samus.Position.X.Whole / room.MapCellSize.X,
                 room.MapCell.Y + Samus.Position.Y.Whole / room.MapCellSize.Y) * map.Int("cell");
-            _map = ScrollingMap.Of(map, area, Session.Progress, Session.Content, plane, plane, _here);
-            _map.Reveal(Assists.TesterAssists.Of(Session).Now(Session).MapReveal);
-            _layer.AddChild(_map);
+            ShowMap(room.Area);
         }
 
         _page = new Node2D { Name = "Page" };
@@ -487,6 +490,58 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         ShowFrame();
         ChooseFirst();
         ShowPage(hasMap);
+    }
+
+    /// <summary>
+    /// Lays the map of the area <paramref name="name"/> behind the page, where any map shown before lay, and puts its
+    /// backdrop up: Samus's own area's about where she is, another's about its middle (#3032).
+    /// </summary>
+    private void ShowMap(string name)
+    {
+        DataNode data = Data(), map = data.Get("map");
+        CanvasLayer layer = _layer ?? throw NotShown();
+        Area area = ReadArea(name);
+        DataNode picture = data.Get("backdrops").Get(name);
+        var plane = new Vector2I(picture.Int("x"), picture.Int("y"));
+        Vector2I here = name == _playing.Room.Area ? _here : ScrollingMap.MiddleOf(map, area, Session.Progress);
+        ScrollingMap shown = ScrollingMap.Of(map, area, Session.Progress, Session.Content, plane, plane, here);
+        shown.Reveal(Assists.TesterAssists.Of(Session).Now(Session).MapReveal);
+        if (_map is { } old)
+        {
+            int place = old.GetIndex();
+            layer.RemoveChild(old);
+            old.QueueFree();
+            layer.AddChild(shown);
+            layer.MoveChild(shown, place);
+        }
+        else
+        {
+            layer.AddChild(shown);
+        }
+
+        (_map, _shownArea) = (shown, name);
+    }
+
+    /// <summary>The map of the area <paramref name="name"/>.</summary>
+    private Area ReadArea(string name) => Area.Read(Session.Content.ReadData($"{Data().Text("area_folder")}/{name}.json"));
+
+    /// <summary>
+    /// The area whose map the map page switches to from the one it shows (#3032), as VARIA's map switches: the next,
+    /// in the order the areas' backdrops are given (the cartridge's order of areas), round to the first after the last,
+    /// of which some place has been explored and whose map has cells; empty when there is none but the one shown.
+    /// </summary>
+    private string NextArea()
+    {
+        List<string> areas = [.. Data().Get("backdrops").Entries().Select(entry => entry.Key)];
+        int from = areas.IndexOf(_shownArea);
+        for (int step = 1; step < areas.Count; step++)
+        {
+            string area = areas[(from + step) % areas.Count];
+            if (Session.Progress.Explored.Any(found => found.Area == area) && ReadArea(area).Cells.Count > 0)
+                return area;
+        }
+
+        return "";
     }
 
     /// <summary>Takes the pause screen away under the black, and puts the strip across the top of play back where it was.</summary>
@@ -541,6 +596,18 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             else if (back)
                 return InUse.TurnsToOptions;
             bool leaving = Leaves();
+
+            // VARIA's switch to the map of another area explored (#3032). VARIA has it on SELECT, which on this screen
+            // opens the options (#3479), so it is on the cartridge's A, which the map page has no other use for. It
+            // takes a turn of the page, through which the cartridge takes no press, so it is set aside where play is
+            // held to the cartridge's.
+            if (!leaving && _turn == PageTurn.None && !CartridgePlay.Holds(Session) && _repeating.Contains(OnButton(Controls.A))
+                && NextArea() is { Length: > 0 } next)
+            {
+                BeginAreaSwitch(next);
+                return InUse.Stays;
+            }
+
             if (Map().StepScroll(input))
                 Sound("scroll");
             PlaceIndicator();
@@ -603,6 +670,23 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         Sound("page");
         _lit = lit;
         ShowFrame();
+        BeginPageFadeOut();
+    }
+
+    /// <summary>
+    /// Begins the switch of the map page to the map of <paramref name="area"/> (#3032), as VARIA's is: the cursor's
+    /// sound, the page darkening as for a turn, the other map put in its place, and the page brightening again.
+    /// </summary>
+    private void BeginAreaSwitch(string area)
+    {
+        Sound("move");
+        _switchingTo = area;
+        BeginPageFadeOut();
+    }
+
+    /// <summary>Begins the darkening of the page showing, as a turn of the page begins.</summary>
+    private void BeginPageFadeOut()
+    {
         _turn = PageTurn.FadingOut;
         (_pageDark, _fadeWaitLeft) = (0, Data().Get("fade").Int("page_out_wait"));
     }
@@ -625,8 +709,17 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
                 return true;
 
             case PageTurn.Loading:
-                if (_lit == Lit.OnEquipmentPage)
+                if (_switchingTo.Length > 0)
+                {
+                    ShowMap(_switchingTo);
+                    _switchingTo = "";
+                    ShowFrame();
+                }
+                else if (_lit == Lit.OnEquipmentPage)
+                {
                     ChooseFirst();
+                }
+
                 ShowPage(map: _lit == Lit.OnMapPage);
                 _turn = PageTurn.FadingIn;
                 _fadeWaitLeft = fade.Int("wait");
@@ -989,9 +1082,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             child.QueueFree();
         }
 
-        Room room = _playing.Room;
-        if (room.Area.Length > 0)
-            Show(data.Get("backdrops").Get(room.Area), parent: frame);
+        if (_shownArea.Length > 0)
+            Show(data.Get("backdrops").Get(_shownArea), parent: frame);
         foreach (DataNode picture in data.List("frame"))
             Show(picture, parent: frame);
 
@@ -1031,11 +1123,12 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>The map behind the page.</summary>
     private ScrollingMap Map() => _map ?? throw new InvalidOperationException("The pause screen has no map: the room is in no area.");
 
-    /// <summary>Puts the sign of where Samus is over her cell of the map, where the map now lies.</summary>
+    /// <summary>Puts the sign of where Samus is over her cell of the map, where the map now lies; it shows only on the map of her own area.</summary>
     private void PlaceIndicator()
     {
         if (_indicator is not { } indicator)
             return;
+        indicator.Visible = _shownArea == _playing.Room.Area;
         Vector2I here = Map().OnScreen(_here);
         indicator.Place = PixelPosition.FromWhole(here.X, here.Y);
         indicator.ShowPlace();

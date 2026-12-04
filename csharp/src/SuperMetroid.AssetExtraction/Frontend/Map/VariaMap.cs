@@ -28,6 +28,13 @@ internal static partial class VariaMap
     /// <summary>How many bytes one tile is, in the pause screen's sixteen colours and the HUD's four.</summary>
     private const int PauseTileBytes = 32, MinimapTileBytes = 16;
 
+    /// <summary>
+    /// The most pixels an update VARIA's smooth map controls move the pause map each way (<c>!MapScrollSpeedCap</c>
+    /// in <c>map.asm</c>), and every how many updates the speed each way changes (on every second, by
+    /// <c>MapScrollMain</c> in <c>PauseScreenRoutines.asm</c>).
+    /// </summary>
+    internal const int ScrollTopSpeed = 2, ScrollSpeedEvery = 2;
+
     /// <summary>A tile's eight by eight pixels.</summary>
     internal const int TilePixels = 8;
 

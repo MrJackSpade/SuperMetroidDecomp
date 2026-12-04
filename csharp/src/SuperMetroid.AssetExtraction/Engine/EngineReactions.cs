@@ -90,6 +90,17 @@ internal static partial class EngineReactions
         hits.Add((["super_missile"], shotsHarm ? new Outcome(Halves(table.Ordnance.SuperMissile.Multiplier)) : spared));
         // The Chainsaw's strike, a glitch beam's that the cartridge takes through the Super Missile's column (#4113).
         hits.Add((["chainsaw"], shotsHarm ? new Outcome(Halves(table.Ordnance.SuperMissile.Multiplier)) : spared));
+
+        // The other glitch beams, Spazer with Plasma alone, the Spacetime Beam (with Ice) and the Murder Beam (with Ice
+        // and Wave): the cartridge reads each one's response past the end of the beam rows, the missile's, the bomb's
+        // and the Power Bomb's, and takes it as a beam's, freezing, sparing and charged as a beam is, with Plasma's
+        // invincibility after (Classic's UnauthoredBeamVulnerability, #3535). Each reaction names all its shot's kinds
+        // and the beam's own, so that it is the one taken.
+        foreach ((string[] kinds, EnemyWeaponVulnerability column, bool ice) in GlitchBeamColumns(table))
+        {
+            hits.Add((kinds, shotsHarm ? OfBeam(column, column.Multiplier, ice, plasma: true) : sparedPlasma));
+            hits.Add(([.. kinds, "charged"], shotsHarm ? OfBeam(column, table.ChargedBeam.Multiplier, ice, plasma: true) : sparedPlasma));
+        }
         hits.Add((["bomb"], shotsHarm ? new Outcome(Halves(table.Ordnance.Bomb.Multiplier)) : sparedBlast));
         // A power bomb's blast takes no notice of an enemy whose table gives the blast nothing against it: the old
         // game passes such an enemy by before anything of the enemy's is asked, so it shows no dud, and it is not
@@ -177,6 +188,20 @@ internal static partial class EngineReactions
     /// What a beam does: one the table says freezes does only that, and any other does its damage, freezes in place of
     /// destroying when it is ice and the table does not forbid it, and leaves the enemy unhittable a while when it is plasma.
     /// </summary>
+    /// <summary>
+    /// The glitch beams other than the Chainsaw, by the kinds their shots carry (their own last), with the column of an
+    /// enemy's table each reads and whether it carries Ice.
+    /// </summary>
+    internal static (string[] Kinds, EnemyWeaponVulnerability Column, bool Ice)[] GlitchBeamColumns(EnemyVulnerabilities table) =>
+    [
+        (["beam", "spazer", SpazerPlasmaKind], table.Ordnance.Missile, false),
+        (["beam", "ice", "spazer", SpacetimeKind], table.Ordnance.Bomb, true),
+        (["beam", "wave", "ice", "spazer", "plasma", MurderKind], table.Ordnance.PowerBomb, true),
+    ];
+
+    /// <summary>The hit kinds of the glitch beams' own: Spazer with Plasma alone, the Spacetime Beam and the Murder Beam.</summary>
+    internal const string SpazerPlasmaKind = "spazer_plasma", SpacetimeKind = "spacetime", MurderKind = "murder";
+
     private static Outcome OfBeam(EnemyWeaponVulnerability beam, WeaponDamageFactor damage, bool ice, bool plasma)
     {
         if (beam.FreezesWithoutDamage)

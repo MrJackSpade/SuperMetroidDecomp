@@ -505,6 +505,13 @@ public sealed partial class EngineAssetWriter
             var glitch = (JsonObject)copied.DeepClone();
             glitch["when"] = when;
 
+            // Enemies take each glitch beam by a column of their own tables, the Chainsaw's through a kind alone below,
+            // the others' through a kind of their own beside their shots' (EngineReactions.GlitchBeamColumns).
+            string? ownKind = beams == SamusBeamCombination.SpazerPlasma ? EngineReactions.SpazerPlasmaKind
+                : beams == SamusBeamCombination.SpazerPlasmaIce ? EngineReactions.SpacetimeKind
+                : beams == SamusBeamCombination.SpazerPlasmaIceWave ? EngineReactions.MurderKind
+                : null;
+
             // The Spacetime Beam's shots, plain and charged, are of a class of their own, which asks for the beam's
             // travel as each is launched (the owner's design, #4114); they look and fly as the stub's.
             if (beams == SamusBeamCombination.SpazerPlasmaIce)
@@ -545,6 +552,8 @@ public sealed partial class EngineAssetWriter
                 }
             }
 
+            if (ownKind is not null)
+                glitch["kinds"]!.AsArray().Add(ownKind);
             variants.Add(glitch);
         }
 

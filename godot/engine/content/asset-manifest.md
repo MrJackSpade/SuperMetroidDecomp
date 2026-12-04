@@ -681,6 +681,8 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/{graphics}/wrecked_ship_panels_vents.png` | `game/rooms/wrecked_ship/gravity_suit.tscn`, `game/rooms/wrecked_ship/sponge_bath.tscn`, `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn` and 1 more |
 | `backdrops/{graphics}/wrecked_ship_panels_vents_horizontal.png` | `game/rooms/wrecked_ship/electric_death.tscn`, `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn`, `game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn` |
 | `backdrops/{graphics}/wrecked_ship_panels_vents_vertical.png` | `game/rooms/wrecked_ship/assembly_line.tscn` |
+| `blocks/air_fast_sandfall.json` | `game/settings/ReduxPhysics.cs` |
+| `blocks/air_quicksand_surface.json` | `game/settings/ReduxPhysics.cs` |
 | `cinematics/ceres_destruction.json` | `game/cinematics/CeresDestruction.cs` |
 | `cinematics/ending.json` | `game/cinematics/Ending.cs` |
 | `cinematics/intro.json` | `game/cinematics/Intro.cs` |
@@ -754,7 +756,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `liquids/water_teal.json` | `game/rooms/maridia/crab_hole.tscn`, `game/rooms/maridia/crab_shaft.tscn`, `game/rooms/maridia/crab_tunnel.tscn` and 9 more |
 | `menus/file_select.json` | `game/menus/FileSelectMode.cs` |
 | `menus/game_over.json` | `game/menus/GameOverMode.cs` |
-| `menus/options.json` | `game/menus/OptionsMenuMode.cs`, `game/menus/OptionsMode.cs` |
+| `menus/options.json` | `game/menus/OptionsMenuLook.cs`, `game/menus/OptionsMode.cs` |
 | `menus/save_map.json` | `game/menus/SaveMapMode.cs` |
 | `menus/title.json` | `game/menus/TitleMode.cs` |
 | `objects/ceres_arrival_pad.json` | `game/rooms/ceres/ceres_elevator.tscn` |

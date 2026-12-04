@@ -116,6 +116,19 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>How many updates it has been in its room.</summary>
     public int Age { get; private set; }
 
+    /// <summary>
+    /// Leaves it no more than <paramref name="updates"/> updates still to last, as a game's rule that ends it sooner
+    /// than its settings say does.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It lasts for as long as it goes on, with no count of updates to shorten.</exception>
+    public void EndsWithin(int updates)
+    {
+        if (_settings.LastsUpdates <= 0)
+            throw new InvalidOperationException("A projectile that lasts for as long as it goes on has no count of updates to shorten.");
+        if (_left.Remaining > updates)
+            _left = Countdown.Of(updates);
+    }
+
     /// <inheritdoc/>
     public void EnterRoom(Room room)
     {

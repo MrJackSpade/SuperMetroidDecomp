@@ -123,12 +123,23 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     public override FormAsked? EntersIn(Player owner) =>
         new FormAsked(owner.FormOr(Samus.Spinning), AroundMiddle: true, AtOnce: _start == Start.Adrift);
 
+    /// <summary>
+    /// The spin she takes up now: the plain one wholly under a liquid that hinders her, else the screw attack's, else
+    /// the space jump's, by what is switched on.
+    /// </summary>
+    internal static string LookFor(Player owner)
+    {
+        bool swamped = owner.IsWhollyInLiquid;
+        return !swamped && owner.Inventory.IsOn(Equipment.ScrewAttack) ? "screw_attacking"
+            : !swamped && owner.Inventory.IsOn(Equipment.SpaceJump) ? "space_jumping"
+            : "spin_jumping";
+    }
+
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
-        bool swamped = owner.IsWhollyInLiquid;
-        bool screw = !swamped && owner.Inventory.IsOn(Equipment.ScrewAttack), space = !swamped && owner.Inventory.IsOn(Equipment.SpaceJump);
-        _spin = screw ? "screw_attacking" : space ? "space_jumping" : "spin_jumping";
+        _spin = LookFor(owner);
+        bool screw = _spin == "screw_attacking", space = _spin == "space_jumping";
         if (!IsOfWallJump)
             BeginPictures((Samus)owner, asChangeBegins: true);
         switch (_start)
@@ -251,7 +262,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     private void Turn(Player owner)
     {
         owner.TurnAround();
-        owner.EndMomentum();
+        ((Samus)owner).EndMomentumTurningInSpin();
         _looksForWalls = true;
         _ready = PictureCount.Over;
         if (_spin == "space_jumping")
@@ -263,8 +274,9 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     {
         var samus = (Samus)owner;
 
-        // Wholly under a liquid that hinders her, the spin neither jumps again nor hurts anything.
-        bool swamped = owner.IsWhollyInLiquid;
+        // Wholly under a liquid that hinders her, the spin neither jumps again nor hurts anything; under Redux it does
+        // both as out of any liquid, with no sound of its own under water ($90:A445).
+        bool swamped = owner.IsWhollyInLiquid && !samus.IsOnRedux;
         CountPicture(samus, swamped);
         if (!swamped)
         {
@@ -332,7 +344,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         // shaken for a while where it is shown.
         if (ready)
         {
-            if (!owner.JumpPressed || gap >= owner.WallJumpReach)
+            if (!owner.JumpPressed || gap >= ((Samus)owner).WallJumpReachNow)
                 return OffWall.No;
 
             // The wall jump's taller body is fitted as the cartridge fits it: with room she launches; blocked above
@@ -413,7 +425,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         if (!left && !owner.Input.IsHeld(GameAction.Right))
             return null;
         Facing side = left ? Facing.Right : Facing.Left;
-        MoveResult tried = owner.TryBodyAcross(side.Toward(Pixels.FromWhole(owner.WallJumpReach)), owner.BodyMoves, out PixelPosition rest, clearsWay: true);
+        MoveResult tried = owner.TryBodyAcross(side.Toward(Pixels.FromWhole(((Samus)owner).WallJumpReachNow)), owner.BodyMoves, out PixelPosition rest, clearsWay: true);
         if (!tried.Blocked)
             return null;
         enemy = tried.BlockedBy?.CollisionOwner as Enemy;

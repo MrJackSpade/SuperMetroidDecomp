@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Collision;
 using Engine.Core;
 using Engine.Input;
 using Engine.Shared;
@@ -217,7 +218,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         samus.BeginSparkColouring();
         samus.EndHurt();
         _stage = Stage.WindingUp;
-        _left = Countdown.Of(samus.ShinesparkWindupUpdates);
+        _left = Countdown.Of(samus.ShinesparkWindupNow);
 
         // The gain the flight rises by is set as the windup begins, as the cartridge's windup sets the words it keeps
         // it in; a suit's light laid over the windup left them at nought.
@@ -239,8 +240,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
                 WindUp(samus);
                 return null;
             case Stage.Flying:
-                Fly(samus);
-                return null;
+                return Fly(samus);
             case Stage.Crashed:
                 // Its glow is kept going through the crash, and outlasts its end by a moment.
                 bool over = StepCrash(samus);
@@ -285,7 +285,12 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
 
         GameInput input = samus.Input;
         int forward = samus.Facing == Facing.Right ? 1 : -1;
-        if (input.IsHeld(GameAction.Jump))
+        if (samus.IsOnRedux)
+        {
+            if (LaunchAsReduxAsks(samus, input, forward))
+                return;
+        }
+        else if (input.IsHeld(GameAction.Jump))
         {
             if (input.IsHeld(GameAction.Up))
             {
@@ -318,6 +323,32 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         SendsEchoesOff = true;
     }
 
+    /// <summary>
+    /// Launches her as Redux's windup asks, the first of these that holds (poses C7 and C8): the way behind her pressed
+    /// afresh turns her and launches her across that way; up with the jump straight up; the angle-up action, with the
+    /// jump or without, diagonally the way she faces; and the way she faces, with the jump or without, across. Says
+    /// whether it launched her.
+    /// </summary>
+    private bool LaunchAsReduxAsks(Samus samus, GameInput input, int forward)
+    {
+        if (input.WasPressed(forward > 0 ? GameAction.Left : GameAction.Right))
+        {
+            samus.Facing = samus.Facing.Opposite();
+            Launch(samus, -forward, 0);
+            return true;
+        }
+
+        if (input.IsHeld(GameAction.Up) && input.IsHeld(GameAction.Jump))
+            Launch(samus, 0, -1);
+        else if (input.IsHeld(Actions.AngleUp))
+            Launch(samus, forward, -1);
+        else if (input.IsHeld(forward > 0 ? GameAction.Right : GameAction.Left))
+            Launch(samus, forward, 0);
+        else
+            return false;
+        return true;
+    }
+
     /// <summary>Launches her the given way.</summary>
     private void Launch(Samus samus, int across, int down)
     {
@@ -331,9 +362,11 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
     /// <summary>
     /// Flies one update: she moves, hurts what she touches, pays energy, and crashes if stopped or spent. Her body is
     /// an attack from an update she has flown until her next move, and only then: wound up and crashed she is hit as
-    /// in any other state, as the cartridge makes her body an attack in the spark's flight alone.
+    /// in any other state, as the cartridge makes her body an attack in the spark's flight alone. Under Redux it costs
+    /// her nothing ($90:D0CE), and a flight across that a slope lifts her onto, the way it flies held, turns into a run
+    /// (<see cref="Samus.RunOnFromSpark"/>), which is what it answers; otherwise null.
     /// </summary>
-    private void Fly(Samus samus)
+    private PlayerState? Fly(Samus samus)
     {
         if (samus.Power(HitKinds.Shinespark) is { } power)
             power.IsActive = true;
@@ -354,7 +387,12 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
 
             // She moves as she always moves across: slowed by what clings to her, over slopes, and through what her
             // body breaks.
-            stoppedAcross = samus.MoveAcrossBy(samus.Slowed(samus.DashSpeed) * _across).Blocked;
+            Pixels height = samus.Position.Y;
+            MoveResult across = samus.MoveAcrossBy(samus.Slowed(samus.DashSpeed) * _across);
+            stoppedAcross = across.Blocked;
+            if (samus.IsOnRedux && _down == 0 && across.PutOnSlope && samus.Position.Y < height
+                && samus.Input.IsHeld(_across > 0 ? GameAction.Right : GameAction.Left))
+                return samus.RunOnFromSpark();
 
             // Flown straight across, what pulls her down, as quicksand does, does not move her: the cartridge's flight
             // across moves her by its own speed and what carries her across, and only its flights upward take the pull.
@@ -400,10 +438,10 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         bool cannotDie = Assists.TesterAssists.Of(samus.Room.Session).Now(samus.Room.Session).Invincible;
         int energy = samus.Inventory.Amount(Amounts.Energy);
         bool spent = !cannotDie && energy < samus.ShinesparkLeastEnergy;
-        if (cannotDie ? energy > 1 : !spent)
+        if (!samus.IsOnRedux && (cannotDie ? energy > 1 : !spent))
             samus.Inventory.Lose(Amounts.Energy, 1);
         if (!stopped && !spent)
-            return;
+            return null;
         _stage = Stage.Crashed;
         FlownFrom = null;
 
@@ -419,10 +457,11 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         samus.Room.Session.Sounds.Request(Sounds.SamusHurt, channel: "samus");
         samus.Room.Session.Sounds.Request(Sounds.ShinesparkEnd, channel: "samus");
         if (samus.ShinesparkEchoShot.Length == 0)
-            return;
+            return null;
         ShotType shot = ShotType.Read(samus.Room.Content.ReadData(samus.ShinesparkEchoShot), samus.Room.Content);
         _firstEcho = Echo(samus, shot, _firstAngle);
         _secondEcho = Echo(samus, shot, _secondAngle);
+        return null;
     }
 
     /// <inheritdoc/>
@@ -499,6 +538,9 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
     /// <summary>Plays one update of the crash and returns whether it is over.</summary>
     private bool StepCrash(Samus samus)
     {
+        // Under Redux each update of the echoes going out, round and in marks the backflip's count ($90:D34C).
+        if (samus.IsOnRedux && _crash != Crash.Holding)
+            samus.MarkCrashForBackflip();
         switch (_crash)
         {
             case Crash.Expanding:
@@ -507,6 +549,11 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
                 _crashRadius += CrashRadiusStep;
                 if (farEnough)
                     _crash = Crash.Circling;
+                break;
+
+            case Crash.Circling when samus.IsOnRedux:
+                // Under Redux they draw in from the first update they would circle on ($90:D396).
+                _crash = Crash.Contracting;
                 break;
 
             case Crash.Circling:

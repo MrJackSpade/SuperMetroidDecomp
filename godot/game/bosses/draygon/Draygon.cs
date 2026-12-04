@@ -951,7 +951,12 @@ public partial class Draygon : Enemy
         // The cartridge's release only sets her standing pose and its size, with no room felt for and no move: balled
         // under a low ceiling, she stands into it.
         samus.TakeFormOutright(Player.Standing, atOnce: true);
-        samus.ChangeState(new StandingState());
+
+        // Under Redux it lets her go in a damage boost away from the way she faces, in place of standing ($90:E2E9).
+        if (samus is Samus { IsOnRedux: true } redux)
+            redux.PutIntoDamageBoost();
+        else
+            samus.ChangeState(new StandingState());
 
         // It stands her in the plain standing pose: whatever she aimed at is let go.
         samus.Aim = Aim.Forward;

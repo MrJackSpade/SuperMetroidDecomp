@@ -20,6 +20,7 @@ namespace Engine.World;
 ///   "hidden_until": ["bomb"],
 ///   "revealed_by_sight": true,
 ///   "contact": "nothing", "contact_hit": 0, "contact_speed": 0, "carries_only_level": false, "spares_body_powers": false,
+///   "hurts_only_under": "redux_physics",
 ///   "pictures": { "intact": "tiles/{graphics}/87.png" },
 ///   "hides_again": true,
 ///   "breaking": { "steps": [ { "picture": "tiles/{graphics}/83.png", "updates": 4 } ] },
@@ -118,6 +119,12 @@ public sealed class BlockType
     /// powers is at work, as this game's spike air spares Samus in a shinespark, a boost or a screw attack.
     /// </summary>
     public bool SparesBodyPowers { get; private init; }
+
+    /// <summary>
+    /// For a block that hurts, the name of the game's rule it hurts under, and under no other; empty for one that
+    /// always hurts. The game says whether the rule holds (<see cref="Actors.Player.HoldsRule"/>).
+    /// </summary>
+    public string HurtsOnlyUnder { get; private init; } = "";
 
     /// <summary>For a block that carries or pulls, how far each update; rightward or downward when positive.</summary>
     public Pixels ContactSpeed { get; private init; }
@@ -274,6 +281,7 @@ public sealed class BlockType
             ContactDamageHundredths = data.Has("contact_damage_hundredths") ? data.Int("contact_damage_hundredths") : 0,
             ContactHit = data.Has("contact_hit") ? data.Int("contact_hit") : 0,
             SparesBodyPowers = data.Has("spares_body_powers") && data.Flag("spares_body_powers"),
+            HurtsOnlyUnder = data.Has("hurts_only_under") ? data.Text("hurts_only_under") : "",
             ContactSpeed = data.Has("contact_speed") ? data.Distance("contact_speed") : Pixels.Zero,
             CarriesOnlyLevel = data.Has("carries_only_level") && data.Flag("carries_only_level"),
             MovingContactSpeed = data.Has("moving_contact_speed") ? data.Distance("moving_contact_speed")

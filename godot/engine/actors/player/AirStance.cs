@@ -62,7 +62,7 @@ public readonly record struct AirStance(Aim Aim, AirArm Arm)
     /// Moves the player down under gravity and lands them when a fall is stopped by ground: their speed across comes
     /// to rest, they are steered, a held jump may count as pressed afresh, and they stand (or, where the player keeps
     /// their speed through a landing out of that state, <see cref="Player.KeepsSpeedLanding"/>, run on at it), settling for as long as a
-    /// landing out of <paramref name="from"/>, the state they are in, takes (<see cref="Player.SettlingPicturesAfter"/>).
+    /// landing out of <paramref name="from"/>, the state they are in, takes (<see cref="StandingState.Landed"/>).
     /// A rise a ceiling stops is over, and the answer is <paramref name="from"/> itself: the player goes on as they
     /// are, whatever the input asked of them on that update.
     /// </summary>
@@ -84,8 +84,7 @@ public readonly record struct AirStance(Aim Aim, AirArm Arm)
                 return new RunningState();
             }
 
-            owner.Land(owner.Velocity.Y);
-            return new StandingState(PictureCount.Begin(owner, owner.SettlingPicturesAfter(from)));
+            return StandingState.Landed(owner, from);
         }
 
         if (!down.Blocked)

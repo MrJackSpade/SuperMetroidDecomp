@@ -60,6 +60,13 @@ public sealed record MoveOptions
     /// <summary>Whether solid colliders stop the move, other than those that stand as part of the room.</summary>
     public bool StoppedBySolids { get; init; } = true;
 
+    /// <summary>
+    /// For a move that solids stop: whether a solid collider that does not stand as part of the room lets the move
+    /// through, told whether the move goes down. Asked as the solid is met, so a solid that gives way to the mover
+    /// may change for it then. None does, where the move gives no such rule.
+    /// </summary>
+    public Func<Collider, bool, bool>? PassesSolid { get; init; }
+
     /// <summary>Whether terrain stops the move, and with it the solid colliders that stand as part of the room (<see cref="Collider.StandsAsTerrain"/>).</summary>
     public bool StoppedByTerrain { get; init; } = true;
 

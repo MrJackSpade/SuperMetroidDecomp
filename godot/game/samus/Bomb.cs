@@ -1,5 +1,6 @@
 using Engine.Actors;
 using Engine.Collision;
+using Engine.Input;
 using Engine.Shared;
 using Engine.World;
 
@@ -53,7 +54,9 @@ public partial class Bomb : Projectile
     /// </summary>
     internal static void ThrowBall(Projectile bomb, int fuseLeft)
     {
-        if (bomb.Launcher is Samus samus && fuseLeft == samus.BombJumpFuseLeft && bomb.Area.Overlaps(samus.BodyRect))
+        // Under Redux down held keeps the bomb from throwing her ($A0:F800).
+        if (bomb.Launcher is Samus samus && fuseLeft == samus.BombJumpFuseLeft && bomb.Area.Overlaps(samus.BodyRect)
+            && !(samus.IsOnRedux && samus.Input.IsHeld(GameAction.Down)))
             samus.BombJump(bomb.Position);
     }
 

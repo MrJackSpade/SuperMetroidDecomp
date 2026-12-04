@@ -82,6 +82,9 @@ internal sealed partial class EngineLayouts
         _content = content;
     }
 
+    /// <summary>The name of the game's rule, Super Metroid Redux's physics, under which a heavy spike of an area without power hurts.</summary>
+    private const string ReduxPhysicsRule = "redux_physics";
+
     /// <summary>What a heavy spike does in the layout being written; null where the layout is shown both with its area's power and without.</summary>
     private int? _heavySpikesHurt = SpikeHazardDefinitions.HeavySpikeDamage;
 
@@ -1031,12 +1034,24 @@ internal sealed partial class EngineLayouts
                     return new ReactingBlock($"spike_{body}_{EngineSheets.FileName(spike.ToString())}", cut, Pictures: shown);
                 }
 
+                // An area whose machinery has no power until its boss is beaten has harmless heavy spikes until then,
+                // as the Wrecked Ship's are before Phantoon; Super Metroid Redux's physics, an option of the game, has
+                // them hurt as ever (#4291, the patch's $94:8E92). They hurt only under that rule.
+                bool unpowered = spike == SpikeReaction.HeavySpike && solid && (_heavySpikesHurt
+                    ?? throw new InvalidDataException("A heavy spike lies in a layout that is shown both with its area's power and without it.")) == 0;
+                if (unpowered)
+                {
+                    var underRedux = new JsonObject
+                    {
+                        ["solid"] = true, ["contact"] = "hurts", ["contact_hit"] = SpikeHazardDefinitions.HeavySpikeDamage,
+                        ["hurts_only_under"] = ReduxPhysicsRule,
+                    };
+                    return new ReactingBlock($"spike_{body}_{EngineSheets.FileName(spike.ToString())}_unpowered", underRedux);
+                }
+
                 int damage = spike switch
                 {
-                    // An area whose machinery has no power until its boss is beaten has harmless heavy spikes until
-                    // then, as the Wrecked Ship's are before Phantoon: they are plain blocks of their kind.
-                    SpikeReaction.HeavySpike when solid => _heavySpikesHurt
-                        ?? throw new InvalidDataException("A heavy spike lies in a layout that is shown both with its area's power and without it."),
+                    SpikeReaction.HeavySpike when solid => _heavySpikesHurt!.Value,
                     SpikeReaction.LightSpike or SpikeReaction.TurretSpike when solid => SpikeHazardDefinitions.LightSpikeDamage,
 
                     // Air hurts her only with the damaging spike air's reaction: with a heavy or a light spike's it

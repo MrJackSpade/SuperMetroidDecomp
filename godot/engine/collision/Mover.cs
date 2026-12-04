@@ -169,7 +169,7 @@ public sealed class Mover
         bool backFelt = feltBack ?? step < 0;
         Pixels felt = backFelt ? -tried.Abs() : tried.Abs();
         (Collider Solid, int Gap)? inTheWay = options.StoppedBySolids && (!across || !tried.IsZero || stillBack is not null)
-            ? SolidInTheWay(body, felt, across, back: backFelt)
+            ? SolidInTheWay(body, felt, across, back: backFelt, options)
             : null;
         if (inTheWay is { } met)
         {
@@ -293,7 +293,7 @@ public sealed class Mover
     /// A move of no distance is tried so too, the way <paramref name="back"/> says: a pixel on from a body with part
     /// of a pixel to its place, and where it lies from one with none.
     /// </summary>
-    private (Collider Solid, int Gap)? SolidInTheWay(Collider body, Pixels tried, bool across, bool back)
+    private (Collider Solid, int Gap)? SolidInTheWay(Collider body, Pixels tried, bool across, bool back, MoveOptions options)
     {
         ICollisionOwner owner = body.CollisionOwner;
         Pixels centre = across ? owner.Position.X : owner.Position.Y;
@@ -313,6 +313,8 @@ public sealed class Mover
             if (solid.StandsAsTerrain)
                 continue;
             PixelRect other = solid.RoomRect;
+            if (options.PassesSolid is { } passes && passes(solid, !across && !back))
+                continue;
             int gap = across
                 ? (back ? here.Left - other.Right : other.Left - here.Right)
                 : (back ? here.Top - other.Bottom : other.Top - here.Bottom);
@@ -461,7 +463,8 @@ public sealed class Mover
         // other solids stop it, and not by what only other solids stop.
         foreach (Collider solid in _world.Overlapping(rect, ColliderRole.Solid, except: owner))
         {
-            if (solid.StandsAsTerrain ? options.StoppedByTerrain : options.StoppedBySolids)
+            if (solid.StandsAsTerrain ? options.StoppedByTerrain
+                : options.StoppedBySolids && !(options.PassesSolid is { } passes && passes(solid, false)))
                 return new Obstacle(true, solid);
         }
 

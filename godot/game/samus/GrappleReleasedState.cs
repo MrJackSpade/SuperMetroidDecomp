@@ -28,6 +28,24 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
     private bool _overAtOnce;
 
     /// <summary>
+    /// Under Redux, the spin the flight is shown in from its second update and goes on in once it is over ($9B:CB97,
+    /// poses 19 and 1A): she lets go of a swing into a spin jump. Null on the cartridge, which lets her go into a jump.
+    /// </summary>
+    private string? _spin;
+
+    /// <inheritdoc/>
+    public override void Enter(Player owner) =>
+        _spin = owner is Samus { IsOnRedux: true } ? SpinJumpingState.LookFor(owner) : null;
+
+    /// <summary>The body she flies in from the flight's second update: a spin's under Redux, else a jump's.</summary>
+    private string FlightForm(Player owner) => owner.FormOr(_spin is null ? Player.Jumping : Samus.Spinning);
+
+    /// <summary>What she is in once the flight is over: a spin on the path she flew under Redux, else a jump that only takes her moving.</summary>
+    private PlayerState Released() => _spin is null
+        ? new JumpingState(keepsSpeed: true, keepsSteering: true)
+        : new SpinJumpingState(SpinJumpingState.Start.Respin);
+
+    /// <summary>
     /// A flight out of a swing that was shown as <paramref name="swingLook"/> and whose view followed her as
     /// <paramref name="swingView"/> says on its last update; null for a view that followed her as any does.
     /// </summary>
@@ -40,8 +58,8 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
     /// <summary>The swing's way of following on the update the flight begins, as the cartridge goes on by what the swing last set until its line is put away.</summary>
     public override SlowFollowing? ViewFollowsSlowly(Player owner) => _updates <= 1 ? _swingView : null;
 
-    /// <summary>The swing's look on the update the flight begins, and a jump's from the next.</summary>
-    public string Look => _updates <= 1 ? _swingLook : "jumping";
+    /// <summary>The swing's look on the update the flight begins, and a jump's from the next, or under Redux a spin's.</summary>
+    public string Look => _updates <= 1 ? _swingLook : _spin ?? "jumping";
 
     /// <inheritdoc/>
     public override bool CanAttack => false;
@@ -82,8 +100,8 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
         // as the cartridge's jump pose is only hers by the end of this update: and the swing's moves her not at all.
         if (_overAtOnce)
         {
-            owner.TakeFormOutright(owner.FormOr(Player.Jumping), atOnce: true);
-            return new JumpingState(keepsSpeed: true, keepsSteering: true);
+            owner.TakeFormOutright(FlightForm(owner), atOnce: true);
+            return Released();
         }
 
         bool over = Fly(owner);
@@ -94,11 +112,11 @@ public sealed class GrappleReleasedState : PlayerState, ISamusLook
         }
 
         if (over || _updates >= 2)
-            owner.TakeFormOutright(owner.FormOr(Player.Jumping), atOnce: true);
+            owner.TakeFormOutright(FlightForm(owner), atOnce: true);
 
         // The jump that takes over only takes her moving: her speed across goes on carried, unsteered, as the
         // cartridge leaves it when it hands her movement back to the pose she is already in.
-        return over ? new JumpingState(keepsSpeed: true, keepsSteering: true) : null;
+        return over ? Released() : null;
     }
 
     /// <summary>

@@ -1027,6 +1027,21 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     }
 
     /// <summary>
+    /// Whether the enemy is solid when it is not frozen, as a platform is: one that is not blocks only while frozen.
+    /// </summary>
+    public bool IsSolidWhenNotFrozen => _solidWhenNotFrozen;
+
+    /// <summary>
+    /// Runs a freeze's time out: the enemy is let go of it on its next turn, as a freeze whose time has run out is.
+    /// An enemy that is not frozen is left as it is.
+    /// </summary>
+    public void Thaw()
+    {
+        if (IsFrozen)
+            _statusLeft = Countdown.Over;
+    }
+
+    /// <summary>
     /// Puts the enemy in a status for a number of updates. Frozen, it stops and blocks and carries: by its solid
     /// collider, or, having none, by one the shape of its body.
     /// </summary>
@@ -1423,7 +1438,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// </summary>
     private void TouchPlayer()
     {
-        if (_animation is { Shown.Picture.Length: > 0 } && Room.Player.BodyPowers.Any(power => power.IsActive))
+        if (_animation is { Shown.Picture.Length: > 0 } && Room.Player.AttackEndsSafety && Room.Player.BodyPowers.Any(power => power.IsActive))
             Room.Player.BeInvincibleFor(0);
         if (Room.Player.IsInvincible)
             return;

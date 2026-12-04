@@ -27,7 +27,10 @@ public sealed class FallingState : PlayerState
     private readonly bool _offFloor;
 
     /// <summary>A fall.</summary>
-    /// <param name="offFloor">Whether the player has walked off a floor, and so falls from rest unless they are rising.</param>
+    /// <param name="offFloor">
+    /// Whether the player has walked off a floor, and so falls from rest unless they are rising or keep their speed
+    /// off a floor (<see cref="Player.KeepsSpeedOffFloor"/>).
+    /// </param>
     public FallingState(bool offFloor = false) => _offFloor = offFloor;
 
     /// <inheritdoc/>
@@ -36,7 +39,7 @@ public sealed class FallingState : PlayerState
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
-        if (_offFloor && !owner.IsRising)
+        if (_offFloor && !owner.IsRising && !owner.KeepsSpeedOffFloor)
             owner.FallFromRest();
         owner.SteerAfresh();
     }

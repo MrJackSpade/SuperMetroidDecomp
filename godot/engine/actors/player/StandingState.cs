@@ -30,6 +30,25 @@ public sealed class StandingState : PlayerState
     public StandingState(PictureCount settling = default, bool takenWhereTheyAre = false) =>
         (_settling, _takenWhereTheyAre) = (settling, takenWhereTheyAre);
 
+    /// <summary>
+    /// Lands the player on their feet out of <paramref name="from"/>, the state they came down in, and stands them
+    /// settling for as long as a landing out of it takes (<see cref="Player.SettlingPicturesAfter"/>). Where the
+    /// player holds still landing out of it (<see cref="Player.HoldsStillLanding"/>), their speed across is not brought
+    /// to rest, and they hold still while they settle.
+    /// </summary>
+    public static StandingState Landed(Player owner, PlayerState from)
+    {
+        bool still = owner.HoldsStillLanding(from);
+        owner.Land(owner.Velocity.Y, keepsSpeedAcross: still);
+        return new StandingState(PictureCount.Begin(owner, owner.SettlingPicturesAfter(from))) { _holdsStill = still };
+    }
+
+    /// <summary>
+    /// Whether the player holds still while they settle: they neither move nor are pressed to the ground, and keep
+    /// their speed across, their dash and their momentum (<see cref="Player.HoldsStillLanding"/>).
+    /// </summary>
+    private bool _holdsStill;
+
     /// <summary>Whether the player is still settling from a landing.</summary>
     public bool IsSettling => _settling.IsRunning;
 
@@ -95,6 +114,22 @@ public sealed class StandingState : PlayerState
     /// <inheritdoc/>
     public override PlayerState? Move(Player owner)
     {
+        // Holding still while settling, nothing of standing's movement is made, and nothing of it ends: the landing's
+        // own count goes on.
+        if (_holdsStill && _settling.IsRunning && !_aimEndsSettling)
+        {
+            MovedSettling = true;
+            _landingEnded = false;
+            _settling = _settling.Stepped(owner);
+            if (_settling.IsOver)
+            {
+                owner.ArmJumpBuffer();
+                _landingEnded = true;
+            }
+
+            return null;
+        }
+
         owner.ComeToRest();
         owner.MoveAcross();
         bool grounded = owner.PressToGround();

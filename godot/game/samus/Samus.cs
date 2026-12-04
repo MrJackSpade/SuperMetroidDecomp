@@ -6,6 +6,7 @@ using Engine.Input;
 using Engine.Shared;
 using Engine.World;
 using Game.Data;
+using Game.Settings;
 using Godot;
 
 namespace Game;
@@ -871,7 +872,7 @@ public partial class Samus : Player
     /// The medium she was in as her last update ended: that of the liquid her feet were then in, whatever her suit
     /// makes of it, or air. The cartridge remembers it as her animation runs, and her space jump reads it.
     /// </summary>
-    public PlayerMedium MediumLastEntered => Mediums.First(medium => medium.MediumName == (_liquidLastEntered ?? PlayerMedium.Air));
+    public PlayerMedium MediumLastEntered => MediumsInForce.First(medium => medium.MediumName == (_liquidLastEntered ?? PlayerMedium.Air));
 
     /// <summary>
     /// Out of water in a spin or a wall jump, without the gravity suit, her spin's sound is asked for again, after the
@@ -922,9 +923,10 @@ public partial class Samus : Player
     /// </summary>
     public override IReadOnlyList<int> SettlingPicturesAfter(PlayerState from)
     {
+        // Redux's landings are held longer ($91:B22D, $91:B235).
         if (from is SpinJumpingState or WallJumpingState)
-            return SpinLandingPictures;
-        IReadOnlyList<int> landing = base.SettlingPicturesAfter(from);
+            return IsOnRedux ? ReduxPhysics.SpinLandingPictures : SpinLandingPictures;
+        IReadOnlyList<int> landing = IsOnRedux ? ReduxPhysics.LandingPictures : base.SettlingPicturesAfter(from);
         Aim held = from switch
         {
             JumpingState jump => jump.Stance.Aim,
@@ -969,10 +971,30 @@ public partial class Samus : Player
     protected internal override void OnFired(WeaponStats weapon, IReadOnlyList<Projectile> shots)
     {
         StartFromShotPlaces(weapon, shots);
+        if (IsOnRedux)
+            ReduxOnFired(weapon, shots);
         if (weapon.Name == Arsenal.Beam)
             _bombsHeldOff = Countdown.Of(BeamHoldsBombsOff);
         else if (weapon.Name is Arsenal.Missile or Arsenal.SuperMissile)
             _bombsHeldOff = Countdown.Of(MissileHoldsBombsOff);
+    }
+
+    /// <summary>
+    /// What firing does under Redux: a bomb laid on the ground with down held goes off on the next update ($90:F750),
+    /// and a Super Missile fired straight down in the air sends her up at three pixels an update, the part of a pixel
+    /// of her speed kept ($90:FAA0).
+    /// </summary>
+    private void ReduxOnFired(WeaponStats weapon, IReadOnlyList<Projectile> shots)
+    {
+        if (weapon.Name == Arsenal.Bomb && IsOnGround && Input.IsHeld(GameAction.Down))
+        {
+            foreach (Projectile bomb in shots)
+                bomb.EndsWithin(ReduxPhysics.InstantBombFuse);
+        }
+        else if (weapon.Name == Arsenal.SuperMissile && !IsOnGround && Aim == Aim.Down)
+        {
+            Rise(Pixels.FromParts(ReduxPhysics.SuperMissileRecoil, Velocity.Y.Abs().Fraction));
+        }
     }
 
     /// <summary>
@@ -1440,6 +1462,9 @@ public partial class Samus : Player
     /// </summary>
     protected override PlayerState Entering(PlayerState from, PlayerState to, bool unasked)
     {
+        // A damage boost her input takes her into is lifted as it begins under Redux (LiftInDamageBoost).
+        _backflipBegun = to is DamageBoostState && from is not DamageBoostState;
+
         // Standing up from a crouch, the cartridge's change of pose tests the ground a little below her feet, among the
         // blocks she stands on, as the standing pose: on an elevator's blocks that is a stand at its door, an update
         // before her first move upright makes one. The test is made for a stand-up refused for want of room too.
@@ -1798,6 +1823,7 @@ public partial class Samus : Player
         if (MovedInsteadBy is WindupBeneathAPose && (!State.InControl || State is BombJumpingState))
             MovedInsteadBy = null;
         _ranFromStart = State is RunningState;
+        _rolledFromStart = IsOnRedux && State is CrawlingState { IsAirborne: false } && Inventory.IsOn(Equipment.SpringBall);
         _lowFromStart = Form is Crouching or Crawling;
         _spunAtStart = State is SpinJumpingState or WallJumpingState;
         _aimAtUpdateStart = Aim;
@@ -1882,6 +1908,14 @@ public partial class Samus : Player
         switch (current)
         {
             case StandingState or RunningState or CrouchingState:
+                if (QuickMorphAsked(current, input))
+                    return TakeLowForm();
+
+                // Redux's backflip: crouched aiming up, the run and the jump held carry her off backward in a damage
+                // boost, once nothing pressed afresh has turned, raised or curled her (pose 85, #4291).
+                if (IsOnRedux && current is CrouchingState && Aim == Aim.Up && input.IsHeld(Actions.Run) && input.IsHeld(GameAction.Jump) &&
+                    !input.WasPressed(GameAction.Up) && !input.WasPressed(GameAction.Down) && !input.WasPressed(Facing == Facing.Right ? GameAction.Left : GameAction.Right))
+                    return new DamageBoostState(Facing.Opposite(), knockbackLeft: 0);
                 if (JumpPressed)
                 {
                     // A jump from a run is a spin; from standing or a crouch it is a plain jump, whatever is held. A
@@ -1895,7 +1929,7 @@ public partial class Samus : Player
                 // moonwalk and the aim straight up wait an update, as a run and a turn do. A press of down crouches her
                 // before the moonwalk is tried, as the cartridge's list has it: the standing state crouches her.
                 bool crouchAsked = CanCrouch && input.WasPressed(GameAction.Down);
-                if (current is StandingState { LandingEndsNow: false } && !crouchAsked && Room.Session.Options.IsOn(Toggles.Moonwalk) &&
+                if (current is StandingState { LandingEndsNow: false } && !crouchAsked && Room.Session.Options.IsOn(Toggles.Moonwalk) && !IsOnRedux &&
                     input.IsHeld(GameAction.Attack) && Intent != 0 && Intent > 0 != (Facing == Facing.Right))
                 {
                     // The moonwalk is taken up aiming as asked, angle-down tested first whichever way she faces.
@@ -1934,6 +1968,9 @@ public partial class Samus : Player
                 return KeepsLandingAim(current) ? current : null;
 
             case WallStoppedState:
+                if (QuickMorphAsked(current, input))
+                    return TakeLowForm();
+
                 // Stopped against a wall she may still look through the scope or fire the grapple.
                 if (ScopeStarts(input))
                     return TakeUpScope();
@@ -1972,12 +2009,19 @@ public partial class Samus : Player
                     return new JumpingState(new AirStance(Aim.Forward, AirArm.Out));
                 return input.IsHeld(GameAction.Jump) ? current : new SpinJumpingState(SpinJumpingState.Start.AfterWallJump);
 
-            case JumpingState { GatheringListens: true } when Facing == Facing.Left && input.IsHeld(GameAction.Right):
+            case JumpingState { GatheringListens: true } when Facing == Facing.Left && input.IsHeld(GameAction.Right) && !IsOnRedux:
                 // The cartridge's left-facing list for a jump's first pose alone turns her on Right held without the
                 // jump too; the right-facing one has no such rule for Left.
                 return new AirTurningState(fromJump: true);
 
             case JumpingState or FallingState or SpinJumpingState:
+                // Redux's respin: a fresh press of jump in any fall, or in a jump aiming level, spins her on the path
+                // she was on, before anything else her input asks ($91:FC99, #4291).
+                if (IsOnRedux && JumpPressed && (current is FallingState || (current is JumpingState && Aim == Aim.Forward)))
+                    return new SpinJumpingState(SpinJumpingState.Start.Respin);
+                if (QuickMorphAsked(current, input))
+                    return TakeLowForm();
+
                 // Down pressed again while she aims straight down curls her into the ball in the air: her aim here
                 // is the one the last update left her with, for she aims once her state is chosen.
                 if (input.WasPressed(GameAction.Down) && Aim == Aim.Down && MayCrawl)
@@ -2615,7 +2659,7 @@ public partial class Samus : Player
             bool spiked = hit.Carries(HitKind.Hazard);
             if (spiked)
                 BeInvincibleFor(HazardInvincibleUpdates);
-            RenewsKnockbackCarried(spiked ? HazardKnockbackUpdates : KnockbackUpdates);
+            RenewsKnockbackCarried(spiked ? HazardKnockbackUpdates : HitKnockbackUpdates);
             return;
         }
 
@@ -2628,9 +2672,9 @@ public partial class Samus : Player
             // A hit while a knockback's throw carries her renews that throw, its way and its time, as the cartridge's
             // touch renews the hold of the knockback under way whatever moves her; it starts none afresh.
             if (Thrown is not null)
-                KnockBack(from, KnockbackUpdates);
+                KnockBack(from, HitKnockbackUpdates);
             else if (takesKnockback)
-                KnockBack(from);
+                KnockBack(from, HitKnockbackUpdates);
             return;
         }
 
@@ -2677,7 +2721,7 @@ public partial class Samus : Player
     /// </summary>
     protected override void OnMomentumLost()
     {
-        if (State is not (ShinesparkState or RidingElevatorState or XrayState))
+        if (State is not (ShinesparkState or RidingElevatorState or XrayState) && !_boostOutlastsMomentum)
             EndBoost();
     }
 
@@ -2692,13 +2736,20 @@ public partial class Samus : Player
     /// <summary>
     /// A jump's launch speed, raised by her dash while the speed booster is switched on. As in the original, half the
     /// dash's whole pixels, an odd one dropped, are added to the jump's whole pixels, and the dash's fraction to the
-    /// jump's fraction, with nothing carried from the one sum to the other.
+    /// jump's fraction, with nothing carried from the one sum to the other. Under Redux a jump off the ground adds
+    /// exactly half the dash, carried as any sum is ($90:9927); a wall jump's is as the original's.
     /// </summary>
     public override Pixels LaunchSpeed(bool offWall, string form)
     {
         Pixels speed = base.LaunchSpeed(offWall, form);
         if (!Inventory.IsOn(Equipment.SpeedBooster))
             return speed;
+        if (IsOnRedux && !offWall)
+        {
+            long half = ((long)DashSpeed.Whole * Pixels.FractionsPerPixel + DashSpeed.Fraction) / 2;
+            return speed + Pixels.FromParts((int)(half / Pixels.FractionsPerPixel), (int)(half % Pixels.FractionsPerPixel));
+        }
+
         return Pixels.FromParts(speed.Whole + DashSpeed.Whole / 2, (speed.Fraction + DashSpeed.Fraction) % Pixels.FractionsPerPixel);
     }
 
@@ -2874,6 +2925,9 @@ public partial class Samus : Player
             StepFootsteps();
         }
 
+        if (_rolledFromStart)
+            StepRoll();
+
         // Crouching down at full boost stores a shine, out of whatever she crouches from: a run, or standing, a
         // moonwalk or a stop at a wall with a boost that was kept, as the one Draygon seizes her with is. The boost
         // is asked about once a run's last stride has been counted, as the cartridge asks as it takes up the crouch,
@@ -2918,6 +2972,9 @@ public partial class Samus : Player
         // A wall jump begun on this update kicks up its dust, once its body has been taken.
         if (State is WallJumpingState && !ReferenceEquals(State, _spinSeen))
             KickUpWallJumpDust();
+
+        // Redux's damage boost lifts her once she has moved.
+        LiftInDamageBoost();
 
         // Her spin, her stored shine and a hurt are counted on, and then what colours her is chosen, just before she is shown.
         CountSpin();
@@ -3036,18 +3093,22 @@ public partial class Samus : Player
 
         // The stride is complete, and begins again.
         _strideAt = 0;
+        _strideLeft = CountCompletedStride() + StrideSlowing;
+    }
+
+    /// <summary>
+    /// Counts a completed stride toward the boost, and says how long the first picture of the next lasts before her
+    /// slowing. The boost is counted in strides: each one completed with momentum and the dash held counts one off
+    /// the stage she is at, and with none left the stage is done. Under Redux a stage done climbs two (M1), and the
+    /// stride starts again at the pace of the stage reached, with no echo's request in its way (M2).
+    /// </summary>
+    private int CountCompletedStride()
+    {
         bool dashing = MovedWithMomentum && DashIsHeld;
         if (!dashing)
-        {
-            _strideLeft = RunStrideUpdates[0] + StrideSlowing;
-            return;
-        }
-
+            return RunStrideUpdates[0];
         if (_boostStage < 0)
-        {
-            _strideLeft = DashStrideUpdates[0] + StrideSlowing;
-            return;
-        }
+            return DashStrideUpdates[0];
 
         // A stride counted off a stage with none left takes the boost down a stage, to climb back from there.
         if (_stridesLeft > 0)
@@ -3057,36 +3118,34 @@ public partial class Samus : Player
         else
             throw new InvalidOperationException("The boost's first stage has no strides left and no stage to go down to.");
         if (_stridesLeft > 0)
-        {
-            _strideLeft = RunStrideUpdates[0] + StrideSlowing;
-            return;
-        }
+            return RunStrideUpdates[0];
 
         // The stage is done. Reaching the last, she is boosting, and the stride starts again at the pace the echo's
         // request picks by how many sounds it found waiting.
         int pace = _boostStage;
         if (!IsBoosting)
         {
-            _boostStage++;
+            bool redux = IsOnRedux;
+            _boostStage = redux ? Math.Min(_boostStage + ReduxPhysics.BoostStageStep, FullBoostStage) : _boostStage + 1;
             pace = _boostStage;
             if (IsBoosting)
             {
                 SoundAdmission echo = Room.Session.Sounds.Request(Sounds.SpeedBooster, channel: "samus");
                 _boostSounding = true;
-                if (echo.Admitted && echo.Waiting == BoostStrideCounts.Length)
+                if (!redux && echo.Admitted && echo.Waiting == BoostStrideCounts.Length)
                 {
                     // A stage past the last: no strides to count, and a first picture as long as whatever lies there.
                     _stridesLeft = 0;
-                    _strideLeft = Room.Session.Service<Compatibility.LeftoverStridePace>().Updates(0) + StrideSlowing;
-                    return;
+                    return Room.Session.Service<Compatibility.LeftoverStridePace>().Updates(0);
                 }
 
-                pace = echo.Admitted ? echo.Waiting : PaceAfterEchoTurnedAway;
+                if (!redux)
+                    pace = echo.Admitted ? echo.Waiting : PaceAfterEchoTurnedAway;
             }
         }
 
         _stridesLeft = BoostStrideCounts[pace];
-        _strideLeft = BoostStrideUpdates[pace * RunStrideUpdates.Length] + StrideSlowing;
+        return BoostStrideUpdates[pace * RunStrideUpdates.Length];
     }
 
     /// <summary>

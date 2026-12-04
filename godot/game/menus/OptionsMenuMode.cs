@@ -157,6 +157,7 @@ public partial class OptionsMenuMode : GameMode
                 Flag("RESPIN", PlayerSettings.Respin),
                 Flag("SPEEDKEEP", PlayerSettings.Speedkeep),
                 Flag("INFINITE SPACE JUMP", PlayerSettings.InfiniteSpaceJump),
+                Flag("REDUX PHYSICS", PlayerSettings.ReduxPhysics),
                 new("ENDING TIME", () => PlayerSettings.EndingTime.In(settings) is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : "OFF", StepEndingTime),
             ], Values: WideValueX),
             new("AUDIO",

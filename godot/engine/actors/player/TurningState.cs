@@ -52,7 +52,7 @@ public sealed class TurningState : PlayerState
     {
         TakesJump = Crouched || _then is not null || !owner.JumplessTurnAims.Contains(owner.Aim);
         owner.TurnAround();
-        _left = PictureCount.Begin(owner, owner.TurnPictures);
+        _left = PictureCount.Begin(owner, owner.TurnPicturesFor(this));
     }
 
     /// <summary>

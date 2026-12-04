@@ -44,7 +44,7 @@ public sealed class AirTurningState : PlayerState
     public override void Enter(Player owner)
     {
         owner.TurnAround();
-        _left = PictureCount.Begin(owner, owner.TurnPictures);
+        _left = PictureCount.Begin(owner, owner.TurnPicturesFor(this));
     }
 
     /// <summary>Anything held keeps the turn as it is; with nothing held at all the player stops reversing.</summary>

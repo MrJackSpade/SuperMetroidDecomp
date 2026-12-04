@@ -163,6 +163,56 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public virtual bool KeepsSpeedLanding(PlayerState from) => false;
 
     /// <summary>
+    /// Whether the player, landed on their feet out of <paramref name="from"/>, holds still while they settle: they
+    /// neither move nor slow, keeping their speed across and their momentum for whatever they do next. None does,
+    /// unless the game says so.
+    /// </summary>
+    public virtual bool HoldsStillLanding(PlayerState from) => false;
+
+    /// <summary>
+    /// How many updates each picture of <paramref name="turn"/> is held: the player's turn pictures
+    /// (<see cref="TurnPictures"/>), unless the game's rules of movement in force say otherwise.
+    /// </summary>
+    public virtual int[] TurnPicturesFor(PlayerState turn) => TurnPictures;
+
+    /// <summary>
+    /// Whether a player who walks or rolls off a floor keeps the speed up or down they had, in place of falling from
+    /// rest. None does, unless the game says so.
+    /// </summary>
+    public virtual bool KeepsSpeedOffFloor => false;
+
+    /// <summary>
+    /// Whether the player's dash builds while they roll along the ground in the low form with the dash action held,
+    /// as it builds in a run. It does not, unless the game says so.
+    /// </summary>
+    public virtual bool DashBuildsRolling => false;
+
+    /// <summary>
+    /// Whether the low form, falling with no jump of its own, moves as in a jump of its own: steered as a jump is,
+    /// by the jump's move values. It does not, unless the game says so.
+    /// </summary>
+    public virtual bool FallsInLowFormAsInJump => false;
+
+    /// <summary>
+    /// Whether a wall jump carries the player on across with no direction held, unsteered (the engine's), or is
+    /// steered as any jump is, stopping across at once with neither direction held.
+    /// </summary>
+    public virtual bool WallJumpGoesOnUnsteered => true;
+
+    /// <summary>
+    /// Whether a jump gathering itself for longer than an update listens to the input before its last update: the
+    /// jump with the way behind turns the player, an aim, the way ahead or the attack ends the gathering. It does,
+    /// unless the game says it listens to nothing.
+    /// </summary>
+    public virtual bool JumpGatheringListens => true;
+
+    /// <summary>
+    /// Whether a body that is an attack ends the safety an earlier hurt left the player as an enemy takes its turn to
+    /// touch them (the engine's), or keeps it.
+    /// </summary>
+    public virtual bool AttackEndsSafety => true;
+
+    /// <summary>
     /// How many updates each picture of a jump's gathering is held, in order: a jump from the ground gathers itself
     /// that long, moving nothing, before it rises.
     /// </summary>
@@ -349,6 +399,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     {
         _velocity = _velocity.WithY(-speed);
         (IsRising, IsAdrift, IsFalling) = (true, false, false);
+    }
+
+    /// <summary>Turns the player's way up or down to down, the size of their speed kept: a rise becomes a fall as fast.</summary>
+    public void HeadDown()
+    {
+        _velocity = _velocity.WithY(_velocity.Y.Abs());
+        (IsRising, IsAdrift, IsFalling) = (false, false, true);
     }
 
     /// <summary>
@@ -2820,9 +2877,16 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     private PlayerMedium MediumAt(PixelPosition point)
     {
         Liquid? liquid = HinderingLiquid(point);
-        PlayerMedium? inLiquid = liquid is null ? null : Mediums.FirstOrDefault(medium => medium.MediumName == liquid.Type.Name);
-        return inLiquid ?? Mediums.First(medium => medium.MediumName == PlayerMedium.Air);
+        IReadOnlyList<PlayerMedium> mediums = MediumsInForce;
+        PlayerMedium? inLiquid = liquid is null ? null : mediums.FirstOrDefault(medium => medium.MediumName == liquid.Type.Name);
+        return inLiquid ?? mediums.First(medium => medium.MediumName == PlayerMedium.Air);
     }
+
+    /// <summary>
+    /// The mediums the player moves in now: their own (<see cref="Mediums"/>), unless the game's rules of movement in
+    /// force give them others of the same names.
+    /// </summary>
+    protected virtual IReadOnlyList<PlayerMedium> MediumsInForce => Mediums;
 
     /// <summary>
     /// How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it
@@ -2977,21 +3041,28 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
                 if (sand.PullsFeetOnly && !block.Rect.Overlaps(FeetRect))
                     continue;
                 bool eased = sand.EasedBy.Count > 0 && Inventory.IsAnyOn(sand.EasedBy);
-                Pixels limit = eased ? sand.Eased.RiseLimit : sand.RiseLimit;
                 // Moving up or down is having a speed either way, or being on the way up or down though at rest, as
                 // the cartridge's vertical direction says: a ball whose rebound has no speed rises still.
                 bool moving = Velocity.Y != Pixels.Zero || IsRising || IsFalling;
+                (Pixels pull, Pixels limit) = SandPull(sand, moving, eased,
+                    moving ? (eased ? sand.Eased.MovingContactSpeed : sand.MovingContactSpeed) : (eased ? sand.Eased.ContactSpeed : speed),
+                    eased ? sand.Eased.RiseLimit : sand.RiseLimit);
                 if (limit > Pixels.Zero && Velocity.Y < -limit)
                     Velocity = Velocity.WithY(-limit);
-                Pixels pull = moving
-                    ? (eased ? sand.Eased.MovingContactSpeed : sand.MovingContactSpeed)
-                    : (eased ? sand.Eased.ContactSpeed : speed);
                 down = pull;
             }
         }
 
         _blockMove = new PixelOffset(across, down);
     }
+
+    /// <summary>
+    /// What a block that pulls down, <paramref name="sand"/>, pulls the player by on this update and the most it lets
+    /// them rise at: its own <paramref name="pull"/> and <paramref name="riseLimit"/>, for one moving up or down or
+    /// not and eased by their equipment or not, unless the game's rules of movement in force say otherwise.
+    /// </summary>
+    protected virtual (Pixels Pull, Pixels RiseLimit) SandPull(BlockType sand, bool moving, bool eased, Pixels pull, Pixels riseLimit) =>
+        (pull, riseLimit);
 
     /// <summary>
     /// Whether a move down by <paramref name="distance"/> would leave the bottom row of the player's body, or a move up
@@ -3118,8 +3189,18 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// what blocks do, and it does not spare a body that is an attack while theirs is one.
     /// </summary>
     private bool Harms(Block block) =>
-        block.Type.Contact == BlockContact.Hurts && !IsCancelled("blocks")
-        && !(block.Type.SparesBodyPowers && _bodyPowers.Any(power => power.IsActive));
+        Hurts(block.Type) && !(block.Type.SparesBodyPowers && _bodyPowers.Any(power => power.IsActive));
+
+    /// <summary>
+    /// Whether a block of <paramref name="type"/> hurts the player now: it is one that hurts, under a rule of the game
+    /// that holds where it names one, and the player's equipment does not cancel what blocks do.
+    /// </summary>
+    private bool Hurts(BlockType type) =>
+        type.Contact == BlockContact.Hurts && (type.HurtsOnlyUnder.Length == 0 || HoldsRule(type.HurtsOnlyUnder)) && !IsCancelled("blocks");
+
+    /// <summary>Whether the game's rule named <paramref name="rule"/>, which a block of the room hurts under, holds now.</summary>
+    /// <exception cref="InvalidOperationException">The game has no rule of that name.</exception>
+    protected internal abstract bool HoldsRule(string rule);
 
     /// <summary>
     /// Lands the hit of the blocks a form's fitting was stopped by, those met since there were
@@ -3136,7 +3217,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         int blockHit = 0;
         foreach (Block block in tiles.SelectMany(Room.Terrain.BlocksIn).Distinct())
         {
-            if (block.Type.Contact != BlockContact.Hurts || IsCancelled("blocks"))
+            if (!Hurts(block.Type))
                 continue;
             _addedOngoing += block.Type.ContactDamageHundredths;
             blockHit = Math.Max(blockHit, block.Type.ContactHit);

@@ -36,11 +36,19 @@ public sealed class WallJumpingState : PlayerState
     {
         JumpingState.CutShort(owner);
         owner.StepDash(building: false);
-        // A wall jump gains speed across whether or not a direction is held.
-        owner.SteerInAir(owner.Moves(WallJumpingMoves));
-        if (owner.Steering == Steering.Steered)
-            owner.Steering = Steering.Unsteered;
-        owner.MoveAcross();
+        if (owner.WallJumpGoesOnUnsteered)
+        {
+            // A wall jump gains speed across whether or not a direction is held.
+            owner.SteerInAir(owner.Moves(WallJumpingMoves));
+            if (owner.Steering == Steering.Steered)
+                owner.Steering = Steering.Unsteered;
+            owner.MoveAcross();
+        }
+        else
+        {
+            owner.SteerAndMoveInAir(owner.Moves(WallJumpingMoves));
+        }
+
         return AirStance.FallAndLand(owner, this);
     }
 

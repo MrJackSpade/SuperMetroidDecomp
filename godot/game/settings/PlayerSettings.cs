@@ -53,6 +53,9 @@ public static class PlayerSettings
     /// <summary>VARIA's infinite Space Jump (#3030): no window of falling speed for the Space Jump. Off by default.</summary>
     public static readonly FlagSetting InfiniteSpaceJump = new("infinite_space_jump", fallback: false);
 
+    /// <summary>Super Metroid Redux's physics (#4291): Samus moves as the Redux patch moves her (<see cref="Settings.ReduxPhysics"/>). Off by default.</summary>
+    public static readonly FlagSetting ReduxPhysics = new(Settings.ReduxPhysics.Rule, fallback: false);
+
     /// <summary>
     /// Hard mode (#3038): chosen as a new file is made and kept with it, never a row of the options menu
     /// (<see cref="HardModeRules"/>). Off by default.

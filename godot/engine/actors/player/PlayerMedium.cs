@@ -83,6 +83,25 @@ public partial class PlayerMedium : Resource
             : throw new InvalidOperationException($"The player's medium \"{MediumName}\" has no speed named \"{name}\".");
 
     /// <summary>
+    /// A medium like this one in every value, its move values and speeds its own: what a game's other rules of
+    /// movement start from, changing only what those rules change.
+    /// </summary>
+    public PlayerMedium Copied()
+    {
+        var copy = new PlayerMedium
+        {
+            MediumName = MediumName, Gravity = Gravity, FallSpeedLimit = FallSpeedLimit, JumpSpeed = JumpSpeed,
+            BoostedJumpSpeed = BoostedJumpSpeed, WallJumpSpeed = WallJumpSpeed, BoostedWallJumpSpeed = BoostedWallJumpSpeed,
+            KnockbackUpSpeed = KnockbackUpSpeed, PictureHold = PictureHold,
+        };
+        foreach ((string state, MoveValues values) in Moves)
+            copy.Moves[state] = new MoveValues { Acceleration = values.Acceleration, TopSpeed = values.TopSpeed, Deceleration = values.Deceleration };
+        foreach ((string name, double speed) in Speeds)
+            copy.Speeds[name] = speed;
+        return copy;
+    }
+
+    /// <summary>
     /// A plain medium of air, with move values for each of the engine's states: what a player moves by when their
     /// scene and data file give them no mediums of their own.
     /// </summary>

@@ -12,13 +12,13 @@ namespace Game.Enemies;
 /// <summary>
 /// A Nuclear Waffle: a chain of fire that leaps out of the lava, sweeps over in a great arc and plunges back in on
 /// the far side, then waits and does it again. Nothing harms it. Shots pass its head by and stop dead on the four
-/// links that burn; the links between those are only seen.
+/// links that burn, which are its shots "link" (<see cref="NuclearWaffleLink"/>), as the cartridge's are; the links
+/// between those are only seen.
 /// </summary>
 /// <remarks>
 /// Its timeline is "head"; "link" is for the links that burn and "trail" for the ones between them. Its scene has
-/// a visual named "Link1" through "Link7" for the links, nearest the head first; the hitbox "Head", which hurts as
-/// the enemy does; and for the four links that burn a hitbox named "Burn1" through "Burn4", which hurts as a link
-/// does, and a hurtbox named "Guard1" through "Guard4", which is what a shot stops on.
+/// a visual named "Link1" through "Link7" for the links, nearest the head first, and the hitbox "Head", which hurts as
+/// the enemy does.
 /// </remarks>
 public partial class NuclearWaffle : Enemy
 {
@@ -54,14 +54,6 @@ public partial class NuclearWaffle : Enemy
     [Export, DataValue("link_spacing")]
     public int LinkSpacing { get; set; } = 24;
 
-    /// <summary>Half the size of a burning link, in pixels.</summary>
-    [Export, DataValue("link_half_size")]
-    public int LinkHalfSize { get; set; } = 8;
-
-    /// <summary>The damage a burning link does on contact.</summary>
-    [Export, DataValue("link_damage")]
-    public int LinkDamage { get; set; } = 64;
-
     /// <summary>The effect of the lava splashing where a part of it breaks the surface, by the data file of its timeline.</summary>
     [Export, DataValue("splash_effect")]
     public string SplashEffect { get; set; } = "";
@@ -95,11 +87,11 @@ public partial class NuclearWaffle : Enemy
     private readonly PixelOffset[] _trailAt = new PixelOffset[TrailLinks];
 
     /// <summary>
-    /// What holds each burning link's place among the room's places for what enemies launch: on the cartridge each is
-    /// a shot of its own. Null for a link the room had no place for, which is not there at all. They are taken in
-    /// order, so those that got one are always the nearest the head.
+    /// Its burning links, each a shot of its own holding one of the room's places for what enemies launch. Null for a
+    /// link the room had no place for, which is not there at all. They are fired in order, so those that got one are
+    /// always the nearest the head.
     /// </summary>
-    private readonly Effect?[] _linkPlaces = new Effect?[BurningLinks];
+    private readonly NuclearWaffleLink?[] _links = new NuclearWaffleLink?[BurningLinks];
     private Passage _head;
     private TimelinePlayer? _linkPlayer;
     private TimelinePlayer? _trailPlayer;
@@ -128,26 +120,11 @@ public partial class NuclearWaffle : Enemy
         {
             _burningAt[link] = PixelOffset.Zero;
 
-            // Its burning links take their places as it is set up, the one nearest the head first, and keep them.
-            Effect place = Effect.HoldingPlace(Position);
-            _linkPlaces[link] = Room.Spawn(place) ? place : null;
+            // Its burning links are fired as it is set up, the one nearest the head first, and kept.
+            _links[link] = Room.HasFreePlace ? (NuclearWaffleLink)Fire("link", Position, PixelVelocity.Zero) : null;
         }
 
         ShowLinks();
-    }
-
-    /// <inheritdoc/>
-    protected override void Touch(Collider part)
-    {
-        if (part.Name == "Head")
-        {
-            base.Touch(part);
-            return;
-        }
-
-        // A link burns with a damage of its own.
-        var direction = new PixelOffset(Room.Player.Position.X >= Position.X ? Pixels.FromWhole(1) : Pixels.FromWhole(-1), Pixels.Zero);
-        Room.Player.TakeHit(new Hit(LinkDamage, HitSide.Enemies, HitKind.Contact) { Direction = direction, Source = this }, Room.Player.Hurtbox);
     }
 
     /// <inheritdoc/>
@@ -183,7 +160,7 @@ public partial class NuclearWaffle : Enemy
         // ends as the last burning link there reaches its end: never, when the room had a place for none.
         bool finished = false;
         int angle = current + direction * (LinkSpacing / 2) * 256;
-        for (int link = 0; link < BurningLinks && _linkPlaces[link] is not null; link++)
+        for (int link = 0; link < BurningLinks && _links[link] is not null; link++)
         {
             angle -= direction * LinkSpacing * 256;
             Cross(ref _burning[link], angle, head + _burningAt[link]);
@@ -246,7 +223,7 @@ public partial class NuclearWaffle : Enemy
             Sound(SurfaceSound);
     }
 
-    /// <summary>Puts every link's picture and burning part where the link is.</summary>
+    /// <summary>Puts every link, and its picture, where the link is.</summary>
     private void ShowLinks()
     {
         _linkPlayer?.Step();
@@ -254,21 +231,10 @@ public partial class NuclearWaffle : Enemy
         for (int link = 0; link < BurningLinks; link++)
         {
             // A link the room had no place for neither burns, stops shots nor shows.
-            bool there = _linkPlaces[link] is not null;
+            NuclearWaffleLink? shot = _links[link];
+            bool there = shot is not null;
             PixelOffset at = _burningAt[link];
-            var rect = new PixelRect(at.X.Whole - LinkHalfSize, at.Y.Whole - LinkHalfSize, LinkHalfSize * 2, LinkHalfSize * 2);
-            if (GetNodeOrNull<Collider>($"Burn{link + 1}") is { } burn)
-            {
-                burn.Rect = rect;
-                burn.Enabled = there;
-            }
-
-            if (GetNodeOrNull<Collider>($"Guard{link + 1}") is { } guard)
-            {
-                guard.Rect = rect;
-                guard.Enabled = there;
-            }
-
+            shot?.Place(Position + at);
             if (_linkPlayer is not null && GetNodeOrNull<ActorVisual>($"Link{link * 2 + 1}") is { } visual)
             {
                 visual.Position = new Vector2(at.X.Whole, at.Y.Whole);

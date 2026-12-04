@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using SuperMetroid.Core.Audio;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Enemies.Artwork;
@@ -37,17 +38,23 @@ public sealed partial class EngineAssetWriter
         if (NuclearWaffleDefinitions.ProjectileLinks != 4 || NuclearWaffleDefinitions.SpriteLinks != 3)
             throw new InvalidDataException("The Nuclear Waffle has other than four links that burn and three between them, which its Godot scene has.");
 
-        EnemyProjectileDefinition link = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.NuclearWaffleBody];
-        if (link.Radius.X != link.Radius.Y)
-            throw new InvalidDataException("A link of the Nuclear Waffle is not as wide as it is tall, which the Godot waffle's one size cannot say.");
         EngineEnemy waffle = Enemy("enemies/nuclear_waffle.json", "NuclearWaffle", EnemyDefinitionId.NuclearWaffle).BodyColliders("Head");
+
+        // A burning link is one of its shots, as the old one was, of the old one's size and damage. It shows nothing
+        // itself, the waffle drawing its chain, and moves nothing itself, the waffle placing it. A shot that meets it is
+        // stopped, and it stays: the old one is an indestructible dud.
+        waffle.Shot("link", RoomEnemyProjectileKind.NuclearWaffleBody, static (_, shot, projectile) =>
+        {
+            shot["scene"] = "res://game/enemies/nuclear_waffle/nuclear_waffle_link.tscn";
+            projectile["meeting_terrain"] = "passes_through";
+            projectile["met_by_shot"] = "stops";
+        });
+        waffle.ProjectileData("enemies/nuclear_waffle_link.json", "NuclearWaffleLink", ("dud_sound", EngineNames.Sound(SamusSound.DudShot)));
         waffle
             .Value("sweep_middle", (start + end) / 2)
             .Value("sweep_reach", (end - start) / 2)
             .Value("surface_reach", (falls - rises) / 2)
             .Value("link_spacing", forward.SegmentSpacing)
-            .Value("link_half_size", link.Radius.X)
-            .Value("link_damage", link.Damage)
             .Value("splash_effect", waffle.SpawnedEffect("splash", RoomEffectActorKind.NuclearWaffleSplash))
             .Value("left_burst_effect", waffle.SpawnedEffect("left_burst", RoomEffectActorKind.NuclearWaffleLeftExplosion))
             .Value("right_burst_effect", waffle.SpawnedEffect("right_burst", RoomEffectActorKind.NuclearWaffleRightExplosion))

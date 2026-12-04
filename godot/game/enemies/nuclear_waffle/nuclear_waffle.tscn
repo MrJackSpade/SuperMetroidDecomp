@@ -36,34 +36,3 @@ script = ExtResource("3")
 script = ExtResource("2")
 Role = 2
 
-[node name="Guard1" type="Node2D" parent="."]
-script = ExtResource("2")
-Role = 1
-
-[node name="Guard2" type="Node2D" parent="."]
-script = ExtResource("2")
-Role = 1
-
-[node name="Guard3" type="Node2D" parent="."]
-script = ExtResource("2")
-Role = 1
-
-[node name="Guard4" type="Node2D" parent="."]
-script = ExtResource("2")
-Role = 1
-
-[node name="Burn1" type="Node2D" parent="."]
-script = ExtResource("2")
-Role = 2
-
-[node name="Burn2" type="Node2D" parent="."]
-script = ExtResource("2")
-Role = 2
-
-[node name="Burn3" type="Node2D" parent="."]
-script = ExtResource("2")
-Role = 2
-
-[node name="Burn4" type="Node2D" parent="."]
-script = ExtResource("2")
-Role = 2

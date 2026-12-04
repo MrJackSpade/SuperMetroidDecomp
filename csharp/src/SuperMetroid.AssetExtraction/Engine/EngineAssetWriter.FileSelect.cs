@@ -193,6 +193,7 @@ public sealed partial class EngineAssetWriter
             ["tank_empty"] = Picture(FileSelectParts.TankFrame(false), "tank_empty"),
             ["digits"] = digits,
             ["letters"] = letters,
+            ["options"] = Picture(FileSelectParts.OptionsWordFrame, "options"),
             ["main_slots"] = mainSlots,
             ["data_slots"] = dataSlots,
             ["places"] = places,

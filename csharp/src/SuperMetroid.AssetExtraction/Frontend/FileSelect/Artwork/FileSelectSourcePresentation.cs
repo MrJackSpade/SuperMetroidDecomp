@@ -153,7 +153,16 @@ public sealed partial class FileSelectSourcePresentation
             new[] { FileSelectFieldTileDefinitions.FilledTankTile });
         foreach (SaveSlot slot in SaveSlots.All)
             yield return ScreenPictureSubject.Block(FileSelectParts.LetterFrame(slot), default, cell, new[] { SlotLetter(slot) });
+
+        // The word OPTIONS (#4440), in the lettering the slots' letters are in: the menus' tiles hold that lettering's
+        // alphabet in order from A, the first slot's letter.
+        BackgroundTile a = SlotLetter(SaveSlot.A);
+        BackgroundTile[] word = [.. OptionsWord.Select(letter => a with { Tile = a.Tile + (letter - 'A') })];
+        yield return ScreenPictureSubject.Block(FileSelectParts.OptionsWordFrame, default, new Extent16<CharacterCells>(checked((ushort)word.Length), 1), word);
     }
+
+    /// <summary>The word the Godot game's file select names its options by.</summary>
+    private const string OptionsWord = "OPTIONS";
 
     /// <summary>
     /// The name of every picture of file select the menus' sheet holds (#1467), in <see cref="Subjects"/> order: the names
@@ -172,6 +181,7 @@ public sealed partial class FileSelectSourcePresentation
         yield return FileSelectParts.TankFrame(filled: true);
         foreach (SaveSlot slot in SaveSlots.All)
             yield return FileSelectParts.LetterFrame(slot);
+        yield return FileSelectParts.OptionsWordFrame;
     }
 
     /// <summary>

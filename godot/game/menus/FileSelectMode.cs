@@ -22,7 +22,7 @@ namespace Game.Menus;
 /// "clear_selection", "clear_confirm", "clear_completed"); under "borders" the heading of the main page, of copying
 /// and of clearing ("main", "copy", "clear"), each a "picture" and the "x" and "y" of its corner; the pictures laid
 /// over a page for a saved game: "energy", "no_data", "time_colon", "tank_filled", "tank_empty", the ten "digits"
-/// and a letter for each saved game ("letters"); where a saved game's are laid on the main page ("main_slots") and
+/// and a letter for each saved game ("letters"); the word OPTIONS in the menus' lettering ("options"); where a saved game's are laid on the main page ("main_slots") and
 /// on the others ("data_slots"), each with "energy", "health", "no_data", "time" and the "cursor" beside it, and on
 /// the main page its "helmet"; under "places" the cursor beside the other rows ("cursor_copy", "cursor_clear",
 /// "cursor_exit", "cursor_data_exit", "cursor_yes", "cursor_no"), the letters a question names saved games with
@@ -99,7 +99,7 @@ public partial class FileSelectMode : GameMode
     private Sprite2D? _page;
     private Sprite2D? _border;
     private Node2D? _fields;
-    private ChoiceList? _optionsRow;
+    private Sprite2D? _optionsRow;
     private CinematicSprite? _cursor;
     private ActorVisual? _arrow;
 
@@ -157,12 +157,12 @@ public partial class FileSelectMode : GameMode
         layer.AddChild(_cursor);
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
-        _optionsRow = new ChoiceList
+        // OPTIONS is in the cartridge's menu lettering, as EXIT beside it is (#4440).
+        _optionsRow = new Sprite2D
         {
-            Name = "OptionsRow", Font = Session.Font ?? throw new InvalidOperationException("The game has no font to name its options in."),
-            Mark = "", Position = new Vector2(OptionsX, OptionsY),
+            Name = "OptionsRow", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("options")),
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Position = new Vector2(OptionsX, OptionsY),
         };
-        _optionsRow.Present(["OPTIONS"]);
         layer.AddChild(_optionsRow);
         _row = StartsOnOptions ? OptionsRow : Math.Clamp(Session.Slot, 1, SavedGames) - 1;
         ShowMain();

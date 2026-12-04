@@ -76,9 +76,15 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>Play goes by the display unless it is held to the cartridge's (TAS SYNC, a demo, the opening).</summary>
     public override bool PlaysByDisplay(GameSession session) => !Settings.CartridgePlay.Holds(session);
 
-    /// <summary>The music and the sound effects play as loud as the player's settings have them.</summary>
-    public override (float Music, float Sounds) Volumes(GameSession session) =>
-        (Settings.PlayerSettings.MusicVolume.Share(session.Settings), Settings.PlayerSettings.SoundVolume.Share(session.Settings));
+    /// <summary>
+    /// The music and the sound effects play as loud as the player's settings have them; a piece of music heard as a
+    /// sound effect (<see cref="Data.Music.HeardAsSounds"/>) plays as loud as the sound effects.
+    /// </summary>
+    public override (float Music, float Sounds) Volumes(GameSession session)
+    {
+        float sounds = Settings.PlayerSettings.SoundVolume.Share(session.Settings);
+        return (Data.Music.HeardAsSounds.Contains(session.Sounds.Music) ? sounds : Settings.PlayerSettings.MusicVolume.Share(session.Settings), sounds);
+    }
 
     /// <summary>The window is as the player's RESOLUTION and FULL SCREEN have it (#4446).</summary>
     public override (Vector2I Size, bool FullScreen) DisplayWindow(GameSession session) =>

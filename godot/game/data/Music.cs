@@ -123,6 +123,16 @@ public static class Music
     /// <summary>The galaxy is at peace.</summary>
     public const string GalaxyAtPeace = "galaxy_at_peace";
 
+    /// <summary>
+    /// The pieces that are heard as sound effects, at the player's SOUND EFFECTS level rather than MUSIC's
+    /// (#4474-#4478): the jingles of an elevator ride and of an item, and the opening's introduction and its two
+    /// spoken lines.
+    /// </summary>
+    public static IReadOnlySet<string> HeardAsSounds { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Elevator, ItemFanfare, Introduction, LastMetroidInCaptivity, GalaxyAtPeace,
+    };
+
     /// <summary>Every one of them.</summary>
     public static IReadOnlyList<string> All { get; } = [SamusFanfare, ItemFanfare, Elevator, StatueHall, TitleOpening, TitleScreen, CrateriaArrival, CrateriaArrivalZebesAwake, BlueBrinstarArrival, LowerCrateria, TourianStatues, SamusTheme, GreenBrinstar, RedBrinstar, UpperNorfair, LowerNorfair, EastMaridia, WestMaridia, WreckedShipPoweredDown, WreckedShipPoweredUp, Tourian, SilentSong, MotherBrainBattle, RidleyAndDraygonBattle, TorizoAwakening, Escape, KraidAndPhantoonBattle, BossRoomTension, MiniBossBattle, BabyMetroidTheme, CeresFlight, CeresStation, CeresExplosion, CeresExplosionWithSamusAboard, ZebesExplosion, Introduction, SamusDeath, Credits, LastMetroidInCaptivity, GalaxyAtPeace];
 }

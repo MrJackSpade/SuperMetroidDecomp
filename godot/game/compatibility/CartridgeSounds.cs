@@ -14,9 +14,10 @@ namespace Game.Compatibility;
 /// asks for eight turns.
 /// <para>
 /// What is heard does not go through the queues. A sound is heard on the update it is asked for, on the channel of
-/// its library, whatever its priority and however many wait; only a door's passage, a demonstration or a power
-/// bomb's blast keeps it from being heard, as the game turns sounds away then. The queues say how long play waits,
-/// never what a player hears.
+/// its library, however many wait, unless a door's passage, a demonstration or a power bomb's blast is turning sounds
+/// away, as the game does then, or its library will not have it heard over what it is playing, as the cartridge's
+/// sound program will not (<see cref="HeardLibraries"/>). The queues say how long play waits, never what a player
+/// hears.
 /// </para>
 /// </summary>
 /// <remarks>
@@ -76,6 +77,7 @@ public sealed class CartridgeSounds : ISoundFlow
     private readonly MusicQueue _music;
     private readonly List<(string Library, string? Sound)> _askedOfProgram = [];
     private readonly List<AcceptedSound> _started = [];
+    private readonly HeardLibraries _heard;
     private string _lastRoomAsked = "";
     private bool _programDropsAsked;
     private int _downtime;
@@ -100,6 +102,7 @@ public sealed class CartridgeSounds : ISoundFlow
             _versions[sound] = [.. setsWithOne.Items().Select(set => set.AsText())];
         foreach ((string track, DataNode setsWithOne) in content.ReadData(MusicVersionsFile).Entries())
             _musicVersions[track] = [.. setsWithOne.Items().Select(set => set.AsText())];
+        _heard = new HeardLibraries(content.ReadData(HeardLibraries.DataFile), Libraries);
     }
 
     /// <summary>
@@ -130,6 +133,7 @@ public sealed class CartridgeSounds : ISoundFlow
         _music.Reset(_setAtPowerOn);
         _setNamed = _setAtPowerOn;
         _downtime = 0;
+        _heard.Reset();
         _lastRoomAsked = "";
         SavedGameAppears = false;
         _askedOfProgram.Clear();
@@ -175,7 +179,8 @@ public sealed class CartridgeSounds : ISoundFlow
     public bool HasWaitingMusic => _music.HasWaiting;
 
     /// <summary>
-    /// A sound asked for. It is heard at once, on its library's channel, unless the game is turning sounds away; and
+    /// A sound asked for. It is heard at once, on its library's channel, unless the game is turning sounds away or its
+    /// library will not have it heard over what it is playing; and
     /// it is counted into its library's queue for the waits play keeps, its priority tried against how many wait and
     /// one let in dropped all the same while sounds are turned away. What the count answers is what is returned. The
     /// channel its asker named is not used: its library is its channel.
@@ -184,7 +189,7 @@ public sealed class CartridgeSounds : ISoundFlow
     {
         string library = LibraryOf(sound);
         bool turnedAway = DoorTurnsSoundsAway || DemoPlaying || PowerBombExploding;
-        if (!turnedAway)
+        if (!turnedAway && _heard.Hears(sound, library))
             _started.Add(new AcceptedSound(AsHeardHere(sound), library));
         return _queues[library].Admit(sound, priority, turnedAway);
     }
@@ -361,6 +366,7 @@ public sealed class CartridgeSounds : ISoundFlow
             _program.Ask(library, sound);
         _askedOfProgram.Clear();
         _program.Advance();
+        _heard.Step();
     }
 
     /// <inheritdoc/>

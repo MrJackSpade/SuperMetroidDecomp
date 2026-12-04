@@ -238,8 +238,12 @@ something that leaves the room.
   to the sound program and goes through a fixed exchange with it before the next (`SoundLibraryQueue`); the program
   takes up what it is asked every 512 of its samples, 534 of which pass in an update (`SoundProgramClock`). All of
   that is a count kept for the waits play depends on, and decides nothing that is heard: a sound is heard on the
-  update it is asked for, on the channel of its library, whatever its priority and however many wait, unless a
-  door's passage, a demonstration or a power bomb's blast is turning sounds away. Music waits in a queue of its own, each
+  update it is asked for, on the channel of its library, however many wait, unless a door's passage, a demonstration
+  or a power bomb's blast is turning sounds away, or its library will not have it heard over what it plays
+  (`HeardLibraries`, from `audio/sound_hearing.json`), as the cartridge's sound program will not: a sound that takes
+  its library's priority (a door's closing, the gunship's hatch) holds the library for the updates its data gives,
+  or while it sounds, and the warning of low energy puts the room's library in low-health mode, in which only the
+  sounds its data names are heard until one clears it. A sound heard takes its library over: its own hold or none. Music waits in a queue of its own, each
   piece at least eight turns once at the front (`MusicQueue`), and a change of music withdraws what every library
   asks for eight turns.
   The cartridge's music comes in sets, one loaded at a time (`audio/music_sets.json`: the set loaded at power-on

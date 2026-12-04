@@ -31,6 +31,14 @@ public sealed partial class EngineAssetWriter
     private const string MusicVersionsFile = "audio/music_versions.json";
 
     /// <summary>
+    /// The data file of what each library of the old game's sound program lets be heard over what it plays: the sounds
+    /// that hold their library, and for how many updates after they start, or while they sound for one that goes on
+    /// and on; those heard over a hold; and the sounds that put their library in low-health mode, those that clear it,
+    /// and those heard through it.
+    /// </summary>
+    private const string SoundHearingFile = "audio/sound_hearing.json";
+
+    /// <summary>
     /// Whether a looping piece of music loops after one pass of its song (<see cref="MusicLoopPoint.RepeatedRecord"/>):
     /// about half the music to render, encode and keep, for the moments after each turn of the loop being the first
     /// pass's opening rather than the cartridge's later passes'. Turned off, every turn plays as the cartridge plays it.
@@ -186,6 +194,7 @@ public sealed partial class EngineAssetWriter
         }
 
         _tree.WriteData(SoundVersionsFile, versions);
+        WriteSoundHearing(manifest);
 
         // Every sound the old game can ask for has its file.
         foreach (SoundEffectId sound in EverySound())
@@ -238,6 +247,60 @@ public sealed partial class EngineAssetWriter
     private sealed partial record SoundFile(string Path, long Frames, Func<short[]> Samples, long? LoopStart);
 
     /// <summary>Every sound of the old game's three libraries.</summary>
+    /// <summary>
+    /// Writes what each library lets be heard over what it plays (<see cref="SoundHearingFile"/>), from each request's
+    /// policy as the old game's driver keeps it: a sound that takes the library's priority holds it until its logical
+    /// end, which turns away every request that does not ignore the priority; the library's low-health mode turns away
+    /// every request that does not ignore the mode. A request a hold turns away the update its logical end falls in is
+    /// turned away: the hold is the whole updates its logical end is after its start.
+    /// </summary>
+    private void WriteSoundHearing(AudioClipManifest manifest)
+    {
+        if (manifest.SampleRate % 60 != 0)
+            throw new InvalidDataException($"The clips are at {manifest.SampleRate} frames a second, which is no whole number of frames an update.");
+        long perUpdate = manifest.SampleRate / 60;
+        var holding = new JsonObject();
+        JsonArray whileSounding = [], heardOverHolds = [], enters = [], clears = [], heardThrough = [];
+        foreach (InstalledSoundEffectClip entry in manifest.SoundEffects)
+        {
+            string name = EngineNames.SoundOrStop(entry.Sound);
+            SoundEffectClipPolicy policy = entry.Policy;
+            if (policy.Priority == SoundEffectPriorityEffect.High)
+            {
+                switch (entry.Shape)
+                {
+                    case InstalledOneShotSoundEffect one:
+                        holding[name] = one.ActiveFrames / perUpdate;
+                        break;
+                    case InstalledLoopingSoundEffect:
+                        whileSounding.Add(name);
+                        break;
+                    default:
+                        throw new InvalidDataException($"The sound {entry.Sound} is of a shape this does not know.");
+                }
+            }
+
+            if (policy.IgnoresPriority)
+                heardOverHolds.Add(name);
+            if (policy.LowHealthMode == LowHealthModeEffect.Enter)
+                enters.Add(name);
+            else if (policy.LowHealthMode == LowHealthModeEffect.Clear)
+                clears.Add(name);
+            if (policy.IgnoresLowHealthMode)
+                heardThrough.Add(name);
+        }
+
+        _tree.WriteData(SoundHearingFile, new JsonObject
+        {
+            ["holding"] = holding,
+            ["holding_while_sounding"] = whileSounding,
+            ["heard_over_holds"] = heardOverHolds,
+            ["entering_low_health"] = enters,
+            ["clearing_low_health"] = clears,
+            ["heard_through_low_health"] = heardThrough,
+        });
+    }
+
     private static IEnumerable<SoundEffectId> EverySound()
     {
         foreach (SamusSound sound in Enum.GetValues<SamusSound>())

@@ -583,7 +583,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
 
     /// <summary>Gives her a little of everything she is short of. Returns whether she is still short of anything.</summary>
     /// <summary>
-    /// Her answer has come back: a yes saves, and either way the pad opens to let her out, without its sound. It is
+    /// Her answer has come back: a yes saves, and either way the pad opens to let her out, with its sound. It is
     /// acted on as it comes back, on the turn that asked, and the pad's wait counts from the ship's next turn: the
     /// cartridge's ship asks, saves and opens its pad in one turn (<c>$A2:AB1F</c>).
     /// </summary>
@@ -591,7 +591,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
     {
         if (yes)
             Save();
-        OpenHatch(sounding: false);
+        OpenHatch();
         _phase = Phase.WaitForExitHatch;
     }
 
@@ -649,12 +649,11 @@ public partial class Gunship : RoomObject, ITriggerTarget
         _bob = (_bob + 1) % Bobs.Length;
     }
 
-    private void OpenHatch(bool sounding = true)
+    private void OpenHatch()
     {
         ShowPad(PadOpening);
         _timer = HatchUpdates;
-        if (sounding)
-            Sound(PadOpeningSound);
+        Sound(PadOpeningSound);
     }
 
     private void CloseHatch(bool sounding)

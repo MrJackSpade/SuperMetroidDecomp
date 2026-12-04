@@ -135,10 +135,12 @@ public partial class TerrainShadows : Node2D
     /// <summary>Builds it whole from the room's solid pixels and the open ones drawn on: its depth, its outlines' pixels and every patch's occluders.</summary>
     private void Build(bool[] solid, bool[] covered, bool[] outline, int width, int height)
     {
+        // The occluders are its own, and nothing holds one taken out of the tree: each is freed at once, not at a frame's
+        // end, which a movie played in one call never reaches (#4443).
         foreach (Node old in GetChildren())
         {
             RemoveChild(old);
-            old.QueueFree();
+            old.Free();
         }
 
         (_solid, _covered, _outline, _width, _height) = (solid, covered, outline, width, height);
@@ -270,7 +272,7 @@ public partial class TerrainShadows : Node2D
         foreach (LightOccluder2D old in occluders)
         {
             RemoveChild(old);
-            old.QueueFree();
+            old.Free();
         }
 
         occluders.Clear();

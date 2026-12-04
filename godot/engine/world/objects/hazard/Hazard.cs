@@ -72,7 +72,7 @@ public partial class Hazard : RoomObject
             _startsIn = Room.Session.Random.Draw().Below(StartsWithinUpdates) + 1;
             (_safe, _waiting) = (true, true);
             _showing = null;
-            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+            foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
                 visual.Show("");
             return;
         }
@@ -129,7 +129,7 @@ public partial class Hazard : RoomObject
                 throw new InvalidOperationException($"The hazard \"{Name}\" shows a timeline with the cue \"{cue}\", which it does not know.");
         }
 
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
             visual.Show(_showing.Shown);
     }
 
@@ -149,7 +149,7 @@ public partial class Hazard : RoomObject
         _showing = _timelines.Has("rest") ? new TimelinePlayer(_timelines.Get("rest")) : null;
         if (_showing is null)
             return;
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
             visual.Show(_showing.Shown);
     }
 }

@@ -17,10 +17,10 @@ public partial class Samus
     public bool IsOnRedux => ReduxPhysics.Holds(Room.Session);
 
     /// <summary>Her mediums with Redux's changes, made from her own the first time they are needed.</summary>
-    private Godot.Collections.Array<PlayerMedium>? _reduxMediums;
+    private PlayerMedium[]? _reduxMediums;
 
     /// <summary>Her own mediums, or under Redux her mediums with its changes (<see cref="ReduxPhysics.MediumsFrom"/>).</summary>
-    protected override IReadOnlyList<PlayerMedium> MediumsInForce => IsOnRedux ? _reduxMediums ??= ReduxPhysics.MediumsFrom(Mediums) : Mediums;
+    protected override IReadOnlyList<PlayerMedium> MediumsInForce => IsOnRedux ? _reduxMediums ??= [.. ReduxPhysics.MediumsFrom(Mediums)] : base.MediumsInForce;
 
     /// <summary>
     /// Under Redux she holds still while she settles from a landing out of a spin, a wall jump, a jump aiming level

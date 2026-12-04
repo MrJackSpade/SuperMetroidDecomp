@@ -30,7 +30,25 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
 
     /// <summary>Where the picture's top-left corner lies from the actor's origin, in whole pixels.</summary>
     [Export]
-    public Vector2I PictureOffset { get; set; }
+    public Vector2I PictureOffset
+    {
+        get => _pictureOffset;
+        set
+        {
+            if (_pictureOffset == value)
+                return;
+            _pictureOffset = value;
+            Redraw();
+        }
+    }
+
+    private Vector2I _pictureOffset;
+
+    /// <summary>
+    /// The picture last loaded, and the library it was loaded from: shown again, it is not looked up again, and is drawn
+    /// again only if it moved. A visual shows its picture every update, and its every texture was looked up each time (#4439).
+    /// </summary>
+    private (string Picture, ContentLibrary? From) _loaded = ("", null);
 
     /// <summary>Where the step of a timeline being shown puts its picture, beyond <see cref="PictureOffset"/>.</summary>
     private Vector2I _stepOffset;
@@ -59,16 +77,24 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     }
 
     /// <summary>Shows the picture at <paramref name="path"/>; empty shows nothing.</summary>
-    public void Show(string path)
+    public void Show(string path) => ShowAt(path, Vector2I.Zero);
+
+    /// <summary>Shows the picture at <paramref name="path"/> where a timeline's step puts it, <paramref name="stepOffset"/> from its own offset.</summary>
+    private void ShowAt(string path, Vector2I stepOffset)
     {
-        _stepOffset = Vector2I.Zero;
-        Picture = path;
-        Load();
+        ArgumentNullException.ThrowIfNull(path);
+        bool moved = stepOffset != _stepOffset;
+        (Picture, _stepOffset) = (path, stepOffset);
+        if (path != _loaded.Picture || !ReferenceEquals(_content, _loaded.From))
+            Load();
+        else if (moved)
+            Redraw();
     }
 
     /// <summary>Loads the picture it shows from its library, with the part of it in front if it has one, and has it drawn again.</summary>
     private void Load()
     {
+        _loaded = (Picture, _content);
         bool shows = Picture.Length > 0 && _content is not null;
         _texture = shows ? _content!.LoadTexture(Picture) : null;
         _frontTexture = shows ? _content!.LoadFrontOf(Picture) : null;
@@ -102,8 +128,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     public void Show(TimelineStep step)
     {
         ArgumentNullException.ThrowIfNull(step);
-        Show(step.Picture);
-        _stepOffset = new Vector2I(step.Offset.X, step.Offset.Y);
+        ShowAt(step.Picture, new Vector2I(step.Offset.X, step.Offset.Y));
     }
 
     /// <summary>Mirrors the picture left to right, or not.</summary>

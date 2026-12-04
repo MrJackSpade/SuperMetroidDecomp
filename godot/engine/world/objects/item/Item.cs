@@ -92,7 +92,7 @@ public partial class Item : RoomObject, IFinishesAfterMessages
             return;
         }
 
-        if ((_type.Picture.Length > 0 || _type.Timeline.Length > 0) && !GetChildren().OfType<ActorVisual>().Any())
+        if ((_type.Picture.Length > 0 || _type.Timeline.Length > 0) && !EntityNode.ChildrenOf<ActorVisual>(this).Any())
         {
             var visual = new ActorVisual { Name = "Visual", Picture = _type.Picture, PictureOffset = new Vector2I(-Size.X / 2, -Size.Y / 2) };
             AddChild(visual);
@@ -160,7 +160,7 @@ public partial class Item : RoomObject, IFinishesAfterMessages
         else
             _timeline?.Step();
         _wasCovered = covered;
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
         {
             visual.SetShown(!covered);
             if (_timeline is not null)
@@ -211,7 +211,7 @@ public partial class Item : RoomObject, IFinishesAfterMessages
     /// <inheritdoc/>
     public void FinishAfterMessages()
     {
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
             visual.SetShown(false);
         Room.Player.OnItemPickupEnded();
         if (!Tells.IsEmpty)

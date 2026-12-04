@@ -78,8 +78,22 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     public bool HasForm(string form) => _forms.ByName.ContainsKey(form);
 
     /// <summary>How the player moves in each medium. One of them is named "air".</summary>
+    /// <remarks>
+    /// Given whole and never changed in place, as <see cref="Forms"/> are: the player reads them from a plain copy made as
+    /// they are given, as Godot's array made each of them anew for C# every time it was read, every update (#4439).
+    /// </remarks>
     [Export, DataValue("mediums", ReadByOwner = true)]
-    public Godot.Collections.Array<PlayerMedium> Mediums { get; set; } = [];
+    public Godot.Collections.Array<PlayerMedium> Mediums
+    {
+        get => _mediums.Given;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _mediums = (value, [.. value]);
+        }
+    }
+
+    private (Godot.Collections.Array<PlayerMedium> Given, PlayerMedium[] Plain) _mediums = ([], []);
 
     /// <summary>How many updates a knockback lasts.</summary>
     [Export, DataValue("knockback_updates")]
@@ -1004,8 +1018,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             _bodyReadings = room.Session.Definition.CreateBodyReadings();
             DataValues.Fill(this, room.Content);
             if (Mediums.Count == 0)
-                Mediums.Add(PlayerMedium.Plain());
-            if (Mediums.All(medium => medium.MediumName != PlayerMedium.Air))
+                Mediums = [PlayerMedium.Plain()];
+            if (_mediums.Plain.All(medium => medium.MediumName != PlayerMedium.Air))
                 throw new InvalidOperationException("The player has no medium named \"air\".");
             if (Inventory.Capacity(Inventory.Energy) == 0)
             {
@@ -1021,7 +1035,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             OnReady();
         }
 
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
             visual.Bind(room.Content);
 
         // Her shots are reset with the room: places held by nothing come free, and the count of each pool is its places held.
@@ -1044,9 +1058,10 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             forms[form] = halfHeight.AsInt();
         Forms = forms;
 
-        Mediums = [];
+        var mediums = new Godot.Collections.Array<PlayerMedium>();
         foreach ((string name, DataNode medium) in data.Get("mediums").Entries())
-            Mediums.Add(PlayerMedium.Read(name, medium));
+            mediums.Add(PlayerMedium.Read(name, medium));
+        Mediums = mediums;
     }
 
     /// <summary>Called once, the first time the player enters a room, after their values are loaded.</summary>
@@ -2908,7 +2923,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// The mediums the player moves in now: their own (<see cref="Mediums"/>), unless the game's rules of movement in
     /// force give them others of the same names.
     /// </summary>
-    protected virtual IReadOnlyList<PlayerMedium> MediumsInForce => Mediums;
+    protected virtual IReadOnlyList<PlayerMedium> MediumsInForce => _mediums.Plain;
 
     /// <summary>
     /// How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it

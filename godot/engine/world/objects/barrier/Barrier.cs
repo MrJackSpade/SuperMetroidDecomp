@@ -299,7 +299,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         {
             _unshown = true;
             SetSolid(false);
-            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+            foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
                 visual.SetShown(false);
             return;
         }
@@ -474,7 +474,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         {
             _unshown = false;
             SetSolid(true);
-            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+            foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
                 visual.SetShown(true);
             ShowAsItStands();
         }
@@ -720,7 +720,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
 
         if (_showing is not null)
         {
-            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+            foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
                 visual.Show(_showing.Shown);
         }
 
@@ -746,7 +746,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         {
             // With no look for being open it simply is not there.
             (_showing, _showingName) = (null, name);
-            foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+            foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
                 visual.Show("");
             return;
         }
@@ -758,7 +758,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         }
 
         (_showing, _showingName) = (new TimelinePlayer(_timelines.Get(Named(shown))), shown);
-        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+        foreach (ActorVisual visual in EntityNode.ChildrenOf<ActorVisual>(this))
             visual.Show(_showing.Shown);
 
         // A look it rests in says how it stands from the moment it is taken up; one it moves through, as its steps come.

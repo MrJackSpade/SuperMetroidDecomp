@@ -56,9 +56,12 @@ public partial class SuperMetroid : GameDefinition
     /// <summary>Pausing brings up the map and equipment screens.</summary>
     public override GameMode CreatePauseMode(PlayingMode playing, PauseAsker askedBy) => new PauseScreen(playing, askedBy);
 
-    /// <summary>The pause is not asked for on Ceres, nor while a power bomb's blast is under way, as on the cartridge.</summary>
+    /// <summary>
+    /// The pause is not asked for while a power bomb's blast is under way, as on the cartridge. On Ceres the cartridge
+    /// gives no pause; the game gives one there too, but where play is held to the cartridge's (TAS SYNC, #4459).
+    /// </summary>
     public override bool PauseMayBeAsked(GameSession session, Engine.World.Room room) =>
-        room.Area != Data.Areas.Ceres && !Compatibility.CartridgeSounds.Of(session).PowerBombExploding;
+        (room.Area != Data.Areas.Ceres || !Settings.CartridgePlay.Holds(session)) && !Compatibility.CartridgeSounds.Of(session).PowerBombExploding;
 
     /// <summary>
     /// A new game begins with its page of difficulties and then the opening; under TAS SYNC with the opening alone, on

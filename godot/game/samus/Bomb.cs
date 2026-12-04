@@ -33,6 +33,10 @@ public partial class Bomb : Projectile
     protected override void OnLaunched(Room room)
     {
         base.OnLaunched(room);
+
+        // It is drawn in front of every tile of the room, so that one laid where the ball rolls behind the tiles in
+        // front of her is seen (#4504).
+        ZIndex = Engine.World.RoomDepth.InFrontOfRoom;
         AddChild(new Engine.Actors.Components.SurfaceEmission { Name = "Glow", Glow = 0.8f, Strength = 1f });
     }
 

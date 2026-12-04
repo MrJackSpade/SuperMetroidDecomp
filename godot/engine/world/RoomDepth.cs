@@ -92,7 +92,7 @@ public static class RoomDepth
     /// <summary>The part of the room's tiles that lies in front of the things standing in it.</summary>
     public const int TilesInFront = 20;
 
-    /// <summary>In front of every tile of the room, the ones in front of its things too: where a pickup lies, and an enemy whose data says so.</summary>
+    /// <summary>In front of every tile of the room, the ones in front of its things too: where a pickup lies, a bomb of the player's, and an enemy whose data says so.</summary>
     public const int InFrontOfRoom = 30;
 
     /// <summary>The room's liquid: over the room and what is in it, under the overlays.</summary>

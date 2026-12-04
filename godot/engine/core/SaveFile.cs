@@ -58,7 +58,7 @@ public sealed class SaveFile
     public void Copy(int from, int to) => Write(to, Read(from));
 
     /// <summary>Empties a slot. Emptying an empty slot changes nothing.</summary>
-    public void Clear(int slot) => File.Delete(FileOf(slot));
+    public void Clear(int slot) => Drop(FileOf(slot));
 
     /// <summary>
     /// Whether the game these slots are of has been completed: a record kept beside the slots, which saving, copying
@@ -74,7 +74,7 @@ public sealed class SaveFile
     }
 
     /// <summary>Drops the record that the game has been completed. Dropping one that is not kept changes nothing.</summary>
-    public void ForgetCompletion() => File.Delete(CompletedFile);
+    public void ForgetCompletion() => Drop(CompletedFile);
 
     /// <summary>
     /// The slot last chosen to be played, numbered from 1: a record kept beside the slots, so that the choice of saved
@@ -110,6 +110,16 @@ public sealed class SaveFile
 
     /// <summary>The file that is the record of the slot last chosen.</summary>
     private string ChosenFile => Path.Combine(_folder, "chosen");
+
+    /// <summary>
+    /// Deletes a record kept in the saves folder, when it is kept. The folder is made only by the first record written,
+    /// so before then there is none, and <see cref="File.Delete"/> throws for a file in a folder that does not exist.
+    /// </summary>
+    private static void Drop(string file)
+    {
+        if (File.Exists(file))
+            File.Delete(file);
+    }
 
     /// <summary>The file a slot is kept in.</summary>
     private string FileOf(int slot)

@@ -52,6 +52,24 @@ public sealed class SavingChecks
     }
 
     [Check]
+    public void RecordsAreDroppedBeforeTheSavesFolderIsMade()
+    {
+        // #4468: a fresh install has no saves folder until the first save, and the title drops the record of a
+        // completion when no slot holds a game.
+        using var assets = new TempAssets();
+        string folder = Path.Combine(assets.Folder, "saves");
+        var saves = new SaveFile(folder, 3);
+        Expect.False(Directory.Exists(folder));
+
+        saves.ForgetCompletion();
+        saves.Clear(1);
+
+        Expect.False(saves.GameCompleted);
+        Expect.False(saves.Has(1));
+        Expect.False(Directory.Exists(folder));
+    }
+
+    [Check]
     public void ASlotThatCannotBeReadSaysSo()
     {
         using var assets = new TempAssets();

@@ -156,13 +156,18 @@ public sealed partial class FileSelectSourcePresentation
 
         // The word OPTIONS (#4440), in the lettering the slots' letters are in: the menus' tiles hold that lettering's
         // alphabet in order from A, the first slot's letter.
-        BackgroundTile a = SlotLetter(SaveSlot.A);
-        BackgroundTile[] word = [.. OptionsWord.Select(letter => a with { Tile = a.Tile + (letter - 'A') })];
-        yield return ScreenPictureSubject.Block(FileSelectParts.OptionsWordFrame, default, new Extent16<CharacterCells>(checked((ushort)word.Length), 1), word);
+        // The word HARD (#3038), in the same lettering: VARIA marks a file on hard with MODE:H in it.
+        foreach ((string frame, string text) in Words)
+        {
+            BackgroundTile a = SlotLetter(SaveSlot.A);
+            BackgroundTile[] word = [.. text.Select(letter => a with { Tile = a.Tile + (letter - 'A') })];
+            yield return ScreenPictureSubject.Block(frame, default, new Extent16<CharacterCells>(checked((ushort)word.Length), 1), word);
+        }
     }
 
-    /// <summary>The word the Godot game's file select names its options by.</summary>
-    private const string OptionsWord = "OPTIONS";
+    /// <summary>The words the Godot game's file select shows in the menus' lettering: OPTIONS, which names its options, and HARD, which marks a file on Hard.</summary>
+    private static readonly (string Frame, string Text)[] Words =
+        [(FileSelectParts.OptionsWordFrame, "OPTIONS"), (FileSelectParts.HardWordFrame, "HARD")];
 
     /// <summary>
     /// The name of every picture of file select the menus' sheet holds (#1467), in <see cref="Subjects"/> order: the names
@@ -181,7 +186,8 @@ public sealed partial class FileSelectSourcePresentation
         yield return FileSelectParts.TankFrame(filled: true);
         foreach (SaveSlot slot in SaveSlots.All)
             yield return FileSelectParts.LetterFrame(slot);
-        yield return FileSelectParts.OptionsWordFrame;
+        foreach ((string frame, _) in Words)
+            yield return frame;
     }
 
     /// <summary>

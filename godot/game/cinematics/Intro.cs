@@ -25,6 +25,16 @@ namespace Game.Cinematics;
 /// </remarks>
 public partial class Intro : Cinematic
 {
+    /// <summary>The settings the game the opening begins starts its own layer with: the difficulty chosen for it (#3038).</summary>
+    private readonly Dictionary<string, string> _newGameLayer;
+
+    /// <summary>The opening of a new game whose own layer of settings begins as <paramref name="newGameLayer"/> has it.</summary>
+    public Intro(IReadOnlyDictionary<string, string> newGameLayer)
+    {
+        ArgumentNullException.ThrowIfNull(newGameLayer);
+        _newGameLayer = new Dictionary<string, string>(newGameLayer);
+    }
+
     /// <summary>The data file of what it shows.</summary>
     public string DataFile { get; set; } = "cinematics/intro.json";
 
@@ -382,7 +392,7 @@ public partial class Intro : Cinematic
     {
         // The new game is loaded on the update after the opening's last: whatever the opening did with Samus is
         // forgotten there, and the game begins with her as she starts.
-        return Menus.GameLoad.OfNewGame();
+        return Menus.GameLoad.OfNewGame(_newGameLayer);
     }
 
     /// <summary>Starts a page: its words begin to be typed from the top.</summary>

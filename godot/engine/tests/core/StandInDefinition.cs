@@ -61,13 +61,19 @@ public partial class StandInDefinition : GameDefinition
     public override bool PauseMayBeAsked(GameSession session, Engine.World.Room room) => true;
 
     /// <inheritdoc/>
-    public override GameMode CreateModeForNewGame() => new PlayingMode();
+    public override GameMode CreateModeForNewGame(GameSession session) => new PlayingMode();
 
     /// <inheritdoc/>
     public override GameMode CreateDeathMode(PlayingMode playing) => new StandInLoading();
 
     /// <inheritdoc/>
     public override bool RemainsLeaveDrop(int place) => true;
+
+    /// <inheritdoc/>
+    public override Engine.Actors.PickupType? DropLeft(GameSession session, Engine.Actors.PickupType rolled) => rolled;
+
+    /// <inheritdoc/>
+    public override int DamageToEnemies(GameSession session, Engine.Shared.Hit hit) => hit.Damage;
 
     /// <inheritdoc/>
     public override bool StatusLasts(GameSession session, string status) => true;

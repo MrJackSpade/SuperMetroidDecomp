@@ -194,6 +194,7 @@ public sealed partial class EngineAssetWriter
             ["digits"] = digits,
             ["letters"] = letters,
             ["options"] = Picture(FileSelectParts.OptionsWordFrame, "options"),
+            ["hard"] = Picture(FileSelectParts.HardWordFrame, "hard"),
             ["main_slots"] = mainSlots,
             ["data_slots"] = dataSlots,
             ["places"] = places,

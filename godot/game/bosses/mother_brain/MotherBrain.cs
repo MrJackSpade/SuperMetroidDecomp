@@ -313,7 +313,7 @@ public partial class MotherBrain : Enemy, IClosingStep
         }
 
         Reaction reaction = ReactionTo(hit, part);
-        int damage = reaction.DamageFrom(hit.Damage);
+        int damage = DamageOf(reaction, hit);
         if (damage == 0)
             return LeaveDud(hit);
         Sound(HurtSound);

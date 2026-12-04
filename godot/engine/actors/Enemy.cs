@@ -734,6 +734,17 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// </summary>
     protected void TryPlayerShotsNow() => Room.TryPlayerShotsAgainst(this);
 
+    /// <summary>
+    /// The damage <paramref name="hit"/> does to the enemy, by its answer to it (<paramref name="reaction"/>): the damage
+    /// the hit brings in this game (<see cref="GameDefinition.DamageToEnemies"/>), lessened or added to by the answer.
+    /// </summary>
+    protected int DamageOf(Reaction reaction, Hit hit)
+    {
+        ArgumentNullException.ThrowIfNull(reaction);
+        ArgumentNullException.ThrowIfNull(hit);
+        return reaction.DamageFrom(Room.Session.Definition.DamageToEnemies(Room.Session, hit));
+    }
+
     /// <inheritdoc/>
     public virtual HitResult TakeHit(Hit hit, Collider part)
     {
@@ -751,7 +762,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         if (_unhittable.IsRunning)
             return HitResult.Absorbed;
 
-        int damage = reaction.DamageFrom(hit.Damage);
+        int damage = DamageOf(reaction, hit);
         Health health = HealthOf(part);
         bool lethal = damage > 0 && health.WouldBeEmptiedBy(damage);
         bool takesStatus = reaction.StatusWhen == StatusWhen.Always ||

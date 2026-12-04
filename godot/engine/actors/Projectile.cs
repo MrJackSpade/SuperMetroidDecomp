@@ -1362,10 +1362,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         bool holdsPlace = room.PlaceOf(this) is not null;
         if (_settings.Drops is { } drops && (!holdsPlace || room.HasFreePlace))
         {
-            Inventory inventory = room.Player.Inventory;
-            string? drop = drops.Roll(room.Session.Random, inventory, file => PickupType.Read(room.Content.ReadData(file)).IsUsefulTo(inventory));
-            if (drop is not null)
-                room.Spawn(Pickup.Of(PickupType.Read(room.Content.ReadData(drop)), Position));
+            if (Pickup.Roll(room, drops) is { } drop)
+                room.Spawn(Pickup.Of(drop, Position));
             else if (holdsPlace)
                 room.HoldFreePlace(Position);
         }

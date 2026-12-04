@@ -53,6 +53,17 @@ public sealed class PickupType
             inventory.Add(ThenTo, Quantity - added);
     }
 
+    /// <summary>The same drop, giving <paramref name="quantity"/> in place of what it gives.</summary>
+    public PickupType WithQuantity(int quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        return new PickupType
+        {
+            Name = Name, AddsTo = AddsTo, ThenTo = ThenTo, Quantity = quantity, LastsUpdates = LastsUpdates, Size = Size,
+            Picture = Picture, Timeline = Timeline, Sound = Sound,
+        };
+    }
+
     /// <summary>Reads a pickup type from its data file.</summary>
     public static PickupType Read(DataNode data)
     {

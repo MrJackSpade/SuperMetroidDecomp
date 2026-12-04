@@ -642,7 +642,10 @@ public partial class FileSelectMode : GameMode
         maps.LoadLive(GameLoad.SavedArea(Session));
     }
 
-    /// <summary>Lays over the page what the saved game numbered <paramref name="slot"/> holds: its energy, its tanks and its play time, or that it holds nothing.</summary>
+    /// <summary>
+    /// Lays over the page what the saved game numbered <paramref name="slot"/> holds: its energy, its tanks, its play time
+    /// and whether it is on Hard, or that it holds nothing.
+    /// </summary>
     private void ShowSavedGame(Node2D fields, DataNode layout, int slot)
     {
         DataNode data = ScreenData();
@@ -683,7 +686,14 @@ public partial class FileSelectMode : GameMode
         Digits("Hours", (int)Math.Min(minutes / 60, most), timeAt);
         fields.AddChild(Picture($"Colon{slot}", data.Text("time_colon"), timeAt + PixelOffset.FromWhole(colon * glyph, 0)));
         Digits("Minutes", (int)(minutes % 60), timeAt + PixelOffset.FromWhole((colon + 1) * glyph, 0));
+
+        // A game on Hard is marked so, a row below its time, in the menus' lettering (#3038).
+        if (Game.Settings.HardModeRules.IsOn(save))
+            fields.AddChild(Picture($"Hard{slot}", data.Text("hard"), timeAt + PixelOffset.FromWhole(0, HardBelowTime)));
     }
+
+    /// <summary>How far below a saved game's time the mark of a game on Hard stands: a row of the lettering.</summary>
+    private const int HardBelowTime = 8;
 
     /// <summary>Puts the cursor beside the row it points at.</summary>
     private void PlaceCursor()

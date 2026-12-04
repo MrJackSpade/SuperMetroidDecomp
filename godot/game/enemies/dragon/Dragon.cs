@@ -115,7 +115,7 @@ public partial class Dragon : Enemy
     private void StrikeWing(Hit hit, Collider part)
     {
         Reaction reaction = ReactionTo(hit, part);
-        int damage = reaction.DamageFrom(hit.Damage);
+        int damage = DamageOf(reaction, hit);
         _wingHealth -= damage;
         _wingClosed = true;
         if (ListedAfterWing.IsEmpty || GetNodeOrNull<Enemy>(ListedAfterWing) is not { IsDead: false } next)

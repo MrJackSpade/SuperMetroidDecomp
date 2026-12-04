@@ -157,6 +157,12 @@ public partial class Station : RoomObject
     private bool _asking;
     private bool _usedThisVisit;
 
+    /// <summary>What it does with the player it holds before it asks, while that goes on; null when nothing does.</summary>
+    private IStationPrelude? _prelude;
+
+    /// <summary>The effect its work leaves, kept from the update it took the player on through its prelude.</summary>
+    private string _effect = "";
+
     /// <summary>
     /// Whether one who stands in it stood plainly in it on the update before, as the cartridge's station floor is
     /// touched by their movement and taken by the station on its next update.
@@ -182,7 +188,7 @@ public partial class Station : RoomObject
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        (_busy, _asking) = (false, false);
+        (_busy, _asking, _prelude) = (false, false, null);
         (_doneSoundWait, _resting) = (Countdown.Over, Countdown.Over);
         // A game that resumes at a station begins with the player standing in it.
         _usedThisVisit = HowUsed == Use.StandingIn && Room.Entry is { } entry && entry.EntryPoint == (ResumesAt.Length > 0 ? ResumesAt : Name);
@@ -221,6 +227,18 @@ public partial class Station : RoomObject
         // A question still up is answered as it hands back, not here.
         if (_asking)
             return;
+
+        // What it does with the player before it asks goes on until it is done, and then it asks.
+        if (_prelude is { } prelude)
+        {
+            if (!prelude.Continues())
+            {
+                _prelude = null;
+                Ask(_effect, held: true);
+            }
+
+            return;
+        }
 
         if (_busy)
         {
@@ -276,27 +294,59 @@ public partial class Station : RoomObject
 
         if (AsksFirst.Length > 0)
         {
-            // The answer is acted on as the question hands back, in the update that asked it and before the rest of
-            // that update is played: a yes takes hold of the player and begins the work there.
-            _asking = true;
-            Room.Session.RequestQuestion(AsksFirst, yes =>
+            // One that does something with the player before it asks takes hold of them first, and plays its first
+            // update of it on the update it took them; it asks on the update it is done.
+            if (HowUsed == Use.StandingIn && PreludeFor(player) is { } first)
             {
-                _asking = false;
-                if (!yes)
+                Hold(player);
+                if (first.Continues())
                 {
-                    _usedThisVisit = true;
+                    (_prelude, _effect) = (first, effect);
                     return;
                 }
 
-                Hold(Room.Player);
-                BeginWork(effect);
-            });
+                Ask(effect, held: true);
+                return;
+            }
+
+            Ask(effect, held: false);
             return;
         }
 
         if (HowUsed == Use.StandingIn)
             Hold(player);
         BeginWork(effect);
+    }
+
+    /// <summary>
+    /// What the station does with the player it has taken before it asks whether to be used, one update at a time:
+    /// nothing, unless a station of the game says. It holds them through it.
+    /// </summary>
+    protected virtual IStationPrelude? PreludeFor(Player player) => null;
+
+    /// <summary>
+    /// Asks whether to be used. The answer is acted on as the question hands back, in the update that asked it and
+    /// before the rest of that update is played: a yes takes hold of the player, if the station does not hold them
+    /// already, and begins the work there; a no lets go of one it holds.
+    /// </summary>
+    private void Ask(string effect, bool held)
+    {
+        _asking = true;
+        Room.Session.RequestQuestion(AsksFirst, yes =>
+        {
+            _asking = false;
+            if (!yes)
+            {
+                _usedThisVisit = true;
+                if (held && Room.Player.State is UsingStationState)
+                    Room.Player.Release();
+                return;
+            }
+
+            if (!held)
+                Hold(Room.Player);
+            BeginWork(effect);
+        });
     }
 
     /// <summary>

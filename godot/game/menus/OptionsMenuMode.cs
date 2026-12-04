@@ -18,8 +18,8 @@ namespace Game.Menus;
 /// and over the paused game, where what is set is that game's own layer, which overrides the home layer for it alone
 /// and is kept with its save (<see cref="LayeredSettings"/>). Up and down move between the rows; left, right and
 /// confirm change a setting, confirm opens a page; cancel goes back a page, and from the first leaves, as confirm does
-/// on its last row. Over the paused game, pause and item select leave at once. It is drawn on the options' background
-/// with the options' cursor and sounds, in the game's font. Nothing of it is the cartridge's.
+/// on its last row. Over the paused game, pause and item select leave at once. It is drawn in the look of the game's own
+/// menus (<see cref="OptionsMenuLook"/>), with the options' sounds. Nothing of it is the cartridge's.
 /// </summary>
 public partial class OptionsMenuMode : GameMode
 {
@@ -38,11 +38,9 @@ public partial class OptionsMenuMode : GameMode
     /// </summary>
     private sealed record Page(string Heading, Row[] Rows, string? Within = null, int Values = ValueX);
 
-    private const int HeadingX = 56, HeadingY = 16;
-
     /// <summary>Where the line naming the room stands on the debug page: below the heading, centred on the standard screen.</summary>
     private const int RoomY = 26, ScreenWidth = 256;
-    private const int NameX = 56, ValueX = 184, FirstRowY = 40, RowStep = 16;
+    private const int ValueX = 184;
 
     /// <summary>The lowest a row may stand: a page with more rows than fit at <see cref="RowStep"/> has them closer.</summary>
     private const int LastRowY = 208;
@@ -53,14 +51,8 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>Where the settings of a page with long names and short settings stand across, clear of its longest row.</summary>
     private const int WideValueX = 216;
 
-    /// <summary>Where the cursor lies beside a row: as far left of the row's name, and as far below its top, as the options' page of buttons has it.</summary>
-    private const int CursorX = 40, CursorBelow = 8;
-
     /// <summary>How many minutes one step of the ending's time is, and the most it can be set to.</summary>
     private const int EndingStep = 60, EndingMost = 99 * 60;
-
-    /// <summary>The data file of the options, whose background, cursor, fades and sounds this menu uses.</summary>
-    private const string OptionsFile = "menus/options.json";
 
     private readonly GameMode? _over;
     private readonly string _room;
@@ -79,7 +71,7 @@ public partial class OptionsMenuMode : GameMode
     private int _row;
 
     /// <summary>How far apart the rows of the page shown stand.</summary>
-    private int _rowStep = RowStep;
+    private int _rowStep = OptionsMenuLook.RowStep;
 
     /// <summary>The button mapping the Mapping page binds by, made as the menu is come to.</summary>
     private ButtonMapping? _mapping;
@@ -114,25 +106,14 @@ public partial class OptionsMenuMode : GameMode
     /// <inheritdoc/>
     protected override void Enter()
     {
-        _data = Session.Content.ReadData(OptionsFile);
+        _data = Session.Content.ReadData(OptionsMenuLook.DataFile);
         _writes = AtHomeScreen ? Session.Options.Settings : Session.GameLayer;
         _mapping = new ButtonMapping(Session);
         _grantedAtEntry = TesterAssists.Of(Session).Settings.GrantsAllEquipment;
         _pages = Pages();
 
         // Over the pause screen and its fade, and covering both; at home, a screen of its own.
-        var layer = _layer = new ScreenLayer { Name = "Screen", Layer = AtHomeScreen ? 10 : 30 };
-        AddChild(layer);
-        layer.AddChild(new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) });
-        layer.AddChild(new WidePicture
-        {
-            Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("background")),
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MirroredBeyond = MirroredSides.Left | MirroredSides.Right,
-            MirroredWidth = _data.Int("background_stars_width"),
-        });
-        _cursor = CinematicSprite.Of(Session.Content, TimelineSet.ReadFrom(_data).Get("cursor"), PixelPosition.Origin);
-        _cursor.Name = "Cursor";
-        layer.AddChild(_cursor);
+        (_layer, _cursor) = OptionsMenuLook.Lay(this, Session, _data, depth: AtHomeScreen ? 10 : 30);
         ShowPage(null);
         if (!AtHomeScreen)
             return;
@@ -275,7 +256,7 @@ public partial class OptionsMenuMode : GameMode
             line.QueueFree();
         _lines.Clear();
         _values.Clear();
-        AddLine(layer, "Heading", page is { } shown ? _pages[shown].Heading : "OPTIONS", HeadingX, HeadingY);
+        AddLine(layer, "Heading", page is { } shown ? _pages[shown].Heading : "OPTIONS", OptionsMenuLook.HeadingX, OptionsMenuLook.HeadingY);
         if (page is { } open && _pages[open].Heading == "DEBUG" && _room.Length > 0)
         {
             int roomWidth = _room.Length * Font().Cell.X;
@@ -283,13 +264,13 @@ public partial class OptionsMenuMode : GameMode
         }
 
         Row[] rows = Rows;
-        _rowStep = rows.Length == 0 ? RowStep : Math.Min(RowStep, (LastRowY - FirstRowY) / rows.Length);
+        _rowStep = rows.Length == 0 ? OptionsMenuLook.RowStep : Math.Min(OptionsMenuLook.RowStep, (LastRowY - OptionsMenuLook.FirstRowY) / rows.Length);
         int values = page is { } at ? _pages[at].Values : ValueX;
         for (int index = 0; index <= rows.Length; index++)
         {
-            int y = FirstRowY + index * _rowStep;
+            int y = OptionsMenuLook.FirstRowY + index * _rowStep;
             string name = index < rows.Length ? rows[index].Name : page is null ? "EXIT" : "BACK";
-            AddLine(layer, $"Name{index + 1}", name, NameX, y);
+            AddLine(layer, $"Name{index + 1}", name, OptionsMenuLook.NameX, y);
             if (index < rows.Length)
                 _values.Add(AddLine(layer, $"Value{index + 1}", "", values, y));
         }
@@ -452,29 +433,23 @@ public partial class OptionsMenuMode : GameMode
     private void PlaceCursor()
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
-        cursor.Place = PixelPosition.FromWhole(CursorX, FirstRowY + _row * _rowStep + CursorBelow);
+        cursor.Place = OptionsMenuLook.CursorBeside(_row, _rowStep);
         cursor.ShowPlace();
     }
 
     /// <summary>Adds one line in the game's font, with its corner at a place on the screen.</summary>
     private ChoiceList AddLine(ScreenLayer layer, string name, string words, int x, int y)
     {
-        var line = new ChoiceList { Name = name, Font = Font(), Mark = "", Position = new Vector2(x, y) };
-        if (words.Length > 0)
-            line.Present([InFont(words)]);
+        ChoiceList line = OptionsMenuLook.Line(Session, name, words, x, y);
         layer.AddChild(line);
         _lines.Add(line);
         return line;
     }
 
-    private PixelFont Font() => Session.Font ?? throw new InvalidOperationException("The game has no font to show its options menu in.");
+    private PixelFont Font() => OptionsMenuLook.Font(Session);
 
     /// <summary>Words as the game's font can show them: in capitals, with a space for each character the font has not.</summary>
-    private string InFont(string words)
-    {
-        PixelFont font = Font();
-        return string.Concat(words.ToUpperInvariant().Select(character => font.Has(character) ? character : ' '));
-    }
+    private string InFont(string words) => OptionsMenuLook.InFont(Font(), words);
 
     private void Sound(string name) => Session.Sounds.Request((_data ?? throw NotShown()).Text(name), channel: "menu");
 

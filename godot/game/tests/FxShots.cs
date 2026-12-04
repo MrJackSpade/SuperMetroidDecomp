@@ -194,6 +194,8 @@ public partial class FxShots : Node
         ("hud_t3032_mapped", "res://game/rooms/crateria/crateria_power_bombs.tscn", "-", -1, -1, Facing.Right, false, 20),
         ("pausemap_t3032_mapped_switch", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 200),
         ("fileselect_t4440_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("difficulty_t3038_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("fileselect_hardsave_t3038_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("ceresdestruction_t4435_r2_at176.976.1576", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1577),
         ("introhold_t3034_at1.150.299", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 300),
         ("intro_t4435_r2_at6700.6800.6900.7000.7100.7200.7300.7400", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 7401),
@@ -341,12 +343,14 @@ public partial class FxShots : Node
                     return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
                 if (room.Name.StartsWith("fileselect", StringComparison.Ordinal))
                     return new Game.Menus.FileSelectMode();
+                if (room.Name.StartsWith("difficulty", StringComparison.Ordinal))
+                    return new Game.Menus.DifficultyMode();
                 if (room.Name.StartsWith("options", StringComparison.Ordinal))
                     return new Game.Menus.OptionsMode();
                 // A row "intro" plays the opening from its start, a button tapped every fifty updates to turn its pages;
                 // "introhold" holds shoot from its first update, to skip it.
                 if (room.Name.StartsWith("intro", StringComparison.Ordinal))
-                    return new Game.Cinematics.Intro();
+                    return new Game.Cinematics.Intro(new Dictionary<string, string>());
                 // A row "ceresdestruction" plays Ceres's destruction from its start.
                 if (room.Name.StartsWith("ceresdestruction", StringComparison.Ordinal))
                     return new Game.Cinematics.CeresDestruction { LandingRoom = "res://game/rooms/crateria/landing_site.tscn", LandingEntry = "AtZebesArrival" };
@@ -385,6 +389,22 @@ public partial class FxShots : Node
         Options options = Options.Load(Path.Combine(temp, "options.json"), probe.StandardBindings);
         options.AddMissingControls(probe.StandardControls);
         options.ApplyBindings(probe.AllActions);
+
+        // A row "_hardsave" has a game on Hard saved in the first slot and one on Normal in the second (#3038).
+        if (room.Name.Contains("_hardsave", StringComparison.Ordinal))
+        {
+            var saves = new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots);
+            foreach ((int slot, bool hard) in new[] { (1, true), (2, false) })
+            {
+                var layer = new Dictionary<string, string>();
+                Game.Settings.PlayerSettings.HardMode.Set(layer, hard);
+                saves.Write(slot, new SaveData
+                {
+                    Room = "res://game/rooms/crateria/landing_site.tscn", EntryPoint = "Ship", PlayUpdates = 3600 * 75,
+                    Amounts = new() { ["energy"] = 199 }, Capacities = new() { ["energy"] = 299 }, Settings = layer,
+                });
+            }
+        }
 
         // A row "_tassync" plays with TAS SYNC on, as a recording does.
         if (room.Name.Contains("_tassync", StringComparison.Ordinal))

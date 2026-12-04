@@ -79,8 +79,7 @@ public partial class Pickup : Node2D, IRoomEntity
         // With no place free for it the drop is not made, and not rolled either.
         if (!room.HasFreePlace)
             return null;
-        Inventory inventory = room.Player.Inventory;
-        string? drop = table.Roll(room.Session.Random, inventory, file => PickupType.Read(room.Content.ReadData(file)).IsUsefulTo(inventory));
+        PickupType? drop = Roll(room, table);
         if (drop is null)
         {
             // A drop that comes to nothing still holds the place found for it, for the pause of a spent drop.
@@ -89,9 +88,22 @@ public partial class Pickup : Node2D, IRoomEntity
             return null;
         }
 
-        Pickup pickup = Of(PickupType.Read(room.Content.ReadData(drop)), at);
+        Pickup pickup = Of(drop, at);
         room.Spawn(pickup);
         return pickup;
+    }
+
+    /// <summary>
+    /// Rolls <paramref name="table"/> for the player of <paramref name="room"/>: the drop it gives, as the game leaves
+    /// it (<see cref="Engine.Core.GameDefinition.DropLeft"/>), or none for a roll of nothing.
+    /// </summary>
+    public static PickupType? Roll(Room room, DropTable table)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(table);
+        Inventory inventory = room.Player.Inventory;
+        string? drop = table.Roll(room.Session.Random, inventory, file => PickupType.Read(room.Content.ReadData(file)).IsUsefulTo(inventory));
+        return drop is null ? null : room.Session.Definition.DropLeft(room.Session, PickupType.Read(room.Content.ReadData(drop)));
     }
 
     /// <summary>Gives the pickup to the player now, as something that reaches out for it does.</summary>

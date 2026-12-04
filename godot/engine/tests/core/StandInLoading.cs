@@ -15,6 +15,6 @@ public partial class StandInLoading : GameMode
     {
         return Session.LoadSlot() is { } save
             ? new PlayingMode(save.Room, save.EntryPoint)
-            : Session.Definition.CreateModeForNewGame();
+            : Session.Definition.CreateModeForNewGame(Session);
     }
 }

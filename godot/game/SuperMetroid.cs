@@ -60,8 +60,12 @@ public partial class SuperMetroid : GameDefinition
     public override bool PauseMayBeAsked(GameSession session, Engine.World.Room room) =>
         room.Area != Data.Areas.Ceres && !Compatibility.CartridgeSounds.Of(session).PowerBombExploding;
 
-    /// <summary>A new game begins with the opening.</summary>
-    public override GameMode CreateModeForNewGame() => new Intro();
+    /// <summary>
+    /// A new game begins with its page of difficulties and then the opening; under TAS SYNC with the opening alone, on
+    /// Normal, as on the cartridge (#3038).
+    /// </summary>
+    public override GameMode CreateModeForNewGame(GameSession session) =>
+        Settings.CartridgePlay.Holds(session) ? new Intro(new Dictionary<string, string>()) : new Menus.DifficultyMode();
 
     /// <summary>Play goes by the display unless it is held to the cartridge's (TAS SYNC, a demo, the opening).</summary>
     public override bool PlaysByDisplay(GameSession session) => !Settings.CartridgePlay.Holds(session);
@@ -146,6 +150,13 @@ public partial class SuperMetroid : GameDefinition
 
     /// <summary>The cartridge's death explosion in the first of the enemies' places never becomes a pickup, though its drop is rolled.</summary>
     public override bool RemainsLeaveDrop(int place) => place != 0;
+
+    /// <summary>A drop is left as it was rolled, but in hard mode (<see cref="Settings.HardModeRules.DropLeft"/>).</summary>
+    public override Engine.Actors.PickupType? DropLeft(GameSession session, Engine.Actors.PickupType rolled) =>
+        Settings.HardModeRules.DropLeft(session, rolled);
+
+    /// <summary>A hit brings its own damage, but one of her shots in hard mode (<see cref="Settings.HardModeRules.DamageToEnemies"/>).</summary>
+    public override int DamageToEnemies(GameSession session, Hit hit) => Settings.HardModeRules.DamageToEnemies(session, hit);
 
     /// <summary>Samus's speed is read against its limits as the cartridge reads it.</summary>
     public override Engine.Actors.ISpeedReadings CreateSpeedReadings() => new Compatibility.CartridgeSpeedReadings();

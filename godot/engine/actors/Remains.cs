@@ -111,12 +111,11 @@ public partial class Remains : Node2D, IRoomEntity
 
         // The drop is rolled wherever the remains lie, and the pickup takes the place they held. Remains in a place
         // the game says leaves no drop have rolled for nothing.
-        Inventory inventory = room.Player.Inventory;
-        string? drop = _drops.Roll(room.Session.Random, inventory, file => PickupType.Read(room.Content.ReadData(file)).IsUsefulTo(inventory));
+        PickupType? drop = Pickup.Roll(room, _drops);
         Pickup? pickup = null;
         if (drop is not null && (room.PlaceOf(this) is not { } place || room.Session.Definition.RemainsLeaveDrop(place)))
         {
-            pickup = Pickup.Of(PickupType.Read(room.Content.ReadData(drop)), Position);
+            pickup = Pickup.Of(drop, Position);
             room.SpawnInPlaceOf(this, pickup);
         }
         else

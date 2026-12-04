@@ -25,7 +25,7 @@ public partial class GameLoad : GameMode
     public static GameLoad OfSlot(bool appears) => new(session =>
     {
         if (session.LoadSlot() is not { } save)
-            return session.Definition.CreateModeForNewGame();
+            return session.Definition.CreateModeForNewGame(session);
 
         // Loading the game sets the copies of the explored map the cartridge keeps from it; the live map stays.
         KeptExploredMaps.Of(session).LoadFile(session, save);
@@ -71,11 +71,21 @@ public partial class GameLoad : GameMode
 
     /// <summary>
     /// A new game, in the game's first room. Whatever came before did with Samus is forgotten: she is as she starts.
-    /// The game is saved to the session's slot as it is made, so that it is taken up again at its arrival there.
+    /// The game's own layer of settings begins as <paramref name="layer"/> has it: its difficulty, chosen for it before
+    /// its opening (#3038). The game is saved to the session's slot as it is made, so that it is taken up again at its
+    /// arrival there, with its layer.
     /// </summary>
-    public static GameLoad OfNewGame() => new(session =>
+    public static GameLoad OfNewGame(IReadOnlyDictionary<string, string> layer)
+    {
+        ArgumentNullException.ThrowIfNull(layer);
+        return OfNewGameWith(new Dictionary<string, string>(layer));
+    }
+
+    private static GameLoad OfNewGameWith(Dictionary<string, string> layer) => new(session =>
     {
         session.BeginAgain();
+        foreach ((string name, string value) in layer)
+            session.GameLayer[name] = value;
         Assists.TesterAssists.Of(session).AfterNewGame(session);
         return new Arrival(new PlayingMode(), Arrival.OrdinaryWaits, savesFirstArrival: true);
     });

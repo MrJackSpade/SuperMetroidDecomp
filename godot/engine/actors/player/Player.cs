@@ -3050,23 +3050,26 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     {
         int hundredths = _addedOngoing;
         _addedOngoing = 0;
-        int fromRoom = 0;
         foreach ((string source, int amount) in Room.OngoingDamageAt(Feet, Stops))
         {
-            if (Room.Liquid is { } liquid && source == liquid.Type.Name &&
-                (!State.HarmedByLiquid || Inventory.IsAnyOn(liquid.Type.DamageCancelledBy)))
+            if (Room.Liquid is { } liquid && source == liquid.Type.Name)
             {
-                continue;
+                if (!State.HarmedByLiquid || Inventory.IsAnyOn(liquid.Type.DamageCancelledBy) || IsCancelled(source))
+                    continue;
+
+                // What the liquid adds is the game's to say, by what the update has gathered before it.
+                hundredths += LiquidDamageAdded(hundredths, amount);
+            }
+            else
+            {
+                if (IsCancelled(source))
+                    continue;
+                hundredths += amount;
             }
 
-            if (IsCancelled(source))
-                continue;
-            fromRoom += amount;
             if (amount > 0)
                 OnRoomDamage(source);
         }
-
-        hundredths += fromRoom;
 
         int blockHit = 0;
         // The blocks they were in as the update began, and the solid ones that stopped a move of theirs on it.
@@ -3148,6 +3151,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// player. The game says: what it keeps of a part of a point, what its equipment lessens, and when a point is taken.
     /// </summary>
     protected abstract int OngoingPointsTaken(int hundredths);
+
+    /// <summary>
+    /// What the room's liquid adds to this update's ongoing damage, in hundredths of a point: it does
+    /// <paramref name="hundredths"/>, and the update has gathered <paramref name="gathered"/> before it. The game says.
+    /// </summary>
+    protected abstract int LiquidDamageAdded(int gathered, int hundredths);
 
     /// <summary>
     /// Called on each update for each thing of the room itself that does the player ongoing damage, its heat or its

@@ -142,8 +142,11 @@ public abstract partial class GameDefinition : Resource
     /// </summary>
     public abstract bool PauseMayBeAsked(GameSession session, World.Room room);
 
-    /// <summary>Makes the mode a new game begins in: play in the first room, or whatever the game shows first.</summary>
-    public abstract GameMode CreateModeForNewGame();
+    /// <summary>
+    /// Makes the mode a new game begins in, for <paramref name="session"/>: play in the first room, or whatever the game
+    /// shows first.
+    /// </summary>
+    public abstract GameMode CreateModeForNewGame(GameSession session);
 
     /// <summary>
     /// Whether play goes by all the display shows, not the camera's view alone (<see cref="GameSession.PlayView"/>):
@@ -244,6 +247,18 @@ public abstract partial class GameDefinition : Resource
     /// have rolled, in a room that keeps a count of such places.
     /// </summary>
     public abstract bool RemainsLeaveDrop(int place);
+
+    /// <summary>
+    /// What a drop rolled as <paramref name="rolled"/> leaves in <paramref name="session"/>: that drop, another, or
+    /// none, which leaves what a roll of nothing leaves.
+    /// </summary>
+    public abstract PickupType? DropLeft(GameSession session, PickupType rolled);
+
+    /// <summary>
+    /// The damage <paramref name="hit"/> brings to an enemy in <paramref name="session"/>, before the enemy's answer to
+    /// it lessens or adds to it.
+    /// </summary>
+    public abstract int DamageToEnemies(GameSession session, Hit hit);
 
     /// <summary>How many updates the session's clock counts before it comes round to zero; nothing for a clock that never does.</summary>
     [Export]

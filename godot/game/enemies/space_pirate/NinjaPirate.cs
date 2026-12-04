@@ -96,7 +96,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
         if (hit.Carries(new HitKind(HitKinds.Bomb)))
             return HitResult.Ignored;
         bool shot = hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
-        if (!shot || box == Box.Plain || (box == Box.Vulnerable && ReactionTo(hit, part).DamageFrom(hit.Damage) > 0))
+        if (!shot || box == Box.Plain || (box == Box.Vulnerable && DamageOf(ReactionTo(hit, part), hit) > 0))
             return base.TakeHit(hit, part);
         BeUnhittableFor(ReflectUnhittableUpdates);
         Sound(ReflectSound);

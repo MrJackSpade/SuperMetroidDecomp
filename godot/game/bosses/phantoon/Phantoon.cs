@@ -431,7 +431,7 @@ public partial class Phantoon : Enemy
     }
 
     /// <inheritdoc/>
-    protected override void OnHurt(Hit hit, Collider part) => AnswerShot(hit, base.ReactionTo(hit, part).DamageFrom(hit.Damage));
+    protected override void OnHurt(Hit hit, Collider part) => AnswerShot(hit, DamageOf(base.ReactionTo(hit, part), hit));
 
     /// <summary>
     /// A shot that harms him not at all, as a shinespark's echo does, is answered as one that hurts is while he is

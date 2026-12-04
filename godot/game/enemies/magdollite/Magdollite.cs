@@ -191,7 +191,7 @@ public partial class Magdollite : Enemy
     /// </summary>
     private void StrikeTrailingParts(Hit hit, Collider part)
     {
-        int damage = ReactionTo(hit, part).DamageFrom(hit.Damage);
+        int damage = DamageOf(ReactionTo(hit, part), hit);
         if (damage <= 0)
             return;
         if (_overlayHealth > 0 && (_overlayHealth -= damage) <= 0)

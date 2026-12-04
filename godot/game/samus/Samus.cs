@@ -2469,8 +2469,15 @@ public partial class Samus : Player
     /// <inheritdoc/>
     protected override bool AcceptsHit(Hit hit) => State is not IUntouchable;
 
-    /// <summary>A hit's damage, lessened by her suit: the Gravity suit's share when it is on, else the Varia suit's.</summary>
-    protected override int DamageFrom(Hit hit) => hit.Damage / SuitDivisor;
+    /// <summary>
+    /// A hit's damage, doubled in hard mode (<see cref="Game.Settings.HardModeRules"/>), then lessened by her suit: the
+    /// Gravity suit's share when it is on, else the Varia suit's.
+    /// </summary>
+    protected override int DamageFrom(Hit hit) => Game.Settings.HardModeRules.DamageToSamus(Room.Session, hit.Damage) / SuitDivisor;
+
+    /// <summary>A liquid adds its damage, or in hard mode what VARIA's doubling of it leaves (<see cref="Game.Settings.HardModeRules.LiquidAdds"/>).</summary>
+    protected override int LiquidDamageAdded(int gathered, int hundredths) =>
+        Game.Settings.HardModeRules.LiquidAdds(Room.Session, gathered, hundredths);
 
     /// <summary>The part of one energy she holds beyond her whole energy, which ongoing damage is taken from first.</summary>
     private readonly Compatibility.EnergyFraction _energyFraction = new();
@@ -3102,6 +3109,16 @@ public partial class Samus : Player
     /// her animation.
     /// </summary>
     private int StrideSlowing => PictureHold(asChangeBegins: false);
+
+    /// <summary>
+    /// Turns the low-energy warning off and stops what sounds on its channel, as a save station that refills her in hard
+    /// mode does as it begins (#3038): while her energy is still low the warning starts again on her next update.
+    /// </summary>
+    public void SilenceLowEnergyWarning()
+    {
+        _warningOfLowEnergy = false;
+        Room.Session.Sounds.Request(Sounds.RoomStop, channel: "warning");
+    }
 
     /// <summary>Starts the warning as her energy falls low and stops it as her energy recovers. The warning goes on by itself in between.</summary>
     private void WarnOfLowEnergy()

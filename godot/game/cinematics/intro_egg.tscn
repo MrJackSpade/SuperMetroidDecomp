@@ -7,8 +7,8 @@
 script = ExtResource("1")
 DataFile = "cinematics/intro_egg.json"
 
-[node name="Egg" type="Node2D" parent="."]
+[node name="Baby" type="Node2D" parent="."]
 script = ExtResource("2")
 
-[node name="Baby" type="Node2D" parent="."]
+[node name="Egg" type="Node2D" parent="."]
 script = ExtResource("2")

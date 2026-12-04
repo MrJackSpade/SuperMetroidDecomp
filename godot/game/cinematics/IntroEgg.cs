@@ -243,6 +243,10 @@ public partial class IntroEgg : RoomObject
         // It is shown at its own whole pixel, as the egg is at its.
         baby.Position = new Vector2(_babyAt.X.Whole - Position.X.Whole, _babyAt.Y.Whole - Position.Y.Whole);
         baby.ZIndex = BabyIsInFront ? 1 : RoomDepth.BehindThings;
+
+        // The egg is drawn over the larva, on whichever side of Samus the larva is, as the cartridge draws the egg
+        // before the larva among the flashback's actors: at the larva's depth, listed after it.
+        Visual("Egg").ZIndex = baby.ZIndex;
     }
 
     /// <summary>The speed that takes something a step nearer a place, never past its limit either way.</summary>

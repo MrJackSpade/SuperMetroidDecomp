@@ -17,7 +17,7 @@ namespace Game.Menus;
 /// and the tester's debug settings), listed on its first page, each a row for each setting with what it is now set to. It is
 /// come to from the home screen, where what is set is the home layer of the settings that every new game starts from,
 /// and over the paused game, where what is set is that game's own layer, which overrides the home layer for it alone
-/// and is kept with its save (<see cref="LayeredSettings"/>). Up and down move between the rows; left, right and
+/// and is kept with its save as the menu is left, so that going back to the save keeps it (<see cref="LayeredSettings"/>, #4506). Up and down move between the rows; left, right and
 /// confirm change a setting, confirm opens a page; cancel goes back a page, and from the first leaves, as confirm does
 /// on its last row. Over the paused game, pause and item select leave at once. It is drawn in the look of the game's own
 /// menus (<see cref="OptionsMenuLook"/>), with the options' sounds. At home it keeps a picture of the game beneath it
@@ -556,7 +556,10 @@ public partial class OptionsMenuMode : GameMode
         return _over ?? throw NotShown();
     }
 
-    /// <summary>Keeps what was set: the tester's settings saved, and over play, the full inventory given if it was switched on here.</summary>
+    /// <summary>
+    /// Keeps what was set: the tester's settings saved, and over play, the game's settings kept with its save and the
+    /// full inventory given if it was switched on here.
+    /// </summary>
     private void Keep()
     {
         TesterAssists assists = TesterAssists.Of(Session);
@@ -565,6 +568,11 @@ public partial class OptionsMenuMode : GameMode
         // Buttons bound and the window set over play are kept as they are at home: they are the machine's, not the game's.
         if (!AtHomeScreen && (_mapping is { Changed: true } || _windowChanged))
             Session.Options.Save();
+
+        // The game's settings set over play are kept with its save as the menu is left, and only then: going back to
+        // the save, as a death does, keeps them (#4506).
+        if (!AtHomeScreen)
+            Session.Saves.KeepSettings(Session.Slot, Session.GameLayer);
         if (!AtHomeScreen && assists.Settings.GrantsAllEquipment && !_grantedAtEntry)
             TesterAssists.GrantEquipment(Session);
     }

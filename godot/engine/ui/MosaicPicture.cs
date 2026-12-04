@@ -4,9 +4,9 @@ namespace Engine.Ui;
 
 /// <summary>
 /// A picture that can be shown in coarse blocks: every block of so many pixels each way takes the colour of its
-/// top-left pixel. At a block width of 1 it is the picture as it is.
+/// top-left pixel. At a block width of 1 it is the picture as it is. Shown beyond its sides as a wide picture is.
 /// </summary>
-public partial class MosaicPicture : Sprite2D
+public partial class MosaicPicture : WidePicture
 {
     /// <summary>
     /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an

@@ -83,9 +83,14 @@ public sealed partial class EngineAssetWriter
         // A floor's colours are changed where it is drawn, so its map of regions is written with it.
         string Floor(CeresFloorShot shot, string name) =>
             _sheets.WriteSpriteWithRegions(_tree, SpriteSheetId.CeresFloor, CeresFloors.FrameName(shot), $"{folder}/{name}.png");
+        // The stars beyond the standard screen's sides on a wide display while the station is seen (#4435): those
+        // seen from behind the gunship on its way there, in the same colours as the vortex's own stars, and stars alone.
+        CeresFlightActorDefinition starsBeyond = CeresFlightActors.RearViewActor(CeresRearViewActorRole.RearStars);
+        string spaceBeyond = OnlyPicture(CeresTimeline(starsBeyond.Animation, starsBeyond.Colouring, SpriteSheetId.CeresFlightSprites, $"{folder}/space_beyond"));
         _tree.WriteData("cinematics/ceres_destruction.json", new JsonObject
         {
             ["backdrop"] = Colour(artwork.CeresFlight.Backdrop),
+            ["space_beyond"] = spaceBeyond,
             ["station_floor"] = Floor(CeresFloorShot.Station, "station_floor"),
             ["explosion_floor"] = Floor(CeresFloorShot.Explosion, "explosion_floor"),
             ["approach_floor"] = Floor(CeresFloorShot.ZebesApproach, "approach_floor"),

@@ -145,10 +145,12 @@ public sealed partial class EngineAssetWriter
         foreach (string frame in MenuMissileFrames.Names)
             cursorSteps.Add(new JsonObject { ["picture"] = cursorPictures.Of(frame), ["updates"] = placed.CursorFrameDuration });
 
+        string background = _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, GameOptionsNames.BackgroundFrame, folder + "/background.png");
         _tree.WriteData("menus/options.json", new JsonObject
         {
             ["backdrop"] = Colour(screens.Backdrops.Menus),
-            ["background"] = _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, GameOptionsNames.BackgroundFrame, folder + "/background.png"),
+            ["background"] = background,
+            ["background_stars_width"] = StarsBesidePlanet(background),
             ["headings"] = headings,
             ["primary"] = _sheets.WriteSprite(
                 _tree, SpriteSheetId.MenuPictures, GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Primary, TextLanguage.English)), folder + "/primary.png"),

@@ -192,6 +192,8 @@ public sealed partial class EngineAssetWriter
             ["front_floor"] = Whole(SpriteSheetId.CeresFloor, CeresFloors.FrameName(CeresFloorShot.FlightFront), "front_floor"),
             ["rear_floor"] = _sheets.WriteSpriteWithRegions(_tree, SpriteSheetId.CeresFloor, CeresFloors.FrameName(CeresFloorShot.FlightRear), $"{folder}/rear_floor.png"),
             ["rear_view"] = rearView,
+            // The stars beyond the standard screen's sides on a wide display (#4435): the rear view's own.
+            ["space_beyond"] = OnlyPicture(timelines[Named(CeresRearViewActorRole.RearStars)]!),
             // The gunship's engine flickers on its picture from behind, and the station's lights blink on its sprite,
             // from the update the view from behind is set up: the old game's two changes of colours, step for step.
             ["engine_flicker"] = ColourSteps(CeresFlightSceneDefinitions.GunshipEngineFlicker, shade => ShadeChange(
@@ -267,6 +269,16 @@ public sealed partial class EngineAssetWriter
         }
 
         return words.ToString();
+    }
+
+    /// <summary>The one picture every step of <paramref name="timeline"/> shows.</summary>
+    /// <exception cref="InvalidDataException">Its steps show more than one picture.</exception>
+    private static string OnlyPicture(JsonNode timeline)
+    {
+        string[] pictures = [.. timeline["steps"]!.AsArray().Select(step => (string)step!["picture"]!).Distinct(StringComparer.Ordinal)];
+        if (pictures.Length != 1)
+            throw new InvalidDataException($"A timeline taken for one picture shows {pictures.Length}.");
+        return pictures[0];
     }
 
     /// <summary>The timeline of something seen in space in the scenes about Ceres, in the colours it is drawn in.</summary>

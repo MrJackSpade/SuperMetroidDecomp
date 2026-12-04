@@ -48,6 +48,17 @@ public partial class Intro
     private const int DriftLoopWidth = 512;
 
     private readonly List<CinematicSprite> _rearView = [];
+
+    /// <summary>The stars seen from behind the gunship, which those beyond the standard screen's sides move with.</summary>
+    private const string RearStars = "rear_stars";
+
+    /// <summary>The stars beyond the standard screen's sides through the flight.</summary>
+    private SpaceBeyond? _spaceBeyond;
+
+    /// <summary>The stars the ones beyond the standard screen's sides move with, and where those lay when they began to.</summary>
+    private CinematicSprite? _spaceStars;
+
+    private Vector2 _spaceStarsFrom;
     private Flight _flight;
     private TurningFloor? _gunship;
     private CinematicSprite? _stars;
@@ -72,8 +83,12 @@ public partial class Intro
         layer.AddChild(backdrop);
         _flightSprites = new Node2D { Name = "Sprites" };
         layer.AddChild(_flightSprites);
+        // Beyond the standard screen's sides space shows stars, behind everything, moving as the stars in it do (#4435).
+        _spaceBeyond = new SpaceBeyond { Name = "SpaceBeyond", Picture = Session.Content.LoadTexture(Data().Text("space_beyond")) };
+        _flightSprites.AddChild(_spaceBeyond);
         _stars = Sprite("stars", "stars");
         _flightSprites.AddChild(_stars);
+        FollowInSpace(_stars);
         _gunship = new TurningFloor { Name = "Gunship", Repeats = false, Picture = Data().Text("front_floor") };
         layer.AddChild(_gunship);
         _gunship.Setup(Session.Content, new Vector2I(256, 224));
@@ -184,8 +199,17 @@ public partial class Intro
             stars.Step();
         }
 
+        SpaceBeyond beyond = _spaceBeyond ?? throw NotEntered();
+        beyond.Scroll = (_spaceStars ?? throw NotEntered()).Position - _spaceStarsFrom;
         ShowGunship();
         return false;
+    }
+
+    /// <summary>The stars beyond the standard screen's sides move from now on as <paramref name="stars"/> do, from where they lie now.</summary>
+    private void FollowInSpace(CinematicSprite stars)
+    {
+        (_spaceStars, _spaceStarsFrom) = (stars, stars.Position);
+        (_spaceBeyond ?? throw NotEntered()).Scroll = Vector2.Zero;
     }
 
     /// <summary>The stars rush past, faster and faster, and the gunship with them.</summary>
@@ -220,6 +244,8 @@ public partial class Intro
             seen.Velocity = new PixelVelocity(thing.Distance("drift"), Pixels.Zero);
             seen.LoopWidth = thing.Flag("loops") ? DriftLoopWidth : 0;
             sprites.AddChild(seen);
+            if (name == RearStars)
+                FollowInSpace(seen);
             _rearView.Add(seen);
             if (!thing.Flag("lit"))
                 continue;

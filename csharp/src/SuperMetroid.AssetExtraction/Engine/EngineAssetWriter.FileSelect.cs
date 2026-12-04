@@ -178,10 +178,12 @@ public sealed partial class EngineAssetWriter
             timelines["arrow_" + Named(shape)] = new JsonObject { ["steps"] = steps, ["loops_to"] = 1, ["offset"] = At(-originX, -originY) };
         }
 
+        string background = Picture(FileSelectParts.BackgroundFrame, "background");
         _tree.WriteData("menus/file_select.json", new JsonObject
         {
             ["backdrop"] = Colour(screens.Backdrops.Menus),
-            ["background"] = Picture(FileSelectParts.BackgroundFrame, "background"),
+            ["background"] = background,
+            ["background_stars_width"] = StarsBesidePlanet(background),
             ["pages"] = pages,
             ["borders"] = borders,
             ["energy"] = Picture(FileSelectParts.PatchFrame(FileSelectPatch.Energy), "energy"),

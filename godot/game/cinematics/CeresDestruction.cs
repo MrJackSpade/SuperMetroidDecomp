@@ -1,3 +1,4 @@
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Core;
 using Engine.Shared;
@@ -95,6 +96,9 @@ public partial class CeresDestruction : Cinematic
     private static readonly (int X, int Y, int Delay)[] LastBlasts = [(8, -4, 1), (12, 8, 4), (-8, -10, 8), (-12, 12, 16)];
 
     private readonly List<CinematicSprite> _spaceThings = [];
+
+    /// <summary>The stars beyond the standard screen's sides while the station is seen; none before or after.</summary>
+    private SpaceBeyond? _spaceBeyond;
     private readonly List<CinematicSprite> _blasts = [];
     private readonly List<(CinematicSprite Sprite, Pixels Gain, bool Last)> _sliders = [];
     private readonly Dictionary<CinematicSprite, Pixels> _slideSpeeds = [];
@@ -136,7 +140,12 @@ public partial class CeresDestruction : Cinematic
         AddChild(layer);
         var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
         layer.AddChild(backdrop);
-        _zebes = new MosaicPicture { Name = "Zebes", Centered = false, Visible = false, Texture = Session.Content.LoadTexture(_data.Text("zebes")) };
+        _zebes = new MosaicPicture
+        {
+            Name = "Zebes", Centered = false, Visible = false, Texture = Session.Content.LoadTexture(_data.Text("zebes")),
+            // Space about Zebes reaches on across the wide screen, its stars mirrored beyond the standard one (#4435).
+            MirroredBeyond = MirroredSides.Left | MirroredSides.Right,
+        };
         layer.AddChild(_zebes);
         _floor = new TurningFloor { Name = "Floor", Repeats = false, Visible = false };
         layer.AddChild(_floor);
@@ -224,6 +233,11 @@ public partial class CeresDestruction : Cinematic
         // draws them, a spark showed as a star in front of a large asteroid.
         Sprites().MoveChild(vortex, 0);
         Sprites().MoveChild(far, 1);
+        // Beyond the standard screen's sides space shows its stars alone, behind everything: the vortex turned over
+        // there showed its nebula again beside the screen (#4435).
+        _spaceBeyond = new SpaceBeyond { Name = "SpaceBeyond", Picture = Session.Content.LoadTexture((_data ?? throw NotEntered()).Text("space_beyond")) };
+        Sprites().AddChild(_spaceBeyond);
+        Sprites().MoveChild(_spaceBeyond, 0);
         Session.Sounds.RequestMusic("");
         Compatibility.CartridgeSounds.Of(Session).AskMusicSet("ceres");
         Session.Sounds.RequestMusic(SamusAboard ? Music.CeresExplosionWithSamusAboard : Music.CeresExplosion, MusicWait);
@@ -470,6 +484,8 @@ public partial class CeresDestruction : Cinematic
     {
         foreach (CinematicSprite sprite in _spaceThings.Concat(_blasts))
             sprite.QueueFree();
+        _spaceBeyond?.QueueFree();
+        _spaceBeyond = null;
         _spaceThings.Clear();
         _blasts.Clear();
         (_blasting, Glow().Visible) = (false, false);
@@ -511,7 +527,12 @@ public partial class CeresDestruction : Cinematic
         _floorOverSprites = true;
         _sliders.Add((Spawn(null, "planet", Pixels.Zero, loops: false), Pixels.FromNumber(0.25), false));
         foreach (string stars in new[] { "stars_upper_left", "stars_upper_right", "stars_lower_left", "stars_lower_right" })
-            _sliders.Add((Spawn(null, stars, Pixels.Zero, loops: false), Pixels.FromNumber(0.125), stars == "stars_lower_right"));
+        {
+            CinematicSprite shown = Spawn(null, stars, Pixels.Zero, loops: false);
+            // The stars reach on across the wide screen, each quarter's mirrored beyond its own side of the standard one (#4435).
+            shown.MirroredBeyond = stars.EndsWith("_left", StringComparison.Ordinal) ? MirroredSides.Left : MirroredSides.Right;
+            _sliders.Add((shown, Pixels.FromNumber(0.125), stars == "stars_lower_right"));
+        }
         _title = Spawn(null, "title", Pixels.Zero, loops: false);
         _title.Tint(new Color(1, 1, 1, 0));
         Node floor = Floor();

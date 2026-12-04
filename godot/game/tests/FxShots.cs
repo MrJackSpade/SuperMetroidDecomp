@@ -156,6 +156,26 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("t4393_ice_beam_gate_lamp_r2_at30.60", "res://game/rooms/norfair/ice_beam_gate.tscn", "-", 980, 640, Facing.Right, false, 61),
+        ("walk_right_t4394_double_chamber_lower_r2_at100.150.200.250.300.350.400", "res://game/rooms/norfair/double_chamber.tscn", "ToSingleChamberLower", -1, -1, Facing.Right, false, 401),
+        ("t4400_xray_scope_orb_r2_at30.40", "res://game/rooms/brinstar/xray_scope.tscn", "ToRedBrinstarFirefleas", -1, -1, Facing.Left, false, 41),
+        ("t4401_spore_spawn_r2_at1200.1300.1400.1500.1600.1700.1800.1900.2000.2100.2200.2300.2400", "res://game/rooms/brinstar/spore_spawn.tscn", "ToSporeSpawnKihunters", -1, -1, Facing.Right, false, 2401),
+        ("blast_super_t4402_construction_zone_powerbombs_shootonce_r2_at30.40.50.60", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 90),
+        ("t4408_main_shaft_powered_r2_at30.60", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "ToWreckedShipWestSuper", -1, -1, Facing.Right, false, 61),
+        ("t4409_west_ocean_door79_r2_at30.60", "res://game/rooms/crateria/west_ocean.tscn", "ToWreckedShipEntranceAt79x38", -1, -1, Facing.Left, false, 61),
+        ("t4409_west_ocean_door48_beyond_r2_at2.10", "res://game/rooms/crateria/west_ocean.tscn", "ToMoatAt48x38", 880, 640, Facing.Left, false, 11),
+        ("t4418_plasma_spark_door_beyond_r2_at2.10", "res://game/rooms/maridia/plasma_spark.tscn", "ToButterflyAt48x22", 880, 390, Facing.Left, false, 11),
+        ("t4436_t4437_big_boy_husks_r2_at30.60", "res://game/rooms/tourian/big_boy.tscn", "ToDustTorizo", -1, -1, Facing.Right, false, 61),
+        ("t4437_dust_torizo_r2_at30.60", "res://game/rooms/tourian/dust_torizo.tscn", "ToBigBoy", -1, -1, Facing.Left, false, 61),
+        ("t4395_waver_r2_at10.20", "res://game/rooms/norfair/bubble_mountain.tscn", "-", 240, 440, Facing.Left, false, 30),
+        ("t4399_crocomire_pillars_r2_at30.60", "res://game/rooms/norfair/crocomire.tscn", "ToPostCrocomireFarming", -1, -1, Facing.Right, false, 61),
+        ("t4399_acid_statue_r2_at60", "res://game/rooms/norfair/acid_statue.tscn", "-", 560, 640, Facing.Right, false, 61),
+        ("t4399_volcano_r2_at60", "res://game/rooms/norfair/volcano.tscn", "-", 250, 680, Facing.Right, false, 61),
+        ("title_t4435_r2_at60.200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
+        ("fileselect_t4435_r2_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_t4435_r2_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("ceresdestruction_t4435_r2_at176.976.1576", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1577),
+        ("intro_t4435_r2_at6700.6800.6900.7000.7100.7200.7300.7400", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 7401),
         ("blast_super_t4402_construction_zone_powerbombs_shootonce_shakelog_at30.40.50.60", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 90),
         ("t4386_caterpillar_tube_where_from30", "res://game/rooms/brinstar/caterpillar.tscn", "-", 150, 1390, Facing.Right, false, 120),
         ("kraid_t4390_rises_eighth_from760", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 1500),
@@ -294,6 +314,13 @@ public partial class FxShots : Node
                     return new Game.Assists.DebugMenuMode(play(), room.Scene);
                 if (room.Name.StartsWith("title", StringComparison.Ordinal))
                     return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
+                if (room.Name.StartsWith("fileselect", StringComparison.Ordinal))
+                    return new Game.Menus.FileSelectMode();
+                if (room.Name.StartsWith("options", StringComparison.Ordinal))
+                    return new Game.Menus.OptionsMode();
+                // A row "intro" plays the opening from its start, a button tapped every fifty updates to turn its pages.
+                if (room.Name.StartsWith("intro", StringComparison.Ordinal))
+                    return new Game.Cinematics.Intro();
                 // A row "ceresdestruction" plays Ceres's destruction from its start.
                 if (room.Name.StartsWith("ceresdestruction", StringComparison.Ordinal))
                     return new Game.Cinematics.CeresDestruction { LandingRoom = "res://game/rooms/crateria/landing_site.tscn", LandingEntry = "AtZebesArrival" };
@@ -331,7 +358,7 @@ public partial class FxShots : Node
         options.ApplyBindings(probe.AllActions);
         _loop = new GameLoop { Name = "Loop" };
         GameAction? hold = room.Name.Contains("_right", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Right : room.Name.Contains("_left", StringComparison.Ordinal) && room.Name.StartsWith("doorcap", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("walk_right", StringComparison.Ordinal) ? GameAction.Right : room.Name.StartsWith("walk_left", StringComparison.Ordinal) ? GameAction.Left : room.Name.StartsWith("ride", StringComparison.Ordinal) ? GameAction.Down : room.Name.StartsWith("aim_up", StringComparison.Ordinal) ? GameAction.Up : room.Name.StartsWith("aim_angle", StringComparison.Ordinal) || room.Name.StartsWith("grapple", StringComparison.Ordinal) || room.Name.Contains("_angle", StringComparison.Ordinal) ? Game.Data.Actions.AngleUp : null;
-        _loop.Start(probe, room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
+        _loop.Start(probe, room.Name.StartsWith("spin", StringComparison.Ordinal) ? new SpinInput() : room.Name.StartsWith("intro", StringComparison.Ordinal) ? new TapsInput(Enumerable.Range(1, 200).ToDictionary(i => i * 50, _ => GameAction.Jump)) : room.Name.StartsWith("bomb_far", StringComparison.Ordinal) ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(0, 90).Select(i => KeyValuePair.Create(44 + i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down, [150] = GameAction.Attack }) : System.Text.RegularExpressions.Regex.Match(room.Name, "^rollright([0-9]+)") is { Success: true } roll ? new TapsInput(new Dictionary<int, GameAction>(Enumerable.Range(44, int.Parse(roll.Groups[1].Value) - 44).Select(i => KeyValuePair.Create(i, GameAction.Right))) { [30] = GameAction.Down, [40] = GameAction.Down }) : room.Name.StartsWith("bomb_", StringComparison.Ordinal) ? new TapsInput(new() { [30] = GameAction.Down, [40] = GameAction.Down, [52] = GameAction.Attack }) : new FxInput(room.Charge, hold, fires: room.Name.StartsWith("blast", StringComparison.Ordinal) || room.Name.StartsWith("doorcap", StringComparison.Ordinal) || room.Name.StartsWith("walk_left", StringComparison.Ordinal), room.Name.Contains("_shootonce", StringComparison.Ordinal) ? 20 : room.Name.Contains("_release", StringComparison.Ordinal) ? 100 : int.MaxValue), new ContentLibrary(Assets), new SaveFile(Path.Combine(temp, "saves"), probe.SaveSlots), options);
         AddChild(_loop);
         // Samus cannot die in a shot: a room's enemies or its lava would end her before it is taken.
         Game.Assists.TesterAssists.Of(_loop.Session).Settings.Invincible = true;

@@ -16,7 +16,8 @@ namespace Game.Menus;
 /// when it is done. Leaving goes back to the title.
 /// </summary>
 /// <remarks>
-/// Its data names its "backdrop" colour and "background" picture; under "pages" a whole picture for each page
+/// Its data names its "backdrop" colour and "background" picture, with how many columns at each side of it show only
+/// stars ("background_stars_width", shown again beyond the sides of a wide screen); under "pages" a whole picture for each page
 /// ("main_with_data", "main_empty", "copy_source", "copy_destination", "copy_confirm", "copy_completed",
 /// "clear_selection", "clear_confirm", "clear_completed"); under "borders" the heading of the main page, of copying
 /// and of clearing ("main", "copy", "clear"), each a "picture" and the "x" and "y" of its corner; the pictures laid
@@ -115,7 +116,12 @@ public partial class FileSelectMode : GameMode
         AddChild(layer);
         var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
         layer.AddChild(backdrop);
-        layer.AddChild(Picture("Background", _data.Text("background"), PixelPosition.Origin));
+        // Space reaches on across the wide screen, the stars beside the planet mirrored beyond the standard one's sides (#4435).
+        layer.AddChild(new WidePicture
+        {
+            Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("background")),
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MirroredBeyond = MirroredSides.Left | MirroredSides.Right, MirroredWidth = _data.Int("background_stars_width"),
+        });
         _page = Picture("Page", _data.Get("pages").Text("main_empty"), PixelPosition.Origin);
         layer.AddChild(_page);
         _fields = new Node2D { Name = "Fields" };

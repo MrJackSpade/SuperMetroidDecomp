@@ -1,3 +1,4 @@
+using Engine.Actors.Components;
 using Engine.Content;
 using Engine.Core;
 using Engine.Input;
@@ -16,7 +17,8 @@ namespace Game.Menus;
 /// changes it. Cancelling on the first page goes back to the choice of saved game. Leaving saves them.
 /// </summary>
 /// <remarks>
-/// Its data names its "backdrop" colour and "background" picture; under "headings" the heading of each page
+/// Its data names its "backdrop" colour and "background" picture, with how many columns at each side of it show only
+/// stars ("background_stars_width", shown again beyond the sides of a wide screen); under "headings" the heading of each page
 /// ("primary", "controller", "special"), each a "picture" and the "x" and "y" of its corner; the picture of its
 /// first page ("primary") and, under "special", of the page of special settings in each language; under
 /// "languages", for each language, what is laid over the first page while it is the one chosen; under "toggles",
@@ -102,7 +104,12 @@ public partial class OptionsMode : GameMode
         AddChild(layer);
         var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
         layer.AddChild(backdrop);
-        layer.AddChild(Picture("Background", _data.Text("background"), 0, 0));
+        // Space reaches on across the wide screen, the stars beside the planet mirrored beyond the standard one's sides (#4435).
+        layer.AddChild(new WidePicture
+        {
+            Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("background")),
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MirroredBeyond = MirroredSides.Left | MirroredSides.Right, MirroredWidth = _data.Int("background_stars_width"),
+        });
         _pagePicture = new Sprite2D { Name = "Page", Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         layer.AddChild(_pagePicture);
         _laidOver = new Node2D { Name = "LaidOver" };

@@ -141,13 +141,16 @@ public sealed class WorldLight
         }
     }
 
-    /// <summary>Whether the look <paramref name="look"/> is shown: every look is, until it is switched off.</summary>
-    public bool Shows(Look look) => !_off.Contains(look);
+    /// <summary>
+    /// Whether the look <paramref name="look"/> is shown: every look is, until it is switched off, and none is while the
+    /// cartridge's look alone is shown (<see cref="ShowsCartridgeOnly"/>).
+    /// </summary>
+    public bool Shows(Look look) => !_cartridgeOnly && !_off.Contains(look);
 
     /// <summary>Switches the look <paramref name="look"/> on or off, from the next frame drawn.</summary>
     public void Switch(Look look, bool on)
     {
-        if (Shows(look) == on)
+        if (_off.Contains(look) != on)
             return;
         if (on)
             _off.Remove(look);
@@ -156,6 +159,27 @@ public sealed class WorldLight
         if (look == Look.Lighting && _host.IsInsideTree())
             SwitchAll(_host.GetTree().Root);
         Show();
+    }
+
+    private bool _cartridgeOnly;
+
+    /// <summary>
+    /// Whether the cartridge's look alone is shown, every look laid over it held off whatever its switch says: for a
+    /// scene shown as the cartridge showed it, as the opening's flashbacks are (#4545). The switches are kept, and show
+    /// again as they say once it is let go.
+    /// </summary>
+    public bool ShowsCartridgeOnly
+    {
+        get => _cartridgeOnly;
+        set
+        {
+            if (_cartridgeOnly == value)
+                return;
+            _cartridgeOnly = value;
+            if (_host.IsInsideTree())
+                SwitchAll(_host.GetTree().Root);
+            Show();
+        }
     }
 
     /// <summary>

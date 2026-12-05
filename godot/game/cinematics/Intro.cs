@@ -392,7 +392,9 @@ public partial class Intro : Cinematic
     protected override GameMode Next()
     {
         // The new game is loaded on the update after the opening's last: whatever the opening did with Samus is
-        // forgotten there, and the game begins with her as she starts.
+        // forgotten there, and the game begins with her as she starts. A flashback skipped part way lets go of the
+        // cartridge's look it was shown in.
+        Session.Light.ShowsCartridgeOnly = false;
         return Menus.GameLoad.OfNewGame(_newGameLayer);
     }
 

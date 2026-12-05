@@ -168,6 +168,7 @@ public partial class Intro
             Session.Player.Visible = true;
             ((Samus)Session.Player).IsShownByScene = false;
             (_sceneRoot ?? throw NotEntered()).Grade([]);
+            Session.Light.ShowsCartridgeOnly = false;
             room.Teardown();
             room.QueueFree();
         }
@@ -184,6 +185,10 @@ public partial class Intro
     private void BeginFlashback(string file, bool keepsFraction)
     {
         (_flashbackFrame ?? throw NotEntered()).Visible = true;
+
+        // A flashback is the cartridge's own pictures and lighting alone: nothing of the looks laid over the cartridge's,
+        // no lights, glows or what is drawn in depth (#4545). Its room comes up so, and is let go as the scene ends.
+        Session.Light.ShowsCartridgeOnly = true;
         DataNode data = Session.Content.ReadData(file);
         DemoRecording recording = DemoRecording.Read(data);
         Room room = Session.Definition.CreateRoom(recording.Room, Session.Content);

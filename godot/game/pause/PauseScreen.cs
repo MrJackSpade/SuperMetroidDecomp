@@ -93,12 +93,13 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         FadingIn,
     }
 
-    /// <summary>What an update of the screen in use comes to: it stays, it is left, or it turns to the options.</summary>
+    /// <summary>What an update of the screen in use comes to: it stays, it is left, it turns to the options, or it opens the debug page.</summary>
     private enum InUse
     {
         Stays,
         Leaves,
         TurnsToOptions,
+        OpensDebug,
     }
 
     /// <summary>Which of the buttons along the bottom are lit besides the way out.</summary>
@@ -272,8 +273,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
                 Session.Player.NoteHeld(input);
                 Session.OpenUpdate();
 
-                // The options are turned to as a page, past the map and the equipment; item select opens nothing here
-                // ("hitting select on the pause screen should not open the settings anymore", the owner's, #4553).
+                // The options are turned to as a page, past the map and the equipment. Item select opens the tester's
+                // debug page alone, which the options no longer list (#4572); not the settings ("hitting select on the
+                // pause screen should not open the settings anymore", the owner's, #4553).
                 switch (StepInUse(input))
                 {
                     case InUse.Leaves:
@@ -283,6 +285,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
                     case InUse.TurnsToOptions:
                         Sound("page");
                         return OpenOptions();
+                    case InUse.OpensDebug:
+                        Sound("page");
+                        return Menus.OptionsMenuMode.DebugOver(this, _playing.Room.SceneFilePath);
                 }
 
                 return this;
@@ -607,6 +612,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
         if (StepPageTurn())
             return InUse.Stays;
+        if (input.WasPressed(Actions.ItemSelect))
+            return InUse.OpensDebug;
         bool forward = _repeating.Contains(OnButton(Controls.R)), back = _repeating.Contains(OnButton(Controls.L));
         if (_showsMap)
         {

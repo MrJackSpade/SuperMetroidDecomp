@@ -1,0 +1,60 @@
+using Engine.Actors;
+using Game.Data;
+
+namespace Game.Assists;
+
+/// <summary>
+/// The glitch beams, a tester's tool on the debug page (#4585): the spazer and the plasma beam switched on together,
+/// which the pause screen keeps apart, alone (SPAZER PLASMA), with the wave beam (the Chainsaw), with the ice beam (the
+/// Spacetime Beam) or with both (the Murder Beam). A glitch beam is on while its beams are the ones switched on of those
+/// four, so no more than one is on at a time: switching one on switches whichever was on off. None of it is the
+/// cartridge's.
+/// </summary>
+public static class GlitchBeams
+{
+    /// <summary>The beams that make up the glitch beams, which of them are switched on telling which one is.</summary>
+    private static readonly string[] Beams = [Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam];
+
+    /// <summary>Each glitch beam: its name on the debug page and the beams switched on for it.</summary>
+    public static IReadOnlyList<(string Name, string[] Beams)> All { get; } =
+    [
+        ("SPAZER PLASMA", [Equipment.Spazer, Equipment.PlasmaBeam]),
+        ("CHAINSAW", [Equipment.WaveBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
+        ("SPACETIME BEAM", [Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
+        ("MURDER BEAM", [Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
+    ];
+
+    /// <summary>Whether the glitch beam of <paramref name="beams"/> is on: those beams switched on of the four, and no other.</summary>
+    public static bool IsOn(Inventory inventory, string[] beams)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        return Beams.All(beam => inventory.IsOn(beam) == beams.Contains(beam));
+    }
+
+    /// <summary>
+    /// Switches the glitch beam of <paramref name="beams"/> on, giving her its beams and switching the others of the
+    /// four she owns off; or off, switching the plasma beam off, which leaves the same beams with the spazer.
+    /// </summary>
+    public static void Switch(Inventory inventory, string[] beams, bool on)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        if (!on)
+        {
+            inventory.Switch(Equipment.PlasmaBeam, false);
+            return;
+        }
+
+        foreach (string beam in Beams)
+        {
+            if (beams.Contains(beam))
+            {
+                inventory.Grant(beam);
+                inventory.Switch(beam, true);
+            }
+            else if (inventory.Owns(beam))
+            {
+                inventory.Switch(beam, false);
+            }
+        }
+    }
+}

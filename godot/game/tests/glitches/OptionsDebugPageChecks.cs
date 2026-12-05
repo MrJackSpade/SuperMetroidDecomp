@@ -41,6 +41,45 @@ public sealed class OptionsDebugPageChecks
         Expect.Equal(0, PlayerSettings.EndingTime.In(play.Session.Settings));
     }
 
+    /// <summary>
+    /// The glitch beams follow ENDING TIME on the Debug page, and no more than one is on at a time: the Chainsaw switched
+    /// on, then the Spacetime Beam, leaves the Spacetime Beam's beams alone switched on; switched off, the plasma beam
+    /// goes (#4585).
+    /// </summary>
+    [Check]
+    public void OneGlitchBeamIsOnAtATime()
+    {
+        GlitchRoom room = GlitchRoom.Open("options_glitch_beams", 16, 16, (_, row) => row == 12);
+        using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
+        play.Step(GameAction.Pause);
+        for (int update = 0; !(play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }); update++)
+        {
+            if (update == Most)
+                throw new CheckFailedException($"The pause screen did not come into use within {Most} updates.");
+            play.Step();
+        }
+
+        Press(play, Actions.ItemSelect);
+        Engine.Actors.Inventory inventory = play.Session.Player.Inventory;
+        string[] beams = [Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam];
+        string On() => string.Join(",", beams.Where(inventory.IsOn));
+
+        // CHAINSAW, two rows past ENDING TIME.
+        for (int row = 0; row < EndingTimeRow + 2; row++)
+            Press(play, GameAction.Down);
+        Press(play, GameAction.Right);
+        Expect.Equal($"{Equipment.WaveBeam},{Equipment.Spazer},{Equipment.PlasmaBeam}", On());
+
+        // SPACETIME BEAM, the next row.
+        Press(play, GameAction.Down);
+        Press(play, GameAction.Right);
+        Expect.Equal($"{Equipment.IceBeam},{Equipment.Spazer},{Equipment.PlasmaBeam}", On());
+        Expect.False(Assists.GlitchBeams.IsOn(inventory, Assists.GlitchBeams.All[1].Beams), "the Chainsaw is off once the Spacetime Beam is on");
+
+        Press(play, GameAction.Right);
+        Expect.Equal($"{Equipment.IceBeam},{Equipment.Spazer}", On());
+    }
+
     /// <summary>Presses <paramref name="action"/> for one update, after an update with nothing held.</summary>
     private static void Press(GlitchPlay play, GameAction action)
     {

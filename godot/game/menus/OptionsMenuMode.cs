@@ -251,6 +251,10 @@ public partial class OptionsMenuMode : GameMode
 
                 // The clear time the ending takes, a tester's tool for reaching each of its endings (#4447).
                 new("ENDING TIME", () => PlayerSettings.EndingTime.In(settings) is { } minutes ? $"{minutes / 60}.{minutes % 60:00}" : "OFF", StepEndingTime),
+
+                // The glitch beams, each switched on here, no more than one at a time (#4585).
+                .. GlitchBeams.All.Select(glitch => Toggle(glitch.Name, () => GlitchBeams.IsOn(Session.Player.Inventory, glitch.Beams),
+                    on => GlitchBeams.Switch(Session.Player.Inventory, glitch.Beams, on))),
             ]),
             new("MAPPING",
             [

@@ -404,6 +404,13 @@ HIDDEN_AREA_COVERS = {
     'HiddenLeftTunnel': ('tiles/{graphics}/1023.png', None),
 }
 
+# The facts that reveal a hidden area as its room is entered, by the node's name (HIDDEN_AREAS): the Climb's escape
+# route from Mother Brain's defeat on (the escape begun), so that it is there already as Samus comes to it in the escape,
+# not popping out of the black (#4617).
+HIDDEN_AREAS_REVEALED_BY = {
+    'HiddenEscapeExit': 'escape_started',
+}
+
 # The covers of the hidden areas that cover with the room's own tiles beside them, laid again and again, by the node's
 # name (HIDDEN_AREAS): the rectangle of whole tiles taken, in the room's pixels. The Pit's shaft and chamber, covered
 # with the rock of mixed tiles beside them, row by row from the same rows, which one tile laid again and again would
@@ -1331,6 +1338,8 @@ class Generator:
                 'Hides': rects(hides),
                 'Reveals': rects(reveals),
                 **hidden_area_cover(name),
+                **({'RevealedWhen': scene.resource('res://engine/world/Condition.cs', {
+                    'Kind': '0', 'About': quoted(HIDDEN_AREAS_REVEALED_BY[name])})} if name in HIDDEN_AREAS_REVEALED_BY else {}),
             }, script='res://engine/world/objects/hidden_area/HiddenArea.cs')
 
         entries: list[tuple[str, int, int]] = []

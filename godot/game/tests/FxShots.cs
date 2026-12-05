@@ -454,6 +454,8 @@ public partial class FxShots : Node
         ("t4409_west_ocean_door79_r2_at30.60", "res://game/rooms/crateria/west_ocean.tscn", "ToWreckedShipEntranceAt79x38", -1, -1, Facing.Left, false, 61),
         ("t4409_west_ocean_door48_beyond_r2_at2.10", "res://game/rooms/crateria/west_ocean.tscn", "ToMoatAt48x38", 880, 640, Facing.Left, false, 11),
         ("t4418_plasma_spark_door_beyond_r2_at2.10", "res://game/rooms/maridia/plasma_spark.tscn", "ToButterflyAt48x22", 880, 390, Facing.Left, false, 11),
+        ("t4617_climb_zebesescape_at30", "res://game/rooms/crateria/climb.tscn", "-", 420, 2180, Facing.Left, false, 31),
+        ("t4617_climb_noescape_at30", "res://game/rooms/crateria/climb.tscn", "-", 420, 2180, Facing.Left, false, 31),
         ("t4616_bigboy_left_dark100_wallsup_at40", "res://game/rooms/tourian/big_boy.tscn", "-", 530, 190, Facing.Left, false, 41),
         ("t4616_bigboy_right_dark100_wallsup_at40", "res://game/rooms/tourian/big_boy.tscn", "-", 750, 190, Facing.Right, false, 41),
         ("t4436_t4437_big_boy_husks_r2_at30.60", "res://game/rooms/tourian/big_boy.tscn", "ToDustTorizo", -1, -1, Facing.Right, false, 61),

@@ -11,8 +11,8 @@ namespace Engine.World.Objects;
 /// display shows it from the room's bottom left, #4605). It covers what it hides with black, or, where black would stand out
 /// against what is about it, with a picture of the room's own repeated (<see cref="Cover"/>, #4532), whatever the camera
 /// shows: what it hides is to lie where the cartridge's camera never goes before a place that reveals it is reached. Revealed while
-/// the room is played it fades away; found revealed as the room is entered, by progress or by where the player
-/// arrives, it is not there at all. Its revealing is remembered in progress by its name, so it stays shown however the
+/// the room is played it fades away; found revealed as the room is entered, by progress, by where the player arrives or
+/// by what reveals it then (<see cref="RevealedWhen"/>), it is not there at all. Its revealing is remembered in progress by its name, so it stays shown however the
 /// room is left and come back to. Presentation alone: nothing of play reads it.
 /// </summary>
 /// <remarks>
@@ -33,6 +33,14 @@ public partial class HiddenArea : RoomObject
     /// <summary>The places that reveal it when the player's middle is within one, each a rectangle in the room's own pixels.</summary>
     [Export]
     public Godot.Collections.Array<Rect2I> Reveals { get; set; } = [];
+
+    /// <summary>
+    /// What reveals it, if true as the room is entered, wherever the player arrives: the Climb's escape route, revealed
+    /// from Mother Brain's defeat on, so that it is there already as Samus comes to it in the escape (#4617). None for
+    /// one revealed by its places alone.
+    /// </summary>
+    [Export]
+    public Condition? RevealedWhen { get; set; }
 
     /// <summary>
     /// The picture it covers with, in the room's set of graphics (<c>{graphics}</c> in its path), laid again and again
@@ -73,7 +81,7 @@ public partial class HiddenArea : RoomObject
         // and looks as what lies past the room's edges does: under the room's liquid and what is laid over the room.
         ZIndex = _coverPicture is not null ? RoomDepth.HiddenUnderRock : Reveals.Count == 0 ? RoomDepth.NotThere : RoomDepth.Hidden;
         LightMask = 0;
-        if (!IsRemembered && PlayerIsInAReveal())
+        if (!IsRemembered && (PlayerIsInAReveal() || RevealedWhen?.IsTrue(Room) == true))
             Remember();
         _cover = IsRemembered ? 0 : 1;
         QueueRedraw();

@@ -12,7 +12,9 @@ namespace Game.Rooms.Ceres;
 /// </summary>
 /// <remarks>
 /// Its visuals, the pad and the platform, are shown while it plays and put away when it ends. They stand in the room,
-/// not under it (a sequence is no drawn thing), so they are drawn where the room is on the display.
+/// not under it (a sequence is no drawn thing), so they are drawn where the room is on the display. Its platform is the
+/// cartridge's black, which covers the floor's own platform until she lands: the floor's is not shown while it plays,
+/// so neither is its light, which showed the platform's outline glowing about the black before she came down (#4548).
 /// </remarks>
 public partial class CeresArrival : RoomSequence
 {
@@ -31,6 +33,10 @@ public partial class CeresArrival : RoomSequence
     /// <summary>The platform's visual, in the room.</summary>
     [Export]
     public NodePath Platform { get; set; } = "";
+
+    /// <summary>The floor's own platform, which its platform covers until she lands: not shown while it plays.</summary>
+    [Export]
+    public NodePath Covers { get; set; } = "";
 
     private TimelinePlayer? _pad;
     private TimelinePlayer? _platform;
@@ -61,7 +67,7 @@ public partial class CeresArrival : RoomSequence
     protected override bool Play(Room room, int elapsed)
     {
         Player samus = room.Player;
-        ActorVisual pad = Part(Pad), platform = Part(Platform);
+        ActorVisual pad = Part(Pad), platform = Part(Platform), covered = Part(Covers);
         if (elapsed == 0)
         {
             pad.Bind(room.Content);
@@ -75,6 +81,7 @@ public partial class CeresArrival : RoomSequence
             platform.Position = new Vector2(samus.Position.X.Whole, PlatformY);
             pad.SetShown(true);
             platform.SetShown(true);
+            covered.SetShown(false);
         }
 
         TimelinePlayer padLook = _pad ?? throw new InvalidOperationException("The arrival has not begun.");
@@ -93,6 +100,7 @@ public partial class CeresArrival : RoomSequence
         samus.Position = new PixelPosition(samus.Position.X, Pixels.FromWhole(LandingY));
         pad.SetShown(false);
         platform.SetShown(false);
+        covered.SetShown(true);
 
         // She is let go still in the front view, and stays so until she is turned.
         samus.ChangeState(new StandingForwardState());

@@ -122,11 +122,22 @@ position = Vector2(112, 96)
 script = ExtResource("13")
 Visual = NodePath("../Platform")
 
+[node name="Lamp" type="Node2D" parent="Floor"]
+script = ExtResource("12")
+position = Vector2(117, 123)
+Picture = "backdrops/{graphics}/ceres_elevator_lamp.png"
+
+[node name="LampGlow" type="Node2D" parent="Floor"]
+script = ExtResource("13")
+Visual = NodePath("../Lamp")
+FollowsColours = true
+
 [node name="Arrival" type="Node" parent="."]
 script = ExtResource("14")
 StartsAtEntry = "AtCeresElevator"
 PadTimeline = "objects/ceres_arrival_pad.json"
 PlatformTimeline = "objects/ceres_arrival_platform.json"
+Covers = NodePath("../Floor/Platform")
 Pad = NodePath("../ArrivalPad")
 Platform = NodePath("../ArrivalPlatform")
 PresentWhen = SubResource("r6")
@@ -143,11 +154,6 @@ position = Vector2(0, 0)
 script = ExtResource("13")
 position = Vector2(0, 0)
 Visual = NodePath("../ArrivalPad")
-
-[node name="ArrivalPlatformGlow" type="Node2D" parent="."]
-script = ExtResource("13")
-position = Vector2(0, 0)
-Visual = NodePath("../ArrivalPlatform")
 
 [node name="ElevatorRoomWall" parent="." instance=ExtResource("7")]
 position = Vector2(224, 639)

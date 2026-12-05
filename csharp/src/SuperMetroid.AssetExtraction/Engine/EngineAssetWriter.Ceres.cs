@@ -24,6 +24,20 @@ public sealed partial class EngineAssetWriter
         $"backdrops/{graphics}/ceres_{EngineSheets.FileName(picture.ToString())}.png";
 
     /// <summary>
+    /// The path of the lamp at the foot of the elevator's dock, which throbs yellow as the room's glow turns (#4547): cut
+    /// out of the shaft's picture as a picture of its own, a part of the floor as the platform is, so that its glow gives
+    /// off light in the colours the room's glow shows it in.
+    /// </summary>
+    private static string CeresElevatorLampPicture(string graphics) => $"backdrops/{graphics}/ceres_elevator_lamp.png";
+
+    /// <summary>
+    /// Where the lamp lies in the shaft's picture, in its pixels: the rows below the platform's slot that the glow's
+    /// yellows fill, and nothing else. The room generator lays the floor's lamp part at the same place (its
+    /// <c>FLOOR_LAMP_AT</c>).
+    /// </summary>
+    private const int CeresElevatorLampX = 117, CeresElevatorLampY = 123, CeresElevatorLampWidth = 22, CeresElevatorLampHeight = 5;
+
+    /// <summary>
     /// Writes the floor of each room whose floor turns, and the pictures shown on it (the elevator's pad, the capsule
     /// Ridley carries and his wings), once for each set of graphics they are coloured by, where the room scenes look
     /// for them.
@@ -45,6 +59,8 @@ public sealed partial class EngineAssetWriter
                 continue;
             string sheet = RoomFloorSheet.NameOf(RoomTilesets.Get(state.GraphicsSet));
             (RgbaPixel[] pixels, int width, int height) = _sheets.FrameShown(RoomBlockFamily, sheet, RoomFloorSheet.FloorFrameName);
+            if (state.TurningFloor == RoomTurningFloor.ElevatorShaft)
+                _tree.WritePicture(CeresElevatorLampPicture(GraphicsFolder(state)), CeresElevatorLampWidth, CeresElevatorLampHeight, CutCeresElevatorLamp(pixels, width, path));
             _tree.WritePicture(path, width, height, pixels);
             foreach (CeresFloorActorPicture picture in Enum.GetValues<CeresFloorActorPicture>())
             {
@@ -55,6 +71,31 @@ public sealed partial class EngineAssetWriter
                 _tree.WritePicture(shown, ownWidth, ownHeight, own);
             }
         }
+    }
+
+    /// <summary>
+    /// Takes the elevator dock's lamp out of the shaft's picture, <paramref name="pixels"/> laid in rows
+    /// <paramref name="width"/> wide, leaving it clear where the lamp was, and gives the lamp's pixels.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The picture shows nothing where the lamp lies.</exception>
+    private static RgbaPixel[] CutCeresElevatorLamp(RgbaPixel[] pixels, int width, string path)
+    {
+        var lamp = new RgbaPixel[CeresElevatorLampWidth * CeresElevatorLampHeight];
+        bool shown = false;
+        for (int y = 0; y < CeresElevatorLampHeight; y++)
+        {
+            for (int x = 0; x < CeresElevatorLampWidth; x++)
+            {
+                int at = (CeresElevatorLampY + y) * width + CeresElevatorLampX + x;
+                lamp[y * CeresElevatorLampWidth + x] = pixels[at];
+                shown |= pixels[at].A > 0;
+                pixels[at] = new RgbaPixel(0, 0, 0, 0);
+            }
+        }
+
+        if (!shown)
+            throw new InvalidDataException($"The elevator shaft's picture {path} shows nothing where its dock's lamp lies.");
+        return lamp;
     }
 
     /// <summary>
@@ -91,6 +132,7 @@ public sealed partial class EngineAssetWriter
             string set = GraphicsFolder(state), floorSheet = RoomFloorSheet.NameOf(RoomTilesets.Get(state.GraphicsSet));
             places[$"tiles/{set}"] = state.GraphicsSet.ToString();
             places[$"backdrops/{set}/ceres_elevator_shaft.png"] = floorSheet;
+            places[CeresElevatorLampPicture(set)] = floorSheet;
             foreach (CeresFloorActorPicture picture in Enum.GetValues<CeresFloorActorPicture>())
                 places[CeresFloorPicture(set, picture)] = floorSheet;
         }

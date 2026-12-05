@@ -122,6 +122,9 @@ def share(scroll: str) -> str:
 # Where on a turning floor the old game lays the pictures it shows there: the elevator's pad, the capsule Ridley
 # carries, and his wings.
 FLOOR_PLATFORM_AT = (112, 96)
+# The lamp at the foot of the elevator's dock, which the asset extractor cuts out of the shaft's picture as a picture of
+# its own, at the same place (#4547).
+FLOOR_LAMP_AT = (117, 123)
 FLOOR_CAPSULE_AT = (32, 80)
 FLOOR_WINGS_AT = (0, 0)
 
@@ -303,10 +306,13 @@ class Sequences:
             # The cartridge shows a room's picture from the row below the view's, and draws what stands in it where
             # its place says: the shaft, which is all the room's picture, lies a row above the room's own rows, so
             # the black that hides the landing pad until the platform lands covers its top row.
-            # The platform she lands on gives off light of its own as it flickers, as the arrival's pad does (#4377).
+            # The platform she lands on gives off light of its own as it flickers, as the arrival's pad does (#4377);
+            # and the lamp at the foot of its dock, in the colours the room's glow throbs it in (#4547).
             floor = Placed(TURNING_FLOOR, 'Floor', {'Picture': quoted('backdrops/{graphics}/ceres_elevator_shaft.png'), 'LiesAt': 'Vector2i(0, -1)'}, at=(0, 0), enemy=False,
                            children=[('Platform', VISUAL, {'position': f'Vector2{FLOOR_PLATFORM_AT}'}),
-                                     ('PlatformGlow', EMISSION, {'Visual': 'NodePath("../Platform")'})])
+                                     ('PlatformGlow', EMISSION, {'Visual': 'NodePath("../Platform")'}),
+                                     ('Lamp', VISUAL, {'position': f'Vector2{FLOOR_LAMP_AT}', 'Picture': quoted(floor_picture('elevator_lamp'))}),
+                                     ('LampGlow', EMISSION, {'Visual': 'NodePath("../Lamp")', 'FollowsColours': 'true'})])
             self.placed.append(floor)
             if 'ElevatorDoor' in named:
                 self.links.append((named['ElevatorDoor'], 'Floor', floor))
@@ -323,18 +329,19 @@ class Sequences:
                 arrival = sequence('ceres/CeresArrival.cs', 'Arrival', {
                     'StartsAtEntry': quoted('AtCeresElevator'),
                     'PadTimeline': quoted('objects/ceres_arrival_pad.json'),
-                    'PlatformTimeline': quoted('objects/ceres_arrival_platform.json')})
+                    'PlatformTimeline': quoted('objects/ceres_arrival_platform.json'),
+                    # The floor's own platform, which the arrival's black covers until she lands (#4548).
+                    'Covers': 'NodePath("../Floor/Platform")'})
                 # Its pictures stand in the room, not under the sequence (no drawn thing), so they are drawn where the
                 # room is on the display.
                 pad = Placed(VISUAL, 'ArrivalPad', {}, at=(0, 0), enemy=False, every_version=True)
                 platform = Placed(VISUAL, 'ArrivalPlatform', {}, at=(0, 0), enemy=False, every_version=True)
-                # The pad and the platform give off light of their own, as the station's lit machinery (#3999).
-                glows = [Placed(EMISSION, f'{shown.name}Glow', {}, at=(0, 0), enemy=False, every_version=True) for shown in (pad, platform)]
-                self.placed += [arrival, pad, platform, *glows]
+                # The pad gives off light of its own, as the station's lit machinery (#3999); the platform, black, none.
+                glow = Placed(EMISSION, 'ArrivalPadGlow', {}, at=(0, 0), enemy=False, every_version=True)
+                self.placed += [arrival, pad, platform, glow]
                 self.links.append((arrival, 'Pad', pad))
                 self.links.append((arrival, 'Platform', platform))
-                for glow, shown in zip(glows, (pad, platform)):
-                    self.links.append((glow, 'Visual', shown))
+                self.links.append((glow, 'Visual', pad))
 
     def statue_hall(self, ctx, named: dict[str, Placed]) -> None:
         # The statue is a plain thing the hall's sequence moves and shows: its base, a visual for each guardian, and a

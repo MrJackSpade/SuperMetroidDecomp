@@ -10,7 +10,9 @@ namespace Engine.World;
 /// its data file, each showing some colours of the pictures it is shown on as other colours for a number of updates,
 /// on the room's terrain, its backdrops and whatever placed things it names. The colours are changed by a shader
 /// where the pictures are drawn; no picture is kept twice. Like every room effect it is stepped before the player
-/// and the enemies act, shows its first step on its first update, and affects play in no way of its own.
+/// and the enemies act, shows its first step on its first update, and affects play in no way of its own. One active as
+/// the room is set up shows its first step's colours from then on, so that the room is never shown in its pictures'
+/// own colours while a door brings it in before its first update: East Cactus Alley's waterfalls showed green (#4604).
 /// </summary>
 /// <remarks>
 /// Its steps are a data file, played by the engine's <see cref="ColourSteps"/>, which says how they are written: each
@@ -86,6 +88,9 @@ public partial class ColourEffect : RoomEffect
             foreach (IRecoloured visual in visuals)
                 _colours.ShowOn(visual);
         }
+
+        if (IsActive)
+            _colours.ShowFirst();
     }
 
     /// <inheritdoc/>

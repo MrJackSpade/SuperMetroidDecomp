@@ -92,6 +92,19 @@ public sealed class ColourSteps
         return Begin(next);
     }
 
+    /// <summary>
+    /// Shows its first step's colours on what it is shown on, before it has begun: for one whose pictures are shown
+    /// before its first update, which still begins that step as it would have (#4604). Asks for nothing.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It has begun.</exception>
+    public void ShowFirst()
+    {
+        if (HasBegun)
+            throw new InvalidOperationException("Its first step is shown before it begins, not after.");
+        foreach (IRecoloured target in _shownOn)
+            _steps[0].Colours.ShowOn(target, _source);
+    }
+
     /// <summary>Begins again at the first step, and returns its sound.</summary>
     public string Restart() => Begin(0);
 

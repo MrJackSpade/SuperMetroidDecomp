@@ -454,6 +454,8 @@ public partial class FxShots : Node
         ("t4409_west_ocean_door79_r2_at30.60", "res://game/rooms/crateria/west_ocean.tscn", "ToWreckedShipEntranceAt79x38", -1, -1, Facing.Left, false, 61),
         ("t4409_west_ocean_door48_beyond_r2_at2.10", "res://game/rooms/crateria/west_ocean.tscn", "ToMoatAt48x38", 880, 640, Facing.Left, false, 11),
         ("t4418_plasma_spark_door_beyond_r2_at2.10", "res://game/rooms/maridia/plasma_spark.tscn", "ToButterflyAt48x22", 880, 390, Facing.Left, false, 11),
+        ("t4616_bigboy_left_dark100_wallsup_at40", "res://game/rooms/tourian/big_boy.tscn", "-", 530, 190, Facing.Left, false, 41),
+        ("t4616_bigboy_right_dark100_wallsup_at40", "res://game/rooms/tourian/big_boy.tscn", "-", 750, 190, Facing.Right, false, 41),
         ("t4436_t4437_big_boy_husks_r2_at30.60", "res://game/rooms/tourian/big_boy.tscn", "ToDustTorizo", -1, -1, Facing.Right, false, 61),
         ("t4437_dust_torizo_r2_at30.60", "res://game/rooms/tourian/dust_torizo.tscn", "ToBigBoy", -1, -1, Facing.Left, false, 61),
         ("t4395_waver_r2_at10.20", "res://game/rooms/norfair/bubble_mountain.tscn", "-", 240, 440, Facing.Left, false, 30),
@@ -1100,6 +1102,10 @@ public partial class FxShots : Node
                 pocketRoom.GetNode<Engine.World.CameraZone>("Screen0x0").Triggered("open_to_top");
                 pocketRoom.GetNode<Engine.World.CameraZone>("Screen1x0").Triggered("close");
             }
+
+            // A row "_wallsup" raises the giant Metroid room's walls that hold Samus in while it drains her (#4616).
+            if (name.Contains("_wallsup", StringComparison.Ordinal) && _frames == 1)
+                Everything(_loop).OfType<Engine.World.Room>().First().Terrain.ApplyPatch("walls_up");
 
             // A row "_shellopen" opens the room's item shells on frame 2, showing the items they hold (#4607).
             if (name.Contains("_shellopen", StringComparison.Ordinal) && _frames == 2)

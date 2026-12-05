@@ -99,6 +99,12 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>The tiles each applied patch replaced, by patch name, for taking it back.</summary>
     private readonly Dictionary<string, TileDefinition[][]> _replacedBy = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The cells, by row and column, where an applied patch has made the open solid: a solid tile showing what the open
+    /// tile it replaced showed, which is drawn as the open still (<see cref="LitAsTheOpenWhole"/>).
+    /// </summary>
+    private readonly HashSet<(int Row, int Column)> _openMadeSolid = [];
+
     /// <summary>Where the layout came from, for loading block types and pictures.</summary>
     private ContentLibrary? _content;
 
@@ -172,6 +178,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _updates = 0;
         _tiles = _layout.Tiles.Select(row => row.ToArray()).ToArray();
         _replacedBy.Clear();
+        _openMadeSolid.Clear();
         _blocks.Clear();
         _halfwayReactions.Clear();
         ShowTilesInPlace();
@@ -256,8 +263,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             replaced[row] = new TileDefinition[patch.Tiles[row].Length];
             for (int column = 0; column < patch.Tiles[row].Length; column++)
             {
-                replaced[row][column] = _tiles[patch.Row + row][patch.Column + column];
-                _tiles[patch.Row + row][patch.Column + column] = patch.Tiles[row][column];
+                TileDefinition under = _tiles[patch.Row + row][patch.Column + column], laid = patch.Tiles[row][column];
+                replaced[row][column] = under;
+                _tiles[patch.Row + row][patch.Column + column] = laid;
+                if (laid.Kind == TileKind.Solid && under.Kind == TileKind.Empty && laid.Picture == under.Picture)
+                    _openMadeSolid.Add((patch.Row + row, patch.Column + column));
             }
         }
 
@@ -274,7 +284,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         for (int row = 0; row < replaced.Length; row++)
         {
             for (int column = 0; column < replaced[row].Length; column++)
+            {
                 _tiles[patch.Row + row][patch.Column + column] = replaced[row][column];
+                _openMadeSolid.Remove((patch.Row + row, patch.Column + column));
+            }
         }
 
         ShowTilesInPlace();
@@ -1976,15 +1989,18 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     internal bool CastsShadow(int row, int column) => !LitAsTheOpenWhole(row, column) && BlockingShapeAt(row, column) is not null;
 
     /// <summary>
-    /// Whether a solid tile is lit as the open room, all of it, and casts no shadow: one that light passes through, or
-    /// one not drawn as the room's rock (<see cref="DrawnAsRock"/>). Whether any other tile casts is whether it stops
+    /// Whether a solid tile is lit as the open room, all of it, and casts no shadow: one that light passes through, one
+    /// not drawn as the room's rock (<see cref="DrawnAsRock"/>), or one a patch has laid over the open showing what the
+    /// open showed there, the open made solid: the unseen walls that hold Samus in the giant Metroid's room while it
+    /// drains her, which show nothing as the open about them does, the room drawn by its backdrop (#4616). Whether any other tile casts is whether it stops
     /// light at all: which of its pixels are lit as rock (<see cref="SolidShapeAt"/>) reads the tiles beside it, but
     /// never whether it has any.
     /// </summary>
     private bool LitAsTheOpenWhole(int row, int column)
     {
         TileDefinition tile = _tiles[row][column];
-        return _blockAt[row][column] is null && tile.Kind == TileKind.Solid && (LitThrough.Contains(tile.Picture) || !DrawnAsRock(tile));
+        return _blockAt[row][column] is null && tile.Kind == TileKind.Solid
+            && (LitThrough.Contains(tile.Picture) || !DrawnAsRock(tile) || _openMadeSolid.Contains((row, column)));
     }
 
     /// <summary>The pictures the layout's solid tiles show, its patches' with them: the room's rock as it is drawn.</summary>

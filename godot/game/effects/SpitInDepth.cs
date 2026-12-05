@@ -19,7 +19,8 @@ namespace Game.Effects;
 /// <item>Ridley's fireball: the Fune's fireball's make in Ridley's fire, its tail streaming behind it the way it flies,
 /// whichever way that is.</item>
 /// <item>A flame of Phantoon's: the same make in his ghostly blue, burning upward as a flame stands, as large as its
-/// picture is tall, so it kindles, falls and gutters out as its pictures do.</item>
+/// picture is tall, so it kindles, falls and gutters out as its pictures do; it looks out of its head as the cartridge's
+/// flames do, an iris of its deep blue and a white pupil (#4511).</item>
 /// <item>A shot of Draygon's wall cannons: an orb of green energy, its heart white, as large as its picture, pulsing, a
 /// soft glow about it; and the sparks drawing in as it gathers, motes of light where its picture's sparks lie.</item>
 /// <item>A rinka: a ring of fire turning slowly, glowing in the colours its picture pulses through.</item>
@@ -110,6 +111,9 @@ public sealed class SpitInDepth
     /// </summary>
     private const float CoreShows = 0.5f, ShellShows = 0.25f, HaloShows = 0.3f;
 
+    /// <summary>How much of its deep colour the iris of a flame of Phantoon's shows: dark against the flame's bright head.</summary>
+    private const float IrisShows = 0.6f;
+
     private readonly Kind _kind;
     private readonly Node3D _root = new() { Name = "Spit" };
     private readonly MeshInstance3D _core = Solid();
@@ -119,6 +123,13 @@ public sealed class SpitInDepth
     /// <summary>The white-hot line along the middle of Mother Brain's blue ring.</summary>
     private readonly MeshInstance3D _glint = Glowing();
     private readonly MeshInstance3D _halo = Halo();
+
+    /// <summary>
+    /// The eye of a flame of Phantoon's, as the cartridge's flames have one (#4511): its iris, a ball of the flame's deep
+    /// colour at the middle of its head, and its pupil, a smaller white ball high on the iris toward the left, where the
+    /// cartridge's glint is. Shown for its flames alone.
+    /// </summary>
+    private readonly MeshInstance3D _iris = Solid(), _pupil = Solid();
     private readonly MeshInstance3D _flame;
     private readonly ShaderMaterial _flameLook = new() { Shader = EffectNoise.Flame };
     private readonly RandomNumberGenerator _random = new();
@@ -180,6 +191,9 @@ public sealed class SpitInDepth
         _root.AddChild(_ring);
         _root.AddChild(_shell);
         _root.AddChild(_core);
+        (_iris.Visible, _pupil.Visible) = (false, false);
+        _root.AddChild(_iris);
+        _root.AddChild(_pupil);
         scene.AddChild(_root);
         AirLight.ShowIn(_light);
         lights.AddChild(_light);
@@ -266,6 +280,18 @@ public sealed class SpitInDepth
         _ring.Visible = false;
         _halo.Scale = new Vector3(18 * size, 18 * size, 1);
         Tint(_halo, colours.Mid with { A = HaloShows });
+        // A flame of Phantoon's looks out of its head: its iris before its core, its pupil before its iris.
+        bool eyed = _kind == Kind.Flame;
+        (_iris.Visible, _pupil.Visible) = (eyed, eyed);
+        if (eyed)
+        {
+            _iris.Mesh = Sphere(1.9f * size);
+            _iris.Position = head + new Vector3(0, 0, 3.5f * size);
+            Paint(_iris, Shown(colours.Deep, IrisShows));
+            _pupil.Mesh = Sphere(0.7f * size);
+            _pupil.Position = head + new Vector3(-0.7f * size, 0.7f * size, 5.5f * size);
+            Paint(_pupil, Shown(Colors.White, CoreShows));
+        }
         // Its round head about the ball, its tip behind it: the flame drawn along its length the way it streams back,
         // turned to the way it flies, so the head is always the ball's side.
         _flame.Visible = true;

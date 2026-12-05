@@ -284,13 +284,15 @@ SCREENS_CLOSED_TO_DISPLAY = {
 # room below it, and the Spring Ball room's first screen, by the door from Shaktool's room. Northwest Maridia Bug's
 # screens right of its left door's and of the corridor's below it, closed beside them (#4596). The Aqueduct's screen right of the
 # chamber at its door from Crab Shaft, beyond the reach while the power bomb blocks below the chamber stand (#4598). The
-# Precious Room's screen right of its bottom chamber, at its door from Draygon's room (#4600).
+# Precious Room's screen right of its bottom chamber, at its door from Draygon's room (#4600). The Shaktool room's
+# screen right of its door from East Pants, closed while Shaktool has not dug the way (#4606).
 SCREENS_SHOWN_TO_DISPLAY = {
     'WateringHole': [(1, 1), (1, 2)],
     'Springball': [(1, 0)],
     'NorthwestMaridiaBug': [(1, 0), (1, 1)],
     'Aqueduct': [(1, 1)],
     'ThePrecious': [(1, 2)],
+    'Shaktool': [(1, 0)],
 }
 
 

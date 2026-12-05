@@ -34,7 +34,8 @@ public sealed class SpacetimeChecks
 
     /// <summary>
     /// The beam fires as the attack is let go, not as it is pressed (#4620): held part of the way to a charge it warps
-    /// nothing while held, and let go it warps her once, play going on where she arrives with no second warp.
+    /// nothing while held; let go, everything stops for the warp's gathering, a second, she not moved (#4623); and it
+    /// warps her once, play going on where she arrives with no second warp.
     /// </summary>
     [Check]
     public void APressAndItsReleaseWarpHerOnce()
@@ -46,6 +47,17 @@ public sealed class SpacetimeChecks
             Expect.True(play.Session.Mode is PlayingMode stillPlaying && stillPlaying.Room.Name == "spacetime", $"held, the beam warps nothing (update {update})");
         }
 
+        PixelPosition stood = play.Samus.Position;
+        play.Step();
+        int gathered = 0;
+        while (play.Session.Mode is SpacetimeFold)
+        {
+            Expect.Equal(stood, play.Samus.Position, $"everything stops while the warp gathers (update {gathered})");
+            gathered++;
+            play.Step();
+        }
+
+        Expect.Equal(SpacetimeFold.Updates, gathered, "the warp gathers for a second");
         PlayingMode playing = PlayAgain(play);
         string arrived = playing.Room.SceneFilePath;
         Expect.False(playing.Room.Name == "spacetime", "let go, the beam warps her");
@@ -59,9 +71,10 @@ public sealed class SpacetimeChecks
     }
 
     /// <summary>
-    /// A charged shot of the beam resets the world: once the load's black and the arrival have played she is in the
-    /// game's first room, Ceres's elevator, at its first way in, as at the game's beginning; what had happened in the
-    /// game is forgotten; she keeps her equipment and her Missiles; and nothing is saved.
+    /// A charged shot of the beam resets the world, fired as the charge becomes full with the attack still held
+    /// (#4623): once the load's black and the arrival have played she is in the game's first room, Ceres's elevator,
+    /// at its first way in, as at the game's beginning; what had happened in the game is forgotten; she keeps her
+    /// equipment and her Missiles; nothing is saved; and the release that follows fires nothing.
     /// </summary>
     [Check]
     public void AChargedSpacetimeShotResetsTheWorldWithoutSaving()
@@ -74,20 +87,26 @@ public sealed class SpacetimeChecks
 
         // The glitch game begins in the check's room as its first; the reset goes to the game's own, Ceres's elevator.
         play.Session.Definition.FirstRoom = ProjectDefinition.Loaded.FirstRoom;
-        for (int update = 0; update < 200 && !samus.Weapons.IsCharged; update++)
+        int charging = 0;
+        while (play.Session.Mode is PlayingMode stillPlaying && stillPlaying.Room.Name == "spacetime")
         {
+            Expect.True(charging < 200, "the charge fires as it becomes full");
             play.Step(GameAction.Attack);
-            Expect.True(play.Session.Mode is PlayingMode stillPlaying && stillPlaying.Room.Name == "spacetime", $"the charge building warps nothing (update {update})");
+            charging++;
         }
 
-        Expect.True(samus.Weapons.IsCharged, "the beam is charged");
-        play.Step();
+        Expect.Equal(samus.Weapons.Selected!.ChargeUpdates, charging, "the reset fires as the charge becomes full, the attack still held");
         PlayingMode playing = PlayAgain(play);
         Expect.Equal(play.Session.Definition.FirstRoom, playing.Room.SceneFilePath, "she arrives in the game's first room");
         Expect.False(play.Session.Progress.Has("spacetime_check_fact"), "what had happened in the game is forgotten");
         Expect.True(samus.Inventory.Owns(Equipment.ChargeBeam) && samus.Inventory.IsOn(Equipment.PlasmaBeam), "she keeps her equipment");
         Expect.Equal(23, play.Samus.Inventory.Amount(Amounts.Missiles), "she keeps her Missiles");
         Expect.False(play.Session.Saves.Has(play.Session.Slot), "nothing is saved");
+        for (int update = 0; update < 100; update++)
+        {
+            play.Step();
+            Expect.True(play.Session.Mode == playing, $"the release after the reset fires nothing (update {update}, {play.Session.Mode.GetType().Name})");
+        }
     }
 
     /// <summary>

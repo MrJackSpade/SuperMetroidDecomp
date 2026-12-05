@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://game/samus/Samus.cs" id="1"]
 [ext_resource type="Script" path="res://engine/collision/Collider.cs" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://game/samus/SamusXray.cs" id="6"]
 [ext_resource type="Script" path="res://game/samus/SamusFlare.cs" id="7"]
 [ext_resource type="Script" path="res://game/samus/SamusSuitLight.cs" id="8"]
+[ext_resource type="Script" path="res://game/samus/SpacetimePinch.cs" id="9"]
 
 [node name="Samus" type="Node2D"]
 script = ExtResource("1")
@@ -53,3 +54,6 @@ script = ExtResource("6")
 
 [node name="SuitLight" type="Node2D" parent="."]
 script = ExtResource("8")
+
+[node name="SpacetimePinch" type="Node2D" parent="."]
+script = ExtResource("9")

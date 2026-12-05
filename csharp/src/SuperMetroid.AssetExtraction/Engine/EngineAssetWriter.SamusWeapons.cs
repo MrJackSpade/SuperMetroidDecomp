@@ -513,10 +513,12 @@ public sealed partial class EngineAssetWriter
             // The Spacetime Beam's shots, plain and charged, are of a class of their own, which asks for the beam's
             // travel as each is launched (the owner's design, #4114); they look and fly as the stub's. It fires as the
             // attack is let go, not as it is pressed, so that a charge for the reset warps nothing as it begins, and one
-            // press and release is one shot (#4620).
+            // press and release is one shot (#4620); its charged shot, the reset, fires as the charge becomes full
+            // (#4623).
             if (beams == SamusBeamCombination.SpazerPlasmaIce)
             {
                 glitch["fires_on_release"] = true;
+                glitch["fires_when_charged"] = true;
                 foreach (string shots in new[] { "shots", "charged_shots" })
                 {
                     foreach (JsonNode? shot in glitch[shots]!.AsArray())

@@ -456,6 +456,8 @@ public partial class FxShots : Node
         ("t4418_plasma_spark_door_beyond_r2_at2.10", "res://game/rooms/maridia/plasma_spark.tscn", "ToButterflyAt48x22", 880, 390, Facing.Left, false, 11),
         ("t4621_chainsaw_glitch1_holdfire2_at10.11.12.13.14.15.16", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 17),
         ("t4622_murder_glitch3_holdfire80_at95.130.160", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 161),
+        ("t4623_warp_glitch2_holdfire10_at22.40.60.75.79", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 220),
+        ("t4623_charge_glitch2_holdfire90_at15.25.40.55.65.68.69.70", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 71),
         ("endingstart_t4618_t4619_shipsave_at2500.2700.2900.3100.3300.3600.4500.6000.8000", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 9000),
         ("t4614_metroid_dark100_freeze_at3.20", "res://game/rooms/tourian/metroids1.tscn", "-", 200, 140, Facing.Right, false, 21),
         ("t4614_metroid_freeze_at3.20", "res://game/rooms/tourian/metroids1.tscn", "-", 200, 140, Facing.Right, false, 21),

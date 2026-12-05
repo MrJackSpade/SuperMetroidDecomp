@@ -251,6 +251,9 @@ public sealed class Weapons
     private int _chargedFor;
     private int _heldFor;
 
+    /// <summary>Whether a charge fired as it became full (<see cref="WeaponStats.FiresWhenCharged"/>), the attack not yet let go since.</summary>
+    private bool _chargeSpent;
+
     /// <summary>The weapons the player has, in the order they were added.</summary>
     public IReadOnlyList<WeaponStats> All => _weapons;
 
@@ -329,12 +332,23 @@ public sealed class Weapons
             _heldFor = 0;
             if (held)
             {
+                // A charge that fired as it became full fires nothing more, and builds no other, until it is let go.
+                if (_chargeSpent)
+                    return;
                 _chargedFor++;
                 if (_chargedFor == 1 && !onRelease)
                     Fire(player, weapon, charged: false);
+                if (_chargedFor >= weapon.ChargeUpdates && weapon.FiresWhenCharged(player.Inventory))
+                {
+                    _chargedFor = 0;
+                    _chargeSpent = true;
+                    Fire(player, weapon, charged: true);
+                }
+
                 return;
             }
 
+            _chargeSpent = false;
             if (_chargedFor == 0)
                 return;
             bool charged = _chargedFor >= weapon.ChargeUpdates;

@@ -35,7 +35,11 @@ public sealed class SpacetimeTravel : ISessionService
     /// <summary>The service of <paramref name="session"/>.</summary>
     public static SpacetimeTravel Of(GameSession session) => session.Service<SpacetimeTravel>();
 
-    /// <summary>Asks for the beam's travel: the world reset for a charged shot, a warp for a tap. It takes play over as the update ends.</summary>
+    /// <summary>
+    /// Asks for the beam's travel: the world reset for a charged shot, a warp for a tap. It takes play over as the update
+    /// ends: a warp first gathers for a second, everything stopped (<see cref="SpacetimeFold"/>), as a reset has
+    /// gathered over the charge.
+    /// </summary>
     public void Ask(bool charged) => _asked = charged ? Asked.Reset : Asked.Warp;
 
     /// <inheritdoc/>
@@ -59,7 +63,7 @@ public sealed class SpacetimeTravel : ISessionService
         return asked switch
         {
             Asked.Reset => GameLoad.OfSpacetimeReset(),
-            Asked.Warp => GameLoad.OfSpacetimeWarp(RoomOutsideCeres(session), OpenPlace),
+            Asked.Warp => new SpacetimeFold(playing, () => GameLoad.OfSpacetimeWarp(RoomOutsideCeres(session), OpenPlace)),
             _ => null,
         };
     }

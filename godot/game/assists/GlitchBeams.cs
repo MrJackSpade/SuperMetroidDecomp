@@ -15,12 +15,15 @@ public static class GlitchBeams
     /// <summary>The beams that make up the glitch beams, which of them are switched on telling which one is.</summary>
     private static readonly string[] Beams = [Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam];
 
+    /// <summary>The Spacetime Beam: its name on the debug page and the beams switched on for it.</summary>
+    public static (string Name, string[] Beams) Spacetime { get; } = ("SPACETIME BEAM", [Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]);
+
     /// <summary>Each glitch beam: its name on the debug page and the beams switched on for it.</summary>
     public static IReadOnlyList<(string Name, string[] Beams)> All { get; } =
     [
         ("SPAZER PLASMA", [Equipment.Spazer, Equipment.PlasmaBeam]),
         ("CHAINSAW", [Equipment.WaveBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
-        ("SPACETIME BEAM", [Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
+        Spacetime,
         ("MURDER BEAM", [Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
     ];
 

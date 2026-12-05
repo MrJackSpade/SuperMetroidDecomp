@@ -232,6 +232,14 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     [Export]
     public bool LitAsOneBody { get; set; }
 
+    /// <summary>
+    /// Whether the lights falling on it catch its outline, as they catch a wall's face, whatever depth it is drawn at:
+    /// a thing unseen in the dark, its colours shown see-through, whose outline alone the light shows. Drawn behind the
+    /// front it takes every light that would fall on it there, her visor's too. Ridley's, until he has come out of the
+    /// dark (#4550).
+    /// </summary>
+    public bool OutlineCatchesLight { get; set; }
+
     /// <inheritdoc/>
     public override void _Process(double delta)
     {
@@ -244,7 +252,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         _partOfWall ??= GetParent()?.GetChildren().OfType<BlocksLight>().Any() == true;
         bool inFront = Depth() >= World.RoomDepth.InFrontOfThings && !_partOfWall.Value && !LitAsOneBody;
         LightMask = GivesOwnLight || inFront ? 0 : GlowsInPart ? World.BehindFront.Lit & ~World.GlowLight.Mask : World.BehindFront.Lit;
-        bool edged = !GivesOwnLight && inFront;
+        bool edged = (!GivesOwnLight && inFront) || OutlineCatchesLight;
         if (edged && _edges is null)
         {
             _edges = new World.EdgeLight { Name = "Edges", Draws = on => DrawPicture(on, _texture, Transform2D.Identity), RedrawsEveryUpdate = true };
@@ -252,7 +260,10 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         }
 
         if (_edges is not null)
+        {
             _edges.Visible = edged;
+            _edges.LightMask = inFront ? World.EdgeLight.FrontLit : World.BehindFront.Lit;
+        }
     }
 
     /// <summary>Whether its thing is part of the wall, stopping light as rock does; worked out the first time it is drawn.</summary>

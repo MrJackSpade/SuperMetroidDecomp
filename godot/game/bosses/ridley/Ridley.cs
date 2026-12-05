@@ -343,9 +343,17 @@ public partial class Ridley : Enemy
         else
             EnterNorfair();
 
-        // It arrives unseen: every colour of it shown wholly see-through.
+        // It arrives unseen: every colour of it shown wholly see-through, its outline alone catching the light (#4550).
         _fadeColours = _hiddenColours;
         ShowColours();
+        OutlineCatchesLight(true);
+    }
+
+    /// <summary>Whether the lights falling on its visuals catch their outlines: while it is unseen in the dark.</summary>
+    private void OutlineCatchesLight(bool catches)
+    {
+        foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
+            visual.OutlineCatchesLight = catches;
     }
 
     /// <summary>It glows faintly only once it has come out of the dark: unseen, or its eyes alone seen, it gives off none (#4527).</summary>
@@ -432,6 +440,7 @@ public partial class Ridley : Enemy
 
                 _fadeColours = null;
                 GlowFaintly();
+                OutlineCatchesLight(false);
                 IsIntangible = false;
                 Revealing = Reveal.WaitBeforeRoar;
                 _wait = BeforeRoarUpdates;

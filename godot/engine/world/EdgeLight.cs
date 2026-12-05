@@ -24,8 +24,14 @@ public partial class EdgeLight : Node2D
     private static readonly StringName PictureSizeUniform = "picture_size";
     private static readonly StringName ReachUniform = "reach";
 
-    /// <summary>Lit by every light but her visor's (<see cref="BehindFront"/>), glows' too (<see cref="GlowLight"/>).</summary>
-    public EdgeLight() => LightMask = 1 | GlowLight.Mask;
+    /// <summary>
+    /// The lights that reach what stands in front of the room's lights: every light but her visor's (<see
+    /// cref="BehindFront"/>), glows' too (<see cref="GlowLight"/>).
+    /// </summary>
+    public const int FrontLit = 1 | GlowLight.Mask;
+
+    /// <summary>Lit as what stands in front is (<see cref="FrontLit"/>) unless it is told otherwise.</summary>
+    public EdgeLight() => LightMask = FrontLit;
 
     private const string Code = """
         shader_type canvas_item;

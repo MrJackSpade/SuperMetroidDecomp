@@ -288,6 +288,11 @@ SCREENS_CLOSED_TO_DISPLAY = {
 # screen right of its door from East Pants, closed while Shaktool has not dug the way (#4606). The Wasteland's screen
 # right of its power bomb pocket, at its top left (#4610). The Lower Norfair Spring Ball Maze's screen right of its door
 # from the Three Musketeers' room, closed while the two screens below are open: the display stood about the door's one
+# screen and at the room's edge by turns as the view took in the row below, switching as Samus jumped (#4611). The
+# Three Musketeers' room's two screens right of its shaft from the bottom row to its top left door: the display stood
+# about the shaft's one screen as Samus climbed it, between the room's edge below and above (#4612). The Wasteland's screen
+# right of its power bomb pocket, at its top left (#4610). The Lower Norfair Spring Ball Maze's screen right of its door
+# from the Three Musketeers' room, closed while the two screens below are open: the display stood about the door's one
 # screen and at the room's edge by turns as the view took in the row below, switching as Samus jumped (#4611). The Wasteland's screen
 # right of its power bomb pocket, at its top left (#4610).
 SCREENS_SHOWN_TO_DISPLAY = {
@@ -297,6 +302,9 @@ SCREENS_SHOWN_TO_DISPLAY = {
     'Aqueduct': [(1, 1)],
     'ThePrecious': [(1, 2)],
     'Shaktool': [(1, 0)],
+    'Wasteland': [(1, 0)],
+    'LowerNorfairSpringBallMaze': [(1, 0)],
+    'ThreeMusketeers': [(2, 0), (2, 1)],
     'Wasteland': [(1, 0)],
     'LowerNorfairSpringBallMaze': [(1, 0)],
     'Wasteland': [(1, 0)],

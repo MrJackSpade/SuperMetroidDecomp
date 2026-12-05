@@ -488,6 +488,7 @@ public partial class FxShots : Node
         ("t4576_single_chamber", "res://game/rooms/norfair/single_chamber.tscn", "ToBubbleMountain", -1, -1, Facing.Right, false, 40),
         ("t4578_ice_beam_snake", "res://game/rooms/norfair/ice_beam_snake.tscn", "ToIceBeamTutorial", 120, 395, Facing.Right, false, 40),
         ("t4590_ws_sparks_powered", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "ToWreckedShipEntrance", -1, -1, Facing.Left, false, 90),
+        ("pausemap_t4583_allexplored_at120", "res://game/rooms/brinstar/green_brinstar_main_shaft.tscn", "-", 120, 1900, Facing.Right, false, 120),
         ("t4590_ws_treadmill_powered", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "ToWreckedShipWestSuper", 760, 1466, Facing.Left, false, 60),
         ("blast_super_t4425_construction_zone_powerbombs_shootonce_lightlog_at12", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 13),
         ("t4283_parlor_zebesescape_redlog_at10.20.30.40.50.60.70.80.90.100.110.120", "res://game/rooms/crateria/parlor.tscn", "ToLandingSite", -1, -1, Facing.Left, false, 121),

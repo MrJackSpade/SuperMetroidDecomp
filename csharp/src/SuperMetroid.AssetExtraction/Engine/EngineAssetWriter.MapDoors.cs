@@ -71,7 +71,12 @@ public sealed partial class EngineAssetWriter
                 Blue(room, block, way);
             foreach (DoorDefinition door in Layouts.DoorsOutOf(room, state))
             {
-                if (door.Orientation.Closing == DoorClosingBehavior.BlueDoorCloses && door.RoomObjectBlock is { } shut)
+                // A closing door is a door of its room only where its cap stands on the screen Samus arrives on: one the
+                // old door data puts on another screen, on a block of plain wall, is none, and the room has it only while
+                // entered that way (the room generator's rule, #3732). Green Brinstar's main shaft's door to its own right
+                // side has its cap a screen short of the door, and the map showed a doorway in the wall there (#4583).
+                if (door.Orientation.Closing == DoorClosingBehavior.BlueDoorCloses && door.RoomObjectBlock is { } shut
+                    && shut.X / BlocksPerScreen == door.DestinationScreen.X && shut.Y / BlocksPerScreen == door.DestinationScreen.Y)
                     Blue(door.DestinationRoom, shut, Enum.Parse<ColoredDoorOrientation>(door.Orientation.Direction.ToString()));
             }
 

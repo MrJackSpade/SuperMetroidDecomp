@@ -243,6 +243,8 @@ public partial class FxShots : Node
         ("t4527_ridley_hidden_dark100_at20.120.250", "res://game/rooms/norfair/ridley.tscn", "-", -1, -1, Facing.Right, false, 251),
         ("t4550_ridley_lit_dark100_at60.120", "res://game/rooms/norfair/ridley.tscn", "-", 190, 404, Facing.Left, false, 121),
         ("t4550_ridley_lit_dark100_off-VisorLight_at60.120", "res://game/rooms/norfair/ridley.tscn", "-", 190, 404, Facing.Left, false, 121),
+        ("t4550_ceres_ridley_lit_dark100_at20.60.120", "res://game/rooms/ceres/ceres_ridley.tscn", "-", 64, 160, Facing.Right, false, 121),
+        ("t4550_ceres_ridley_lit_dark100_off-VisorLight_at20.60.120", "res://game/rooms/ceres/ceres_ridley.tscn", "-", 64, 160, Facing.Right, false, 121),
         ("t4554_pit_left_at30", "res://game/rooms/crateria/pit.tscn", "ToClimb", -1, -1, Facing.Right, false, 31),
         ("t4554_pit_right_at30", "res://game/rooms/crateria/pit.tscn", "ToElevatorToBlueBrinstar", -1, -1, Facing.Left, false, 31),
         ("t4554_pit_low1_at30", "res://game/rooms/crateria/pit.tscn", "-", 128, 380, Facing.Right, false, 31),

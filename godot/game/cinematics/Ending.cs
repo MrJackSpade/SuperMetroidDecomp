@@ -15,6 +15,8 @@ namespace Game.Cinematics;
 /// flies out of the blast and away, and the mission's result and clear time are typed over it. The credits roll.
 /// Then, among shooting stars, Samus is seen waiting, shows herself as the clear time has earned, leaps and fires at
 /// the screen; her emblem comes together, the share of items found is typed, and she signs off.
+/// Shoot or start held through the credits skips them, as the opening's hold skips it (#4618), to the waiting that
+/// follows them, which the cartridge does not.
 /// </summary>
 /// <remarks>
 /// It is written across three files: this one is its order of events, its floor and the things it shows; the others
@@ -145,6 +147,9 @@ public partial class Ending : Cinematic
 
     private ScreenFade? _fade;
     private ScreenFade? _white;
+
+    /// <summary>The circle that fills as shoot or start is held to skip the credits.</summary>
+    private HoldToSkip? _skip;
     private CanvasLayer? _picture;
     private ColorRect? _backdrop;
     private TurningFloor? _floor;
@@ -233,6 +238,12 @@ public partial class Ending : Cinematic
         AddChild(_fade);
         _fade.FadeOut(1);
         _fade.Step();
+
+        // The hold to skip's circle lies over everything, the fade's black included.
+        var skipLayer = new ScreenLayer { Name = "Skip", Layer = 6 };
+        AddChild(skipLayer);
+        _skip = new HoldToSkip { Name = "HoldToSkip", Visible = false };
+        skipLayer.AddChild(_skip);
         (_phase, _setupWaited) = (Phase.Setup, 0);
     }
 
@@ -243,6 +254,7 @@ public partial class Ending : Cinematic
         // the display.
         if (!WaitsOutDisplayFrame)
             Session.OpenUpdate();
+
         _closing = WaitsOutDisplayFrame ? ClosingSoundWork.None : ClosingSoundWork.Usual;
         if (_phase == Phase.Setup)
         {
@@ -275,6 +287,11 @@ public partial class Ending : Cinematic
 
     /// <inheritdoc/>
     protected override GameMode Next() => new TitleMode();
+
+    /// <summary>Whether shoot or start is held to skip: never under TAS SYNC, where the ending plays through as on the cartridge.</summary>
+    private bool HoldsToSkip() =>
+        !Settings.PlayerSettings.TasSync.In(Session.Settings)
+        && (Input.IsHeld(Engine.Input.GameAction.Attack) || Input.IsHeld(Engine.Input.GameAction.Pause));
 
     /// <summary>
     /// Puts up something the data has a timeline for, at a place, with the way it moves: behind every other thing put up,

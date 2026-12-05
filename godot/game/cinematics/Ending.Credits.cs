@@ -120,8 +120,11 @@ public partial class Ending
             case Phase.Credits:
                 _scrolled += 0.5;
                 (_credits ?? throw NotEntered()).Position = new Vector2(0, 256 - (int)_scrolled);
-                if ((int)_scrolled < Data().Int("credits_scroll"))
+                // Shoot or start held long enough ends the roll there, as its end does (#4618).
+                HoldToSkip skip = _skip ?? throw NotEntered();
+                if ((int)_scrolled < Data().Int("credits_scroll") && !skip.Step(HoldsToSkip()))
                     break;
+                skip.Step(false);
                 SetUpPostCredits(fade);
                 (_phase, _wait) = (Phase.PostCreditsBlank, BlankUpdates);
                 break;

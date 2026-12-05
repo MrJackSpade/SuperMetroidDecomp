@@ -2653,7 +2653,8 @@ explosions and shaking in each escape room (`EscapeRoom`). The plants of Brinsta
   room's `ZebesDeparture` sequence, which takes the screen's darkness from fully lit to black a level an update
   and tells the `Escape` service she has left, and the
   service takes down the clear time, the share of items found and whether the animals escaped for the ending to
-  show. The ending does not end; the game is left on her sign-off.
+  show. The ending does not end; the game is left on her sign-off. Shoot or start held through the credits fills
+  the opening's circle (`HoldToSkip`) and ends the roll as its end does (#4618).
 - The pause screen's map and equipment pages, the HUD, the minimap and message boxes: section 8.
 
 ### Not carried over

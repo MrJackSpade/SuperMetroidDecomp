@@ -13,8 +13,8 @@ public sealed class OptionsDebugPageChecks
     /// <summary>The most updates any one step of the check may take before it is taken to have failed.</summary>
     private const int Most = 400;
 
-    /// <summary>Where DEBUG is listed on the first page, and where ENDING TIME stands on it: after its seven assists.</summary>
-    private const int DebugPage = 4, EndingTimeRow = 7;
+    /// <summary>Where DEBUG is listed on the first page (after GRAPHICS, CONTROLS, GAMEPLAY, AUDIO and LANGUAGE), and where ENDING TIME stands on it: after its seven assists.</summary>
+    private const int DebugPage = 5, EndingTimeRow = 7;
 
     /// <summary>ENDING TIME, a tester's tool, is the Debug page's last setting: a step on from off sets the ending's time to none.</summary>
     [Check]
@@ -30,8 +30,13 @@ public sealed class OptionsDebugPageChecks
             play.Step();
         }
 
-        play.Step(Actions.ItemSelect);
-        Expect.True(play.Session.Mode is OptionsMenuMode, "item select opens the options");
+        // The options are turned to as a page, past the map, over several updates (#4553).
+        for (int update = 0; !(play.Session.Mode is OptionsMenuMode); update++)
+        {
+            if (update == Most)
+                throw new CheckFailedException($"L held did not turn to the options within {Most} updates.");
+            play.Step(Actions.AngleDown);
+        }
         for (int row = 0; row < DebugPage; row++)
             Press(play, GameAction.Down);
         Press(play, GameAction.Confirm);

@@ -32,8 +32,8 @@ public sealed class OptionsWindowChecks
 
         play.Step(GameAction.Pause);
         StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, "the pause screen comes into use");
-        play.Step(Actions.ItemSelect);
-        Expect.True(play.Session.Mode is OptionsMenuMode, "item select opens the options");
+        // The options are turned to as a page, past the map, over several updates (#4553).
+        StepUntil(play, () => play.Session.Mode is OptionsMenuMode, "L held turns to the options", Actions.AngleDown);
 
         // GRAPHICS is the first page listed; its window rows come after FILTER, ASPECT RATIO first.
         Press(play, GameAction.Confirm);
@@ -101,12 +101,12 @@ public sealed class OptionsWindowChecks
         play.Step(action);
     }
 
-    /// <summary>Plays updates with nothing held until <paramref name="done"/>.</summary>
-    private static void StepUntil(GlitchPlay play, Func<bool> done, string what)
+    /// <summary>Plays updates with <paramref name="held"/> held, nothing for none, until <paramref name="done"/>.</summary>
+    private static void StepUntil(GlitchPlay play, Func<bool> done, string what, params GameAction[] held)
     {
         for (int update = 1; update <= Most; update++)
         {
-            play.Step();
+            play.Step(held);
             if (done())
                 return;
         }

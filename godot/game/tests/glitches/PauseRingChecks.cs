@@ -46,11 +46,11 @@ public sealed class PauseRingChecks
         play.Step(Actions.AngleDown);
         Expect.True(play.Session.Mode is PauseScreen, "L pressed in the options turns to the pause screen's equipment");
 
-        // Item select opens the options over the pause screen.
+        // Item select opens nothing on the pause screen (#4553).
         play.Step();
         StepUntil(play, () => play.Session.Mode is PauseScreen { Doing: PauseScreen.Phase.InUse }, [], "the pause screen is in use again");
         play.Step(Actions.ItemSelect);
-        Expect.True(play.Session.Mode is OptionsMenuMode, "item select opens the options");
+        Expect.True(play.Session.Mode is PauseScreen, "item select leaves the pause screen as it is");
     }
 
     /// <summary>Plays updates with <paramref name="held"/> held until <paramref name="done"/>; returns how many it took.</summary>

@@ -270,9 +270,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
                 Session.Player.NoteHeld(input);
                 Session.OpenUpdate();
 
-                // The Godot game's own: item select opens its options menu, laid over the screen as it stands.
-                if (_turn == PageTurn.None && input.WasPressed(Actions.ItemSelect))
-                    return OpenOptions();
+                // The options are turned to as a page, past the map and the equipment; item select opens nothing here
+                // ("hitting select on the pause screen should not open the settings anymore", the owner's, #4553).
                 switch (StepInUse(input))
                 {
                     case InUse.Leaves:
@@ -615,8 +614,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
                 return InUse.TurnsToOptions;
             bool leaving = Leaves();
 
-            // VARIA's switch to the map of another area explored (#3032). VARIA has it on SELECT, which on this screen
-            // opens the options (#3479), so it is on the cartridge's A, which the map page has no other use for. It
+            // VARIA's switch to the map of another area explored (#3032), on the cartridge's A, which the map page has
+            // no other use for. It
             // takes a turn of the page, through which the cartridge takes no press, so it is set aside where play is
             // held to the cartridge's.
             if (!leaving && _turn == PageTurn.None && !CartridgePlay.Holds(Session) && _repeating.Contains(OnButton(Controls.A))

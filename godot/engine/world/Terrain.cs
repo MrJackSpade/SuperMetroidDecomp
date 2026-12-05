@@ -1158,8 +1158,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     {
         if (_shadows is null || _frontLight is not null)
             return;
-        // The rock in front is the room's walls, most of its rock, and every light falls on its face, her visor's too
-        // (#4465): kept off it with what she stands inside (#4099), no wall showed an edge where her light met it.
+        // The rock in front is the room's walls, most of its rock, its slopes and partial blocks by their rock too
+        // (#4520), and every light falls on its face, her visor's too (#4465): kept off it with what she stands inside
+        // (#4099), no wall showed an edge where her light met it.
         _frontLight = new TerrainLight { Name = "FrontLight", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront, LightMask = BehindFront.Lit };
         AddChild(_frontLight, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _frontLight, (on, tiles) => DrawFront(on, FrontTiles.Rock, tiles));
@@ -1655,11 +1656,15 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     }
 
     /// <summary>
-    /// Whether the tile at a row and column casts a shadow: one drawn as rock all through (<see cref="DrawnAsRock"/>),
-    /// or a block that is solid now.
+    /// Whether the tile at a row and column casts a shadow: whether any of its pixels stop light as it is now
+    /// (<see cref="SolidShapeAt"/>), the one rule of what is rock as light meets it. A tile drawn as rock
+    /// (<see cref="DrawnAsRock"/>), a slope or partial block by its rock, a block solid now and drawn. Its part drawn in
+    /// front is lit as rock, by every light, hers too, so its edge catches the light: a slope, told rock by its shape for
+    /// the shadows but not here, had its part in front lit about its picture's outline alone, which its picture's cave
+    /// wall beside the rock hides, and kept from her light with the door frames, so no slope or partial block in front
+    /// showed a lit edge (#4520).
     /// </summary>
-    internal bool CastsShadow(int row, int column) =>
-        _blockAt[row][column] is { } block ? block.IsSolid : DrawnAsRock(_tiles[row][column]);
+    internal bool CastsShadow(int row, int column) => SolidShapeAt(row, column) is not null;
 
     /// <summary>The pictures the layout's solid tiles show, its patches' with them: the room's rock as it is drawn.</summary>
     private HashSet<string> _rockPictures = [];

@@ -7,7 +7,8 @@ namespace Engine.World.Objects;
 /// Parts of a room kept hidden on a display larger than the camera's view until the player has been in one of the
 /// places that reveal it, and shown for good from then on: for a secret the cartridge hides only by the edges of its
 /// screen, which a larger display would show; or, with no place that reveals it, hidden for good: what the cartridge never
-/// shows from the room at all, as the East Pants room's part of the Pants room's layout (#4530). It covers what it hides with black, or, where black would stand out
+/// shows from the room at all, which is not there to be seen (the Pants room's screen past its double door, as the
+/// display shows it from the room's bottom left, #4605). It covers what it hides with black, or, where black would stand out
 /// against what is about it, with a picture of the room's own repeated (<see cref="Cover"/>, #4532), whatever the camera
 /// shows: what it hides is to lie where the cartridge's camera never goes before a place that reveals it is reached. Revealed while
 /// the room is played it fades away; found revealed as the room is entered, by progress or by where the player
@@ -68,8 +69,9 @@ public partial class HiddenArea : RoomObject
         ZAsRelative = false;
         _coverPicture = Cover.Length > 0 ? Room.Content.LoadTexture(Cover) : null;
         // A cover of the room's own tiles lies as those tiles do, under the fog laid over the room; a picture of its rock
-        // over it, as over a low haze lying on the hidden floor.
-        ZIndex = _coverPicture is null ? RoomDepth.Hidden : RoomDepth.HiddenUnderRock;
+        // over it, as over a low haze lying on the hidden floor. One that nothing reveals stands for what is not there,
+        // and looks as what lies past the room's edges does: under the room's liquid and what is laid over the room.
+        ZIndex = _coverPicture is not null ? RoomDepth.HiddenUnderRock : Reveals.Count == 0 ? RoomDepth.NotThere : RoomDepth.Hidden;
         LightMask = 0;
         if (!IsRemembered && PlayerIsInAReveal())
             Remember();

@@ -103,6 +103,13 @@ public static class RoomDepth
     /// <summary>In front of every tile of the room, the ones in front of its things too: where a pickup lies, a bomb of the player's, and an enemy whose data says so.</summary>
     public const int InFrontOfRoom = 30;
 
+    /// <summary>
+    /// What a room keeps from being seen for good (<see cref="Objects.HiddenArea"/> with no place that reveals it): over
+    /// everything of the room, under its liquid and what is laid over the room, which lie over it as over what lies
+    /// past the room's edges, so that it looks as that does, with no edge between them (#4605).
+    /// </summary>
+    public const int NotThere = 89;
+
     /// <summary>The room's liquid: over the room and what is in it, under the overlays.</summary>
     public const int Liquid = 90;
 

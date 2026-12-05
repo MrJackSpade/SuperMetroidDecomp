@@ -105,7 +105,7 @@ internal sealed partial class EngineLayouts
     /// <summary>Every block of the level of one state of a room, row by row.</summary>
     internal IEnumerable<InstalledRoomLevelBlock> Blocks(RoomStateSettings state)
     {
-        var level = _levels.Get(state.Level);
+        var level = Level(state.Level);
         for (int y = 0; y < level.Size.Y; y++)
         {
             for (int x = 0; x < level.Size.X; x++)
@@ -117,7 +117,7 @@ internal sealed partial class EngineLayouts
     /// <exception cref="InvalidDataException">The place lies outside the level.</exception>
     internal InstalledRoomLevelBlock BlockAt(RoomStateSettings state, int x, int y)
     {
-        var level = _levels.Get(state.Level);
+        var level = Level(state.Level);
         if (x < 0 || y < 0 || x >= level.Size.X || y >= level.Size.Y)
             throw new InvalidDataException($"The level {state.Level.Name} has no block {x} across and {y} down.");
         return new InstalledRoomLevelBlock(new Position16<RoomBlocks>(x, y), level.Foreground[y * level.Size.X + x]);

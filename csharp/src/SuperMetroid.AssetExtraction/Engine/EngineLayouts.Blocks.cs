@@ -169,7 +169,7 @@ internal sealed partial class EngineLayouts
     /// own behind it.
     /// </summary>
     internal LevelBackgroundPixels? LevelBackgroundOf(RoomStateSettings state) =>
-        state.Background is not null ? null : LevelBackground(_levels.Get(state.Level), state.GraphicsSet.ToString());
+        state.Background is not null ? null : LevelBackground(Level(state.Level), state.GraphicsSet.ToString());
 
     /// <summary>
     /// What a level draws behind itself: the pixels of every block of its background where it lies, their regions where

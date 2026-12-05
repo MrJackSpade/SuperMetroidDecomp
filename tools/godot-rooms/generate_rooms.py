@@ -267,14 +267,11 @@ PRIORITY_SCREENS = {'Parlor': [(0, 0)], 'Crocomire': [(0, 0), (1, 0)]}
 # Not the cartridge's: screens closed to the display alone (ScreenClosedToDisplay) until the player is in a place that
 # opens them, the camera and play going by the room's own screens: for what the cartridge never shows before the player
 # reaches it, which a wider display would. By room, each the node's name, the screen (column, row) and the place that
-# opens it (x, y, width, height) in the room's pixels, None for a screen never opened. The Morph Ball room's
-# power-bomb wall: its screen, with the pocket behind the wall, is kept off the display until Samus is in the wall's
-# first tile from the right, once she has blown it open. The Pants room's right column, the East Pants room's place
-# in its level data past the door between them, which the camera never shows from it: never on the display either,
-# the room cut off past that door as at its left wall; what of play is there stays the room's (#4530).
+# opens it (x, y, width, height) in the room's pixels. The Morph Ball room's power-bomb wall: its screen, with the
+# pocket behind the wall, is kept off the display until Samus is in the wall's first tile from the right, once she has
+# blown it open.
 SCREENS_CLOSED_TO_DISPLAY = {
     'MorphBall': [('PowerBombWall', (3, 2), (1008, 640, 16, 64))],
-    'Pants': [(f'EastPantsPart{row}', (1, row), None) for row in range(4)],
 }
 
 # Not the cartridge's: screens closed to the camera that the display shows (ScreenShownToDisplay), for as long as the
@@ -290,11 +287,7 @@ SCREENS_CLOSED_TO_DISPLAY = {
 # from the Three Musketeers' room, closed while the two screens below are open: the display stood about the door's one
 # screen and at the room's edge by turns as the view took in the row below, switching as Samus jumped (#4611). The
 # Three Musketeers' room's two screens right of its shaft from the bottom row to its top left door: the display stood
-# about the shaft's one screen as Samus climbed it, between the room's edge below and above (#4612). The Wasteland's screen
-# right of its power bomb pocket, at its top left (#4610). The Lower Norfair Spring Ball Maze's screen right of its door
-# from the Three Musketeers' room, closed while the two screens below are open: the display stood about the door's one
-# screen and at the room's edge by turns as the view took in the row below, switching as Samus jumped (#4611). The Wasteland's screen
-# right of its power bomb pocket, at its top left (#4610).
+# about the shaft's one screen as Samus climbed it, between the room's edge below and above (#4612).
 SCREENS_SHOWN_TO_DISPLAY = {
     'WateringHole': [(1, 1), (1, 2)],
     'Springball': [(1, 0)],
@@ -305,9 +298,6 @@ SCREENS_SHOWN_TO_DISPLAY = {
     'Wasteland': [(1, 0)],
     'LowerNorfairSpringBallMaze': [(1, 0)],
     'ThreeMusketeers': [(2, 0), (2, 1)],
-    'Wasteland': [(1, 0)],
-    'LowerNorfairSpringBallMaze': [(1, 0)],
-    'Wasteland': [(1, 0)],
 }
 
 
@@ -375,11 +365,11 @@ HIDDEN_AREAS = {
         ('HiddenLeftTunnel', [(768, 1280, 256, 256)], [(992, 1392, 16, 16), (0, 1280, 1008, 256)]),
     ],
     'Pants': [
-        # The East Pants room's part of the layout past the double door, never shown from this room on the cartridge,
-        # covered for good (nothing reveals it), the room cut off past that door as at its left wall; its screens are
-        # closed to the display for good too (SCREENS_CLOSED_TO_DISPLAY), which places the display but does not cover
-        # what it shows past a narrow stretch. What of play is there (its Puyos, on its rock) stays the room's (#4530).
-        ('EastPantsCover', [(256, 0, 256, 1024)], []),
+        # The screen past the double door, which the room's level leaves out (EngineLayouts.NotImported): the room's
+        # backdrop, which scrolls slower than the room, still lies behind it. Covered for good (nothing reveals it), as
+        # far as the display shows it: past the door from the room's bottom left, down through what it shows below the
+        # room, and the strip of it the display shows below the open screen above it (#4605).
+        ('PastDoubleDoor', [(256, 768, 112, 280), (368, 768, 144, 24)], []),
     ],
     'RedFish': [
         # The morph ball tube from the top left chamber to the shaft, through the false wall at the shaft's top left, the
@@ -1327,8 +1317,6 @@ class Generator:
         scene.node('Terrain', '.', terrain, script='res://engine/world/Terrain.cs')
         for name, (column, row), opener in SCREENS_CLOSED_TO_DISPLAY.get(room.name, []):
             scene.node(name, '.', {'position': f'Vector2({column * 256}, {row * 256})'}, script='res://engine/world/ScreenClosedToDisplay.cs')
-            if opener is None:
-                continue
             x, y, width, height = opener
             scene.node(f'{name}Reached', '.', {
                 'position': f'Vector2({x}, {y})', 'Size': f'Vector2i({width}, {height})', 'Target': f'NodePath("../{name}")',

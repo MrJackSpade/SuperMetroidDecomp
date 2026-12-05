@@ -5,9 +5,8 @@ namespace Engine.World;
 
 /// <summary>
 /// One screen of a room, by where this node stands, closed to the display alone as the room is set up, until it is
-/// told to "open" (<see cref="ShownView.CloseToDisplay"/>), or for good where nothing tells it to: for what the cartridge
-/// never shows before the player reaches it, or never shows from the room at all, which a display wider than the
-/// camera's view would. The camera, and play with it, go by the room's own screens
+/// told to "open" (<see cref="ShownView.CloseToDisplay"/>): for what the cartridge never shows before the player reaches
+/// it, which a display wider than the camera's view would. The camera, and play with it, go by the room's own screens
 /// as the cartridge's do; only what the display shows beyond the camera's view keeps out of this one. Presentation
 /// alone: nothing of play reads it.
 /// </summary>

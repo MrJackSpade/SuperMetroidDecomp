@@ -151,8 +151,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         // A picture of rock is one the room shows mostly on its solid tiles: a false wall is a few open tiles showing
         // the walls' pictures. A picture the room shows mostly in the open is the open's (the plain black every tile of
         // Ceres Ridley's room shows, the room itself drawn by its floor and backdrop), not rock, wherever it lies.
-        _rockPictures = [.. _layout.Tiles.SelectMany(row => row)
-            .Concat(_layout.Patches.Values.SelectMany(patch => patch.Tiles.SelectMany(row => row)))
+        _rockPictures = [.. OutsideBlocks(_layout.Tiles)
+            .Concat(_layout.Patches.Values.SelectMany(patch => OutsideBlocks(patch.Tiles)))
             .Where(tile => tile.Picture.Length > 0 && tile.Kind is TileKind.Solid or TileKind.Empty)
             .GroupBy(tile => tile.Picture)
             .Where(shown => shown.Count(tile => tile.Kind == TileKind.Solid) > shown.Count(tile => tile.Kind == TileKind.Empty))
@@ -174,6 +174,43 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _blocks.Clear();
         _halfwayReactions.Clear();
         ShowTilesInPlace();
+    }
+
+    /// <summary>
+    /// The tiles of <paramref name="tiles"/>, rows of them, that no block covers past its first: a block's other tiles
+    /// are written as open tiles showing its pictures, and they are the block's, neither the open's nor the rock's.
+    /// Counted as open, Gauntlet Entrance's pillars, blocks two tiles square, made their pictures the open's, and the
+    /// solid tiles at the pillars' feet showing the same pictures were lit as the open air over the acid (#4580).
+    /// </summary>
+    private static IEnumerable<TileDefinition> OutsideBlocks(TileDefinition[][] tiles)
+    {
+        var covered = new HashSet<(int Row, int Column)>();
+        for (int row = 0; row < tiles.Length; row++)
+        {
+            for (int column = 0; column < tiles[row].Length; column++)
+            {
+                TileDefinition tile = tiles[row][column];
+                if (tile.Kind != TileKind.Block)
+                    continue;
+                for (int y = 0; y < tile.BlockHeight; y++)
+                {
+                    for (int x = 0; x < tile.BlockWidth; x++)
+                    {
+                        if (x > 0 || y > 0)
+                            covered.Add((row + y, column + x));
+                    }
+                }
+            }
+        }
+
+        for (int row = 0; row < tiles.Length; row++)
+        {
+            for (int column = 0; column < tiles[row].Length; column++)
+            {
+                if (!covered.Contains((row, column)))
+                    yield return tiles[row][column];
+            }
+        }
     }
 
     /// <summary>Puts a named patch of the layout in place. Applying one already applied changes nothing.</summary>
@@ -1794,7 +1831,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     {
         var shown = new Dictionary<string, (int Open, int Rock)>();
         var pieces = new Dictionary<string, string?[]>();
-        foreach (TileDefinition tile in Layout.Tiles.SelectMany(row => row).Concat(Layout.Patches.Values.SelectMany(patch => patch.Tiles.SelectMany(row => row))))
+        // A block's tiles are counted as neither, as for the pictures of rock (OutsideBlocks, #4580).
+        foreach (TileDefinition tile in OutsideBlocks(Layout.Tiles).Concat(Layout.Patches.Values.SelectMany(patch => OutsideBlocks(patch.Tiles))))
         {
             if (tile.Picture.Length == 0 || tile.Kind is not (TileKind.Empty or TileKind.Solid or TileKind.Slope))
                 continue;

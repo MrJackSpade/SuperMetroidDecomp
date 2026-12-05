@@ -44,7 +44,8 @@ public partial class RealFog : OverlayEffect
     /// <summary>
     /// Where the ground lies beneath each tile of the room, for a low haze: the top of the first solid tile below it in
     /// its column, or for a solid tile the top of the rock it is part of (the solid tiles above it in its column, and
-    /// itself), in the room's pixels, far above the room where there is none (no haze lies over a pit); by the room's own collision (its
+    /// itself), in the room's pixels, far above the room where there is none (no haze lies over a pit); a slope's top
+    /// as its surface falls across it, so the haze lies along a stair, not in steps a tile wide (#4589); by the room's own collision (its
     /// shadows are not yet built as it is set up). One floor for the whole room, found down its middle, left the haze
     /// of a room of several floors ending in a straight line in the air across it, over the floor its middle stood on
     /// (the Wrecked Ship's Basement, #4407).
@@ -52,33 +53,44 @@ public partial class RealFog : OverlayEffect
     private static ImageTexture GroundOf(Terrain terrain)
     {
         int size = terrain.TileSize, columns = terrain.WidthInPixels / size, rows = terrain.HeightInPixels / size;
-        Image ground = Image.CreateEmpty(columns, rows, false, Image.Format.Rf);
+        Image ground = Image.CreateEmpty(columns, rows, false, Image.Format.Rgf);
+        var none = new Color(HazeLook.NoGround, 0, 0);
         for (int column = 0; column < columns; column++)
         {
             var solid = new bool[rows];
             for (int row = 0; row < rows; row++)
                 solid[row] = terrain.IsSolidIn(new PixelRect(column * size, row * size, size, size), Engine.Collision.SlopeTreatment.Climb);
 
+            // The top of a tile of rock: where it lies at the tile's first pixel across, and how far it falls for each
+            // pixel across, along a floor slope's surface, level at the tile's top elsewhere.
+            Color TopOf(int row)
+            {
+                int first = column * size, last = first + size - 1;
+                return terrain.SlopeRestRow(first, row * size, ceiling: false) is int left && terrain.SlopeRestRow(last, row * size, ceiling: false) is int right
+                    ? new Color(left + 1, (right - left) / (float)(size - 1), 0)
+                    : new Color(row * size, 0, 0);
+            }
+
             // Rock takes the top of the rock it is part of: a tile buried in the floor is no ground of its own.
-            float top = HazeLook.NoGround;
+            Color top = none;
             for (int row = 0; row < rows; row++)
             {
                 if (solid[row])
                 {
                     if (row == 0 || !solid[row - 1])
-                        top = row * size;
-                    ground.SetPixel(column, row, new Color(top, 0, 0));
+                        top = TopOf(row);
+                    ground.SetPixel(column, row, top);
                 }
             }
 
             // The open takes the top of the first rock below it.
-            float below = HazeLook.NoGround;
+            Color below = none;
             for (int row = rows - 1; row >= 0; row--)
             {
                 if (solid[row])
-                    below = row * size;
+                    below = row == 0 || !solid[row - 1] ? TopOf(row) : below;
                 else
-                    ground.SetPixel(column, row, new Color(below, 0, 0));
+                    ground.SetPixel(column, row, below);
             }
         }
 

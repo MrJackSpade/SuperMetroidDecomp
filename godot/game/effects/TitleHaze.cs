@@ -43,7 +43,7 @@ public partial class TitleHaze : Node2D
 
         // Where the ground lies beneath each of its tiles: the floor its column's middle stands over, the same all the
         // way down; none where no floor is.
-        Image ground = Image.CreateEmpty(columns, rows, false, Image.Format.Rf);
+        Image ground = Image.CreateEmpty(columns, rows, false, Image.Format.Rgf);
         for (int column = 0; column < columns; column++)
         {
             int middle = left + column * ColumnSize + ColumnSize / 2;

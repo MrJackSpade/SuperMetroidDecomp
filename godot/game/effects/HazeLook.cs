@@ -13,8 +13,10 @@ namespace Game.Effects;
 /// </summary>
 /// <remarks>
 /// A low haze is given where the ground lies beneath each tile of the place it is drawn over: a picture of a pixel a
-/// tile, its red the height, in that place's pixels, of the ground beneath the tile, <see cref="NoGround"/> where there
-/// is none.
+/// tile, its red the height, in that place's pixels, of the ground beneath the tile at the tile's first pixel across,
+/// <see cref="NoGround"/> where there is none, and its green how far that ground falls for each pixel across: a
+/// slope's surface, so that the haze lies along a stair rather than in steps a tile wide (#4589); nothing for level
+/// ground.
 /// </remarks>
 public static class HazeLook
 {
@@ -51,16 +53,19 @@ public static class HazeLook
             vec2 u = f * f * (3.0 - 2.0 * f);
             return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
         }
-        // Where the ground lies beneath a column of tiles in a row.
-        float ground_under(int column, int row) {
+        // Where the ground lies beneath a column of tiles in a row, at a pixel across: along a slope's surface, level
+        // elsewhere (#4589).
+        float ground_under(int column, int row, float x) {
             ivec2 tiles = textureSize(ground, 0);
-            return texelFetch(ground, ivec2(clamp(column, 0, tiles.x - 1), clamp(row, 0, tiles.y - 1)), 0).r;
+            int across = clamp(column, 0, tiles.x - 1);
+            vec2 lies = texelFetch(ground, ivec2(across, clamp(row, 0, tiles.y - 1)), 0).rg;
+            return lies.r + lies.g * (x - (float(across) * tile_size + 0.5));
         }
-        // How thick a low haze lies at a height over the ground beneath a column of tiles in a row: full on the
+        // How thick a low haze lies at a place over the ground beneath a column of tiles in a row: full on the
         // ground, thinning to nothing four tiles up and soon gone below it, nothing where no ground lies beneath.
-        float lying_over(int column, int row, float y) {
-            float floor_y = ground_under(column, row);
-            return y <= floor_y ? 1.0 - smoothstep(0.0, 64.0, floor_y - y) : 1.0 - smoothstep(0.0, 16.0, y - floor_y);
+        float lying_over(int column, int row, vec2 at) {
+            float floor_y = ground_under(column, row, at.x);
+            return at.y <= floor_y ? 1.0 - smoothstep(0.0, 64.0, floor_y - at.y) : 1.0 - smoothstep(0.0, 16.0, at.y - floor_y);
         }
         // How thick it lies at a place: as over the two columns it lies between, the nearer the more, so it changes
         // smoothly across and spills a little way off a ledge's end; and none within the ground itself, thinning away
@@ -69,8 +74,8 @@ public static class HazeLook
             float across = at.x / tile_size - 0.5;
             int left = int(floor(across));
             int row = int(floor(at.y / tile_size));
-            float own = ground_under(int(floor(at.x / tile_size)), row);
-            return mix(lying_over(left, row, at.y), lying_over(left + 1, row, at.y), fract(across)) * (1.0 - smoothstep(own, own + 4.0, at.y));
+            float own = ground_under(int(floor(at.x / tile_size)), row, at.x);
+            return mix(lying_over(left, row, at), lying_over(left + 1, row, at), fract(across)) * (1.0 - smoothstep(own, own + 4.0, at.y));
         }
         float fbm(vec2 p) {
             float v = 0.0;

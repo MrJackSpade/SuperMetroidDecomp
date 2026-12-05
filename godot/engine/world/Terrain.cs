@@ -166,6 +166,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _wallPieces = null;
         _rockPixels.Clear();
         _slopeShapes.Clear();
+        _openToTheRoom.Clear();
         ShowCells();
         _updates = 0;
         _tiles = _layout.Tiles.Select(row => row.ToArray()).ToArray();
@@ -1407,11 +1408,15 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
     /// <summary>
     /// Which of the tile at a row and column's pixels are lit as rock as it is now (<see cref="SolidPixels"/>), a tile's
-    /// size row by row; null for none. A solid tile stops light whole (<see cref="BlockingShapeAt"/>), but the clear
-    /// pixels of its picture that reach a side of it against the open room, through its clear pixels, are the open room's:
-    /// the cave wall shows through them, and is lit as the wall beside it. The Morph Ball room's pedestal is drawn two
-    /// pixels narrower than its tile each side; lit as rock whole, the wall there showed as a dark outline round it in
-    /// her light (#4563). Clear pixels shut within rock, the seams between its stones, are rock (#4558).
+    /// size row by row; null for none. A solid tile, a slope or a block stops light where it stops Samus (<see
+    /// cref="BlockingShapeAt"/>), but the clear pixels of the picture it shows now that reach the open room through clear
+    /// pixels are the open room's: the cave
+    /// wall shows through them, and is lit as the wall beside it. The open room is the room's pixels beside the tile that
+    /// stop no light, and a slope's own pixels past its line. The Morph Ball room's pedestal is drawn two pixels narrower
+    /// than its tile each side; lit as rock whole, the wall there showed as a dark outline round it in her light (#4563);
+    /// the half-tile slopes the Kronic Boost Room's small platforms are built of showed dark squares about their rough
+    /// rock so (#4574), and the spikes of the Spiky Platforms Tunnel, blocks, about their points (#4575). Clear pixels shut
+    /// within rock, the seams between its stones, are rock (#4558).
     /// </summary>
     private bool[]? SolidShapeAt(int row, int column)
     {
@@ -1419,69 +1424,91 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         if (_blockAt[row][column] is null && tile.Kind == TileKind.Solid && (LitThrough.Contains(tile.Picture) || !DrawnAsRock(tile)))
             return null;
         bool[]? blocking = BlockingShapeAt(row, column);
-        if (_blockAt[row][column] is not null || tile.Kind != TileKind.Solid || tile.Picture.Length == 0 || !ReferenceEquals(blocking, WholeTile))
+        string picture = PictureShownAt(row, column);
+        if (blocking is null || picture.Length == 0 || (_blockAt[row][column] is null && tile.Kind is not (TileKind.Solid or TileKind.Slope)))
             return blocking;
 
-        // The sides of it against the open room: those whose tile beside it stops no light.
-        int open = 0;
+        // Each pixel along each of its sides (top, right, bottom, left) whose pixel across the side stops no light.
+        int size = TileSize;
+        if (size * 4 > 64)
+            throw new InvalidOperationException($"A tile {size} pixels across has more pixels along its sides than the open room's sides are kept in.");
+        ulong open = 0;
         for (int side = 0; side < 4; side++)
         {
             (int down, int across) = side switch { 0 => (-1, 0), 1 => (0, 1), 2 => (1, 0), _ => (0, -1) };
             int besideRow = row + down, besideColumn = column + across;
-            if (besideRow >= 0 && besideRow < _tiles.Length && besideColumn >= 0 && besideColumn < _tiles[besideRow].Length && !BlocksLight(besideRow, besideColumn))
-                open |= 1 << side;
+            if (besideRow < 0 || besideRow >= _tiles.Length || besideColumn < 0 || besideColumn >= _tiles[besideRow].Length)
+                continue;
+            bool[]? beside = BlockingShapeAt(besideRow, besideColumn);
+            for (int along = 0; along < size; along++)
+            {
+                int acrossAt = side switch { 0 => (size - 1) * size + along, 1 => along * size, 2 => along, _ => along * size + size - 1 };
+                if (beside is null || !beside[acrossAt])
+                    open |= 1UL << (side * size + along);
+            }
         }
 
-        return open == 0 ? blocking : OpenToTheRoom(tile.Picture, open);
+        return OpenToTheRoom(picture, blocking, open);
     }
 
     /// <summary>
-    /// A solid tile's pixels lit as rock, its picture being <paramref name="picture"/> and the sides of it against the
-    /// open room <paramref name="open"/> (top, right, bottom, left, a bit each): all but the clear pixels that reach those
-    /// sides through clear pixels. Worked out once for each picture and sides.
+    /// A tile's pixels lit as rock, its picture being <paramref name="picture"/>, the pixels of it that stop light
+    /// <paramref name="blocking"/>, and the pixels along its sides against the open room <paramref name="open"/> (a bit
+    /// each, side by side: top, right, bottom, left): all of <paramref name="blocking"/> but the clear pixels that reach
+    /// the open, through those sides or from its own pixels that stop no light, through clear pixels. Worked out once for
+    /// each picture, shape and sides.
     /// </summary>
-    private bool[] OpenToTheRoom(string picture, int open)
+    private bool[] OpenToTheRoom(string picture, bool[] blocking, ulong open)
     {
-        if (_openToTheRoom.TryGetValue((picture, open), out bool[]? known))
+        if (_openToTheRoom.TryGetValue((picture, blocking, open), out bool[]? known))
             return known;
         int size = TileSize;
         bool[] drawn = DrawnPixels(picture);
-        bool[] rock = [.. WholeTile];
-        var reached = new Stack<int>();
+        var reached = new bool[size * size];
+        var reaching = new Stack<int>();
         for (int along = 0; along < size; along++)
         {
-            if ((open & 1) != 0)
-                reached.Push(along);
-            if ((open & 2) != 0)
-                reached.Push(along * size + size - 1);
-            if ((open & 4) != 0)
-                reached.Push((size - 1) * size + along);
-            if ((open & 8) != 0)
-                reached.Push(along * size);
+            if ((open & (1UL << along)) != 0)
+                reaching.Push(along);
+            if ((open & (1UL << (size + along))) != 0)
+                reaching.Push(along * size + size - 1);
+            if ((open & (1UL << (2 * size + along))) != 0)
+                reaching.Push((size - 1) * size + along);
+            if ((open & (1UL << (3 * size + along))) != 0)
+                reaching.Push(along * size);
         }
 
-        while (reached.Count > 0)
+        for (int at = 0; at < blocking.Length; at++)
         {
-            int at = reached.Pop();
-            if (drawn[at] || !rock[at])
+            if (!blocking[at])
+                reaching.Push(at);
+        }
+
+        while (reaching.Count > 0)
+        {
+            int at = reaching.Pop();
+            if (drawn[at] || reached[at])
                 continue;
-            rock[at] = false;
+            reached[at] = true;
             int x = at % size, y = at / size;
             if (x > 0)
-                reached.Push(at - 1);
+                reaching.Push(at - 1);
             if (x < size - 1)
-                reached.Push(at + 1);
+                reaching.Push(at + 1);
             if (y > 0)
-                reached.Push(at - size);
+                reaching.Push(at - size);
             if (y < size - 1)
-                reached.Push(at + size);
+                reaching.Push(at + size);
         }
 
-        return _openToTheRoom[(picture, open)] = rock;
+        var rock = new bool[size * size];
+        for (int at = 0; at < rock.Length; at++)
+            rock[at] = blocking[at] && !reached[at];
+        return _openToTheRoom[(picture, blocking, open)] = rock;
     }
 
-    /// <summary>Each solid tile picture's pixels lit as rock, by the sides of it against the open room (<see cref="OpenToTheRoom"/>).</summary>
-    private readonly Dictionary<(string Picture, int Open), bool[]> _openToTheRoom = [];
+    /// <summary>Each tile picture's pixels lit as rock, by the pixels of it that stop light and its sides against the open room (<see cref="OpenToTheRoom"/>).</summary>
+    private readonly Dictionary<(string Picture, bool[] Blocking, ulong Open), bool[]> _openToTheRoom = [];
 
     /// <summary>Which of the tile at a row and column's pixels stop light going on past them as it is now (<see cref="BlockingPixels"/>), a tile's size row by row; null for none.</summary>
     private bool[]? BlockingShapeAt(int row, int column)

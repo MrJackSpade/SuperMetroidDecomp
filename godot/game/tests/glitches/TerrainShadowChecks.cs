@@ -80,11 +80,14 @@ public sealed class TerrainShadowChecks
         try
         {
             whole.Follow();
-            bool[] solid = terrain.SolidPixels();
             for (int y = 0; y < terrain.HeightInPixels; y++)
             {
                 for (int x = 0; x < terrain.WidthInPixels; x++)
-                    Expect.Equal(solid[y * terrain.WidthInPixels + x], followed.StopsLightAt(followed.ToGlobal(new Vector2(x + 0.5f, y + 0.5f))), $"whether light is stopped at ({x}, {y})");
+                {
+                    // The shadows built whole stand nowhere in the room: they are asked in the room's own pixels.
+                    var pixel = new Vector2(x + 0.5f, y + 0.5f);
+                    Expect.Equal(whole.StopsLightAt(pixel), followed.StopsLightAt(followed.ToGlobal(pixel)), $"whether light is stopped at ({x}, {y})");
+                }
             }
 
             Expect.Equal(Outlines(whole), Outlines(followed));
@@ -105,33 +108,58 @@ public sealed class TerrainShadowChecks
     private const string Rock = "tiles/lower_crateria/100_h.png";
 
     /// <summary>
-    /// Rock whose picture no open tile shows stops light on exactly the pixels Godot reads as drawn in its picture, at
-    /// least half opaque, tile by tile, row by row: read from the picture's bytes (#4439), as they were read a pixel at a time.
+    /// A half-tile slope of the Kronic Boost Room's small platforms (#4574) and a spike block of the Spiky Platforms
+    /// Tunnel (#4575), each alone in the open, are lit as rock exactly where the picture each shows is drawn: their clear
+    /// pixels, every one reaching the open through clear pixels, are lit as the open room, though the slope's half and
+    /// the block's whole stop Samus. Lit as rock to their squares, they showed dark squares about their points in her
+    /// light.
     /// </summary>
     [Check]
-    public void RockStopsLightWhereItsPictureIsDrawn()
+    public void ClearPixelsOfSlopesAndBlocksReachingTheOpenAreLitAsTheOpen()
     {
-        var room = new GlitchRoom("rock_pixels", [.. Enumerable.Range(0, 16).Select(row => new string(row >= 12 ? 'r' : '.', 32))])
+        var room = new GlitchRoom("open_clear_pixels", [.. Enumerable.Range(0, 16).Select(row => row switch
         {
-            Tiles = new Dictionary<char, Dictionary<string, object>> { ['r'] = new() { ["kind"] = "solid", ["picture"] = Rock } },
+            5 => ".....s....k" + new string('.', 21),
+            15 => new string('r', 32),
+            _ => new string('.', 32),
+        })])
+        {
+            Tiles = new Dictionary<char, Dictionary<string, object>>
+            {
+                ['r'] = new() { ["kind"] = "solid", ["picture"] = Rock },
+                ['s'] = new()
+                {
+                    ["kind"] = "slope", ["picture"] = "tiles/heated_norfair/594.png", ["from"] = "top", ["step"] = 8,
+                    ["solid"] = new[] { 8, 8, 8, 8, 8, 8, 8, 8, 16, 16, 16, 16, 16, 16, 16, 16 },
+                },
+                ['k'] = new()
+                {
+                    ["kind"] = "block", ["block"] = "blocks/spike_block_heavy_spike.json", ["updates"] = 8,
+                    ["pictures"] = new[] { "tiles/heated_norfair/86_vertical_spikes_idle_0.png", "tiles/heated_norfair/86_vertical_spikes_idle_1.png" },
+                },
+            },
         };
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(400, 150), Facing.Right);
+        play.Step();
         Terrain terrain = play.Room.Terrain;
-        Image picture = play.Room.Content.ReadPicture(Rock);
         int size = terrain.TileSize, width = terrain.WidthInPixels;
         bool[] solid = terrain.SolidPixels();
-        int drawn = 0;
-        for (int y = 0; y < terrain.HeightInPixels; y++)
+        foreach (int column in (int[])[5, 10])
         {
-            for (int x = 0; x < width; x++)
+            Image picture = play.Room.Content.ReadPicture(terrain.PictureShownAt(5, column));
+            int clear = 0;
+            for (int y = 0; y < size; y++)
             {
-                bool expected = y >= 12 * size && picture.GetPixel(x % size, y % size).A >= 0.5f;
-                drawn += expected ? 1 : 0;
-                Expect.Equal(expected, solid[y * width + x], $"whether light is stopped at ({x}, {y})");
+                for (int x = 0; x < size; x++)
+                {
+                    bool drawn = picture.GetPixel(x, y).A >= 0.5f;
+                    clear += drawn ? 0 : 1;
+                    Expect.Equal(drawn, solid[(5 * size + y) * width + column * size + x], $"whether the tile in column {column} is lit as rock at ({x}, {y})");
+                }
             }
-        }
 
-        Expect.True(drawn > 0 && drawn < 4 * 32 * size * size, "the rock's picture is drawn all over or nowhere, which tells nothing");
+            Expect.True(clear > 0, $"the picture of the tile in column {column} has no clear pixels, which tells nothing");
+        }
     }
 
     /// <summary>
@@ -143,7 +171,8 @@ public sealed class TerrainShadowChecks
     {
         string[] rows = [.. Enumerable.Range(0, 16).Select(row => row switch
         {
-            >= 14 => new string('.', 32),
+            15 => new string('f', 32),
+            14 => new string('.', 32),
             13 => "rr" + new string('.', 30),
             _ => new string(row == 4 ? 'w' : '.', 5) + new string('.', 27),
         })];
@@ -153,10 +182,15 @@ public sealed class TerrainShadowChecks
             {
                 ['r'] = new() { ["kind"] = "solid", ["picture"] = Rock },
                 ['w'] = new() { ["kind"] = "empty", ["picture"] = Rock },
+                // The room's own rock, so the wall's picture is told from it: a room with no picture of rock tells its rock
+                // by its solid tiles alone (Ceres Ridley's).
+                ['f'] = new() { ["kind"] = "solid", ["picture"] = "tiles/lower_crateria/128.png" },
             },
         };
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(400, 150), Facing.Right);
         bool[] solid = play.Room.Terrain.SolidPixels();
-        Expect.Equal(0, solid.Count(stops => stops), "pixels of the wall's picture that stop light");
+        int width = play.Room.Terrain.WidthInPixels;
+        Expect.Equal(0, solid.Take(15 * 16 * width).Count(stops => stops), "pixels of the wall's picture that stop light");
+        Expect.True(solid.Skip(15 * 16 * width).Any(stops => stops), "the room's floor of rock is lit as rock nowhere, so the wall's picture is told from no rock");
     }
 }

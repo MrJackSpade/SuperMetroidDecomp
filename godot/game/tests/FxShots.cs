@@ -483,6 +483,8 @@ public partial class FxShots : Node
         ("t4333_skultera_west_ocean", "res://game/rooms/crateria/west_ocean.tscn", "-", 1100, 1392, Facing.Right, false, 40),
         ("t4333_zoa", "res://game/rooms/maridia/butterfly.tscn", "-", 200, 216, Facing.Left, false, 60),
         ("t4334_kronic_boost", "res://game/rooms/norfair/kronic_boost.tscn", "ToLavaDive", -1, -1, Facing.Left, false, 40),
+        ("t4574_kronic_boost_dark100", "res://game/rooms/norfair/kronic_boost.tscn", "ToLavaDive", -1, -1, Facing.Left, false, 40),
+        ("walk_right_t4575_spiky_tunnel_dark100_at30.50", "res://game/rooms/norfair/spiky_platforms_tunnel.tscn", "ToSingleChamber", -1, -1, Facing.Right, false, 51),
         ("blast_super_t4425_construction_zone_powerbombs_shootonce_lightlog_at12", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 13),
         ("t4283_parlor_zebesescape_redlog_at10.20.30.40.50.60.70.80.90.100.110.120", "res://game/rooms/crateria/parlor.tscn", "ToLandingSite", -1, -1, Facing.Left, false, 121),
         ("t4403_billy_mays_faintlog_at30.40", "res://game/rooms/brinstar/billy_mays.tscn", "ToBlueBrinstarBoulders", -1, -1, Facing.Left, false, 41),

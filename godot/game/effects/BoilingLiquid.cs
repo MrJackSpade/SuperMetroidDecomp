@@ -140,6 +140,22 @@ public partial class BoilingLiquid : Node2D, IPlaced
             }
             return lit;
         }
+        // Acid's froth along its surface: tiny round bubbles, one to a narrow lane, each swelling on its own beat and
+        // popping; how much of one is here. Round and soft-edged, so the froth shows no squares (#4515).
+        float froth(vec2 at, float level, float time) {
+            const float LANE = 3.0;
+            float lane0 = floor(at.x / LANE);
+            float lit = 0.0;
+            for (int k = -1; k <= 1; k++) {
+                float lane = lane0 + float(k);
+                float beat = 0.45 + 0.7 * hash1(lane + 17.0);
+                float life = fract(time / beat + hash1(lane + 29.0));
+                float radius = (0.5 + 0.8 * hash1(lane + 5.0)) * smoothstep(0.0, 0.8, life) * step(life, 0.85);
+                vec2 middle = vec2((lane + 0.5 + (hash1(lane + 2.0) - 0.5) * 0.6) * LANE, level - radius * 0.4);
+                lit = max(lit, (1.0 - smoothstep(radius - 0.4, radius, length(at - middle))) * step(0.15, radius));
+            }
+            return lit;
+        }
         void fragment() {
             float time = TIME;
             vec3 seen;
@@ -184,14 +200,13 @@ public partial class BoilingLiquid : Node2D, IPlaced
                 float level = surfaced ? surface + wave : -100000.0;
                 float below = world.y - level;
                 // A froth of tiny bursting bubbles just over the surface.
-                float froth = step(below, 0.0) * step(-1.6, below)
-                    * smoothstep(0.66, 0.8, noise(vec2(world.x * 0.6, time * 5.0)));
-                if (below < 0.0 && froth <= 0.0) {
+                float frothed = below < 0.0 ? froth(world, level, time) : 0.0;
+                if (below < 0.0 && frothed <= 0.0) {
                     discard;
                 }
                 if (below < 0.0) {
                     seen = sharp;
-                    alpha = froth * 0.75;
+                    alpha = frothed * 0.75;
                 } else {
                     // What lies behind, seen through it, wavering, darkened and tinted, with its own colour scattered back.
                     vec2 bend = (vec2(noise(world * 0.1 + time * 0.6), noise(world * 0.1 - time * 0.5)) - 0.5) * SCREEN_PIXEL_SIZE * 4.0;

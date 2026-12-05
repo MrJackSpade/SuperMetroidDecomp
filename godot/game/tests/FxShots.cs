@@ -495,6 +495,8 @@ public partial class FxShots : Node
         ("t4589_ws_stairs_lower", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "-", 1150, 1150, Facing.Left, false, 60),
         ("t4589_ws_stairs_upper_hide-RealFog", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "-", 1150, 880, Facing.Left, false, 60),
         ("t4589_ws_stairs_lower_hide-RealFog", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "-", 1150, 1150, Facing.Left, false, 60),
+        ("t4587_boulders_on_ledge", "res://game/rooms/brinstar/blue_brinstar_boulders.tscn", "-", 150, 75, Facing.Right, false, 30),
+        ("aim_up_t4587_boulders_below_ledge", "res://game/rooms/brinstar/blue_brinstar_boulders.tscn", "-", 250, 150, Facing.Right, false, 30),
         ("t4590_ws_treadmill_powered", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "ToWreckedShipWestSuper", 760, 1466, Facing.Left, false, 60),
         ("blast_super_t4425_construction_zone_powerbombs_shootonce_lightlog_at12", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 13),
         ("t4283_parlor_zebesescape_redlog_at10.20.30.40.50.60.70.80.90.100.110.120", "res://game/rooms/crateria/parlor.tscn", "ToLandingSite", -1, -1, Facing.Left, false, 121),

@@ -1549,6 +1549,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             return block.IsSolid && !LightPasses.Contains(PictureLitAt(row, column)) ? WholeTile : null;
         if (tile.Picture.Length > 0 && LightPasses.Contains(tile.Picture))
             return null;
+        // A solid tile drawn as nothing that the X-ray scope reveals is a secret the room keeps, a ledge of nothing in
+        // the open air (Blue Brinstar Boulders'): light passes it as the open, so nothing unseen throws a shadow or
+        // takes a lit edge that gives it away (#4587). Every other solid tile drawn as nothing stops light (#4558).
+        if (tile.Kind == TileKind.Solid && tile.Picture.Length == 0 && tile.SeenPicture is { Length: > 0 })
+            return null;
         if (tile.Kind == TileKind.Solid)
             return WholeTile;
         if (tile.Kind != TileKind.Slope)

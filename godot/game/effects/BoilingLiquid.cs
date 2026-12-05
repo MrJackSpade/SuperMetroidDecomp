@@ -158,6 +158,9 @@ public partial class BoilingLiquid : Node2D, IPlaced
         }
         void fragment() {
             float time = TIME;
+            // One of the game's pixels on the screen, whatever the resolution the game is drawn at: the room's pixels
+            // run one to one with the game's, and the screen's pixel times the screen's pixels to one of the room's.
+            vec2 game_pixel = SCREEN_PIXEL_SIZE / max(abs(dFdy(world.y)), 0.0001);
             vec3 seen;
             float alpha = 1.0;
             if (lava) {
@@ -177,7 +180,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
                     // The melt: the original overlay's own colour, plain, added over what lies behind it as the
                     // original layer is, so what is under its surface shows through it (Samus wading in it); bent by
                     // the liquid's moving as water bends it, less so right at the surface.
-                    vec2 bend = liquid_bend(world, time, below, SCREEN_PIXEL_SIZE);
+                    vec2 bend = liquid_bend(world, time, below, game_pixel);
                     vec3 molten = texture(screen, SCREEN_UV + bend).rgb + body.rgb;
                     // Bubbles rising through the top of it, hot and bright.
                     float bubble = rising(world, level, time);
@@ -209,7 +212,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
                     alpha = frothed * 0.75;
                 } else {
                     // What lies behind, seen through it, wavering, darkened and tinted, with its own colour scattered back.
-                    vec2 bend = (vec2(noise(world * 0.1 + time * 0.6), noise(world * 0.1 - time * 0.5)) - 0.5) * SCREEN_PIXEL_SIZE * 4.0;
+                    vec2 bend = (vec2(noise(world * 0.1 + time * 0.6), noise(world * 0.1 - time * 0.5)) - 0.5) * game_pixel * 4.0;
                     vec3 behind = texture(screen, SCREEN_UV + bend).rgb;
                     float deep = smoothstep(0.0, 120.0, below);
                     vec3 tint = mix(sharp, murk, deep);

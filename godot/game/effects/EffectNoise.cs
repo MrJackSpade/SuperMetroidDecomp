@@ -33,8 +33,9 @@ public static class EffectNoise
     /// <summary>
     /// How a liquid bends what lies behind it as it moves, for a canvas shader that has a 2D value noise
     /// <c>noise(vec2)</c>: <c>liquid_bend(at, time, below, screen_pixel)</c> is how far to move where the screen is
-    /// read, for a point <c>at</c> in the room's pixels, <c>below</c> its surface, the screen's pixel
-    /// <c>screen_pixel</c> in size. Less so right at the surface. It warbles quickly enough to be seen as the liquid
+    /// read, for a point <c>at</c> in the room's pixels, <c>below</c> its surface, one of the game's pixels
+    /// <c>screen_pixel</c> in size on the screen: the game is drawn at the window's resolution, and measured in the
+    /// window's pixels the bend was a fraction of its strength. Less so right at the surface. It warbles quickly enough to be seen as the liquid
     /// moving, not as what lies in it being misshapen (the owner's, 2026-11-30): water and lava alike; and strongly
     /// enough to be seen at all (the owner's, 2026-12-01: half as much again). Its uniform <c>warble</c> is 1 while
     /// the warble is shown (<see cref="Engine.World.Look.InDepth"/>) and 0 while it is switched off.

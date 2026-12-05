@@ -81,7 +81,7 @@ public partial class RealWater : Node2D, IPlaced
             // How many of the room's pixels one of the display's spans, to measure on the display.
             float pixel = max(abs(dFdy(world.y)), 0.0001);
             // What lies behind, bent by the water's moving, less so right at the surface.
-            vec2 bend = liquid_bend(world, TIME, below, SCREEN_PIXEL_SIZE);
+            vec2 bend = liquid_bend(world, TIME, below, SCREEN_PIXEL_SIZE / pixel);
             vec3 behind = texture(screen, SCREEN_UV + bend).rgb;
             // Water takes the colours it does not have out of the light through it, more the deeper it is, and
             // scatters a little of its own colour back.

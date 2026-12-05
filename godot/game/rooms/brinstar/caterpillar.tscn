@@ -52,6 +52,12 @@ RememberedAs = "caterpillar_hidden_right_tunnel"
 Hides = Array[Rect2i]([Rect2i(256, 768, 256, 256)])
 Reveals = Array[Rect2i]([Rect2i(232, 848, 40, 72), Rect2i(256, 768, 512, 256)])
 
+[node name="HiddenShaftBelowBlocks" type="Node2D" parent="."]
+script = ExtResource("4")
+RememberedAs = "caterpillar_hidden_shaft_below_blocks"
+Hides = Array[Rect2i]([Rect2i(0, 1504, 256, 288)])
+Reveals = Array[Rect2i]([Rect2i(80, 1440, 32, 64), Rect2i(0, 1504, 256, 544)])
+
 [node name="ToAlphaPowerBomb" type="Node2D" parent="."]
 script = ExtResource("5")
 position = Vector2(0, 1888)

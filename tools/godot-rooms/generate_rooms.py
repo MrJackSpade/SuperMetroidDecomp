@@ -326,6 +326,15 @@ HIDDEN_AREAS = {
     'Caterpillar': [
         # The tunnel halfway up the right of the shaft, a closed screen: revealed at its mouth in the shaft's wall or in it.
         ('HiddenRightTunnel', [(256, 768, 256, 256)], [(232, 848, 40, 72), (256, 768, 512, 256)]),
+        # The shaft below the two blocks under the way in from Hellway, from the screen's bottom the cartridge's view
+        # stops above (its screen opens only to its top) to the closed screen's end below: revealed in the blocks' column
+        # once they are broken, or in the shaft and the screen below it, which the door at its foot opens (#4579).
+        ('HiddenShaftBelowBlocks', [(0, 1504, 256, 288)], [(80, 1440, 32, 64), (0, 1504, 256, 544)]),
+    ],
+    'BrinstarReserveTank': [
+        # The room's right half, the closed screen past the morph ball tunnel along its floor: revealed where the
+        # cartridge opens that screen, in the tunnel, or in it (#4581).
+        ('HiddenRightHalf', [(256, 0, 256, 256)], [(224, 176, 16, 16), (256, 0, 256, 256)]),
     ],
     'MickeyMouse': [
         # The closed screens left of the shaft, the pocket the morph ball's tunnel in the shaft's left wall leads to among

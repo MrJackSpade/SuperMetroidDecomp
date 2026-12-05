@@ -332,6 +332,11 @@ public sealed partial class EngineAssetWriter
         var looks = new SortedSet<string>(StringComparer.Ordinal);
         string Picture(EnemyFrameId frame)
         {
+            // The dormant Bomb Torizo is the room's own statue, drawn by its tiles: the frame the cartridge shows for him
+            // is one tile it places off the left of its screen, never seen there, which a wide display showed as a stray
+            // x beside the room (#4560). He shows no picture of his own until he wakes.
+            if (frame == EnemyFrameId.BombTorizoDormant)
+                return "";
             string name = EnemySheetDefinitions.FrameName(frame);
             string picture;
             if (torizo.Pictures.Paths.TryGetValue(name, out string? plainPicture))
@@ -390,9 +395,8 @@ public sealed partial class EngineAssetWriter
             foreach (JsonNode? step in timeline["steps"]!.AsArray())
             {
                 string picture = step!["picture"]!.GetValue<string>();
-                if (picture.Length == 0)
-                    continue;
-                string now = Box(frameOf[picture]);
+                // A step showing nothing, the dormant statue's, can be touched nowhere.
+                string now = picture.Length == 0 ? "box:off" : Box(frameOf[picture]);
                 if (now == box)
                     continue;
                 box = now;

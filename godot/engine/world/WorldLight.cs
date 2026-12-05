@@ -86,7 +86,8 @@ public sealed class WorldLight
 
     /// <summary>
     /// How much darker a room makes it beyond the world's own dark, as a share taken from what light is left: none, the
-    /// usual, to one, black.
+    /// usual, to one, black. It is the cartridge's dark, as a Fireflea room's: it is taken whatever the lighting is set
+    /// to, switched off or at no darkness (#4513).
     /// </summary>
     public float RoomDark
     {
@@ -113,13 +114,16 @@ public sealed class WorldLight
     }
 
     /// <summary>
-    /// How much light is left on the world, as a share of every colour: the light every light is measured against. All of
-    /// it while the dark is switched off; most of it in a lit room.
+    /// How much light is left on the world, as a share of every colour: the light every light is measured against. What
+    /// the lighting leaves, and of that what the room's own dark leaves, which a lit room has none of.
     /// </summary>
-    public float Left => !Shows(Look.Lighting) ? 1 : 1 - _darkness * (1 - FullyDarkLeft);
+    public float Left => LightingLeft * (_roomLit ? 1 : 1 - _roomDark);
 
-    /// <summary>The light left at the full darkness: most of it in a lit room, the world's own dark and the room's otherwise.</summary>
-    private float FullyDarkLeft => _roomLit ? 1 - LitRoomDark : (1 - WorldDark) * (1 - _roomDark);
+    /// <summary>
+    /// The light the lighting leaves: all of it while the lighting is switched off; otherwise the world's own dark, or a
+    /// lit room's slight one, at the share of it the darkness is set to.
+    /// </summary>
+    private float LightingLeft => !Shows(Look.Lighting) ? 1 : 1 - _darkness * (_roomLit ? LitRoomDark : WorldDark);
 
     private float _darkness = 1;
 
@@ -178,6 +182,6 @@ public sealed class WorldLight
     {
         float left = Left;
         _cover.Color = new Color(left, left, left);
-        _cover.Visible = _drawn && Shows(Look.Lighting);
+        _cover.Visible = _drawn && (Shows(Look.Lighting) || left < 1);
     }
 }

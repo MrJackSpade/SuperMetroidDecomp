@@ -258,6 +258,8 @@ public partial class FxShots : Node
         ("msgbox_cap-power_bombs_msg-power_bomb_tank_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("t4570_business_pad_dark100_at10.14.18.22.26.30.60", "res://game/rooms/norfair/business_center.tscn", "-", 160, 690, Facing.Left, false, 61),
         ("msgbox_cap-energy_msg-energy_tank_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4588_msg-reserve_tank_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4588_cap-reserve_energy_msg-reserve_tank_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("t4568_mb_turrets_wide_at60.120.180.240", "res://game/rooms/tourian/mother_brain.tscn", "-", 380, 180, Facing.Right, false, 241),
         ("t4568_mb_turrets_wide_set-tas_sync=true_at60.120.180.240", "res://game/rooms/tourian/mother_brain.tscn", "-", 380, 180, Facing.Right, false, 241),
         ("t4527_ridley_hidden_dark100_at20.120.250", "res://game/rooms/norfair/ridley.tscn", "-", -1, -1, Facing.Right, false, 251),

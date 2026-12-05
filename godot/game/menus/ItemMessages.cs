@@ -15,8 +15,9 @@ namespace Game.Menus;
 /// icon, and an action's name, the button it is on: the glyph of the cartridge's control it is on, as the cartridge's
 /// messages draw a button, or, on a control the cartridge's messages draw none of (an item's own button, ARM, confirming),
 /// the button bound to it, named and drawn as the options' Mapping page names and draws it (the cartridge's lettering has
-/// not every character a button's name can hold, as an axis's "+"). The tanks of ammunition and the Energy Tank are
-/// written out so for the first of each kind alone; every later one shows the cartridge's message (#4523, #4569).
+/// not every character a button's name can hold, as an axis's "+"). The tanks of ammunition, the Energy Tank and the
+/// Reserve Tank are written out so for the first of each kind alone; every later one shows the cartridge's message
+/// (#4523, #4569, #4588).
 /// </summary>
 public static class ItemMessages
 {
@@ -30,12 +31,13 @@ public static class ItemMessages
         ["super_missile_tank"] = "items/super_missile_tank.json",
         ["power_bomb_tank"] = "items/power_bomb_tank.json",
         ["energy_tank"] = "items/energy_tank.json",
+        ["reserve_tank"] = "items/reserve_tank.json",
     };
 
     /// <summary>
     /// The message named <paramref name="message"/> written out, or null for a message that is no item's. A tank's after
     /// the first of its kind is the cartridge's: its line, <c>&lt;message&gt;_cartridge</c>, under its title, or the
-    /// title alone for one whose cartridge message has no line (the Energy Tank's).
+    /// title alone for one whose cartridge message has no line (the Energy Tank's and the Reserve Tank's).
     /// </summary>
     public static WrittenMessage? Write(GameSession session, string message, MessageLettering lettering)
     {

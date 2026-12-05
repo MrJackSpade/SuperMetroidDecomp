@@ -235,7 +235,8 @@ something that leaves the room.
   request that only stops sounds is named and asked for like a sound ("samus_stop", "samus_stop_spin_jump") and
   waits its turn like one. A library lets a sound in while fewer wait than its priority bears (one, three, six,
   nine or fifteen; fifteen is the most that wait), and one let in is dropped all the same while a door's passage,
-  a demonstration or a power bomb's blast turns sounds away. On each turn a library hands its oldest waiting sound
+  a demonstration or a power bomb's blast turns sounds away; while a demonstration plays, music asked for is dropped
+  too, so the title's music plays on through it (#4544). On each turn a library hands its oldest waiting sound
   to the sound program and goes through a fixed exchange with it before the next (`SoundLibraryQueue`); the program
   takes up what it is asked every 512 of its samples, 534 of which pass in an update (`SoundProgramClock`). All of
   that is a count kept for the waits play depends on, and decides nothing that is heard: a sound is heard on the

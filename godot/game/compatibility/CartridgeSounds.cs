@@ -150,7 +150,7 @@ public sealed class CartridgeSounds : ISoundFlow
     /// </summary>
     public bool DoorTurnsSoundsAway { get; set; }
 
-    /// <summary>Whether a demonstration is playing, which turns every sound away.</summary>
+    /// <summary>Whether a demonstration is playing, which turns every sound away and drops all music asked for (#4544).</summary>
     public bool DemoPlaying { get; set; }
 
     /// <summary>The room last entered, whose power bombs say whether a blast is under way.</summary>
@@ -201,8 +201,16 @@ public sealed class CartridgeSounds : ISoundFlow
             Ask(library + StopsAll, library, priority);
     }
 
-    /// <summary>Music is never turned away.</summary>
-    public void AskMusic(string music, int wait) => _music.AskMusic(music, wait);
+    /// <summary>
+    /// Music asked for is dropped while a demonstration plays, as the cartridge drops it: the title's music plays on
+    /// through it, and a boss rising in one (the Kraid demo's) does not bring his fight's music, which outlived the
+    /// demo over the title it came back to (#4544).
+    /// </summary>
+    public void AskMusic(string music, int wait)
+    {
+        if (!DemoPlaying)
+            _music.AskMusic(music, wait);
+    }
 
     /// <summary>
     /// Has the music stand as it does once <paramref name="set"/> has been loaded and <paramref name="playing"/>, its
@@ -227,10 +235,13 @@ public sealed class CartridgeSounds : ISoundFlow
     /// <summary>
     /// The cartridge's fanfare: the piece playing is remembered and everything waiting in the music's queue forgotten;
     /// then the fanfare is asked for, silence once it has had its turns, and the remembered piece behind that. The
-    /// music comes back by that count, whatever becomes of the message the fanfare came with.
+    /// music comes back by that count, whatever becomes of the message the fanfare came with. Dropped while a
+    /// demonstration plays, as all music asked for is.
     /// </summary>
     public void AskFanfare(string fanfare)
     {
+        if (DemoPlaying)
+            return;
         string playing = _music.Playing;
         _music.Clear();
         _music.AskMusic(fanfare, 0);
@@ -251,6 +262,8 @@ public sealed class CartridgeSounds : ISoundFlow
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(set);
         ThemeOf(set);
+        if (DemoPlaying)
+            return;
         _setNamed = set;
         _music.AskSet(set);
     }

@@ -7,43 +7,30 @@ using Game.Menus;
 namespace Game;
 
 /// <summary>
-/// Where the Spacetime Beam sends Samus: a tap sends her to an open place picked at random in a room picked at random,
-/// anywhere but Ceres; a charge resets the world, sending her down Ceres's elevator as at the game's beginning with all
-/// she carries. This is the owner's design for the glitch beam (#4114, 2026-12-03), not the cartridge's memory
+/// Where the Spacetime Beam sends Samus: let go, it sends her to an open place picked at random in a room picked at
+/// random, anywhere but Ceres; held three seconds with the Charge Beam on, it resets the world, sending her down
+/// Ceres's elevator as at the game's beginning with all she carries. This is the owner's design for the glitch beam (#4114, 2026-12-03), not the cartridge's memory
 /// corruption: it works in any room, and the reset is not saved until she saves again at a save location.
 /// </summary>
 public sealed class SpacetimeTravel : ISessionService
 {
-    /// <summary>What the beam has asked for, if anything, on this update.</summary>
-    private enum Asked
-    {
-        /// <summary>Nothing.</summary>
-        Nothing,
-
-        /// <summary>A warp to an open place picked at random.</summary>
-        Warp,
-
-        /// <summary>The world reset.</summary>
-        Reset,
-    }
-
     /// <summary>The draws that pick where a warp sends her.</summary>
     private readonly Random _random = new();
 
-    private Asked _asked;
+    /// <summary>Whether the beam was pressed on this update.</summary>
+    private bool _asked;
 
     /// <summary>The service of <paramref name="session"/>.</summary>
     public static SpacetimeTravel Of(GameSession session) => session.Service<SpacetimeTravel>();
 
     /// <summary>
-    /// Asks for the beam's travel: the world reset for a charged shot, a warp for a tap. It takes play over as the update
-    /// ends: a warp first gathers for a second, everything stopped (<see cref="SpacetimeFold"/>), as a reset has
-    /// gathered over the charge.
+    /// Asks for the beam's travel, as it is pressed. It takes play over as the update ends, everything stopped while the
+    /// beam is held (<see cref="SpacetimeFold"/>), until it is let go or reaches the reset.
     /// </summary>
-    public void Ask(bool charged) => _asked = charged ? Asked.Reset : Asked.Warp;
+    public void Ask() => _asked = true;
 
     /// <inheritdoc/>
-    public void BeginAgain() => _asked = Asked.Nothing;
+    public void BeginAgain() => _asked = false;
 
     /// <inheritdoc/>
     public void Step(GameSession session)
@@ -51,21 +38,18 @@ public sealed class SpacetimeTravel : ISessionService
     }
 
     /// <inheritdoc/>
-    public bool WantsToTakeOver => _asked != Asked.Nothing;
+    public bool WantsToTakeOver => _asked;
 
     /// <inheritdoc/>
     public GameMode? TakesOver(PlayingMode playing)
     {
         ArgumentNullException.ThrowIfNull(playing);
-        Asked asked = _asked;
-        _asked = Asked.Nothing;
+        if (!_asked)
+            return null;
+        _asked = false;
         GameSession session = playing.Room.Session;
-        return asked switch
-        {
-            Asked.Reset => GameLoad.OfSpacetimeReset(),
-            Asked.Warp => new SpacetimeFold(playing, () => GameLoad.OfSpacetimeWarp(RoomOutsideCeres(session), OpenPlace)),
-            _ => null,
-        };
+        return new SpacetimeFold(playing, playing.Room.Player.Inventory.IsOn(Data.Equipment.ChargeBeam),
+            () => GameLoad.OfSpacetimeWarp(RoomOutsideCeres(session), OpenPlace), GameLoad.OfSpacetimeReset);
     }
 
     /// <summary>A room picked at random from all the game's rooms, any but Ceres's, which is the charge's.</summary>

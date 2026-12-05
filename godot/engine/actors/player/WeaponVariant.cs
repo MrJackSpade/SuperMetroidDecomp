@@ -10,9 +10,7 @@ namespace Engine.Actors;
 /// <remarks>
 /// Beyond what the weapon's own example shows, a variant may give "sound" and "charged_sound" where its shots sound
 /// their own way, "held_cooldown" where holding repeats it at its own pace, and "charges": false where the weapon
-/// does not charge while the variant applies, "fires_on_release": true where a shot is fired as the attack is let go
-/// rather than as it is pressed, "fires_when_charged": true where its charged shot is fired as the charge becomes full,
-/// with no release, and "charged_damage" where its charged shot's damage is its own rather
+/// does not charge while the variant applies, and "charged_damage" where its charged shot's damage is its own rather
 /// than its damage times the weapon's. A shot of a variant may give "scene" where its projectile is one of a class of
 /// its own (<see cref="WeaponShot.Scene"/>).
 /// </remarks>
@@ -27,13 +25,6 @@ namespace Engine.Actors;
 /// <param name="ChargedSound">The sound of a charged shot, by name; empty for the weapon's own.</param>
 /// <param name="Charges">Whether the weapon can charge while this variant applies.</param>
 /// <param name="ChargedDamage">The damage of its charged hit, where it is its own; null for its damage times the weapon's.</param>
-/// <param name="FiresOnRelease">
-/// Whether a shot is fired as the attack is let go, charged if the charge is full and plain otherwise, and none as it is
-/// pressed.
-/// </param>
-/// <param name="FiresWhenCharged">
-/// Whether its charged shot is fired as the charge becomes full, the attack still held, and nothing more until it is let go.
-/// </param>
 public sealed record WeaponVariant(
     IReadOnlyList<string> When,
     int Damage,
@@ -45,9 +36,7 @@ public sealed record WeaponVariant(
     string Sound = "",
     string ChargedSound = "",
     bool Charges = true,
-    int? ChargedDamage = null,
-    bool FiresOnRelease = false,
-    bool FiresWhenCharged = false)
+    int? ChargedDamage = null)
 {
     /// <summary>Reads a variant from a weapon's data file. A shot that gives no projectile uses <paramref name="weaponProjectile"/>.</summary>
     public static WeaponVariant Read(DataNode data, ProjectileSettings weaponProjectile)
@@ -69,9 +58,7 @@ public sealed record WeaponVariant(
             data.Has("sound") ? data.Text("sound") : "",
             data.Has("charged_sound") ? data.Text("charged_sound") : "",
             !data.Has("charges") || data.Flag("charges"),
-            data.Has("charged_damage") ? data.Int("charged_damage") : null,
-            data.Has("fires_on_release") && data.Flag("fires_on_release"),
-            data.Has("fires_when_charged") && data.Flag("fires_when_charged"));
+            data.Has("charged_damage") ? data.Int("charged_damage") : null);
         if (variant.Damage < 0 || variant.ChargedDamage < 0 || variant.Kinds.Count == 0 || variant.Shots.Count == 0 || variant.ChargedShots.Count == 0)
             throw data.Problem("gives a negative damage, a hit that carries no kind, or no projectile to launch");
         return variant;

@@ -1,24 +1,19 @@
-using Engine.Actors;
 using Engine.World;
-using Game.Assists;
 using Godot;
 
 namespace Game;
 
 /// <summary>
-/// Space pinching in about Samus as the Spacetime Beam gathers (#4623, the owner's design): like a power bomb's pull,
-/// stronger and closer about her. While a warp gathers (<see cref="SpacetimeFold"/>) it builds over the gathering's
-/// second at one size; while she charges the beam for the reset it builds over the charge, growing larger and stronger
-/// as the charge fills. A child of hers that her scene has. Presentation alone: it reads her and the mode, and nothing
+/// Space tearing about Samus as the Spacetime Beam gathers (#4623, the owner's design): like a power bomb's pull,
+/// stronger and closer about her. From the press (<see cref="SpacetimeFold"/>) it grows larger and stronger over the
+/// warp's second; charged on for the reset it grows far bigger, the same tear on a greater scale, until the reset. A
+/// child of hers that her scene has. Presentation alone: it reads her and the mode, and nothing
 /// of play reads it.
 /// </summary>
 public partial class SpacetimePinch : Node2D
 {
-    /// <summary>How far the pinch reaches about her while a warp gathers, in pixels of the game.</summary>
-    private const float GatheringReach = 44f;
-
-    /// <summary>How far it reaches as a charge begins and as it is full.</summary>
-    private const float ChargeReachLeast = 10f, ChargeReachMost = 64f;
+    /// <summary>How far the tear reaches about her as the beam is pressed, as the warp's second ends, and at the reset, in pixels of the game.</summary>
+    private const float ReachLeast = 28f, ReachGathered = 64f, ReachCharged = 220f;
 
     /// <summary>
     /// The picture pinched: within the reach each point shows what lay further out and turned about her, most at her
@@ -90,15 +85,9 @@ public partial class SpacetimePinch : Node2D
     /// <summary>How far the pinch reaches and how strong it is now; nought strong for none.</summary>
     private (float Reach, float Strength) Gathering()
     {
-        if (GetParent() is not Samus samus || samus.GetParent() is not Room room)
+        if (GetParent() is not Samus samus || samus.GetParent() is not Room room || room.Session.Mode is not SpacetimeFold fold)
             return (0, 0);
-        if (room.Session.Mode is SpacetimeFold fold)
-            return (GatheringReach, Mathf.Pow(fold.Gathered, 1.5f));
-
-        Inventory inventory = samus.Inventory;
-        if (samus.Weapons.Selected is not { } weapon || !weapon.Charges(inventory) || !GlitchBeams.IsOn(inventory, GlitchBeams.Spacetime.Beams) || samus.Weapons.ChargedFor == 0)
-            return (0, 0);
-        float charged = Math.Min(1f, (float)samus.Weapons.ChargedFor / weapon.ChargeUpdates);
-        return (Mathf.Lerp(ChargeReachLeast, ChargeReachMost, charged), 0.25f + 0.75f * charged * charged);
+        float gathered = fold.Gathered;
+        return (Mathf.Lerp(ReachLeast, ReachGathered, gathered) + (ReachCharged - ReachGathered) * fold.Charged, 0.3f + 0.7f * gathered * gathered);
     }
 }

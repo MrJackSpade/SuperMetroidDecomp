@@ -251,9 +251,6 @@ public sealed class Weapons
     private int _chargedFor;
     private int _heldFor;
 
-    /// <summary>Whether a charge fired as it became full (<see cref="WeaponStats.FiresWhenCharged"/>), the attack not yet let go since.</summary>
-    private bool _chargeSpent;
-
     /// <summary>The weapons the player has, in the order they were added.</summary>
     public IReadOnlyList<WeaponStats> All => _weapons;
 
@@ -326,44 +323,23 @@ public sealed class Weapons
             return;
 
         bool held = input.IsHeld(GameAction.Attack);
-        bool onRelease = weapon.FiresOnRelease(player.Inventory);
         if (weapon.Charges(player.Inventory))
         {
             _heldFor = 0;
             if (held)
             {
-                // A charge that fired as it became full fires nothing more, and builds no other, until it is let go.
-                if (_chargeSpent)
-                    return;
                 _chargedFor++;
-                if (_chargedFor == 1 && !onRelease)
+                if (_chargedFor == 1)
                     Fire(player, weapon, charged: false);
-                if (_chargedFor >= weapon.ChargeUpdates && weapon.FiresWhenCharged(player.Inventory))
-                {
-                    _chargedFor = 0;
-                    _chargeSpent = true;
-                    Fire(player, weapon, charged: true);
-                }
-
                 return;
             }
 
-            _chargeSpent = false;
             if (_chargedFor == 0)
                 return;
             bool charged = _chargedFor >= weapon.ChargeUpdates;
             _chargedFor = 0;
-            if (charged || weapon.PartChargeFires || onRelease)
+            if (charged || weapon.PartChargeFires)
                 Fire(player, weapon, charged);
-            return;
-        }
-
-        // One fired as the attack is let go, with no charge to build, fires as it is let go.
-        if (onRelease)
-        {
-            _heldFor = 0;
-            if (!held && player.InputBefore.IsHeld(GameAction.Attack))
-                Fire(player, weapon, charged: false);
             return;
         }
 

@@ -10,4 +10,8 @@ namespace Engine.World;
 /// Whether the cell above it is explored with it: a cell whose own upper part is no place to be in, as the low piece
 /// of a sloped hallway's floor, whose map has its other half in the cell above.
 /// </param>
-public sealed record AreaCell(Vector2I Place, string Shows, bool Secret, bool ExploresAbove = false);
+/// <param name="Fill">
+/// The colour its picture's fill shows in once explored, where that is not the sheet's own: a room whose heat burns
+/// red, a secret green (#4524, #4525); null for the sheet's own.
+/// </param>
+public sealed record AreaCell(Vector2I Place, string Shows, bool Secret, bool ExploresAbove = false, Color? Fill = null);

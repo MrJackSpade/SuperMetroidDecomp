@@ -183,7 +183,8 @@ public sealed partial class EngineAssetWriter
             new AreaMapLook(
                 tile => HudCell(tile, MinimapShade.Explored), tile => VariaMap.MinimapUnexplored(tile, HudCell(tile, MinimapShade.Unexplored)),
                 tile => HudCell(tile, MinimapShade.SamusLocation),
-                mark => Picture(new HudVariaMinimapMarkImage(mark))),
+                mark => Picture(new HudVariaMinimapMarkImage(mark)),
+                VariaMap.MinimapFillPixels),
             null, null);
         WriteAreaMaps(
             screens, "areas", PauseMapLook(),
@@ -191,8 +192,8 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
-    /// The pause map's door icons (#3032), VARIA's: each red, green and yellow door is marked on its cell, in its colour
-    /// on the side it faces, once the cell has been explored and until the door is opened.
+    /// The pause map's doors (#3032): each red, green and yellow door is struck through its wall's gap in its colour, as
+    /// Metroid: Zero Mission draws doors (#4522), once the cell has been explored and until the door is opened.
     /// </summary>
     private Func<AreaId, JsonArray> DoorMarkers()
     {
@@ -211,10 +212,9 @@ public sealed partial class EngineAssetWriter
                     continue;
                 var place = new Position16<MapTiles>(
                     room.MapPosition.X + placement.Block.X / BlocksPerScreen, room.MapPosition.Y + placement.Block.Y / BlocksPerScreen);
-                (RgbaPixel[] pixels, int x, int y) = VariaMap.DoorIcon(door.Door.Color, door.Door.Orientation);
                 string picture = $"areas/doors/{EngineSheets.FileName(door.Door.Color.ToString())}_{EngineSheets.FileName(door.Door.Orientation.ToString())}.png";
-                _tree.WritePicture(picture, VariaMap.TilePixels, VariaMap.TilePixels, pixels);
-                JsonObject marker = At(place.X * VariaMap.TilePixels + x, place.Y * VariaMap.TilePixels + y);
+                _tree.WritePicture(picture, VariaMap.TilePixels, VariaMap.TilePixels, VariaMap.DoorStrike(door.Door.Color, door.Door.Orientation));
+                JsonObject marker = At(place.X * VariaMap.TilePixels, place.Y * VariaMap.TilePixels);
                 marker["column"] = place.X;
                 marker["row"] = place.Y;
                 marker["picture"] = picture;
@@ -242,15 +242,23 @@ public sealed partial class EngineAssetWriter
             return path;
         }
 
-        return new AreaMapLook(tile => VariaMap.PausePixels(tile, explored: true), tile => VariaMap.PausePixels(tile, explored: false), null, Mark);
+        return new AreaMapLook(tile => VariaMap.PausePixels(tile, explored: true), tile => VariaMap.PausePixels(tile, explored: false), null, Mark, VariaMap.PauseFillPixels);
     }
 
     /// <summary>
     /// How one of the maps draws an area: each of VARIA's tiles explored, not yet explored, and, where it shows it
-    /// otherwise, as the cell Samus is in; and the file of each item mark's picture.
+    /// otherwise, as the cell Samus is in; the file of each item mark's picture; and where each tile shows its fill.
     /// </summary>
     private sealed partial record AreaMapLook(
-        Func<VariaMapTile, RgbaPixel[]> Explored, Func<VariaMapTile, RgbaPixel[]> Unexplored, Func<VariaMapTile, RgbaPixel[]>? Here, Func<VariaMapMark, string> Mark);
+        Func<VariaMapTile, RgbaPixel[]> Explored, Func<VariaMapTile, RgbaPixel[]> Unexplored, Func<VariaMapTile, RgbaPixel[]>? Here, Func<VariaMapMark, string> Mark,
+        Func<VariaMapTile, RgbaPixel[]> Fill);
+
+    /// <summary>
+    /// The colour an explored cell's fill shows in where it is not the look's own: a room whose heat burns Samus red
+    /// (#4524), a cell its area's map station does not reveal green, as a secret (#4525). Both are Metroid: Zero
+    /// Mission's, sampled from the owner's picture of its map (the owner's, 2026-12-04). A secret heated cell is a secret.
+    /// </summary>
+    private const string HeatedFill = "f0654b", SecretFill = "45ad5e";
 
     /// <summary>
     /// Where every item lies on the map: for each area, each cell holding items and the names the items are
@@ -280,6 +288,29 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>How many blocks across and down a room's screen is, which a cell of the map is.</summary>
     private const int BlocksPerScreen = 16;
+
+    /// <summary>
+    /// Each area's cells covered by a room whose heat burns Samus: a room any of whose versions, entered by any door,
+    /// starts the heat colour effect. The map draws their fill red (#4524).
+    /// </summary>
+    private static Dictionary<AreaId, HashSet<Position16<MapTiles>>> HeatedCells()
+    {
+        var cells = new Dictionary<AreaId, HashSet<Position16<MapTiles>>>();
+        foreach (IGrouping<SuperMetroid.Core.Rooms.RoomDefinition, (SuperMetroid.Core.Rooms.RoomDefinition Room, SuperMetroid.Core.World.RoomStates.RoomStateSettings State)> room in EngineLayouts.States().GroupBy(placed => placed.Room))
+        {
+            if (!room.Any(placed => (placed.State.Fx?.Effects ?? []).Any(effect => effect.ColourEffects.Contains(SuperMetroid.Core.Fx.ColourEffects.ColourEffectId.SamusInHeat))))
+                continue;
+            if (!cells.TryGetValue(room.Key.Area, out HashSet<Position16<MapTiles>>? area))
+                cells[room.Key.Area] = area = [];
+            for (int down = 0; down < room.Key.Size.Y; down++)
+            {
+                for (int across = 0; across < room.Key.Size.X; across++)
+                    area.Add(new Position16<MapTiles>(room.Key.MapPosition.X + across, room.Key.MapPosition.Y + down));
+            }
+        }
+
+        return cells;
+    }
 
     /// <summary>The most digits a count of VARIA's max ammo display (#3031) shows, and how wide a digit is.</summary>
     private const int MaxAmmoDigits = 3, MaxAmmoDigitWidth = 8;
@@ -322,6 +353,7 @@ public sealed partial class EngineAssetWriter
     private void WriteAreaMaps(InstalledScreenContent screens, string folder, AreaMapLook look, Func<AreaId, string, JsonArray>? labels, Func<AreaId, JsonArray>? markers)
     {
         Dictionary<AreaId, Dictionary<Position16<MapTiles>, SortedSet<string>>> itemCells = ItemCells();
+        Dictionary<AreaId, HashSet<Position16<MapTiles>>> heatedCells = HeatedCells();
         string remaining = look.Mark(VariaMapMark.Remaining), found = look.Mark(VariaMapMark.Found);
         foreach (AreaId id in AreaIds.All)
         {
@@ -336,7 +368,14 @@ public sealed partial class EngineAssetWriter
                     kinds.Add(tile);
                 var entry = new JsonObject { ["column"] = place.X, ["row"] = place.Y, ["shows"] = tile.Name };
                 if (!VariaMap.IsRevealed(id, place))
+                {
                     entry["secret"] = true;
+                    entry["fill"] = SecretFill;
+                }
+                else if (heatedCells.TryGetValue(id, out HashSet<Position16<MapTiles>>? heated) && heated.Contains(place))
+                {
+                    entry["fill"] = HeatedFill;
+                }
 
                 // The low piece of a sloped hallway's floor has the hallway's other half in the cell above it: the
                 // cartridge explores that cell with it.
@@ -389,6 +428,7 @@ public sealed partial class EngineAssetWriter
                 ["revealed_by"] = revealedBy,
                 ["sheet"] = Sheet("explored", look.Explored),
                 ["unexplored_sheet"] = Sheet("unexplored", look.Unexplored),
+                ["fill_sheet"] = Sheet("fill", look.Fill),
             };
             if (look.Here is not null)
                 data["here_sheet"] = Sheet("here", look.Here);

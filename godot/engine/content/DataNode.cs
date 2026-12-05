@@ -57,6 +57,16 @@ public sealed class DataNode
     /// <summary>This value as text.</summary>
     public string AsText() => _element.ValueKind == JsonValueKind.String ? _element.GetString() ?? "" : throw Problem("is not text");
 
+    /// <summary>This value as a colour, written as six hexadecimal digits of red, green and blue.</summary>
+    public Godot.Color AsColour()
+    {
+        string written = AsText();
+        if (written.Length != 6 || !written.All(Uri.IsHexDigit))
+            throw Problem("is not a colour written as six hexadecimal digits");
+        return new Godot.Color(
+            Convert.ToInt32(written[..2], 16) / 255f, Convert.ToInt32(written[2..4], 16) / 255f, Convert.ToInt32(written[4..], 16) / 255f);
+    }
+
     /// <summary>This value as yes or no.</summary>
     public bool AsFlag() => _element.ValueKind switch
     {
@@ -116,6 +126,9 @@ public sealed class DataNode
 
     /// <summary>The yes or no named <paramref name="name"/>.</summary>
     public bool Flag(string name) => Get(name).AsFlag();
+
+    /// <summary>The colour named <paramref name="name"/>, written as six hexadecimal digits.</summary>
+    public Godot.Color Colour(string name) => Get(name).AsColour();
 
     /// <summary>The distance named <paramref name="name"/>.</summary>
     public Pixels Distance(string name) => Get(name).AsPixels();

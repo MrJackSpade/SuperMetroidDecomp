@@ -367,10 +367,22 @@ public partial class SurfaceEmission : Node2D
         return light;
     }
 
+    /// <summary>Whether it is of an enemy: then it gives off as much as the darkness is set to (<see cref="Share"/>).</summary>
+    private bool _ofEnemy;
+
+    /// <summary>
+    /// How much of its glow and its light it gives off now: an enemy's as much as the darkness is set to (<see
+    /// cref="World.WorldLight.Darkness"/>), none with none of it, as the cartridge's world shows no light of its own,
+    /// and all with all of it (#4535); anything else's all.
+    /// </summary>
+    private float Share => _ofEnemy ? FindRoom()?.Session.Light.Darkness ?? 1 : 1;
+
     /// <inheritdoc/>
     public override void _Ready()
     {
         _of = GetNode<ActorVisual>(Visual);
+        for (Node? node = GetParent(); node is not null && !_ofEnemy; node = node.GetParent())
+            _ofEnemy = node is Enemy;
         foreach (NodePath blocking in BlockedBy)
         {
             Collider collider = GetNode<Collider>(blocking);
@@ -414,8 +426,9 @@ public partial class SurfaceEmission : Node2D
         // A glow that ramps with a hue gives off nothing while its colours are shown out of it.
         // A glow that needs colours of its visual's shown gives off nothing while they are not.
         float ramp = _of is { ShownPicture: { } rampPicture } rampVisual && rampVisual.ShownMap(Map) is { } rampMap ? RampShare(rampVisual, rampMap, rampPicture) : 1;
-        _look.SetShaderParameter(GlowUniform, Glow * ramp);
-        bool dark = GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 } || ramp <= 0.02f
+        float share = Share;
+        _look.SetShaderParameter(GlowUniform, Glow * ramp * share);
+        bool dark = share <= 0 || GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 } || ramp <= 0.02f
             || (GlowsWithColours.Length > 0 && _of?.ShowsColours(GlowsWithColours) != true)
             || FindRoom()?.Session.Light.Shows(World.Look.Lighting) == false;
         // A faint glow is dark where its visual's other glows show all of the picture.
@@ -465,6 +478,7 @@ public partial class SurfaceEmission : Node2D
         Color followed = Colors.Black;
         if (FollowsColours)
             (followed, strength) = Follow(visual, surface, picture);
+        strength *= share;
         // A glow that lights nothing has no light to shape: the picture of one, made for every picture it shows, cost a
         // frame's time each (#4326).
         if (strength <= 0)

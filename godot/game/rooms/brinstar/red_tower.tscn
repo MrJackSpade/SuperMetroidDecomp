@@ -175,14 +175,14 @@ Remembered = 1
 ClosesBehindEntry = "ToRedBrinstarFirefleas"
 
 [node name="BlueCap" parent="." instance=ExtResource("9")]
-position = Vector2(16, 1120)
-DataFile = "objects/door_cap_blue_right.json"
-ClosesBehindEntry = "ToNoobBridge"
-
-[node name="BlueCap2" parent="." instance=ExtResource("9")]
 position = Vector2(224, 96)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToHellway"
+
+[node name="BlueCap2" parent="." instance=ExtResource("9")]
+position = Vector2(16, 1120)
+DataFile = "objects/door_cap_blue_right.json"
+ClosesBehindEntry = "ToNoobBridge"
 
 [node name="BlueCap3" parent="." instance=ExtResource("9")]
 position = Vector2(224, 2400)

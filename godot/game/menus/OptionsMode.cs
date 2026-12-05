@@ -107,7 +107,7 @@ public partial class OptionsMode : GameMode
         layer.AddChild(new WidePicture
         {
             Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("background")),
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MirroredBeyond = MirroredSides.Left | MirroredSides.Right, MirroredWidth = _data.Int("background_stars_width"),
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.Int("background_stars_width"),
         });
         _pagePicture = new Sprite2D { Name = "Page", Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         layer.AddChild(_pagePicture);

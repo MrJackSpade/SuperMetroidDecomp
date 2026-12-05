@@ -223,6 +223,9 @@ public sealed partial class EngineAssetWriter
             ["held_repeat_delay"] = PauseCadenceDefinitions.HeldInputRepeatDelay,
             ["map"] = map,
             ["area_folder"] = "areas",
+            // The areas the map page switches between (#3032): Zebes's, in the cartridge's order; not Ceres, left at the
+            // start never to be come back to (#4521).
+            ["switched_areas"] = new JsonArray([.. AreaIds.Zebes.Select(area => (JsonNode)Named(area))]),
             ["sounds"] = new JsonObject
             {
                 ["move"] = EngineNames.Sound(SamusSound.MenuCursor),

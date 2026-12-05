@@ -521,11 +521,11 @@ internal sealed partial class EngineLayouts
     /// <summary>
     /// Adds to a block's rules that the X-ray scope shows it for what it is, with the pictures the installation keeps
     /// for the scope, and what it looks like when it comes back from breaking: a block of one tile is as the level
-    /// has it again, and a larger one shows what it is. Gives the blocks whose pictures those are; none for a kind
-    /// of block the scope shows nothing for.
+    /// has it again, unless it <paramref name="showsItselfAgain"/>, and a larger one shows what it is. Gives the blocks
+    /// whose pictures those are; none for a kind of block the scope shows nothing for.
     /// </summary>
     /// <exception cref="InvalidDataException">The scope's pictures are not one for each tile, or differ from what a bomb shows.</exception>
-    private List<int> AddSight(JsonObject rules, RoomCollisionType collision, string reaction, int width, int height)
+    private List<int> AddSight(JsonObject rules, RoomCollisionType collision, string reaction, int width, int height, bool showsItselfAgain = false)
     {
         if (!Sight().TryGetValue((collision.ToString(), reaction), out int[]? parts))
             return [];
@@ -542,7 +542,7 @@ internal sealed partial class EngineLayouts
             pictures["intact_parts"] = new JsonArray([.. parts.Select(part => (JsonNode)SharedPicture(part))]);
         if (rules["pictures"] is null)
             rules["pictures"] = pictures;
-        if (parts.Length == 1)
+        if (parts.Length == 1 && !showsItselfAgain)
             rules["hides_again"] = true;
         return [.. parts];
     }

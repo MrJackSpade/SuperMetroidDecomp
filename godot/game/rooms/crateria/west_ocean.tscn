@@ -233,24 +233,32 @@ TypeFile = "items/missile_tank.json"
 RememberedAs = "west_ocean_exposed_missile_tank_at1x47"
 
 [node name="BlueCap" parent="." instance=ExtResource("10")]
-position = Vector2(736, 608)
+position = Vector2(2016, 96)
 DataFile = "objects/door_cap_blue_left.json"
-ClosesBehindEntry = "ToBowlingAlleyPath"
+ClosesBehindEntry = "ToAttic"
 
 [node name="BlueCap2" parent="." instance=ExtResource("10")]
-position = Vector2(16, 1120)
-DataFile = "objects/door_cap_blue_right.json"
-ClosesBehindEntry = "ToMoat"
-
-[node name="BlueCap3" parent="." instance=ExtResource("10")]
 position = Vector2(2016, 352)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToBowlingAlley"
 
-[node name="BlueCap4" parent="." instance=ExtResource("10")]
-position = Vector2(2016, 96)
+[node name="BlueCap3" parent="." instance=ExtResource("10")]
+position = Vector2(736, 608)
 DataFile = "objects/door_cap_blue_left.json"
-ClosesBehindEntry = "ToAttic"
+ClosesBehindEntry = "ToBowlingAlleyPath"
+
+[node name="BlueCap4" parent="." instance=ExtResource("10")]
+position = Vector2(1296, 608)
+DataFile = "objects/door_cap_blue_right.json"
+
+[node name="BlueCap5" parent="." instance=ExtResource("10")]
+position = Vector2(1504, 608)
+DataFile = "objects/door_cap_blue_left.json"
+
+[node name="BlueCap6" parent="." instance=ExtResource("10")]
+position = Vector2(16, 1120)
+DataFile = "objects/door_cap_blue_right.json"
+ClosesBehindEntry = "ToMoat"
 
 [node name="Screen3x2" type="Node2D" parent="."]
 script = ExtResource("12")

@@ -246,17 +246,25 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
         // An enemy glows faintly all over, but for what glows of it already, so it can be made out in the dark (#4395).
         if (GlowsFaintly)
-        {
-            foreach (ActorVisual visual in Visuals.ToArray())
-                SurfaceEmission.AddFaintTo(visual, SurfaceEmission.CreatureGlow);
-        }
+            GlowFaintly();
         OnEnterRoom();
+    }
+
+    /// <summary>
+    /// Gives each of its visuals the faint glow (<see cref="SurfaceEmission.AddFaintTo"/>): as it enters the room, for one
+    /// that <see cref="GlowsFaintly"/>, or when it comes to, for one that glows faintly only once it is seen.
+    /// </summary>
+    protected void GlowFaintly()
+    {
+        foreach (ActorVisual visual in Visuals.ToArray())
+            SurfaceEmission.AddFaintTo(visual, SurfaceEmission.CreatureGlow);
     }
 
     /// <summary>
     /// Whether its visuals glow faintly all over, but for what glows of them already (<see
     /// cref="SurfaceEmission.AddFaintTo"/>), so it can be made out in the dark (#4395): every enemy's but what is the
-    /// room's rock, as a face block and Spore Spawn's body are.
+    /// room's rock, as a face block and Spore Spawn's body are, and one that glows only once it is seen, which calls
+    /// <see cref="GlowFaintly"/> itself then.
     /// </summary>
     protected virtual bool GlowsFaintly => true;
 

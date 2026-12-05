@@ -262,24 +262,24 @@ Remembered = 1
 ClosesBehindEntry = "ToWaterwayEnergyTank"
 
 [node name="BlueCap" parent="." instance=ExtResource("12")]
+position = Vector2(272, 96)
+DataFile = "objects/door_cap_blue_right.json"
+ClosesBehindEntry = "ToBigPinkSaveRoom"
+
+[node name="BlueCap2" parent="." instance=ExtResource("12")]
 position = Vector2(528, 608)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToDachora"
 
-[node name="BlueCap2" parent="." instance=ExtResource("12")]
+[node name="BlueCap3" parent="." instance=ExtResource("12")]
 position = Vector2(528, 1120)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToPinkBrinstarPowerBombsLower"
 
-[node name="BlueCap3" parent="." instance=ExtResource("12")]
+[node name="BlueCap4" parent="." instance=ExtResource("12")]
 position = Vector2(1248, 1376)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToSporeSpawnFarming"
-
-[node name="BlueCap4" parent="." instance=ExtResource("12")]
-position = Vector2(272, 96)
-DataFile = "objects/door_cap_blue_right.json"
-ClosesBehindEntry = "ToBigPinkSaveRoom"
 
 [node name="Screen0x0" type="Node2D" parent="."]
 script = ExtResource("13")

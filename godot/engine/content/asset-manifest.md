@@ -516,6 +516,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | --- | --- |
 | `audio/music_sets.json` | `game/compatibility/CartridgeSounds.cs` |
 | `audio/music_versions.json` | `game/compatibility/CartridgeSounds.cs` |
+| `audio/sound_hearing.json` | `game/compatibility/HeardLibraries.cs` |
 | `audio/sound_versions.json` | `game/compatibility/CartridgeSounds.cs` |
 | `backdrops/scrolling_sky_bands.json` | `game/rooms/crateria/east_ocean.tscn`, `game/rooms/crateria/landing_site.tscn`, `game/rooms/crateria/pre_bowling.tscn` and 1 more |
 | `backdrops/{graphics}/brinstar_blue_grid_blocks.png` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/spazer.tscn` |
@@ -717,6 +718,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `effects/ceres_debris_light.json` | `game/rooms/ceres/falling_tile.tscn` |
 | `effects/ceres_haze.json` | `game/rooms/ceres/ceres_elevator.tscn`, `game/rooms/ceres/ceres_ridley.tscn`, `game/rooms/ceres/ceres_ridley_hallway.tscn` and 3 more |
 | `effects/ceres_haze_escape.json` | `game/rooms/ceres/ceres_elevator.tscn`, `game/rooms/ceres/ceres_ridley.tscn`, `game/rooms/ceres/ceres_ridley_hallway.tscn` and 3 more |
+| `effects/enemy_death_normal.json` | `game/menus/GraphicsPreview.cs` |
 | `effects/fog.json` | `game/rooms/crateria/bomb_torizo.tscn`, `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/pit.tscn` and 17 more |
 | `effects/rain.json` | `game/rooms/crateria/landing_site.tscn` |
 | `effects/short_big_dust_cloud.json` | `game/rooms/crateria/bomb_torizo.tscn`, `game/rooms/crateria/climb.tscn`, `game/rooms/crateria/flyway.tscn` and 6 more |
@@ -783,6 +785,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `rooms/scroll_layouts.json` | `game/compatibility/KeptScrollCells.cs` |
 | `samus/colours.json` | `game/samus/Samus.Colours.cs` |
 | `samus/death.json` | `game/samus/DeathMode.cs` |
+| `samus/shots/missile_burst.json` | `game/menus/GraphicsPreview.cs` |
 | `text/emergency.png` | `game/rooms/ceres/ceres_ridley.tscn` |
 | `tiles/green_blue_brinstar/100.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |
 | `tiles/green_blue_brinstar/100_h.png` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/first_missile.tscn` |

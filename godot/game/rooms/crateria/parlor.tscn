@@ -374,20 +374,20 @@ ClosesBehindEntry = "ToPreMapFlyway"
 PresentWhen = SubResource("r12")
 
 [node name="BlueCap" parent="." instance=ExtResource("7")]
+position = Vector2(16, 96)
+DataFile = "objects/door_cap_blue_right.json"
+ClosesBehindEntry = "ToTerminator"
+PresentWhen = SubResource("r12")
+
+[node name="BlueCap2" parent="." instance=ExtResource("7")]
 position = Vector2(1248, 96)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToLandingSite"
 
-[node name="BlueCap2" parent="." instance=ExtResource("7")]
+[node name="BlueCap3" parent="." instance=ExtResource("7")]
 position = Vector2(272, 608)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToCrateriaSave"
-PresentWhen = SubResource("r12")
-
-[node name="BlueCap3" parent="." instance=ExtResource("7")]
-position = Vector2(352, 1232)
-DataFile = "objects/door_cap_blue_up.json"
-ClosesBehindEntry = "ToClimb"
 PresentWhen = SubResource("r12")
 
 [node name="BlueCap4" parent="." instance=ExtResource("7")]
@@ -396,15 +396,15 @@ DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToFlyway"
 
 [node name="BlueCap5" parent="." instance=ExtResource("7")]
-position = Vector2(16, 96)
-DataFile = "objects/door_cap_blue_right.json"
-ClosesBehindEntry = "ToTerminator"
-PresentWhen = SubResource("r12")
-
-[node name="BlueCap6" parent="." instance=ExtResource("7")]
 position = Vector2(272, 864)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToFinalMissileBombway"
+PresentWhen = SubResource("r12")
+
+[node name="BlueCap6" parent="." instance=ExtResource("7")]
+position = Vector2(352, 1232)
+DataFile = "objects/door_cap_blue_up.json"
+ClosesBehindEntry = "ToClimb"
 PresentWhen = SubResource("r12")
 
 [node name="Screen0x0" type="Node2D" parent="."]

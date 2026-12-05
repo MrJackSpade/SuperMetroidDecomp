@@ -73,7 +73,7 @@ def cap(block: tuple[int, int], colour: str, way: str, properties: dict[str, str
 class Objects:
     """The room objects of one version of a room."""
 
-    def __init__(self, ctx, entries: list[str], doors_in: list[legacy.Door]) -> None:
+    def __init__(self, ctx, entries: list[str], doors_in: list[legacy.Door], blue_caps: list[dict]) -> None:
         self.ctx = ctx
         self.placed: list[Placed] = []
         # Each thing that tells another, with which property lists whom it tells.
@@ -81,8 +81,13 @@ class Objects:
         # The item whose pickup sets the room's liquid rising, where the room has one.
         self.raises_liquid: Placed | None = None
         self.caps: dict[tuple[int, int], list[Placed]] = {}
+        # Every blue cap the level's blocks hold is shut as the room is set up, whether or not anything comes in
+        # through its door: the asset extractor leaves its blocks the open doorway and lists it (#4507).
+        self.level_caps = {(c['x'], c['y']) for c in blue_caps}
+        for c in blue_caps:
+            self.caps[(c['x'], c['y'])] = [cap((c['x'], c['y']), 'blue', c['way'])]
         for door in doors_in:
-            if door.closing == 'BlueDoorCloses' and door.object_block is not None:
+            if door.closing == 'BlueDoorCloses' and door.object_block is not None and door.object_block not in self.caps:
                 self.caps[door.object_block] = [cap(door.object_block, 'blue', door.direction)]
         gates: dict[tuple[int, int], Placed] = {}
         placements = [legacy.object_placement(entry) for entry in entries]

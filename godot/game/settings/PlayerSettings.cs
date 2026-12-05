@@ -17,6 +17,9 @@ public static class PlayerSettings
     /// <summary>Every effect drawn in depth in place of the cartridge's pictures: shots, blasts, liquids and particles.</summary>
     public static readonly FlagSetting Effects3D = new("effects_3d", fallback: true);
 
+    /// <summary>Whether the effects are drawn in depth: 3D EFFECTS on, and the lights on too, which light them (#4517).</summary>
+    public static bool InDepth(LayeredSettings settings) => Lights.In(settings) && Effects3D.In(settings);
+
     /// <summary>
     /// RESOLUTION (#4446): the window's size on a computer, by its height, as wide as <see cref="AspectRatio"/> makes it;
     /// 720 by default, 1280x720, as the game opens (#4445). A setting of the machine, not of a game: kept in the home

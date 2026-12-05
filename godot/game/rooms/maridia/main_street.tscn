@@ -214,9 +214,9 @@ TypeFile = "items/super_missile_tank.json"
 RememberedAs = "main_street_exposed_super_missile_tank"
 
 [node name="BlueCap" parent="." instance=ExtResource("7")]
-position = Vector2(352, 2000)
-DataFile = "objects/door_cap_blue_up.json"
-ClosesBehindEntry = "ToGlassTunnel"
+position = Vector2(480, 96)
+DataFile = "objects/door_cap_blue_left.json"
+ClosesBehindEntry = "ToMtEverestUpper"
 
 [node name="BlueCap2" parent="." instance=ExtResource("7")]
 position = Vector2(736, 1632)
@@ -224,9 +224,9 @@ DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToFishTank"
 
 [node name="BlueCap3" parent="." instance=ExtResource("7")]
-position = Vector2(480, 96)
-DataFile = "objects/door_cap_blue_left.json"
-ClosesBehindEntry = "ToMtEverestUpper"
+position = Vector2(352, 2000)
+DataFile = "objects/door_cap_blue_up.json"
+ClosesBehindEntry = "ToGlassTunnel"
 
 [node name="Screen2x0" type="Node2D" parent="."]
 script = ExtResource("9")

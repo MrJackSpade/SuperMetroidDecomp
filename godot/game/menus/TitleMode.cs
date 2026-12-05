@@ -18,7 +18,8 @@ namespace Game.Menus;
 /// of the game. Where play is held to the cartridge's (TAS SYNC) it offers nothing, as the cartridge's does: a press goes
 /// to the choice of saved game. Left alone for a while it shows its demos, a set of them at a time, and comes back from
 /// its opening once a set has played through, or straight to its rest when a demo is cut short. The larva in its tube
-/// on the backdrop pulses throughout.
+/// on the backdrop pulses throughout. Not the cartridge's: the Wrecked Ship's low haze lies over the lab's floor (#4536)
+/// and its green screens give off a flickering light (#4537).
 /// </summary>
 /// <remarks>
 /// Its data names its "music" at rest, asked for when the opening is cut short; its "backdrop" colour; its "floor",
@@ -36,7 +37,8 @@ namespace Game.Menus;
 /// floor there is to a pixel, "floor_per_pixel"; where it starts, "x" and "y"; how far it moves each update,
 /// "move_x" and "move_y"; and when it "ends": "x_below" or "y_at_least" the number "at") or a "zoom" (the same
 /// start, and how much more of the floor there is to a pixel, "grows_by", on every so many updates, "every", until
-/// the floor is its own size); the "logo" and the "copyright" as they fade in (each a place, a "picture" and a "fade", steps of colours whose
+/// the floor is its own size); the "haze" over the floor (<see cref="Effects.TitleHaze"/>) and the lab's green
+/// "screens" (<see cref="TitleScreenLight"/>); the "logo" and the "copyright" as they fade in (each a place, a "picture" and a "fade", steps of colours whose
 /// first look shows on the update each first shows) and
 /// how long each is given ("logo_hold", "copyright_hold"); and how long the fades take when the opening is cut
 /// short ("skip_fade_updates") and when the title is left ("leave_fade_updates"), and the levels of brightness the
@@ -130,6 +132,9 @@ public partial class TitleMode : GameMode
     private DataNode? _data;
     private TurningFloor? _floor;
     private CinematicSprite? _baby;
+
+    /// <summary>The lights of the lab's green screens, with the lighting on (#4537); none with it off.</summary>
+    private TitleScreenLight[] _screenLights = [];
     private Node2D? _card;
     private CinematicSprite? _logo;
     private CinematicSprite? _copyright;
@@ -170,6 +175,14 @@ public partial class TitleMode : GameMode
         _baby = CinematicSprite.Of(Session.Content, FrameTimeline.Read(baby.Get("timeline")), PixelPosition.FromWhole(baby.Int("x"), baby.Int("y")));
         _baby.Name = "Baby";
         _floor.AddChild(_baby);
+        // Not the cartridge's: the Wrecked Ship's low haze over the lab's floor, with 3D effects on (#4536), and the
+        // light of its green screens, with the lighting on (#4537).
+        if (Session.Light.Shows(Look.InDepth))
+            _floor.AddChild(Effects.TitleHaze.Over(Session.Content, _data.Get("haze")));
+        if (Session.Light.Shows(Look.Lighting))
+            _screenLights = [.. _data.List("screens").Select((screen, index) => TitleScreenLight.Of(screen, index, _floor, Session.Content))];
+        foreach (TitleScreenLight light in _screenLights)
+            _floor.AddChild(light);
         _card = new Node2D { Name = "Card" };
         layer.AddChild(_card);
         DataNode opening = _data.Get("opening");
@@ -199,6 +212,8 @@ public partial class TitleMode : GameMode
     /// <inheritdoc/>
     public override GameMode Step(GameInput input)
     {
+        foreach (TitleScreenLight light in _screenLights)
+            light.Step();
         DataNode data = Data();
         DataNode opening = data.Get("opening");
         if (_starting)

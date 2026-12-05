@@ -140,14 +140,14 @@ TellsWhat = "toggle"
 TellsWhenOpened = Array[NodePath]([NodePath("../Gate")])
 
 [node name="BlueCap" parent="." instance=ExtResource("10")]
-position = Vector2(480, 96)
-DataFile = "objects/door_cap_blue_left.json"
-ClosesBehindEntry = "ToBubbleMountain"
-
-[node name="BlueCap2" parent="." instance=ExtResource("10")]
 position = Vector2(16, 96)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToFrogSpeedway"
+
+[node name="BlueCap2" parent="." instance=ExtResource("10")]
+position = Vector2(480, 96)
+DataFile = "objects/door_cap_blue_left.json"
+ClosesBehindEntry = "ToBubbleMountain"
 
 [node name="BlueCap3" parent="." instance=ExtResource("10")]
 position = Vector2(16, 352)

@@ -123,19 +123,19 @@ PressesUp = false
 CrawlSpeed = 0.5
 
 [node name="BlueCap" parent="." instance=ExtResource("8")]
+position = Vector2(224, 96)
+DataFile = "objects/door_cap_blue_left.json"
+ClosesBehindEntry = "ToMickeyMouse"
+
+[node name="BlueCap2" parent="." instance=ExtResource("8")]
 position = Vector2(16, 352)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToMainHall"
 
-[node name="BlueCap2" parent="." instance=ExtResource("8")]
+[node name="BlueCap3" parent="." instance=ExtResource("8")]
 position = Vector2(16, 608)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToFastRipper"
-
-[node name="BlueCap3" parent="." instance=ExtResource("8")]
-position = Vector2(224, 96)
-DataFile = "objects/door_cap_blue_left.json"
-ClosesBehindEntry = "ToMickeyMouse"
 
 [node name="BlueCap4" parent="." instance=ExtResource("8")]
 position = Vector2(224, 608)

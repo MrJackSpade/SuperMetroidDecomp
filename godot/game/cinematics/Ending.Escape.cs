@@ -304,10 +304,10 @@ public partial class Ending
         ClearActors();
         // Each side's clouds reach on beyond the old screen's edge into the wide screen, mirrored; never back over the
         // middle (#4296).
-        Spawn("side_cloud", "right_side_cloud", 320, 192, Motion.SideCloudFromRight, mirroredBeyond: MirroredSides.Right);
-        Spawn("side_cloud", "left_side_cloud", -64, 64, Motion.SideCloudFromLeft, mirroredBeyond: MirroredSides.Left);
-        Spawn("side_cloud", "right_side_cloud", 320, 448, Motion.SideCloudFromRight, mirroredBeyond: MirroredSides.Right);
-        Spawn("side_cloud", "left_side_cloud", -64, -192, Motion.SideCloudFromLeft, mirroredBeyond: MirroredSides.Left);
+        Spawn("side_cloud", "right_side_cloud", 320, 192, Motion.SideCloudFromRight, shownBeyond: SidesBeyond.Right, turnsOverBeyond: true);
+        Spawn("side_cloud", "left_side_cloud", -64, 64, Motion.SideCloudFromLeft, shownBeyond: SidesBeyond.Left, turnsOverBeyond: true);
+        Spawn("side_cloud", "right_side_cloud", 320, 448, Motion.SideCloudFromRight, shownBeyond: SidesBeyond.Right, turnsOverBeyond: true);
+        Spawn("side_cloud", "left_side_cloud", -64, -192, Motion.SideCloudFromLeft, shownBeyond: SidesBeyond.Left, turnsOverBeyond: true);
         // From the clouds until the planet has gone, the floor repeats beyond its edges.
         // Over the clouds the floor adds its own colour over itself and the clouds (#4296).
         ShowFloorPicture("cloud_floor", AtmosphereCentre, repeats: true, addsOverFront: true);
@@ -321,11 +321,11 @@ public partial class Ending
         EndScreenColours();
         ClearActors();
         // The clouds above and below reach on across the wide screen, mirrored either side (#4296).
-        const MirroredSides Across = MirroredSides.Left | MirroredSides.Right;
-        Spawn("cloud", "top_cloud_pattern", 128, -96, Motion.CloudDown, mirroredBeyond: Across);
-        Spawn("cloud", "top_cloud_edge", 128, -32, Motion.CloudDown, mirroredBeyond: Across);
-        Spawn("cloud", "bottom_cloud_edge", 128, 288, Motion.CloudUp, mirroredBeyond: Across);
-        Spawn("cloud", "bottom_cloud_pattern", 128, 352, Motion.CloudUp, mirroredBeyond: Across);
+        const SidesBeyond Across = SidesBeyond.Left | SidesBeyond.Right;
+        Spawn("cloud", "top_cloud_pattern", 128, -96, Motion.CloudDown, shownBeyond: Across, turnsOverBeyond: true);
+        Spawn("cloud", "top_cloud_edge", 128, -32, Motion.CloudDown, shownBeyond: Across, turnsOverBeyond: true);
+        Spawn("cloud", "bottom_cloud_edge", 128, 288, Motion.CloudUp, shownBeyond: Across, turnsOverBeyond: true);
+        Spawn("cloud", "bottom_cloud_pattern", 128, 352, Motion.CloudUp, shownBeyond: Across, turnsOverBeyond: true);
         ShowFloorPicture("top_and_bottom_cloud_floor", AtmosphereCentre, repeats: true, addsOverFront: true);
         ShowFloorColours("top_and_bottom_cloud_floor_colours");
         StartScreenColours("grey_clouds", _floor ?? throw NotEntered());
@@ -341,7 +341,7 @@ public partial class Ending
         Spawn("explosion_lava", "explosion_lava", 128, 128, Motion.ExplosionLayer);
         Spawn("explosion_glow", "explosion_glow", 128, 128, Motion.ExplosionLayer);
         // The stars about the planet reach on across the wide screen, mirrored either side, as the clouds do (#4342).
-        Spawn("explosion_stars", "stars", 128, 128, Motion.ExplosionLayer, mirroredBeyond: MirroredSides.Left | MirroredSides.Right);
+        Spawn("explosion_stars", "stars", 128, 128, Motion.ExplosionLayer, shownBeyond: SidesBeyond.Left | SidesBeyond.Right);
         ShowFloorPicture("planet_floor", AtmosphereCentre, repeats: true);
         SetFloor(0, 0, 64, 0);
         _crossfade = 0;

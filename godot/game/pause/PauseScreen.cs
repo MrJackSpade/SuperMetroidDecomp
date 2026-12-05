@@ -43,7 +43,8 @@ namespace Game;
 /// first of them "first_updates" the first time; it goes round on every update the screen is in use, and sounds
 /// each time it comes round); the "arrows" that show which ways it can be moved ("left", "right", "up", "down",
 /// each a place and its "pictures", one for each look of the highlight); and "indicator", the timeline of the sign of where Samus is, its pictures placed from
-/// the corner of her cell; the "area_folder" of the areas' maps; its "sounds" ("move", "switch", "mode", "page",
+/// the corner of her cell; the "area_folder" of the areas' maps; the "switched_areas" the map page switches between,
+/// in order (#4521); its "sounds" ("move", "switch", "mode", "page",
 /// "leave", "scroll", "highlight", "pour", and "pour_every", the updates from one pouring sound to the next); and its
 /// "equipment" page: the "base" picture, the "hyper" beam's picture, the "controls" (each the "equipment" it
 /// switches, the "side" of the page it is on, the "group" it is in ("beams", "suits" or "boots", each a column the
@@ -115,8 +116,14 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         Options,
     }
 
-    /// <summary>The name of the options page on the bar, in the options' small lettering (#4463).</summary>
-    private const string OptionsName = "OPTIONS";
+    /// <summary>The name of the options page on the bar, in the options' small lettering (#4463): CONFIG, as OPTIONS ran into EXIT (#4519).</summary>
+    private const string OptionsName = "CONFIG";
+
+    /// <summary>
+    /// The side field's frame, in pixels, and the space kept between it and the name's letters, which fill their cells
+    /// to the edge: without it the name's first and last letters lie on the frame (#4519).
+    /// </summary>
+    private const int FieldEdge = 1, FieldSpace = 1;
 
     /// <summary>One thing the selector can rest on: a piece of equipment, or one of the two lines of her reserves.</summary>
     private sealed record Line(string Equipment, string Group, DataNode Selector);
@@ -537,13 +544,13 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private Area ReadArea(string name) => Area.Read(Session.Content.ReadData($"{Data().Text("area_folder")}/{name}.json"));
 
     /// <summary>
-    /// The area whose map the map page switches to from the one it shows (#3032), as VARIA's map switches: the next,
-    /// in the order the areas' backdrops are given (the cartridge's order of areas), round to the first after the last,
-    /// of which some place has been explored and whose map has cells; empty when there is none but the one shown.
+    /// The area whose map the map page switches to from the one it shows (#3032), as VARIA's map switches: the next of
+    /// the areas switched between, Zebes's in the cartridge's order, not Ceres (#4521), round to the first after the
+    /// last, of which some place has been explored and whose map has cells; empty when there is none but the one shown.
     /// </summary>
     private string NextArea()
     {
-        List<string> areas = [.. Data().Get("backdrops").Entries().Select(entry => entry.Key)];
+        List<string> areas = [.. Data().List("switched_areas").Select(area => area.AsText())];
         int from = areas.IndexOf(_shownArea);
         for (int step = 1; step < areas.Count; step++)
         {
@@ -1141,7 +1148,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>
     /// Shows at <paramref name="at"/>, a side of the bar, the page <paramref name="named"/>: the map's or the equipment's
     /// lit button, or OPTIONS as text (#4463) in the side's field, which the cartridge draws for five letters and so is
-    /// drawn here as wide as the word, its edges kept, grown toward the middle of the bar.
+    /// drawn here as wide as the word with a space inside its frame, its edges kept, grown toward the middle of the bar.
     /// </summary>
     private void ShowSide(Node2D parent, Vector2 at, Named named, bool growsRight)
     {
@@ -1153,16 +1160,16 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         }
 
         Texture2D field = Session.Content.LoadTexture(buttons.Get("map").Text("dim"));
-        int width = OptionsName.Length * Menus.OptionsMenuLook.CellWidth;
+        int width = OptionsName.Length * Menus.OptionsMenuLook.CellWidth + 2 * (FieldEdge + FieldSpace);
         float x = growsRight ? at.X : at.X + field.GetWidth() - width;
         parent.AddChild(new NinePatchRect
         {
             Name = "OptionsField", Texture = field, Position = new Vector2(x, at.Y), Size = new Vector2(width, field.GetHeight()),
-            PatchMarginLeft = 1, PatchMarginRight = 1, PatchMarginTop = 2, PatchMarginBottom = 2,
+            PatchMarginLeft = FieldEdge, PatchMarginRight = FieldEdge, PatchMarginTop = 2, PatchMarginBottom = 2,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
         });
         int height = Menus.OptionsMenuLook.CellHeight(Menus.OptionsMenuLook.Lettering.Small);
-        parent.AddChild(Menus.OptionsMenuLook.Words("Options", OptionsName, Menus.OptionsMenuLook.Lettering.Small, (int)x, (int)at.Y + (field.GetHeight() - height) / 2));
+        parent.AddChild(Menus.OptionsMenuLook.Words("Options", OptionsName, Menus.OptionsMenuLook.Lettering.Small, (int)x + FieldEdge + FieldSpace, (int)at.Y + (field.GetHeight() - height) / 2));
     }
 
     private static Vector2 At(DataNode placed) => new(placed.Int("x"), placed.Int("y"));

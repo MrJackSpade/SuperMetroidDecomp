@@ -58,6 +58,7 @@ public partial class MapView : Node2D
     private Texture2D? _sheet;
     private Texture2D? _unexploredSheet;
     private Texture2D? _hereSheet;
+    private Texture2D? _fillSheet;
     private readonly Dictionary<AreaLabel, Texture2D> _labels = [];
     private readonly Dictionary<string, Texture2D> _markers = new(StringComparer.Ordinal);
 
@@ -72,6 +73,7 @@ public partial class MapView : Node2D
         _sheet = content.LoadTexture(area.Sheet);
         _unexploredSheet = area.UnexploredSheet.Length > 0 ? content.LoadTexture(area.UnexploredSheet) : null;
         _hereSheet = area.HereSheet.Length > 0 ? content.LoadTexture(area.HereSheet) : null;
+        _fillSheet = content.LoadTexture(area.FillSheet);
         _labels.Clear();
         foreach (AreaLabel label in area.Labels)
             _labels[label] = content.LoadTexture(label.Picture);
@@ -157,7 +159,12 @@ public partial class MapView : Node2D
                 if (Here == cell.Place && _hereSheet is not null)
                     DrawSmallPicture(cell.Place, cell.Shows, _hereSheet, Colors.White);
                 else if (IsExplored(cell))
+                {
                     DrawSmallPicture(cell.Place, cell.Shows, _sheet, Colors.White);
+                    // A cell whose fill shows in a colour of its own has it laid over the sheet's (#4524, #4525).
+                    if (cell.Fill is { } fill && _fillSheet is not null)
+                        DrawSmallPicture(cell.Place, cell.Shows, _fillSheet, fill);
+                }
                 else if (_unexploredSheet is not null)
                     DrawSmallPicture(cell.Place, cell.Shows, _unexploredSheet, Colors.White);
                 else

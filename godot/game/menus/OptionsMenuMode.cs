@@ -168,7 +168,8 @@ public partial class OptionsMenuMode : GameMode
                 Flag("ENABLE LIGHTS", PlayerSettings.Lights),
                 new("DARKNESS", () => LightsOff() ? "0" : $"{PlayerSettings.Darkness.In(settings)}",
                     by => PlayerSettings.Darkness.Set(_writes, PlayerSettings.Darkness.In(settings) + by * PlayerSettings.Darkness.Step), LightsOff),
-                Flag("3D EFFECTS", PlayerSettings.Effects3D) with { Blasts = true },
+                // The effects in depth are lit by the lighting: with it off they are off too, held so (#4517).
+                Toggle("3D EFFECTS", () => !LightsOff() && PlayerSettings.Effects3D.In(settings), on => PlayerSettings.Effects3D.Set(_writes, on)) with { Locked = LightsOff, Blasts = true },
                 new("FILTER", () => PlayerSettings.Filter.In(settings) is null ? "OFF" : "ON", Opens: "FILTER"),
                 .. WindowRows(),
             ], Previews: true),
@@ -341,7 +342,7 @@ public partial class OptionsMenuMode : GameMode
         ShowPage(null, Array.IndexOf(Listed, shown));
     }
 
-    /// <summary>Whether the lights are off, which holds the darkness at none.</summary>
+    /// <summary>Whether the lights are off, which holds the darkness at none and the 3D effects off (#4517).</summary>
     private bool LightsOff() => !PlayerSettings.Lights.In(Session.Settings);
 
     /// <summary>A row for one of the settings that is on or off: any step changes it to the other, in the layer this menu sets.</summary>
@@ -583,7 +584,11 @@ public partial class OptionsMenuMode : GameMode
         MenuRows shown = _rows ?? throw NotShown();
         Row[] rows = Rows;
         for (int row = 0; row < rows.Length; row++)
+        {
             shown.Show(row, rows[row].Shows());
+            // A row held as it is, for now, is greyed out (#4517).
+            shown.Grey(row, rows[row].Locked?.Invoke() == true);
+        }
     }
 
     /// <summary>Puts the cursor beside the row it points at.</summary>

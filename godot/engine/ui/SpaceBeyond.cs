@@ -4,12 +4,12 @@ using Godot;
 namespace Engine.Ui;
 
 /// <summary>
-/// Space beyond the sides of the standard screen, on a display wider than it: a picture of stars laid over the
-/// display's columns left and right of the standard screen, never over the screen itself, turned over against the
-/// screen's edge and then against itself, back and forth, out to the display's edges and down its whole height (#4435).
-/// It is what a cinematic's space shows there where its own picture of space has more than stars at its edge: the
-/// vortex's nebula, turned over against the screen's edge, was shown again beside it. Where the stars of the standard
-/// screen move, it is moved with them (<see cref="Scroll"/>). Drawn nearest-pixel, on a <see cref="ScreenLayer"/>.
+/// Space beyond the sides of the standard screen, on a display wider than it: a picture of stars repeated over the
+/// display's columns left and right of the standard screen, never over the screen itself, out to the display's edges
+/// and down its whole height, as stars are repeated (#4435, #4518). It is what a cinematic's space shows there where its
+/// own picture of space has more than stars at its edge: the vortex's nebula was shown again beside it. Where the stars
+/// of the standard screen move, it is moved with them (<see cref="Scroll"/>). Drawn nearest-pixel, on a
+/// <see cref="ScreenLayer"/>.
 /// </summary>
 public partial class SpaceBeyond : Node2D
 {
@@ -32,8 +32,8 @@ public partial class SpaceBeyond : Node2D
     }
 
     /// <summary>
-    /// How far its stars have moved from where they lie at first, in whole pixels: at none, a picture lies turned over
-    /// against each side of the standard screen, its top at the screen's top.
+    /// How far its stars have moved from where they lie at first, in whole pixels: at none, a picture ends against the
+    /// standard screen's left side and another begins against its right, their tops at the screen's top.
     /// </summary>
     public Vector2 Scroll
     {
@@ -62,19 +62,15 @@ public partial class SpaceBeyond : Node2D
             return;
         Rect2 display = Transform.AffineInverse() * ScreenLayer.WholeDisplayAround(this);
         int screen = GameSession.StandardScreen.X;
-        DrawSide(picture, display, display.Position.X, 0, anchor: 0, turnedOverAtEven: false);
-        DrawSide(picture, display, screen, display.End.X, anchor: screen, turnedOverAtEven: true);
-        DrawSetTransformMatrix(Transform2D.Identity);
+        DrawSide(picture, display, display.Position.X, 0, anchor: 0);
+        DrawSide(picture, display, screen, display.End.X, anchor: screen);
     }
 
     /// <summary>
-    /// Draws the picture over the display's columns from <paramref name="from"/> to <paramref name="to"/>, laid in a
-    /// grid from <paramref name="anchor"/> as its stars have moved: a column of pictures k across is turned over left
-    /// to right where k is even and <paramref name="turnedOverAtEven"/>, or odd and not (the one beside the screen's
-    /// edge always is), and a row of them j down, turned over top to bottom where j is odd, so each meets its
-    /// neighbours in the same row and column of the picture.
+    /// Draws the picture over the display's columns from <paramref name="from"/> to <paramref name="to"/>, repeated in a
+    /// grid from <paramref name="anchor"/> as its stars have moved.
     /// </summary>
-    private void DrawSide(Texture2D picture, Rect2 display, float from, float to, float anchor, bool turnedOverAtEven)
+    private void DrawSide(Texture2D picture, Rect2 display, float from, float to, float anchor)
     {
         if (to <= from)
             return;
@@ -84,19 +80,11 @@ public partial class SpaceBeyond : Node2D
         {
             float tileX = left + k * size.X;
             float x0 = Math.Max(tileX, from), x1 = Math.Min(tileX + size.X, to);
-            bool acrossTurned = (Math.Abs(k) % 2 == 0) == turnedOverAtEven;
             for (int j = (int)Mathf.Floor((display.Position.Y - top) / size.Y); top + j * size.Y < display.End.Y; j++)
             {
                 float tileY = top + j * size.Y;
                 float y0 = Math.Max(tileY, display.Position.Y), y1 = Math.Min(tileY + size.Y, display.End.Y);
-                bool downTurned = Math.Abs(j) % 2 == 1;
-                float u = acrossTurned ? tileX + size.X - x1 : x0 - tileX;
-                float v = downTurned ? tileY + size.Y - y1 : y0 - tileY;
-                // Turned over about the piece's own middle.
-                DrawSetTransformMatrix(new Transform2D(
-                    new Vector2(acrossTurned ? -1 : 1, 0), new Vector2(0, downTurned ? -1 : 1),
-                    new Vector2(acrossTurned ? x0 + x1 : 0, downTurned ? y0 + y1 : 0)));
-                DrawTextureRectRegion(picture, new Rect2(x0, y0, x1 - x0, y1 - y0), new Rect2(u, v, x1 - x0, y1 - y0));
+                DrawTextureRectRegion(picture, new Rect2(x0, y0, x1 - x0, y1 - y0), new Rect2(x0 - tileX, y0 - tileY, x1 - x0, y1 - y0));
             }
         }
     }

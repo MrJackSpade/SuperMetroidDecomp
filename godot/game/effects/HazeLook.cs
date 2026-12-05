@@ -1,0 +1,135 @@
+using Engine.Content;
+using Engine.Shared;
+using Godot;
+
+namespace Game.Effects;
+
+/// <summary>
+/// The look of fog (the experiment of #3999, in place of the cartridge's tiled fog picture): banks of mist of a changing
+/// thickness, two layers of soft noise drifting past each other at the cartridge fog's own drift; or a low haze, thick
+/// over the ground and gone a little way up (#4407). Drawn over a place, it shows the mist of that place's own pixels,
+/// so it stays where it is as the view moves. A room's fog and haze (<see cref="RealFog"/>) and the title's haze over
+/// its floor (<see cref="TitleHaze"/>, #4536) are drawn in it.
+/// </summary>
+/// <remarks>
+/// A low haze is given where the ground lies beneath each tile of the place it is drawn over: a picture of a pixel a
+/// tile, its red the height, in that place's pixels, of the ground beneath the tile, <see cref="NoGround"/> where there
+/// is none.
+/// </remarks>
+public static class HazeLook
+{
+    /// <summary>
+    /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
+    /// object the collector must finalize.
+    /// </summary>
+    private static readonly StringName DriftUniform = "drift";
+    private static readonly StringName GroundUniform = "ground";
+    private static readonly StringName TileSizeUniform = "tile_size";
+    private static readonly StringName LowUniform = "low";
+
+    private const string Code = """
+        shader_type canvas_item;
+        uniform vec4 tint : source_color = vec4(0.66, 0.68, 0.78, 1.0);
+        uniform float density = 0.6;
+        // How far the fog drifts each second, in the room's pixels: the cartridge fog's own drift.
+        uniform vec2 drift;
+        // A low haze: thick over the ground and gone a little way up. Where the ground lies beneath each tile of the
+        // room, in the room's pixels, and how big the room is.
+        uniform bool low = false;
+        uniform sampler2D ground : filter_nearest;
+        uniform float tile_size = 16.0;
+        varying vec2 world;
+        void vertex() {
+            world = VERTEX;
+        }
+        float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+        }
+        // Where the ground lies beneath a column of tiles in a row.
+        float ground_under(int column, int row) {
+            ivec2 tiles = textureSize(ground, 0);
+            return texelFetch(ground, ivec2(clamp(column, 0, tiles.x - 1), clamp(row, 0, tiles.y - 1)), 0).r;
+        }
+        // How thick a low haze lies at a height over the ground beneath a column of tiles in a row: full on the
+        // ground, thinning to nothing four tiles up and soon gone below it, nothing where no ground lies beneath.
+        float lying_over(int column, int row, float y) {
+            float floor_y = ground_under(column, row);
+            return y <= floor_y ? 1.0 - smoothstep(0.0, 64.0, floor_y - y) : 1.0 - smoothstep(0.0, 16.0, y - floor_y);
+        }
+        // How thick it lies at a place: as over the two columns it lies between, the nearer the more, so it changes
+        // smoothly across and spills a little way off a ledge's end; and none within the ground itself.
+        float lying(vec2 at) {
+            float across = at.x / tile_size - 0.5;
+            int left = int(floor(across));
+            int row = int(floor(at.y / tile_size));
+            float own = ground_under(int(floor(at.x / tile_size)), row);
+            return mix(lying_over(left, row, at.y), lying_over(left + 1, row, at.y), fract(across)) * step(at.y, own + 4.0);
+        }
+        float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int k = 0; k < 5; k++) {
+                v += a * noise(p);
+                p *= 2.03;
+                a *= 0.5;
+            }
+            return v;
+        }
+        void fragment() {
+            // The banks drift as the cartridge's fog does; the wisps a little faster, so the two pass each other.
+            vec2 banked = (world - drift * TIME) / 110.0;
+            vec2 wisped = (world - drift * 1.4 * TIME) / 110.0;
+            float banks = fbm(banked * vec2(0.7, 1.4));
+            float wisps = fbm(wisped * 2.1 + vec2(7.3, 2.1));
+            float thick = smoothstep(0.32, 0.82, banks * 0.65 + wisps * 0.35);
+            if (low) {
+                // Lying over the ground beneath it, spread over three tiles across so it thins away at a ledge's
+                // end rather than stopping at the edge of a tile.
+                float spread = 0.0;
+                for (int k = -2; k <= 2; k++) {
+                    spread += lying(world + vec2(float(k) * 12.0, 0.0));
+                }
+                thick = (0.35 + 0.65 * thick) * spread / 5.0 * 0.75;
+            }
+            COLOR = vec4(tint.rgb, thick * density);
+        }
+        """;
+
+    /// <summary>How many updates the game plays a second, over which the look's drift each update is spread.</summary>
+    private const int UpdatesPerSecond = 60;
+
+    /// <summary>Where the ground lies beneath a tile with none beneath it: so far above it that no haze lies there.</summary>
+    public const float NoGround = -100000f;
+
+    /// <summary>Fog through all of a place, drifting as <paramref name="look"/>, a fog's look data, says.</summary>
+    public static ShaderMaterial Fog(DataNode look) => Made(look);
+
+    /// <summary>
+    /// A low haze over the ground in <paramref name="ground"/> (where the ground lies beneath each tile of
+    /// <paramref name="tileSize"/> pixels), drifting as <paramref name="look"/>, a fog's look data, says.
+    /// </summary>
+    public static ShaderMaterial LowHaze(DataNode look, Texture2D ground, int tileSize)
+    {
+        ShaderMaterial made = Made(look);
+        made.SetShaderParameter(LowUniform, true);
+        made.SetShaderParameter(GroundUniform, ground);
+        made.SetShaderParameter(TileSizeUniform, (float)tileSize);
+        return made;
+    }
+
+    /// <summary>The look, drifting as <paramref name="look"/> says.</summary>
+    private static ShaderMaterial Made(DataNode look)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        DataNode drift = look.Get("drift");
+        var made = new ShaderMaterial { Shader = new Shader { Code = Code } };
+        made.SetShaderParameter(DriftUniform, new Vector2(drift.Distance("x").ToDisplay(), drift.Distance("y").ToDisplay()) * UpdatesPerSecond);
+        return made;
+    }
+}

@@ -342,11 +342,34 @@ public sealed partial class EngineAssetWriter
             // "copyright"), which is how the old game restores them once a skip has rebuilt the title.
             ["opening"] = TitleOpening(folder),
             ["baby"] = TitleBaby(folder),
+            ["haze"] = TitleHaze(),
+            ["screens"] = TitleScreens(),
             ["demo_after_updates"] = TitleSequenceDefinitions.Timing.TitleScreenIdleTimeoutFrames,
             ["demo_sets"] = sets,
             ["completed_demo_sets"] = completedSets,
         });
     }
+
+    /// <summary>
+    /// Not the cartridge's: the Wrecked Ship's low haze over the floor of the title's lab (#4536), drifting as the fog's
+    /// look does, over the lab's two floors either side of the tube's foot, each its top and where it reaches across, in
+    /// the floor's own points, as its picture draws them.
+    /// </summary>
+    private static JsonObject TitleHaze() => new()
+    {
+        ["look"] = "effects/fog.json",
+        ["floors"] = new JsonArray(
+            new JsonObject { ["left"] = -27, ["right"] = 94, ["y"] = 209 },
+            new JsonObject { ["left"] = 161, ["right"] = 282, ["y"] = 209 }),
+    };
+
+    /// <summary>
+    /// Not the cartridge's: the title's lab's two green screens, which give off a flickering light (#4537): where each lies,
+    /// in the floor's own points, as its picture draws it, and the screens' green.
+    /// </summary>
+    private static JsonArray TitleScreens() => new(
+        new JsonObject { ["x"] = 62, ["y"] = 147, ["width"] = 17, ["height"] = 14, ["colour"] = "8cef10" },
+        new JsonObject { ["x"] = 177, ["y"] = 139, ["width"] = 17, ["height"] = 22, ["colour"] = "8cef10" });
 
     /// <summary>One of the title's demos: its recording, the room it plays in, where Samus starts and what she carries.</summary>
     private static JsonObject Demo(AttractDemoScene scene)

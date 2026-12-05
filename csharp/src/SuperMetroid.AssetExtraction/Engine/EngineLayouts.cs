@@ -57,7 +57,21 @@ internal sealed partial class EngineLayouts
 
         /// <summary>What a Wave shot's scan finds halfway through a block of the layout's top rows, where it reacts (<see cref="HalfwayReads"/>).</summary>
         internal JsonArray Halfway { get; } = [];
+
+        /// <summary>
+        /// Each blue door's cap the level holds, by the block that answers a shot and the side it faces, which the
+        /// layout leaves as the open doorway (<see cref="BlueCapsFile"/>).
+        /// </summary>
+        internal JsonArray BlueCaps { get; } = [];
     }
+
+    /// <summary>
+    /// The data file the room generator reads every layout's blue door caps from, so that it places a cap at each: the
+    /// layout leaves every cap's blocks as the open doorway, and a cap the cartridge draws in a level's blocks is shut
+    /// whether or not anything comes in through its door. West Ocean's catwalk shows two such doors, whose ways lead
+    /// out of the room and never in, and they stood open (#4507).
+    /// </summary>
+    private const string BlueCapsFile = "rooms/blue_caps.json";
 
     /// <summary>
     /// The terrain a Wave shot's scan past the room's ceiling finds where it lands halfway through a block: the end of
@@ -243,6 +257,11 @@ internal sealed partial class EngineLayouts
             if (layout.Drips.Count > 0)
                 _tree.WriteData(DripsPath(path), new JsonObject { ["drips"] = layout.Drips });
         }
+
+        var caps = new JsonObject();
+        foreach ((string path, Layout layout) in _layouts.OrderBy(built => built.Key, StringComparer.Ordinal))
+            caps[path] = layout.BlueCaps.DeepClone();
+        _tree.WriteData(BlueCapsFile, caps);
     }
 
     /// <summary>The letter of a tile in a layout, given the first time the layout has that tile.</summary>
@@ -632,6 +651,8 @@ internal sealed partial class EngineLayouts
                     ShootableReaction.BlueDoorCapDown => (1, 0, "down"),
                     _ => (0, 0, ""),
                 };
+                if ((across, down) != (0, 0))
+                    layout.BlueCaps.Add(new JsonObject { ["x"] = x, ["y"] = y, ["way"] = side });
                 for (int part = 0; part < DoorCapBlocks && (across, down) != (0, 0); part++)
                 {
                     int capX = x + across * part, capY = y + down * part;
@@ -1016,7 +1037,8 @@ internal sealed partial class EngineLayouts
 
                 // A bomb shows each of these for what it is; one of them only looks like a block that speed breaks.
                 pictures.Add(AddReveal(rules, BombSpecialBlockReactions.ChangeFor(special), width, height));
-                pictures.AddRange(AddSight(rules, collision, reaction, width, height));
+                // A crumble block comes back looking like the crumble block it is, not as the level's tile (#4526).
+                pictures.AddRange(AddSight(rules, collision, reaction, width, height, showsItselfAgain: rules.ContainsKey("breaks_when_stood_on")));
                 return new ReactingBlock($"special_{EngineSheets.FileName(reaction)}", rules, width, height, pictures);
             }
 

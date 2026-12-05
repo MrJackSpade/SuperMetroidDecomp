@@ -339,25 +339,38 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     internal Color ShownAs(Color pictured, int region) => _recolouring?.ShownAs(pictured, region) ?? pictured;
 
     /// <summary>
-    /// The sides of the screen its picture is shown again beyond, turned over against its own edge, so a picture [ABC]
-    /// shown beyond both is [CBA][ABC][CBA]: what reaches on into the wide screen with no seam (#4296). None until it is told.
+    /// The sides of the screen its picture is shown again beyond, so it reaches on into the wide screen (#4296): repeated,
+    /// a picture [ABC] shown beyond both being [ABC][ABC][ABC], as stars are (#4518), or turned over against its own edge,
+    /// [CBA][ABC][CBA], where <see cref="TurnsOverBeyond"/>. None until it is told.
     /// </summary>
-    public MirroredSides MirroredBeyond
+    public SidesBeyond ShownBeyond
     {
-        get => _mirroredBeyond;
+        get => _shownBeyond;
         set
         {
-            _mirroredBeyond = value;
+            _shownBeyond = value;
             QueueRedraw();
         }
     }
 
-    private MirroredSides _mirroredBeyond;
+    /// <summary>Whether what it shows beyond the screen is turned over against its edge rather than repeated.</summary>
+    public bool TurnsOverBeyond
+    {
+        get => _turnsOverBeyond;
+        set
+        {
+            _turnsOverBeyond = value;
+            QueueRedraw();
+        }
+    }
+
+    private SidesBeyond _shownBeyond;
+    private bool _turnsOverBeyond;
 
     /// <summary>
     /// Draws one of its picture's textures where the picture lies, <paramref name="placed"/> being where its own place
-    /// lies on <paramref name="on"/>, mirrored and row by row as the picture is, and again turned over beyond each side
-    /// it is shown beyond.
+    /// lies on <paramref name="on"/>, mirrored and row by row as the picture is, and again beyond each side it is shown
+    /// beyond, repeated or turned over.
     /// </summary>
     private void DrawPicture(CanvasItem on, Texture2D? texture, Transform2D placed)
     {
@@ -367,11 +380,11 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         Vector2I offset = ShownOffset;
         DrawPictureAt(on, placed, texture, size, offset.X, offset.Y, turnedOver: false);
         // Its own left and right are the screen's, unless it is shown mirrored.
-        MirroredSides beyond = _mirroredBeyond;
-        if (beyond.HasFlag(_mirrored ? MirroredSides.Right : MirroredSides.Left))
-            DrawPictureAt(on, placed, texture, size, offset.X - size.X, offset.Y, turnedOver: true);
-        if (beyond.HasFlag(_mirrored ? MirroredSides.Left : MirroredSides.Right))
-            DrawPictureAt(on, placed, texture, size, offset.X + size.X, offset.Y, turnedOver: true);
+        SidesBeyond beyond = _shownBeyond;
+        if (beyond.HasFlag(_mirrored ? SidesBeyond.Right : SidesBeyond.Left))
+            DrawPictureAt(on, placed, texture, size, offset.X - size.X, offset.Y, turnedOver: _turnsOverBeyond);
+        if (beyond.HasFlag(_mirrored ? SidesBeyond.Left : SidesBeyond.Right))
+            DrawPictureAt(on, placed, texture, size, offset.X + size.X, offset.Y, turnedOver: _turnsOverBeyond);
         on.DrawSetTransformMatrix(placed);
     }
 

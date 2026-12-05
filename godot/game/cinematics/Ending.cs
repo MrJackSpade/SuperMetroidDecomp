@@ -282,12 +282,13 @@ public partial class Ending : Cinematic
     /// and the stars. Over the floor (<paramref name="overFloor"/>) it is drawn in front of the floor even where the others
     /// pass behind it.
     /// </summary>
-    private Actor Spawn(string role, string timeline, int x, int y, Motion motion, MirroredSides mirroredBeyond = MirroredSides.None,
-        bool overFloor = false)
+    private Actor Spawn(string role, string timeline, int x, int y, Motion motion, SidesBeyond shownBeyond = SidesBeyond.None,
+        bool turnsOverBeyond = false, bool overFloor = false)
     {
         CinematicSprite sprite = CinematicSprite.Of(Session.Content, _timelines.Get(timeline), PixelPosition.FromWhole(x, y));
         sprite.Name = role;
-        sprite.MirroredBeyond = mirroredBeyond;
+        sprite.ShownBeyond = shownBeyond;
+        sprite.TurnsOverBeyond = turnsOverBeyond;
         Node2D sprites = (overFloor ? _spritesOverFloor : _sprites) ?? throw NotEntered();
         int[] beside = _actors.Where(actor => actor.Sprite.GetParent() == sprites).Select(actor => actor.Sprite.GetIndex()).ToArray();
         int? behindAll = beside.Length > 0 ? beside.Min() : null;

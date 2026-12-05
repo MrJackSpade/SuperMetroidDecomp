@@ -197,11 +197,15 @@ DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToCrocomireEscape"
 
 [node name="BlueCap3" parent="." instance=ExtResource("9")]
+position = Vector2(3296, 352)
+DataFile = "objects/door_cap_blue_left.json"
+
+[node name="BlueCap4" parent="." instance=ExtResource("9")]
 position = Vector2(3296, 608)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToAcidSnakesTunnel"
 
-[node name="BlueCap4" parent="." instance=ExtResource("9")]
+[node name="BlueCap5" parent="." instance=ExtResource("9")]
 position = Vector2(2784, 352)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToCrocomireSave"

@@ -308,10 +308,8 @@ HeldShutBy = SubResource("r4")
 ClosesBehindEntry = "ToItsRightSide"
 
 [node name="BlueCap" parent="." instance=ExtResource("13")]
-position = Vector2(16, 1888)
+position = Vector2(272, 1888)
 DataFile = "objects/door_cap_blue_right.json"
-ClosesBehindEntry = "ToItsLeftSide"
-PresentWhen = SubResource("r5")
 
 [node name="BlueCap2" parent="." instance=ExtResource("13")]
 position = Vector2(16, 2656)
@@ -322,6 +320,12 @@ ClosesBehindEntry = "ToGreenBrinstarBeetoms"
 position = Vector2(528, 2912)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToEtecoonEnergyTank"
+
+[node name="BlueCap4" parent="." instance=ExtResource("13")]
+position = Vector2(16, 1888)
+DataFile = "objects/door_cap_blue_right.json"
+ClosesBehindEntry = "ToItsLeftSide"
+PresentWhen = SubResource("r5")
 
 [node name="Screen1x0" type="Node2D" parent="."]
 script = ExtResource("14")

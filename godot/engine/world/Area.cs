@@ -53,6 +53,12 @@ public sealed class Area
     /// <summary>The picture holding the small pictures of the cell the player is in; empty when that cell is not shown differently.</summary>
     public string HereSheet { get; private init; } = "";
 
+    /// <summary>
+    /// The picture holding where each small picture shows its fill, white there and clear elsewhere: a cell whose fill
+    /// shows in a colour of its own (<see cref="AreaCell.Fill"/>) has it laid over its picture in that colour.
+    /// </summary>
+    public string FillSheet { get; private init; } = "";
+
     /// <summary>The width and height of one small picture, in pixels.</summary>
     public int TileSize { get; private init; }
 
@@ -75,6 +81,7 @@ public sealed class Area
             Sheet = data.Text("sheet"),
             UnexploredSheet = data.Has("unexplored_sheet") ? data.Text("unexplored_sheet") : "",
             HereSheet = data.Has("here_sheet") ? data.Text("here_sheet") : "",
+            FillSheet = data.Text("fill_sheet"),
             TileSize = data.Int("tile_size"),
             Cells = data.List("cells").Select(ReadCell).ToList(),
             Markers = data.Has("markers") ? data.List("markers").Select(ReadMarker).ToList() : [],
@@ -135,5 +142,5 @@ public sealed class Area
     /// <summary>Reads one cell.</summary>
     private static AreaCell ReadCell(DataNode data) =>
         new(new Vector2I(data.Int("column"), data.Int("row")), data.Text("shows"), data.Has("secret") && data.Flag("secret"),
-            data.Has("explores_above") && data.Flag("explores_above"));
+            data.Has("explores_above") && data.Flag("explores_above"), data.Has("fill") ? data.Colour("fill") : null);
 }

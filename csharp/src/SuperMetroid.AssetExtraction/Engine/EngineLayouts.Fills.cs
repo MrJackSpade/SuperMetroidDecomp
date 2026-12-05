@@ -47,6 +47,10 @@ internal sealed partial class EngineLayouts
             char letter = Letter(layout, Tile(copied, behavior, underElevator: false, layout.Tileset), path);
             string row = layout.Rows[cell.Y];
             layout.Rows[cell.Y] = string.Concat(row.AsSpan(0, cell.X), letter.ToString(), row.AsSpan(cell.X + 1));
+
+            // A door's cap the fill covers is gone with its blocks: no cap is placed there (#4507).
+            foreach (JsonNode? capped in layout.BlueCaps.Where(capped => capped!["x"]!.GetValue<int>() == cell.X && capped["y"]!.GetValue<int>() == cell.Y).ToList())
+                layout.BlueCaps.Remove(capped);
         }
     }
 

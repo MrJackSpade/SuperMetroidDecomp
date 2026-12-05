@@ -267,11 +267,14 @@ PRIORITY_SCREENS = {'Parlor': [(0, 0)], 'Crocomire': [(0, 0), (1, 0)]}
 # Not the cartridge's: screens closed to the display alone (ScreenClosedToDisplay) until the player is in a place that
 # opens them, the camera and play going by the room's own screens: for what the cartridge never shows before the player
 # reaches it, which a wider display would. By room, each the node's name, the screen (column, row) and the place that
-# opens it (x, y, width, height) in the room's pixels. The Morph Ball room's power-bomb wall: its screen, with the
-# pocket behind the wall, is kept off the display until Samus is in the wall's first tile from the right, once she
-# has blown it open.
+# opens it (x, y, width, height) in the room's pixels, None for a screen never opened. The Morph Ball room's
+# power-bomb wall: its screen, with the pocket behind the wall, is kept off the display until Samus is in the wall's
+# first tile from the right, once she has blown it open. The Pants room's right column, the East Pants room's place
+# in its level data past the door between them, which the camera never shows from it: never on the display either,
+# the room cut off past that door as at its left wall; what of play is there stays the room's (#4530).
 SCREENS_CLOSED_TO_DISPLAY = {
     'MorphBall': [('PowerBombWall', (3, 2), (1008, 640, 16, 64))],
+    'Pants': [(f'EastPantsPart{row}', (1, row), None) for row in range(4)],
 }
 
 # Not the cartridge's: screens closed to the camera that the display shows (ScreenShownToDisplay), for as long as the
@@ -293,7 +296,9 @@ def rects(rectangles: list[tuple[int, int, int, int]]) -> str:
 # reveal them, then shown for good: secrets the cartridge hides only by the edges of its screen. Each is the node's
 # name, what it hides and the places that reveal it, all rectangles (x, y, width, height) in the room's pixels: the
 # column of the blocks that close it off, reached only once they are broken and before Samus is in what it hides, and
-# every way in that is no secret, such as a door of its own.
+# every way in that is no secret, such as a door of its own. Each covers with black, or, where black would stand out
+# against what is about it, with a cover: a picture of the room's own and the part of it laid again and again (None
+# for the whole), in HIDDEN_AREA_COVERS by the node's name (#4532).
 HIDDEN_AREAS = {
     'WarehouseEntrance': [
         ('HiddenPathRight', [(256, 0, 256, 512)], [(240, 112, 48, 48), (512, 0, 256, 512)]),
@@ -332,7 +337,49 @@ HIDDEN_AREAS = {
         # them: revealed in the tunnel, past its mouth in the shaft's own screen, or in the pocket.
         ('HiddenPocket', [(0, 0, 768, 768)], [(736, 336, 48, 32), (0, 0, 768, 768)]),
     ],
+    'LowerNorfairFireflea': [
+        # The statue's mouth beyond its jaw, the closed screen right of it below the jaw's top: revealed where the
+        # cartridge opens that screen, at the back of the jaw, or in it (#4533).
+        ('HiddenStatueMouth', [(512, 800, 256, 224)], [(496, 864, 16, 48), (512, 768, 256, 256)]),
+    ],
+    'WreckedShipMainShaft': [
+        # The secret tunnel through the shaft's left wall, the closed screen beside the shaft, from its roof to its
+        # floor: revealed where the cartridge opens that screen, in the tunnel's mouth, or further along it (#4534).
+        ('HiddenLeftTunnel', [(768, 1280, 256, 256)], [(992, 1392, 16, 16), (0, 1280, 1008, 256)]),
+    ],
+    'Pants': [
+        # The East Pants room's part of the layout past the double door, never shown from this room on the cartridge,
+        # covered for good (nothing reveals it), the room cut off past that door as at its left wall; its screens are
+        # closed to the display for good too (SCREENS_CLOSED_TO_DISPLAY), which places the display but does not cover
+        # what it shows past a narrow stretch. What of play is there (its Puyos, on its rock) stays the room's (#4530).
+        ('EastPantsCover', [(256, 0, 256, 1024)], []),
+    ],
+    'RedFish': [
+        # The morph ball tube from the top left chamber to the shaft, through the false wall at the shaft's top left, the
+        # screen left of the shaft's top that the wide display shows from the shaft: revealed in the false wall, or in
+        # the chamber and the tube, which the left door reaches openly (#4539).
+        ('HiddenBallTube', [(256, 0, 256, 256)], [(496, 96, 48, 16), (0, 0, 512, 256)]),
+    ],
 }
+
+# The covers of the hidden areas that cover with a picture of the room's own, by the node's name (HIDDEN_AREAS): the
+# Lower Norfair Fireflea room's not-quite-black, its backdrop's fill, against which black would stand out (#4533), and
+# the Wrecked Ship's plain wall, its tile that fills the rock about the shaft (#4534).
+HIDDEN_AREA_COVERS = {
+    'HiddenStatueMouth': ('backdrops/{graphics}/level_lower_norfair_fireflea.png', (240, 80, 16, 16)),
+    'HiddenLeftTunnel': ('tiles/{graphics}/1023.png', None),
+}
+
+
+def hidden_area_cover(name: str) -> dict[str, str]:
+    """A hidden area's cover settings (HIDDEN_AREA_COVERS): none for one that covers with black."""
+    if name not in HIDDEN_AREA_COVERS:
+        return {}
+    picture, part = HIDDEN_AREA_COVERS[name]
+    settings = {'Cover': quoted(picture)}
+    if part is not None:
+        settings['CoverPart'] = 'Rect2i(%d, %d, %d, %d)' % part
+    return settings
 
 
 def quoted(text: str) -> str:
@@ -488,6 +535,9 @@ class Generator:
         # the room's own, as the asset extractor wrote it.
         with open(os.path.join(GODOT, 'assets', 'enemies', 'looks_by_room.json'), encoding='utf-8') as source:
             self.room_looks = json.load(source)
+        # Each layout's blue door caps, as the asset extractor wrote them: a cap is placed at every one (#4507).
+        with open(os.path.join(GODOT, 'assets', 'rooms', 'blue_caps.json'), encoding='utf-8') as source:
+            self.blue_caps = json.load(source)
         self.by_name = {room.name: key for key, room in self.rooms.items()}
         # Each room's doors: the name of each, with the rectangle its blocks cover, in pixels.
         self.room_doors: dict[str, dict[str, tuple[int, int, int, int]]] = {}
@@ -718,7 +768,7 @@ class Generator:
                     placed.properties['WakesWhen'] = ctx.fact('phantoon_defeated')
                 elif placed.chozo == 'LowerNorfair':
                     placed.properties.update({'WakesWhen': ctx.owns('space_jump'), 'RecordsFact': quoted(CHOZO_ACID_LOWERED)})
-            placed_objects = objects.Objects(ctx, self.object_lists[state.objects], doors_in)
+            placed_objects = objects.Objects(ctx, self.object_lists[state.objects], doors_in, self.blue_caps[layout_of(room, state)])
             # The cap of the door Samus comes in through stands open and closes behind her: each cap is told the
             # entry point of the door it closes.
             for door in doors_in:
@@ -734,8 +784,10 @@ class Generator:
                         # all: the cap is there only in a room entered that way. So too where the room's own blocks
                         # hold no door there, one something of the room makes later: Mother Brain's way out has no
                         # shell of its own, and the blocks her death writes are the open door.
+                        # A cap whose shell the level's own blocks hold is there however the room is entered.
                         made_later = any(self.exit_name(room, name) == entered for name in self.doors_made_later.get(key, ()))
-                        if made_later or (door.object_block[0] * BLOCK // SCREEN, door.object_block[1] * BLOCK // SCREEN) != door.to_screen:
+                        elsewhere = (door.object_block[0] * BLOCK // SCREEN, door.object_block[1] * BLOCK // SCREEN) != door.to_screen
+                        if door.object_block not in placed_objects.level_caps and (made_later or elsewhere):
                             thing.only_when = ctx.entered_at(entered)
             things.extend(placed_objects.placed)
             for boss in [thing for thing in things if thing.boss == 'phantoon']:
@@ -1165,8 +1217,11 @@ class Generator:
         if statues:
             terrain['LitThrough'] = 'PackedStringArray(' + ', '.join(quoted(picture) for picture in statues) + ')'
         scene.node('Terrain', '.', terrain, script='res://engine/world/Terrain.cs')
-        for name, (column, row), (x, y, width, height) in SCREENS_CLOSED_TO_DISPLAY.get(room.name, []):
+        for name, (column, row), opener in SCREENS_CLOSED_TO_DISPLAY.get(room.name, []):
             scene.node(name, '.', {'position': f'Vector2({column * 256}, {row * 256})'}, script='res://engine/world/ScreenClosedToDisplay.cs')
+            if opener is None:
+                continue
+            x, y, width, height = opener
             scene.node(f'{name}Reached', '.', {
                 'position': f'Vector2({x}, {y})', 'Size': f'Vector2i({width}, {height})', 'Target': f'NodePath("../{name}")',
                 'What': quoted('open'),
@@ -1179,6 +1234,7 @@ class Generator:
                 'RememberedAs': quoted(f'{snake(room.name)}_{snake(name)}'),
                 'Hides': rects(hides),
                 'Reveals': rects(reveals),
+                **hidden_area_cover(name),
             }, script='res://engine/world/objects/hidden_area/HiddenArea.cs')
 
         entries: list[tuple[str, int, int]] = []

@@ -53,7 +53,7 @@ public sealed class ShownSettings : ISessionService
         ArgumentNullException.ThrowIfNull(session);
         LayeredSettings settings = session.Settings;
         session.Light.Switch(Look.Lighting, PlayerSettings.Lights.In(settings));
-        session.Light.Switch(Look.InDepth, PlayerSettings.Effects3D.In(settings));
+        session.Light.Switch(Look.InDepth, PlayerSettings.InDepth(settings));
         session.Light.Darkness = PlayerSettings.DarknessShare(settings);
     }
 

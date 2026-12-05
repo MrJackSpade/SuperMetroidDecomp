@@ -189,29 +189,29 @@ TypeFile = "items/missile_tank.json"
 RememberedAs = "bubble_mountain_exposed_missile_tank"
 
 [node name="BlueCap" parent="." instance=ExtResource("9")]
+position = Vector2(16, 352)
+DataFile = "objects/door_cap_blue_right.json"
+ClosesBehindEntry = "ToBubbleMountainSave"
+
+[node name="BlueCap2" parent="." instance=ExtResource("9")]
 position = Vector2(480, 352)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToSingleChamber"
 
-[node name="BlueCap2" parent="." instance=ExtResource("9")]
-position = Vector2(96, 976)
-DataFile = "objects/door_cap_blue_up.json"
-ClosesBehindEntry = "ToPurpleShaft"
-
 [node name="BlueCap3" parent="." instance=ExtResource("9")]
-position = Vector2(16, 864)
-DataFile = "objects/door_cap_blue_right.json"
-ClosesBehindEntry = "ToUpperNorfairFarming"
-
-[node name="BlueCap4" parent="." instance=ExtResource("9")]
 position = Vector2(16, 608)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToRisingTide"
 
-[node name="BlueCap5" parent="." instance=ExtResource("9")]
-position = Vector2(16, 352)
+[node name="BlueCap4" parent="." instance=ExtResource("9")]
+position = Vector2(16, 864)
 DataFile = "objects/door_cap_blue_right.json"
-ClosesBehindEntry = "ToBubbleMountainSave"
+ClosesBehindEntry = "ToUpperNorfairFarming"
+
+[node name="BlueCap5" parent="." instance=ExtResource("9")]
+position = Vector2(96, 976)
+DataFile = "objects/door_cap_blue_up.json"
+ClosesBehindEntry = "ToPurpleShaft"
 
 [node name="Liquid" type="Node2D" parent="."]
 script = ExtResource("11")

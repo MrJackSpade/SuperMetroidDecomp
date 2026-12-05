@@ -24,6 +24,9 @@ public partial class MenuRows : Control
     /// <summary>How far left of a row's name the cursor stands, as the cartridge's options have it beside their rows.</summary>
     private const int CursorLeft = 8;
 
+    /// <summary>How a greyed row's lettering is shown: at half its brightness.</summary>
+    private static readonly Color GreyedOut = new(0.5f, 0.5f, 0.5f);
+
     private readonly Row[] _rows;
     private readonly int _nameX;
     private readonly Label[] _names;
@@ -74,6 +77,15 @@ public partial class MenuRows : Control
     /// <summary>Shows what row <paramref name="row"/> is set to.</summary>
     public void Show(int row, string value) =>
         OptionsMenuLook.Rewrite(_values[row] ?? throw new InvalidOperationException("These rows have no settings to show."), value);
+
+    /// <summary>Shows row <paramref name="row"/> greyed out, its name and what it is set to, or not.</summary>
+    public void Grey(int row, bool greyed)
+    {
+        Color shown = greyed ? GreyedOut : Colors.White;
+        _names[row].Modulate = shown;
+        if (_values[row] is { } value)
+            value.Modulate = shown;
+    }
 
     /// <summary>
     /// Brings row <paramref name="row"/> onto the screen, moving the rows shown no further than that takes, and says where

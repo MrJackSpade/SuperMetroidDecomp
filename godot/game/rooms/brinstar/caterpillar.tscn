@@ -199,14 +199,14 @@ Remembered = 1
 ClosesBehindEntry = "ToAlphaPowerBomb"
 
 [node name="BlueCap" parent="." instance=ExtResource("12")]
-position = Vector2(224, 1120)
-DataFile = "objects/door_cap_blue_left.json"
-ClosesBehindEntry = "ToRedBrinstarSave"
-
-[node name="BlueCap2" parent="." instance=ExtResource("12")]
 position = Vector2(736, 864)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToRedFish"
+
+[node name="BlueCap2" parent="." instance=ExtResource("12")]
+position = Vector2(224, 1120)
+DataFile = "objects/door_cap_blue_left.json"
+ClosesBehindEntry = "ToRedBrinstarSave"
 
 [node name="Screen1x0" type="Node2D" parent="."]
 script = ExtResource("13")

@@ -21,7 +21,11 @@ public sealed partial class EngineAssetWriter
     /// <param name="Description">The description, its lines apart.</param>
     /// <param name="Controls">How it is used, the same in every style; empty for none, or where <paramref name="Styles"/> gives it.</param>
     /// <param name="Styles">How it is used in each style, by the style's name, where the styles differ.</param>
-    private sealed partial record ItemWords(string Title, string[] Description, string Controls = "", IReadOnlyDictionary<string, string>? Styles = null);
+    /// <param name="Cartridge">
+    /// The cartridge's own line under the title, for a tank after the first of its kind (#4523); empty for an item
+    /// whose message is always the description.
+    /// </param>
+    private sealed partial record ItemWords(string Title, string[] Description, string Controls = "", IReadOnlyDictionary<string, string>? Styles = null, string Cartridge = "");
 
     /// <summary>How an item held in hand with item select is used in each style, by the action that uses it and the item's own button.</summary>
     private static Dictionary<string, string> SelectedItem(string use, string ownButton, string after = "") => new()
@@ -40,15 +44,15 @@ public sealed partial class EngineAssetWriter
         [GameplayMessageId.MissileTank] = new("MISSILE",
             ["FOR EVERY MISSILE TANK THAT YOU COLLECT, YOU'LL HAVE THE CAPACITY TO CARRY FIVE MORE MISSILES.",
              "YOU CAN REFILL YOUR MISSILE CAPACITY BY TAPPING IN TO A MISSILE CHARGE UNIT."],
-            Styles: SelectedItem("& PRESS {attack}", "{missile}")),
+            Styles: SelectedItem("& PRESS {attack}", "{missile}"), Cartridge: "SELECT {icon} & PRESS THE {attack} BUTTON."),
         [GameplayMessageId.SuperMissileTank] = new("SUPER MISSILE",
             ["SUPER MISSILES ARE MUCH MORE POWERFUL THAN STANDARD MISSILES. FOR EVERY SUPER MISSILE TANK THAT YOU COLLECT, YOU'LL BE ABLE TO CARRY FIVE MORE OF THESE EXPLOSIVE ITEMS.",
              "BLOCKS THAT SHOW THE SUPER MISSILE ICON CAN BE DESTROYED BY SUPER MISSILES."],
-            Styles: SelectedItem("& PRESS {attack}", "{super_missile}")),
+            Styles: SelectedItem("& PRESS {attack}", "{super_missile}"), Cartridge: "SELECT {icon} & PRESS THE {attack} BUTTON."),
         [GameplayMessageId.PowerBombTank] = new("POWER BOMB",
             ["THE BLAST OF THESE POWERFUL BOMBS CAN HIT EVERYTHING ON THE SCREEN.",
              "BLOCKS WITH THE POWER BOMB ICON CAN DESTROYED BY POWER BOMBS."],
-            Styles: SelectedItem("& PRESS {attack}", "{power_bomb}", " WHILE ROLLED UP")),
+            Styles: SelectedItem("& PRESS {attack}", "{power_bomb}", " WHILE ROLLED UP"), Cartridge: "SELECT {icon} & SET IT WITH THE {attack} BUTTON."),
         [GameplayMessageId.GrappleBeam] = new("GRAPPLING BEAM",
             ["YOU CAN USE THIS BEAM TO GRAB ONTO SPECIAL BLOCKS, THEN SWING INTO OPEN AREAS.",
              "YOU CAN SHOOT THE GRAPPLING BEAM INTO METALLIC BLOCKS WITH HOLES IN THE CENTER."],
@@ -102,7 +106,8 @@ public sealed partial class EngineAssetWriter
     /// <summary>
     /// Gives the words of each item message: <c>&lt;message&gt;_title</c>, <c>&lt;message&gt;_description</c> (its lines
     /// apart), and <c>&lt;message&gt;_controls</c> or <c>&lt;message&gt;_controls_&lt;style&gt;</c> where it is used by a
-    /// button. The speed booster's controls with AUTO RUN on (#4290) are <c>speed_booster_controls_auto_run</c>.
+    /// button. The speed booster's controls with AUTO RUN on (#4290) are <c>speed_booster_controls_auto_run</c>. A tank's
+    /// message after the first of its kind is the cartridge's line, <c>&lt;message&gt;_cartridge</c> (#4523).
     /// </summary>
     private void GiveItemMessageWords()
     {
@@ -115,6 +120,8 @@ public sealed partial class EngineAssetWriter
                 Words(name + "_controls", words.Controls);
             foreach ((string style, string controls) in words.Styles ?? new Dictionary<string, string>())
                 Words($"{name}_controls_{style}", controls);
+            if (words.Cartridge.Length > 0)
+                Words(name + "_cartridge", words.Cartridge);
         }
 
         Words(MessageName(GameplayMessageId.SpeedBooster) + "_controls_auto_run", "RUN.");

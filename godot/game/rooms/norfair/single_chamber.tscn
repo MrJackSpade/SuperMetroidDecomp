@@ -143,19 +143,19 @@ DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToBubbleMountain"
 
 [node name="BlueCap2" parent="." instance=ExtResource("7")]
+position = Vector2(1504, 96)
+DataFile = "objects/door_cap_blue_left.json"
+ClosesBehindEntry = "ToThreeMusketeers"
+
+[node name="BlueCap3" parent="." instance=ExtResource("7")]
 position = Vector2(224, 608)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToDoubleChamberLower"
 
-[node name="BlueCap3" parent="." instance=ExtResource("7")]
+[node name="BlueCap4" parent="." instance=ExtResource("7")]
 position = Vector2(224, 864)
 DataFile = "objects/door_cap_blue_left.json"
 ClosesBehindEntry = "ToSpikyPlatformsTunnel"
-
-[node name="BlueCap4" parent="." instance=ExtResource("7")]
-position = Vector2(1504, 96)
-DataFile = "objects/door_cap_blue_left.json"
-ClosesBehindEntry = "ToThreeMusketeers"
 
 [node name="Screen1x0" type="Node2D" parent="."]
 script = ExtResource("8")

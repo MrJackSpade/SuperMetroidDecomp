@@ -348,6 +348,9 @@ public partial class Ridley : Enemy
         ShowColours();
     }
 
+    /// <summary>It glows faintly only once it has come out of the dark: unseen, or its eyes alone seen, it gives off none (#4527).</summary>
+    protected override bool GlowsFaintly => false;
+
     /// <inheritdoc/>
     protected override void Behave() => BehaveAs(hurt: false);
 
@@ -428,6 +431,7 @@ public partial class Ridley : Enemy
                 }
 
                 _fadeColours = null;
+                GlowFaintly();
                 IsIntangible = false;
                 Revealing = Reveal.WaitBeforeRoar;
                 _wait = BeforeRoarUpdates;

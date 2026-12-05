@@ -114,14 +114,14 @@ Remembered = 1
 ClosesBehindEntry = "ToWarehouseEnergyTank"
 
 [node name="BlueCap" parent="." instance=ExtResource("7")]
-position = Vector2(352, 304)
-DataFile = "objects/door_cap_blue_down.json"
-ClosesBehindEntry = "ToWarehouseKihunter"
-
-[node name="BlueCap2" parent="." instance=ExtResource("7")]
 position = Vector2(16, 96)
 DataFile = "objects/door_cap_blue_right.json"
 ClosesBehindEntry = "ToWarehouseEntrance"
+
+[node name="BlueCap2" parent="." instance=ExtResource("7")]
+position = Vector2(352, 304)
+DataFile = "objects/door_cap_blue_down.json"
+ClosesBehindEntry = "ToWarehouseKihunter"
 
 [node name="Screen0x0" type="Node2D" parent="."]
 script = ExtResource("8")

@@ -141,8 +141,8 @@ public partial class CeresDestruction : Cinematic
         _zebes = new MosaicPicture
         {
             Name = "Zebes", Centered = false, Visible = false, Texture = Session.Content.LoadTexture(_data.Text("zebes")),
-            // Space about Zebes reaches on across the wide screen, its stars mirrored beyond the standard one (#4435).
-            MirroredBeyond = MirroredSides.Left | MirroredSides.Right,
+            // Space about Zebes reaches on across the wide screen, its stars repeated beyond the standard one (#4435, #4518).
+            RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right,
         };
         layer.AddChild(_zebes);
         _floor = new TurningFloor { Name = "Floor", Repeats = false, Visible = false };
@@ -527,8 +527,8 @@ public partial class CeresDestruction : Cinematic
         foreach (string stars in new[] { "stars_upper_left", "stars_upper_right", "stars_lower_left", "stars_lower_right" })
         {
             CinematicSprite shown = Spawn(null, stars, Pixels.Zero, loops: false);
-            // The stars reach on across the wide screen, each quarter's mirrored beyond its own side of the standard one (#4435).
-            shown.MirroredBeyond = stars.EndsWith("_left", StringComparison.Ordinal) ? MirroredSides.Left : MirroredSides.Right;
+            // The stars reach on across the wide screen, each quarter's repeated beyond its own side of the standard one (#4435, #4518).
+            shown.ShownBeyond = stars.EndsWith("_left", StringComparison.Ordinal) ? SidesBeyond.Left : SidesBeyond.Right;
             _sliders.Add((shown, Pixels.FromNumber(0.125), stars == "stars_lower_right"));
         }
         _title = Spawn(null, "title", Pixels.Zero, loops: false);

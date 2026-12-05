@@ -11,7 +11,8 @@ namespace Game;
 /// Samus's X-ray scope: a cone of sight from her visor that opens as she holds it, swings up and down, and shows the
 /// hidden blocks it passes over for what they are, to the pixel: what it sees of the room's tiles within its reach
 /// (<see cref="Terrain.DrawSeen"/>) is drawn clipped to the cone, as the cartridge shows its X-ray layer through a
-/// window shaped as the beam, so a block half in the beam shows half and one the beam has left shows nothing (#4404).
+/// window shaped as the beam, so a block half in the beam shows half and one the beam has left shows nothing (#4404);
+/// the window lies over all the room's tiles (<see cref="RoomDepth.Sight"/>, #4514).
 /// It is a child of Samus. While it is open it suspends some of the
 /// room (<see cref="Suspends"/>), and its beam runs its own course (<see cref="StepBeam"/>) whoever has hold of her:
 /// it warms up, is looked along while the run action is held, closes once that is let go, and then finishes, which
@@ -53,8 +54,10 @@ public partial class SamusXray : Node2D
     /// <inheritdoc/>
     public override void _Ready()
     {
-        // The cone drawn on itself is the window the two are shown through, not drawn itself.
+        // The cone drawn on itself is the window the two are shown through, not drawn itself, at sight's own depth over
+        // the room's tiles, the rock drawn in front of her too (#4514).
         ClipChildren = ClipChildrenMode.Only;
+        (ZAsRelative, ZIndex) = (false, RoomDepth.Sight);
         _seen.Draw += DrawSeen;
         _tint.Draw += () => DrawCone(_tint, new Color(1, 1, 1, 0.35f));
         AddChild(_seen);

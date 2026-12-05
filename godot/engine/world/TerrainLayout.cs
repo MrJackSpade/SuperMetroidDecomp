@@ -137,15 +137,7 @@ public sealed class TerrainLayout
             }
         }
 
-        Godot.Color? backdrop = null;
-        if (data.Has("backdrop"))
-        {
-            string written = data.Text("backdrop");
-            if (written.Length != 6 || !written.All(Uri.IsHexDigit))
-                throw data.Get("backdrop").Problem("is not a colour written as six hexadecimal digits");
-            backdrop = new Godot.Color(
-                Convert.ToInt32(written[..2], 16) / 255f, Convert.ToInt32(written[2..4], 16) / 255f, Convert.ToInt32(written[4..], 16) / 255f);
-        }
+        Godot.Color? backdrop = data.Has("backdrop") ? data.Colour("backdrop") : null;
 
         var halfway = new Dictionary<(int Column, int Row), string>();
         if (data.Has("halfway"))

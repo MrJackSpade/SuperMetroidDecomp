@@ -49,11 +49,18 @@ public partial class CinematicSprite : Node2D, IRecoloured
         (_visual ?? throw new InvalidOperationException("The sprite has no picture to draw adding.")).Material =
             new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
 
-    /// <summary>The sides of the screen its picture is shown again beyond, turned over against its edge; none until it is told.</summary>
-    public MirroredSides MirroredBeyond
+    /// <summary>The sides of the screen its picture is shown again beyond, repeated unless <see cref="TurnsOverBeyond"/>; none until it is told.</summary>
+    public SidesBeyond ShownBeyond
     {
-        get => _visual?.MirroredBeyond ?? MirroredSides.None;
-        set => (_visual ?? throw new InvalidOperationException("The sprite has no picture to mirror.")).MirroredBeyond = value;
+        get => _visual?.ShownBeyond ?? SidesBeyond.None;
+        set => (_visual ?? throw new InvalidOperationException("The sprite has no picture to show beyond the screen.")).ShownBeyond = value;
+    }
+
+    /// <summary>Whether what it shows beyond the screen is turned over against its edge rather than repeated.</summary>
+    public bool TurnsOverBeyond
+    {
+        get => _visual?.TurnsOverBeyond ?? false;
+        set => (_visual ?? throw new InvalidOperationException("The sprite has no picture to show beyond the screen.")).TurnsOverBeyond = value;
     }
 
     /// <summary>Where it is on the screen.</summary>

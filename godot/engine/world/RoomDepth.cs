@@ -92,6 +92,14 @@ public static class RoomDepth
     /// <summary>The part of the room's tiles that lies in front of the things standing in it.</summary>
     public const int TilesInFront = 20;
 
+    /// <summary>
+    /// What sight shows of the room's tiles where it sees them otherwise than they are shown, and the window it shows
+    /// them through (the X-ray scope's beam): over every tile, those drawn in front of the room's things too, as it
+    /// takes their place, and behind what lies in front of the room. At the player's depth the rock drawn in front of
+    /// her covered all it showed, every hidden block being rock (#4514).
+    /// </summary>
+    public const int Sight = 21;
+
     /// <summary>In front of every tile of the room, the ones in front of its things too: where a pickup lies, a bomb of the player's, and an enemy whose data says so.</summary>
     public const int InFrontOfRoom = 30;
 
@@ -103,6 +111,13 @@ public static class RoomDepth
 
     /// <summary>What a room keeps hidden on a display larger than the camera's view (<see cref="Objects.HiddenArea"/>): over everything of the room.</summary>
     public const int Hidden = 200;
+
+    /// <summary>
+    /// What a room keeps hidden under a cover of its own rock (<see cref="Objects.HiddenArea.Cover"/>): over the fog too,
+    /// which lies over <see cref="Hidden"/>, as the rock it shows would. Under it, a low haze lying on the hidden floor
+    /// showed the hidden way's shape through the cover (#4534).
+    /// </summary>
+    public const int HiddenUnderRock = 202;
 
     /// <summary>The depth of a standing against the player.</summary>
     public static int Of(Standing standing) => standing switch

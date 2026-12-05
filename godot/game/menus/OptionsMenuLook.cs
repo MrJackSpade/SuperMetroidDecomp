@@ -126,8 +126,8 @@ public static class OptionsMenuLook
         backing.AddChild(new WidePicture
         {
             Name = "Background", Centered = false, Texture = session.Content.LoadTexture(data.Text("background")),
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MirroredBeyond = MirroredSides.Left | MirroredSides.Right,
-            MirroredWidth = data.Int("background_stars_width"),
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right,
+            RepeatedWidth = data.Int("background_stars_width"),
         });
         CinematicSprite cursor = CinematicSprite.Of(session.Content, TimelineSet.ReadFrom(data).Get("cursor"), PixelPosition.Origin);
         cursor.Name = "Cursor";

@@ -219,6 +219,10 @@ public sealed partial class EngineAssetWriter
         new("objects/station", [0xbd7300, 0xffb500], InSets: true, Named: "save_", NotInSets: UnpoweredShip, Map: "shine",
             Only: [("save_dark", 0, 5, 31, 10), ("save_dark", 0, 85, 31, 90), ("save_idle", 0, 5, 31, 10), ("save_idle", 0, 85, 31, 90),
                 ("save_lit", 0, 5, 31, 10), ("save_lit", 0, 85, 31, 90)]),
+        // A save station's tube while it saves: the red and yellow lights down its sides, lighting the room about it (the
+        // owner's, 2026-12-05, #4557). It is lit only while it saves.
+        new("objects/station", [0xbd7300, 0xde3994, 0xffb500], InSets: true, Named: "save_", NotInSets: UnpoweredShip, Graded: false,
+            Only: [("save_lit", 0, 11, 31, 84)]),
         // The energy tank and the power bomb tank waiting to be taken, their yellows and oranges, lighting the room; the
         // item orb a Chozo statue holds, its yellow sections pulsing.
         new("items", [0xbd7300, 0xffb500], InSets: true, Named: "energy_tank_"),

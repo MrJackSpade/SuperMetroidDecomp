@@ -28,7 +28,7 @@ public partial class RealFog : OverlayEffect
     protected override Material? OwnMaterial => _look;
 
     /// <summary>Over what a room keeps hidden, too: fog reveals nothing of what lies behind the dark that hides it.</summary>
-    protected override int OwnDepth => RoomDepth.Hidden + 1;
+    protected override int OwnDepth => RoomDepth.Fog;
 
     /// <inheritdoc/>
     protected override void OnSetup(Room room)

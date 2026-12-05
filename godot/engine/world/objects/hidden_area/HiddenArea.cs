@@ -18,8 +18,9 @@ namespace Engine.World.Objects;
 /// <remarks>
 /// What it hides (<see cref="Hides"/>) and the places that reveal it (<see cref="Reveals"/>) are given in the room's own
 /// pixels; it stands at the room's corner. It is drawn over everything of the room, and no light falls on it: a cover of
-/// the room's rock is as dark as the rock deep in it. A black cover lies under the fog, which lies over the dark about the
-/// room too; a cover of the room's rock lies over it, as the rock would (<see cref="RoomDepth.HiddenUnderRock"/>, #4534).
+/// the room's rock is as dark as the rock deep in it. A black cover lies under the room's liquid, its overlays and its fog,
+/// which lie over the dark past the room's edges too, so it looks as that does (<see cref="RoomDepth.NotThere"/>, #4602);
+/// a cover of the room's rock lies over them, as the rock would (<see cref="RoomDepth.HiddenUnderRock"/>, #4534).
 /// </remarks>
 public partial class HiddenArea : RoomObject
 {
@@ -76,10 +77,10 @@ public partial class HiddenArea : RoomObject
     {
         ZAsRelative = false;
         _coverPicture = Cover.Length > 0 ? Room.Content.LoadTexture(Cover) : null;
-        // A cover of the room's own tiles lies as those tiles do, under the fog laid over the room; a picture of its rock
-        // over it, as over a low haze lying on the hidden floor. One that nothing reveals stands for what is not there,
-        // and looks as what lies past the room's edges does: under the room's liquid and what is laid over the room.
-        ZIndex = _coverPicture is not null ? RoomDepth.HiddenUnderRock : Reveals.Count == 0 ? RoomDepth.NotThere : RoomDepth.Hidden;
+        // A picture of the room's rock lies over the fog, as over a low haze lying on the hidden floor. Black, or the room's
+        // own tiles, looks as what lies past the room's edges does: under the room's liquid and what is laid over the
+        // room, which lie over that dark too, with no edge between them.
+        ZIndex = _coverPicture is not null ? RoomDepth.HiddenUnderRock : RoomDepth.NotThere;
         LightMask = 0;
         if (!IsRemembered && (PlayerIsInAReveal() || RevealedWhen?.IsTrue(Room) == true))
             Remember();

@@ -75,8 +75,8 @@ public partial class HeatShimmer : BackdropWaveEffect
         _room = room;
         // The near layer over all the room has drawn, the screen read afresh for it: the far layer read it first,
         // when only what lies behind the room was drawn.
-        AddChild(new BackBufferCopy { Name = "ReadAgain", CopyMode = BackBufferCopy.CopyModeEnum.Viewport, ZIndex = RoomDepth.Hidden - 1, ZAsRelative = false });
-        _near = new Layer(this, "Near", Near, RoomDepth.Hidden - 1);
+        AddChild(new BackBufferCopy { Name = "ReadAgain", CopyMode = BackBufferCopy.CopyModeEnum.Viewport, ZIndex = RoomDepth.Fog - 2, ZAsRelative = false });
+        _near = new Layer(this, "Near", Near, RoomDepth.Fog - 2);
         // Just in front of what lies behind the room, behind its tiles.
         _far = new Layer(this, "Far", Far, RoomDepth.Backdrop + 1);
     }

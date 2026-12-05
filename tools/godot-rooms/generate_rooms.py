@@ -389,6 +389,11 @@ HIDDEN_AREAS = {
         # or in it, arriving through the door (#4578).
         ('HiddenIceBeamWay', [(256, 256, 256, 256)], [(240, 368, 16, 16), (256, 256, 256, 256)]),
     ],
+    'HalfieClimb': [
+        # The corridor along the room's foot right of the shaft, the closed screens past the morph ball's pipe from the
+        # shaft's bottom right: revealed in the pipe past its mouth, or in the corridor, arriving through its door (#4602).
+        ('HiddenCorridor', [(256, 512, 1024, 256)], [(224, 656, 32, 16), (256, 512, 1024, 256)]),
+    ],
     'Pit': [
         # The shaft down from the bomb blocks in the floor at the left door, and the chamber it leads to: revealed in the
         # bombed blocks, or in the shaft and the chamber (#4554).

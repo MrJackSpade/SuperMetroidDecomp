@@ -143,13 +143,13 @@ public partial class OptionsMenuMode : GameMode
         // The picture of the game is drawn as the looks are set from the first.
         ShownSettings.ShowLooks(Session);
         ShowPage(null);
-        if (!AtHomeScreen)
-            return;
 
-        // At home it fades in and out as the options do.
-        _fade = new ScreenFade { Name = "Fade", Layer = 20, Levels = _data.Int("fade_levels") };
+        // At home it fades in and out as the options do. Over play it shows at once and fades out over itself only as
+        // Start leaves it for play (#4571).
+        _fade = new ScreenFade { Name = "Fade", Layer = AtHomeScreen ? 20 : 31, Levels = _data.Int("fade_levels") };
         AddChild(_fade);
-        _fade.FadeIn(_fade.Levels);
+        if (AtHomeScreen)
+            _fade.FadeIn(_fade.Levels);
     }
 
     /// <summary>The pages that have rows, as the settings now stand.</summary>
@@ -457,6 +457,14 @@ public partial class OptionsMenuMode : GameMode
             return this;
         }
 
+        // Laid over a screen it is a page of, Start fades it out and goes on to play, not back to that screen (#4571).
+        if (_over is IPageRing leaving && input.WasPressed(GameAction.Pause))
+        {
+            Keep();
+            (_fade ?? throw NotShown()).FadeOut((_fade ?? throw NotShown()).Levels);
+            _afterFade = leaving.ResumesPlayFromOptions;
+            return this;
+        }
         if (!AtHomeScreen && (input.WasPressed(GameAction.Pause) || input.WasPressed(Actions.ItemSelect)))
             return Leave();
 

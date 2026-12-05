@@ -660,6 +660,18 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>
+    /// Start on the options leaves for play: the screen is dark from the options' own fade, so the pause goes straight
+    /// to restoring play under the dark, the leave's sound heard, and brightens into it (#4571).
+    /// </summary>
+    public GameMode ResumesPlayFromOptions()
+    {
+        Sound("leave");
+        BeginFade(dark: Session.Darkness.Levels);
+        Doing = Phase.Restoring;
+        return this;
+    }
+
+    /// <summary>
     /// Works out which of the actions held count as repeating this update: those held, and not newly pressed, once
     /// what is held so has stayed the same for more updates than the delay, and on every update after until it changes.
     /// </summary>

@@ -227,7 +227,8 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// Whether it is lit as one body with its thing's other pictures wherever it is drawn: drawn in front of the player,
     /// it is still lit all over, not about its outline alone. Kraid's head, arm and foot, drawn over Samus as the
     /// cartridge draws them, are lit as his body behind her is; lit about their outlines, his head showed a flat shade
-    /// against his body, flashing grey where his body flashed white.
+    /// against his body, flashing grey where his body flashed white. Botwoon's head, drawn in front of the room's things
+    /// once out of its hole, took none of her visor's light and flashed grey (#4599).
     /// </summary>
     [Export]
     public bool LitAsOneBody { get; set; }

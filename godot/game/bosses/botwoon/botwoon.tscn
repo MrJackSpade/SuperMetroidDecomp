@@ -10,6 +10,7 @@ DataFile = "bosses/botwoon.json"
 
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("3")
+LitAsOneBody = true
 
 [node name="Body1" type="Node2D" parent="."]
 script = ExtResource("3")

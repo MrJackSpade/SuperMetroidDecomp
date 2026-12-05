@@ -180,6 +180,7 @@ public partial class FxShots : Node
         ("optionsmenuhome_page5_t4460_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("fileselectpick_t4460_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("title_t4461_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("botwoonhit_t4599_dark100_at799.800.801.802.803.804.805.806", "res://game/rooms/maridia/botwoon.tscn", "ToBotwoonHallway", -1, -1, Facing.Right, false, 807),
         ("titleupdate_t4586_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("titleupdatedown_t4586_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("titledown_t4461_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
@@ -1047,6 +1048,18 @@ public partial class FxShots : Node
                 carrier.Inventory.Restore(Game.Data.Amounts.Missiles, 7);
                 carrier.Inventory.Restore(Game.Data.Amounts.PowerBombs, 8);
                 carrier.Select(Game.Data.Amounts.SuperMissiles);
+            }
+
+            // A row "botwoonhit" keeps Samus's energy full, and hits Botwoon's head on frame 800, while it is out of its
+            // hole in front of the room's things, printing its depth and whether it flashes (#4599).
+            if (name.StartsWith("botwoonhit", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.Botwoon>().FirstOrDefault() is { } botwoon && botwoon.GetNodeOrNull<Engine.Actors.Components.ActorVisual>("Visual") is { } head)
+            {
+                Game.Samus bitten = Everything(_loop).OfType<Game.Samus>().First();
+                bitten.Inventory.Fill(Game.Data.Amounts.Energy);
+                if (_frames == 800)
+                    botwoon.TakeHit(new Engine.Shared.Hit(20, Engine.Shared.HitSide.Player, new Engine.Shared.HitKind(Game.Data.HitKinds.Missile)), botwoon.GetNode<Engine.Collision.Collider>("Hurtbox"));
+                if (_frames >= 795)
+                    GD.Print($"[botwoon] f{_frames} z{head.ZIndex} flash{botwoon.IsFlashing}");
             }
 
             // A row "_whscrolled" has the Watering Hole's bottom screen opened to its top, as its scroll in the shaft above does.

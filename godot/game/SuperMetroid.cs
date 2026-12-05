@@ -123,6 +123,7 @@ public partial class SuperMetroid : GameDefinition
         new Escape(),
         new Compatibility.FrameRandom(_random ?? throw new InvalidOperationException("The session's services were asked for before its random numbers.")),
         CreateDemoSchedule(),
+        new Menus.ReleaseCheck(),
         new ElevatorJourney(),
         new SpacetimeTravel(),
         new PauseHeldButtons(),

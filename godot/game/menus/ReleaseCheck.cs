@@ -1,0 +1,121 @@
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Engine.Core;
+using Godot;
+
+namespace Game.Menus;
+
+/// <summary>
+/// Whether a full release newer than the running game is on GitHub, for the title's UPDATE (#4586): asked once, as
+/// the game starts, of the project's releases. A full release is one whose version is <c>X.Y.Z</c> alone; test
+/// versions (<c>X.Y.Z-anything</c>) are never offered. A game built with no release version, as every build but a
+/// release's is, asks nothing.
+/// </summary>
+/// <remarks>
+/// The answer comes while the game goes on: nothing waits for it. Where GitHub cannot be asked or its answer read
+/// (offline, no answer, an error), there is no UPDATE, and the failure is written to the log, nothing else: the owner's
+/// ruling, 2026-12-05, that being offline must never stop the game.
+/// </remarks>
+public sealed partial class ReleaseCheck : ISessionService
+{
+    /// <summary>The project's releases, newest first, as GitHub lists them.</summary>
+    private const string Releases = "https://api.github.com/repos/MrJackSpade/SuperMetroidDecomp/releases?per_page=100";
+
+    /// <summary>The project setting a release's build carries its version in, stamped by the release (tools/release.py).</summary>
+    private const string VersionSetting = "application/config/version";
+
+    private static readonly System.Net.Http.HttpClient Client = new() { DefaultRequestHeaders = { { "User-Agent", "SuperMetroidRebirth" }, { "Accept", "application/vnd.github+json" } } };
+
+    private volatile string? _newer;
+
+    /// <summary>A check for the version the running game was built as; for a build with none, one that asks nothing.</summary>
+    public ReleaseCheck()
+    {
+        string running = ProjectSettings.GetSetting(VersionSetting, "").AsString();
+        if (running.Length == 0)
+            return;
+        if (!RunningVersion().IsMatch(running))
+            throw new InvalidOperationException($"The game was built as version \"{running}\", which is not X.Y.Z, with or without a test part.");
+        _ = Ask(running);
+    }
+
+    /// <summary>The page of the newest full release newer than the running game, once GitHub has said there is one; otherwise null.</summary>
+    public string? NewerRelease => _newer;
+
+    /// <summary>
+    /// Of <paramref name="releases"/> (each a tag and its page), the page of the newest full release, one tagged
+    /// <c>vX.Y.Z</c> alone, that is newer than <paramref name="running"/>, a version <c>X.Y.Z</c> with or without a
+    /// test part; null where there is none. A full release of the same <c>X.Y.Z</c> is newer than a test version of it.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="running"/> is no version.</exception>
+    public static string? NewestNewer(string running, IEnumerable<(string Tag, string Page)> releases)
+    {
+        ArgumentNullException.ThrowIfNull(releases);
+        Match own = RunningVersion().Match(running);
+        if (!own.Success)
+            throw new ArgumentException($"The running game's version \"{running}\" is not X.Y.Z, with or without a test part.", nameof(running));
+        Version ownCore = new(int.Parse(own.Groups[1].Value), int.Parse(own.Groups[2].Value), int.Parse(own.Groups[3].Value));
+        bool isTest = own.Groups[4].Success;
+        (Version Core, string Page)? newest = null;
+        foreach ((string tag, string page) in releases)
+        {
+            Match full = FullRelease().Match(tag);
+            if (!full.Success)
+                continue;
+            Version core = new(int.Parse(full.Groups[1].Value), int.Parse(full.Groups[2].Value), int.Parse(full.Groups[3].Value));
+            bool newer = core > ownCore || (core == ownCore && isTest);
+            if (newer && (newest is null || core > newest.Value.Core))
+                newest = (core, page);
+        }
+
+        return newest?.Page;
+    }
+
+    /// <summary>Asks GitHub for the releases and keeps the newer one's page; a failure is logged and leaves none.</summary>
+    private async Task Ask(string running)
+    {
+        try
+        {
+            using HttpResponseMessage response = await Client.GetAsync(Releases).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            await using Stream body = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+            using JsonDocument releases = await JsonDocument.ParseAsync(body).ConfigureAwait(false);
+            _newer = NewestNewer(running, releases.RootElement.EnumerateArray()
+                .Select(release => (Text(release, "tag_name"), Text(release, "html_url"))));
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or KeyNotFoundException or InvalidDataException)
+        {
+            // The owner's ruling (#4586): no newer release is offered, and the failure goes to the log alone.
+            GD.PrintErr($"The check for a newer release could not ask GitHub: {exception}");
+        }
+    }
+
+    /// <summary>The text GitHub gives a release under <paramref name="name"/>.</summary>
+    /// <exception cref="InvalidDataException">It gives none.</exception>
+    private static string Text(JsonElement release, string name) =>
+        release.GetProperty(name).GetString() ?? throw new InvalidDataException($"GitHub gave a release no {name}.");
+
+    /// <inheritdoc/>
+    public void BeginAgain()
+    {
+    }
+
+    /// <inheritdoc/>
+    public void Step(GameSession session)
+    {
+    }
+
+    /// <inheritdoc/>
+    public bool WantsToTakeOver => false;
+
+    /// <inheritdoc/>
+    public GameMode? TakesOver(PlayingMode playing) => null;
+
+    [GeneratedRegex(@"^v(\d+)\.(\d+)\.(\d+)$")]
+    private static partial Regex FullRelease();
+
+    [GeneratedRegex(@"^(\d+)\.(\d+)\.(\d+)(-.+)?$")]
+    private static partial Regex RunningVersion();
+}

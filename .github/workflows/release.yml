@@ -112,6 +112,8 @@ jobs:
       - name: Build the game and import the project
         run: |
           set -euo pipefail
+          # Both exports carry the release's version, which the title compares with GitHub's full releases (#4586).
+          python tools/release.py stamp-version godot/project.godot "$RELEASE_VERSION"
           dotnet build godot/Engine.csproj --configuration Debug --nologo
           "$GODOT" --headless --path godot --import
       - name: Export Rebirth for Windows

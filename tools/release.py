@@ -119,6 +119,21 @@ def stamp_android(presets, version_name, code):
     print(f"Android version {version_name} ({code})")
 
 
+def stamp_version(project, version_name):
+    # The Godot game's version is the release's, which it compares with GitHub's full releases for its title's UPDATE (#4586).
+    if not TAG.fullmatch("v" + version_name):
+        raise ValueError("The game's version must be the release's version.")
+    path = Path(project)
+    text = path.read_text(encoding="utf-8")
+    if re.search(r"(?m)^config/version=", text):
+        raise ValueError("The project already carries a version; it is stamped only by a release.")
+    text, count = re.subn(r"(?m)^(config/name=.*)$", lambda m: f'{m.group(1)}\nconfig/version="{version_name}"', text)
+    if count != 1:
+        raise ValueError(f"The project names itself {count} times; exactly one [application] config/name is expected.")
+    path.write_text(text, encoding="utf-8")
+    print(f"Game version {version_name}")
+
+
 def android_tool(name):
     # The newest build tools of the SDK the runner names; apksigner is a script, a batch file on Windows.
     builds = sorted((Path(os.environ["ANDROID_HOME"]) / "build-tools").iterdir(),
@@ -289,6 +304,8 @@ def main():
             output.write(values)
     elif command.startswith("package-"):
         package(command.removeprefix("package-"), *sys.argv[2:])
+    elif command == "stamp-version":
+        stamp_version(*sys.argv[2:])
     elif command == "stamp-android":
         stamp_android(*sys.argv[2:])
     elif command == "sign-android":

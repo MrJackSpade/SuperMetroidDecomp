@@ -13,7 +13,8 @@ namespace Game.Menus;
 /// The title. It opens with cards of words typed a letter at a time, each followed by a move across its backdrop
 /// seen from close to, the last by the backdrop drawing back to its own size; then the title fades in over it and the
 /// copyright under that, and it rests. A press during the opening cuts it short. At rest it offers PLAY, OPTIONS and
-/// QUIT (#4461), in the white lettering of the Godot game's own menus with their cursor and sounds: up and down choose,
+/// QUIT (#4461), with UPDATE above QUIT once a newer full release is known, which opens its page in the web browser
+/// (#4586), in the white lettering of the Godot game's own menus with their cursor and sounds: up and down choose,
 /// confirm or Start takes the choice, to the choice of saved game, to the options (which come back to it at rest) or out
 /// of the game. Where play is held to the cartridge's (TAS SYNC) it offers nothing, as the cartridge's does: a press goes
 /// to the choice of saved game. Left alone for a while it shows its demos, a set of them at a time, and comes back from
@@ -80,6 +81,9 @@ public partial class TitleMode : GameMode
 
         /// <summary>The options menu.</summary>
         Options,
+
+        /// <summary>The page of a full release newer than the game, offered only once there is one (#4586).</summary>
+        Update,
 
         /// <summary>Out of the game.</summary>
         Quit,
@@ -156,6 +160,10 @@ public partial class TitleMode : GameMode
 
     /// <summary>The menu at rest and its cursor, where play is not held to the cartridge's; the options' data, whose cursor and sounds it has.</summary>
     private MenuRows? _menu;
+    private ScreenLayer? _menuLayer;
+
+    /// <summary>The choices the menu offers, top to bottom.</summary>
+    private List<Choice> _offered = [];
     private CinematicSprite? _cursor;
     private DataNode? _menuData;
     private Choice _choice;
@@ -351,15 +359,45 @@ public partial class TitleMode : GameMode
     private void LayMenu(ScreenLayer layer)
     {
         DataNode data = _menuData = Session.Content.ReadData(OptionsMenuLook.DataFile);
-        _menu = new MenuRows([new("PLAY"), new("OPTIONS"), new("QUIT")], MenuNameX, valueX: null, MenuFirstRowY) { Visible = false };
-        layer.AddChild(_menu);
+        _menuLayer = layer;
         _cursor = CinematicSprite.Of(Session.Content, TimelineSet.ReadFrom(data).Get("cursor"), PixelPosition.Origin);
         _cursor.Name = "Cursor";
         _cursor.Visible = false;
-        layer.AddChild(_cursor);
         _choice = _beginning == Beginning.FromOptions ? Choice.Options : Choice.Play;
+        ShowChoices();
+        layer.AddChild(_cursor);
+    }
+
+    /// <summary>
+    /// Lays the menu's rows for the choices it offers now: UPDATE among them once a newer full release is known
+    /// (<see cref="ReleaseCheck"/>), which may be after the menu was first laid. The cursor stays on its choice.
+    /// </summary>
+    private void ShowChoices()
+    {
+        ScreenLayer layer = _menuLayer ?? throw NotShown();
+        _offered = [Choice.Play, Choice.Options, .. Session.Service<ReleaseCheck>().NewerRelease is null ? Array.Empty<Choice>() : [Choice.Update], Choice.Quit];
+        bool visible = _menu?.Visible ?? false;
+        int at = _menu?.GetIndex() ?? layer.GetChildCount();
+        if (_menu is { } laid)
+        {
+            layer.RemoveChild(laid);
+            laid.QueueFree();
+        }
+
+        _menu = new MenuRows([.. _offered.Select(choice => new MenuRows.Row(NameOf(choice)))], MenuNameX, valueX: null, MenuFirstRowY) { Visible = visible };
+        layer.AddChild(_menu);
+        layer.MoveChild(_menu, at);
         PlaceCursor();
     }
+
+    /// <summary>The name a choice is shown by.</summary>
+    private static string NameOf(Choice choice) => choice switch
+    {
+        Choice.Play => "PLAY",
+        Choice.Options => "OPTIONS",
+        Choice.Update => "UPDATE",
+        _ => "QUIT",
+    };
 
     /// <summary>
     /// Plays one update of input on the menu at rest: up and down move the cursor round it, which counts as not being
@@ -367,11 +405,13 @@ public partial class TitleMode : GameMode
     /// </summary>
     private Doing? StepMenu(GameInput input)
     {
-        int choices = Enum.GetValues<Choice>().Length;
+        if (!_offered.Contains(Choice.Update) && Session.Service<ReleaseCheck>().NewerRelease is not null)
+            ShowChoices();
+        int choices = _offered.Count;
         int move = input.WasPressed(GameAction.Up) ? choices - 1 : input.WasPressed(GameAction.Down) ? 1 : 0;
         if (move != 0)
         {
-            _choice = (Choice)(((int)_choice + move) % choices);
+            _choice = _offered[(_offered.IndexOf(_choice) + move) % choices];
             _idle = 0;
             MenuSound("move_sound");
             PlaceCursor();
@@ -381,6 +421,13 @@ public partial class TitleMode : GameMode
         if (!input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
             return null;
         MenuSound("select_sound");
+        if (_choice == Choice.Update)
+        {
+            // The release's page opens in the web browser; the title stays as it is.
+            OS.ShellOpen(Session.Service<ReleaseCheck>().NewerRelease ?? throw new InvalidOperationException("UPDATE is offered with no newer release."));
+            return null;
+        }
+
         return _choice switch
         {
             Choice.Play => Doing.ToSavedGames,
@@ -392,7 +439,7 @@ public partial class TitleMode : GameMode
     private void PlaceCursor()
     {
         CinematicSprite cursor = _cursor ?? throw NotShown();
-        cursor.Place = (_menu ?? throw NotShown()).Choose((int)_choice);
+        cursor.Place = (_menu ?? throw NotShown()).Choose(_offered.IndexOf(_choice));
         cursor.ShowPlace();
     }
 

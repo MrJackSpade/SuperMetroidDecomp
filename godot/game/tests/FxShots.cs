@@ -185,6 +185,7 @@ public partial class FxShots : Node
         ("t4601_draygon_brood_dark100_at300.400.500.600.700.800.900", "res://game/rooms/maridia/draygon.tscn", "ToSpaceJump", -1, -1, Facing.Right, false, 901),
         ("t4607_springball_dark100_shellopen_at60", "res://game/rooms/maridia/springball.tscn", "-", 340, 360, Facing.Right, false, 61),
         ("t4607_springball_shellopen_at60", "res://game/rooms/maridia/springball.tscn", "-", 340, 360, Facing.Right, false, 61),
+        ("bomb_power_t4609_flyway_powerbombs_at166.168.170.172.174.176.178.180.184.188.192.196.200", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 230),
         ("t4604_cactus_shootwalk_from2", "res://game/rooms/maridia/west_cactus_alley.tscn", "ToEastCactusAlley", -1, -1, Facing.Right, false, 260),
         ("t4606_shaktool_ToEastPants_at60", "res://game/rooms/maridia/shaktool.tscn", "ToEastPants", -1, -1, Facing.Right, false, 61),
         ("titleupdate_t4586_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),

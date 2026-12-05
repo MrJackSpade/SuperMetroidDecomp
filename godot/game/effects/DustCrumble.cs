@@ -16,8 +16,11 @@ namespace Game.Effects;
 /// </summary>
 public partial class DustCrumble : Node2D
 {
-    /// <summary>How many of the crumbling's steps it plays each update: faster than a drained corpse's one.</summary>
-    private const int StepsPerUpdate = 3;
+    /// <summary>
+    /// How many of the crumbling's steps it plays every two updates: half as fast as it once did (#4609), still faster
+    /// than a drained corpse's one an update, which keeps its own.
+    /// </summary>
+    private const int StepsPerTwoUpdates = 3;
 
     /// <summary>One of the enemy's pictures as it showed it, and how it comes apart.</summary>
     private sealed record Piece(ActorVisual Shown, RowCrumble Crumble, CpuParticles2D Dust);
@@ -108,7 +111,9 @@ public partial class DustCrumble : Node2D
         {
             foreach (Piece piece in _pieces.Where(piece => !piece.Crumble.IsOver))
             {
-                for (int step = 0; step < StepsPerUpdate && !piece.Crumble.IsOver; step++)
+                // The update's share of the steps: those of the two updates' whole that fall to it.
+                long steps = (_steppedTo + 1) * StepsPerTwoUpdates / 2 - _steppedTo * StepsPerTwoUpdates / 2;
+                for (int step = 0; step < steps && !piece.Crumble.IsOver; step++)
                     piece.Crumble.Step(() => { });
                 piece.Shown.ShowRows(piece.Crumble.Rows);
                 piece.Dust.Emitting = !piece.Crumble.IsOver;

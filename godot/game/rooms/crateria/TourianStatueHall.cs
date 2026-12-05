@@ -578,25 +578,19 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
 
     /// <summary>
     /// Lays the statue's pictures where it stands now. The backdrop it is part of goes up and down with the room, sunk
-    /// as far as the statue is, and is thrown as the room shakes it: the guardians drawn in it are greyed by pictures
-    /// over it, which go wherever it goes, so a quake never parts a grey from what it greys (#4423). What stands in the
-    /// room is not thrown with the backdrop. Presentation alone.
+    /// as far as the statue is, and is thrown as the room shakes it; the whole statue, its base and the guardians that
+    /// stand in the room with the greys over the guardians drawn in the backdrop, is thrown with it, one piece, so a
+    /// quake never parts a grey from what it greys (#4423) nor the statue's middle from the rest (#4613). Presentation
+    /// alone.
     /// </summary>
     public override void _Process(double delta)
     {
         if (!_begun)
             return;
-        StatueNode().Position = _statueHome + new Vector2(0, SunkBy);
         Backdrop backdrop = BackdropNode();
         // Where the backdrop lies from where the statue stands: what a shake throws it by.
         Vector2 thrown = backdrop.Position - new Vector2(backdrop.LiesAt.X, backdrop.LiesAt.Y);
-        foreach (Guardian guardian in _guardians)
-        {
-            if (Data().Get("statues").Get(guardian.Name.ToLowerInvariant()).Flag("in_room"))
-                continue;
-            Visual(guardian.Name).Position = thrown;
-            Visual(guardian.Name + "Grey").Position = thrown;
-        }
+        StatueNode().Position = _statueHome + new Vector2(0, SunkBy) + thrown;
     }
 
     /// <summary>

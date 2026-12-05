@@ -560,6 +560,7 @@ public partial class FxShots : Node
         ("t4283_parlor_zebesescape_redlog_at10.20.30.40.50.60.70.80.90.100.110.120", "res://game/rooms/crateria/parlor.tscn", "ToLandingSite", -1, -1, Facing.Left, false, 121),
         ("t4403_billy_mays_faintlog_at30.40", "res://game/rooms/brinstar/billy_mays.tscn", "ToBlueBrinstarBoulders", -1, -1, Facing.Left, false, 41),
         ("ceresdestruction_t4380_at300.325.350.375.400.425.450.475.500.525.550.575.600.625.650.675.700.725.750.775.800.825.850.875.900.925.950.975.1000", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1001),
+        ("t4613_statues_allgrey_at100.101.102.103", "res://game/rooms/crateria/statues.tscn", "ToStatuesHallway", -1, -1, Facing.Right, false, 104),
         ("t4422_statues_lightlog_camlog_at60", "res://game/rooms/crateria/statues.tscn", "ToStatuesHallway", -1, -1, Facing.Right, false, 61),
         ("t4334_landing_pb_solidmask_camlog_at40.60", "res://game/rooms/crateria/landing_site.tscn", "ToCrateriaPowerBombs", -1, -1, Facing.Left, false, 61),
         ("t4335_namihe", "res://game/rooms/norfair/lava_dive.tscn", "-", 430, 264, Facing.Right, false, 60),
@@ -699,6 +700,10 @@ public partial class FxShots : Node
                 // A row "_powerbombs" enters its room carrying every piece of equipment, power bombs among them.
                 if (room.Name.Contains("_powerbombs", StringComparison.Ordinal))
                     return new EquipThen(play);
+                // A row "_allgrey" plays with the four guardians of the Tourian statue grey, so the statue sinks (#4613).
+                if (room.Name.Contains("_allgrey", StringComparison.Ordinal))
+                    return new FactThen(Game.Data.StoryEvents.KraidStatueGrey, () => new FactThen(Game.Data.StoryEvents.PhantoonStatueGrey,
+                        () => new FactThen(Game.Data.StoryEvents.DraygonStatueGrey, () => new FactThen(Game.Data.StoryEvents.RidleyStatueGrey, play))));
                 // A row "_zebesawake" plays with Zebes awake.
                 if (room.Name.Contains("_zebesawake", StringComparison.Ordinal))
                     return new FactThen(Game.Data.StoryEvents.ZebesAwake, play);

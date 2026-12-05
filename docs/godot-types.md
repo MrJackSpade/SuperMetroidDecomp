@@ -205,10 +205,11 @@ something that leaves the room.
   the camera's corner, so reaching further below than the screen shows, its right and bottom edges counted in
   (`Contains`, widened on every side by a margin where an enemy asks for one); where play goes by all the display
   shows (TAS SYNC off, `GameSession.PlayView`), that besides, so an enemy the wide display shows is in it (#4516). An
-  enemy that counts as on screen by it, or is heard only inside it, asks it (the pipe bugs, the Zoa, the shutters,
-  the Evir's spine ball, the small Kraid, the Magdollite's hand, the Yapping Maw); one whose cartridge code has a
-  window of its own (the Rinka, Ridley in Norfair, Mother Brain's turrets and rings, the work robot) keeps that in
-  itself.
+  enemy that counts as on screen by it, or is heard only inside it, asks it (`Contains`, or its edges, `Of`: the pipe
+  bugs, the Zeb and Zebbo too, #4564, the Zoa, the shutters, the Evir's spine ball, the small Kraid, the Magdollite's
+  hand, the Yapping Maw); one whose cartridge code has a window of its own (the Rinka, Ridley in Norfair, Mother
+  Brain's turrets and rings, the work robot) keeps that in itself, measured from the part of the room play goes by
+  where it is a window an enemy vanishes out of (the Rinka's, #4564).
   `KeptScrollCells` is the cartridge's fifty scroll cells, which outlive each room: a room with an explicit scroll
   layout loads all fifty (its own screens and what the layout's load writes after them, from
   `rooms/scroll_layouts.json`), a room with none writes only its own, and the camera reads the cells past a room's

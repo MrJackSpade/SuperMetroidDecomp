@@ -31,8 +31,11 @@ public static class EnemyView
         return x >= view.Left && x < view.Right && y >= view.Top && y < view.Bottom;
     }
 
-    /// <summary>The view in <paramref name="room"/>: the cartridge's square, and all play goes by besides.</summary>
-    private static PixelRect Of(Room room)
+    /// <summary>
+    /// The view in <paramref name="room"/>: the cartridge's square, and all play goes by besides, the display too
+    /// without TAS SYNC (<see cref="Engine.Core.GameSession.PlayView"/>).
+    /// </summary>
+    public static PixelRect Of(Room room)
     {
         Camera camera = room.Session.Camera;
         PixelRect play = room.Session.PlayView;

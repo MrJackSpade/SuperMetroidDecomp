@@ -257,11 +257,12 @@ public partial class Rinka : Enemy, IReachedByBlast
 
     /// <summary>
     /// Whether it is inside the window it flies in: the screen widened by its margin on every side, the far edges
-    /// outside, and nothing above or left of the room.
+    /// outside, and nothing above or left of the room. The screen is the part of the room play goes by: the cartridge's,
+    /// and the display too without TAS SYNC (#4564).
     /// </summary>
     private bool IsInFlightWindow()
     {
-        PixelRect screen = Room.Session.Camera.View;
+        PixelRect screen = Room.Session.PlayView;
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x >= 0 && y >= 0 &&
             x >= screen.Left - ViewMargin && x < screen.Right + ViewMargin &&

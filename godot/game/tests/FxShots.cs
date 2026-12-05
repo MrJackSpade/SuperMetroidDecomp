@@ -183,6 +183,10 @@ public partial class FxShots : Node
         ("botwoonhit_t4599_dark100_at799.800.801.802.803.804.805.806", "res://game/rooms/maridia/botwoon.tscn", "ToBotwoonHallway", -1, -1, Facing.Right, false, 807),
         ("t4600_precious_ToDraygon_at60", "res://game/rooms/maridia/the_precious.tscn", "ToDraygon", -1, -1, Facing.Right, false, 61),
         ("t4601_draygon_brood_dark100_at300.400.500.600.700.800.900", "res://game/rooms/maridia/draygon.tscn", "ToSpaceJump", -1, -1, Facing.Right, false, 901),
+        ("t4607_springball_dark100_shellopen_at60", "res://game/rooms/maridia/springball.tscn", "-", 340, 360, Facing.Right, false, 61),
+        ("t4607_springball_shellopen_at60", "res://game/rooms/maridia/springball.tscn", "-", 340, 360, Facing.Right, false, 61),
+        ("t4604_cactus_shootwalk_from2", "res://game/rooms/maridia/west_cactus_alley.tscn", "ToEastCactusAlley", -1, -1, Facing.Right, false, 260),
+        ("t4606_shaktool_ToEastPants_at60", "res://game/rooms/maridia/shaktool.tscn", "ToEastPants", -1, -1, Facing.Right, false, 61),
         ("titleupdate_t4586_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("titleupdatedown_t4586_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("titledown_t4461_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
@@ -1062,6 +1066,13 @@ public partial class FxShots : Node
                     botwoon.TakeHit(new Engine.Shared.Hit(20, Engine.Shared.HitSide.Player, new Engine.Shared.HitKind(Game.Data.HitKinds.Missile)), botwoon.GetNode<Engine.Collision.Collider>("Hurtbox"));
                 if (_frames >= 795)
                     GD.Print($"[botwoon] f{_frames} z{head.ZIndex} flash{botwoon.IsFlashing}");
+            }
+
+            // A row "_shellopen" opens the room's item shells on frame 2, showing the items they hold (#4607).
+            if (name.Contains("_shellopen", StringComparison.Ordinal) && _frames == 2)
+            {
+                foreach (Engine.World.Objects.Barrier shell in Everything(_loop).OfType<Engine.World.Objects.Barrier>().Where(barrier => barrier.Name.ToString().StartsWith("ItemShell", StringComparison.Ordinal)))
+                    shell.Open();
             }
 
             // A row "_whscrolled" has the Watering Hole's bottom screen opened to its top, as its scroll in the shaft above does.

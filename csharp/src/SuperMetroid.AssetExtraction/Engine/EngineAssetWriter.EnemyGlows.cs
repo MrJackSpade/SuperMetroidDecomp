@@ -236,6 +236,11 @@ public sealed partial class EngineAssetWriter
         // The Space Jump, as the power bomb tank (#4415): its oranges and yellows as they flash, not its purple.
         new("items", [0x632900, 0xbd7300, 0xde3994, 0xffb500], InSets: true, Named: "space_jump_"),
         new("objects/item_shell", [0x632900, 0xbd7300, 0xffb500], InSets: true, Named: "chozo_orb_"),
+        // The Spring Ball, as the power bomb tank (#4607): the orb on its top, its oranges and yellows and its white
+        // middle, lighting the room; not the white of its springs below, nor the purple of its sides.
+        new("items", [0x632900, 0xbd7300, 0xffb500, 0xffffff], InSets: true, Named: "spring_ball_",
+            Only: [("spring_ball_primary", 3, 0, 11, 7), ("spring_ball_primary", 4, 8, 10, 8),
+                ("spring_ball_alternate", 3, 0, 11, 7), ("spring_ball_alternate", 4, 8, 10, 8)]),
         // The Varia Suit waiting to be taken, all through by the map it shines by, lighting nothing (#4272).
         new("items", null, InSets: true, Named: "varia_suit_", Map: "shine"),
         // The bombs Mother Brain spits, lit as the orb a statue holds is: their glowing sections, red to yellow, lighting

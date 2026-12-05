@@ -157,6 +157,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             .GroupBy(tile => tile.Picture)
             .Where(shown => shown.Count(tile => tile.Kind == TileKind.Solid) > shown.Count(tile => tile.Kind == TileKind.Empty))
             .Select(shown => shown.Key)];
+        _solidPictures = [.. SolidPictures(_layout.Tiles).Concat(_layout.Patches.Values.SelectMany(patch => SolidPictures(patch.Tiles)))];
 
         // A block type shared by every set of graphics names its pictures with the set left out: the layout's is put in.
         _content = content.DrawnWith(_layout.Graphics);
@@ -184,6 +185,20 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     private static IEnumerable<TileDefinition> OutsideBlocks(TileDefinition[][] tiles)
     {
+        HashSet<(int Row, int Column)> covered = BlockParts(tiles);
+        for (int row = 0; row < tiles.Length; row++)
+        {
+            for (int column = 0; column < tiles[row].Length; column++)
+            {
+                if (!covered.Contains((row, column)))
+                    yield return tiles[row][column];
+            }
+        }
+    }
+
+    /// <summary>The places (rows and columns) in <paramref name="tiles"/> of the tiles a block covers past its first, which the layout writes as open tiles showing its pictures.</summary>
+    private static HashSet<(int Row, int Column)> BlockParts(TileDefinition[][] tiles)
+    {
         var covered = new HashSet<(int Row, int Column)>();
         for (int row = 0; row < tiles.Length; row++)
         {
@@ -203,12 +218,27 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             }
         }
 
+        return covered;
+    }
+
+    /// <summary>
+    /// The pictures <paramref name="tiles"/>, rows of them, show on something solid: a solid tile, a slope, or any tile of
+    /// a block, each frame of one that steps through pictures (<see cref="PictureSeenAt"/>).
+    /// </summary>
+    private static IEnumerable<string> SolidPictures(TileDefinition[][] tiles)
+    {
+        HashSet<(int Row, int Column)> parts = BlockParts(tiles);
         for (int row = 0; row < tiles.Length; row++)
         {
             for (int column = 0; column < tiles[row].Length; column++)
             {
-                if (!covered.Contains((row, column)))
-                    yield return tiles[row][column];
+                TileDefinition tile = tiles[row][column];
+                if (tile.Kind is not (TileKind.Solid or TileKind.Slope or TileKind.Block) && !parts.Contains((row, column)))
+                    continue;
+                if (tile.Picture.Length > 0)
+                    yield return tile.Picture;
+                foreach (string frame in tile.Frames)
+                    yield return frame;
             }
         }
     }
@@ -849,7 +879,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// or the picture a tile names for it, empty where it is seen as nothing; null for a tile sight sees as it is
     /// shown. A tile the scope sees as nothing that is no block either, only a picture of the room's background (the
     /// wall of Spore Spawn's room, its face), keeps its picture: seen as nothing, it left the room's black behind it,
-    /// and the room's background was gone wherever the scope looked (the owner's, 2026-12-01).
+    /// and the room's background was gone wherever the scope looked (the owner's, 2026-12-01). A picture the room shows
+    /// on something solid (<see cref="SolidPictures"/>) is no background: an open tile showing it is a false wall, the
+    /// blocks of the X-ray scope's room that Samus rolls through, and the scope shows it as nothing, as the cartridge's
+    /// does (the owner's, 2026-12-05, #4514).
     /// </summary>
     internal string? PictureSeenAt(int row, int column)
     {
@@ -862,7 +895,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 return own;
         }
 
-        if (tile.SeenPicture is null || (tile.SeenPicture.Length == 0 && tile.Kind == TileKind.Empty))
+        if (tile.SeenPicture is null || (tile.SeenPicture.Length == 0 && tile.Kind == TileKind.Empty && !_solidPictures.Contains(tile.Picture)))
             return null;
         return tile.SeenPicture;
     }
@@ -1956,6 +1989,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
     /// <summary>The pictures the layout's solid tiles show, its patches' with them: the room's rock as it is drawn.</summary>
     private HashSet<string> _rockPictures = [];
+
+    /// <summary>The pictures the layout shows on something solid, its patches' with them (<see cref="SolidPictures"/>).</summary>
+    private HashSet<string> _solidPictures = [];
 
     /// <summary>
     /// Whether a tile is drawn as rock, as light meets it: a solid or open tile showing a picture of rock (one the room

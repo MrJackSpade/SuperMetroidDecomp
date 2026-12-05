@@ -508,6 +508,7 @@ public partial class FxShots : Node
         ("t4580_crumble_shaft_slopes", "res://game/rooms/norfair/crumble_shaft.tscn", "-", 120, 110, Facing.Right, false, 30),
         ("t4580_ws_main_shaft_blocks", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "-", 1150, 500, Facing.Right, false, 30),
         ("t4580_pillar_blocks", "res://game/rooms/norfair/pillar.tscn", "-", 600, 120, Facing.Right, false, 30),
+        ("t4514_spore_super_equip_xray_at100", "res://game/rooms/brinstar/spore_spawn_super.tscn", "-", 300, 200, Facing.Left, false, 101),
         ("t4584_dachora_entered", "res://game/rooms/brinstar/dachora.tscn", "ToGreenBrinstarMainShaft", -1, -1, Facing.Right, false, 90),
         ("t4590_ws_treadmill_powered", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "ToWreckedShipWestSuper", 760, 1466, Facing.Left, false, 60),
         ("blast_super_t4425_construction_zone_powerbombs_shootonce_lightlog_at12", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 13),

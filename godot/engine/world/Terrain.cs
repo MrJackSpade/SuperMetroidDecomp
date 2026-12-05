@@ -70,9 +70,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>The loaded layout.</summary>
     private TerrainLayout? _layout;
 
-    /// <summary>How many updates the terrain has been stepped, and whether any of its tiles steps through pictures.</summary>
+    /// <summary>How many updates the terrain has been stepped, and the row and column of each of its tiles that steps through pictures.</summary>
     private long _updates;
-    private bool _hasMovingTiles;
+    private (int Row, int Column)[] _movingTiles = [];
 
     /// <summary>The tiles in place right now, by row then column: the layout's, with any patches applied.</summary>
     private TileDefinition[][] _tiles = [];
@@ -221,7 +221,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     {
         TileChanges++;
         _continuedBy = null;
-        _hasMovingTiles = _tiles.Any(row => row.Any(tile => tile.Frames.Count > 0));
+        _movingTiles = [.. AllTiles().Where(at => _tiles[at.Row][at.Column].Frames.Count > 0)];
         _showsPicturesIn.Clear();
         RebuildBlocks();
         PackPictures();
@@ -873,10 +873,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     public void StepAnimations()
     {
         _updates++;
-        bool changed = _hasMovingTiles;
-
-        if (changed)
-            Redraw();
+        // Only the moving tiles whose picture turns on this update are drawn and lit again: Speed Booster Hall, 192
+        // tiles across, worked out every tile it has on every update while its spikes moved, which turn every 8th (#4577).
+        List<(int Row, int Column)> turned = [.. _movingTiles.Where(at => _tiles[at.Row][at.Column].PictureAt(_updates) != _tiles[at.Row][at.Column].PictureAt(_updates - 1))];
+        if (turned.Count > 0)
+            Redraw(turned);
     }
 
     /// <summary>
@@ -885,11 +886,12 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     public void StepChanges()
     {
-        bool changed = false;
+        var changed = new List<(int Row, int Column)>();
         foreach (Block block in _blocks)
         {
             bool stood = !block.Broken, reacted = block.IsReacting;
-            changed |= block.Step();
+            if (block.Step())
+                changed.AddRange(TilesOf(block.Rect));
             if (stood && block.Broken)
                 NoteBroken(block, by: null);
             if (block.HasShownItsBreaking && block.Type.Records.Length > 0)
@@ -914,8 +916,19 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             _halfwayReactions.Remove(reaction);
         }
 
-        if (changed)
-            Redraw();
+        if (changed.Count > 0)
+            Redraw(changed);
+    }
+
+    /// <summary>The tiles a rectangle of the room's pixels lies on.</summary>
+    private IEnumerable<(int Row, int Column)> TilesOf(PixelRect rect)
+    {
+        int size = TileSize;
+        for (int row = Math.Max(0, rect.Top / size); row <= Math.Min(Rows - 1, (rect.Bottom - 1) / size); row++)
+        {
+            for (int column = Math.Max(0, rect.Left / size); column <= Math.Min(Columns - 1, (rect.Right - 1) / size); column++)
+                yield return (row, column);
+        }
     }
 
     /// <summary>The sounds of the blocks that broke since this was last asked: one for each block, in the order they broke.</summary>
@@ -1257,12 +1270,15 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             _frontOpenLight.Cells = (_layout.TileSize, TileAtlas.Inset, _atlas.Cell);
     }
 
-    /// <summary>Has the shadows and the light on its tiles follow the tiles as they are now.</summary>
-    private void FollowLight()
+    /// <summary>
+    /// Has the shadows and the light on its tiles follow the tiles as they are now: those of <paramref name="only"/>
+    /// alone changed, or any of them for null.
+    /// </summary>
+    private void FollowLight(IReadOnlyCollection<(int Row, int Column)>? only = null)
     {
         if (_shadows is null)
             return;
-        _shadows.Follow();
+        _shadows.Follow(only);
         if (_shadows.Depth is not { } depth)
             return;
         var size = new Vector2(Columns * TileSize, Rows * TileSize);
@@ -1420,9 +1436,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     private bool[]? SolidShapeAt(int row, int column)
     {
-        TileDefinition tile = _tiles[row][column];
-        if (_blockAt[row][column] is null && tile.Kind == TileKind.Solid && (LitThrough.Contains(tile.Picture) || !DrawnAsRock(tile)))
+        if (LitAsTheOpenWhole(row, column))
             return null;
+        TileDefinition tile = _tiles[row][column];
         bool[]? blocking = BlockingShapeAt(row, column);
         string picture = PictureShownAt(row, column);
         if (blocking is null || picture.Length == 0 || (_blockAt[row][column] is null && tile.Kind is not (TileKind.Solid or TileKind.Slope)))
@@ -1851,7 +1867,19 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// wall beside the rock hides, and kept from her light with the door frames, so no slope or partial block in front
     /// showed a lit edge (#4520).
     /// </summary>
-    internal bool CastsShadow(int row, int column) => SolidShapeAt(row, column) is not null;
+    internal bool CastsShadow(int row, int column) => !LitAsTheOpenWhole(row, column) && BlockingShapeAt(row, column) is not null;
+
+    /// <summary>
+    /// Whether a solid tile is lit as the open room, all of it, and casts no shadow: one that light passes through, or
+    /// one not drawn as the room's rock (<see cref="DrawnAsRock"/>). Whether any other tile casts is whether it stops
+    /// light at all: which of its pixels are lit as rock (<see cref="SolidShapeAt"/>) reads the tiles beside it, but
+    /// never whether it has any.
+    /// </summary>
+    private bool LitAsTheOpenWhole(int row, int column)
+    {
+        TileDefinition tile = _tiles[row][column];
+        return _blockAt[row][column] is null && tile.Kind == TileKind.Solid && (LitThrough.Contains(tile.Picture) || !DrawnAsRock(tile));
+    }
 
     /// <summary>The pictures the layout's solid tiles show, its patches' with them: the room's rock as it is drawn.</summary>
     private HashSet<string> _rockPictures = [];
@@ -1989,14 +2017,14 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// Has the pieces of its passes over its tiles drawn again where the tiles show something new (or all of them once
     /// its tiles are first shown), and their lights follow, and tells whoever follows its tiles.
     /// </summary>
-    private void Redraw()
+    private void Redraw(IReadOnlyCollection<(int Row, int Column)>? only = null)
     {
         TilesChanged?.Invoke();
         MakeLayers();
-        IReadOnlyCollection<Vector2I>? changed = ChangedPieces();
+        IReadOnlyCollection<Vector2I>? changed = ChangedPieces(only);
         if (changed is null || changed.Count > 0)
             PiecesChanged?.Invoke(changed);
-        FollowLight();
+        FollowLight(only);
         ShowBackdropColour();
     }
 
@@ -2005,7 +2033,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// when last drawn: another picture, another layer, or a shadow cast or no longer cast; null when every piece is to
     /// be drawn, the tiles being shown for the first time. Takes what each tile shows now as what is drawn.
     /// </summary>
-    private IReadOnlyCollection<Vector2I>? ChangedPieces()
+    private IReadOnlyCollection<Vector2I>? ChangedPieces(IReadOnlyCollection<(int Row, int Column)>? only)
     {
         bool first = _drawnPicture.Length != _tiles.Length;
         if (first)
@@ -2016,23 +2044,30 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         }
 
         var changed = new HashSet<Vector2I>();
-        for (int row = 0; row < _tiles.Length; row++)
+        foreach ((int row, int column) in first || only is null ? AllTiles() : only)
         {
-            for (int column = 0; column < _tiles[row].Length; column++)
-            {
-                string picture = PictureShownAt(row, column);
-                bool inWall = LayerOf(row, column) == TerrainLayer.Kind.Wall, casting = CastsShadow(row, column);
-                if (!first && picture == _drawnPicture[row][column] && inWall == _drawnInWall[row][column] && casting == _drawnCasting[row][column])
-                    continue;
+            string picture = PictureShownAt(row, column);
+            bool inWall = LayerOf(row, column) == TerrainLayer.Kind.Wall, casting = CastsShadow(row, column);
+            if (!first && picture == _drawnPicture[row][column] && inWall == _drawnInWall[row][column] && casting == _drawnCasting[row][column])
+                continue;
 
-                _drawnPicture[row][column] = picture;
-                _drawnInWall[row][column] = inWall;
-                _drawnCasting[row][column] = casting;
-                changed.Add(new Vector2I(column / TileChunks.Size, row / TileChunks.Size));
-            }
+            _drawnPicture[row][column] = picture;
+            _drawnInWall[row][column] = inWall;
+            _drawnCasting[row][column] = casting;
+            changed.Add(new Vector2I(column / TileChunks.Size, row / TileChunks.Size));
         }
 
         return first ? null : changed;
+    }
+
+    /// <summary>Every tile's row and column, row by row.</summary>
+    internal IEnumerable<(int Row, int Column)> AllTiles()
+    {
+        for (int row = 0; row < _tiles.Length; row++)
+        {
+            for (int column = 0; column < _tiles[row].Length; column++)
+                yield return (row, column);
+        }
     }
 
     /// <summary>The colour shown wherever nothing of the room is drawn, where the layout gives one: one pixel of it, spread over the room.</summary>

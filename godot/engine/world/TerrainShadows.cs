@@ -83,7 +83,11 @@ public partial class TerrainShadows : Node2D
 
     /// <summary>The room's pixels that stop light going on past them when it was last built, row by row (<see cref="Terrain.BlockingPixels"/>).</summary>
     private bool[] _blocking = [];
-    private byte[] _depth = [];
+    /// <summary>
+    /// How deep into rock each pixel of the room lies, row by row: the bytes <see cref="Depth"/> is given, kept here as
+    /// they are measured. The renderer the checks run under keeps no update of a texture, so they read these.
+    /// </summary>
+    internal byte[] DepthBytes { get; private set; } = [];
     private bool[] _deep = [], _shut = [];
 
     /// <summary>The occluders cast by each patch's outlines, patch by patch, row by row.</summary>
@@ -108,9 +112,11 @@ public partial class TerrainShadows : Node2D
     /// <summary>
     /// Follows the tiles as they are now, if which of them are solid has changed: the first time, or when the room's size
     /// changes, built whole; after, only where its rock changed. A block broken in the Wrecked Ship's main shaft had its
-    /// shadows built again whole, 50 to 140 ms of the update it broke on (#4326).
+    /// shadows built again whole, 50 to 140 ms of the update it broke on (#4326). Told the tiles that may have changed,
+    /// <paramref name="only"/>, it looks at those alone; at every tile for null: Speed Booster Hall looked at all 6,144
+    /// of its tiles each update its spikes moved (#4577).
     /// </summary>
-    public void Follow()
+    public void Follow(IReadOnlyCollection<(int Row, int Column)>? only = null)
     {
         Terrain tiles = Of ?? throw new InvalidOperationException("The terrain's shadows have no terrain.");
         int columns = tiles.Columns, count = tiles.Rows * columns;
@@ -122,18 +128,15 @@ public partial class TerrainShadows : Node2D
         if (_built.Length != count)
             (_built, _builtBlocking, _builtPictures, _outlinedAgain) = (new bool[count], new bool[count], new string[count], new bool[count]);
         _changed.Clear();
-        for (int row = 0; row < tiles.Rows; row++)
+        foreach ((int row, int column) in whole || only is null ? tiles.AllTiles() : only)
         {
-            for (int column = 0; column < columns; column++)
-            {
-                int tile = row * columns + column;
-                bool casts = tiles.CastsShadow(row, column), blocks = tiles.BlocksLight(row, column);
-                string picture = tiles.PictureShownAt(row, column);
-                if (casts == _built[tile] && blocks == _builtBlocking[tile] && picture == _builtPictures[tile])
-                    continue;
-                (_built[tile], _builtBlocking[tile], _builtPictures[tile]) = (casts, blocks, picture);
-                _changed.Add(tile);
-            }
+            int tile = row * columns + column;
+            bool casts = tiles.CastsShadow(row, column), blocks = tiles.BlocksLight(row, column);
+            string picture = tiles.PictureShownAt(row, column);
+            if (casts == _built[tile] && blocks == _builtBlocking[tile] && picture == _builtPictures[tile])
+                continue;
+            (_built[tile], _builtBlocking[tile], _builtPictures[tile]) = (casts, blocks, picture);
+            _changed.Add(tile);
         }
 
         if (!whole && _changed.Count == 0)
@@ -191,13 +194,38 @@ public partial class TerrainShadows : Node2D
         if (_solid is { } was && width == _width && height == _height)
         {
             (bool[] wasBlocking, bool[] wasCovered, bool[] wasOutline) = (_blocking, _covered, _outline);
-            Change(was, solid, blocking, covered, outline);
+            Change(was, solid, blocking, covered, outline, whole ? null : ChangedArea(tiles.TileSize, columns));
             (_spareSolid, _spareBlocking, _spareCovered, _spareOutline) = (was, wasBlocking, wasCovered, wasOutline);
         }
         else
         {
             Build(solid, blocking, covered, outline, width, height);
         }
+    }
+
+    /// <summary>
+    /// The rectangles of the room's pixels a follow of only some tiles can have changed: each tile changed and the tiles
+    /// beside it, whose pixels lit as rock and outlines were worked out again with it, those that meet or touch made one
+    /// rectangle about them both, so that no pixel is measured again twice. A row of spikes turning together is one.
+    /// </summary>
+    private List<Rect2I> ChangedArea(int size, int columns)
+    {
+        var room = new Rect2I(0, 0, _width, _height);
+        List<Rect2I> areas = [.. _changed.Select(tile => new Rect2I((tile % columns - 1) * size, (tile / columns - 1) * size, 3 * size, 3 * size).Intersection(room))];
+        for (int area = 0; area < areas.Count; area++)
+        {
+            for (int other = area + 1; other < areas.Count; other++)
+            {
+                if (!areas[area].Grow(1).Intersects(areas[other]))
+                    continue;
+                areas[area] = areas[area].Merge(areas[other]);
+                areas.RemoveAt(other);
+                // What it now takes in may meet those already passed over.
+                other = area;
+            }
+        }
+
+        return areas;
     }
 
     /// <summary><paramref name="pixels"/> copied into <paramref name="spare"/>, made anew where it is not their size, and it.</summary>
@@ -233,7 +261,7 @@ public partial class TerrainShadows : Node2D
         }
 
         (_solid, _blocking, _covered, _outline, _width, _height) = (solid, blocking, covered, outline, width, height);
-        (_depth, _deep) = (new byte[width * height], new bool[width * height]);
+        (DepthBytes, _deep) = (new byte[width * height], new bool[width * height]);
 
         // Worked out side by side, each part writing only its own: the depth in bands of rows, each read as far again about
         // it as a patch's is when it changes (Measure), and the specks beside it. Building a room's shadows was most of
@@ -248,7 +276,7 @@ public partial class TerrainShadows : Node2D
                 Measure(new Rect2I(0, band * PatchSize, width, Math.Min(PatchSize, height - band * PatchSize)), retrace: null);
         });
         _shut = shut;
-        Depth = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, _depth));
+        Depth = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.R8, DepthBytes));
         _patchColumns = (width + PatchSize - 1) / PatchSize;
         _patches = new List<LightOccluder2D>[_patchColumns * ((height + PatchSize - 1) / PatchSize)];
         var traced = new List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)>[_patches.Length];
@@ -262,28 +290,59 @@ public partial class TerrainShadows : Node2D
 
     /// <summary>
     /// Follows the room's solid pixels where they changed from <paramref name="was"/>, and its open ones drawn on: the depth
-    /// measured again about each patch whose rock or drawing changed, the specks found again, and each patch whose outlines' pixels changed, or those beside
-    /// them, outlined again. The same, to the pixel and the edge, as built whole.
+    /// measured again about each part whose rock or drawing changed, the specks found again where what stops light
+    /// changed, and each patch whose outlines' pixels changed, or those beside them, outlined again. The same, to the
+    /// pixel and the edge, as built whole. The parts are <paramref name="only"/>, the only places the pixels can have
+    /// changed, or every patch for null: Speed Booster Hall's spikes, turning every 8th update, measured again whole
+    /// patches of rock a quarter of the room wide, and found the whole room's specks again, though nothing that stops
+    /// light had changed (#4577).
     /// </summary>
-    private void Change(bool[] was, bool[] solid, bool[] blocking, bool[] covered, bool[] outline)
+    private void Change(bool[] was, bool[] solid, bool[] blocking, bool[] covered, bool[] outline, IReadOnlyList<Rect2I>? only)
     {
-        (bool[] wasCovered, bool[] wasOutline) = (_covered, _outline);
+        (bool[] wasBlocking, bool[] wasCovered, bool[] wasOutline) = (_blocking, _covered, _outline);
         (_solid, _blocking, _covered, _outline) = (solid, blocking, covered, outline);
         var retrace = new bool[_patches.Length];
         Rect2I room = new(0, 0, _width, _height);
-        for (int patch = 0; patch < _patches.Length; patch++)
+        bool Differs(bool[] before, bool[] after, Rect2I area)
         {
-            Rect2I area = PatchArea(patch);
-            bool changed = false;
-            for (int y = area.Position.Y; y < area.End.Y && !changed; y++)
-                changed = !was.AsSpan(y * _width + area.Position.X, area.Size.X).SequenceEqual(solid.AsSpan(y * _width + area.Position.X, area.Size.X))
-                    || !wasCovered.AsSpan(y * _width + area.Position.X, area.Size.X).SequenceEqual(covered.AsSpan(y * _width + area.Position.X, area.Size.X))
-                    || !wasOutline.AsSpan(y * _width + area.Position.X, area.Size.X).SequenceEqual(outline.AsSpan(y * _width + area.Position.X, area.Size.X));
-            if (changed)
-                Measure(area.Grow(DepthReach).Intersection(room), retrace);
+            for (int y = area.Position.Y; y < area.End.Y; y++)
+            {
+                if (!before.AsSpan(y * _width + area.Position.X, area.Size.X).SequenceEqual(after.AsSpan(y * _width + area.Position.X, area.Size.X)))
+                    return true;
+            }
+
+            return false;
         }
 
-        Depth!.Update(Image.CreateFromData(_width, _height, false, Image.Format.R8, _depth));
+        IEnumerable<Rect2I> parts = only ?? Enumerable.Range(0, _patches.Length).Select(PatchArea);
+        bool stopsChanged = only is null, measured = false;
+        foreach (Rect2I area in parts)
+        {
+            if (Differs(was, solid, area) || Differs(wasCovered, covered, area) || Differs(wasOutline, outline, area))
+            {
+                Measure(area.Grow(DepthReach).Intersection(room), retrace);
+                measured = true;
+            }
+
+            stopsChanged = stopsChanged || Differs(wasBlocking, blocking, area);
+        }
+
+        // The depth is given to the lights again only when some of it was measured: the whole room's, every update a
+        // tile turns that changes none of it, was the awakened Wrecked Ship's main shaft's three million bytes (#4590).
+        if (measured)
+            Depth!.Update(Image.CreateFromData(_width, _height, false, Image.Format.R8, DepthBytes));
+        if (stopsChanged)
+            FindSpecksAgain(blocking, retrace);
+        for (int patch = 0; patch < _patches.Length; patch++)
+        {
+            if (retrace[patch])
+                Outline(patch);
+        }
+    }
+
+    /// <summary>The specks of what stops light found again (<see cref="WithoutSpecks"/>), marking in <paramref name="retrace"/> each patch where any changed, or beside it.</summary>
+    private void FindSpecksAgain(bool[] blocking, bool[] retrace)
+    {
         bool[] shut = WithoutSpecks(blocking, _width, _height);
         for (int y = 0; y < _height; y++)
         {
@@ -298,11 +357,6 @@ public partial class TerrainShadows : Node2D
         }
 
         _shut = shut;
-        for (int patch = 0; patch < _patches.Length; patch++)
-        {
-            if (retrace[patch])
-                Outline(patch);
-        }
     }
 
     /// <summary>
@@ -321,7 +375,7 @@ public partial class TerrainShadows : Node2D
         // over, and a property read for each pixel was a call for each, most of a large room's build.
         (int left, int top, int right, int bottom) = (area.Position.X, area.Position.Y, area.End.X, area.End.Y);
         (int readLeft, int readTop, int readWidth, int width) = (read.Position.X, read.Position.Y, read.Size.X, _width);
-        (byte[] depth, bool[] deeps, byte[] levels) = (_depth, _deep, DepthLevels);
+        (byte[] depth, bool[] deeps, byte[] levels) = (DepthBytes, _deep, DepthLevels);
         for (int y = top; y < bottom; y++)
         {
             int row = y * width, readRow = (y - readTop) * readWidth - readLeft;

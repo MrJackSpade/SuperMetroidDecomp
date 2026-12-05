@@ -98,6 +98,94 @@ public sealed class TerrainShadowChecks
         }
     }
 
+    /// <summary>
+    /// A room of moving tiles, the spikes along Speed Booster Hall's floor, turning every 8th update over the rock they
+    /// stand on: the terrain is drawn again only on the updates their pictures turn, not on every update (#4577).
+    /// </summary>
+    [Check]
+    public void MovingTilesAreDrawnAgainOnlyAsTheirPicturesTurn()
+    {
+        using var play = new GlitchPlay(SpikeRow(), PixelPosition.FromWhole(400, 100), Facing.Right);
+        play.Step();
+        int drawn = 0;
+        void Count() => drawn++;
+        play.Room.Terrain.TilesChanged += Count;
+        try
+        {
+            for (int update = 0; update < 4 * SpikeUpdates; update++)
+                play.Step();
+        }
+        finally
+        {
+            play.Room.Terrain.TilesChanged -= Count;
+        }
+
+        Expect.Equal(4, drawn, "times the terrain was drawn again over 4 turns of its moving tiles");
+    }
+
+    /// <summary>
+    /// Shadows followed as moving tiles turn, only the tiles that turned looked at again, are the shadows built whole from
+    /// the room as it is then: the same depth to the byte, the same pixels stopping light and the same outlines (#4577).
+    /// </summary>
+    [Check]
+    public void ShadowsFollowedAsMovingTilesTurnAreTheShadowsBuiltWhole()
+    {
+        using var play = new GlitchPlay(SpikeRow(), PixelPosition.FromWhole(400, 100), Facing.Right);
+        Terrain terrain = play.Room.Terrain;
+        TerrainShadows followed = terrain.GetChildren(includeInternal: true).OfType<TerrainShadows>().Single();
+        for (int turn = 0; turn < 3; turn++)
+        {
+            for (int update = 0; update < SpikeUpdates; update++)
+                play.Step();
+            var whole = new TerrainShadows { Of = terrain };
+            try
+            {
+                whole.Follow();
+                Expect.True(whole.DepthBytes.AsSpan().SequenceEqual(followed.DepthBytes), $"the depth, after turn {turn}, is the depth built whole");
+                for (int y = 0; y < terrain.HeightInPixels; y++)
+                {
+                    for (int x = 0; x < terrain.WidthInPixels; x++)
+                    {
+                        var pixel = new Vector2(x + 0.5f, y + 0.5f);
+                        Expect.Equal(whole.StopsLightAt(pixel), followed.StopsLightAt(followed.ToGlobal(pixel)), $"whether light is stopped at ({x}, {y}) after turn {turn}");
+                    }
+                }
+
+                Expect.Equal(Outlines(whole), Outlines(followed));
+            }
+            finally
+            {
+                whole.Free();
+            }
+        }
+    }
+
+    /// <summary>How many updates each of the spikes' pictures shows.</summary>
+    private const int SpikeUpdates = 8;
+
+    /// <summary>A row of Speed Booster Hall's moving spikes, open tiles, on a floor of rock, with rock above.</summary>
+    private static GlitchRoom SpikeRow() => new("spike_row", [.. Enumerable.Range(0, 16).Select(row => row switch
+    {
+        < 3 or >= 12 => new string('r', 32),
+        11 => "rrrr" + new string('p', 9) + "...." + new string('p', 6) + "rrrrrrrrr",
+        _ => new string('.', 32),
+    })])
+    {
+        Tiles = new Dictionary<char, Dictionary<string, object>>
+        {
+            ['r'] = new() { ["kind"] = "solid", ["picture"] = Rock },
+            ['p'] = new()
+            {
+                ["kind"] = "empty", ["updates"] = SpikeUpdates,
+                ["pictures"] = new[]
+                {
+                    "tiles/heated_norfair/86_v_vertical_spikes_idle_0.png", "tiles/heated_norfair/86_v_vertical_spikes_idle_1.png",
+                    "tiles/heated_norfair/86_v_vertical_spikes_idle_2.png", "tiles/heated_norfair/86_v_vertical_spikes_idle_3.png",
+                },
+            },
+        },
+    };
+
     /// <summary>Every outline the shadows cast, its corners and the side it casts on, in a fixed order.</summary>
     private static string Outlines(TerrainShadows shadows) =>
         string.Join('\n', shadows.GetChildren().OfType<LightOccluder2D>()

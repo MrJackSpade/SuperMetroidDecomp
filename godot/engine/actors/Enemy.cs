@@ -1346,7 +1346,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     /// Whether the picture of this update shows the frozen look: steadily while as many updates of the freeze are
     /// left as the game's definition says, and then on so many updates in turn, by the updates left.
     /// </summary>
-    private bool ShowsFrozenLook
+    public bool ShowsFrozenLook
     {
         get
         {

@@ -114,6 +114,15 @@ public partial class SurfaceEmission : Node2D
     public string GlowsWithColours { get; set; } = "";
 
     /// <summary>
+    /// Whether it gives off nothing while its enemy shows frozen (<see cref="Enemy.ShowsFrozenLook"/>): a Metroid's
+    /// shell, which stays its own green over the frozen blue of the body seen through it, and whose green shine hid that
+    /// blue; and its brain's own glow, which shone red over the blue, another glow following its colours shining then
+    /// (#4614).
+    /// </summary>
+    [Export]
+    public bool DarkWhileFrozen { get; set; }
+
+    /// <summary>
     /// How strongly an item's faint glow shines (<see cref="AddFaintTo"/>): the red Waver's (#4336), which the owner
     /// found "the perfect balance of visible and subtle" (2026-12-03, #4395), as items glow (#4403).
     /// </summary>
@@ -404,11 +413,13 @@ public partial class SurfaceEmission : Node2D
         // Its look switched off, it gives off nothing.
         // A glow that ramps with a hue gives off nothing while its colours are shown out of it.
         // A glow that needs colours of its visual's shown gives off nothing while they are not.
+        // One dark while its enemy shows frozen gives off nothing then.
         float ramp = _of is { ShownPicture: { } rampPicture } rampVisual && rampVisual.ShownMap(Map) is { } rampMap ? RampShare(rampVisual, rampMap, rampPicture) : 1;
         float share = Share;
         _look.SetShaderParameter(GlowUniform, Glow * ramp * share);
         bool dark = share <= 0 || GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 } || ramp <= 0.02f
             || (GlowsWithColours.Length > 0 && _of?.ShowsColours(GlowsWithColours) != true)
+            || (DarkWhileFrozen && GetParent() is Enemy { ShowsFrozenLook: true })
             || FindRoom()?.Session.Light.Shows(World.Look.Lighting) == false;
         // A faint glow is dark where its visual's other glows show all of the picture.
         if (_faint && !dark && _of is { } masked)

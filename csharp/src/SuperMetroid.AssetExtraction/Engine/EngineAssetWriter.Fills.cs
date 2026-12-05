@@ -20,9 +20,24 @@ public sealed partial class EngineAssetWriter
     /// half of each door's frame toward the space too, its ragged edges above and below with it, leaving no air behind
     /// the half of the door that shows (the owner's, 2026-12-03, #4409, #4418: "it should cover the entire back half of
     /// the door frame"); a frame's front half is open, so the half behind it is filled apart from the shut-in space.
+    /// Green Brinstar's main shaft and its way down to the Etecoons, which the shaft's door at its foot leads to though
+    /// they are one level, are two layouts, each with the other filled with the plain rock of the way down's tunnel
+    /// walls, and the room is played in the one its way in lies in (#4512): on the cartridge the door sits at the edge
+    /// of the view, and nothing past it is ever shown ("The pocked behind the etacoon door should never be visible. Its
+    /// not real. Its an over-render. When samus walks through that door, she enters a NEW ROOM"; "it shouldnt be
+    /// exported as part of the level _at all_", the owner's, 2026-12-04).
     /// </summary>
     private void WriteFills()
     {
+        foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States().Where(placed => placed.Room == RoomDefinitions.GreenBrinstarMainShaft))
+        {
+            var rock = new Position16<RoomBlocks>(20, 132);
+            string wayDown = Layouts.Part(room, state, GreenBrinstarWayDown);
+            // The shaft is the room's first column of screens, the way down the three right of it.
+            Layouts.FillLike(room, state, rock, [.. Blocks(16, 0, 48, 192)]);
+            Layouts.FillLike(wayDown, room, state, rock, [.. Blocks(0, 0, 16, 192)]);
+        }
+
         foreach ((RoomDefinition room, RoomStateSettings state) in EngineLayouts.States().Where(placed => placed.Room == RoomDefinitions.WestOcean))
         {
             var rock = new Position16<RoomBlocks>(50, 34);
@@ -39,6 +54,9 @@ public sealed partial class EngineAssetWriter
             Layouts.FillLike(room, state, rock, [.. Blocks(48, 21, 2, 6)]);
         }
     }
+
+    /// <summary>The name of the part of Green Brinstar's main shaft that is its way down to the Etecoons (#4512), as the room generator knows it.</summary>
+    private const string GreenBrinstarWayDown = "way_down";
 
     /// <summary>The blocks of a rectangle of a room, its left column, top row, width and height in blocks, row by row.</summary>
     private static IEnumerable<Position16<RoomBlocks>> Blocks(int left, int top, int width, int height)

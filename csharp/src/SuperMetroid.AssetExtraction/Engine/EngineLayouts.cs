@@ -63,6 +63,26 @@ internal sealed partial class EngineLayouts
         /// layout leaves as the open doorway (<see cref="BlueCapsFile"/>).
         /// </summary>
         internal JsonArray BlueCaps { get; } = [];
+
+        /// <summary>A copy of it as it is, for a part of its room played as a room of its own (<see cref="Part"/>).</summary>
+        internal Layout Copy()
+        {
+            var copy = new Layout(Tileset, Level, Placed);
+            foreach ((string key, JsonNode? tile) in Legend)
+                copy.Legend[key] = tile?.DeepClone();
+            foreach ((string key, char letter) in Letters)
+                copy.Letters[key] = letter;
+            copy.Rows.AddRange(Rows);
+            foreach ((string key, JsonNode? patch) in Patches)
+                copy.Patches[key] = patch?.DeepClone();
+            foreach (JsonNode? read in Halfway)
+                copy.Halfway.Add(read?.DeepClone());
+            foreach (JsonNode? cap in BlueCaps)
+                copy.BlueCaps.Add(cap?.DeepClone());
+            foreach (JsonNode? drip in Drips)
+                copy.Drips.Add(drip?.DeepClone());
+            return copy;
+        }
     }
 
     /// <summary>

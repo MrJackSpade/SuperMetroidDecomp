@@ -21,9 +21,17 @@ internal sealed partial class EngineLayouts
     /// </summary>
     /// <exception cref="InvalidDataException">The layout is not built, a block lies outside the level, or a patch already given covers one.</exception>
     internal void FillLike(
-        RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> source, IReadOnlyList<Position16<RoomBlocks>> cells)
+        RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> source, IReadOnlyList<Position16<RoomBlocks>> cells) =>
+        FillLike(PathOf(room, state), room, state, source, cells);
+
+    /// <summary>
+    /// Gives the layout at <paramref name="path"/>, of one state of a room or of a part of it (<see cref="Part"/>), the
+    /// blocks <paramref name="cells"/>, as <see cref="FillLike(RoomDefinition, RoomStateSettings, Position16{RoomBlocks}, IReadOnlyList{Position16{RoomBlocks}})"/> does.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The layout is not built, a block lies outside the level, or a patch already given covers one.</exception>
+    internal void FillLike(
+        string path, RoomDefinition room, RoomStateSettings state, Position16<RoomBlocks> source, IReadOnlyList<Position16<RoomBlocks>> cells)
     {
-        string path = PathOf(room, state);
         Layout layout = _layouts.TryGetValue(path, out Layout? built)
             ? built
             : throw new InvalidDataException($"The layout {path} has not been built, and is given blocks to fill.");
@@ -52,6 +60,27 @@ internal sealed partial class EngineLayouts
             foreach (JsonNode? capped in layout.BlueCaps.Where(capped => capped!["x"]!.GetValue<int>() == cell.X && capped["y"]!.GetValue<int>() == cell.Y).ToList())
                 layout.BlueCaps.Remove(capped);
         }
+    }
+
+    /// <summary>The path of the layout of a part of one state of a room played as a room of its own (<see cref="Part"/>).</summary>
+    internal static string PartPathOf(RoomDefinition room, RoomStateSettings state, string part) =>
+        $"{PathOf(room, state)[..^".json".Length]}_{part}.json";
+
+    /// <summary>
+    /// Makes the layout of a part of one state of a room that is played as a room of its own, a copy of the state's
+    /// layout as it is built so far, and gives its path; made already, by another state sharing the layout, it is left
+    /// as it is. What lies outside the part is then filled in each (<see cref="FillLike(string, RoomDefinition, RoomStateSettings, Position16{RoomBlocks}, IReadOnlyList{Position16{RoomBlocks}})"/>).
+    /// </summary>
+    /// <exception cref="InvalidDataException">The state's layout is not built.</exception>
+    internal string Part(RoomDefinition room, RoomStateSettings state, string part)
+    {
+        string path = PathOf(room, state), partPath = PartPathOf(room, state, part);
+        Layout layout = _layouts.TryGetValue(path, out Layout? built)
+            ? built
+            : throw new InvalidDataException($"The layout {path} has not been built, and a part of it is asked for.");
+        if (!_layouts.ContainsKey(partPath))
+            _layouts[partPath] = layout.Copy();
+        return partPath;
     }
 
     /// <summary>

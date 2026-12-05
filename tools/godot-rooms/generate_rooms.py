@@ -327,11 +327,6 @@ HIDDEN_AREAS = {
         # The tunnel halfway up the right of the shaft, a closed screen: revealed at its mouth in the shaft's wall or in it.
         ('HiddenRightTunnel', [(256, 768, 256, 256)], [(232, 848, 40, 72), (256, 768, 512, 256)]),
     ],
-    'GreenBrinstarMainShaft': [
-        # The closed column beside the shaft's foot, the way down to the Etecoons' exit through it: revealed in the tunnel
-        # at its top, past the door into it, or anywhere down the way it leads.
-        ('HiddenWayDown', [(256, 1792, 256, 1280)], [(232, 1840, 48, 128), (256, 1792, 768, 1280)]),
-    ],
     'MickeyMouse': [
         # The closed screens left of the shaft, the pocket the morph ball's tunnel in the shaft's left wall leads to among
         # them: revealed in the tunnel, past its mouth in the shaft's own screen, or in the pocket.
@@ -451,6 +446,27 @@ def music_of(state: legacy.State, nearby_set: str) -> dict[str, str]:
 # The enemies whose fights keep the room's background: while one is in the room the X-ray scope shows none of the
 # room's blocks (the old `AreaBossDefinition.XrayKeepsBackground`, by the definitions that name those bosses).
 SIGHT_HIDING_ENEMIES = {'Kraid', 'Crocomire', 'CrocomireTongue', 'PhantoonBody', 'DraygonBody', 'MotherBrainHead'}
+
+
+# Parts of a room played as rooms of their own, by the room's name: the name the extractor gives the part's layout,
+# the room's ways in that lie in it, and the part, in the room's own pixels. A door leads from the rest of the room
+# into the part, which the cartridge never shows past the door: the extractor writes the room's layout without it and
+# the part's without the rest (EngineAssetWriter.Fills.cs), the room is played in the part's when entered by one of
+# its ways in, and what stands in each is there only in its own (#4512).
+LAYOUT_PARTS = {
+    'GreenBrinstarMainShaft': ('way_down', ('ToItsLeftSide', 'ToEtecoonEnergyTank'), (256, 0, 768, 3072)),
+}
+
+
+def part_layout_of(room: legacy.Room, state: legacy.State) -> str:
+    """The layout of the part of a state's room played as a room of its own (LAYOUT_PARTS)."""
+    return layout_of(room, state)[:-len('.json')] + '_' + LAYOUT_PARTS[room.name][0] + '.json'
+
+
+def in_part(room: legacy.Room, at: tuple[int, int]) -> bool:
+    """Whether a place in a room lies in its part played as a room of its own (LAYOUT_PARTS)."""
+    x, y, width, height = LAYOUT_PARTS[room.name][2]
+    return x <= at[0] < x + width and y <= at[1] < y + height
 
 
 def layout_of(room: legacy.Room, state: legacy.State) -> str:
@@ -768,7 +784,11 @@ class Generator:
                     placed.properties['WakesWhen'] = ctx.fact('phantoon_defeated')
                 elif placed.chozo == 'LowerNorfair':
                     placed.properties.update({'WakesWhen': ctx.owns('space_jump'), 'RecordsFact': quoted(CHOZO_ACID_LOWERED)})
-            placed_objects = objects.Objects(ctx, self.object_lists[state.objects], doors_in, self.blue_caps[layout_of(room, state)])
+            caps = self.blue_caps[layout_of(room, state)]
+            if room.name in LAYOUT_PARTS:
+                # Each layout holds the caps of its own doors; the room has all of them.
+                caps = caps + self.blue_caps[part_layout_of(room, state)]
+            placed_objects = objects.Objects(ctx, self.object_lists[state.objects], doors_in, caps)
             # The cap of the door Samus comes in through stands open and closes behind her: each cap is told the
             # entry point of the door it closes.
             for door in doors_in:
@@ -1112,6 +1132,19 @@ class Generator:
             if present is not None and placed.only_when is not None:
                 present = scene.resource(CONDITION, {'Kind': '4', 'Parts': scene.listed(CONDITION, [present, placed.only_when])})
             present = present or placed.only_when
+            if room.name in LAYOUT_PARTS and placed.at is not None and placed.scene.endswith('.tscn'):
+                # What stands in the part played as a room of its own is there only when the room is entered by one of
+                # its ways in, and what stands in the rest only otherwise. The camera's zones, what moves them and
+                # what is drawn behind the room are the whole room's.
+                inside = in_part(room, placed.at)
+                ways_in = [scene.resource(CONDITION, {'Kind': '9', 'About': quoted(way)}) for way in LAYOUT_PARTS[room.name][1]]
+                if not inside and placed.only_when in ways_in:
+                    # Outside the part and there only as the room is entered into it, it is never there: the cap the
+                    # cartridge's door data puts on the shaft's far wall as Samus comes into the way down.
+                    continue
+                side_kind = '5' if inside else '6'
+                side = scene.resource(CONDITION, {'Kind': side_kind, 'Parts': scene.listed(CONDITION, ways_in)})
+                present = side if present is None else scene.resource(CONDITION, {'Kind': '4', 'Parts': scene.listed(CONDITION, [present, side])})
             if present is not None:
                 properties['PresentWhen'] = present
             if placed.scene == enemies.ELEVATOR:
@@ -1188,6 +1221,18 @@ class Generator:
                 settings['Patches'] = 'PackedStringArray(' + ', '.join(quoted(patch) for patch in patches) + ')'
             versions.append(scene.resource('res://engine/world/RoomVersion.cs', settings))
         base = self.states[default]
+        if room.name in LAYOUT_PARTS:
+            if conditional:
+                raise ValueError(f'{room.name} is played in a part of its own and has versions of its own; which comes first is not decided.')
+            ways_in = [scene.resource(CONDITION, {'Kind': '9', 'About': quoted(way)}) for way in LAYOUT_PARTS[room.name][1]]
+            versions.append(scene.resource('res://engine/world/RoomVersion.cs', {
+                'When': scene.resource(CONDITION, {'Kind': '5', 'Parts': scene.listed(CONDITION, ways_in)}),
+                'LayoutFile': quoted(part_layout_of(room, base)),
+                **self.screens_of(room, base),
+                **music_of(base, self.nearby_music_set(key)),
+                **sight_of(base),
+                **boss_of(base),
+            }))
         versions.append(scene.resource('res://engine/world/RoomVersion.cs', {
             'LayoutFile': quoted(layout_of(room, base)),
             **self.screens_of(room, base),

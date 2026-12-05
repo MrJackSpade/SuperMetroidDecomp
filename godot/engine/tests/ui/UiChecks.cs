@@ -14,7 +14,7 @@ public sealed class UiChecks
 {
     private const string CavesMap = """
         { "name": "caves", "revealed_by": "caves map seen",
-          "sheet": "maps/tiles.png", "tile_size": 8,
+          "sheet": "maps/tiles.png", "fill_sheet": "maps/tiles.png", "tile_size": 8,
           "tiles": { "corridor": { "column": 0, "row": 0 }, "save": { "column": 1, "row": 0 } },
           "cells": [ { "column": 3, "row": 2, "shows": "corridor" },
                      { "column": 4, "row": 2, "shows": "corridor" },
@@ -108,7 +108,7 @@ public sealed class UiChecks
     {
         using var assets = MapAssets();
         assets.With("areas/vault.json", """
-            { "name": "vault", "sheet": "maps/tiles.png", "tile_size": 8,
+            { "name": "vault", "sheet": "maps/tiles.png", "fill_sheet": "maps/tiles.png", "tile_size": 8,
               "tiles": { "corridor": { "column": 0, "row": 0 } },
               "cells": [ { "column": 1, "row": 1, "shows": "corridor" } ],
               "markers": [ { "column": 1, "row": 1, "x": 8, "y": 8, "picture": "maps/tiles.png",
@@ -135,7 +135,7 @@ public sealed class UiChecks
     {
         using var assets = MapAssets();
         assets.With("areas/hall.json", """
-            { "name": "hall", "revealed_by": "hall map seen", "sheet": "maps/tiles.png", "tile_size": 8,
+            { "name": "hall", "revealed_by": "hall map seen", "sheet": "maps/tiles.png", "fill_sheet": "maps/tiles.png", "tile_size": 8,
               "tiles": { "corridor": { "column": 0, "row": 0 } },
               "cells": [ { "column": 1, "row": 1, "shows": "corridor" } ],
               "markers": [ { "column": 1, "row": 1, "x": 7, "y": 7, "picture": "maps/tiles.png", "when": "explored", "unless": "door opened" } ] }
@@ -187,7 +187,7 @@ public sealed class UiChecks
     {
         using var assets = new TempAssets();
         assets.With("area.json", """
-            { "name": "caves", "sheet": "maps/tiles.png", "tile_size": 8, "tiles": {},
+            { "name": "caves", "sheet": "maps/tiles.png", "fill_sheet": "maps/tiles.png", "tile_size": 8, "tiles": {},
               "cells": [ { "column": 0, "row": 0, "shows": "corridor" } ] }
             """);
         Expect.Throws<ContentException>(() => Area.Read(assets.Library.ReadData("area.json")));

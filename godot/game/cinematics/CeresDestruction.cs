@@ -20,7 +20,8 @@ namespace Game.Cinematics;
 /// Its data names the timelines of what it shows ("large_asteroids", "small_asteroids", "vortex", "small_explosion",
 /// "repeating_small_explosion", "large_explosion", "station_blast", "planet", "stars_upper_left", "stars_upper_right",
 /// "stars_lower_left", "stars_lower_right", "title", "second_title"), where each starts ("places"), its pictures
-/// ("station_floor", "explosion_floor", "approach_floor", "zebes"), its "backdrop" colour, the "blast_sound" of the
+/// ("station_floor", "explosion_floor", "approach_floor", "zebes"), how many columns of
+/// stars lie beside the planet in Zebes's picture ("zebes_stars_width"), its "backdrop" colour, the "blast_sound" of the
 /// station going up, and the languages its second title is shown in ("second_title_languages"). The title's
 /// timeline gives the cues "fade_in", "second_title", "fade_out" and "fly".
 /// The great blast that takes the station is a power bomb's, seen as one is: on each update from the one after it
@@ -141,8 +142,9 @@ public partial class CeresDestruction : Cinematic
         _zebes = new MosaicPicture
         {
             Name = "Zebes", Centered = false, Visible = false, Texture = Session.Content.LoadTexture(_data.Text("zebes")),
-            // Space about Zebes reaches on across the wide screen, its stars repeated beyond the standard one (#4435, #4518).
-            RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right,
+            // Space about Zebes reaches on across the wide screen, the stars beside the planet repeated beyond the
+            // standard one, the planet not, as it comes clear (#4435, #4518, #4551).
+            RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.Int("zebes_stars_width"),
         };
         layer.AddChild(_zebes);
         _floor = new TurningFloor { Name = "Floor", Repeats = false, Visible = false };

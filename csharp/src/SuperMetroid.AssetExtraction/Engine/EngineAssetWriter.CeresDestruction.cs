@@ -87,6 +87,7 @@ public sealed partial class EngineAssetWriter
         // seen from behind the gunship on its way there, in the same colours as the vortex's own stars, and stars alone.
         CeresFlightActorDefinition starsBeyond = CeresFlightActors.RearViewActor(CeresRearViewActorRole.RearStars);
         string spaceBeyond = OnlyPicture(CeresTimeline(starsBeyond.Animation, starsBeyond.Colouring, SpriteSheetId.CeresFlightSprites, $"{folder}/space_beyond"));
+        string zebes = Whole(SpriteSheetId.CeresCinematicPictures, CeresCinematicPictures.ZebesPlanet, "zebes");
         _tree.WriteData("cinematics/ceres_destruction.json", new JsonObject
         {
             ["backdrop"] = Colour(artwork.CeresFlight.Backdrop),
@@ -107,7 +108,9 @@ public sealed partial class EngineAssetWriter
                 {
                     [$"{folder}/approach_floor.png"] = [EngineSheets.SheetOf(SpriteSheetId.CeresFloor)],
                 })),
-            ["zebes"] = Whole(SpriteSheetId.CeresCinematicPictures, CeresCinematicPictures.ZebesPlanet, "zebes"),
+            ["zebes"] = zebes,
+            // The stars beside the planet, which alone are shown again beyond the standard screen's sides (#4551).
+            ["zebes_stars_width"] = StarsBesidePlanet(zebes),
             ["blast_sound"] = EngineNames.Sound(SamusSound.PowerBombExplosion),
             ["blast_ovals"] = blastOvals,
             ["blast_glows"] = blastGlows,

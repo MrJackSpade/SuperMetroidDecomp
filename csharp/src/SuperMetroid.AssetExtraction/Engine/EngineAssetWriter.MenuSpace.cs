@@ -5,9 +5,10 @@ using SuperMetroid.Core.Spatial;
 namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
-/// The space behind the menus: a picture of Zebes among the stars. On a wide screen the stars carry on beyond its
-/// sides (#4435), a strip of each edge turned over against it again and again; the strip is as wide as the stars that
-/// lie beside the planet at the nearer side, so the planet is never shown again.
+/// Pictures of Zebes among the stars: the space behind the menus, and Zebes coming clear as the gunship flies from
+/// Ceres. On a wide screen the stars carry on beyond its sides (#4435), a strip of each edge shown again and again; the
+/// strip is as wide as the stars that lie beside the planet at the nearer side, so the planet is never shown again
+/// (#4551).
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -18,7 +19,7 @@ public sealed partial class EngineAssetWriter
     private const int PlanetColumnRun = 16;
 
     /// <summary>
-    /// How many columns at each side of the menus' picture of space <paramref name="picture"/> show only stars: from the
+    /// How many columns at each side of the picture of space <paramref name="picture"/> show only stars: from the
     /// nearer of its edges to the planet in it. The planet is found where its columns are long, and reaches out from
     /// there through every column its pixels touch: the dark edge of its disc is a few pixels tall, as a star is.
     /// </summary>
@@ -31,7 +32,7 @@ public sealed partial class EngineAssetWriter
             pixels = RgbaPng.Read(input, out size);
         int[] planet = [.. Enumerable.Range(0, size.X).Where(x => LongestRun(x) >= PlanetColumnRun)];
         if (planet.Length == 0)
-            throw new InvalidDataException($"No column of the menus' picture of space {picture} shows the planet.");
+            throw new InvalidDataException($"No column of the picture of space {picture} shows the planet.");
         int left = planet[0], right = planet[^1];
         while (left > 0 && Touches(left - 1, left))
             left--;

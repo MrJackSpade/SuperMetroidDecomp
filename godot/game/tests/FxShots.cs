@@ -181,6 +181,8 @@ public partial class FxShots : Node
         ("fileselectpick_t4460_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("title_t4461_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("botwoonhit_t4599_dark100_at799.800.801.802.803.804.805.806", "res://game/rooms/maridia/botwoon.tscn", "ToBotwoonHallway", -1, -1, Facing.Right, false, 807),
+        ("t4600_precious_ToDraygon_at60", "res://game/rooms/maridia/the_precious.tscn", "ToDraygon", -1, -1, Facing.Right, false, 61),
+        ("t4601_draygon_brood_dark100_at300.400.500.600.700.800.900", "res://game/rooms/maridia/draygon.tscn", "ToSpaceJump", -1, -1, Facing.Right, false, 901),
         ("titleupdate_t4586_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("titleupdatedown_t4586_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 201),
         ("titledown_t4461_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),

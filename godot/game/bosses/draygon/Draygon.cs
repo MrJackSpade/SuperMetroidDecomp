@@ -433,9 +433,14 @@ public partial class Draygon : Enemy
             case Phase.IntroDelay:
                 if (_wait == IntroUpdates)
                 {
-                    // Its brood waits at the left of the swim line until each sets off.
+                    // Its brood waits at the left of the swim line until each sets off. They are creatures, and glow
+                    // faintly as every enemy does (#4601).
                     foreach (int delay in _dancerDelays)
-                        _dancers.Add((LeaveEffect(DancerEffect, PixelPosition.FromWhole(16, SwimLineY)), delay, 0));
+                    {
+                        Effect dancer = LeaveEffect(DancerEffect, PixelPosition.FromWhole(16, SwimLineY));
+                        dancer.GlowFaintly(SurfaceEmission.CreatureGlow);
+                        _dancers.Add((dancer, delay, 0));
+                    }
                 }
 
                 // The delay is counted out over its updates, and the dance begins on the one after.

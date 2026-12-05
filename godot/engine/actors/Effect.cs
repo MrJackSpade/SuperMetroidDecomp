@@ -137,6 +137,15 @@ public partial class Effect : Node2D, IRoomEntity, Ui.IRecoloured, ILeavesInPlac
     /// <inheritdoc/>
     public new PixelPosition Position { get; set; }
 
+    /// <summary>
+    /// Gives its picture a faint glow as strong as <paramref name="glow"/> (<see cref="SurfaceEmission.AddFaintTo"/>):
+    /// for one that shows a creature, which glows as an enemy does (<see cref="SurfaceEmission.CreatureGlow"/>), so it
+    /// can be made out in the dark: Draygon's brood (#4601). Given once it is in the room.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It is not in a room yet.</exception>
+    public void GlowFaintly(float glow) =>
+        SurfaceEmission.AddFaintTo(_visual ?? throw new InvalidOperationException("An effect glows faintly only once it is in a room."), glow);
+
     /// <inheritdoc/>
     public void EnterRoom(Room room)
     {

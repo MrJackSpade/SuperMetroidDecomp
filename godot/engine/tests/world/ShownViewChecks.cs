@@ -387,6 +387,27 @@ public sealed class ShownViewChecks
         Expect.Equal(new PixelRect(0, 0, 400, 224), shown.RectOf(camera));
     }
 
+    /// <summary>
+    /// A screen shown to the display alone is shown whatever the reach says too: the player walled in near the room's
+    /// left edge, so that the reach is narrower than the display, the screen beside theirs shown to the display keeps
+    /// the display at the room's edge, as the Watering Hole's bottom chamber needs (#4597).
+    /// </summary>
+    [Check]
+    public void AScreenShownToTheDisplayAloneHoldsAgainstTheReach()
+    {
+        using var assets = new TempAssets();
+        using var room = new StandInRoom([.. Enumerable.Repeat(new string('.', 12) + "S" + new string('.', 51), 14)]);
+        (Camera camera, ShownView shown, _) = Room(assets.Library, 4, 1, left: 0);
+        var reach = new ViewReach(room.Terrain, "walled near the edge");
+        reach.Update(PixelPosition.FromWhole(100, 100), 96, 160, 112, 112);
+        reach.Check(camera.View);
+        shown.ShowToDisplay(new Vector2I(1, 0));
+
+        shown.Follow(camera, reach);
+
+        Expect.Equal(0, shown.RectOf(camera).Left);
+    }
+
     [Check]
     public void AStretchAgainstTheRoomsEdgeNarrowerThanTheDisplayStandsAboutItsMiddle()
     {

@@ -156,7 +156,7 @@ public sealed class ShownView
     /// Shows the room's screen at <paramref name="screen"/> (column and row) to the display alone, whatever the room's
     /// own screens say of it, while the camera, and play, go by them: for a room whose camera keeps to one screen at
     /// the room's edge, where the display would otherwise stand about that screen and show nothing past the edge
-    /// (#4412). A room entered has none.
+    /// (#4412). It is shown whatever the reach the display is followed with says too (#4597). A room entered has none.
     /// </summary>
     public void ShowToDisplay(Vector2I screen) => _shownToDisplay.Add(screen);
 
@@ -190,10 +190,12 @@ public sealed class ShownView
         PixelRect view = camera.View;
         var at = new Vector2I(view.Left, view.Top);
         (Stretch across, Stretch down) = Stretches(view, camera.LowerRest, _placed ? RectOf(camera) : Centred(view));
+        int top = Camera.ScreenOf(view.Top), bottom = Camera.ScreenOf(view.Top + view.Height - 1);
+        int left = Camera.ScreenOf(view.Left), right = Camera.ScreenOf(view.Left + view.Width - 1);
         if (reach?.Across(view) is { } reachedAcross)
-            across = Within(across, reachedAcross, view.Left, view.Left + view.Width);
+            across = Within(across, WithShown(reachedAcross, across, top, bottom, across: true), view.Left, view.Left + view.Width);
         if (reach?.Down(view) is { } reachedDown)
-            down = Within(down, reachedDown, view.Top, view.Top + view.Height);
+            down = Within(down, WithShown(reachedDown, down, left, right, across: false), view.Top, view.Top + view.Height);
         if (_held is { } held)
         {
             Shift = held;
@@ -229,6 +231,28 @@ public sealed class ShownView
     {
         (Stretch across, Stretch down) = Stretches(view, lowerRest, Centred(view));
         return Clamp(Settled(view, across, down));
+    }
+
+    /// <summary>
+    /// What the reach allows one way, <paramref name="reached"/>, taken out to every screen shown to the display alone
+    /// (<see cref="ShowToDisplay"/>) that lies in <paramref name="stretch"/>, in the lines from <paramref name="from"/> to
+    /// <paramref name="to"/> the view is in: such a screen is shown whatever the reach says, as it is whatever the room's
+    /// screens say. Cut by the reach, the Watering Hole's bottom chamber stood the display about the chamber, and showed
+    /// nothing left of the room (#4597).
+    /// </summary>
+    private (int Start, int End) WithShown((int Start, int End) reached, Stretch stretch, int from, int to, bool across)
+    {
+        (int start, int end) = reached;
+        foreach (Vector2I screen in _shownToDisplay)
+        {
+            (int along, int line) = across ? (screen.X, screen.Y) : (screen.Y, screen.X);
+            int screenStart = along * Camera.Screen, screenEnd = screenStart + Camera.Screen;
+            if (line < from || line > to || screenStart < stretch.Start || screenEnd > stretch.End)
+                continue;
+            (start, end) = (Math.Min(start, screenStart), Math.Max(end, screenEnd));
+        }
+
+        return (start, end);
     }
 
     /// <summary>A stretch kept within what the reach allows, the view always within it; cut by the reach, it no longer reaches the room's edge there.</summary>

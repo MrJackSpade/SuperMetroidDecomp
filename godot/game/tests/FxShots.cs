@@ -508,6 +508,21 @@ public partial class FxShots : Node
         ("t4580_crumble_shaft_slopes", "res://game/rooms/norfair/crumble_shaft.tscn", "-", 120, 110, Facing.Right, false, 30),
         ("t4580_ws_main_shaft_blocks", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "-", 1150, 500, Facing.Right, false, 30),
         ("t4580_pillar_blocks", "res://game/rooms/norfair/pillar.tscn", "-", 600, 120, Facing.Right, false, 30),
+        ("t4596_northwest_maridia_bug_ToPseudoPlasmaSpark_at60", "res://game/rooms/maridia/northwest_maridia_bug.tscn", "ToPseudoPlasmaSpark", -1, -1, Facing.Right, false, 61),
+        ("t4596_northwest_maridia_bug_ToWateringHole_at60", "res://game/rooms/maridia/northwest_maridia_bug.tscn", "ToWateringHole", -1, -1, Facing.Right, false, 61),
+        ("t4596_watering_hole_ToNorthwestMaridiaBug_at60", "res://game/rooms/maridia/watering_hole.tscn", "ToNorthwestMaridiaBug", -1, -1, Facing.Right, false, 61),
+        ("t4596_aqueduct_ToAqueductSave_at60", "res://game/rooms/maridia/aqueduct.tscn", "ToAqueductSave", -1, -1, Facing.Right, false, 61),
+        ("t4596_aqueduct_ToBelowBotwoonEnergyTank_at60", "res://game/rooms/maridia/aqueduct.tscn", "ToBelowBotwoonEnergyTank", -1, -1, Facing.Right, false, 61),
+        ("t4596_aqueduct_ToBotwoonHallway_at60", "res://game/rooms/maridia/aqueduct.tscn", "ToBotwoonHallway", -1, -1, Facing.Right, false, 61),
+        ("t4596_aqueduct_ToCrabShaft_at60", "res://game/rooms/maridia/aqueduct.tscn", "ToCrabShaft", -1, -1, Facing.Right, false, 61),
+        ("t4596_aqueduct_ToEastAqueductQuicksand_at60", "res://game/rooms/maridia/aqueduct.tscn", "ToEastAqueductQuicksand", -1, -1, Facing.Right, false, 61),
+        ("t4596_aqueduct_ToWestAqueductQuicksand_at60", "res://game/rooms/maridia/aqueduct.tscn", "ToWestAqueductQuicksand", -1, -1, Facing.Right, false, 61),
+        ("t4596_wh_shaft_top_at60", "res://game/rooms/maridia/watering_hole.tscn", "-", 100, 150, Facing.Right, false, 61),
+        ("t4596_wh_shaft_mid_at60", "res://game/rooms/maridia/watering_hole.tscn", "-", 100, 420, Facing.Right, false, 61),
+        ("t4596_nwmb_door_late_at90.150.240", "res://game/rooms/maridia/northwest_maridia_bug.tscn", "ToWateringHole", -1, -1, Facing.Right, false, 241),
+        ("t4597_wh_bottom_whscrolled_at60", "res://game/rooms/maridia/watering_hole.tscn", "-", 150, 590, Facing.Right, false, 61),
+        ("t4596_wh_shaft_bottom_at60", "res://game/rooms/maridia/watering_hole.tscn", "-", 150, 590, Facing.Right, false, 61),
+        ("t4596_nwmb_left_lower_at60", "res://game/rooms/maridia/northwest_maridia_bug.tscn", "-", 300, 380, Facing.Right, false, 61),
         ("tubebreak_t4595_at180.200.220.240.260.280.300", "res://game/rooms/maridia/glass_tunnel.tscn", "-", 128, 390, Facing.Right, false, 301),
         ("t4514_spore_super_equip_xray_at100", "res://game/rooms/brinstar/spore_spawn_super.tscn", "-", 300, 200, Facing.Left, false, 101),
         ("t4584_dachora_entered", "res://game/rooms/brinstar/dachora.tscn", "ToGreenBrinstarMainShaft", -1, -1, Facing.Right, false, 90),
@@ -1028,6 +1043,10 @@ public partial class FxShots : Node
                 carrier.Inventory.Restore(Game.Data.Amounts.PowerBombs, 8);
                 carrier.Select(Game.Data.Amounts.SuperMissiles);
             }
+
+            // A row "_whscrolled" has the Watering Hole's bottom screen opened to its top, as its scroll in the shaft above does.
+            if (name.Contains("_whscrolled", StringComparison.Ordinal) && _frames == 2)
+                _loop.Session.ScrollCells.Write(0, 2, Engine.World.ScreenScroll.OpenAlignedToTop);
 
             // A row "tubebreak" lays a Power Bomb where she stands on frame 4, and prints each change of her state.
             if (name.StartsWith("tubebreak", StringComparison.Ordinal))

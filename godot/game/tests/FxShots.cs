@@ -235,6 +235,8 @@ public partial class FxShots : Node
         ("t4565_morphball_owner_view_dark100_at60", "res://game/rooms/brinstar/morph_ball.tscn", "-", 1186, 700, Facing.Left, false, 61),
         ("t4564_zeb_wide_at40.60.80.100.120.140", "res://game/rooms/brinstar/early_supers.tscn", "-", 190, 420, Facing.Left, false, 141),
         ("t4564_zeb_wide_set-tas_sync=true_at40.60.80.100.120.140", "res://game/rooms/brinstar/early_supers.tscn", "-", 190, 420, Facing.Left, false, 141),
+        ("t4567_rinka_wide_at60.100.140.180.220.260.300", "res://game/rooms/tourian/metroids1.tscn", "-", 450, 200, Facing.Right, false, 301),
+        ("t4567_rinka_wide_set-tas_sync=true_at60.100.140.180.220.260.300", "res://game/rooms/tourian/metroids1.tscn", "-", 450, 200, Facing.Right, false, 301),
         ("t4549_ceres_elevator_dark100_at60.200.400", "res://game/rooms/ceres/ceres_elevator.tscn", "AtCeresElevator", -1, -1, Facing.Right, false, 401),
         ("t4548_ceres_arrival_dark100_at2.10.30.58.70.90.110", "res://game/rooms/ceres/ceres_elevator.tscn", "AtCeresElevator", -1, -1, Facing.Right, false, 111),
         ("t4548_ceres_arrival_at2.30.58.90.130", "res://game/rooms/ceres/ceres_elevator.tscn", "AtCeresElevator", -1, -1, Facing.Right, false, 131),

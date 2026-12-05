@@ -237,6 +237,10 @@ public partial class FxShots : Node
         ("t4564_zeb_wide_set-tas_sync=true_at40.60.80.100.120.140", "res://game/rooms/brinstar/early_supers.tscn", "-", 190, 420, Facing.Left, false, 141),
         ("t4567_rinka_wide_at60.100.140.180.220.260.300", "res://game/rooms/tourian/metroids1.tscn", "-", 450, 200, Facing.Right, false, 301),
         ("t4567_rinka_wide_set-tas_sync=true_at60.100.140.180.220.260.300", "res://game/rooms/tourian/metroids1.tscn", "-", 450, 200, Facing.Right, false, 301),
+        ("t4568_rio_upper_wide_at20.40.60.80.100.140", "res://game/rooms/brinstar/big_pink.tscn", "-", 600, 1200, Facing.Right, false, 141),
+        ("t4568_rio_upper_wide_set-tas_sync=true_at20.40.60.80.100.140", "res://game/rooms/brinstar/big_pink.tscn", "-", 600, 1200, Facing.Right, false, 141),
+        ("t4568_rio_lower_wide_at20.40.60.80.100.140", "res://game/rooms/brinstar/big_pink.tscn", "-", 960, 1400, Facing.Left, false, 141),
+        ("t4568_rio_lower_wide_set-tas_sync=true_at20.40.60.80.100.140", "res://game/rooms/brinstar/big_pink.tscn", "-", 960, 1400, Facing.Left, false, 141),
         ("t4549_ceres_elevator_dark100_at60.200.400", "res://game/rooms/ceres/ceres_elevator.tscn", "AtCeresElevator", -1, -1, Facing.Right, false, 401),
         ("t4548_ceres_arrival_dark100_at2.10.30.58.70.90.110", "res://game/rooms/ceres/ceres_elevator.tscn", "AtCeresElevator", -1, -1, Facing.Right, false, 111),
         ("t4548_ceres_arrival_at2.30.58.90.130", "res://game/rooms/ceres/ceres_elevator.tscn", "AtCeresElevator", -1, -1, Facing.Right, false, 131),
@@ -250,6 +254,9 @@ public partial class FxShots : Node
         ("hud_t4524_allexplored_at20", "res://game/rooms/norfair/cathedral.tscn", "-", -1, -1, Facing.Right, false, 20),
         ("msgbox_cap-missiles_msg-missile_tank_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("msgbox_cap-power_bombs_msg-power_bomb_tank_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_cap-energy_msg-energy_tank_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("t4568_mb_turrets_wide_at60.120.180.240", "res://game/rooms/tourian/mother_brain.tscn", "-", 380, 180, Facing.Right, false, 241),
+        ("t4568_mb_turrets_wide_set-tas_sync=true_at60.120.180.240", "res://game/rooms/tourian/mother_brain.tscn", "-", 380, 180, Facing.Right, false, 241),
         ("t4527_ridley_hidden_dark100_at20.120.250", "res://game/rooms/norfair/ridley.tscn", "-", -1, -1, Facing.Right, false, 251),
         ("t4550_ridley_lit_dark100_at60.120", "res://game/rooms/norfair/ridley.tscn", "-", 190, 404, Facing.Left, false, 121),
         ("t4550_ridley_lit_dark100_off-VisorLight_at60.120", "res://game/rooms/norfair/ridley.tscn", "-", 190, 404, Facing.Left, false, 121),
@@ -948,10 +955,10 @@ public partial class FxShots : Node
                 }
             }
 
-            // A row "_cap-<amount>" holds fifteen of that amount at its 10th update, so a tank is not her first (#4523).
+            // A row "_cap-<amount>" holds 300 more of that amount at its 10th update, so a tank is not her first (#4523, #4569).
             if (System.Text.RegularExpressions.Regex.Match(name, "_cap-([a-z_]+?)(?=_msg-|_at[0-9]|$)") is { Success: true } held && _frames == 10)
             {
-                _loop.Session.Player.Inventory.SetCapacity(held.Groups[1].Value, 15);
+                _loop.Session.Player.Inventory.SetCapacity(held.Groups[1].Value, _loop.Session.Player.Inventory.Capacity(held.Groups[1].Value) + 300);
                 _loop.Session.Player.Inventory.Fill(held.Groups[1].Value);
             }
 

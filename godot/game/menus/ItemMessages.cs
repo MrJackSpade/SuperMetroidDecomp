@@ -15,8 +15,8 @@ namespace Game.Menus;
 /// icon, and an action's name, the button it is on: the glyph of the cartridge's control it is on, as the cartridge's
 /// messages draw a button, or, on a control the cartridge's messages draw none of (an item's own button, ARM, confirming),
 /// the button bound to it, named and drawn as the options' Mapping page names and draws it (the cartridge's lettering has
-/// not every character a button's name can hold, as an axis's "+"). The tanks of ammunition are written out so for the
-/// first of each kind alone; every later one shows the cartridge's message (#4523).
+/// not every character a button's name can hold, as an axis's "+"). The tanks of ammunition and the Energy Tank are
+/// written out so for the first of each kind alone; every later one shows the cartridge's message (#4523, #4569).
 /// </summary>
 public static class ItemMessages
 {
@@ -29,11 +29,13 @@ public static class ItemMessages
         ["missile_tank"] = "items/missile_tank.json",
         ["super_missile_tank"] = "items/super_missile_tank.json",
         ["power_bomb_tank"] = "items/power_bomb_tank.json",
+        ["energy_tank"] = "items/energy_tank.json",
     };
 
     /// <summary>
     /// The message named <paramref name="message"/> written out, or null for a message that is no item's. A tank's after
-    /// the first of its kind is the cartridge's line, <c>&lt;message&gt;_cartridge</c>, under its title.
+    /// the first of its kind is the cartridge's: its line, <c>&lt;message&gt;_cartridge</c>, under its title, or the
+    /// title alone for one whose cartridge message has no line (the Energy Tank's).
     /// </summary>
     public static WrittenMessage? Write(GameSession session, string message, MessageLettering lettering)
     {
@@ -43,7 +45,10 @@ public static class ItemMessages
         if (!text.Has(message + "_description"))
             return null;
         if (FirstOnly.TryGetValue(message, out string? typeFile) && !FirstOfItsKind(session, typeFile))
-            return new WrittenMessage(text.Get(message + "_title"), [Pieces(session, message, lettering, text.Get(message + "_cartridge"))]);
+        {
+            return new WrittenMessage(text.Get(message + "_title"),
+                text.Has(message + "_cartridge") ? [Pieces(session, message, lettering, text.Get(message + "_cartridge"))] : []);
+        }
         var lines = new List<IReadOnlyList<WrittenPiece>>();
         foreach (string line in text.Get(message + "_description").Split('\n'))
             lines.Add(Pieces(session, message, lettering, line));
@@ -54,12 +59,14 @@ public static class ItemMessages
 
     /// <summary>
     /// Whether the item of the type in <paramref name="typeFile"/>, its message showing as it has just been collected, is the
-    /// first of its kind: the amount it expands holds no more than it added.
+    /// first of its kind: the amount it expands holds no more than Samus starts with and it added. She starts with energy
+    /// alone (<see cref="Engine.Actors.Player.StartingEnergy"/>).
     /// </summary>
     private static bool FirstOfItsKind(GameSession session, string typeFile)
     {
         ItemType type = ItemType.Read(session.Content.ReadData(typeFile));
-        return session.Player.Inventory.Capacity(type.Expands) <= type.ExpandsBy;
+        int starting = type.Expands == Engine.Actors.Inventory.Energy ? session.Player.StartingEnergy : 0;
+        return session.Player.Inventory.Capacity(type.Expands) <= starting + type.ExpandsBy;
     }
 
     /// <summary>The name of the words that say how the item <paramref name="message"/> announces is used now; null where none do.</summary>

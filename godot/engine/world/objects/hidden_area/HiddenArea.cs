@@ -44,6 +44,15 @@ public partial class HiddenArea : RoomObject
     [Export]
     public Rect2I CoverPart { get; set; }
 
+    /// <summary>
+    /// Where the room's own tiles it covers with lie, whole tiles in the room's own pixels: those tiles, as they are
+    /// shown, laid again and again across what it hides from the room's corner, so it is covered with the rock about it,
+    /// its pattern of tiles kept, under the fog laid over the room as the tiles about it are (the Pit's shaft and chamber
+    /// under its floor, #4554). None to cover with <see cref="Cover"/>.
+    /// </summary>
+    [Export]
+    public Rect2I CoverFrom { get; set; }
+
     /// <inheritdoc/>
     public override bool MustBeRemembered => true;
 
@@ -58,6 +67,8 @@ public partial class HiddenArea : RoomObject
     {
         ZAsRelative = false;
         _coverPicture = Cover.Length > 0 ? Room.Content.LoadTexture(Cover) : null;
+        // A cover of the room's own tiles lies as those tiles do, under the fog laid over the room; a picture of its rock
+        // over it, as over a low haze lying on the hidden floor.
         ZIndex = _coverPicture is null ? RoomDepth.Hidden : RoomDepth.HiddenUnderRock;
         LightMask = 0;
         if (!IsRemembered && PlayerIsInAReveal())
@@ -97,6 +108,12 @@ public partial class HiddenArea : RoomObject
     {
         if (_cover <= 0)
             return;
+        if (CoverFrom.HasArea())
+        {
+            DrawRoomTiles();
+            return;
+        }
+
         if (_coverPicture is not { } picture)
         {
             var black = new Color(0, 0, 0, _cover);
@@ -117,6 +134,35 @@ public partial class HiddenArea : RoomObject
                     Rect2I shown = new Rect2I(left, top, part.Size.X, part.Size.Y).Intersection(hidden);
                     var from = new Rect2I(part.Position + shown.Position - new Vector2I(left, top), shown.Size);
                     DrawTextureRectRegion(picture, shown, from, shade);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Covers what it hides with the room's tiles in <see cref="CoverFrom"/>, each tile of it the one that lies as far
+    /// into that rectangle, counted again and again from the room's corner.
+    /// </summary>
+    private void DrawRoomTiles()
+    {
+        Terrain terrain = Room.Terrain;
+        int size = terrain.TileSize;
+        if (CoverFrom.Position.X % size != 0 || CoverFrom.Position.Y % size != 0 || CoverFrom.Size.X % size != 0 || CoverFrom.Size.Y % size != 0)
+            throw new InvalidOperationException($"{Name}'s CoverFrom {CoverFrom} is not whole tiles of {size} pixels.");
+        Vector2I from = CoverFrom.Position / size, across = CoverFrom.Size / size;
+        var shade = new Color(1, 1, 1, _cover);
+        foreach (Rect2I hidden in Hides)
+        {
+            for (int row = hidden.Position.Y / size; row * size < hidden.End.Y; row++)
+            {
+                for (int column = hidden.Position.X / size; column * size < hidden.End.X; column++)
+                {
+                    string picture = terrain.PictureShownAt(from.Y + Mathf.PosMod(row - from.Y, across.Y), from.X + Mathf.PosMod(column - from.X, across.X));
+                    if (picture.Length == 0)
+                        continue;
+                    Rect2I shown = new Rect2I(column * size, row * size, size, size).Intersection(hidden);
+                    var part = new Rect2I(shown.Position - new Vector2I(column * size, row * size), shown.Size);
+                    DrawTextureRectRegion(Room.Content.LoadTexture(picture), shown, part, shade);
                 }
             }
         }

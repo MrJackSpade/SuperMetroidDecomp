@@ -355,6 +355,11 @@ HIDDEN_AREAS = {
         # the chamber and the tube, which the left door reaches openly (#4539).
         ('HiddenBallTube', [(256, 0, 256, 256)], [(496, 96, 48, 16), (0, 0, 512, 256)]),
     ],
+    'Pit': [
+        # The shaft down from the bomb blocks in the floor at the left door, and the chamber it leads to: revealed in the
+        # bombed blocks, or in the shaft and the chamber (#4554).
+        ('HiddenChamber', [(0, 224, 176, 288)], [(64, 160, 48, 64), (0, 224, 176, 288)]),
+    ],
 }
 
 # The covers of the hidden areas that cover with a picture of the room's own, by the node's name (HIDDEN_AREAS): the
@@ -365,9 +370,19 @@ HIDDEN_AREA_COVERS = {
     'HiddenLeftTunnel': ('tiles/{graphics}/1023.png', None),
 }
 
+# The covers of the hidden areas that cover with the room's own tiles beside them, laid again and again, by the node's
+# name (HIDDEN_AREAS): the rectangle of whole tiles taken, in the room's pixels. The Pit's shaft and chamber, covered
+# with the rock of mixed tiles beside them, row by row from the same rows, which one tile laid again and again would
+# not match (#4554).
+HIDDEN_AREA_TILE_COVERS = {
+    'HiddenChamber': (176, 224, 128, 288),
+}
+
 
 def hidden_area_cover(name: str) -> dict[str, str]:
-    """A hidden area's cover settings (HIDDEN_AREA_COVERS): none for one that covers with black."""
+    """A hidden area's cover settings (HIDDEN_AREA_COVERS, HIDDEN_AREA_TILE_COVERS): none for one that covers with black."""
+    if name in HIDDEN_AREA_TILE_COVERS:
+        return {'CoverFrom': 'Rect2i(%d, %d, %d, %d)' % HIDDEN_AREA_TILE_COVERS[name]}
     if name not in HIDDEN_AREA_COVERS:
         return {}
     picture, part = HIDDEN_AREA_COVERS[name]

@@ -16,7 +16,8 @@ namespace Game.Cinematics;
 /// Then, among shooting stars, Samus is seen waiting, shows herself as the clear time has earned, leaps and fires at
 /// the screen; her emblem comes together, the share of items found is typed, and she signs off.
 /// Shoot or start held through the credits skips them, as the opening's hold skips it (#4618), to the waiting that
-/// follows them, which the cartridge does not.
+/// follows them; start on the last screen leaves for the title, the game's save made at her ship, its game completed
+/// (#4619). Neither is the cartridge's.
 /// </summary>
 /// <remarks>
 /// It is written across three files: this one is its order of events, its floor and the things it shows; the others
@@ -150,6 +151,9 @@ public partial class Ending : Cinematic
 
     /// <summary>The circle that fills as shoot or start is held to skip the credits.</summary>
     private HoldToSkip? _skip;
+
+    /// <summary>The room and the entry point of a game saved in her gunship, where the save made at the end resumes.</summary>
+    private const string ShipRoom = "res://game/rooms/crateria/landing_site.tscn", ShipEntryPoint = "AtGunship";
     private CanvasLayer? _picture;
     private ColorRect? _backdrop;
     private TurningFloor? _floor;
@@ -255,6 +259,13 @@ public partial class Ending : Cinematic
         if (!WaitsOutDisplayFrame)
             Session.OpenUpdate();
 
+        // Start on the last screen leaves for the title, the game saved at her ship (#4619).
+        if (_phase == Phase.FinalMessage && Input.WasPressed(Engine.Input.GameAction.Pause))
+        {
+            SaveAtShip();
+            return true;
+        }
+
         _closing = WaitsOutDisplayFrame ? ClosingSoundWork.None : ClosingSoundWork.Usual;
         if (_phase == Phase.Setup)
         {
@@ -287,6 +298,23 @@ public partial class Ending : Cinematic
 
     /// <inheritdoc/>
     protected override GameMode Next() => new TitleMode();
+
+    /// <summary>
+    /// Makes the game's save as though she had saved in her gunship and the game were completed (#4619): its last save,
+    /// from before Mother Brain was beaten, so she can be fought again from it, resumed in the gunship, everything she
+    /// carries refilled as the gunship refills it, that it was saved there remembered as a save there remembers it, and
+    /// the game's completion recorded.
+    /// </summary>
+    private void SaveAtShip()
+    {
+        SaveData saved = Session.Saves.Read(Session.Slot);
+        saved.Room = ShipRoom;
+        saved.EntryPoint = ShipEntryPoint;
+        foreach ((string amount, int most) in saved.Capacities)
+            saved.Amounts[amount] = most;
+        saved.Facts = [.. saved.Facts.Union([SaveData.SavedAtFact(ShipEntryPoint), StoryEvents.GameCompleted]).Order(StringComparer.Ordinal)];
+        Session.Saves.Write(Session.Slot, saved);
+    }
 
     /// <summary>Whether shoot or start is held to skip: never under TAS SYNC, where the ending plays through as on the cartridge.</summary>
     private bool HoldsToSkip() =>

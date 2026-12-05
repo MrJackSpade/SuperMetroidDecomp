@@ -3,6 +3,12 @@ namespace Game.Data;
 /// <summary>The names of the story events: things that happen once and are remembered as facts in progress.</summary>
 public static class StoryEvents
 {
+    /// <summary>
+    /// The game has been played through to its end: recorded in the save written at the ending's last screen, as the
+    /// player leaves it for the title (#4619). It changes nothing of play.
+    /// </summary>
+    public const string GameCompleted = "game_completed";
+
     /// <summary>Zebes has woken: the planet is no longer quiet.</summary>
     public const string ZebesAwake = "zebes_awake";
 

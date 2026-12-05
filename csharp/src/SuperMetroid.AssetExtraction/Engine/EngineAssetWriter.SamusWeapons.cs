@@ -533,7 +533,11 @@ public sealed partial class EngineAssetWriter
                 glitch["charged_damage"] = MurderBeamDamage;
                 glitch["kinds"] = Kinds(beams);
                 foreach (JsonNode? shot in glitch["charged_shots"]!.AsArray())
+                {
                     shot!["projectile"] = MurderBeamProjectile(shot["projectile"]!.AsObject());
+                    // Its point shows where it strikes, a look of the Godot game's own (#4622).
+                    shot["scene"] = "res://game/samus/murder_shot.tscn";
+                }
             }
 
             // The Chainsaw's plain shot, the cartridge's uncharged Wave, Spazer and Plasma: unseen and still, struck for

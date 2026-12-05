@@ -2468,15 +2468,16 @@ public partial class Samus : Player
 
     /// <summary>
     /// Handles the item actions: cancel selects the beam alone; select moves on to the next thing she can use. An item
-    /// chosen while cancel is held is put away again once it has been used. The X-ray scope leaves her the choice, as
-    /// the cartridge's HUD goes on taking it while the X-ray holds time still. Either press forgets the charge, even one
-    /// that leaves the choice as it was, unless it lands on the grapple beam while the line is out.
+    /// chosen while cancel is held is put away again once it has been used. Either press forgets the charge, even one
+    /// that leaves the choice as it was, unless it lands on the grapple beam while the line is out. Not the cartridge's:
+    /// the X-ray scope holds the choice while it is out, where the cartridge's HUD goes on taking it while the X-ray holds
+    /// time still, the owner's ruling on a player's report (#4538).
     /// </summary>
     private void ChooseItem()
     {
-        // Only being in another's hands stops the choice. A state that merely takes her pose out of her control (a
-        // knockback, a shinespark, a crystal flash, the scope, a boss's grip) still lets her choose.
-        if (State.InAnothersHands)
+        // Being in another's hands stops the choice, and the scope out (#4538). A state that merely takes her pose out of
+        // her control (a knockback, a shinespark, a crystal flash, a boss's grip) still lets her choose.
+        if (State.InAnothersHands || State is XrayState)
             return;
 
         // The control style has its say (Samus.Controls.cs): the GBA style chooses apart from what is in her hand, and

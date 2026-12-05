@@ -52,12 +52,6 @@ public partial class TerrainShadows : Node2D
     private readonly List<int> _changed = [];
     private bool[] _outlinedAgain = [];
 
-    /// <summary>
-    /// The room's solid, covered and outline pixels as they were before they were last followed, kept to be written over
-    /// the next time rather than made anew: the size of the room's pixels each, made at every step of an animated tile
-    /// they were garbage on every update one steps (#4439).
-    /// </summary>
-    private bool[] _spareSolid = [], _spareBlocking = [], _spareCovered = [], _spareOutline = [];
 
     /// <summary>
     /// The room's open pixels something is drawn on in front of the room's things, a tile Samus passes through (#4391): the rock's face against them
@@ -76,7 +70,7 @@ public partial class TerrainShadows : Node2D
     /// The room's solid pixels as light meets them when it was last built, row by row; the room's width and height in
     /// pixels; and, for each of its pixels, how deep into rock it lies (<see cref="Depth"/>'s bytes), whether it lies at
     /// least <see cref="Reach"/> deep, and whether it is solid or an open speck shut within rock
-    /// (<see cref="WithoutSpecks"/>): the two outlines' pixels.
+    /// (<see cref="ShutSpecks"/>): the two outlines' pixels.
     /// </summary>
     private bool[]? _solid;
     private int _width, _height;
@@ -142,65 +136,96 @@ public partial class TerrainShadows : Node2D
         if (!whole && _changed.Count == 0)
             return;
         _tileChanges = tiles.TileChanges;
-        bool[] solid, blocking, covered, outline;
-        if (whole)
+        if (!whole)
         {
-            (solid, blocking, covered) = (tiles.SolidPixels(), tiles.BlockingPixels(), tiles.CoveredPixels());
-            outline = tiles.OutlinePixels(solid, covered);
-        }
-        else
-        {
-            (solid, blocking, covered, outline) =
-                (CopyInto(ref _spareSolid, _solid!), CopyInto(ref _spareBlocking, _blocking), CopyInto(ref _spareCovered, _covered), CopyInto(ref _spareOutline, _outline));
-            foreach (int tile in _changed)
-            {
-                tiles.WriteBlockingPixels(tile / columns, tile % columns, blocking);
-                tiles.WriteCoveredPixels(tile / columns, tile % columns, covered);
-            }
-
-            // A solid tile's pixels lit as rock read whether the tiles beside it stop light (Terrain.SolidPixels): they are
-            // worked out again for each tile changed and the four beside it.
-            Array.Clear(_outlinedAgain);
-            foreach (int tile in _changed)
-            {
-                int row = tile / columns, column = tile % columns;
-                foreach ((int down, int across) in (ReadOnlySpan<(int, int)>)[(row, column), (row - 1, column), (row + 1, column), (row, column - 1), (row, column + 1)])
-                {
-                    if (down < 0 || down >= tiles.Rows || across < 0 || across >= columns || _outlinedAgain[down * columns + across])
-                        continue;
-                    _outlinedAgain[down * columns + across] = true;
-                    tiles.WriteSolidPixels(down, across, solid);
-                }
-            }
-
-            // A tile's outline reads the pixels about its own: it is worked out again for each tile changed and those beside it.
-            Array.Clear(_outlinedAgain);
-            foreach (int tile in _changed)
-            {
-                int row = tile / columns, column = tile % columns;
-                for (int down = Math.Max(0, row - 1); down <= Math.Min(tiles.Rows - 1, row + 1); down++)
-                {
-                    for (int across = Math.Max(0, column - 1); across <= Math.Min(columns - 1, column + 1); across++)
-                    {
-                        if (_outlinedAgain[down * columns + across])
-                            continue;
-                        _outlinedAgain[down * columns + across] = true;
-                        tiles.WriteOutlinePixels(down, across, solid, covered, outline);
-                    }
-                }
-            }
+            FollowTiles(tiles, columns);
+            return;
         }
 
+        (bool[] solid, bool[] blocking, bool[] covered) = (tiles.SolidPixels(), tiles.BlockingPixels(), tiles.CoveredPixels());
+        bool[] outline = tiles.OutlinePixels(solid, covered);
         if (_solid is { } was && width == _width && height == _height)
         {
-            (bool[] wasBlocking, bool[] wasCovered, bool[] wasOutline) = (_blocking, _covered, _outline);
-            Change(was, solid, blocking, covered, outline, whole ? null : ChangedArea(tiles.TileSize, columns));
-            (_spareSolid, _spareBlocking, _spareCovered, _spareOutline) = (was, wasBlocking, wasCovered, wasOutline);
+            // The room's pixels as they were are the arrays it had: each patch is looked at against them.
+            var before = new Before(new Rect2I(0, 0, _width, _height), was, _blocking, _covered, _outline);
+            (_solid, _blocking, _covered, _outline) = (solid, blocking, covered, outline);
+            Change([.. Enumerable.Range(0, _patches.Length).Select(patch => (PatchArea(patch), before))], everything: true);
         }
         else
         {
             Build(solid, blocking, covered, outline, width, height);
         }
+    }
+
+    /// <summary>
+    /// Follows the tiles found changed alone: the room's pixels about them kept as they were (<see cref="ChangedArea"/>),
+    /// then their pixels, and those of the tiles beside them that read them, written again in place. The room's four
+    /// arrays of pixels were copied whole for each follow, 13 million bytes for the Dachora room, at each block a power
+    /// bomb's blast broke (#4582).
+    /// </summary>
+    private void FollowTiles(Terrain tiles, int columns)
+    {
+        List<(Rect2I Part, Before Was)> parts = [.. ChangedArea(tiles.TileSize, columns).Select(area => (area, Keep(area)))];
+        bool[] solid = _solid!;
+        foreach (int tile in _changed)
+        {
+            tiles.WriteBlockingPixels(tile / columns, tile % columns, _blocking);
+            tiles.WriteCoveredPixels(tile / columns, tile % columns, _covered);
+        }
+
+        // A solid tile's pixels lit as rock read whether the tiles beside it stop light (Terrain.SolidPixels): they are
+        // worked out again for each tile changed and the four beside it.
+        Array.Clear(_outlinedAgain);
+        foreach (int tile in _changed)
+        {
+            int row = tile / columns, column = tile % columns;
+            foreach ((int down, int across) in (ReadOnlySpan<(int, int)>)[(row, column), (row - 1, column), (row + 1, column), (row, column - 1), (row, column + 1)])
+            {
+                if (down < 0 || down >= tiles.Rows || across < 0 || across >= columns || _outlinedAgain[down * columns + across])
+                    continue;
+                _outlinedAgain[down * columns + across] = true;
+                tiles.WriteSolidPixels(down, across, solid);
+            }
+        }
+
+        // A tile's outline reads the pixels about its own: it is worked out again for each tile changed and those beside it.
+        Array.Clear(_outlinedAgain);
+        foreach (int tile in _changed)
+        {
+            int row = tile / columns, column = tile % columns;
+            for (int down = Math.Max(0, row - 1); down <= Math.Min(tiles.Rows - 1, row + 1); down++)
+            {
+                for (int across = Math.Max(0, column - 1); across <= Math.Min(columns - 1, column + 1); across++)
+                {
+                    if (_outlinedAgain[down * columns + across])
+                        continue;
+                    _outlinedAgain[down * columns + across] = true;
+                    tiles.WriteOutlinePixels(down, across, solid, _covered, _outline);
+                }
+            }
+        }
+
+        Change(parts, everything: false);
+    }
+
+    /// <summary>
+    /// The room's pixels in <paramref name="Area"/> as they were before a follow changed them: its solid, blocking, covered
+    /// and outline pixels, row by row across it.
+    /// </summary>
+    private sealed record Before(Rect2I Area, bool[] Solid, bool[] Blocking, bool[] Covered, bool[] Outline);
+
+    /// <summary>The room's pixels in <paramref name="area"/> as they are now, copied (<see cref="Before"/>).</summary>
+    private Before Keep(Rect2I area)
+    {
+        bool[] Copy(bool[] pixels)
+        {
+            var kept = new bool[area.Size.X * area.Size.Y];
+            for (int y = 0; y < area.Size.Y; y++)
+                Array.Copy(pixels, (area.Position.Y + y) * _width + area.Position.X, kept, y * area.Size.X, area.Size.X);
+            return kept;
+        }
+
+        return new Before(area, Copy(_solid!), Copy(_blocking), Copy(_covered), Copy(_outline));
     }
 
     /// <summary>
@@ -226,17 +251,6 @@ public partial class TerrainShadows : Node2D
         }
 
         return areas;
-    }
-
-    /// <summary><paramref name="pixels"/> copied into <paramref name="spare"/>, made anew where it is not their size, and it.</summary>
-    private static bool[] CopyInto(ref bool[] spare, bool[] pixels)
-    {
-        if (spare.Length != pixels.Length)
-            spare = new bool[pixels.Length];
-        Array.Copy(pixels, spare, pixels.Length);
-        bool[] copy = spare;
-        spare = [];
-        return copy;
     }
 
     /// <summary>The side of the square patches the room is kept in, in pixels.</summary>
@@ -266,12 +280,12 @@ public partial class TerrainShadows : Node2D
         // Worked out side by side, each part writing only its own: the depth in bands of rows, each read as far again about
         // it as a patch's is when it changes (Measure), and the specks beside it. Building a room's shadows was most of
         // the time it took to come in, on the one update (#4439). The occluders are nodes, made here alone.
-        bool[] shut = [];
+        var shut = new bool[width * height];
         int bands = (height + PatchSize - 1) / PatchSize;
         System.Threading.Tasks.Parallel.For(0, bands + 1, band =>
         {
             if (band == bands)
-                shut = WithoutSpecks(blocking, width, height);
+                ShutSpecks(blocking, shut, new Rect2I(0, 0, width, height), retrace: null);
             else
                 Measure(new Rect2I(0, band * PatchSize, width, Math.Min(PatchSize, height - band * PatchSize)), retrace: null);
         });
@@ -289,74 +303,65 @@ public partial class TerrainShadows : Node2D
     }
 
     /// <summary>
-    /// Follows the room's solid pixels where they changed from <paramref name="was"/>, and its open ones drawn on: the depth
-    /// measured again about each part whose rock or drawing changed, the specks found again where what stops light
-    /// changed, and each patch whose outlines' pixels changed, or those beside them, outlined again. The same, to the
-    /// pixel and the edge, as built whole. The parts are <paramref name="only"/>, the only places the pixels can have
-    /// changed, or every patch for null: Speed Booster Hall's spikes, turning every 8th update, measured again whole
-    /// patches of rock a quarter of the room wide, and found the whole room's specks again, though nothing that stops
-    /// light had changed (#4577).
+    /// Follows the room's pixels, now as they are, where they changed: in each of <paramref name="parts"/>, from how it was
+    /// (<see cref="Before"/>), the depth measured again about it where its rock or drawing changed, the specks found again
+    /// about it where what stops light changed, and each patch whose outlines' pixels changed, or those beside them,
+    /// outlined again. The same, to the pixel and the edge, as built whole. The parts are every patch, as
+    /// <paramref name="everything"/> has it where the room was worked out afresh, or the only places the pixels can have
+    /// changed: Speed Booster Hall's spikes, turning every 8th update, measured again whole patches of rock a quarter of
+    /// the room wide, and found the whole room's specks again, though nothing that stops light had changed (#4577).
     /// </summary>
-    private void Change(bool[] was, bool[] solid, bool[] blocking, bool[] covered, bool[] outline, IReadOnlyList<Rect2I>? only)
+    private void Change(IReadOnlyList<(Rect2I Part, Before Was)> parts, bool everything)
     {
-        (bool[] wasBlocking, bool[] wasCovered, bool[] wasOutline) = (_blocking, _covered, _outline);
-        (_solid, _blocking, _covered, _outline) = (solid, blocking, covered, outline);
         var retrace = new bool[_patches.Length];
         Rect2I room = new(0, 0, _width, _height);
-        bool Differs(bool[] before, bool[] after, Rect2I area)
+        bool Differs(bool[] before, Rect2I beforeArea, bool[] now, Rect2I area)
         {
             for (int y = area.Position.Y; y < area.End.Y; y++)
             {
-                if (!before.AsSpan(y * _width + area.Position.X, area.Size.X).SequenceEqual(after.AsSpan(y * _width + area.Position.X, area.Size.X)))
+                ReadOnlySpan<bool> was = before.AsSpan((y - beforeArea.Position.Y) * beforeArea.Size.X + area.Position.X - beforeArea.Position.X, area.Size.X);
+                if (!was.SequenceEqual(now.AsSpan(y * _width + area.Position.X, area.Size.X)))
                     return true;
             }
 
             return false;
         }
 
-        IEnumerable<Rect2I> parts = only ?? Enumerable.Range(0, _patches.Length).Select(PatchArea);
-        bool stopsChanged = only is null, measured = false;
-        foreach (Rect2I area in parts)
+        bool measured = false;
+        var stopsChanged = new List<Rect2I>();
+        foreach ((Rect2I part, Before was) in parts)
         {
-            if (Differs(was, solid, area) || Differs(wasCovered, covered, area) || Differs(wasOutline, outline, area))
+            if (Differs(was.Solid, was.Area, _solid!, part) || Differs(was.Covered, was.Area, _covered, part) || Differs(was.Outline, was.Area, _outline, part))
             {
-                Measure(area.Grow(DepthReach).Intersection(room), retrace);
+                Measure(part.Grow(DepthReach).Intersection(room), retrace);
                 measured = true;
             }
 
-            stopsChanged = stopsChanged || Differs(wasBlocking, blocking, area);
+            if (everything || Differs(was.Blocking, was.Area, _blocking, part))
+                stopsChanged.Add(part);
         }
 
         // The depth is given to the lights again only when some of it was measured: the whole room's, every update a
         // tile turns that changes none of it, was the awakened Wrecked Ship's main shaft's three million bytes (#4590).
         if (measured)
             Depth!.Update(Image.CreateFromData(_width, _height, false, Image.Format.R8, DepthBytes));
-        if (stopsChanged)
-            FindSpecksAgain(blocking, retrace);
+
+        // A speck lies wholly within LargestSpeck of any pixel of it, so a change of what stops light makes
+        // or ends specks only so near it: they are found again there, the whole room's no longer at each block broken
+        // (#4582).
+        if (everything)
+            ShutSpecks(_blocking, _shut, room, retrace);
+        else
+        {
+            foreach (Rect2I part in stopsChanged)
+                ShutSpecks(_blocking, _shut, part.Grow(1).Intersection(room), retrace);
+        }
+
         for (int patch = 0; patch < _patches.Length; patch++)
         {
             if (retrace[patch])
                 Outline(patch);
         }
-    }
-
-    /// <summary>The specks of what stops light found again (<see cref="WithoutSpecks"/>), marking in <paramref name="retrace"/> each patch where any changed, or beside it.</summary>
-    private void FindSpecksAgain(bool[] blocking, bool[] retrace)
-    {
-        bool[] shut = WithoutSpecks(blocking, _width, _height);
-        for (int y = 0; y < _height; y++)
-        {
-            int row = y * _width;
-            if (shut.AsSpan(row, _width).SequenceEqual(_shut.AsSpan(row, _width)))
-                continue;
-            for (int x = 0; x < _width; x++)
-            {
-                if (shut[row + x] != _shut[row + x])
-                    MarkAround(x, y, retrace);
-            }
-        }
-
-        _shut = shut;
     }
 
     /// <summary>
@@ -469,13 +474,20 @@ public partial class TerrainShadows : Node2D
     private const int LargestSpeck = 64;
 
     /// <summary>
-    /// <paramref name="solid"/> with every open speck shut that lies wholly within rock and is no larger than
-    /// <see cref="LargestSpeck"/>: the holes of a dithered tile, drawn only where its pixels are (the Green Bubbles
-    /// Missile Room's bubbles). Each was an outline of its own, nearly two thousand in a room, each drawn again for every
-    /// light casting shadows about it every frame; light reaches into none of them to be seen.
+    /// Writes into <paramref name="shut"/>, the room's, row by row, <paramref name="solid"/> with every open speck shut that
+    /// lies wholly within rock and is no larger than <see cref="LargestSpeck"/>: the holes of a dithered tile, drawn only
+    /// where its pixels are (the Green Bubbles Missile Room's bubbles). Each was an outline of its own, nearly two thousand
+    /// in a room, each drawn again for every light casting shadows about it every frame; light reaches into none of them to
+    /// be seen. It writes the pixels of <paramref name="near"/> and of every open place that touches it, reading the room
+    /// as far again about it as the largest speck reaches; marking in <paramref name="retrace"/>, if given, each patch
+    /// where a pixel changed, or beside it.
     /// </summary>
-    private static bool[] WithoutSpecks(bool[] solid, int width, int height)
+    private void ShutSpecks(bool[] solid, bool[] shut, Rect2I near, bool[]? retrace)
     {
+        int width = _width;
+        Rect2I window = near.Grow(LargestSpeck + 1).Intersection(new Rect2I(0, 0, _width, _height));
+        (int left, int top, int right, int bottom) = (window.Position.X, window.Position.Y, window.End.X, window.End.Y);
+
         // The open pixels in runs along each row, and the runs that touch in the row above joined into one open place,
         // side by side and up and down as a pixel's neighbours are: a room's open places found from its runs, a few
         // thousand, not by visiting each of its millions of open pixels in turn (#4326).
@@ -489,10 +501,10 @@ public partial class TerrainShadows : Node2D
         }
 
         int above = 0;
-        for (int y = 0; y < height; y++)
+        for (int y = top; y < bottom; y++)
         {
-            int row = y * width, first = runs.Count, x = 0;
-            while (x < width)
+            int row = y * width, first = runs.Count, x = left;
+            while (x < right)
             {
                 if (solid[row + x])
                 {
@@ -501,7 +513,7 @@ public partial class TerrainShadows : Node2D
                 }
 
                 int from = x;
-                while (x < width && !solid[row + x])
+                while (x < right && !solid[row + x])
                     x++;
                 joined.Add(runs.Count);
                 runs.Add((y, from, x));
@@ -525,28 +537,64 @@ public partial class TerrainShadows : Node2D
             above = first;
         }
 
-        // How large each open place is, and whether it reaches the room's edge.
+        // How large each open place is, whether it reaches the edge of what was read (one larger than a speck does, from
+        // the near area, and one at the room's edge), and whether it touches the near area.
         var size = new int[runs.Count];
         var reachesEdge = new bool[runs.Count];
+        var touches = new bool[runs.Count];
         for (int run = 0; run < runs.Count; run++)
         {
             (int y, int from, int to) = runs[run];
             int place = Place(run);
             size[place] += to - from;
-            reachesEdge[place] |= y == 0 || y == height - 1 || from == 0 || to == width;
+            reachesEdge[place] |= y == top || y == bottom - 1 || from == left || to == right;
+            touches[place] |= y >= near.Position.Y && y < near.End.Y && from < near.End.X && to > near.Position.X;
         }
 
-        bool[] shut = (bool[])solid.Clone();
+        void Set(int y, int from, int to, bool value)
+        {
+            if (retrace is null)
+            {
+                Array.Fill(shut, value, y * width + from, to - from);
+                return;
+            }
+
+            for (int x = from; x < to; x++)
+            {
+                if (shut[y * width + x] == value)
+                    continue;
+                shut[y * width + x] = value;
+                MarkAround(x, y, retrace);
+            }
+        }
+
+        // The near area's rock, then every open place touching it: shut where it is a speck, open where it is not.
+        for (int y = near.Position.Y; y < near.End.Y; y++)
+        {
+            int x = near.Position.X;
+            while (x < near.End.X)
+            {
+                if (!solid[y * width + x])
+                {
+                    x++;
+                    continue;
+                }
+
+                int from = x;
+                while (x < near.End.X && solid[y * width + x])
+                    x++;
+                Set(y, from, x, true);
+            }
+        }
+
         for (int run = 0; run < runs.Count; run++)
         {
             int place = Place(run);
-            if (size[place] > LargestSpeck || reachesEdge[place])
+            if (!touches[place])
                 continue;
             (int y, int from, int to) = runs[run];
-            Array.Fill(shut, true, y * width + from, to - from);
+            Set(y, from, to, size[place] <= LargestSpeck && !reachesEdge[place]);
         }
-
-        return shut;
     }
 
     /// <summary>

@@ -225,6 +225,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _showsPicturesIn.Clear();
         RebuildBlocks();
         PackPictures();
+        _changedSinceShown.Clear();
         Redraw();
     }
 
@@ -688,7 +689,6 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     public IReadOnlyList<Block> TakeHit(Hit hit, PixelRect area, bool atOnce = false)
     {
         var broken = new List<Block>();
-        bool revealed = false;
         foreach (Block block in BlocksIn(area))
         {
             // A block reacts by a room object it raises, which takes one of the room's places: with none free it does
@@ -696,10 +696,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             bool reacts = (block.Hidden && hit.CarriesAny(block.Type.HiddenUntil)) || hit.CarriesAny(block.Type.BrokenBy);
             if (reacts && !Places.TakeFor(block))
                 continue;
+            // A block uncovered and left standing looks different from then on, as one broken does.
             if (block.Hidden && hit.CarriesAny(block.Type.HiddenUntil))
             {
                 block.Reveal();
-                revealed = true;
+                _changedSinceShown.UnionWith(TilesOf(block.Rect));
             }
 
             if (hit.CarriesAny(block.Type.BrokenBy))
@@ -707,12 +708,10 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 block.Break(standsYet: !atOnce);
                 NoteBroken(block, hit);
                 broken.Add(block);
+                _changedSinceShown.UnionWith(TilesOf(block.Rect));
             }
         }
 
-        // A block uncovered and left standing looks different from then on, as one broken does.
-        if (revealed || broken.Count > 0)
-            Redraw();
         return broken;
     }
 
@@ -772,7 +771,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             return;
         block.Break();
         NoteBroken(block, by: null);
-        Redraw();
+        _changedSinceShown.UnionWith(TilesOf(block.Rect));
     }
 
     /// <summary>Keeps the sound of a block that has just broken, under a hit or under nothing that is one, to be asked for.</summary>
@@ -860,11 +859,12 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         }
     }
 
-    /// <summary>Plays one update of the terrain: its animations (<see cref="StepAnimations"/>) and its changes (<see cref="StepChanges"/>).</summary>
+    /// <summary>Plays one update of the terrain: its animations (<see cref="StepAnimations"/>) and its changes (<see cref="StepChanges"/>), shown (<see cref="ShowChanges"/>).</summary>
     public void Step()
     {
         StepAnimations();
         StepChanges();
+        ShowChanges();
     }
 
     /// <summary>
@@ -875,9 +875,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _updates++;
         // Only the moving tiles whose picture turns on this update are drawn and lit again: Speed Booster Hall, 192
         // tiles across, worked out every tile it has on every update while its spikes moved, which turn every 8th (#4577).
-        List<(int Row, int Column)> turned = [.. _movingTiles.Where(at => _tiles[at.Row][at.Column].PictureAt(_updates) != _tiles[at.Row][at.Column].PictureAt(_updates - 1))];
-        if (turned.Count > 0)
-            Redraw(turned);
+        _changedSinceShown.UnionWith(_movingTiles.Where(at => _tiles[at.Row][at.Column].PictureAt(_updates) != _tiles[at.Row][at.Column].PictureAt(_updates - 1)));
     }
 
     /// <summary>
@@ -886,12 +884,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// </summary>
     public void StepChanges()
     {
-        var changed = new List<(int Row, int Column)>();
         foreach (Block block in _blocks)
         {
             bool stood = !block.Broken, reacted = block.IsReacting;
             if (block.Step())
-                changed.AddRange(TilesOf(block.Rect));
+                _changedSinceShown.UnionWith(TilesOf(block.Rect));
             if (stood && block.Broken)
                 NoteBroken(block, by: null);
             if (block.HasShownItsBreaking && block.Type.Records.Length > 0)
@@ -915,9 +912,26 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             Places.Free(reaction);
             _halfwayReactions.Remove(reaction);
         }
+    }
 
-        if (changed.Count > 0)
-            Redraw(changed);
+    /// <summary>
+    /// The tiles whose picture, kind or block has changed since the terrain was last shown (<see cref="ShowChanges"/>):
+    /// a moving tile turned, a block broken, revealed, giving way or grown back.
+    /// </summary>
+    private readonly HashSet<(int Row, int Column)> _changedSinceShown = [];
+
+    /// <summary>
+    /// Draws again, and lights again, the tiles that changed since it was last shown, all at once: asked once an update,
+    /// as the room shows everything where it stands. A power bomb's blast breaking a room's blocks one hit after another
+    /// drew and lit the whole room again for each, up to seven times an update in the Dachora room (#4582).
+    /// </summary>
+    internal void ShowChanges()
+    {
+        if (_changedSinceShown.Count == 0)
+            return;
+        List<(int Row, int Column)> changed = [.. _changedSinceShown];
+        _changedSinceShown.Clear();
+        Redraw(changed);
     }
 
     /// <summary>The tiles a rectangle of the room's pixels lies on.</summary>

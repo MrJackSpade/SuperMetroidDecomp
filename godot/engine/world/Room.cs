@@ -1723,6 +1723,8 @@ public partial class Room : Node2D
     /// <summary>Puts every node where its exact place says, with the room where the display has it.</summary>
     private void ShowAll()
     {
+        // The tiles changed this update are drawn and lit again, all at once (#4582).
+        Terrain.ShowChanges();
         Camera camera = Session.Camera;
         ShownView shown = Session.Shown;
         ViewReach reach = _reach ?? throw NotSetUp();

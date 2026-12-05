@@ -240,6 +240,8 @@ public partial class FxShots : Node
         ("msgbox_cap-missiles_msg-missile_tank_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("msgbox_cap-power_bombs_msg-power_bomb_tank_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("t4527_ridley_hidden_dark100_at20.120.250", "res://game/rooms/norfair/ridley.tscn", "-", -1, -1, Facing.Right, false, 251),
+        ("t4550_ridley_lit_dark100_at60.120", "res://game/rooms/norfair/ridley.tscn", "-", 190, 404, Facing.Left, false, 121),
+        ("t4550_ridley_lit_dark100_off-VisorLight_at60.120", "res://game/rooms/norfair/ridley.tscn", "-", 190, 404, Facing.Left, false, 121),
         ("t4535_bull_dark0_at60", "res://game/rooms/maridia/west_aqueduct_quicksand.tscn", "-", 120, 200, Facing.Left, false, 61),
         ("t4535_bull_dark100_at60", "res://game/rooms/maridia/west_aqueduct_quicksand.tscn", "-", 120, 200, Facing.Left, false, 61),
         ("t4539_redfish_shaft_at30", "res://game/rooms/maridia/red_fish.tscn", "-", 640, 200, Facing.Left, false, 31),

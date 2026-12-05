@@ -131,9 +131,11 @@ public partial class SurfaceEmission : Node2D
     /// <summary>
     /// How strongly a creature's faint glow shines (<see cref="AddFaintTo"/>), an enemy's and what it launches: 30% less
     /// than an item's (the owner's, 2026-12-03, #4395: "dim the general enemy emission by 30%"), and 30% less again (the
-    /// owner's, 2026-12-04, #4466: "lower the emit by 30%").
+    /// owner's, 2026-12-04, #4466: "lower the emit by 30%"), and 20% less again, the glows set for particular parts as
+    /// they are (the owner's, 2026-12-05, #4559: "lower the global enemy brightness by another 20%. Only the global emit
+    /// though, not the specifically targeted areas with their own emit").
     /// </summary>
-    public const float CreatureGlow = PickupGlow * 0.7f * 0.7f;
+    public const float CreatureGlow = PickupGlow * 0.7f * 0.7f * 0.8f;
 
     /// <summary>The most other glows of its visual a faint glow leaves their pixels to.</summary>
     private const int MostMasks = 4;

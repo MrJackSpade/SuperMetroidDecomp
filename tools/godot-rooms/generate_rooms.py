@@ -355,6 +355,18 @@ HIDDEN_AREAS = {
         # the chamber and the tube, which the left door reaches openly (#4539).
         ('HiddenBallTube', [(256, 0, 256, 256)], [(496, 96, 48, 16), (0, 0, 512, 256)]),
     ],
+    'SingleChamber': [
+        # The morph ball tunnel from the shaft's top right to the chamber of bomb blocks, the closed screen right of the
+        # shaft's top, which the wide display shows from the shaft: revealed where the cartridge opens that screen, in the
+        # tunnel past its mouth, or coming from the right past the wall below the chamber's end (#4576).
+        ('HiddenBallTunnel', [(256, 0, 256, 256)], [(256, 0, 256, 256), (1232, 160, 16, 48)]),
+    ],
+    'IceBeamSnake': [
+        # The way to the Ice Beam room's door, the closed screen right of the snake's middle, which the wide display
+        # shows from the snake: revealed where the cartridge opens that screen, in the tunnel at the snake's right wall,
+        # or in it, arriving through the door (#4578).
+        ('HiddenIceBeamWay', [(256, 256, 256, 256)], [(240, 368, 16, 16), (256, 256, 256, 256)]),
+    ],
     'Pit': [
         # The shaft down from the bomb blocks in the floor at the left door, and the chamber it leads to: revealed in the
         # bombed blocks, or in the shaft and the chamber (#4554).

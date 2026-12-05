@@ -80,27 +80,30 @@ public partial class FallingSpores : OverlayEffect
 
     /// <summary>
     /// The petals in the overlay's pictures: each separate mark of the first picture, with the marks at the same place
-    /// in the pictures after it, as one petal tumbling; one of each different tumble.
+    /// in the pictures after it, as one petal tumbling; one of each different tumble. Each picture's marks are found once,
+    /// from its bytes: found again for every petal, a pixel at a time through the engine, they held the update the
+    /// Dachora room came in on for 450 ms on the desktop, seconds on the handheld (#4584).
     /// </summary>
     private static List<Texture2D[]> PetalsOf(Texture2D[] frames)
     {
-        Image[] images = [.. frames.Select(frame =>
+        Picture[] pictures = [.. frames.Select(frame =>
         {
             Texture2D own = frame is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : frame;
             Image image = own.GetImage();
             if (image.IsCompressed())
                 image.Decompress();
             image.Convert(Image.Format.Rgba8);
-            return image;
+            return new Picture(image.GetWidth(), image.GetHeight(), image.GetData());
         })];
+        List<Rect2I>[] marks = [.. pictures.Select(Marks)];
         var kinds = new List<Texture2D[]>();
         var known = new HashSet<string>();
-        foreach (Rect2I mark in Marks(images[0]))
+        foreach (Rect2I mark in marks[0])
         {
             // The same petal in each picture lies about the same place: the marks of each picture over the first's,
             // a pixel around it.
             var around = new Rect2I(mark.Position - Vector2I.One, mark.Size + Vector2I.One * 2);
-            Image[] shapes = [.. images.Select(image => Cut(image, Marks(image).Where(other => other.Intersects(around)).Aggregate(around, (all, other) => all.Merge(other))))];
+            Image[] shapes = [.. pictures.Select((picture, at) => Cut(picture, marks[at].Where(other => other.Intersects(around)).Aggregate(around, (all, other) => all.Merge(other))))];
             string key = string.Join("|", shapes.Select(shape => Convert.ToBase64String(shape.GetData())));
             if (known.Add(key))
                 kinds.Add([.. shapes.Select(shape => (Texture2D)ImageTexture.CreateFromImage(shape))]);
@@ -111,21 +114,31 @@ public partial class FallingSpores : OverlayEffect
         return kinds;
     }
 
-    /// <summary>The rectangles of a picture's separate marks: what is not black, its pixels touching, corners included.</summary>
-    private static List<Rect2I> Marks(Image image)
+    /// <summary>A picture's pixels, four bytes each (red, green, blue, clearness), row by row.</summary>
+    private sealed record Picture(int Width, int Height, byte[] Pixels)
     {
-        int width = image.GetWidth(), height = image.GetHeight();
+        /// <summary>Whether the pixel at a place is not black.</summary>
+        public bool Lit(int x, int y)
+        {
+            int at = (y * Width + x) * 4;
+            return Pixels[at] > 0 || Pixels[at + 1] > 0 || Pixels[at + 2] > 0;
+        }
+    }
+
+    /// <summary>The rectangles of a picture's separate marks: what is not black, its pixels touching, corners included.</summary>
+    private static List<Rect2I> Marks(Picture picture)
+    {
+        int width = picture.Width, height = picture.Height;
         var seen = new bool[width * height];
         var marks = new List<Rect2I>();
-        bool Lit(int x, int y) => image.GetPixel(x, y) is { R: > 0 } or { G: > 0 } or { B: > 0 };
+        var open = new Stack<Vector2I>();
         for (int y0 = 0; y0 < height; y0++)
         {
             for (int x0 = 0; x0 < width; x0++)
             {
-                if (seen[y0 * width + x0] || !Lit(x0, y0))
+                if (seen[y0 * width + x0] || !picture.Lit(x0, y0))
                     continue;
                 var rect = new Rect2I(x0, y0, 1, 1);
-                var open = new Stack<Vector2I>();
                 open.Push(new Vector2I(x0, y0));
                 seen[y0 * width + x0] = true;
                 while (open.Count > 0)
@@ -137,7 +150,7 @@ public partial class FallingSpores : OverlayEffect
                         for (int dx = -1; dx <= 1; dx++)
                         {
                             int x = at.X + dx, y = at.Y + dy;
-                            if (x >= 0 && y >= 0 && x < width && y < height && !seen[y * width + x] && Lit(x, y))
+                            if (x >= 0 && y >= 0 && x < width && y < height && !seen[y * width + x] && picture.Lit(x, y))
                             {
                                 seen[y * width + x] = true;
                                 open.Push(new Vector2I(x, y));
@@ -154,21 +167,24 @@ public partial class FallingSpores : OverlayEffect
     }
 
     /// <summary>The part of a picture within a rectangle, kept to the picture, its black made clear.</summary>
-    private static Image Cut(Image image, Rect2I rect)
+    private static Image Cut(Picture picture, Rect2I rect)
     {
-        rect = rect.Intersection(new Rect2I(0, 0, image.GetWidth(), image.GetHeight()));
-        Image part = image.GetRegion(rect);
-        for (int y = 0; y < part.GetHeight(); y++)
+        rect = rect.Intersection(new Rect2I(0, 0, picture.Width, picture.Height));
+        var part = new byte[rect.Size.X * rect.Size.Y * 4];
+        for (int y = 0; y < rect.Size.Y; y++)
         {
-            for (int x = 0; x < part.GetWidth(); x++)
+            for (int x = 0; x < rect.Size.X; x++)
             {
-                Color colour = part.GetPixel(x, y);
-                if (colour.R == 0 && colour.G == 0 && colour.B == 0)
-                    part.SetPixel(x, y, Colors.Transparent);
+                int from = ((rect.Position.Y + y) * picture.Width + rect.Position.X + x) * 4, to = (y * rect.Size.X + x) * 4;
+                // Black is made clear: Godot's clear colour, white with no clearness left.
+                if (picture.Lit(rect.Position.X + x, rect.Position.Y + y))
+                    Array.Copy(picture.Pixels, from, part, to, 4);
+                else
+                    (part[to], part[to + 1], part[to + 2]) = (255, 255, 255);
             }
         }
 
-        return part;
+        return Image.CreateFromData(rect.Size.X, rect.Size.Y, false, Image.Format.Rgba8, part);
     }
 
     /// <inheritdoc/>

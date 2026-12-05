@@ -29,6 +29,20 @@ public static class BehindFront
     public static void Throw(PointLight2D lamp)
     {
         ArgumentNullException.ThrowIfNull(lamp);
-        lamp.RangeItemCullMask = Mask | AirLight.Mask;
+        lamp.RangeItemCullMask = Mask;
+        ShowInAir(lamp);
+    }
+
+    /// <summary>
+    /// Has <paramref name="lamp"/>, thrown from behind the front, show in the air there (<see cref="AirLight"/>), its
+    /// shadows falling there: an item takes a light's shadows only where its own light mask is among those the light
+    /// casts shadows for, and her visor's cone in the air, lighting the air without casting its shadows on it, went on
+    /// through every wall, pillar and block (#4558).
+    /// </summary>
+    public static void ShowInAir(PointLight2D lamp)
+    {
+        ArgumentNullException.ThrowIfNull(lamp);
+        lamp.RangeItemCullMask |= AirLight.Mask;
+        lamp.ShadowItemCullMask |= AirLight.Mask;
     }
 }

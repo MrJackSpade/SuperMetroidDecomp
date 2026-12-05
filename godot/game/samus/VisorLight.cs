@@ -93,7 +93,7 @@ public partial class VisorLight : Node2D
     {
         Name = "BeamInAir", TextureScale = BeamReach * ShownInAir, Color = Visor, Energy = 1.8f, Height = 160,
         ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
-        RangeItemCullMask = AirLight.Mask,
+        RangeItemCullMask = 0,
     };
 
     private readonly PointLight2D _front = new()
@@ -108,6 +108,7 @@ public partial class VisorLight : Node2D
         // inside her helmet, it never falls on what is drawn in front of her (a door's frame and rim, a tube she is inside).
         // Her beam's two lights share that between them: one lights what it falls on, the other shows in the air.
         BehindFront.Throw(_front);
+        BehindFront.ShowInAir(_beamInAir);
         // The glint on the glass shows on what it falls on alone, not in the air.
         _point.RangeItemCullMask = BehindFront.Mask;
 

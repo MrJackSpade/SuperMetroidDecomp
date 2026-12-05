@@ -183,6 +183,7 @@ public partial class FxShots : Node
         ("botwoonhit_t4599_dark100_at799.800.801.802.803.804.805.806", "res://game/rooms/maridia/botwoon.tscn", "ToBotwoonHallway", -1, -1, Facing.Right, false, 807),
         ("t4600_precious_ToDraygon_at60", "res://game/rooms/maridia/the_precious.tscn", "ToDraygon", -1, -1, Facing.Right, false, 61),
         ("t4601_draygon_brood_dark100_at300.400.500.600.700.800.900", "res://game/rooms/maridia/draygon.tscn", "ToSpaceJump", -1, -1, Facing.Right, false, 901),
+        ("t4610_wasteland_pocket_at30", "res://game/rooms/norfair/wasteland.tscn", "-", 60, 150, Facing.Left, false, 31),
         ("t4607_springball_dark100_shellopen_at60", "res://game/rooms/maridia/springball.tscn", "-", 340, 360, Facing.Right, false, 61),
         ("t4607_springball_shellopen_at60", "res://game/rooms/maridia/springball.tscn", "-", 340, 360, Facing.Right, false, 61),
         ("bomb_power_t4609_flyway_powerbombs_at166.168.170.172.174.176.178.180.184.188.192.196.200", "res://game/rooms/crateria/flyway.tscn", "ToParlor", -1, -1, Facing.Right, false, 230),
@@ -1067,6 +1068,14 @@ public partial class FxShots : Node
                     botwoon.TakeHit(new Engine.Shared.Hit(20, Engine.Shared.HitSide.Player, new Engine.Shared.HitKind(Game.Data.HitKinds.Missile)), botwoon.GetNode<Engine.Collision.Collider>("Hurtbox"));
                 if (_frames >= 795)
                     GD.Print($"[botwoon] f{_frames} z{head.ZIndex} flash{botwoon.IsFlashing}");
+            }
+
+            // A row "_pocket" has the Wasteland's screens as the triggers into its power bomb pocket leave them (#4610).
+            if (name.Contains("_pocket", StringComparison.Ordinal) && _frames == 1)
+            {
+                Node pocketRoom = Everything(_loop).OfType<Engine.World.Room>().First();
+                pocketRoom.GetNode<Engine.World.CameraZone>("Screen0x0").Triggered("open_to_top");
+                pocketRoom.GetNode<Engine.World.CameraZone>("Screen1x0").Triggered("close");
             }
 
             // A row "_shellopen" opens the room's item shells on frame 2, showing the items they hold (#4607).

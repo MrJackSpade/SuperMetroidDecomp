@@ -375,9 +375,9 @@ public partial class SurfaceEmission : Node2D
     /// <summary>
     /// How much of its glow and its light it gives off now: an enemy's as much as the darkness is set to (<see
     /// cref="World.WorldLight.Darkness"/>), none with none of it, as the cartridge's world shows no light of its own,
-    /// and all with all of it (#4535); anything else's all.
+    /// and all with the usual darkness or more (#4535); anything else's all.
     /// </summary>
-    private float Share => _ofEnemy ? FindRoom()?.Session.Light.Darkness ?? 1 : 1;
+    private float Share => _ofEnemy ? Math.Min(FindRoom()?.Session.Light.Darkness ?? 1, 1) : 1;
 
     /// <inheritdoc/>
     public override void _Ready()

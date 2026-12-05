@@ -11,8 +11,18 @@ public static class PlayerSettings
     /// <summary>Every lighting effect: the rooms' darkness, the light things give off and throw, and their shadows.</summary>
     public static readonly FlagSetting Lights = new("lights", fallback: true);
 
-    /// <summary>How dark the rooms are while the lights are on, from none, the cartridge's, to the full darkness of the lighting.</summary>
-    public static readonly LevelSetting Darkness = new("darkness", FullLevel, FullLevel, LevelStep);
+    /// <summary>
+    /// The darkness's usual level, its default, and how far a step of it goes: half its most, so a bright screen may be
+    /// given twice the usual darkness (#4565); in steps of half a level's, so every darkness it could be set to when the
+    /// usual was its most can still be set.
+    /// </summary>
+    public const int UsualDarkness = FullLevel / 2, DarknessStep = LevelStep / 2;
+
+    /// <summary>
+    /// How dark the rooms are while the lights are on: from none, the cartridge's, through the lighting's usual darkness
+    /// at <see cref="UsualDarkness"/>, to twice it at the most.
+    /// </summary>
+    public static readonly LevelSetting Darkness = new("darkness", UsualDarkness, FullLevel, DarknessStep);
 
     /// <summary>Every effect drawn in depth in place of the cartridge's pictures: shots, blasts, liquids and particles.</summary>
     public static readonly FlagSetting Effects3D = new("effects_3d", fallback: true);
@@ -135,7 +145,7 @@ public static class PlayerSettings
     /// <summary>The time the ending takes the game to have been cleared in, in place of the time played; off for the time played.</summary>
     public static readonly MinutesSetting EndingTime = new("ending_time");
 
-    /// <summary>The darkness as a share of its full strength: none while the lights are off.</summary>
+    /// <summary>The darkness as a share of the usual (<see cref="UsualDarkness"/>), up to two: none while the lights are off.</summary>
     public static float DarknessShare(LayeredSettings settings) =>
-        Lights.In(settings) ? Darkness.Share(settings) : 0;
+        Lights.In(settings) ? Darkness.In(settings) / (float)UsualDarkness : 0;
 }

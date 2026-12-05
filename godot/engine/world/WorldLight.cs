@@ -121,22 +121,36 @@ public sealed class WorldLight
 
     /// <summary>
     /// The light the lighting leaves: all of it while the lighting is switched off; otherwise the world's own dark, or a
-    /// lit room's slight one, at the share of it the darkness is set to.
+    /// lit room's slight one, at the share of it the darkness is set to, up to the usual; and past it, the usual dark
+    /// laid over the world again as many times as the share is (#4565): twice, at a share of two, leaves the share of
+    /// the light the usual leaves of what it left.
     /// </summary>
-    private float LightingLeft => !Shows(Look.Lighting) ? 1 : 1 - _darkness * (_roomLit ? LitRoomDark : WorldDark);
+    private float LightingLeft
+    {
+        get
+        {
+            if (!Shows(Look.Lighting))
+                return 1;
+            float dark = _roomLit ? LitRoomDark : WorldDark;
+            return _darkness <= 1 ? 1 - _darkness * dark : MathF.Pow(1 - dark, _darkness);
+        }
+    }
+
+    /// <summary>The most the darkness is laid over the world, as a share of the usual: twice it (#4565).</summary>
+    public const float MostDarkness = 2;
 
     private float _darkness = 1;
 
     /// <summary>
-    /// How much of the darkness is laid over the world, as a share of its full strength: none, the world as the
-    /// cartridge shows it, to all of it, the usual.
+    /// How much of the darkness is laid over the world, as a share of the usual: none, the world as the cartridge shows
+    /// it, through one, the usual, to <see cref="MostDarkness"/>, the usual laid twice.
     /// </summary>
     public float Darkness
     {
         get => _darkness;
         set
         {
-            _darkness = Math.Clamp(value, 0f, 1f);
+            _darkness = Math.Clamp(value, 0f, MostDarkness);
             Show();
         }
     }

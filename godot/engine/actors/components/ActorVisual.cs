@@ -235,8 +235,8 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
     /// <summary>
     /// Whether the lights falling on it catch its outline, as they catch a wall's face, whatever depth it is drawn at:
     /// a thing unseen in the dark, its colours shown see-through, whose outline alone the light shows. Drawn behind the
-    /// front it takes every light that would fall on it there, her visor's too. Ridley's, until he has come out of the
-    /// dark (#4550).
+    /// front it takes every light that would fall on it there, her visor's too. Its colours unseen, the light its outline
+    /// catches is the light's own colour, not its colours'. Ridley's, until he has come out of the dark (#4550).
     /// </summary>
     public bool OutlineCatchesLight { get; set; }
 
@@ -263,6 +263,7 @@ public partial class ActorVisual : Node2D, Ui.IRecoloured
         {
             _edges.Visible = edged;
             _edges.LightMask = inFront ? World.EdgeLight.FrontLit : World.BehindFront.Lit;
+            _edges.OwnColours = !OutlineCatchesLight;
         }
     }
 

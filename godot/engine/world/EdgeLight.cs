@@ -23,6 +23,7 @@ public partial class EdgeLight : Node2D
     private static readonly StringName PastEdgeCoveredUniform = "past_edge_covered";
     private static readonly StringName PictureSizeUniform = "picture_size";
     private static readonly StringName ReachUniform = "reach";
+    private static readonly StringName OwnColoursUniform = "own_colours";
 
     /// <summary>
     /// The lights that reach what stands in front of the room's lights: every light but her visor's (<see
@@ -46,6 +47,9 @@ public partial class EdgeLight : Node2D
         uniform float cell = 0.0;
         uniform float cell_inset = 0.0;
         uniform float picture_size = 0.0;
+        // Whether the light caught is of its picture's own colours, as on a thing seen, or of the light's own colour, as
+        // on a thing whose colours are unseen.
+        uniform bool own_colours = true;
         void fragment() {
             // Nothing of its own colour is added: only the light on it.
             COLOR = vec4(0.0, 0.0, 0.0, COLOR.a);
@@ -92,7 +96,8 @@ public partial class EdgeLight : Node2D
             float facing = clamp(dot(normalize(NORMAL), normalize(LIGHT_DIRECTION)), 0.0, 1.0);
             // A clear pixel takes none, whatever colour it keeps: only what the picture shows is lit.
             vec4 own = texture(TEXTURE, UV);
-            LIGHT = vec4(own.rgb * own.a * LIGHT_COLOR.rgb * facing * side * left * left, LIGHT_COLOR.a);
+            vec3 catches = own_colours ? own.rgb : vec3(1.0);
+            LIGHT = vec4(catches * own.a * LIGHT_COLOR.rgb * facing * side * left * left, LIGHT_COLOR.a);
         }
         """;
 
@@ -126,12 +131,33 @@ public partial class EdgeLight : Node2D
 
     private (int Picture, int Inset, int Cell)? _cells;
 
+    /// <summary>
+    /// Whether the light its outline catches is of its picture's own colours, as on a thing seen, or of the light's own
+    /// colour, as on a thing whose colours are unseen, shown see-through: hidden Ridley's, a dark purple, let almost
+    /// none of the visor's light show (#4550).
+    /// </summary>
+    internal bool OwnColours
+    {
+        get => _ownColours;
+        set
+        {
+            if (_ownColours == value)
+                return;
+            _ownColours = value;
+            if (Material is ShaderMaterial look)
+                look.SetShaderParameter(OwnColoursUniform, value);
+        }
+    }
+
+    private bool _ownColours = true;
+
     /// <inheritdoc/>
     public override void _EnterTree()
     {
         var look = new ShaderMaterial { Shader = Look };
         look.SetShaderParameter(PastEdgeCoveredUniform, PastEdgeCovered);
         look.SetShaderParameter(ReachUniform, (float)TerrainShadows.Reach);
+        look.SetShaderParameter(OwnColoursUniform, _ownColours);
         ShowCells(look);
         Material = look;
     }

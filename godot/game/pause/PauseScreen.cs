@@ -28,7 +28,8 @@ namespace Game;
 /// </summary>
 /// <remarks>
 /// Its data gives its "backdrop" colour; the picture behind everything for each area ("backdrops"); the pictures
-/// of its "frame"; its three "buttons" ("map", "exit", "samus"), each "lit" or "dim"; its "fade" (how many "levels"
+/// of its "frame"; its three "buttons" ("map", "exit", "samus"), each "lit" or "dim"; the "options_field", the lit
+/// buttons' field with no letters, the options page's name is lettered in (#4552); its "fade" (how many "levels"
 /// of darkness there are, the updates it waits before each step of a fade ("wait"), and before each step of the
 /// fade out of a page ("page_out_wait")); "held_repeat_delay", the updates the buttons held must stay the same
 /// before one of them turns the page or leaves, on the update after; its "map", a plane behind the
@@ -120,10 +121,11 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private const string OptionsName = "CONFIG";
 
     /// <summary>
-    /// The side field's frame, in pixels, and the space kept between it and the name's letters, which fill their cells
-    /// to the edge: without it the name's first and last letters lie on the frame (#4519).
+    /// The side field's frame, in pixels: its left edge; its right, a shade inside the frame; its top; and its bottom,
+    /// a shade inside the frame (#4552). And the space kept between its edges and the name's letters, which fill their
+    /// cells to the edge: without it the name's first and last letters lie on the frame (#4519).
     /// </summary>
-    private const int FieldEdge = 1, FieldSpace = 1;
+    private const int FieldLeft = 1, FieldRight = 2, FieldTop = 2, FieldBottom = 3, FieldSpace = 1;
 
     /// <summary>One thing the selector can rest on: a piece of equipment, or one of the two lines of her reserves.</summary>
     private sealed record Line(string Equipment, string Group, DataNode Selector);
@@ -1146,8 +1148,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
     /// <summary>
     /// Shows at <paramref name="at"/>, a side of the bar, the page <paramref name="named"/>: the map's or the equipment's
-    /// lit button, or OPTIONS as text (#4463) in the side's field, which the cartridge draws for five letters and so is
-    /// drawn here as wide as the word with a space inside its frame, its edges kept, grown toward the middle of the bar.
+    /// lit button, or the options page's name as text (#4463) in the side's field, which the cartridge draws for five
+    /// letters and so is drawn here as wide as the word with a space inside its frame, its edges kept, grown toward the
+    /// middle of the bar: in black on the lit buttons' yellow field, as the buttons beside it are lettered (#4552).
     /// </summary>
     private void ShowSide(Node2D parent, Vector2 at, Named named, bool growsRight)
     {
@@ -1158,17 +1161,20 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             return;
         }
 
-        Texture2D field = Session.Content.LoadTexture(buttons.Get("map").Text("dim"));
-        int width = OptionsName.Length * Menus.OptionsMenuLook.CellWidth + 2 * (FieldEdge + FieldSpace);
-        float x = growsRight ? at.X : at.X + field.GetWidth() - width;
+        Texture2D field = Session.Content.LoadTexture(Data().Text("options_field"));
+        int buttonWidth = Session.Content.LoadTexture(buttons.Get("map").Text("lit")).GetWidth();
+        int width = OptionsName.Length * Menus.OptionsMenuLook.CellWidth + FieldLeft + FieldRight + 2 * FieldSpace;
+        float x = growsRight ? at.X : at.X + buttonWidth - width;
         parent.AddChild(new NinePatchRect
         {
             Name = "OptionsField", Texture = field, Position = new Vector2(x, at.Y), Size = new Vector2(width, field.GetHeight()),
-            PatchMarginLeft = FieldEdge, PatchMarginRight = FieldEdge, PatchMarginTop = 2, PatchMarginBottom = 2,
+            PatchMarginLeft = FieldLeft, PatchMarginRight = FieldRight, PatchMarginTop = FieldTop, PatchMarginBottom = FieldBottom,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
         });
         int height = Menus.OptionsMenuLook.CellHeight(Menus.OptionsMenuLook.Lettering.Small);
-        parent.AddChild(Menus.OptionsMenuLook.Words("Options", OptionsName, Menus.OptionsMenuLook.Lettering.Small, (int)x + FieldEdge + FieldSpace, (int)at.Y + (field.GetHeight() - height) / 2));
+        Label name = Menus.OptionsMenuLook.Words("Options", OptionsName, Menus.OptionsMenuLook.Lettering.Small, (int)x + FieldLeft + FieldSpace, (int)at.Y + (field.GetHeight() - FieldBottom + FieldTop - height) / 2);
+        name.Modulate = Colors.Black;
+        parent.AddChild(name);
     }
 
     private static Vector2 At(DataNode placed) => new(placed.Int("x"), placed.Int("y"));

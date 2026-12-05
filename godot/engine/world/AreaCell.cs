@@ -12,6 +12,6 @@ namespace Engine.World;
 /// </param>
 /// <param name="Fill">
 /// The colour its picture's fill shows in once explored, where that is not the sheet's own: a room whose heat burns
-/// red, a secret green (#4524, #4525); null for the sheet's own.
+/// red, a secret green, a cell fully underwater blue (#4524, #4525, #4541); null for the sheet's own.
 /// </param>
 public sealed record AreaCell(Vector2I Place, string Shows, bool Secret, bool ExploresAbove = false, Color? Fill = null);

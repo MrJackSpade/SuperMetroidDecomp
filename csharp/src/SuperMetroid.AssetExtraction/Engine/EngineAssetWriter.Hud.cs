@@ -257,8 +257,11 @@ public sealed partial class EngineAssetWriter
     /// The colour an explored cell's fill shows in where it is not the look's own: a room whose heat burns Samus red
     /// (#4524), a cell its area's map station does not reveal green, as a secret (#4525). Both are Metroid: Zero
     /// Mission's, sampled from the owner's picture of its map (the owner's, 2026-12-04). A secret heated cell is a secret.
+    /// A cell lying fully underwater blue (#4541): the cartridge's own map blue, pause palette $B6:F000 line 3 colour 1,
+    /// $44E5, the fill it gives a cell its map station revealed that is not yet explored ("just reuse the original cart
+    /// blue", the owner's, 2026-12-04). A secret underwater cell is a secret too.
     /// </summary>
-    private const string HeatedFill = "f0654b", SecretFill = "45ad5e";
+    private const string HeatedFill = "f0654b", SecretFill = "45ad5e", UnderwaterFill = "29398b";
 
     /// <summary>
     /// Where every item lies on the map: for each area, each cell holding items and the names the items are
@@ -312,6 +315,62 @@ public sealed partial class EngineAssetWriter
         return cells;
     }
 
+    /// <summary>How many lines down a room's screen is, which a cell of the map is.</summary>
+    private const int LinesPerScreen = 256;
+
+    /// <summary>
+    /// Each area's cells lying fully underwater (#4541): cells of a room every version of which, entered by any door,
+    /// fills with water, every line of the cell below the water's surface at the highest it reaches, its tide at its
+    /// peak and a moving level at the higher of its two lines. A version entered by a door that shows no effect, or one
+    /// that is not water, leaves none of the room's cells underwater.
+    /// </summary>
+    private static Dictionary<AreaId, HashSet<Position16<MapTiles>>> UnderwaterCells()
+    {
+        var cells = new Dictionary<AreaId, HashSet<Position16<MapTiles>>>();
+        foreach (IGrouping<SuperMetroid.Core.Rooms.RoomDefinition, (SuperMetroid.Core.Rooms.RoomDefinition Room, SuperMetroid.Core.World.RoomStates.RoomStateSettings State)> room in EngineLayouts.States().GroupBy(placed => placed.Room))
+        {
+            int? highest = HighestWater(room.Select(placed => placed.State));
+            if (highest is not { } surface)
+                continue;
+            if (!cells.TryGetValue(room.Key.Area, out HashSet<Position16<MapTiles>>? area))
+                cells[room.Key.Area] = area = [];
+            for (int down = 0; down < room.Key.Size.Y; down++)
+            {
+                if (down * LinesPerScreen < surface)
+                    continue;
+                for (int across = 0; across < room.Key.Size.X; across++)
+                    area.Add(new Position16<MapTiles>(room.Key.MapPosition.X + across, room.Key.MapPosition.Y + down));
+            }
+        }
+
+        return cells;
+    }
+
+    /// <summary>
+    /// The highest line, from the room's top, the water's surface reaches in any of <paramref name="states"/>, entered by
+    /// any door; null when one of them can show no water.
+    /// </summary>
+    private static int? HighestWater(IEnumerable<SuperMetroid.Core.World.RoomStates.RoomStateSettings> states)
+    {
+        int? highest = null;
+        foreach (SuperMetroid.Core.World.RoomStates.RoomStateSettings state in states)
+        {
+            if (state.Fx is not { } selection)
+                return null;
+            // The effects its doors select, and the one any other door shows, which may be none.
+            foreach (SuperMetroid.Core.Fx.RoomEffectDefinition? effect in selection.Effects.Append(selection.Select(null)))
+            {
+                if (effect is not { Type: SuperMetroid.Core.Fx.RoomFxType.Water, LiquidStartLevel: { } start, Liquid: { } liquid })
+                    return null;
+                int level = Math.Min(start, effect.LiquidTargetLevel ?? start);
+                int tide = liquid.Tide == SuperMetroid.Core.Fx.LiquidTide.None ? 0 : SuperMetroid.Core.Fx.LiquidTideDefinitions.Motions[liquid.Tide].PeakPixels;
+                highest = Math.Min(highest ?? int.MaxValue, level - tide);
+            }
+        }
+
+        return highest;
+    }
+
     /// <summary>The most digits a count of VARIA's max ammo display (#3031) shows, and how wide a digit is.</summary>
     private const int MaxAmmoDigits = 3, MaxAmmoDigitWidth = 8;
 
@@ -354,6 +413,7 @@ public sealed partial class EngineAssetWriter
     {
         Dictionary<AreaId, Dictionary<Position16<MapTiles>, SortedSet<string>>> itemCells = ItemCells();
         Dictionary<AreaId, HashSet<Position16<MapTiles>>> heatedCells = HeatedCells();
+        Dictionary<AreaId, HashSet<Position16<MapTiles>>> underwaterCells = UnderwaterCells();
         string remaining = look.Mark(VariaMapMark.Remaining), found = look.Mark(VariaMapMark.Found);
         foreach (AreaId id in AreaIds.All)
         {
@@ -367,14 +427,22 @@ public sealed partial class EngineAssetWriter
                 if (!kinds.Contains(tile))
                     kinds.Add(tile);
                 var entry = new JsonObject { ["column"] = place.X, ["row"] = place.Y, ["shows"] = tile.Name };
+                bool heatedHere = heatedCells.TryGetValue(id, out HashSet<Position16<MapTiles>>? heated) && heated.Contains(place);
+                bool underwater = underwaterCells.TryGetValue(id, out HashSet<Position16<MapTiles>>? flooded) && flooded.Contains(place);
+                if (heatedHere && underwater)
+                    throw new InvalidDataException($"The map of {id} has the cell at column {place.X}, row {place.Y} both heated and fully underwater; which fill it shows is not decided (#4541).");
                 if (!VariaMap.IsRevealed(id, place))
                 {
                     entry["secret"] = true;
                     entry["fill"] = SecretFill;
                 }
-                else if (heatedCells.TryGetValue(id, out HashSet<Position16<MapTiles>>? heated) && heated.Contains(place))
+                else if (heatedHere)
                 {
                     entry["fill"] = HeatedFill;
+                }
+                else if (underwater)
+                {
+                    entry["fill"] = UnderwaterFill;
                 }
 
                 // The low piece of a sloped hallway's floor has the hallway's other half in the cell above it: the

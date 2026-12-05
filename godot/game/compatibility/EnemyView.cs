@@ -1,15 +1,17 @@
+using Engine.Shared;
 using Engine.World;
 
 namespace Game.Compatibility;
 
 /// <summary>
-/// The cartridge's view for its enemies: a square of <see cref="Extent"/> pixels each way from the camera's corner, so
-/// reaching further below the screen than the screen shows. Some enemies count as on screen by it and some sound only
-/// inside it.
+/// The view for the enemies: the cartridge's, a square of <see cref="Extent"/> pixels each way from the camera's corner,
+/// so reaching further below the screen than the screen shows; and, where play goes by all the display shows (TAS SYNC
+/// off, <see cref="Engine.Core.GameSession.PlayView"/>), that besides, so an enemy the wide display shows is in it as
+/// one on the standard screen is (#4516). Some enemies count as on screen by it and some sound only inside it.
 /// </summary>
 public static class EnemyView
 {
-    /// <summary>The view's width and height, in pixels.</summary>
+    /// <summary>The cartridge's view's width and height, in pixels.</summary>
     public const int Extent = 256;
 
     /// <summary>
@@ -18,15 +20,24 @@ public static class EnemyView
     /// </summary>
     public static bool Contains(Room room, int x, int y, int margin = 0)
     {
-        Camera camera = room.Session.Camera;
-        return x >= camera.Left - margin && x <= camera.Left + Extent + margin &&
-            y >= camera.Top - margin && y <= camera.Top + Extent + margin;
+        PixelRect view = Of(room);
+        return x >= view.Left - margin && x <= view.Right + margin && y >= view.Top - margin && y <= view.Bottom + margin;
     }
 
     /// <summary>Whether the point lies in the view, its right and bottom edges left out of it.</summary>
     public static bool ContainsBeforeFarEdges(Room room, int x, int y)
     {
+        PixelRect view = Of(room);
+        return x >= view.Left && x < view.Right && y >= view.Top && y < view.Bottom;
+    }
+
+    /// <summary>The view in <paramref name="room"/>: the cartridge's square, and all play goes by besides.</summary>
+    private static PixelRect Of(Room room)
+    {
         Camera camera = room.Session.Camera;
-        return x >= camera.Left && x < camera.Left + Extent && y >= camera.Top && y < camera.Top + Extent;
+        PixelRect play = room.Session.PlayView;
+        int left = Math.Min(camera.Left, play.Left), top = Math.Min(camera.Top, play.Top);
+        int right = Math.Max(camera.Left + Extent, play.Right), bottom = Math.Max(camera.Top + Extent, play.Bottom);
+        return new PixelRect(left, top, right - left, bottom - top);
     }
 }

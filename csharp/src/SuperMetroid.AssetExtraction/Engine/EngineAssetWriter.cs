@@ -87,6 +87,8 @@ public sealed partial class EngineAssetWriter
         ("the words", writer => writer.WriteWords()),
         // The looks of the rooms' enemies after everything that writes an enemy.
         ("the looks of the rooms' enemies", writer => writer.WriteRoomLooks()),
+        // The glass of Mother Brain's tank marks its tiles as lighting once its patches are given, before the layouts are written.
+        ("the glass of Mother Brain's tank", writer => writer.WriteMotherBrainGlassGlows()),
         // The layouts after everything that gives them their patches.
         ("the rooms", writer => writer.Layouts.WriteAll()),
         // The maps of regions once every picture with one has given it, before anything reads one.

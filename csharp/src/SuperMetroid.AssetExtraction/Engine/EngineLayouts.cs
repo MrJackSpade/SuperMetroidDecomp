@@ -640,6 +640,69 @@ internal sealed partial class EngineLayouts
         return cells;
     }
 
+    /// <summary>
+    /// The pictures the named patches of the layout of one state of a room show, and those the layout's own blocks show
+    /// where the patches lie.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The layout has not been built, or lacks one of the patches.</exception>
+    internal IReadOnlySet<string> PicturesOfPatches(RoomDefinition room, RoomStateSettings state, IEnumerable<string> names)
+    {
+        string path = PathOf(room, state);
+        Layout layout = _layouts.TryGetValue(path, out Layout? built)
+            ? built
+            : throw new InvalidDataException($"The layout {path} has not been built, to read the pictures of its patches.");
+        var pictures = new HashSet<string>(StringComparer.Ordinal);
+        void Add(char letter)
+        {
+            if (layout.Legend[letter.ToString()]?["picture"]?.GetValue<string>() is { } picture)
+                pictures.Add(picture);
+        }
+
+        foreach (string name in names)
+        {
+            JsonObject patch = layout.Patches[name]?.AsObject()
+                ?? throw new InvalidDataException($"The layout {path} has no patch {name}.");
+            int column = patch["column"]!.GetValue<int>(), row = patch["row"]!.GetValue<int>();
+            JsonArray rows = patch["rows"]!.AsArray();
+            for (int down = 0; down < rows.Count; down++)
+            {
+                string drawn = rows[down]!.GetValue<string>();
+                for (int across = 0; across < drawn.Length; across++)
+                {
+                    Add(drawn[across]);
+                    Add(layout.Rows[row + down][column + across]);
+                }
+            }
+        }
+
+        return pictures;
+    }
+
+    /// <summary>
+    /// Marks every tile of the layout of one state of a room that shows one of <paramref name="pictures"/> as lighting
+    /// ("lights", which the game's <c>TileLamps</c> reads). Done once every patch is given, before the layouts are written.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The layout has not been built, or no tile of it shows any of the pictures.</exception>
+    internal void MarkLighting(RoomDefinition room, RoomStateSettings state, IReadOnlySet<string> pictures)
+    {
+        string path = PathOf(room, state);
+        Layout layout = _layouts.TryGetValue(path, out Layout? built)
+            ? built
+            : throw new InvalidDataException($"The layout {path} has not been built, to mark its tiles as lighting.");
+        bool marked = false;
+        foreach ((string _, JsonNode? tile) in layout.Legend)
+        {
+            if (tile?["picture"]?.GetValue<string>() is { } picture && pictures.Contains(picture))
+            {
+                tile["lights"] = true;
+                marked = true;
+            }
+        }
+
+        if (!marked)
+            throw new InvalidDataException($"No tile of the layout {path} shows any of the pictures to mark as lighting.");
+    }
+
     /// <summary>The path of the layout of one state of a room, as the Godot project's room scenes name it.</summary>
     internal static string PathOf(RoomDefinition room, RoomStateSettings state) =>
         $"rooms/{EngineSheets.FileName(room.Area.ToString())}/{EngineSheets.FileName(state.Level.Name)}_in_{EngineSheets.FileName(state.GraphicsSet.ToString())}.json";

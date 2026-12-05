@@ -1,7 +1,6 @@
 using SuperMetroid.AssetExtraction.Video;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Progression;
-using SuperMetroid.Core.Rooms.Doors;
 using SuperMetroid.Core.Spatial;
 
 namespace SuperMetroid.AssetExtraction.Frontend.Map;
@@ -279,34 +278,36 @@ internal static partial class VariaMap
     }
 
     /// <summary>
-    /// A coloured door on the pause map, as Metroid: Zero Mission draws one (the owner's, #4522): the gap its tile's
-    /// wall leaves for the way through, struck through in the door's colour, on the side of its cell the door is on (a
-    /// door facing left is in the cell's right wall), two pixels into the cell. The colours are the caps' own strongest:
-    /// the cartridge's red cap is mostly the map's explored pink, so its deep red is taken.
+    /// One cell's half of a door on the maps, as Metroid: Zero Mission draws a door (the owner's picture of its map,
+    /// #4522). Across the wall between two cells, where the wall leaves its gap for the way through, the door is a bar
+    /// of its colour as long as the gap and as deep as the wall and a pixel into each room, closed off at each end by a
+    /// pixel of the wall's white as deep. Each cell's wall is a pixel deep, so each cell holds a half
+    /// <see cref="DoorHalfDeep"/> pixels deep and <see cref="DoorHalfLong"/> long, its corner <see cref="DoorHalfStart"/>
+    /// pixels along the wall: upright in a side wall, lying in a floor or a ceiling.
     /// </summary>
-    internal static RgbaPixel[] DoorStrike(ColoredDoorColor colour, ColoredDoorOrientation facing)
+    internal static RgbaPixel[] DoorHalf(RgbaPixel colour, bool inSideWall)
     {
-        RgbaPixel shown = colour switch
+        var white = new RgbaPixel(255, 255, 255);
+        int width = inSideWall ? DoorHalfDeep : DoorHalfLong;
+        var pixels = new RgbaPixel[DoorHalfDeep * DoorHalfLong];
+        for (int along = 0; along < DoorHalfLong; along++)
+        for (int across = 0; across < DoorHalfDeep; across++)
         {
-            ColoredDoorColor.Red => new RgbaPixel(181, 0, 49),
-            ColoredDoorColor.Green => new RgbaPixel(140, 239, 16),
-            ColoredDoorColor.Yellow => new RgbaPixel(255, 181, 0),
-            _ => throw new ArgumentOutOfRangeException(nameof(colour), colour, "The map strikes no door of this colour."),
-        };
-        (int left, int top, int width, int height) = facing switch
-        {
-            ColoredDoorOrientation.Left => (TilePixels - 2, GapStart, 2, GapLength),
-            ColoredDoorOrientation.Right => (0, GapStart, 2, GapLength),
-            ColoredDoorOrientation.Up => (GapStart, TilePixels - 2, GapLength, 2),
-            ColoredDoorOrientation.Down => (GapStart, 0, GapLength, 2),
-            _ => throw new ArgumentOutOfRangeException(nameof(facing), facing, "Undefined door facing."),
-        };
-        var pixels = new RgbaPixel[TilePixels * TilePixels];
-        for (int y = top; y < top + height; y++)
-        for (int x = left; x < left + width; x++)
-            pixels[y * TilePixels + x] = shown;
+            int x = inSideWall ? across : along, y = inSideWall ? along : across;
+            pixels[y * width + x] = along == 0 || along == DoorHalfLong - 1 ? white : colour;
+        }
+
         return pixels;
     }
+
+    /// <summary>How deep into its cell a half of a door on the maps lies: the cell's pixel of wall and one of its room.</summary>
+    internal const int DoorHalfDeep = 2;
+
+    /// <summary>How long a half of a door on the maps is along its wall: the gap, and the white that closes each end.</summary>
+    internal const int DoorHalfLong = GapLength + 2;
+
+    /// <summary>Where along its cell's wall a half of a door on the maps begins: a pixel before the gap.</summary>
+    internal const int DoorHalfStart = GapStart - 1;
 
     /// <summary>Where along a wall of VARIA's tiles the gap for a way through begins, and how long it is, in pixels.</summary>
     private const int GapStart = 3, GapLength = 2;

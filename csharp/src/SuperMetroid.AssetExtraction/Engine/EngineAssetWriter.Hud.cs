@@ -178,6 +178,8 @@ public sealed partial class EngineAssetWriter
             return pixels;
         }
 
+        // Both maps draw the doors alike (#4522).
+        Func<AreaId, JsonArray> doors = DoorMarkers();
         WriteAreaMaps(
             screens, folder + "/areas",
             new AreaMapLook(
@@ -185,48 +187,10 @@ public sealed partial class EngineAssetWriter
                 tile => HudCell(tile, MinimapShade.SamusLocation),
                 mark => Picture(new HudVariaMinimapMarkImage(mark)),
                 VariaMap.MinimapFillPixels),
-            null, null);
+            null, doors);
         WriteAreaMaps(
             screens, "areas", PauseMapLook(),
-            (area, revealedBy) => AreaMapLabels(screens, area, revealedBy, MapSpriteScreen.Pause, "areas/labels"), DoorMarkers());
-    }
-
-    /// <summary>
-    /// The pause map's doors (#3032): each red, green and yellow door is struck through its wall's gap in its colour, as
-    /// Metroid: Zero Mission draws doors (#4522), once the cell has been explored and until the door is opened.
-    /// </summary>
-    private Func<AreaId, JsonArray> DoorMarkers()
-    {
-        var doors = new Dictionary<AreaId, JsonArray>();
-        var written = new HashSet<string>(StringComparer.Ordinal);
-        foreach ((SuperMetroid.Core.Rooms.RoomDefinition room, SuperMetroid.Core.World.RoomStates.RoomStateSettings state) in EngineLayouts.States())
-        {
-            foreach (SuperMetroid.Core.Rooms.RoomObjects.RoomObjectPlacement placement in state.ObjectPopulation.Placements.ToArray())
-            {
-                if (placement.Setup is not SuperMetroid.Core.Rooms.RoomObjects.ColoredDoorSetup door)
-                    continue;
-                if (door.LockedBy.Persistence != SuperMetroid.Core.Rooms.RoomObjects.DoorOpeningPersistence.Persistent)
-                    throw new InvalidDataException($"The {door.Door.Color} door {door.LockedBy.Door.Name} does not stay open, as the map's door icons take every coloured door to.");
-                string opened = EngineSheets.FileName(door.LockedBy.Door.Name);
-                if (!written.Add(opened))
-                    continue;
-                var place = new Position16<MapTiles>(
-                    room.MapPosition.X + placement.Block.X / BlocksPerScreen, room.MapPosition.Y + placement.Block.Y / BlocksPerScreen);
-                string picture = $"areas/doors/{EngineSheets.FileName(door.Door.Color.ToString())}_{EngineSheets.FileName(door.Door.Orientation.ToString())}.png";
-                _tree.WritePicture(picture, VariaMap.TilePixels, VariaMap.TilePixels, VariaMap.DoorStrike(door.Door.Color, door.Door.Orientation));
-                JsonObject marker = At(place.X * VariaMap.TilePixels, place.Y * VariaMap.TilePixels);
-                marker["column"] = place.X;
-                marker["row"] = place.Y;
-                marker["picture"] = picture;
-                marker["when"] = "explored";
-                marker["unless"] = opened;
-                if (!doors.TryGetValue(room.Area, out JsonArray? area))
-                    doors[room.Area] = area = [];
-                area.Add(marker);
-            }
-        }
-
-        return area => doors.TryGetValue(area, out JsonArray? marked) ? marked : [];
+            (area, revealedBy) => AreaMapLabels(screens, area, revealedBy, MapSpriteScreen.Pause, "areas/labels"), doors);
     }
 
     /// <summary>

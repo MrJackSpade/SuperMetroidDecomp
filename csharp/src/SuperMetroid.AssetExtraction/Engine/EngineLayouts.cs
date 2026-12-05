@@ -623,6 +623,19 @@ internal sealed partial class EngineLayouts
     internal static string PathOf(RoomDefinition room, RoomStateSettings state) =>
         $"rooms/{EngineSheets.FileName(room.Area.ToString())}/{EngineSheets.FileName(state.Level.Name)}_in_{EngineSheets.FileName(state.GraphicsSet.ToString())}.json";
 
+    /// <summary>
+    /// The blue door caps the level of one state of a room holds, built: each by the block that answers a shot and the
+    /// way it faces (<see cref="Layout.BlueCaps"/>).
+    /// </summary>
+    internal IEnumerable<(Position16<RoomBlocks> Block, ColoredDoorOrientation Way)> BlueCapsOf(RoomDefinition room, RoomStateSettings state) =>
+        _layouts[PathOf(room, state)].BlueCaps.Select(cap => (
+            new Position16<RoomBlocks>(cap!["x"]!.GetValue<int>(), cap["y"]!.GetValue<int>()),
+            Enum.Parse<ColoredDoorOrientation>(cap["way"]!.GetValue<string>(), ignoreCase: true)));
+
+    /// <summary>The doors that lead out of one state of a room, through its level's door blocks; not the elevator's ride.</summary>
+    internal IEnumerable<DoorDefinition> DoorsOutOf(RoomDefinition room, RoomStateSettings state) =>
+        _levels.DoorBlocks(room, state.Level).Select(block => block.Exit).OfType<DoorBlockExit.ThroughDoor>().Select(exit => exit.Door).Distinct();
+
     /// <summary>How many blocks a door's cap is.</summary>
     internal const int DoorCapBlocks = 4;
 

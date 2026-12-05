@@ -286,6 +286,9 @@ SCREENS_CLOSED_TO_DISPLAY = {
 # chamber at its door from Crab Shaft, beyond the reach while the power bomb blocks below the chamber stand (#4598). The
 # Precious Room's screen right of its bottom chamber, at its door from Draygon's room (#4600). The Shaktool room's
 # screen right of its door from East Pants, closed while Shaktool has not dug the way (#4606). The Wasteland's screen
+# right of its power bomb pocket, at its top left (#4610). The Lower Norfair Spring Ball Maze's screen right of its door
+# from the Three Musketeers' room, closed while the two screens below are open: the display stood about the door's one
+# screen and at the room's edge by turns as the view took in the row below, switching as Samus jumped (#4611). The Wasteland's screen
 # right of its power bomb pocket, at its top left (#4610).
 SCREENS_SHOWN_TO_DISPLAY = {
     'WateringHole': [(1, 1), (1, 2)],
@@ -294,6 +297,8 @@ SCREENS_SHOWN_TO_DISPLAY = {
     'Aqueduct': [(1, 1)],
     'ThePrecious': [(1, 2)],
     'Shaktool': [(1, 0)],
+    'Wasteland': [(1, 0)],
+    'LowerNorfairSpringBallMaze': [(1, 0)],
     'Wasteland': [(1, 0)],
 }
 

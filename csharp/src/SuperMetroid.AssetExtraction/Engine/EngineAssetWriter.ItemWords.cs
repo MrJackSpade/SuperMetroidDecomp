@@ -77,7 +77,9 @@ public sealed partial class EngineAssetWriter
         [GameplayMessageId.VariaSuit] = new("VARIA SUIT",
             ["THIS SUIT CUTS THE DAMAGE FROM ENEMY ATTACKS IN HALF AND ALLOWS YOU TO EXPLORE IN HIGH-TEMPERATURE ZONES."]),
         [GameplayMessageId.GravitySuit] = new("GRAVITY SUIT",
-            ["THIS SUIT REDUCES THE DAMAGE FROM ENEMY ATTACKS TO ONE FOURTH AND ALLOWS YOU TO MOVE FREELY IN WATER-FILLED AREAS."]),
+            ["THIS SUIT REDUCES THE DAMAGE FROM ENEMY ATTACKS TO ONE FOURTH AND ALLOWS YOU TO MOVE FREELY IN WATER-FILLED AREAS.",
+             // Not the manual's: the owner's, 2026-12-05, that it say what the suit does in lava (#4592).
+             "THE GRAVITY SUIT ALSO PROTECTS SAMUS FROM DAMAGE IN LAVA."]),
         [GameplayMessageId.MorphBall] = new("MORPHING BALL",
             ["YOU CAN USE THE MORPHING BALL TO MAKE SAMUS ROLL INTO A BALL AND SQUEEZE INTO NARROW AREAS."],
             "PRESS DOWN TWICE TO ROLL UP."),

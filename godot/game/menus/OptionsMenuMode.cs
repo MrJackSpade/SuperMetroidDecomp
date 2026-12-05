@@ -571,8 +571,9 @@ public partial class OptionsMenuMode : GameMode
             Session.Options.Save();
 
         // The game's settings set over play are kept with its save as the menu is left, and only then: going back to
-        // the save, as a death does, keeps them (#4506).
-        if (!AtHomeScreen)
+        // the save, as a death does, keeps them (#4506). A game not saved yet has no save to keep them with; its first
+        // save writes them with the rest of it (#4561).
+        if (!AtHomeScreen && Session.Saves.Has(Session.Slot))
             Session.Saves.KeepSettings(Session.Slot, Session.GameLayer);
         if (!AtHomeScreen && assists.Settings.GrantsAllEquipment && !_grantedAtEntry)
             TesterAssists.GrantEquipment(Session);

@@ -63,13 +63,14 @@ public static class HazeLook
             return y <= floor_y ? 1.0 - smoothstep(0.0, 64.0, floor_y - y) : 1.0 - smoothstep(0.0, 16.0, y - floor_y);
         }
         // How thick it lies at a place: as over the two columns it lies between, the nearer the more, so it changes
-        // smoothly across and spills a little way off a ledge's end; and none within the ground itself.
+        // smoothly across and spills a little way off a ledge's end; and none within the ground itself, thinning away
+        // over its top four pixels rather than stopping at a line (#4536).
         float lying(vec2 at) {
             float across = at.x / tile_size - 0.5;
             int left = int(floor(across));
             int row = int(floor(at.y / tile_size));
             float own = ground_under(int(floor(at.x / tile_size)), row);
-            return mix(lying_over(left, row, at.y), lying_over(left + 1, row, at.y), fract(across)) * step(at.y, own + 4.0);
+            return mix(lying_over(left, row, at.y), lying_over(left + 1, row, at.y), fract(across)) * (1.0 - smoothstep(own, own + 4.0, at.y));
         }
         float fbm(vec2 p) {
             float v = 0.0;
@@ -89,13 +90,17 @@ public static class HazeLook
             float wisps = fbm(wisped * 2.1 + vec2(7.3, 2.1));
             float thick = smoothstep(0.32, 0.82, banks * 0.65 + wisps * 0.35);
             if (low) {
-                // Lying over the ground beneath it, spread over three tiles across so it thins away at a ledge's
-                // end rather than stopping at the edge of a tile.
+                // Lying over the ground beneath it, spread twenty-four pixels either way so it thins away at a
+                // ledge's end rather than stopping at the edge of a tile: taken no more than three quarters of a tile
+                // apart, so each tile's change from the next overlaps the others' and they thin it smoothly, five
+                // takings over a room's tiles of sixteen pixels and seventeen over the title's of four (#4536).
+                float apart = min(12.0, tile_size * 0.75);
+                int reach = int(round(24.0 / apart));
                 float spread = 0.0;
-                for (int k = -2; k <= 2; k++) {
-                    spread += lying(world + vec2(float(k) * 12.0, 0.0));
+                for (int k = -reach; k <= reach; k++) {
+                    spread += lying(world + vec2(float(k) * apart, 0.0));
                 }
-                thick = (0.35 + 0.65 * thick) * spread / 5.0 * 0.75;
+                thick = (0.35 + 0.65 * thick) * spread / float(2 * reach + 1) * 0.75;
             }
             COLOR = vec4(tint.rgb, thick * density);
         }

@@ -1,3 +1,4 @@
+using Engine.Core;
 using Godot;
 
 namespace Engine.Actors.Components;
@@ -17,7 +18,10 @@ namespace Engine.Actors.Components;
 /// block's top line, each line moved across by that line's own shift; and across, every pixel of a line takes the
 /// colour of the pixel at the left edge of its block. A row moved off the screen is gone from it: nothing comes
 /// round. The group's margins in its scene must reach as far as its rows are moved, since what it draws is cut to
-/// its own picture and those margins.
+/// its own picture and those margins. The screen is the game's, in its pixels, whatever the resolution of the picture
+/// the game is drawn into (<see cref="GamePicture"/>): drawn at the window's resolution, each of the game's pixels is
+/// several of the picture's, and counted in the picture's the rows below the game's own count of lines took no shift
+/// and the blocks were a fraction of their size, so Phantoon neither wavered nor broke up as he died (#4510).
 /// </remarks>
 [Tool]
 public partial class VisualGroup : CanvasGroup
@@ -30,6 +34,7 @@ public partial class VisualGroup : CanvasGroup
     private static readonly StringName InOneColourUniform = "in_one_colour";
     private static readonly StringName OneColourUniform = "one_colour";
     private static readonly StringName ShiftsUniform = "shifts";
+    private static readonly StringName ScaleUniform = "scale";
 
     /// <summary>The shader's code but for how its picture is laid over what lies behind it, which is its first line's to say.</summary>
     private const string Code = """
@@ -38,17 +43,19 @@ public partial class VisualGroup : CanvasGroup
         uniform int block = 1;
         uniform bool in_one_colour = false;
         uniform vec3 one_colour = vec3(1.0);
+        uniform float scale = 1.0;
 
         void fragment() {
-            vec2 here = floor(FRAGCOORD.xy);
+            // In the game's pixels: the picture drawn into has scale of its own pixels to each of the game's.
+            vec2 here = floor(FRAGCOORD.xy / scale);
             float size = float(max(block, 1));
             vec2 corner = here - mod(here, vec2(size));
             float shift = texelFetch(shifts, ivec2(0, int(here.y)), 0).r;
             vec2 from = vec2(corner.x - shift, corner.y);
-            vec2 screen = 1.0 / SCREEN_PIXEL_SIZE;
+            vec2 screen = floor(1.0 / SCREEN_PIXEL_SIZE / scale);
             vec4 shown = vec4(0.0);
             if (from.x >= 0.0 && from.x < screen.x && from.y >= 0.0 && from.y < screen.y) {
-                shown = textureLod(screen_texture, (from + vec2(0.5)) * SCREEN_PIXEL_SIZE, 0.0);
+                shown = textureLod(screen_texture, (from + vec2(0.5)) * scale * SCREEN_PIXEL_SIZE, 0.0);
             }
             if (shown.a > 0.0001) {
                 shown.rgb /= shown.a;
@@ -79,7 +86,7 @@ public partial class VisualGroup : CanvasGroup
         Apply();
     }
 
-    /// <summary>Shows the picture in blocks of the screen <paramref name="width"/> pixels each way; one shows it as it is.</summary>
+    /// <summary>Shows the picture in blocks of the screen <paramref name="width"/> of the game's pixels each way; one shows it as it is.</summary>
     public void ShowInBlocks(int width)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
@@ -136,6 +143,7 @@ public partial class VisualGroup : CanvasGroup
             ? _addedOn ??= new Shader { Code = "shader_type canvas_item;\nrender_mode unshaded, blend_add;\n" + Code }
             : _laidOver ??= new Shader { Code = "shader_type canvas_item;\nrender_mode unshaded;\n" + Code };
         _material.SetShaderParameter(ShiftsUniform, _shiftTexture);
+        _material.SetShaderParameter(ScaleUniform, GamePicture.PixelsAround(this).Y / GetViewportRect().Size.Y);
         _material.SetShaderParameter(BlockUniform, _blockWidth);
         _material.SetShaderParameter(InOneColourUniform, _oneColour is not null);
         Color one = _oneColour ?? Colors.White;

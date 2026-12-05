@@ -196,6 +196,7 @@ public partial class FxShots : Node
         ("options_t4518_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("title_t4518_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("intro_t4518_at100.200.300.400.500.600.700.800.900.1000.1100.1200.1300.1400.1500.1600.1700.1800.1900.2000.2100.2200.2300.2400.2500.2600.2700.2800.2900.3000", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3001),
+        ("ceresdestruction_t4551_at696.698.700.702.704.706.708.710.712.714.716.718.720.722.724.726.728.730.732.734.736.738.740.742.744.746.748.750.752.754.756.758.760", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 761),
         ("ceresdestruction_t4518_at50.100.150.200.250.300.350.400.450.500.550.600.650.700.750.800.850.900.950.1000.1050.1100.1150.1200.1250.1300.1350.1400.1450.1500", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1501),
         ("ending_t4518_at100.200.300.400.500.600.700.800.900.1000.1100.1200.1300.1400.1500.1600.1700.1800.1900.2000.2100.2200.2300.2400", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 2401),
         ("t4507_path_shootwalk_at40.70.100.130.160.190.220.250.280.310.340.370.400", "res://game/rooms/crateria/bowling_alley_path.tscn", "-", 440, 140, Facing.Right, false, 401),

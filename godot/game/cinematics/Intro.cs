@@ -24,7 +24,7 @@ namespace Game.Cinematics;
 /// second press is waited for before it may be turned ("awaits_second_press"). The words of a page are its lines,
 /// with a line feed for every row down from one line to the next.
 /// </remarks>
-public partial class Intro : Cinematic
+public partial class Intro : Cinematic, Filters.IShownOnCrt
 {
     /// <summary>The settings the game the opening begins starts its own layer with: the difficulty chosen for it (#3038).</summary>
     private readonly Dictionary<string, string> _newGameLayer;
@@ -38,6 +38,13 @@ public partial class Intro : Cinematic
 
     /// <summary>The data file of what it shows.</summary>
     public string DataFile { get; set; } = "cinematics/intro.json";
+
+    /// <summary>
+    /// Whether it is shown on a tube of old (#4546): its green words and black-and-white pictures, from once the card's
+    /// lines are gone until the last page has faded out; not the card, and not the flight to Zebes.
+    /// </summary>
+    public bool ShownOnCrt => _phase is Phase.SettingUpFirstPage or Phase.WaitingForPageMusic or Phase.FadingInFirstPage or Phase.PageText
+        or Phase.PageAwaitingInput or Phase.StartingLastPage or Phase.CrossfadingToScene or Phase.Scene or Phase.CrossfadingToPage or Phase.FadingOut;
 
     private enum Phase
     {

@@ -7,13 +7,18 @@ namespace Game.Settings;
 
 /// <summary>
 /// What the game's own settings do that is not one line where they are asked: the session's looks shown as they set
-/// them, every update of play and at once as the options menu changes them, and the filter the picture is drawn through.
+/// them, every update of play and at once as the options menu changes them, and the filter the picture is drawn through,
+/// which is the tube's of old while the mode in control is shown on one (<see cref="IShownOnCrt"/>). It keeps the filters
+/// it makes, and frees one it makes no more.
 /// </summary>
 public sealed class ShownSettings : ISessionService
 {
     /// <summary>The preset the filter was last made for, and the filter made, if it could be.</summary>
     private string? _preset;
     private RetroArchFilter? _filter;
+
+    /// <summary>The tube's filter while a mode is shown on it.</summary>
+    private CrtFilter? _crt;
 
     /// <summary>Why the preset the settings name cannot be drawn through, if it cannot; the picture is then shown as it is.</summary>
     public string? FilterFailure { get; private set; }
@@ -26,10 +31,17 @@ public sealed class ShownSettings : ISessionService
     public PictureFilter? Filter(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
+        if (session.Mode is IShownOnCrt { ShownOnCrt: true })
+            return _crt ??= new CrtFilter { Name = "Crt" };
+
+        // The tube's filter is let go as soon as nothing is shown on it, the picture setting it aside as it is asked.
+        _crt?.QueueFree();
+        _crt = null;
         string? preset = PlayerSettings.Filter.In(session.Settings);
         if (preset == _preset)
             return _filter;
         _preset = preset;
+        _filter?.QueueFree();
         _filter = null;
         FilterFailure = null;
         if (preset is null)

@@ -25,7 +25,10 @@ public partial class GamePicture : SubViewport
     /// <summary>What the window shows of the picture, put in the window's own canvas by whatever shows the game.</summary>
     public Node2D Shown => _shown;
 
-    /// <summary>The filter the window shows the picture through, or none to show it as it is.</summary>
+    /// <summary>
+    /// The filter the window shows the picture through, or none to show it as it is. A filter is only shown here, and
+    /// set aside when another takes its place: whatever made it keeps it, to show again, and frees it.
+    /// </summary>
     public PictureFilter? Filter
     {
         get => _shown.Filter;
@@ -86,10 +89,7 @@ public partial class GamePicture : SubViewport
                 if (ReferenceEquals(_filter, value))
                     return;
                 if (_filter is { } old)
-                {
                     RemoveChild(old);
-                    old.QueueFree();
-                }
 
                 _filter = value;
                 if (value is not null)

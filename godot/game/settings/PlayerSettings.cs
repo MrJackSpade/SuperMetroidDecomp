@@ -29,10 +29,20 @@ public static class PlayerSettings
 
     /// <summary>
     /// ASPECT RATIO (#4469): the window's shape on a computer, which the sizes <see cref="Resolution"/> offers take,
-    /// as width by height, written as the menus' lettering can show it: 16X9 by default, or 4X3. The machine's, as
-    /// <see cref="Resolution"/>.
+    /// as width by height, written as the menus' lettering can show it: 16X9 by default, or 8X7, the cartridge's own
+    /// picture (<see cref="CartridgeShape"/>). The machine's, as <see cref="Resolution"/>. 4X3, which it offered before,
+    /// showed a one-screen room with black at its sides beside a HUD as wide as the window (#4540); written so, it is
+    /// read as 8X7 ("It should be switched to 8:7 for accuract for now, not 4:3. Im not ready to implement stretch",
+    /// the owner's, 2026-12-04).
     /// </summary>
-    public static readonly ChoiceSetting AspectRatio = new("aspect_ratio", ["16X9", "4X3"]);
+    public static readonly ChoiceSetting AspectRatio = new("aspect_ratio", ["16X9", CartridgeShape], new Dictionary<string, string> { ["4X3"] = CartridgeShape });
+
+    /// <summary>
+    /// The shape of the cartridge's own picture, the standard screen (256 by 224), as ASPECT RATIO names it: a window
+    /// of it shows the standard screen whole and nothing past it, at the largest whole scale the height
+    /// <see cref="Resolution"/> names holds, its pixels square (#4540).
+    /// </summary>
+    private const string CartridgeShape = "8X7";
 
     /// <summary>FULL SCREEN (#4446): the game fills the screen on a computer, in place of a window. Off by default; the machine's, as <see cref="Resolution"/>.</summary>
     public static readonly FlagSetting FullScreen = new("full_screen", fallback: false);
@@ -41,6 +51,12 @@ public static class PlayerSettings
     public static Godot.Vector2I WindowSize(LayeredSettings settings)
     {
         int height = Whole(Resolution.In(settings));
+        if (AspectRatio.In(settings) == CartridgeShape)
+        {
+            Godot.Vector2I standard = GameSession.StandardScreen;
+            return standard * (height / standard.Y);
+        }
+
         string[] ratio = AspectRatio.In(settings).Split('X');
         return new Godot.Vector2I(height * Whole(ratio[0]) / Whole(ratio[1]), height);
     }

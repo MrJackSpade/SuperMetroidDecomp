@@ -59,8 +59,9 @@ public sealed class OptionsWindowChecks
     }
 
     /// <summary>
-    /// Every resolution is as wide as the aspect ratio makes it, sixteen for every nine high or four for every three
-    /// (#4469), and the first, at the first ratio, the default, is the window the game opens in (#4445).
+    /// Every resolution is as wide as the aspect ratio makes it, sixteen for every nine high (#4469), or the cartridge's
+    /// own picture whole at the largest whole scale the height holds, 8X7, which a 4X3 written before is read as
+    /// (#4540); and the first, at the first ratio, the default, is the window the game opens in (#4445).
     /// </summary>
     [Check]
     public void EveryResolutionTakesTheAspectRatioAndTheDefaultIsTheWindowTheGameOpensIn()
@@ -83,12 +84,14 @@ public sealed class OptionsWindowChecks
             })];
         }
 
-        Expect.True(PlayerSettings.AspectRatio.Choices.SequenceEqual(["16X9", "4X3"]), $"the ratios are {string.Join(", ", PlayerSettings.AspectRatio.Choices)}");
-        Vector2I[] wide = Sizes("16X9"), standard = Sizes("4X3");
+        Expect.True(PlayerSettings.AspectRatio.Choices.SequenceEqual(["16X9", "8X7"]), $"the ratios are {string.Join(", ", PlayerSettings.AspectRatio.Choices)}");
+        Vector2I[] wide = Sizes("16X9"), standard = Sizes("8X7");
         Expect.True(wide.SequenceEqual([new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440), new(3840, 2160)]),
             $"the 16:9 sizes are {string.Join(", ", wide)}");
-        Expect.True(standard.SequenceEqual([new(960, 720), new(1200, 900), new(1440, 1080), new(1920, 1440), new(2880, 2160)]),
-            $"the 4:3 sizes are {string.Join(", ", standard)}");
+        Expect.True(standard.SequenceEqual([new(768, 672), new(1024, 896), new(1024, 896), new(1536, 1344), new(2304, 2016)]),
+            $"the 8:7 sizes are {string.Join(", ", standard)}");
+        layer["aspect_ratio"] = "4X3";
+        Expect.Equal("8X7", PlayerSettings.AspectRatio.In(settings));
     }
 
     /// <summary>Presses <paramref name="action"/> for one update, after an update with nothing held.</summary>

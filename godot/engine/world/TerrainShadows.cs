@@ -151,9 +151,23 @@ public partial class TerrainShadows : Node2D
                 (CopyInto(ref _spareSolid, _solid!), CopyInto(ref _spareBlocking, _blocking), CopyInto(ref _spareCovered, _covered), CopyInto(ref _spareOutline, _outline));
             foreach (int tile in _changed)
             {
-                tiles.WriteSolidPixels(tile / columns, tile % columns, solid);
                 tiles.WriteBlockingPixels(tile / columns, tile % columns, blocking);
                 tiles.WriteCoveredPixels(tile / columns, tile % columns, covered);
+            }
+
+            // A solid tile's pixels lit as rock read whether the tiles beside it stop light (Terrain.SolidPixels): they are
+            // worked out again for each tile changed and the four beside it.
+            Array.Clear(_outlinedAgain);
+            foreach (int tile in _changed)
+            {
+                int row = tile / columns, column = tile % columns;
+                foreach ((int down, int across) in (ReadOnlySpan<(int, int)>)[(row, column), (row - 1, column), (row + 1, column), (row, column - 1), (row, column + 1)])
+                {
+                    if (down < 0 || down >= tiles.Rows || across < 0 || across >= columns || _outlinedAgain[down * columns + across])
+                        continue;
+                    _outlinedAgain[down * columns + across] = true;
+                    tiles.WriteSolidPixels(down, across, solid);
+                }
             }
 
             // A tile's outline reads the pixels about its own: it is worked out again for each tile changed and those beside it.

@@ -67,6 +67,7 @@ ViewAboveOtherwise = 0
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("4")
 LayoutFile = "rooms/wrecked_ship/attic_default_in_wrecked_ship_power_off.json"
+LightPasses = PackedStringArray("tiles/wrecked_ship_power_off/350.png", "tiles/wrecked_ship_power_off/350_v.png", "tiles/wrecked_ship_power_off/351.png", "tiles/wrecked_ship_power_off/351_v.png", "tiles/wrecked_ship_power_on/382.png", "tiles/wrecked_ship_power_on/382_v.png", "tiles/wrecked_ship_power_on/383.png", "tiles/wrecked_ship_power_on/383_v.png")
 
 [node name="ToAssemblyLine" type="Node2D" parent="."]
 script = ExtResource("5")

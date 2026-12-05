@@ -246,6 +246,24 @@ def things(selection: dict, ctx, entry_point, told_speed: float | None = None) -
 STATUE_TILE = re.compile(r'^tiles/(?!ceres|blue_ceres|white_ceres)[^/]+/(69|70|71|72|73|100|101|102)(_h)?(_v)?\.png$')
 
 
+# Glass, the one thing that stops Samus and lets light through (the owner's, 2026-12-05, #4558: "nothing that blocks samus
+# should allow light _out the other side_", save "the noob tube glass" and "The wrecked ship has glass domes as well.
+# Those should let light pass through. Baiscally only glass because... glass"): Maridia's glass tube, its top and its
+# bottom, and the Wrecked Ship's glass domes, as the ship has them with its power off and on.
+GLASS_TILE = re.compile(r'^tiles/(?:(?:sandless|sandy)_maridia/(?:806|807|808|809|810|862|863)'
+                        r'|wrecked_ship_power_o(?:n|ff)/(?:350|351|382|383|458|459))(?:_[^/]*)?\.png$')
+
+
+def light_passes(godot: str, layouts: list[str]) -> list[str]:
+    """The pictures of a room's layouts that light passes through though they stop Samus: its glass."""
+    pictures = set()
+    for layout in layouts:
+        with open(os.path.join(godot, 'assets', layout), encoding='utf-8') as source:
+            tiles = json.load(source)['tiles']
+        pictures.update(tile['picture'] for tile in tiles.values() if GLASS_TILE.match(tile.get('picture', '')))
+    return sorted(pictures)
+
+
 def lit_through(godot: str, layouts: list[str]) -> list[str]:
     """The pictures of a room's layouts that light falls on through and through: its statues' tiles."""
     pictures = set()

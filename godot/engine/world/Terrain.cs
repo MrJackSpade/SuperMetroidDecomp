@@ -1273,84 +1273,126 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
     /// <summary>
     /// The tile pictures light falls on through and through, as on a thing standing in the room rather than on rock
-    /// (the experiment of #3999): the Chozo statues built of tiles. Each is as the room's layouts name it.
+    /// (the experiment of #3999): the Chozo statues built of tiles. Each is as the room's layouts name it. They stop
+    /// light going on past them, as they stop Samus (<see cref="BlockingPixels"/>).
     /// </summary>
     [Export]
     public string[] LitThrough { get; set; } = [];
 
     /// <summary>
-    /// The room's solid pixels as the terrain is now, row by row, as light meets them (the experiment of #3999): a solid
-    /// block wherever the picture it shows now is drawn (a spike block's gaps between its spikes are open), a solid tile
-    /// wherever its picture draws rock (<see cref="RockPixels"/>: a pillar's clear pixels about it are open, light falls
-    /// past it and on its edges; the room's wall drawn in it is open, #4334), a slope wherever its picture draws rock,
-    /// whichever side of its line (a rough ledge built of slopes is lit about its own drawn outline, not about its line
-    /// nor the half tiles that line cuts, #4334), save that a slope whose picture covers its open side whole draws the
-    /// open there itself and stops light only on its own side of its line; an open tile drawn as the room's rock
-    /// wherever its picture draws rock, as a solid tile (<see cref="DrawnAsRock"/>); none of a solid tile, slope or
-    /// block that draws nothing, as light follows what is drawn (the owner's, 2026-12-01: the closed gaps between a
-    /// floor's posts over the Crateria Super Room's acid, solid and drawn as nothing, shut its light in); none of a
-    /// tile light falls through (<see cref="LitThrough"/>). A slope's shape and a picture's rock are worked out once
-    /// each.
+    /// The tile pictures light passes through as through the open though they stop Samus: Maridia's glass tube, the one
+    /// thing that does ("There isnt a single object in the game AFAIK that blocks samus that allows light, EXCECT the
+    /// noob tube glass", the owner's, 2026-12-05, #4558). Each is as the room's layouts name it.
     /// </summary>
-    internal bool[] SolidPixels()
+    [Export]
+    public string[] LightPasses { get; set; } = [];
+
+    /// <summary>
+    /// The room's pixels that stop light going on past them as the terrain is now, row by row (the experiment of
+    /// #3999): whatever stops Samus, whole (a solid tile, a block solid now, a slope on its own side of its line; the
+    /// owner's, 2026-12-05: "nothing that blocks samus should allow light _out the other side_"), save Maridia's glass
+    /// tube (<see cref="LightPasses"/>); and the rock drawn where she passes, an open tile drawn as the room's rock where
+    /// its picture draws rock (<see cref="RockPixels"/>, <see cref="DrawnAsRock"/>) and a slope's rock drawn past its
+    /// line, save where its picture covers its open side whole and draws the open there itself (Ceres's walls). The clear
+    /// pixels a tile's picture leaves within rock, the seams between its stones, stop light as the rock about them: taken
+    /// for the open, light went into the rock along them, as deep as they ran (#4558, #4555).
+    /// </summary>
+    internal bool[] BlockingPixels() => RoomPixels(BlockingShapeAt);
+
+    /// <summary>
+    /// The room's pixels lit as rock as the terrain is now, row by row: those that stop light (<see cref="BlockingPixels"/>)
+    /// less the tiles drawn as something light falls on through and through, though they stop it going on past them:
+    /// the statues built of tiles (<see cref="LitThrough"/>), and a solid tile showing the open's picture, a hidden wall
+    /// drawn as the cave wall behind, which takes light as the cave wall beside it does (#4398). How deep into rock each
+    /// pixel lies, and so how its light fades, is measured from these.
+    /// </summary>
+    internal bool[] SolidPixels() => RoomPixels(SolidShapeAt);
+
+    /// <summary>The room's pixels, row by row, each tile's as <paramref name="shapeAt"/> gives them.</summary>
+    private bool[] RoomPixels(Func<int, int, bool[]?> shapeAt)
     {
-        var solid = new bool[WidthInPixels * HeightInPixels];
+        var pixels = new bool[WidthInPixels * HeightInPixels];
         for (int row = 0; row < _tiles.Length; row++)
         {
             for (int column = 0; column < _tiles[row].Length; column++)
-                WriteSolidPixels(row, column, solid);
+                WritePixels(shapeAt(row, column), row, column, pixels);
         }
 
-        return solid;
+        return pixels;
     }
 
     /// <summary>
-    /// Writes the solid pixels of the tile at a row and column as it is now (<see cref="SolidPixels"/>) into
+    /// Writes the pixels lit as rock of the tile at a row and column as it is now (<see cref="SolidPixels"/>) into
     /// <paramref name="solid"/>, the room's, row by row: so only the tiles that change are worked out again as they
     /// change, an animated tile's every step having worked out the whole room's (#4439).
     /// </summary>
-    internal void WriteSolidPixels(int row, int column, bool[] solid)
+    internal void WriteSolidPixels(int row, int column, bool[] solid) => WritePixels(SolidShapeAt(row, column), row, column, solid);
+
+    /// <summary>Writes the pixels that stop light of the tile at a row and column as it is now (<see cref="BlockingPixels"/>) into <paramref name="blocking"/>, as <see cref="WriteSolidPixels"/>.</summary>
+    internal void WriteBlockingPixels(int row, int column, bool[] blocking) => WritePixels(BlockingShapeAt(row, column), row, column, blocking);
+
+    /// <summary>Whether any of the tile at a row and column's pixels stop light going on past them as it is now (<see cref="BlockingPixels"/>).</summary>
+    internal bool BlocksLight(int row, int column) => BlockingShapeAt(row, column) is not null;
+
+    /// <summary>Writes <paramref name="shape"/>, a tile's pixels, into the room's, <paramref name="pixels"/>, at a row and column; none for null.</summary>
+    private void WritePixels(bool[]? shape, int row, int column, bool[] pixels)
     {
-        ArgumentNullException.ThrowIfNull(solid);
-        bool[]? shape = SolidShapeAt(row, column);
+        ArgumentNullException.ThrowIfNull(pixels);
         int size = TileSize, width = WidthInPixels;
         for (int y = 0; y < size; y++)
         {
             int at = (row * size + y) * width + column * size;
             if (shape is null)
-                Array.Clear(solid, at, size);
+                Array.Clear(pixels, at, size);
             else
-                shape.AsSpan(y * size, size).CopyTo(solid.AsSpan(at, size));
+                shape.AsSpan(y * size, size).CopyTo(pixels.AsSpan(at, size));
         }
     }
 
     /// <summary>Each slope's pixels that stop light, by its tile, worked out once for the layout loaded.</summary>
     private readonly Dictionary<TileDefinition, bool[]> _slopeShapes = [];
 
-    /// <summary>Which of the tile at a row and column's pixels stop light as it is now, a tile's size row by row; null for none.</summary>
+    /// <summary>A whole tile's pixels, every one set.</summary>
+    private bool[] WholeTile => _wholeTile ??= [.. Enumerable.Repeat(true, TileSize * TileSize)];
+    private bool[]? _wholeTile;
+
+    /// <summary>Which of the tile at a row and column's pixels are lit as rock as it is now (<see cref="SolidPixels"/>), a tile's size row by row; null for none.</summary>
     private bool[]? SolidShapeAt(int row, int column)
+    {
+        TileDefinition tile = _tiles[row][column];
+        if (_blockAt[row][column] is null && tile.Kind == TileKind.Solid && (LitThrough.Contains(tile.Picture) || !DrawnAsRock(tile)))
+            return null;
+        return BlockingShapeAt(row, column);
+    }
+
+    /// <summary>Which of the tile at a row and column's pixels stop light going on past them as it is now (<see cref="BlockingPixels"/>), a tile's size row by row; null for none.</summary>
+    private bool[]? BlockingShapeAt(int row, int column)
     {
         int size = TileSize;
         TileDefinition tile = _tiles[row][column];
-        // A solid block stops light where its picture is drawn, as a solid tile does: a spike block's gaps
-        // between its spikes let it through. One that shows nothing lets it all through.
         if (_blockAt[row][column] is { } block)
-        {
-            string shown = PictureShownAt(row, column);
-            return !block.IsSolid || shown.Length == 0 ? null : DrawnPixels(shown);
-        }
-
-        if (!(DrawnAsRock(tile) || tile.Kind == TileKind.Slope) || tile.Picture.Length == 0 || LitThrough.Contains(tile.Picture))
+            return block.IsSolid && !LightPasses.Contains(PictureShownAt(row, column)) ? WholeTile : null;
+        if (tile.Picture.Length > 0 && LightPasses.Contains(tile.Picture))
             return null;
+        if (tile.Kind == TileKind.Solid)
+            return WholeTile;
         if (tile.Kind != TileKind.Slope)
-            return RockPixels(tile.Picture);
+            return DrawnAsRock(tile) && tile.Picture.Length > 0 ? RockPixels(tile.Picture) : null;
         if (_slopeShapes.TryGetValue(tile, out bool[]? known))
             return known;
 
-        // A slope stops light where its picture draws rock, on either side of its line: a rough ledge's
-        // clear pixels let it through and the rock it draws past its line stops it, so the light follows
-        // the ledge's drawn outline and never its line (#4334). A slope whose picture covers its open side
-        // whole draws the open there itself (Ceres's walls, Mother Brain's): there its line is the edge.
+        // A slope stops light on its own side of its line, as it stops Samus, and where its picture draws rock past
+        // its line: a rough ledge's rock drawn past its line stops it, so the light follows the ledge's drawn outline
+        // (#4334). A slope whose picture covers its open side whole draws the open there itself (Ceres's walls, Mother
+        // Brain's): there its line is the edge. One that draws nothing stops light on its own side alone.
+        if (tile.Picture.Length == 0)
+        {
+            var side = new bool[size * size];
+            for (int at = 0; at < side.Length; at++)
+                side[at] = SlopeStops(tile, column, row, new PixelRect(column * size + at % size, row * size + at / size, 1, 1), SlopeTreatment.Climb);
+            return _slopeShapes[tile] = side;
+        }
+
         bool[] drawn = DrawnPixels(tile.Picture), rock = RockPixels(tile.Picture);
         var onItsSide = new bool[size * size];
         bool coversOpen = true;
@@ -1365,7 +1407,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
         var shape = new bool[size * size];
         for (int at = 0; at < shape.Length; at++)
-            shape[at] = rock[at] && (onItsSide[at] || !coversOpen);
+            shape[at] = onItsSide[at] || (rock[at] && !coversOpen);
         return _slopeShapes[tile] = shape;
     }
 

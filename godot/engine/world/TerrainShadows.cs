@@ -5,14 +5,14 @@ using Godot;
 namespace Engine.World;
 
 /// <summary>
-/// How light meets a room's solid terrain (the experiment of #3999), worked out from the terrain's solid pixels
-/// (<see cref="Terrain.SolidPixels"/>), each tile's own shape, a slope's and a step's as much as a block's. Every solid
-/// pixel's distance to the nearest open one is measured once, for how deep into rock each pixel lies
-/// (<see cref="Depth"/>, over which the light on the rock fades to nothing <see cref="Reach"/> pixels in:
-/// <see cref="TerrainLight"/>). Light is stopped two ways: by the outline of the rock at least that deep, casting from
-/// either side, so it goes no further into rock than it is seen to; and by the rock's own outline, casting only on its
-/// far side, so light that has gone into rock stops where it would come out again: nothing beyond a thin wall, a step
-/// or a block's corner is lit. Each outline is traced whole, a loop or, where it meets the room's edge, a line, and is
+/// How light meets a room's solid terrain (the experiment of #3999), worked out from the terrain's pixels lit as rock
+/// (<see cref="Terrain.SolidPixels"/>) and those that stop light (<see cref="Terrain.BlockingPixels"/>), whatever stops
+/// Samus among them. Every pixel lit as rock has its distance to the nearest open one measured once, for how deep into
+/// rock each pixel lies (<see cref="Depth"/>, over which the light on the rock fades to nothing <see cref="Reach"/>
+/// pixels in: <see cref="TerrainLight"/>). Light is stopped two ways: by the outline of the rock at least that deep,
+/// casting from either side, so it goes no further into rock than it is seen to; and by the outline of what stops light,
+/// casting only on its far side, so light that has gone into it stops where it would come out again: nothing beyond a
+/// thin wall, a step, a block's corner or a statue is lit. Each outline is traced whole, a loop or, where it meets the room's edge, a line, and is
 /// cast as a few occluders, lengths of it of at most <see cref="MostCorners"/> corners: a room has a few dozen, not
 /// thousands, as each occluder keeps buffers of its own on the graphics card and each light draws every occluder near
 /// it into its shadows every update. Its terrain makes it and has it follow its tiles; it follows them only when which
@@ -35,8 +35,8 @@ public partial class TerrainShadows : Node2D
     /// <summary>The terrain whose solid pixels cast the shadows.</summary>
     internal Terrain? Of { get; set; }
 
-    /// <summary>Which tiles were solid when it was last built, row by row; none before the first time.</summary>
-    private bool[] _built = [];
+    /// <summary>Which tiles were lit as rock, and which stopped light, when it was last built, row by row; none before the first time.</summary>
+    private bool[] _built = [], _builtBlocking = [];
 
     /// <summary>
     /// The picture each tile shows, as last followed (<see cref="Terrain.PictureShownAt"/>): what an open tile covers its
@@ -57,7 +57,7 @@ public partial class TerrainShadows : Node2D
     /// the next time rather than made anew: the size of the room's pixels each, made at every step of an animated tile
     /// they were garbage on every update one steps (#4439).
     /// </summary>
-    private bool[] _spareSolid = [], _spareCovered = [], _spareOutline = [];
+    private bool[] _spareSolid = [], _spareBlocking = [], _spareCovered = [], _spareOutline = [];
 
     /// <summary>
     /// The room's open pixels something is drawn on in front of the room's things, a tile Samus passes through (#4391): the rock's face against them
@@ -80,6 +80,9 @@ public partial class TerrainShadows : Node2D
     /// </summary>
     private bool[]? _solid;
     private int _width, _height;
+
+    /// <summary>The room's pixels that stop light going on past them when it was last built, row by row (<see cref="Terrain.BlockingPixels"/>).</summary>
+    private bool[] _blocking = [];
     private byte[] _depth = [];
     private bool[] _deep = [], _shut = [];
 
@@ -91,12 +94,12 @@ public partial class TerrainShadows : Node2D
     internal bool IsBuilt => _solid is not null;
 
     /// <summary>
-    /// Whether light meets rock at <paramref name="at"/>, a point on the canvas: the solid pixel of the room under it,
+    /// Whether light meets rock at <paramref name="at"/>, a point on the canvas: the pixel of the room under it stops light,
     /// as the shadows were last built and as they are turned now. Past the room's edges is rock.
     /// </summary>
     internal bool StopsLightAt(Vector2 at)
     {
-        bool[] solid = _solid ?? throw new InvalidOperationException("The terrain's shadows are asked about light before they are built.");
+        bool[] solid = _solid is null ? throw new InvalidOperationException("The terrain's shadows are asked about light before they are built.") : _blocking;
         Vector2 local = ToLocal(at);
         int x = Mathf.FloorToInt(local.X), y = Mathf.FloorToInt(local.Y);
         return x < 0 || y < 0 || x >= _width || y >= _height || solid[y * _width + x];
@@ -117,18 +120,18 @@ public partial class TerrainShadows : Node2D
         // the tiles whose rock or picture changed, an animated tile's every step having worked out the whole room's (#4439).
         bool whole = _solid is null || width != _width || height != _height || tiles.TileChanges != _tileChanges || _built.Length != count;
         if (_built.Length != count)
-            (_built, _builtPictures, _outlinedAgain) = (new bool[count], new string[count], new bool[count]);
+            (_built, _builtBlocking, _builtPictures, _outlinedAgain) = (new bool[count], new bool[count], new string[count], new bool[count]);
         _changed.Clear();
         for (int row = 0; row < tiles.Rows; row++)
         {
             for (int column = 0; column < columns; column++)
             {
                 int tile = row * columns + column;
-                bool casts = tiles.CastsShadow(row, column);
+                bool casts = tiles.CastsShadow(row, column), blocks = tiles.BlocksLight(row, column);
                 string picture = tiles.PictureShownAt(row, column);
-                if (casts == _built[tile] && picture == _builtPictures[tile])
+                if (casts == _built[tile] && blocks == _builtBlocking[tile] && picture == _builtPictures[tile])
                     continue;
-                (_built[tile], _builtPictures[tile]) = (casts, picture);
+                (_built[tile], _builtBlocking[tile], _builtPictures[tile]) = (casts, blocks, picture);
                 _changed.Add(tile);
             }
         }
@@ -136,18 +139,20 @@ public partial class TerrainShadows : Node2D
         if (!whole && _changed.Count == 0)
             return;
         _tileChanges = tiles.TileChanges;
-        bool[] solid, covered, outline;
+        bool[] solid, blocking, covered, outline;
         if (whole)
         {
-            (solid, covered) = (tiles.SolidPixels(), tiles.CoveredPixels());
+            (solid, blocking, covered) = (tiles.SolidPixels(), tiles.BlockingPixels(), tiles.CoveredPixels());
             outline = tiles.OutlinePixels(solid, covered);
         }
         else
         {
-            (solid, covered, outline) = (CopyInto(ref _spareSolid, _solid!), CopyInto(ref _spareCovered, _covered), CopyInto(ref _spareOutline, _outline));
+            (solid, blocking, covered, outline) =
+                (CopyInto(ref _spareSolid, _solid!), CopyInto(ref _spareBlocking, _blocking), CopyInto(ref _spareCovered, _covered), CopyInto(ref _spareOutline, _outline));
             foreach (int tile in _changed)
             {
                 tiles.WriteSolidPixels(tile / columns, tile % columns, solid);
+                tiles.WriteBlockingPixels(tile / columns, tile % columns, blocking);
                 tiles.WriteCoveredPixels(tile / columns, tile % columns, covered);
             }
 
@@ -171,13 +176,13 @@ public partial class TerrainShadows : Node2D
 
         if (_solid is { } was && width == _width && height == _height)
         {
-            (bool[] wasCovered, bool[] wasOutline) = (_covered, _outline);
-            Change(was, solid, covered, outline);
-            (_spareSolid, _spareCovered, _spareOutline) = (was, wasCovered, wasOutline);
+            (bool[] wasBlocking, bool[] wasCovered, bool[] wasOutline) = (_blocking, _covered, _outline);
+            Change(was, solid, blocking, covered, outline);
+            (_spareSolid, _spareBlocking, _spareCovered, _spareOutline) = (was, wasBlocking, wasCovered, wasOutline);
         }
         else
         {
-            Build(solid, covered, outline, width, height);
+            Build(solid, blocking, covered, outline, width, height);
         }
     }
 
@@ -202,8 +207,8 @@ public partial class TerrainShadows : Node2D
     /// </summary>
     private const int DepthReach = (3 * Reach + 2 + 2) / 3;
 
-    /// <summary>Builds it whole from the room's solid pixels and the open ones drawn on: its depth, its outlines' pixels and every patch's occluders.</summary>
-    private void Build(bool[] solid, bool[] covered, bool[] outline, int width, int height)
+    /// <summary>Builds it whole from the room's pixels lit as rock, those that stop light and the open ones drawn on: its depth, its outlines' pixels and every patch's occluders.</summary>
+    private void Build(bool[] solid, bool[] blocking, bool[] covered, bool[] outline, int width, int height)
     {
         // The occluders are its own, and nothing holds one taken out of the tree: each is freed at once, not at a frame's
         // end, which a movie played in one call never reaches (#4443).
@@ -213,7 +218,7 @@ public partial class TerrainShadows : Node2D
             old.Free();
         }
 
-        (_solid, _covered, _outline, _width, _height) = (solid, covered, outline, width, height);
+        (_solid, _blocking, _covered, _outline, _width, _height) = (solid, blocking, covered, outline, width, height);
         (_depth, _deep) = (new byte[width * height], new bool[width * height]);
 
         // Worked out side by side, each part writing only its own: the depth in bands of rows, each read as far again about
@@ -224,7 +229,7 @@ public partial class TerrainShadows : Node2D
         System.Threading.Tasks.Parallel.For(0, bands + 1, band =>
         {
             if (band == bands)
-                shut = WithoutSpecks(solid, width, height);
+                shut = WithoutSpecks(blocking, width, height);
             else
                 Measure(new Rect2I(0, band * PatchSize, width, Math.Min(PatchSize, height - band * PatchSize)), retrace: null);
         });
@@ -246,10 +251,10 @@ public partial class TerrainShadows : Node2D
     /// measured again about each patch whose rock or drawing changed, the specks found again, and each patch whose outlines' pixels changed, or those beside
     /// them, outlined again. The same, to the pixel and the edge, as built whole.
     /// </summary>
-    private void Change(bool[] was, bool[] solid, bool[] covered, bool[] outline)
+    private void Change(bool[] was, bool[] solid, bool[] blocking, bool[] covered, bool[] outline)
     {
         (bool[] wasCovered, bool[] wasOutline) = (_covered, _outline);
-        (_solid, _covered, _outline) = (solid, covered, outline);
+        (_solid, _blocking, _covered, _outline) = (solid, blocking, covered, outline);
         var retrace = new bool[_patches.Length];
         Rect2I room = new(0, 0, _width, _height);
         for (int patch = 0; patch < _patches.Length; patch++)
@@ -265,7 +270,7 @@ public partial class TerrainShadows : Node2D
         }
 
         Depth!.Update(Image.CreateFromData(_width, _height, false, Image.Format.R8, _depth));
-        bool[] shut = WithoutSpecks(solid, _width, _height);
+        bool[] shut = WithoutSpecks(blocking, _width, _height);
         for (int y = 0; y < _height; y++)
         {
             int row = y * _width;

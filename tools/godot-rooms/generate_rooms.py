@@ -1258,9 +1258,13 @@ class Generator:
             room_settings['PriorityScreens'] = 'Array[Vector2i]([' + ', '.join(f'Vector2i({x}, {y})' for x, y in PRIORITY_SCREENS[room.name]) + '])'
         scene.node(room.name, None, room_settings, script='res://engine/world/Room.cs')
         terrain = {'LayoutFile': quoted(layout_of(room, base))}
-        statues = fx.lit_through(GODOT, sorted({layout_of(room, self.states[name]) for _, name in conditional} | {layout_of(room, base)}))
+        layouts = sorted({layout_of(room, self.states[name]) for _, name in conditional} | {layout_of(room, base)})
+        statues = fx.lit_through(GODOT, layouts)
         if statues:
             terrain['LitThrough'] = 'PackedStringArray(' + ', '.join(quoted(picture) for picture in statues) + ')'
+        glass = fx.light_passes(GODOT, layouts)
+        if glass:
+            terrain['LightPasses'] = 'PackedStringArray(' + ', '.join(quoted(picture) for picture in glass) + ')'
         scene.node('Terrain', '.', terrain, script='res://engine/world/Terrain.cs')
         for name, (column, row), opener in SCREENS_CLOSED_TO_DISPLAY.get(room.name, []):
             scene.node(name, '.', {'position': f'Vector2({column * 256}, {row * 256})'}, script='res://engine/world/ScreenClosedToDisplay.cs')

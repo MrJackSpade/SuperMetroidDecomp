@@ -54,6 +54,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("4")
 LayoutFile = "rooms/maridia/glass_tunnel_default_in_sandless_maridia.json"
+LightPasses = PackedStringArray("tiles/sandless_maridia/806.png", "tiles/sandless_maridia/806_h.png", "tiles/sandless_maridia/807.png", "tiles/sandless_maridia/807_h.png", "tiles/sandless_maridia/808.png", "tiles/sandless_maridia/808_h.png", "tiles/sandless_maridia/809.png", "tiles/sandless_maridia/809_h.png", "tiles/sandless_maridia/810.png", "tiles/sandless_maridia/810_h.png", "tiles/sandless_maridia/862.png", "tiles/sandless_maridia/862_h.png", "tiles/sandless_maridia/863.png", "tiles/sandless_maridia/863_h.png")
 
 [node name="ToEastTunnel" type="Node2D" parent="."]
 script = ExtResource("5")

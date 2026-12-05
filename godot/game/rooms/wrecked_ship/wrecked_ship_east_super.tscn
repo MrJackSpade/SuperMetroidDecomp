@@ -58,6 +58,7 @@ ViewAboveOtherwise = 112
 [node name="Terrain" type="Node2D" parent="."]
 script = ExtResource("4")
 LayoutFile = "rooms/wrecked_ship/wrecked_ship_east_super_default_in_wrecked_ship_power_off.json"
+LightPasses = PackedStringArray("tiles/wrecked_ship_power_off/350_v.png", "tiles/wrecked_ship_power_off/351_v.png", "tiles/wrecked_ship_power_off/458.png", "tiles/wrecked_ship_power_off/459.png", "tiles/wrecked_ship_power_on/382_v.png", "tiles/wrecked_ship_power_on/383_v.png", "tiles/wrecked_ship_power_on/458.png", "tiles/wrecked_ship_power_on/459.png")
 
 [node name="ToWreckedShipMainShaft" type="Node2D" parent="."]
 script = ExtResource("5")

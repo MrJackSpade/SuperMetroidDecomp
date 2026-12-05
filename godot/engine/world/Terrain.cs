@@ -1618,16 +1618,21 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// across, down or slantwise, an open pixel nothing is drawn on. The cartridge's tiles edge their rock in black, the
     /// black behind its rooms: there the outline is the room's dark. Where light shows in the air, the outline is the
     /// open's, its glow over it as over the air beside it, and no black line stands between the rock and the lit air.
+    /// Each tile's black pixels are found first, one tile after another, as they are kept for the layout; then the rows
+    /// of tiles are worked out side by side, each writing only its own pixels: one after another, the outline of the
+    /// Dachora room, 1,792 pixels square, was 120 ms of the update it came in on, on the desktop (#4584).
     /// </summary>
     internal bool[] OutlinePixels(bool[] solid, bool[] covered)
     {
+        ArgumentNullException.ThrowIfNull(solid);
+        ArgumentNullException.ThrowIfNull(covered);
         var outline = new bool[WidthInPixels * HeightInPixels];
-        for (int row = 0; row < _tiles.Length; row++)
+        bool[]?[][] black = [.. _tiles.Select((tiles, row) => tiles.Select((_, column) => BlackPixelsAt(row, column)).ToArray())];
+        System.Threading.Tasks.Parallel.For(0, _tiles.Length, row =>
         {
             for (int column = 0; column < _tiles[row].Length; column++)
-                WriteOutlinePixels(row, column, solid, covered, outline);
-        }
-
+                WriteOutline(row, column, black[row][column], solid, covered, outline);
+        });
         return outline;
     }
 
@@ -1642,13 +1647,24 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         ArgumentNullException.ThrowIfNull(solid);
         ArgumentNullException.ThrowIfNull(covered);
         ArgumentNullException.ThrowIfNull(outline);
+        WriteOutline(row, column, BlackPixelsAt(row, column), solid, covered, outline);
+    }
+
+    /// <summary>The black drawn pixels of the picture the tile at a row and column shows now (<see cref="BlackPixels"/>), or null where it shows none.</summary>
+    private bool[]? BlackPixelsAt(int row, int column) => PictureLitAt(row, column) is { Length: > 0 } picture ? BlackPixels(picture) : null;
+
+    /// <summary>
+    /// Writes the outline pixels of the tile at a row and column, its picture's black pixels being <paramref name="black"/>
+    /// (null for none), into <paramref name="outline"/> (<see cref="WriteOutlinePixels"/>). Writes only the tile's own
+    /// pixels and reads nothing of the terrain, so tiles may be worked out side by side.
+    /// </summary>
+    private void WriteOutline(int row, int column, bool[]? black, bool[] solid, bool[] covered, bool[] outline)
+    {
         int size = TileSize, width = WidthInPixels, height = HeightInPixels;
         for (int y = 0; y < size; y++)
             Array.Clear(outline, (row * size + y) * width + column * size, size);
-        string picture = PictureLitAt(row, column);
-        if (picture.Length == 0)
+        if (black is null)
             return;
-        bool[] black = BlackPixels(picture);
         for (int y = 0; y < size; y++)
         {
             int top = row * size + y;

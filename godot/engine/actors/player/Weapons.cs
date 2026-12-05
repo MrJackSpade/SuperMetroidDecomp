@@ -323,13 +323,14 @@ public sealed class Weapons
             return;
 
         bool held = input.IsHeld(GameAction.Attack);
+        bool onRelease = weapon.FiresOnRelease(player.Inventory);
         if (weapon.Charges(player.Inventory))
         {
             _heldFor = 0;
             if (held)
             {
                 _chargedFor++;
-                if (_chargedFor == 1)
+                if (_chargedFor == 1 && !onRelease)
                     Fire(player, weapon, charged: false);
                 return;
             }
@@ -338,8 +339,17 @@ public sealed class Weapons
                 return;
             bool charged = _chargedFor >= weapon.ChargeUpdates;
             _chargedFor = 0;
-            if (charged || weapon.PartChargeFires)
+            if (charged || weapon.PartChargeFires || onRelease)
                 Fire(player, weapon, charged);
+            return;
+        }
+
+        // One fired as the attack is let go, with no charge to build, fires as it is let go.
+        if (onRelease)
+        {
+            _heldFor = 0;
+            if (!held && player.InputBefore.IsHeld(GameAction.Attack))
+                Fire(player, weapon, charged: false);
             return;
         }
 

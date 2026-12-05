@@ -226,6 +226,9 @@ public sealed class WeaponStats
         return stats;
     }
 
+    /// <summary>Whether a player carrying <paramref name="inventory"/> fires it as the attack is let go rather than as it is pressed.</summary>
+    public bool FiresOnRelease(Inventory inventory) => VariantFor(inventory)?.FiresOnRelease ?? false;
+
     /// <summary>The variant that applies for a player carrying <paramref name="inventory"/>, or null when the weapon's own shot does.</summary>
     public WeaponVariant? VariantFor(Inventory inventory) => VariantFor(inventory.IsOn);
 

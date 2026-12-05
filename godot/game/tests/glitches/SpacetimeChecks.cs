@@ -33,6 +33,32 @@ public sealed class SpacetimeChecks
     }
 
     /// <summary>
+    /// The beam fires as the attack is let go, not as it is pressed (#4620): held part of the way to a charge it warps
+    /// nothing while held, and let go it warps her once, play going on where she arrives with no second warp.
+    /// </summary>
+    [Check]
+    public void APressAndItsReleaseWarpHerOnce()
+    {
+        using GlitchPlay play = ArmedPlay(charge: true);
+        for (int update = 0; update < 20; update++)
+        {
+            play.Step(GameAction.Attack);
+            Expect.True(play.Session.Mode is PlayingMode stillPlaying && stillPlaying.Room.Name == "spacetime", $"held, the beam warps nothing (update {update})");
+        }
+
+        PlayingMode playing = PlayAgain(play);
+        string arrived = playing.Room.SceneFilePath;
+        Expect.False(playing.Room.Name == "spacetime", "let go, the beam warps her");
+        for (int update = 0; update < 200; update++)
+        {
+            play.Step();
+            Expect.True(play.Session.Mode is PlayingMode && play.Session.Mode == playing, $"she is warped once, not again (update {update}, {play.Session.Mode.GetType().Name})");
+        }
+
+        Expect.Equal(arrived, playing.Room.SceneFilePath, "she stays where the one warp put her");
+    }
+
+    /// <summary>
     /// A charged shot of the beam resets the world: once the load's black and the arrival have played she is in the
     /// game's first room, Ceres's elevator, at its first way in, as at the game's beginning; what had happened in the
     /// game is forgotten; she keeps her equipment and her Missiles; and nothing is saved.
@@ -49,7 +75,11 @@ public sealed class SpacetimeChecks
         // The glitch game begins in the check's room as its first; the reset goes to the game's own, Ceres's elevator.
         play.Session.Definition.FirstRoom = ProjectDefinition.Loaded.FirstRoom;
         for (int update = 0; update < 200 && !samus.Weapons.IsCharged; update++)
+        {
             play.Step(GameAction.Attack);
+            Expect.True(play.Session.Mode is PlayingMode stillPlaying && stillPlaying.Room.Name == "spacetime", $"the charge building warps nothing (update {update})");
+        }
+
         Expect.True(samus.Weapons.IsCharged, "the beam is charged");
         play.Step();
         PlayingMode playing = PlayAgain(play);

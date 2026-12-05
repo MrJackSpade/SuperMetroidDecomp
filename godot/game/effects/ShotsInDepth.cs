@@ -107,8 +107,10 @@ public partial class ShotsInDepth : Node2D
             Shown.SelfModulate = room.Session.Light.Shining;
             Shown.GlobalPosition = room.ToGlobal(new Vector2(shown.Left, shown.Top));
             Shown.Scale = new Vector2((float)shown.Width / window.X, (float)shown.Height / window.Y);
+            // The scene is the room's, a unit to a pixel, its Y turned up; the camera looks at the part on the display, so
+            // what is thrown into the scene stays where it is in the room as the display moves (#4509).
             Camera.Size = shown.Height;
-            Camera.Position = new Vector3(shown.Width / 2f, -shown.Height / 2f, 100);
+            Camera.Position = new Vector3(shown.Left + shown.Width / 2f, -(shown.Top + shown.Height / 2f), 100);
         }
     }
 
@@ -215,9 +217,9 @@ public partial class ShotsInDepth : Node2D
             }
             else
             {
-                Vector2 size = _blastsLayer.Scene.Size;
+                Vector3 middle = _blastsLayer.Camera.Position with { Z = 0 };
                 foreach (BlastInDepth blast in warming)
-                    blast.Show(new Vector3(size.X / 2, -size.Y / 2, 0), (float)delta);
+                    blast.Show(middle, (float)delta);
                 _blastsLayer.Shown.Modulate = new Color(1, 1, 1, 0);
             }
         }
@@ -263,7 +265,7 @@ public partial class ShotsInDepth : Node2D
         Vector3 InScene(Vector2 global)
         {
             Vector2 inRoom = room.ToLocal(global);
-            return new Vector3(inRoom.X - shown.Left, -(inRoom.Y - shown.Top), 0);
+            return new Vector3(inRoom.X, -inRoom.Y, 0);
         }
 
         foreach (Solid solid in _shots.Values)

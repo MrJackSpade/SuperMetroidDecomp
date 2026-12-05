@@ -1440,7 +1440,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             return null;
         TileDefinition tile = _tiles[row][column];
         bool[]? blocking = BlockingShapeAt(row, column);
-        string picture = PictureShownAt(row, column);
+        string picture = PictureLitAt(row, column);
         if (blocking is null || picture.Length == 0 || (_blockAt[row][column] is null && tile.Kind is not (TileKind.Solid or TileKind.Slope)))
             return blocking;
 
@@ -1532,7 +1532,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         int size = TileSize;
         TileDefinition tile = _tiles[row][column];
         if (_blockAt[row][column] is { } block)
-            return block.IsSolid && !LightPasses.Contains(PictureShownAt(row, column)) ? WholeTile : null;
+            return block.IsSolid && !LightPasses.Contains(PictureLitAt(row, column)) ? WholeTile : null;
         if (tile.Picture.Length > 0 && LightPasses.Contains(tile.Picture))
             return null;
         if (tile.Kind == TileKind.Solid)
@@ -1589,7 +1589,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         bool open = _blockAt[row][column] is { } block ? !block.IsSolid : tile.Kind != TileKind.Slope && !DrawnAsRock(tile) && !LitThrough.Contains(tile.Picture);
         if (!open)
             return "";
-        string picture = PictureShownAt(row, column);
+        string picture = PictureLitAt(row, column);
         ContentLibrary content = _content ?? throw new InvalidOperationException("The terrain has no content to read its tiles' pictures from.");
         return picture.Length == 0 ? "" : content.FrontOf(picture) ?? "";
     }
@@ -1626,7 +1626,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         int size = TileSize, width = WidthInPixels, height = HeightInPixels;
         for (int y = 0; y < size; y++)
             Array.Clear(outline, (row * size + y) * width + column * size, size);
-        string picture = PictureShownAt(row, column);
+        string picture = PictureLitAt(row, column);
         if (picture.Length == 0)
             return;
         bool[] black = BlackPixels(picture);
@@ -1978,10 +1978,21 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// The picture the tile at a row and column shows now; empty for one that shows nothing. Read also by what follows
     /// the tiles as they change (<see cref="TilesChanged"/>): a hot room's glow.
     /// </summary>
-    internal string PictureShownAt(int row, int column)
+    internal string PictureShownAt(int row, int column) => PictureAt(row, column, _updates);
+
+    /// <summary>
+    /// The picture light meets the tile at a row and column as: the one it shows, but a tile whose picture turns in place
+    /// is lit as its first picture, so that the rock light meets, what it covers and its outline do not turn with it. The
+    /// Wrecked Ship's main shaft, awake, had a quarter of its shadows traced again on every update as its treadmills
+    /// turned (#4590); Speed Booster Hall's spikes, every 8th (#4577).
+    /// </summary>
+    internal string PictureLitAt(int row, int column) => PictureAt(row, column, 0);
+
+    /// <summary>The picture the tile at a row and column shows after <paramref name="updates"/> updates of its turning pictures, as its block shows it now.</summary>
+    private string PictureAt(int row, int column, long updates)
     {
         TileDefinition tile = _tiles[row][column];
-        string picture = tile.PictureAt(_updates);
+        string picture = tile.PictureAt(updates);
 
         // A block is drawn at every tile it covers, as it is now.
         if (_blockAt[row][column] is { } block)

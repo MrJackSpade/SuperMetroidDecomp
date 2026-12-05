@@ -124,19 +124,24 @@ public sealed class TerrainShadowChecks
     }
 
     /// <summary>
-    /// Shadows followed as moving tiles turn, only the tiles that turned looked at again, are the shadows built whole from
-    /// the room as it is then: the same depth to the byte, the same pixels stopping light and the same outlines (#4577).
+    /// Moving tiles are lit as their first picture as they turn (<see cref="Terrain.PictureLitAt"/>, #4590): their shadows,
+    /// followed through turns whose pictures cover the open differently, keep the depth to the byte and the outlines they
+    /// had before the first turn, and are the shadows built whole from the room then, to every pixel that stops light.
     /// </summary>
     [Check]
-    public void ShadowsFollowedAsMovingTilesTurnAreTheShadowsBuiltWhole()
+    public void MovingTilesKeepTheShadowsOfTheirFirstPicture()
     {
         using var play = new GlitchPlay(SpikeRow(), PixelPosition.FromWhole(400, 100), Facing.Right);
         Terrain terrain = play.Room.Terrain;
         TerrainShadows followed = terrain.GetChildren(includeInternal: true).OfType<TerrainShadows>().Single();
+        byte[] depthBefore = [.. followed.DepthBytes];
+        var outlinesBefore = Outlines(followed);
         for (int turn = 0; turn < 3; turn++)
         {
             for (int update = 0; update < SpikeUpdates; update++)
                 play.Step();
+            Expect.True(depthBefore.AsSpan().SequenceEqual(followed.DepthBytes), $"the depth, after turn {turn}, is the depth before the first");
+            Expect.Equal(outlinesBefore, Outlines(followed));
             var whole = new TerrainShadows { Of = terrain };
             try
             {

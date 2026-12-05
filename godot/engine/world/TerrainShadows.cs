@@ -39,7 +39,7 @@ public partial class TerrainShadows : Node2D
     private bool[] _built = [], _builtBlocking = [];
 
     /// <summary>
-    /// The picture each tile shows, as last followed (<see cref="Terrain.PictureShownAt"/>): what an open tile covers its
+    /// The picture each tile is lit as, as last followed (<see cref="Terrain.PictureLitAt"/>): what an open tile covers its
     /// open pixels with (<see cref="Terrain.CoverAt"/>) and where a solid tile's black outline lies
     /// (<see cref="Terrain.OutlinePixels"/>) follow from it.
     /// </summary>
@@ -132,7 +132,7 @@ public partial class TerrainShadows : Node2D
         {
             int tile = row * columns + column;
             bool casts = tiles.CastsShadow(row, column), blocks = tiles.BlocksLight(row, column);
-            string picture = tiles.PictureShownAt(row, column);
+            string picture = tiles.PictureLitAt(row, column);
             if (casts == _built[tile] && blocks == _builtBlocking[tile] && picture == _builtPictures[tile])
                 continue;
             (_built[tile], _builtBlocking[tile], _builtPictures[tile]) = (casts, blocks, picture);

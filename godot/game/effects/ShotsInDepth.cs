@@ -114,6 +114,13 @@ public partial class ShotsInDepth : Node2D
         }
     }
 
+    /// <summary>
+    /// How far from the display, in pixels, a spark is built (<see cref="SparkInDepth"/>): the furthest anything of it
+    /// reaches, its light (128 pixels across its picture's middle, at 0.55) and the sparks it throws (falling 260 pixels a
+    /// second each second for their 0.75 seconds, 73 pixels), five tiles.
+    /// </summary>
+    private const int SparkReach = 80;
+
     private readonly Layer _shotsLayer;
     private readonly Layer _blastsLayer;
     private readonly Layer _spitsLayer;
@@ -308,11 +315,16 @@ public partial class ShotsInDepth : Node2D
         }
 
         // The Wrecked Ship's sparks, the ones they drip and the trails those leave: built as what they show, at the depth
-        // each stands at.
+        // each stands at. Only those near enough to the display for anything of them to reach into it are: one further
+        // off is let go, as one gone is, and built again as it comes near. The awakened Wrecked Ship's main shaft built
+        // every spark on its walls and every spark they dripped, the whole shaft over, each frame (#4590).
         foreach (Sparking sparking in _sparks.Values)
             sparking.Seen = false;
+        Rect2 near = new Rect2(shown.Left, shown.Top, shown.Width, shown.Height).Grow(SparkReach);
         foreach (Node2D thing in ChildrenOf<Node2D>(room).Where(thing => thing is Enemy or Projectile or Effect))
         {
+            if (!near.HasPoint(room.ToLocal(thing.GlobalPosition)))
+                continue;
             if (ChildrenOf<ActorVisual>(thing).FirstOrDefault() is { } visual && SparkInDepth.Of(visual.Picture) is { } sparked)
                 Spark(thing, visual, sparked, StandingAt(visual.ZAsRelative ? thing.ZIndex + visual.ZIndex : visual.ZIndex));
         }

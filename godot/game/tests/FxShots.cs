@@ -487,6 +487,8 @@ public partial class FxShots : Node
         ("walk_right_t4575_spiky_tunnel_dark100_at30.50", "res://game/rooms/norfair/spiky_platforms_tunnel.tscn", "ToSingleChamber", -1, -1, Facing.Right, false, 51),
         ("t4576_single_chamber", "res://game/rooms/norfair/single_chamber.tscn", "ToBubbleMountain", -1, -1, Facing.Right, false, 40),
         ("t4578_ice_beam_snake", "res://game/rooms/norfair/ice_beam_snake.tscn", "ToIceBeamTutorial", 120, 395, Facing.Right, false, 40),
+        ("t4590_ws_sparks_powered", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "ToWreckedShipEntrance", -1, -1, Facing.Left, false, 90),
+        ("t4590_ws_treadmill_powered", "res://game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn", "ToWreckedShipWestSuper", 760, 1466, Facing.Left, false, 60),
         ("blast_super_t4425_construction_zone_powerbombs_shootonce_lightlog_at12", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 13),
         ("t4283_parlor_zebesescape_redlog_at10.20.30.40.50.60.70.80.90.100.110.120", "res://game/rooms/crateria/parlor.tscn", "ToLandingSite", -1, -1, Facing.Left, false, 121),
         ("t4403_billy_mays_faintlog_at30.40", "res://game/rooms/brinstar/billy_mays.tscn", "ToBlueBrinstarBoulders", -1, -1, Facing.Left, false, 41),

@@ -127,6 +127,9 @@ public partial class SamusVisual : Node2D
         ActorVisual? picture = GetNodeOrNull<ActorVisual>("Picture");
         if (picture is null)
             return;
+        // Held still, she is shown as she was taken hold of: nothing of her pictures plays (#4595).
+        if (samus.State is HeldState { ShownStill: true } && _shown is not null)
+            return;
         StepCover(samus);
 
         string look = SamusLooks.Of(samus);

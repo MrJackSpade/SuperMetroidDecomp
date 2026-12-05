@@ -225,7 +225,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
             // movement brings her into it: she is held as she is, and nothing asked of the ball since moves it. The
             // hand takes her on the next update.
             _handPressed = true;
-            samus.HoldAsTheyAre();
+            samus.HoldAsTheyAre(shownStill: true);
         }
         if (!_handTaken || !_ready)
             return;
@@ -245,7 +245,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
             return;
         Player samus = room.Player;
         if (samus.State is not HeldState && SamusIsInHand(samus, hand.RoomRect))
-            samus.HoldAsTheyAre();
+            samus.HoldAsTheyAre(shownStill: true);
     }
 
     /// <summary>Whether Samus has come down onto its hand as a ball, with everything it waits for done.</summary>
@@ -277,7 +277,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
             hand.Enabled = false;
 
         // Its hold only stops her taking part, as the cartridge's does: what she was doing is hers again as it lets go.
-        samus.HoldAsTheyAre();
+        samus.HoldAsTheyAre(shownStill: true);
         if (RecordsFact.Length > 0)
             Room.Session.Progress.Record(RecordsFact);
         if (HandPatch.Length > 0)

@@ -234,7 +234,7 @@ public partial class MotherBrain
                     break;
 
                 // The cartridge's lock here stops her as she is, in the air or mid-stride, and letting go has her go on.
-                samus.HoldAsTheyAre();
+                samus.HoldAsTheyAre(shownStill: true);
                 // The view is shut in with the hold.
                 foreach (NodePath path in ToldWhenLocked)
                 {

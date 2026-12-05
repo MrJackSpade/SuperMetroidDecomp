@@ -184,7 +184,7 @@ public partial class YappingMaw : Enemy
         }
         else
         {
-            samus.HoldAsTheyAre();
+            samus.HoldAsTheyAre(shownStill: false);
         }
     }
 

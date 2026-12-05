@@ -1699,12 +1699,13 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// with the speed they had, and letting go (<see cref="Release"/>) has them go on in it as though nothing had
     /// happened. A player already held stays held as they are.
     /// </summary>
-    public void HoldAsTheyAre()
+    /// <param name="shownStill">Whether they are shown still while held (<see cref="HeldState.ShownStill"/>).</param>
+    public void HoldAsTheyAre(bool shownStill)
     {
         if (State is HeldState)
             return;
         _interruption = null;
-        States.Cover(new HeldState(State, keepsSpeed: true));
+        States.Cover(new HeldState(State, keepsSpeed: true) { ShownStill = shownStill });
     }
 
     /// <summary>

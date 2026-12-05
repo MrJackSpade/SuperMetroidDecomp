@@ -43,7 +43,7 @@ public sealed class GrappleDropChecks
 
         // Held as she is, the line is asked to drop her.
         PlayerState heldIn = samus.State;
-        samus.HoldAsTheyAre();
+        samus.HoldAsTheyAre(shownStill: false);
         line.Drop(samus);
         int waited = 0;
         while (line.IsOut)

@@ -1937,7 +1937,9 @@ Taking hold of the player (a Metroid, a Beetom, a Yapping Maw) is not a movement
 player to enter the held state, moves with them, and, where it is one that hurts by its hold, adds ongoing damage
 while it holds (a Yapping Maw only holds: its touch on the cartridge takes hold of her and does nothing else). The
 held state keeps what the player was doing as they were taken hold of (`HeldState.Was`), and this game goes on
-showing Samus so while she is held.
+showing Samus so while she is held. A hold that stops her outright, as the cartridge's stationary lock does (the glass
+tube's, Mother Brain's, Ridley's, a Chozo statue's hand), shows her still (`HeldState.ShownStill`): nothing of her
+pictures plays until she is let go (#4595); a Yapping Maw's, which only locks the player out, does not.
 
 This set was checked against the old code by counting which enemies do each: every one of the nine is used by
 several enemies. The old code shares almost none of it, so each must be worked out from the enemies that use it,

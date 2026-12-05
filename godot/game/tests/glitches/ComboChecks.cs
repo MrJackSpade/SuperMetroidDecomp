@@ -1138,7 +1138,7 @@ public sealed partial class ComboChecks
                     {
                         // Held where the crash left her until the next, as the probe kept her: it ran her shots alone,
                         // the view at the room's corner.
-                        samus.HoldAsTheyAre();
+                        samus.HoldAsTheyAre(shownStill: false);
                         samus.Position = PixelPosition.FromWhole(128, 128);
                         return update;
                     }
@@ -1147,7 +1147,7 @@ public sealed partial class ComboChecks
                 throw new CheckFailedException("A crash did not end within 200 updates.");
             }
 
-            samus.HoldAsTheyAre();
+            samus.HoldAsTheyAre(shownStill: false);
             if (setup.Key.History)
                 Crash();
             if (beam is not null)
@@ -1258,7 +1258,7 @@ public sealed partial class ComboChecks
 
             // The probe ran her shots alone after the finish, so she stayed where the crash held her: the game's end of
             // the crash stands her up, her feet kept, and she is put back.
-            samus.HoldAsTheyAre();
+            samus.HoldAsTheyAre(shownStill: false);
             samus.Position = PixelPosition.FromWhole(128, 128);
             string pool = samus.ShinesparkEchoPool;
             int places = samus.Weapons.PlacesIn(pool);
@@ -1376,7 +1376,7 @@ public sealed partial class ComboChecks
             StepWithTheViewStill(play);
         }
 
-        samus.HoldAsTheyAre();
+        samus.HoldAsTheyAre(shownStill: false);
         samus.Position = PixelPosition.FromWhole(128, 128);
     }
 

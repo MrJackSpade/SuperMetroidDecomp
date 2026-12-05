@@ -17,6 +17,14 @@ public sealed class HeldState(PlayerState was, bool keepsSpeed = false) : Player
     /// </summary>
     public PlayerState Was { get; } = was ?? throw new ArgumentNullException(nameof(was));
 
+    /// <summary>
+    /// Whether the player is shown still while held, as they were taken hold of, nothing of their pictures played: a
+    /// hold that stops them outright, as the cartridge's stationary lock (the glass tube's, Mother Brain's, Ridley's,
+    /// a Chozo statue's hand) animates nothing (#4595). Otherwise their pictures go on as they would, as under a
+    /// Yapping Maw, whose hold only locks the player out.
+    /// </summary>
+    public bool ShownStill { get; init; }
+
     /// <inheritdoc/>
     public override bool CanAttack => false;
 

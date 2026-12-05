@@ -222,7 +222,7 @@ public partial class GlassTube : RoomObject, IHittable
                     break;
 
                 // She is stopped as she is while it breaks, and goes on from there with the speed she had.
-                samus.HoldAsTheyAre();
+                samus.HoldAsTheyAre(shownStill: true);
                 // The crack stays where it is until its own timeline has it fall.
                 Leave(CrackEffect, CrackAt, PixelVelocity.Zero);
                 Show(CrackingPicture);

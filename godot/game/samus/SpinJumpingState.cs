@@ -445,7 +445,9 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     /// <summary>
     /// Jumps again in mid-air when the space jump is on: on a fresh press of jump while she is falling, not rising and
     /// not adrift, and only while her falling speed is within the window of the medium she was last in, unless the
-    /// infinite Space Jump takes the window away (#3030, VARIA's patch of the branch at $90:A493).
+    /// infinite Space Jump takes the window away (#3030, VARIA's patch of the branch at $90:A493). The jump asks for no
+    /// sound, as the cartridge's starts the jump alone: the spin's sound, the Screw Attack's looping one among them, goes
+    /// on from where it is (#4528).
     /// </summary>
     private static void TrySpaceJump(Player owner)
     {
@@ -457,7 +459,6 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
         if (!inWindow && !Game.Settings.CartridgePlay.Allows(owner.Room.Session, Game.Settings.PlayerSettings.InfiniteSpaceJump))
             return;
         owner.Rise(owner.LaunchSpeed(offWall: false, owner.Form));
-        AskForSpinSound(owner);
     }
 
     /// <summary>

@@ -403,6 +403,40 @@ internal sealed partial class EngineLayouts
     }
 
     /// <summary>
+    /// Each block of an elevator's platform drawn in <paramref name="tileset"/>, with the pictures it shows by turns, one
+    /// for each frame of the platform's loop, each shown for as long as the others.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The loop's frames show for different lengths or are not the platform's own, or a block is not solid or draws nothing.</exception>
+    internal IReadOnlyList<(RoomBlockShapeCell Part, IReadOnlyList<string> Pictures)> PlatformPictures(string tileset)
+    {
+        const string directory = GameInstallationLayout.RoomObjectElevatorPlatformVisualDirectoryName;
+        IReadOnlyList<ElevatorPlatformFrame> cycle = ElevatorPlatformObjectDefinitions.Cycle;
+        if (cycle.Any(frame => frame.Updates != cycle[0].Updates))
+            throw new InvalidDataException("An elevator platform's pictures do not all show for as long as one another.");
+        var draws = cycle.Select(frame => frame.Draw is RoomObjectFrameDraw<ElevatorPlatformDraw> drawn
+            ? drawn.Frame
+            : throw new InvalidDataException("An elevator platform shows something that is not a frame of its own.")).ToList();
+        var parts = new List<(RoomBlockShapeCell, IReadOnlyList<string>)>();
+        foreach (RoomBlockShapeCell part in ElevatorPlatformDraws.Family.Shape(draws[0]).Cells)
+        {
+            if (part.Collision != RoomCollisionType.SolidBlock)
+                throw new InvalidDataException($"An elevator platform has a block that is {part.Collision}, not solid.");
+            var pictures = new List<string>();
+            foreach (ElevatorPlatformDraw draw in draws)
+            {
+                (int block, BlockMirroring mirroring) = FrameBlock(directory, EngineSheets.FileName(draw.ToString()).Replace('_', '-'), part.Cell.X, part.Cell.Y)
+                    ?? throw new InvalidDataException($"The elevator platform's frame {draw} draws nothing at one of its blocks.");
+                pictures.Add(Picture(tileset, block, mirroring)
+                    ?? throw new InvalidDataException($"The graphics {tileset} draw nothing for a block of an elevator platform."));
+            }
+
+            parts.Add((part, pictures));
+        }
+
+        return parts;
+    }
+
+    /// <summary>
     /// The tiles the things placed in one state of a room put over its level's own, by the cell each lies on: the
     /// block an item is hidden in, the blank air where an item lies in the open or in an orb, and an elevator's
     /// platform.
@@ -462,32 +496,19 @@ internal sealed partial class EngineLayouts
 
                 case ElevatorPlatformSetup:
                 {
-                    // The platform an elevator comes to rest on: solid blocks that glow by turns.
-                    const string directory = GameInstallationLayout.RoomObjectElevatorPlatformVisualDirectoryName;
-                    IReadOnlyList<ElevatorPlatformFrame> cycle = ElevatorPlatformObjectDefinitions.Cycle;
-                    int updates = cycle[0].Updates;
-                    if (cycle.Any(frame => frame.Updates != updates))
-                        throw new InvalidDataException("An elevator platform's pictures do not all show for as long as one another.");
-                    var draws = cycle.Select(frame => frame.Draw is RoomObjectFrameDraw<ElevatorPlatformDraw> drawn
-                        ? drawn.Frame
-                        : throw new InvalidDataException("An elevator platform shows something that is not a frame of its own.")).ToList();
-                    foreach (RoomBlockShapeCell part in ElevatorPlatformDraws.Family.Shape(draws[0]).Cells)
+                    // The platform an elevator comes to rest on: solid blocks that glow by turns, their zaps and lamps
+                    // lighting the room about them (#4570).
+                    int updates = ElevatorPlatformObjectDefinitions.Cycle[0].Updates;
+                    foreach ((RoomBlockShapeCell part, IReadOnlyList<string> shown) in PlatformPictures(tileset))
                     {
-                        if (part.Collision != RoomCollisionType.SolidBlock)
-                            throw new InvalidDataException($"An elevator platform has a block that is {part.Collision}, not solid.");
-                        var pictures = new JsonArray();
-                        foreach (ElevatorPlatformDraw draw in draws)
-                        {
-                            (int block, BlockMirroring mirroring) = FrameBlock(directory, EngineSheets.FileName(draw.ToString()).Replace('_', '-'), part.Cell.X, part.Cell.Y)
-                                ?? throw new InvalidDataException($"The elevator platform's frame {draw} draws nothing at one of its blocks.");
-                            pictures.Add(Picture(tileset, block, mirroring)
-                                ?? throw new InvalidDataException($"The graphics {tileset} draw nothing for a block of an elevator platform."));
-                        }
-
                         int at = (placement.Block.Y + part.Cell.Y) * level.Size.X + placement.Block.X + part.Cell.X;
                         if (placement.Block.X + part.Cell.X >= level.Size.X || placement.Block.Y + part.Cell.Y >= level.Size.Y)
                             throw new InvalidDataException($"An elevator platform of the layout {path} does not lie inside its level.");
-                        tiles[at] = new JsonObject { ["kind"] = "solid", ["pictures"] = pictures, ["updates"] = updates };
+                        tiles[at] = new JsonObject
+                        {
+                            ["kind"] = "solid", ["pictures"] = new JsonArray([.. shown.Select(picture => JsonValue.Create(picture))]),
+                            ["updates"] = updates, ["lights"] = true,
+                        };
                     }
 
                     break;

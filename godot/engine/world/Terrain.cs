@@ -1063,6 +1063,52 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     internal bool StopsLightAt(Vector2 at) =>
         (_shadows ?? throw new InvalidOperationException($"The terrain of \"{GetParent()?.Name}\" is not lit: nothing asks where light meets its rock.")).StopsLightAt(at);
 
+    /// <summary>The ways it looks for the open from a point in rock: up first, as a surface set in a floor faces up.</summary>
+    private static readonly Vector2[] Ways = [Vector2.Up, Vector2.Left, Vector2.Right, Vector2.Down];
+
+    /// <summary>
+    /// The point nearest <paramref name="at"/>, a point in the place <paramref name="canvas"/> lays on the canvas (where a
+    /// glow's light stands), straight up, left, right or down where light does not meet rock: <paramref name="at"/> itself
+    /// when it is open. A glow set in rock casts its light from there (an elevator's pad and platform over the blocks they
+    /// rest on): from inside the rock, the rock's own shadow would swallow it all. Looked for as far as the room reaches.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The room is all rock about the point: <paramref name="glowing"/>, what glows there, has no open to light from.</exception>
+    internal Vector2 OpenNear(Transform2D canvas, Vector2 at, string glowing)
+    {
+        if (!StopsLightAt(canvas * at))
+            return at;
+
+        // Past the room's edges is rock with no open about it: a surface out there (a shot flown past the room's corner)
+        // looks for the open from the nearest point of the room.
+        Vector2 from = canvas.AffineInverse() * NearestWithin(canvas * at);
+        int across = Math.Max(WidthInPixels, HeightInPixels);
+        for (int apart = 0; apart <= across; apart++)
+        {
+            foreach (Vector2 way in Ways)
+            {
+                Vector2 point = from + way * apart;
+                if (!StopsLightAt(canvas * point))
+                    return point;
+            }
+        }
+
+        // No straight way meets the open (a part of Phantoon past the room's edge, beside the wall's foot): the open
+        // nearest it any way, ring by ring about it.
+        for (int apart = 1; apart <= across; apart++)
+        {
+            for (int along = -apart; along <= apart; along++)
+            {
+                foreach (Vector2 point in (Vector2[])[from + new Vector2(along, -apart), from + new Vector2(along, apart), from + new Vector2(-apart, along), from + new Vector2(apart, along)])
+                {
+                    if (!StopsLightAt(canvas * point))
+                        return point;
+                }
+            }
+        }
+
+        throw new InvalidOperationException($"The glow of \"{glowing}\" at {canvas * at} lies in rock with no open about it, in {GetParent()?.Name}.");
+    }
+
     /// <summary>The point of the room nearest <paramref name="at"/>, a point on the canvas: itself where it lies within the room.</summary>
     internal Vector2 NearestWithin(Vector2 at)
     {
@@ -1192,6 +1238,9 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         var glow = new TerrainGlow { Name = "Glow", ZAsRelative = false, ZIndex = RoomDepth.TilesInFront };
         AddChild(glow, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, glow, DrawGlow);
+        // Its tiles' lamps light the room about them (#4570), where any of its tiles lights.
+        if (_content is not null && TilesThatLight().Any())
+            AddChild(new TileLamps { Name = "Lamps", Of = this, Content = _content }, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _frontAir, (on, tiles) => DrawFront(on, FrontTiles.All, tiles));
     }
 
@@ -1892,6 +1941,22 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
 
     /// <summary>Raised whenever what its tiles show may have changed: a block broken or grown back, a patch applied or taken back.</summary>
     internal event Action? TilesChanged;
+
+    /// <summary>The row and column of each of its tiles, as they are now, whose kind lights the room about it (<see cref="TileDefinition.Lights"/>).</summary>
+    internal IEnumerable<(int Row, int Column)> TilesThatLight()
+    {
+        for (int row = 0; row < _tiles.Length; row++)
+        {
+            for (int column = 0; column < _tiles[row].Length; column++)
+            {
+                if (_tiles[row][column].Lights)
+                    yield return (row, column);
+            }
+        }
+    }
+
+    /// <summary>Whether the tile at a row and column, as it is now, lights the room about it (<see cref="TileDefinition.Lights"/>).</summary>
+    internal bool LightsAt(int row, int column) => row < _tiles.Length && column < _tiles[row].Length && _tiles[row][column].Lights;
 
     /// <summary>
     /// Has the pieces of its passes over its tiles drawn again where the tiles show something new (or all of them once

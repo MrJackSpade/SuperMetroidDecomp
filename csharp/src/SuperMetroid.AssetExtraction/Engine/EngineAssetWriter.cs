@@ -97,6 +97,8 @@ public sealed partial class EngineAssetWriter
         ("the hot rooms' glow", writer => writer.WriteHeatGlows()),
         // The lamps over the growing shutters read the rooms' blocks as they were cut.
         ("the shutters' lamps", writer => writer.WriteShutterLampGlows()),
+        // The elevator platforms' zaps and lamps read the rooms' blocks as they were cut.
+        ("the elevator platforms' lamps", writer => writer.WriteElevatorPlatformGlows()),
         // The glowing enemies' emission maps read their pictures once every enemy has written them.
         ("the glowing enemies", writer => writer.WriteEnemyGlows()),
         // The pictures' twins once every picture is written.

@@ -180,7 +180,7 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
         // Its colour: the reddest the level shows, the glow of its eyes.
         Color colour = level.Select(swap => swap.To).MaxBy(c => c.R - Math.Max(c.G, c.B));
         ImageTexture mask = MaskOf(picture, visual);
-        _light.Texture = SurfaceEmission.LightOf(mask).Light;
+        _light.Texture = Engine.World.GlowLight.ShapeOf(mask).Light;
         // Its glowing pixels shine on its surface, at its picture's own depth, over it.
         (_shine.ZIndex, _shine.ZAsRelative) = (visual.ZIndex, visual.ZAsRelative);
         float shine = ShineStrength * Room.Session.Light.Shining.R * now / brightest;

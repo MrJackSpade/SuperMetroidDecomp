@@ -119,7 +119,7 @@ public partial class KraidEyeGlow : Node2D
         _look.SetShaderParameter(StrengthUniform, Glow * shining);
         (ZIndex, ZAsRelative) = (head.ZIndex, head.ZAsRelative);
 
-        PointLight2D light = Lights.Of(SurfaceEmission.LightOf(map).Light);
+        PointLight2D light = Lights.Of(Engine.World.GlowLight.ShapeOf(map).Light);
         light.Color = brightest > 0 ? new Color(brightestEye.Now.R / brightest, brightestEye.Now.G / brightest, brightestEye.Now.B / brightest) : Colors.Black;
         light.Energy = LightStrength * brightest * brightest;
         light.Position = head.Position + head.ShownMiddle;

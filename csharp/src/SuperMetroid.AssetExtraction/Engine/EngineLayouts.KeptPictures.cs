@@ -22,6 +22,16 @@ internal sealed partial class EngineLayouts
         return layout.Level.Foreground[y * layout.Level.Size.X + x].Appearance;
     }
 
+    /// <summary>The graphics a room's state draws its blocks in, as its layout names them.</summary>
+    /// <exception cref="InvalidDataException">The layout has not been built.</exception>
+    internal string TilesetOf(RoomDefinition room, RoomStateSettings state)
+    {
+        string path = PathOf(room, state);
+        return _layouts.TryGetValue(path, out Layout? built)
+            ? built.Tileset
+            : throw new InvalidDataException($"The layout {path} has not been built, and is asked what graphics it draws in.");
+    }
+
     /// <summary>The picture the level of a room's state shows at a block, as the layout names it; null for one that shows none.</summary>
     /// <exception cref="InvalidDataException">The layout has not been built, or the block lies outside its level.</exception>
     internal string? PictureShownAt(RoomDefinition room, RoomStateSettings state, int x, int y)

@@ -25,6 +25,13 @@ public sealed record TileDefinition(TileKind Kind, SlopeShape? Slope, string Blo
     /// </summary>
     public Godot.Vector2I? Continues { get; init; }
 
+    /// <summary>
+    /// Whether what of its picture glows (its emission map) lights the room about it too, not only shines: an elevator
+    /// platform's zaps and blinking lamps (<see cref="TileLamps"/>, #4570). Other tiles' glows light nothing, as a gate's
+    /// lamp does.
+    /// </summary>
+    public bool Lights { get; init; }
+
     /// <summary>How many updates each of those pictures shows for.</summary>
     public int FrameUpdates { get; init; } = 1;
 

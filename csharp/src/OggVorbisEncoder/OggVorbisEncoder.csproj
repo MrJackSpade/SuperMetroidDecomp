@@ -12,6 +12,5 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <!-- PsyLookup compares spans to null where libvorbis tests a pointer for NULL: an empty span is what stands for none. -->
     <NoWarn>$(NoWarn);CA2265</NoWarn>
-    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>

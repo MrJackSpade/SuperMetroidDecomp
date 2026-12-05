@@ -52,12 +52,28 @@ public static partial class RebirthAssets
     }
 
     /// <summary>
-    /// What tells the assets one build of the extractor makes from another's: the identities of the extractor's own
-    /// code and of the old game's code it reads its definitions from, either of which changes what is written. Assets
-    /// made under another are to be made again.
+    /// What tells the assets one extractor makes from another's (#4566): the identity of the extractor's code, with the
+    /// encoder and generators it runs, and of the old game's code it reads its definitions from, as their tokens are,
+    /// and of the data it carries in itself, byte for byte. Assets made under another are to be made again. It is the
+    /// same for the same code however it is built: an assembly's own identity changes with every build of it.
     /// </summary>
-    public static string Version =>
-        $"{typeof(RebirthAssets).Assembly.ManifestModule.ModuleVersionId} {typeof(Core.Input.ControllerButton).Assembly.ManifestModule.ModuleVersionId}";
+    public static string Version { get; } = $"{CodeIdentity.Value} {Core.CodeIdentity.Value} {CarriedData()}";
+
+    /// <summary>The SHA-256, in hexadecimal, of the names and bytes of every resource the extractor carries in itself.</summary>
+    private static string CarriedData()
+    {
+        System.Reflection.Assembly own = typeof(RebirthAssets).Assembly;
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        foreach (string name in own.GetManifestResourceNames().Order(StringComparer.Ordinal))
+        {
+            hash.AppendData(System.Text.Encoding.UTF8.GetBytes(name + "\0"));
+            using Stream resource = own.GetManifestResourceStream(name) ?? throw new InvalidOperationException($"The extractor's resource {name} could not be opened.");
+            using var bytes = new MemoryStream();
+            resource.CopyTo(bytes);
+            hash.AppendData(bytes.ToArray());
+        }
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
 
     /// <summary>Removes a folder and all in it, if it is there.</summary>
     private static void Remove(string folder)

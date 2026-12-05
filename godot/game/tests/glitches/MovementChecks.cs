@@ -5234,6 +5234,9 @@ public sealed class MovementChecks
                 samus.Inventory.Fill(Amounts.Energy);
                 if (crouched)
                     samus.ChangeState(new CrouchingState());
+                // Each case of the capture begins with the beam alone chosen, and item select pressed once chooses the
+                // scope: the case before leaves it chosen, as the cartridge keeps it, and a press would put it away.
+                samus.SelectBeam();
                 play.Step(Actions.ItemSelect);
                 for (int update = 0; update < 40; update++)
                     play.Step(Actions.Run);

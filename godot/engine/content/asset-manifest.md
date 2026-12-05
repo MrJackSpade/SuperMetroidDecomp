@@ -250,6 +250,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `rooms/brinstar/green_brinstar_beetoms_in_green_blue_brinstar.json` |  |
 | `rooms/brinstar/green_brinstar_firefleas_in_green_blue_brinstar.json` |  |
 | `rooms/brinstar/green_brinstar_main_shaft_in_green_blue_brinstar.json` |  |
+| `rooms/brinstar/green_brinstar_main_shaft_in_green_blue_brinstar_way_down.json` |  |
 | `rooms/brinstar/green_brinstar_missile_refill_in_yellow_refill.json` |  |
 | `rooms/brinstar/green_hill_zone_in_green_blue_brinstar.json` |  |
 | `rooms/brinstar/hellway_in_red_brinstar_kraid.json` |  |
@@ -541,6 +542,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `backdrops/{graphics}/ceres_baby_vertical.png` | `game/rooms/ceres/ceres_ridley.tscn` |
 | `backdrops/{graphics}/ceres_capsule_hall.png` | `game/rooms/ceres/ceres_ridley_hallway.tscn`, `game/rooms/ceres/falling_tile.tscn`, `game/rooms/ceres/magnet_stairs.tscn` |
 | `backdrops/{graphics}/ceres_elevator_dark.png` | `game/rooms/ceres/ceres_elevator.tscn` |
+| `backdrops/{graphics}/ceres_elevator_lamp.png` | `game/rooms/ceres/ceres_elevator.tscn` |
 | `backdrops/{graphics}/ceres_elevator_light.png` | `game/rooms/ceres/ceres_elevator.tscn` |
 | `backdrops/{graphics}/ceres_elevator_shaft.png` | `game/rooms/ceres/ceres_elevator.tscn` |
 | `backdrops/{graphics}/ceres_ridley_floor.png` | `game/rooms/ceres/ceres_ridley.tscn` |
@@ -733,17 +735,17 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `items/gravity_suit.json` | `game/rooms/wrecked_ship/gravity_suit.tscn` |
 | `items/hi_jump_boots.json` | `game/rooms/norfair/hi_jump_boots.tscn` |
 | `items/ice_beam.json` | `game/rooms/norfair/ice_beam.tscn` |
-| `items/missile_tank.json` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/billy_mays.tscn` and 37 more |
+| `items/missile_tank.json` | `game/menus/ItemMessages.cs`, `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/big_pink.tscn` and 38 more |
 | `items/morph_ball.json` | `game/rooms/brinstar/morph_ball.tscn` |
 | `items/plasma_beam.json` | `game/rooms/maridia/plasma.tscn` |
-| `items/power_bomb_tank.json` | `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/beta_power_bomb.tscn`, `game/rooms/brinstar/green_brinstar_main_shaft.tscn` and 7 more |
+| `items/power_bomb_tank.json` | `game/menus/ItemMessages.cs`, `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/beta_power_bomb.tscn` and 8 more |
 | `items/reserve_tank.json` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/maridia/west_sand_hole.tscn`, `game/rooms/norfair/norfair_reserve_tank.tscn` and 1 more |
 | `items/screw_attack.json` | `game/rooms/norfair/screw_attack.tscn` |
 | `items/space_jump.json` | `game/rooms/maridia/space_jump.tscn` |
 | `items/spazer_beam.json` | `game/rooms/brinstar/spazer.tscn` |
 | `items/speed_booster.json` | `game/rooms/norfair/speed_booster.tscn` |
 | `items/spring_ball.json` | `game/rooms/maridia/springball.tscn` |
-| `items/super_missile_tank.json` | `game/rooms/brinstar/early_supers.tscn`, `game/rooms/brinstar/etecoon_super.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` and 7 more |
+| `items/super_missile_tank.json` | `game/menus/ItemMessages.cs`, `game/rooms/brinstar/early_supers.tscn`, `game/rooms/brinstar/etecoon_super.tscn` and 8 more |
 | `items/varia_suit.json` | `game/rooms/brinstar/varia_suit.tscn` |
 | `items/wave_beam.json` | `game/rooms/norfair/wave_beam.tscn` |
 | `items/xray_scope.json` | `game/rooms/brinstar/xray_scope.tscn` |
@@ -843,6 +845,20 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `tiles/sandless_maridia/71.png` | `game/rooms/maridia/plasma.tscn` |
 | `tiles/sandless_maridia/72.png` | `game/rooms/maridia/plasma.tscn` |
 | `tiles/sandless_maridia/73.png` | `game/rooms/maridia/plasma.tscn` |
+| `tiles/sandless_maridia/806.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/806_h.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/807.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/807_h.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/808.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/808_h.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/809.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/809_h.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/810.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/810_h.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/862.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/862_h.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/863.png` | `game/rooms/maridia/glass_tunnel.tscn` |
+| `tiles/sandless_maridia/863_h.png` | `game/rooms/maridia/glass_tunnel.tscn` |
 | `tiles/sandy_maridia/100.png` | `game/rooms/maridia/springball.tscn` |
 | `tiles/sandy_maridia/100_h.png` | `game/rooms/maridia/space_jump.tscn` |
 | `tiles/sandy_maridia/101.png` | `game/rooms/maridia/springball.tscn` |
@@ -886,6 +902,12 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `tiles/wrecked_ship_power_off/100.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/wrecked_ship_power_off/101.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/wrecked_ship_power_off/102.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_off/350.png` | `game/rooms/wrecked_ship/attic.tscn`, `game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn` |
+| `tiles/wrecked_ship_power_off/350_v.png` | `game/rooms/wrecked_ship/attic.tscn`, `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn` |
+| `tiles/wrecked_ship_power_off/351.png` | `game/rooms/wrecked_ship/attic.tscn`, `game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn` |
+| `tiles/wrecked_ship_power_off/351_v.png` | `game/rooms/wrecked_ship/attic.tscn`, `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn` |
+| `tiles/wrecked_ship_power_off/458.png` | `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn` |
+| `tiles/wrecked_ship_power_off/459.png` | `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn` |
 | `tiles/wrecked_ship_power_off/69.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/wrecked_ship_power_off/70.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/wrecked_ship_power_off/71.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
@@ -894,9 +916,16 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `tiles/wrecked_ship_power_on/100.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/wrecked_ship_power_on/101.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/wrecked_ship_power_on/102.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/wrecked_ship_power_on/382.png` | `game/rooms/wrecked_ship/attic.tscn`, `game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn` |
+| `tiles/wrecked_ship_power_on/382_v.png` | `game/rooms/wrecked_ship/attic.tscn`, `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn` |
+| `tiles/wrecked_ship_power_on/383.png` | `game/rooms/wrecked_ship/attic.tscn`, `game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn` |
+| `tiles/wrecked_ship_power_on/383_v.png` | `game/rooms/wrecked_ship/attic.tscn`, `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn` |
+| `tiles/wrecked_ship_power_on/458.png` | `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn` |
+| `tiles/wrecked_ship_power_on/459.png` | `game/rooms/wrecked_ship/wrecked_ship_east_super.tscn` |
 | `tiles/wrecked_ship_power_on/69.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/wrecked_ship_power_on/70.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/wrecked_ship_power_on/71.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/wrecked_ship_power_on/72.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
 | `tiles/wrecked_ship_power_on/73.png` | `game/rooms/wrecked_ship/bowling_alley.tscn` |
+| `tiles/{graphics}/1023.png` | `game/rooms/wrecked_ship/wrecked_ship_main_shaft.tscn` |
 | `tiles/{graphics}/door_lit.json` | `game/rooms/doors/DoorTransitionMode.cs` |

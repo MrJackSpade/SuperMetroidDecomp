@@ -98,9 +98,11 @@ public partial class MotherBrainRing : Projectile, IHasValues
             return;
         }
 
+        // The span across the view it may go, the display's too without TAS SYNC (Compatibility.EnemyView.AboutPlay).
         int across = Position.X.Whole, down = Position.Y.Whole;
-        int inView = across - room.Session.Camera.View.Left;
-        if (down < Top || down >= Floor || across < 0 || inView < 0 || inView >= ViewRight)
+        PixelRect view = room.Session.Camera.View;
+        PixelRect span = Compatibility.EnemyView.AboutPlay(room, new PixelRect(view.Left, view.Top, ViewRight, view.Height));
+        if (down < Top || down >= Floor || across < 0 || across < span.Left || across >= span.Right)
         {
             room.Shake(2, 10, ShakeWay.Both, ShakeReach.Tiles);
             End(room);

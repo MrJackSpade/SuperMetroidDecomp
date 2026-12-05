@@ -32,6 +32,20 @@ public static class EnemyView
     }
 
     /// <summary>
+    /// A window the cartridge measures about the camera's view (<paramref name="window"/>, in the room's pixels), grown
+    /// on each side by as far as the view of play reaches past the camera's there
+    /// (<see cref="Engine.Core.GameSession.PlayView"/>): the cartridge's own with TAS SYNC, and taking in all the display
+    /// shows besides without it, so an enemy the wide display shows acts in it as one on the standard screen does (#4568).
+    /// </summary>
+    public static PixelRect AboutPlay(Room room, PixelRect window)
+    {
+        PixelRect camera = room.Session.Camera.View, play = room.Session.PlayView;
+        int left = window.Left - (camera.Left - play.Left), top = window.Top - (camera.Top - play.Top);
+        int right = window.Right + (play.Right - camera.Right), bottom = window.Bottom + (play.Bottom - camera.Bottom);
+        return new PixelRect(left, top, right - left, bottom - top);
+    }
+
+    /// <summary>
     /// The view in <paramref name="room"/>: the cartridge's square, and all play goes by besides, the display too
     /// without TAS SYNC (<see cref="Engine.Core.GameSession.PlayView"/>).
     /// </summary>

@@ -184,9 +184,11 @@ public partial class WorkRobot : Enemy
     {
         PixelRect body = (Body ?? throw new InvalidOperationException($"The Work Robot \"{Name}\" has no body.")).RoomRect;
         Camera camera = Room.Session.Camera;
-        return body.Right - camera.Left >= 0 &&
-            body.Left - (camera.Width + 1) - camera.Left < 0 &&
-            body.Bottom - camera.Top >= 0 &&
+        // The view's columns and top edge, the display's too without TAS SYNC (Compatibility.EnemyView.AboutPlay).
+        PixelRect view = Compatibility.EnemyView.AboutPlay(Room, new PixelRect(camera.Left, camera.Top, camera.Width + 1, camera.Height));
+        return body.Right >= view.Left &&
+            body.Left < view.Right &&
+            body.Bottom >= view.Top &&
             body.Top - camera.Height < 0;
     }
 
@@ -196,9 +198,10 @@ public partial class WorkRobot : Enemy
     /// </summary>
     private bool FootstepIsHeard()
     {
-        Camera camera = Room.Session.Camera;
+        // The display's too without TAS SYNC (Compatibility.EnemyView.AboutPlay).
+        PixelRect view = Compatibility.EnemyView.AboutPlay(Room, Room.Session.Camera.View);
         int x = Position.X.Whole, y = Position.Y.Whole;
-        return x > camera.Left && x <= camera.Left + camera.Width && y > camera.Top && y <= camera.Top + camera.Height;
+        return x > view.Left && x <= view.Right && y > view.Top && y <= view.Bottom;
     }
 
     /// <summary>Counts its cooldown down by one.</summary>

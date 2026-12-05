@@ -12,7 +12,8 @@ namespace Game.Enemies;
 /// otherwise the first in view that is free, otherwise the first that is free at all; the place it takes is its own
 /// from then on. Its first is chosen by the view as the room was set up, as the cartridge's door loader reserves it,
 /// and a Rinka of its that leaves its window is placed anew at once, by the view then (<see cref="PlaceAnew"/>). Told
-/// to "stop", it puts its Rinka out and makes no more.
+/// to "stop", it puts its Rinka out and makes no more. The view is the part of the room play goes by: the cartridge's,
+/// and the display too without TAS SYNC (<see cref="Engine.Core.GameSession.PlayView"/>, #4568).
 /// </summary>
 public partial class RinkaSpawner : Spawner, ITriggerTarget
 {
@@ -38,7 +39,7 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     {
         // What its first Rinka's place is chosen by is taken before the spawner makes it, as the room is set up.
         _own = OwnPlace;
-        _viewAtSetUp = Room.Session.Camera.View;
+        _viewAtSetUp = Room.Session.PlayView;
         base.OnEnterRoom();
     }
 
@@ -69,7 +70,7 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     /// <inheritdoc/>
     protected override Enemy CreateEnemy()
     {
-        PixelRect view = _viewAtSetUp ?? Room.Session.Camera.View;
+        PixelRect view = _viewAtSetUp ?? Room.Session.PlayView;
         _viewAtSetUp = null;
         Vector2I place = TakePlace(view);
         Position = PixelPosition.FromWhole(place.X, place.Y);
@@ -100,7 +101,7 @@ public partial class RinkaSpawner : Spawner, ITriggerTarget
     public Vector2I PlaceAnew()
     {
         HeldPlace = -1;
-        return TakePlace(Room.Session.Camera.View);
+        return TakePlace(Room.Session.PlayView);
     }
 
     /// <summary>Chooses and holds the place its next Rinka forms at, by <paramref name="view"/>, as the type says.</summary>

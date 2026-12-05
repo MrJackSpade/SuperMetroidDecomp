@@ -321,14 +321,16 @@ public partial class Ridley
 
     /// <summary>
     /// Whether it lies in the window in which it meets Samus: from its margins left of and above the view's corner, as
-    /// wide and as tall as the window, the far edges outside, and nothing above or left of the room.
+    /// wide and as tall as the window, the far edges outside, and nothing above or left of the room. The display's too
+    /// without TAS SYNC (<see cref="Compatibility.EnemyView.AboutPlay"/>).
     /// </summary>
     private bool IsInTouchWindow()
     {
         Camera camera = Room.Session.Camera;
+        PixelRect window = Compatibility.EnemyView.AboutPlay(Room,
+            new PixelRect(camera.Left - TouchMarginAcross, camera.Top - TouchMarginDown, TouchWindowWidth, TouchWindowHeight));
         int x = Position.X.Whole, y = Position.Y.Whole;
-        int across = x + TouchMarginAcross - camera.Left, down = y + TouchMarginDown - camera.Top;
-        return x >= 0 && y >= 0 && across >= 0 && down >= 0 && across < TouchWindowWidth && down < TouchWindowHeight;
+        return x >= 0 && y >= 0 && x >= window.Left && x < window.Right && y >= window.Top && y < window.Bottom;
     }
 
     /// <summary>One update of its fight.</summary>

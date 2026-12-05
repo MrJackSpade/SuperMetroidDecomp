@@ -208,8 +208,11 @@ something that leaves the room.
   enemy that counts as on screen by it, or is heard only inside it, asks it (`Contains`, or its edges, `Of`: the pipe
   bugs, the Zeb and Zebbo too, #4564, the Zoa, the shutters, the Evir's spine ball, the small Kraid, the Magdollite's
   hand, the Yapping Maw); one whose cartridge code has a window of its own (the Rinka, Ridley in Norfair, Mother
-  Brain's turrets and rings, the work robot) keeps that in itself, measured from the part of the room play goes by
-  where it is a window an enemy vanishes out of (the Rinka's, #4564).
+  Brain's turrets and rings, the work robot) keeps that in itself, measured about the camera as the cartridge's is and
+  grown on each side by as far as the part of the room play goes by reaches past the camera's view there
+  (`AboutPlay`), or measured from that part itself (the Rinka's window, #4564, and where its source forms one, #4568):
+  every window an enemy acts, is heard, or vanishes by. With TAS SYNC on each is the cartridge's own. A distance an
+  enemy keeps from Samus (the Rio's swoop at 160 pixels across) is no window and stays as it is.
   `KeptScrollCells` is the cartridge's fifty scroll cells, which outlive each room: a room with an explicit scroll
   layout loads all fifty (its own screens and what the layout's load writes after them, from
   `rooms/scroll_layouts.json`), a room with none writes only its own, and the camera reads the cells past a room's

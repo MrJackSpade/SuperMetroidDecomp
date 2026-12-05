@@ -175,12 +175,16 @@ public partial class MotherBrainTurret : Enemy
         Fire(shot, Position + _muzzles[_pointing], new PixelVelocity(Scaled(speed, across), Scaled(speed, down)));
     }
 
-    /// <summary>Whether the point a little right of and below it is in view: only then does it turn, fire, or smoke as it is put out.</summary>
+    /// <summary>
+    /// Whether the point a little right of and below it is in view: only then does it turn, fire, or smoke as it is put
+    /// out. The cartridge's window, the display's too without TAS SYNC (<see cref="Compatibility.EnemyView.AboutPlay"/>).
+    /// </summary>
     private bool IsWatched()
     {
         PixelRect view = Room.Session.Camera.View;
-        int across = Position.X.Whole + ViewAcross - view.Left, down = Position.Y.Whole + ViewDown - view.Top;
-        return across >= 0 && across < ViewWidth && down >= 0 && down < ViewHeight;
+        PixelRect window = Compatibility.EnemyView.AboutPlay(Room, new PixelRect(view.Left - ViewAcross, view.Top - ViewDown, ViewWidth, ViewHeight));
+        int x = Position.X.Whole, y = Position.Y.Whole;
+        return x >= window.Left && x < window.Right && y >= window.Top && y < window.Bottom;
     }
 
     /// <summary>Whether a way lies within its sweep, going round from the first way to the last.</summary>

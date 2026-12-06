@@ -166,6 +166,7 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("t4608_magdollite_at120", "res://game/rooms/norfair/magdollite_tunnel.tscn", "ToKronicBoost", -1, -1, Facing.Left, false, 120),
         ("optionsmenuhome_page1_t4453_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
         ("optionsmenuhome_page1_row3_t4452_at6.16.26.56.66.76", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 77),
         ("optionsmenuhome_page1_row3_t4452_set-effects_3d=false_at6.16.26.56.66.76", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 77),

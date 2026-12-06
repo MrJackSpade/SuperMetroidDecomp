@@ -58,16 +58,25 @@ public partial class AirLight : Node2D
         uniform vec2 unturn_x = vec2(1.0, 0.0);
         uniform vec2 unturn_y = vec2(0.0, 1.0);
         uniform vec2 unturn_o = vec2(0.0, 0.0);
+        // How much of a light this pixel's air takes, whichever light it is: worked out once a pixel, not once a light
+        // (#4608).
+        varying float takes;
         void fragment() {
             // Only where something is drawn: the room's whole area, or the pictures it is drawn over.
-            COLOR = vec4(0.0, 0.0, 0.0, texture(TEXTURE, UV).a);
-        }
-        void light() {
+            float drawn = texture(TEXTURE, UV).a;
             // Only the open room has air: none glows within rock, behind a tile's rough edge.
             vec2 shown = (SCREEN_UV * display_size - shown_at) / shown_scale;
             vec2 room = unturn_x * shown.x + unturn_y * shown.y + unturn_o;
             float open = 1.0 - smoothstep(0.0, 0.04, texture(depth, room / room_size).r);
-            LIGHT = vec4(LIGHT_COLOR.rgb * glow * open * COLOR.a, LIGHT_COLOR.a);
+            takes = glow * open * drawn;
+            // Air that takes none of any light adds nothing: it is let go before the lights are worked out for it (#4608).
+            if (takes == 0.0) {
+                discard;
+            }
+            COLOR = vec4(0.0, 0.0, 0.0, drawn);
+        }
+        void light() {
+            LIGHT = vec4(LIGHT_COLOR.rgb * takes, LIGHT_COLOR.a);
         }
         """;
 

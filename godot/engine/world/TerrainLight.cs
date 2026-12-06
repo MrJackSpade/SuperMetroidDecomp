@@ -48,22 +48,30 @@ public partial class TerrainLight : Node2D
         uniform vec2 unturn_y = vec2(0.0, 1.0);
         uniform vec2 unturn_o = vec2(0.0, 0.0);
         uniform int part = 0;
+        // What of a light this pixel takes, whichever light it is: worked out once a pixel, not once a light (#4608).
+        varying vec3 takes;
         void fragment() {
-            // Nothing of the tiles' own colour is added: only the light on them.
-            COLOR = vec4(0.0, 0.0, 0.0, COLOR.a);
-        }
-        void light() {
             vec2 shown = (SCREEN_UV * display_size - shown_at) / shown_scale;
             vec2 room = unturn_x * shown.x + unturn_y * shown.y + unturn_o;
             // How far into rock this pixel lies, as a share of how far light reaches; the light falls away smoothly.
             float deep = texture(depth, room / room_size).r;
             float inRock = step(0.02, deep);
             float left = (1.0 - deep) * (part == 1 ? inRock : part == 2 ? 1.0 - inRock : 1.0);
-            float facing = clamp(dot(normalize(NORMAL), normalize(LIGHT_DIRECTION)), 0.0, 1.0);
-            // A clear pixel of a tile takes none, whatever colour it keeps.
+            // A clear pixel of a tile takes none, whatever colour it keeps. Strong at the face, so even dark rock shows
+            // the light on its edge, and fading evenly into the rock.
             vec4 tile = texture(TEXTURE, UV);
-            // Strong at the face, so even dark rock shows the light on its edge, and fading evenly into the rock.
-            LIGHT = vec4(tile.rgb * tile.a * LIGHT_COLOR.rgb * facing * left * 1.8, LIGHT_COLOR.a);
+            takes = tile.rgb * tile.a * left * 1.8;
+            // A pixel that takes none of any light adds nothing: it is let go before the lights are worked out for it,
+            // which a layer the size of the room otherwise pays for at every pixel of the display, once a light (#4608).
+            if (takes == vec3(0.0)) {
+                discard;
+            }
+            // Nothing of the tiles' own colour is added: only the light on them.
+            COLOR = vec4(0.0, 0.0, 0.0, COLOR.a);
+        }
+        void light() {
+            float facing = clamp(dot(normalize(NORMAL), normalize(LIGHT_DIRECTION)), 0.0, 1.0);
+            LIGHT = vec4(takes * LIGHT_COLOR.rgb * facing, LIGHT_COLOR.a);
         }
         """;
 

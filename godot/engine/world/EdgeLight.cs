@@ -50,11 +50,18 @@ public partial class EdgeLight : Node2D
         // Whether the light caught is of its picture's own colours, as on a thing seen, or of the light's own colour, as
         // on a thing whose colours are unseen.
         uniform bool own_colours = true;
+        // What of a light this pixel takes, and which way its outline lies, whichever light it is: worked out once a
+        // pixel, not once a light (#4608).
+        varying vec3 takes;
+        varying vec2 edge_outward;
         void fragment() {
-            // Nothing of its own colour is added: only the light on it.
-            COLOR = vec4(0.0, 0.0, 0.0, COLOR.a);
-        }
-        void light() {
+            // A clear pixel takes none, whatever colour it keeps: only what the picture shows is lit. One that takes none
+            // is let go before its outline is looked for, as before the lights are worked out for it (#4608).
+            vec4 own = texture(TEXTURE, UV);
+            vec3 catches = (own_colours ? own.rgb : vec3(1.0)) * own.a;
+            if (catches == vec3(0.0)) {
+                discard;
+            }
             // Where the picture this pixel is of lies in the texture, in its pixels.
             vec2 size = vec2(textureSize(TEXTURE, 0));
             vec2 low = vec2(0.0);
@@ -81,7 +88,8 @@ public partial class EdgeLight : Node2D
                         pixel = low + mod(pixel - low, span);
                         at = pixel / size;
                     }
-                    bool clear = beyond && !past_edge_covered ? true : texture(TEXTURE, at).a < 0.5;
+                    // Read at its one level: a loop left early gives a read that picks its own level nothing to go by.
+                    bool clear = beyond && !past_edge_covered ? true : textureLod(TEXTURE, at, 0.0).a < 0.5;
                     if (clear) {
                         nearest = min(nearest, apart);
                         outward += along * (reach + 1.0 - apart);
@@ -90,14 +98,21 @@ public partial class EdgeLight : Node2D
                 }
             }
             float left = 1.0 - clamp((nearest - 0.5) / reach, 0.0, 1.0);
+            takes = catches * left * left;
+            edge_outward = outward;
+            // A pixel that takes none of any light adds nothing: it is let go before the lights are worked out for it (#4608).
+            if (takes == vec3(0.0) || length(outward) == 0.0) {
+                discard;
+            }
+            // Nothing of its own colour is added: only the light on it.
+            COLOR = vec4(0.0, 0.0, 0.0, COLOR.a);
+        }
+        void light() {
             // Only the edge that faces the light catches it: the light comes from the side the outline faces.
             vec2 toward = normalize(LIGHT_DIRECTION.xy + vec2(0.0001));
-            float side = length(outward) > 0.0 ? clamp(dot(normalize(outward), toward), 0.0, 1.0) : 0.0;
+            float side = length(edge_outward) > 0.0 ? clamp(dot(normalize(edge_outward), toward), 0.0, 1.0) : 0.0;
             float facing = clamp(dot(normalize(NORMAL), normalize(LIGHT_DIRECTION)), 0.0, 1.0);
-            // A clear pixel takes none, whatever colour it keeps: only what the picture shows is lit.
-            vec4 own = texture(TEXTURE, UV);
-            vec3 catches = own_colours ? own.rgb : vec3(1.0);
-            LIGHT = vec4(catches * own.a * LIGHT_COLOR.rgb * facing * side * left * left, LIGHT_COLOR.a);
+            LIGHT = vec4(takes * LIGHT_COLOR.rgb * facing * side, LIGHT_COLOR.a);
         }
         """;
 

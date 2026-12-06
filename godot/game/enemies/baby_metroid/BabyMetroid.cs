@@ -97,6 +97,11 @@ public partial class BabyMetroid : Enemy
 
     private enum Doing
     {
+        /// <summary>
+        /// It has fed already: brought in with the view lying before the room's left edge, as it is when Samus comes
+        /// back through the left door after its scene, it takes itself and its prey out of the room on its first
+        /// update, as the cartridge sets it up dormant and unseen and deletes the Sidehopper it fed on.
+        /// </summary>
         Dormant,
         WaitForView,
         BeginEntranceDelay,
@@ -184,7 +189,8 @@ public partial class BabyMetroid : Enemy
     {
         AlwaysActive = true;
         Velocity = PixelVelocity.Zero;
-        (_doing, _reactsToSamus, _cries, _feeding) = (Doing.WaitForView, false, false, false);
+        Doing first = Room.Session.Camera.View.Left < 0 ? Doing.Dormant : Doing.WaitForView;
+        (_doing, _reactsToSamus, _cries, _feeding) = (first, false, false, false);
         (_pulseWait, _pulseBeat, _criesWait, _lock, _hover) = (1, 0, BeatsACry, 0, 0);
         Play("normal");
     }
@@ -224,7 +230,8 @@ public partial class BabyMetroid : Enemy
         switch (_doing)
         {
             case Doing.Dormant:
-                Velocity = PixelVelocity.Zero;
+                Prey().GoAsFedOn();
+                Vanish();
                 return false;
 
             case Doing.WaitForView:

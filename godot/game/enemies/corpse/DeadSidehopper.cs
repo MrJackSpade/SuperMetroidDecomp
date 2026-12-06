@@ -147,6 +147,9 @@ public partial class DeadSidehopper : Enemy
             colours.ShowOn(visual, DrainColours);
     }
 
+    /// <summary>The Metroid fed on it before Samus came back: it is gone from the room.</summary>
+    public void GoAsFedOn() => Vanish();
+
     /// <summary>The Metroid has fed: the life begins to drain out of it.</summary>
     public void BeginDraining()
     {

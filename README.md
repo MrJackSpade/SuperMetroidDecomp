@@ -47,14 +47,10 @@ The gameplay pictures are from the game's own attract demos, drawn by Rebirth at
   against the cartridge as they go.
 - **Designed as a Godot game, not ported.** Rebirth is written new, the way a Godot developer would build the game
   today, with none of the original program's structure carried over.
-- **An engine of its own.** Rebirth is built in three layers: a game engine with nothing of Super Metroid in it
-  (rooms, collision, the player, enemies, projectiles, items), Super Metroid on top of it as thin classes, and the
-  game's assets.
 - **Assets anyone can open.** The assets made from your ROM are plain text, images and sound in neutral formats,
   meant to be read and changed.
 
-The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.md); how the project is built is in
-[the architecture guide](docs/godot-architecture.md) and [the type system](docs/godot-types.md).
+The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.md).
 
 ## Features
 

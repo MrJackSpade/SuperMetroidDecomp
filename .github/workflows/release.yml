@@ -129,6 +129,8 @@ jobs:
           cp godot/REBIRTH-SETUP.md out/rebirth-windows/
           # The fonts' credits go beside the game, as their license asks.
           cp godot/CREDITS.md out/rebirth-windows/
+          # RecompLauncher reads how to start the game from the top of its zip (#4669).
+          cp godot/recomplauncher.json out/rebirth-windows/
           python tools/release.py package-rebirth-windows out/rebirth-windows out/artifacts
       - name: Export Rebirth for Android and sign it
         env:

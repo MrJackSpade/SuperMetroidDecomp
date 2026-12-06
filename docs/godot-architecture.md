@@ -406,6 +406,12 @@ placed from the `ShownView` and fills the display, not the standard screen.
   (`Game.ExtractorAssets`): its Android build makes them on the device from the ROM the player chooses
   (`Game.RomAssets`); its Windows build has the extractor's program shipped beside it make them
   (`Game.ExtractorProgramAssets`), and carries nothing of the extractor itself.
+- The player's own files (saves, options, filter presets, the tester's assists) are kept in one folder, named in
+  one place (`Engine.Core.PlayerFiles`): Godot's user folder, or the data folder RecompLauncher names in
+  `RECOMPLAUNCHER_DATA` when it starts the game, so that the launcher moves, backs up and uninstalls the game with
+  them (#4669). A new kind of the player's file is put there through `PlayerFiles.PathOf`, never by `user://`.
+  What the launcher needs from a release is in `godot/recomplauncher.json`, which the release puts at the top of
+  the Windows zip.
 
 **Why, and extending it.** Presentation follows the game and never leads it: the game must play identically with
 the screen off. So everything shown is derived from gameplay state at the end of an update, and nothing shown is

@@ -40,6 +40,9 @@ class ReleaseTests(unittest.TestCase):
             (source / "SuperMetroidRebirthAssets.exe").write_bytes(b"synthetic tool")
             (source / "REBIRTH-SETUP.md").write_text("setup")
             (source / "CREDITS.md").write_text("credits")
+            with self.assertRaisesRegex(ValueError, "missing recomplauncher.json"):
+                release.package("rebirth-windows", source, Path(root) / "out")
+            (source / "recomplauncher.json").write_text("{}")
             release.package("rebirth-windows", source, Path(root) / "out")
             with zipfile.ZipFile(Path(root) / "out/SuperMetroid-Rebirth-windows-x64.zip") as archive:
                 self.assertEqual(sorted(archive.namelist()), sorted(release.REBIRTH_WINDOWS_FILES))
@@ -49,6 +52,12 @@ class ReleaseTests(unittest.TestCase):
                 release.package("rebirth-windows", source, Path(root) / "out")
             with self.assertRaisesRegex(ValueError, "Unknown artifact"):
                 release.package("windows", source, Path(root) / "out")
+
+    def test_recomplauncher_file_starts_a_program_the_rebirth_zip_ships(self):
+        manifest = json.loads((Path(__file__).resolve().parents[1] / "godot/recomplauncher.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["format"], 1)
+        self.assertEqual(manifest["start"]["program"], ["SuperMetroidRebirth.exe"])
+        self.assertIn(manifest["start"]["program"][0], release.REBIRTH_WINDOWS_FILES)
 
     def test_android_version_is_stamped_once_and_only_from_a_release_version(self):
         with tempfile.TemporaryDirectory() as root:

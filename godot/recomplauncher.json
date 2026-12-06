@@ -1,0 +1,11 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Super Metroid Rebirth",
+  "repo": "MrJackSpade/SuperMetroidDecomp",
+  "start": {
+    "program": ["SuperMetroidRebirth.exe"],
+    "args": ["--log-file", "{data}/logs/rebirth.log"]
+  },
+  "saves": ["{data}/saves", "{data}/options.json"]
+}

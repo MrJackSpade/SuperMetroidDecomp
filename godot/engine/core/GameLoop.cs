@@ -105,13 +105,13 @@ public partial class GameLoop : Node
         try
         {
             IReadOnlyList<GameAction> actions = definition.AllActions;
-            Options options = Options.Load(ProjectSettings.GlobalizePath("user://options.json"), definition.StandardBindings);
+            Options options = Options.Load(PlayerFiles.PathOf("options.json"), definition.StandardBindings);
             options.AddMissingControls(definition.StandardControls);
             options.ApplyBindings(actions);
             var devices = new DeviceInputSource();
             AddChild(devices);
             devices.Watch(actions);
-            var saves = new SaveFile(ProjectSettings.GlobalizePath("user://saves"), definition.SaveSlots);
+            var saves = new SaveFile(PlayerFiles.PathOf("saves"), definition.SaveSlots);
             Start(definition, devices, ContentLibrary.ForProject(), saves, options);
             AddChild(new Engine.Audio.AudioDirector(Session));
             FitToWindow();

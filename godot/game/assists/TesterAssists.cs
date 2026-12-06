@@ -75,7 +75,7 @@ public sealed class TesterAssists : ISessionService
 
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
     private static readonly AssistSettings Unassisted = new();
-    private readonly string _file = ProjectSettings.GlobalizePath("user://debug.json");
+    private readonly string _file = PlayerFiles.PathOf("debug.json");
     private readonly List<string> _lent = [];
     private bool _lending;
 

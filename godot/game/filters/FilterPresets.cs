@@ -1,20 +1,17 @@
-using Godot;
+using Engine.Core;
 
 namespace Game.Filters;
 
 /// <summary>
 /// The player's RetroArch shader presets (#4288): every <c>.glslp</c> and <c>.slangp</c> file in the filters folder
-/// of the game's user data, or in a folder within it, each known by its place there, its folders parted by "/".
+/// of the player's files (<see cref="PlayerFiles"/>), or in a folder within it, each known by its place there, its folders parted by "/".
 /// </summary>
 public static class FilterPresets
 {
-    /// <summary>The folder the presets are put in.</summary>
-    public const string Folder = "user://filters";
-
     /// <summary>The full path of the folder, made if it is not there, so that the player finds it to put presets in.</summary>
     public static string FolderPath()
     {
-        string folder = ProjectSettings.GlobalizePath(Folder);
+        string folder = PlayerFiles.PathOf("filters");
         Directory.CreateDirectory(folder);
         return folder;
     }

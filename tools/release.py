@@ -65,7 +65,10 @@ ARTIFACTS = {
     "rebirth-windows": "SuperMetroid-Rebirth-windows-x64.zip",
     "rebirth-android": "SuperMetroid-Rebirth-android-arm64.apk",
 }
-REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "REBIRTH-SETUP.md", "CREDITS.md")
+# recomplauncher.json tells RecompLauncher how to start Rebirth and where its saves are (#4669); the launcher reads it
+# only from the top of the release's zip, never from the repository.
+REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "REBIRTH-SETUP.md", "CREDITS.md",
+                         "recomplauncher.json")
 
 
 def zip_folder(source, target, files):

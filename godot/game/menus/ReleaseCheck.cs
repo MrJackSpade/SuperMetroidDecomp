@@ -11,7 +11,8 @@ namespace Game.Menus;
 /// Whether a full release newer than the running game is on GitHub, for the title's UPDATE (#4586): asked once, as
 /// the game starts, of the project's releases. A full release is one whose version is <c>X.Y.Z</c> alone; test
 /// versions (<c>X.Y.Z-anything</c>) are never offered. A game built with no release version, as every build but a
-/// release's is, asks nothing.
+/// release's is, asks nothing; nor does one started by RecompLauncher (<c>RECOMPLAUNCHER=1</c>), which installs each
+/// release itself and asks that its games never offer their own updates (#4669).
 /// </summary>
 /// <remarks>
 /// The answer comes while the game goes on: nothing waits for it. Where GitHub cannot be asked or its answer read
@@ -26,15 +27,18 @@ public sealed partial class ReleaseCheck : ISessionService
     /// <summary>The project setting a release's build carries its version in, stamped by the release (tools/release.py).</summary>
     private const string VersionSetting = "application/config/version";
 
+    /// <summary>The variable RecompLauncher sets to 1 for every game it starts.</summary>
+    private const string LauncherSays = "RECOMPLAUNCHER";
+
     private static readonly System.Net.Http.HttpClient Client = new() { DefaultRequestHeaders = { { "User-Agent", "SuperMetroidRebirth" }, { "Accept", "application/vnd.github+json" } } };
 
     private volatile string? _newer;
 
-    /// <summary>A check for the version the running game was built as; for a build with none, one that asks nothing.</summary>
+    /// <summary>A check for the version the running game was built as; for a build with none, or a game RecompLauncher started, one that asks nothing.</summary>
     public ReleaseCheck()
     {
         string running = ProjectSettings.GetSetting(VersionSetting, "").AsString();
-        if (running.Length == 0)
+        if (running.Length == 0 || System.Environment.GetEnvironmentVariable(LauncherSays) == "1")
             return;
         if (!RunningVersion().IsMatch(running))
             throw new InvalidOperationException($"The game was built as version \"{running}\", which is not X.Y.Z, with or without a test part.");

@@ -20,14 +20,15 @@ public static class CartridgeColours
 
     /// <summary>
     /// <paramref name="over"/> laid over <paramref name="under"/>: for every colour the later names, the later's; for
-    /// the rest, the earlier's.
+    /// the rest, the earlier's. The later's come first, as the first change that holds for a pixel is the one it shows:
+    /// a colour the later changes in one region only is shown so there, though the earlier changes it everywhere.
     /// </summary>
     public static IReadOnlyList<ColourSwap> LaidOver(IReadOnlyList<ColourSwap> under, IReadOnlyList<ColourSwap> over)
     {
         ArgumentNullException.ThrowIfNull(under);
         ArgumentNullException.ThrowIfNull(over);
         HashSet<(int, int)> named = [.. over.Select(Key)];
-        return [.. under.Where(swap => !named.Contains(Key(swap))), .. over];
+        return [.. over, .. under.Where(swap => !named.Contains(Key(swap)))];
     }
 
     /// <summary>

@@ -147,13 +147,32 @@ public partial class MotherBrainBaby : Enemy
     private int _lightsShown;
     private SamusGlow _samusGlow;
     private int _glowPart;
-    private Color _tint = Colors.White;
+
+    /// <summary>Its colours as it arrives, and each step of its fade to black ("colours": "arrived" and "fade").</summary>
+    private Engine.Ui.ColourChange _arrived = Engine.Ui.ColourChange.None;
+    private readonly List<Engine.Ui.ColourChange> _fade = [];
+
+    /// <summary>The step of its fade it shows, or none before its fade.</summary>
+    private int? _fadeShown;
+
+    /// <summary>Whether its colours have changed since it was last shown them.</summary>
+    private bool _coloursChanged;
+
+    /// <summary>The name its colours are shown under.</summary>
+    private const string OwnColours = "Colours";
 
     /// <summary>Whether it can take no more of Mother Brain's rings.</summary>
     public bool IsSpent => _health == 0;
 
     /// <inheritdoc/>
-    protected override Color RestingTint => _tint;
+    public override void ReadValues(DataNode data)
+    {
+        base.ReadValues(data);
+        DataNode colours = data.Get("colours");
+        _arrived = Engine.Ui.ColourChange.Read(colours.Get("arrived"));
+        _fade.Clear();
+        _fade.AddRange(colours.List("fade").Select(Engine.Ui.ColourChange.Read));
+    }
 
     /// <summary>Says whose fight it has come to.</summary>
     public void ComeFor(MotherBrain mother) => _mother = mother;
@@ -201,12 +220,14 @@ public partial class MotherBrainBaby : Enemy
         _health = ShieldingHealth;
         (_phase, _timer) = (Phase.DashOntoScreen, 249);
         (_fadeStep, _fadeWait, _blastWait, _nextBlast) = (0, 1, 1, 0);
+        (_fadeShown, _coloursChanged) = (null, true);
         Play("idle_pulse");
     }
 
     /// <inheritdoc/>
     protected override void Behave()
     {
+        ShowOwnColours();
         MotherBrain mother = _mother is { } known && IsInstanceValid(known)
             ? known
             : throw new InvalidOperationException("The giant Metroid of Mother Brain's fight has not been told whose fight it is.");
@@ -544,9 +565,24 @@ public partial class MotherBrainBaby : Enemy
         if (--_fadeWait > 0)
             return false;
         _fadeWait = 9;
-        float left = 1f - Math.Min(_fadeStep, 5) / 5f;
-        _tint = new Color(left, left, left);
-        return ++_fadeStep > 6;
+        if (_fadeStep < _fade.Count)
+            (_fadeShown, _coloursChanged) = (_fadeStep, true);
+        return ++_fadeStep > _fade.Count;
+    }
+
+    /// <summary>
+    /// Shows it in the colours it arrives in, with its fade to black over them once that has begun, as soon as it
+    /// shows a picture to work them out by.
+    /// </summary>
+    private void ShowOwnColours()
+    {
+        if (!_coloursChanged || Visual is not { Picture.Length: > 0 } visual)
+            return;
+        IReadOnlyList<ColourSwap> swaps = _arrived.On(visual);
+        if (_fadeShown is { } step)
+            swaps = CartridgeColours.LaidOver(swaps, _fade[step].On(visual));
+        visual.Recolour(OwnColours, swaps);
+        _coloursChanged = false;
     }
 
     /// <summary>

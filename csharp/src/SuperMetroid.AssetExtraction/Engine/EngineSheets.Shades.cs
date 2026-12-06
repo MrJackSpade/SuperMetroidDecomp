@@ -43,7 +43,8 @@ internal sealed partial class EngineSheets
     /// it as they lie in front of the room (#3748). The sprites are shown as <paramref name="spriteShade"/> of their
     /// sheets shows them: what the old game draws in a row whose colours it loads for that boss alone, as Crocomire's
     /// skeleton's arm (#3752); a shade changes only the colours of the regions it names, so parts drawn in another row
-    /// keep their own. They are cut on one canvas, with the boss's place at the same point of each, as <see cref="Cut"/> does.
+    /// keep their own. They are cut on one canvas, with the boss's place at the same point of each, as <see cref="Cut"/> does,
+    /// each picture with a map of regions that tells the body from the sprites (<see cref="BossBodyRegions"/>).
     /// </summary>
     /// <param name="tree">The tree the pictures are written to.</param>
     /// <param name="content">The installation's content directory, which holds the list of the bosses' bodies.</param>
@@ -114,6 +115,7 @@ internal sealed partial class EngineSheets
         int width = right - left, height = bottom - top;
         var paths = new Dictionary<string, string>(StringComparer.Ordinal);
         var canvas = new RgbaPixel[width * height];
+        var regions = new int[width * height];
         SpriteImagePixels bodyImage = _store.Assemble(bodySheet, bodyDocument);
         foreach ((string sheet, InstalledSheetDocument document) in documents)
         {
@@ -137,6 +139,7 @@ internal sealed partial class EngineSheets
                 }
 
                 Array.Clear(canvas);
+                Array.Clear(regions);
                 // Lays one of the sheet's frames on the canvas: only where it shows something does it cover what is there.
                 void Lay(InstalledSheetFrameDocument laid)
                 {
@@ -152,10 +155,11 @@ internal sealed partial class EngineSheets
                             if (pixel.A == 0)
                                 continue;
                             // A shade shows some of the sprites' colours as others, some of them only in one region of them.
-                            int region = image.RecolourRegions is { } regions ? regions[from + x] : 0;
+                            int region = image.RecolourRegions is { } drawnIn ? drawnIn[from + x] : 0;
                             canvas[to + x] = shaded is not null && shaded.TryGetValue(((pixel.R << 16) | (pixel.G << 8) | pixel.B, region), out RgbaPixel recoloured)
                                 ? recoloured with { A = pixel.A }
                                 : pixel;
+                            regions[to + x] = LaidTogetherRegion(EnemyFamily, sheet, region);
                         }
                     }
                 }
@@ -170,8 +174,10 @@ internal sealed partial class EngineSheets
                         int from = (body.Frame.Corner.Y + y) * bodyDocument.Size.X + body.Frame.Corner.X, to = (body.Y - top + y) * width + body.X - left;
                         for (int x = 0; x < body.Frame.Size.X; x++)
                         {
-                            if (bodyImage.Pixels[from + x].A != 0)
-                                canvas[to + x] = bodyImage.Pixels[from + x];
+                            if (bodyImage.Pixels[from + x].A == 0)
+                                continue;
+                            canvas[to + x] = bodyImage.Pixels[from + x];
+                            regions[to + x] = LaidTogetherRegion(bodyFamily, bodySheet, bodyImage.RecolourRegions is { } drawnIn ? drawnIn[from + x] : 0);
                         }
                     }
                 }
@@ -193,6 +199,10 @@ internal sealed partial class EngineSheets
 
                 string path = $"{folder}/{FileName(name)}.png";
                 tree.WritePicture(path, width, height, canvas);
+                // The body is told apart from the sprites, as a shade the old game shows in only one of them changes
+                // only its colours.
+                if (regions.Any(region => region != 0))
+                    tree.WriteRegionMap(path, width, height, regions);
                 paths[name] = path;
             }
 

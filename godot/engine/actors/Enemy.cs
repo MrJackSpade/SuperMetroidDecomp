@@ -1272,7 +1272,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         // The hurt flash is asked first, on its own turns, over the enemy's own look: a frozen enemy shows its frozen
         // look only while the flash does not, as the cartridge's draw chooses.
         bool flashes = ShowsHurtFlash, frozen = !flashes && ShowsFrozenLook;
-        Visual.Tint(flashes && _hurtColours is null ? HurtTint : frozen && _frozenColours is null ? FrozenTint : RestingTint);
+        Visual.Tint(flashes && _hurtColours is null ? HurtTint : frozen && _frozenColours is null ? FrozenTint : Colors.White);
         ShowColours(_frozenColours, frozen, FrozenColours, _frozenShownOn);
         ShowColours(_hurtColours, flashes, HurtFlashColours, _flashShownOn);
     }
@@ -1360,9 +1360,6 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
                 || _statusLeft.Remaining % (2 * each) >= each;
         }
     }
-
-    /// <summary>The tint the enemy is shown with when nothing has happened to it. An enemy that glows says so here.</summary>
-    protected virtual Color RestingTint => Colors.White;
 
     /// <summary>The tint of a frozen enemy whose data gives the look no colours.</summary>
     private static readonly Color FrozenTint = new(0.6f, 0.8f, 1.5f);

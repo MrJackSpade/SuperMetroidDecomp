@@ -137,7 +137,6 @@ public partial class MotherBrain : ITriggerTarget
     private int _fadeWait;
     private Pixels _brainFall;
     private bool _brainDetached;
-    private Color _headTint = Colors.White;
     private RowCrumble? _rot;
     private bool _escapeTextDone;
 
@@ -346,7 +345,8 @@ public partial class MotherBrain : ITriggerTarget
                     return false;
                 (LowerNeckMove, UpperNeckMove) = (NeckMove.None, NeckMove.None);
                 (Drools, Breathes, _showsHealth) = (false, false, false);
-                (_brainDetached, _headTint) = (true, Colors.White);
+                _brainDetached = true;
+                Colours.KeepOnBrain();
                 _burstWait = 1;
                 _death = Death.ExplodesBeforeBodyFades;
                 return true;
@@ -364,8 +364,10 @@ public partial class MotherBrain : ITriggerTarget
                 if (--_fadeWait > 0)
                     return false;
                 _fadeWait = 17;
-                _tint = new Color(1f, 1f, 1f, 1f - _fadeStep / 16f);
-                if (++_fadeStep <= 16)
+                // The update after its last step has had its updates it is gone.
+                if (_fadeStep < Colours.DeathSteps)
+                    Colours.ShowDeath(_fadeStep);
+                if (++_fadeStep <= Colours.DeathSteps)
                     return false;
                 Visual?.SetShown(false);
                 (_death, PhaseTimer) = (Death.FinalFewExplosions, 17);
@@ -414,8 +416,9 @@ public partial class MotherBrain : ITriggerTarget
                 if (--_fadeWait > 0)
                     return false;
                 _fadeWait = DrainedGreyStepUpdates;
-                _headTint = GreyTint(_fadeStep);
-                if (++_fadeStep <= GreySteps)
+                if (_fadeStep < Colours.CorpseSteps)
+                    Colours.ShowCorpse(_fadeStep);
+                if (++_fadeStep <= Colours.CorpseSteps)
                     return false;
                 PlayHead("corpse");
                 (_death, PhaseTimer) = (Death.CorpseTipsOver, 257);

@@ -1,4 +1,5 @@
 using SuperMetroid.AssetExtraction.Artwork;
+using SuperMetroid.AssetExtraction.Installation;
 using SuperMetroid.Core.Assets;
 
 namespace SuperMetroid.AssetExtraction.Engine;
@@ -116,6 +117,90 @@ internal sealed partial class EngineSheets
             byRegion[region] = to;
         }
 
+        return Swaps(changed, drawn);
+    }
+
+    /// <summary>
+    /// The first region of a boss's body in a picture laid together from the body and the sprites drawn with it
+    /// (<see cref="CutWithBossBody"/>): a pixel of the body lies in this region on from its own region of the body's
+    /// sheet, and a sprite's pixel in its own region of its sheet, below this. A shade the old game shows in the
+    /// sprites' colours alone, or the body's alone, so changes the pictures' colours only where it shows.
+    /// </summary>
+    internal const int BossBodyRegions = EngineAssetTree.MostRegions / 2;
+
+    /// <summary>
+    /// The region of a picture laid together from a boss's body and its sprites that a pixel drawn in
+    /// <paramref name="region"/> of a sheet of <paramref name="family"/> lies in (<see cref="BossBodyRegions"/>).
+    /// </summary>
+    /// <exception cref="InvalidDataException">The sheet's region lies past those such a picture tells apart.</exception>
+    private static int LaidTogetherRegion(string family, string sheet, int region)
+    {
+        bool body = family == GameInstallationLayout.BossBodySheetDirectoryName;
+        int laid = body ? BossBodyRegions + region : region;
+        if (region < 0 || laid >= (body ? EngineAssetTree.MostRegions : BossBodyRegions))
+            throw new InvalidDataException($"The sheet {sheet} draws in the region {region}, past those a picture laid together from a boss's body and its sprites tells apart.");
+        return laid;
+    }
+
+    /// <summary>
+    /// The colours one shade changes in pictures laid together from several sheets, a boss's body and the sprites drawn
+    /// with it, each sheet's regions numbered as <see cref="LaidTogetherRegion"/> numbers them: as
+    /// <see cref="ShadeSwaps"/> gives them for one sheet, over every sheet the pictures were laid from. The shade is
+    /// one of <paramref name="shaded"/>, the sheets whose colours it changes; the others' colours it leaves as they are.
+    /// </summary>
+    /// <param name="laid">Every sheet the pictures were laid together from, each with its family.</param>
+    /// <param name="shaded">Those of <paramref name="laid"/> the shade is of.</param>
+    /// <param name="shade">The shade.</param>
+    /// <param name="keepsUnchanged">As <see cref="ShadeSwaps"/> takes it.</param>
+    /// <exception cref="InvalidDataException">
+    /// The installation has no such sheet, a sheet of <paramref name="shaded"/> lacks the shade or is not one of
+    /// <paramref name="laid"/>, or two sheets show one colour of one region differently.
+    /// </exception>
+    internal IReadOnlyList<ShadeSwap> LaidTogetherShadeSwaps(
+        IReadOnlyList<(string Family, string Sheet)> laid, IReadOnlyList<(string Family, string Sheet)> shaded, string shade, bool keepsUnchanged)
+    {
+        var drawn = new Dictionary<int, SortedSet<int>>();
+        foreach ((string family, string sheet) in laid)
+        {
+            foreach ((int colour, SortedSet<int> regions) in RegionsDrawn(family, sheet, Document(family, sheet)))
+            {
+                if (!drawn.TryGetValue(colour, out SortedSet<int>? all))
+                    drawn[colour] = all = [];
+                foreach (int region in regions)
+                    all.Add(LaidTogetherRegion(family, sheet, region));
+            }
+        }
+
+        var changed = new SortedDictionary<int, SortedDictionary<int, int>>();
+        foreach ((string family, string sheet) in shaded)
+        {
+            if (!laid.Contains((family, sheet)))
+                throw new InvalidDataException($"The shade {shade} is of the sheet {sheet}, which the pictures were not laid together from.");
+            InstalledSheetDocument document = Document(family, sheet);
+            Dictionary<int, SortedSet<int>> own = RegionsDrawn(family, sheet, document);
+            foreach (((int colour, int region), RgbaPixel shown) in ShadeOf(sheet, document, shade))
+            {
+                int to = (shown.R << 16) | (shown.G << 8) | shown.B;
+                if ((to == colour && !keepsUnchanged) || !own.TryGetValue(colour, out SortedSet<int>? regions) || !regions.Contains(region))
+                    continue;
+                if (!changed.TryGetValue(colour, out SortedDictionary<int, int>? byRegion))
+                    changed[colour] = byRegion = [];
+                int at = LaidTogetherRegion(family, sheet, region);
+                if (byRegion.TryGetValue(at, out int already) && already != to)
+                    throw new InvalidDataException($"The shade {shade} shows the colour {colour:x6} of the region {at} as {already:x6} on one sheet and as {to:x6} on {sheet}.");
+                byRegion[at] = to;
+            }
+        }
+
+        return Swaps(changed, drawn);
+    }
+
+    /// <summary>
+    /// The swaps of the colours changed, each with what it is shown as in each region that changes it: one swap that
+    /// holds everywhere for a colour shown alike in every region drawing it, a swap for each region for any other.
+    /// </summary>
+    private static List<ShadeSwap> Swaps(SortedDictionary<int, SortedDictionary<int, int>> changed, Dictionary<int, SortedSet<int>> drawn)
+    {
         var swaps = new List<ShadeSwap>();
         foreach ((int colour, SortedDictionary<int, int> byRegion) in changed)
         {

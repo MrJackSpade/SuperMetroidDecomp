@@ -70,7 +70,8 @@ public sealed partial class EngineAssetWriter
         string farLegOfStanding = MotherBrainBodyVisualDefinitions.SecondPictureName(EnemyFrameId.MotherBrainBodyStanding);
         if (!farLegOfStanding.EndsWith(standing, StringComparison.Ordinal) || farLegOfStanding.Length == standing.Length)
             throw new InvalidDataException($"Mother Brain's far leg is kept as {farLegOfStanding}, which is not her frame's name with something before it.");
-        EngineSheetPictures pictures = _sheets.CutWithBossBodyAndBehind(_tree, _installation.ContentDirectory, folder, "MotherBrain",
+        // Her body's pictures are a folder of their own, so a change of colours of her body is of them alone.
+        EngineSheetPictures pictures = _sheets.CutWithBossBodyAndBehind(_tree, _installation.ContentDirectory, $"{folder}/body", "MotherBrain",
             farLegOfStanding[..^standing.Length], _sheets.EnemySheet(EnemyDefinitionIdKeys.Installed.Of(EnemyDefinitionId.MotherBrainBody)));
         var mother = new EngineEnemy(_tree, _sheets, file, "MotherBrain", EnemyDefinitionId.MotherBrainHead, pictures, EngineEnemy.NoPlaces);
         string headSheet = _sheets.EnemySheet(EnemyDefinitionIdKeys.Installed.Of(EnemyDefinitionId.MotherBrainHead));
@@ -80,6 +81,7 @@ public sealed partial class EngineAssetWriter
         // Her head, alone of her, shows the cartridge's one flash shade as she is hurt; the rest of her keeps its colours.
         mother.Group("hurt_colours", ShadeChange(SuperMetroid.Core.Enemies.Drawing.EnemyShades.HurtFlash.Key, family,
             new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [$"{folder}/head"] = [headSheet] }));
+        mother.Group("colours", MotherBrainColours(folder, headSheet));
 
         // ---- Her body ----
         static string? BodyCue(MotherBrainBodyCue cue) => cue switch
@@ -470,7 +472,6 @@ public sealed partial class EngineAssetWriter
             .Value("smoke_effect", DustFile(DustExplosionAnimation.Smoke))
             .Value("big_explosion_effect", DustFile(DustExplosionAnimation.BigExplosion))
             .Value("fake_death_grey_step_updates", MotherBrainWaitDefinitions.FakeDeathGreyStepUpdates)
-            .Value("grey_steps", MotherBrainFakeDeathFadeDefinitions.FrameCount)
             .Value("from_grey_step_updates", MotherBrainWaitDefinitions.FromGreyStepUpdates)
             .Value("drained_grey_step_updates", MotherBrainFightDefinitions.GreyStepUpdates)
             .Value("ascent_dust_sound", EngineNames.Sound(MotherBrainSoundDefinitions.AscentDust))
@@ -546,6 +547,63 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
+    /// Mother Brain's colours as her fight changes them, each a change of the colours of her pictures: those of her
+    /// brain and neck, under <paramref name="folder"/>'s "head", and those of her body, under its "body", whose
+    /// pictures are her body drawn as the room's background with the legs the cartridge draws as sprites over it.
+    /// Each shade the cartridge loads into the rows of her sprites alone changes only what the sprites' sheets draw;
+    /// one it loads into her body as well changes what her body's sheet draws too. Each writes every colour it sets,
+    /// even as pictured, as her fight lays them one over another.
+    /// </summary>
+    /// <exception cref="InvalidDataException">A shade changes a colour of one region of her body, whose pictures have no map of regions.</exception>
+    private JsonObject MotherBrainColours(string folder, string headSheet)
+    {
+        const string sprites = GameInstallationLayout.EnemySheetDirectoryName, bodyLayer = GameInstallationLayout.BossBodySheetDirectoryName;
+        string head = $"{folder}/head", body = $"{folder}/body";
+        IReadOnlyList<(string Family, string Sheet)> headSheets = [(sprites, headSheet)],
+            bodySprites = [(sprites, _sheets.EnemySheet(EnemyDefinitionIdKeys.Installed.Of(EnemyDefinitionId.MotherBrainBody)))],
+            bodySheets = [.. bodySprites, (bodyLayer, _sheets.SheetNamed(bodyLayer, "BossBody.MotherBrain"))];
+        // Her body's pictures lay its sprites and the room's layer it is drawn in together; a shade the old game shows in
+        // the sprites' colours alone leaves the layer's as they are.
+        var ofSprites = new Dictionary<string, (IReadOnlyList<(string Family, string Sheet)> Laid, IReadOnlyList<(string Family, string Sheet)> Shaded)>(StringComparer.Ordinal)
+        {
+            [head] = (headSheets, headSheets),
+            [body] = (bodySheets, bodySprites),
+        };
+        var ofAll = new Dictionary<string, (IReadOnlyList<(string Family, string Sheet)> Laid, IReadOnlyList<(string Family, string Sheet)> Shaded)>(StringComparer.Ordinal)
+        {
+            [head] = (headSheets, headSheets),
+            [body] = (bodySheets, bodySheets),
+        };
+
+        JsonObject Colours(SuperMetroid.Core.Assets.PictureShade shade,
+            IReadOnlyDictionary<string, (IReadOnlyList<(string Family, string Sheet)> Laid, IReadOnlyList<(string Family, string Sheet)> Shaded)> places) =>
+            LaidTogetherShadeChange(shade.Key, places, keepsUnchanged: true);
+
+        JsonArray Fade(MotherBrainFade fade,
+            IReadOnlyDictionary<string, (IReadOnlyList<(string Family, string Sheet)> Laid, IReadOnlyList<(string Family, string Sheet)> Shaded)> places) =>
+            EngineNames.List(fade.Images.Select(image => (JsonNode)Colours(MotherBrainShades.Fade(image), places)));
+
+        return new JsonObject
+        {
+            ["phase_two"] = Colours(MotherBrainShades.PhaseTwo, ofSprites),
+            ["fake_death_to_grey"] = Fade(MotherBrainFadeDefinitions.FakeDeathToGrey, ofSprites),
+            ["fake_death_from_grey"] = Fade(MotherBrainFadeDefinitions.FakeDeathFromGrey, ofSprites),
+            ["rainbow"] = EngineNames.List(MotherBrainRainbowImage.All.Select(image => (JsonNode)Colours(MotherBrainShades.Rainbow(image), ofAll))),
+            ["drained_rainbow"] = MotherBrainRainbowImage.Drained.Step,
+            ["restored"] = Colours(MotherBrainShades.Restored, ofAll),
+            ["to_grey"] = Fade(MotherBrainFadeDefinitions.DrainToGrey, ofAll),
+            ["from_grey"] = Fade(MotherBrainFadeDefinitions.RevivalFromGrey, ofAll),
+            ["health"] = EngineNames.List(MotherBrainHealthBandDefinitions.HighestFirst.Select(band => (JsonNode)new JsonObject
+            {
+                ["least"] = band.MinimumHealth,
+                ["colours"] = Colours(MotherBrainShades.Health(band), ofAll),
+            })),
+            ["death"] = Fade(MotherBrainFadeDefinitions.DeathBody, ofAll),
+            ["corpse"] = Fade(MotherBrainFadeDefinitions.CorpseFade, ofSprites),
+        };
+    }
+
+    /// <summary>
     /// Gives every step of one of the timelines of Mother Brain's body that shows a picture the cue that puts the
     /// rectangles of her body where that picture has them, ahead of the step's other cues.
     /// </summary>
@@ -586,6 +644,14 @@ public sealed partial class EngineAssetWriter
             .Value("dust_effect", DustFile(DustExplosionAnimation.SmallDustCloud))
             .Value("explosion_effect", DustFile(DustExplosionAnimation.SmallExplosion))
             .Value("shielding_health", BabyMetroidCutsceneDefinitions.ArrivalHealth)
+            // Its colours as it arrives, and each step of its fade to black over them, each setting every colour it
+            // sets, even as pictured, as the fade is laid over the arrival's.
+            .Group("colours", new JsonObject
+            {
+                ["arrived"] = ShadeChange(MotherBrainShades.BabyArrives.Key, GameInstallationLayout.EnemySheetDirectoryName, baby.Places, keepsUnchanged: true),
+                ["fade"] = EngineNames.List(MotherBrainFadeDefinitions.BabyFade.Images.Select(image => (JsonNode)ShadeChange(
+                    MotherBrainShades.Fade(image).Key, GameInstallationLayout.EnemySheetDirectoryName, baby.Places, keepsUnchanged: true))),
+            })
             .Write();
     }
 }

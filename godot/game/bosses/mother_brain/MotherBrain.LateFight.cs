@@ -65,10 +65,6 @@ public partial class MotherBrain
     [Export, DataValue("finish_off_energy")]
     public int FinishOffEnergy { get; set; } = 400;
 
-    /// <summary>Her colour once the Metroid has drained her beam out of her, before she greys.</summary>
-    [Export]
-    public Color DrainedTint { get; set; } = new(0.8f, 0.8f, 0.85f);
-
     /// <summary>How many updates each step of her colours takes as she is drained grey and as she comes back.</summary>
     [Export, DataValue("drained_grey_step_updates")]
     public int DrainedGreyStepUpdates { get; set; } = 17;
@@ -389,7 +385,7 @@ public partial class MotherBrain
                 }
 
                 StopBeamSound();
-                _tint = Colors.White;
+                Colours.ShowRestored();
                 Room.RunShake(0);
                 samus.Weapons.WaitAtLeast(8);
                 RainbowStage = Rainbow.LetSamusFall;
@@ -605,26 +601,14 @@ public partial class MotherBrain
         if (_rainbowColours)
         {
             if (Updates % 4 >= 2)
-            {
-                _rainbowColour++;
-                _tint = Color.FromHsv(_rainbowColour % 12 / 12f, 0.5f, 1.2f);
-            }
+                Colours.ShowRainbow(_rainbowColour++);
 
             return;
         }
 
         if (_showsHealth && _hasRevived)
-            _tint = HealthTint();
+            Colours.ShowHealth(HeadHealth);
     }
-
-    /// <summary>Her colour by how hurt she is in her last form: paler and redder as her health goes.</summary>
-    private Color HealthTint() => HeadHealth switch
-    {
-        >= 9000 => Colors.White,
-        >= 5400 => new Color(1f, 0.9f, 0.9f),
-        >= 1800 => new Color(1f, 0.75f, 0.75f),
-        _ => new Color(1f, 0.6f, 0.6f),
-    };
 
     // ---- Finishing Samus off ----
 
@@ -806,7 +790,7 @@ public partial class MotherBrain
                     return false;
                 // Her beam gives out, and she is left pale.
                 _rainbowColours = false;
-                _tint = DrainedTint;
+                Colours.ShowDrainedRainbow();
                 StopBeamSound();
                 _drain = Drain.RainbowBeamRunOut;
                 return false;
@@ -849,10 +833,10 @@ public partial class MotherBrain
                 // has had them.
                 if (--_greyWait > 0)
                     return false;
-                if (_greyStep < GreySteps)
+                if (_greyStep < Colours.DrainSteps)
                 {
                     _greyWait = DrainedGreyStepUpdates;
-                    _tint = DrainedTint.Lerp(GreyTint(GreySteps), (float)++_greyStep / GreySteps);
+                    Colours.ShowDrain(_greyStep++);
                     return false;
                 }
 
@@ -905,7 +889,7 @@ public partial class MotherBrain
                 if (--PhaseTimer > 0)
                     return false;
                 (Breathes, Drools) = (true, true);
-                (_greyStep, _greyWait) = (GreySteps, 225);
+                (_greyStep, _greyWait) = (Colours.DrainSteps, 225);
                 _revival = Revival.TransitionFromGrey;
                 return true;
 
@@ -917,7 +901,7 @@ public partial class MotherBrain
                 if (_greyStep > 0)
                 {
                     _greyWait = DrainedGreyStepUpdates;
-                    _tint = GreyTint(--_greyStep);
+                    Colours.ShowRevival(Colours.DrainSteps - _greyStep--);
                     return false;
                 }
 

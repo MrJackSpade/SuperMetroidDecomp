@@ -25,10 +25,6 @@ public partial class MotherBrain
     [Export, DataValue("fake_death_grey_step_updates")]
     public int FakeDeathGreyStepUpdates { get; set; } = 9;
 
-    /// <summary>How many steps a change of her colours takes.</summary>
-    [Export, DataValue("grey_steps")]
-    public int GreySteps { get; set; } = 8;
-
     /// <summary>How many updates each step of her colours coming back takes.</summary>
     [Export, DataValue("from_grey_step_updates")]
     public int FromGreyStepUpdates { get; set; } = 5;
@@ -218,10 +214,7 @@ public partial class MotherBrain
     {
         // The room flashes, and she does not; she only greys.
         if (_flashing)
-        {
             StepRoomFlash();
-            _brainGrey = GreyTint(_greyStep);
-        }
 
         switch (_descent)
         {
@@ -273,10 +266,12 @@ public partial class MotherBrain
                 break;
 
             case Descent.FadeToGrey:
+                // Each step of her brain's grey shows from the update it is reached on.
                 if (--_greyWait <= 0)
                 {
                     _greyWait = FakeDeathGreyStepUpdates;
-                    if (++_greyStep >= GreySteps)
+                    Colours.ShowFakeDeathGrey(_greyStep);
+                    if (++_greyStep >= Colours.FakeDeathSteps)
                         _descent = Descent.CollapseTubes;
                 }
 
@@ -448,7 +443,6 @@ public partial class MotherBrain
         _flashing = false;
         Room.Liquid?.Still();
         Room.Recolour(RoomFlash, _roomGrey);
-        _brainGrey = GreyTint(GreySteps);
         Room.Shake(3, 32, ShakeWay.Down, ShakeReach.Everything);
         HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(196));
         Position = PixelPosition.FromWhole(StandingPlace.X, StandingPlace.Y);
@@ -472,6 +466,8 @@ public partial class MotherBrain
                 break;
 
             case Ascent.SetUpBody:
+                // Her second phase's colours are loaded as her body is set up.
+                Colours.ShowSecondPhase();
                 _ascent = Ascent.SetUpBrain;
                 break;
 
@@ -542,7 +538,7 @@ public partial class MotherBrain
             case Ascent.WaitUntilStanding:
                 if (CurrentPose != Pose.Standing)
                     break;
-                (_greyStep, _greyWait) = (GreySteps, 1);
+                (_greyStep, _greyWait) = (Colours.FakeDeathSteps, 1);
                 _ascent = Ascent.ColoursReturn;
                 break;
 
@@ -554,7 +550,7 @@ public partial class MotherBrain
                 if (_greyStep > 0)
                 {
                     _greyWait = FromGreyStepUpdates;
-                    _brainGrey = GreyTint(--_greyStep);
+                    Colours.ShowFakeDeathReturn(Colours.FakeDeathSteps - _greyStep--);
                     break;
                 }
 
@@ -569,8 +565,4 @@ public partial class MotherBrain
                 throw new InvalidOperationException($"Mother Brain's rising has no step {_ascent}.");
         }
     }
-
-    /// <summary>Her colour a number of steps of the way to grey.</summary>
-    private Color GreyTint(int step) =>
-        Colors.White.Lerp(new Color(0.45f, 0.45f, 0.45f), Math.Clamp((float)step / Math.Max(1, GreySteps), 0f, 1f));
 }

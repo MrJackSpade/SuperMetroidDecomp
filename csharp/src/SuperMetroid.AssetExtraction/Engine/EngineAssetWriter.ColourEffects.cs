@@ -269,16 +269,36 @@ public sealed partial class EngineAssetWriter
     /// The shade changes more colours in one place than a thing can show changed at once, or two sheets of one place
     /// show one colour differently.
     /// </exception>
-    private JsonObject ShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places, bool keepsUnchanged = false)
+    private JsonObject ShadeChange(string shade, string family, IReadOnlyDictionary<string, IReadOnlyList<string>> places, bool keepsUnchanged = false) =>
+        WrittenChange(shade, places.ToDictionary(place => place.Key,
+            place => (IReadOnlyList<(string Sheet, IReadOnlyList<ShadeSwap> Swaps)>)[.. place.Value.Select(sheet => (sheet, _sheets.ShadeSwaps(family, sheet, shade, keepsUnchanged)))],
+            StringComparer.Ordinal));
+
+    /// <summary>
+    /// As <see cref="ShadeChange(string, string, IReadOnlyDictionary{string, IReadOnlyList{string}}, bool)"/>, for places
+    /// whose pictures were laid together from a boss's body and the sprites drawn with it
+    /// (<see cref="EngineSheets.LaidTogetherShadeSwaps"/>): each place with every sheet its pictures were laid from and
+    /// those of them the shade is of, each sheet named with its family.
+    /// </summary>
+    private JsonObject LaidTogetherShadeChange(
+        string shade, IReadOnlyDictionary<string, (IReadOnlyList<(string Family, string Sheet)> Laid, IReadOnlyList<(string Family, string Sheet)> Shaded)> places,
+        bool keepsUnchanged = false) =>
+        WrittenChange(shade, places.ToDictionary(place => place.Key,
+            place => (IReadOnlyList<(string Sheet, IReadOnlyList<ShadeSwap> Swaps)>)
+                [(string.Join(" and ", place.Value.Shaded.Select(sheet => sheet.Sheet)), _sheets.LaidTogetherShadeSwaps(place.Value.Laid, place.Value.Shaded, shade, keepsUnchanged))],
+            StringComparer.Ordinal));
+
+    /// <summary>The change of colours written from each place's swaps, sheet by sheet, as <see cref="ShadeChange(string, string, IReadOnlyDictionary{string, IReadOnlyList{string}}, bool)"/> writes it.</summary>
+    private static JsonObject WrittenChange(string shade, IReadOnlyDictionary<string, IReadOnlyList<(string Sheet, IReadOnlyList<ShadeSwap> Swaps)>> places)
     {
         static string Written(int colour) => colour.ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
         var written = new JsonObject();
-        foreach ((string place, IReadOnlyList<string> sheets) in places.OrderBy(place => place.Key, StringComparer.Ordinal))
+        foreach ((string place, IReadOnlyList<(string Sheet, IReadOnlyList<ShadeSwap> Swaps)> sheets) in places.OrderBy(place => place.Key, StringComparer.Ordinal))
         {
             var changed = new SortedDictionary<string, string>(StringComparer.Ordinal);
-            foreach (string sheet in sheets)
+            foreach ((string sheet, IReadOnlyList<ShadeSwap> swaps) in sheets)
             {
-                foreach (ShadeSwap swap in _sheets.ShadeSwaps(family, sheet, shade, keepsUnchanged))
+                foreach (ShadeSwap swap in swaps)
                 {
                     string from = swap.Region == ShadeSwap.Everywhere ? Written(swap.From) : $"{Written(swap.From)}/{swap.Region}";
                     if (changed.TryGetValue(from, out string? shown) && shown != Written(swap.To))

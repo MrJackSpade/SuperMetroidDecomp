@@ -5,6 +5,7 @@ using Engine.Input;
 using Engine.Ui;
 using Game.Cinematics;
 using Game.Settings;
+using Godot;
 
 namespace Game.Menus;
 
@@ -12,7 +13,8 @@ namespace Game.Menus;
 /// The page a new game opens on, before its opening (#3038): DIFFICULTY, with NORMAL and HARD, in the look of the Godot
 /// game's own menus (<see cref="OptionsMenuLook"/>). Up and down move between the two; confirm, or Start, chooses one,
 /// and the opening follows, the game it begins kept on that difficulty with its file for the whole of it
-/// (<see cref="HardModeRules"/>). Cancel goes back to the options the game was started from. It fades in and out as the
+/// (<see cref="HardModeRules"/>). Beneath the choices, a few lines in the small lettering say what the difficulty the cursor
+/// is on is, and change as it moves (#4649). Cancel goes back to the options the game was started from. It fades in and out as the
 /// options do. Under TAS SYNC no new game opens on it, as none does on the cartridge
 /// (<see cref="SuperMetroid.CreateModeForNewGame"/>).
 /// </summary>
@@ -22,6 +24,19 @@ public partial class DifficultyMode : GameMode
     private static readonly string[] Choices = ["NORMAL", "HARD"];
 
     private const int HardRow = 1;
+
+    /// <summary>What each difficulty is, row by row, a line at a time.</summary>
+    private static readonly string[][] Descriptions =
+    [
+        ["THE ORIGINAL DIFFICULTY"],
+        ["DOUBLE DAMAGE TO SAMUS", "LAVA AND ACID HURT MORE", "HALF DAMAGE FROM HER WEAPONS", "NO ENERGY DROPS", "HALF MISSILE DROPS", "SAVE STATIONS REFILL ALL"],
+    ];
+
+    /// <summary>Where the description's first line stands, and how far apart its lines are.</summary>
+    private const int DescriptionY = 104, DescriptionStep = 12;
+
+    private readonly List<Label> _description = [];
+    private ScreenLayer? _layer;
 
     private DataNode? _data;
     private CinematicSprite? _cursor;
@@ -36,6 +51,7 @@ public partial class DifficultyMode : GameMode
         DataNode data = _data = Session.Content.ReadData(OptionsMenuLook.DataFile);
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
         _cursor = cursor;
+        _layer = layer;
         // Its heading wrapped in the cartridge's frame over its choices in the large white lettering, as the options' (#4458).
         layer.AddChild(OptionsMenuLook.Heading(Session, data, "DIFFICULTY", 0, OptionsMenuLook.ScreenWidth));
         _rows = new MenuRows([.. Choices.Select(choice => new MenuRows.Row(choice))], OptionsMenuLook.NameX, valueX: null);
@@ -101,6 +117,24 @@ public partial class DifficultyMode : GameMode
         CinematicSprite cursor = _cursor ?? throw NotShown();
         cursor.Place = (_rows ?? throw NotShown()).Choose(_row);
         cursor.ShowPlace();
+        Describe();
+    }
+
+    /// <summary>Writes beneath the choices what the difficulty the cursor is on is, each line in the middle of the screen.</summary>
+    private void Describe()
+    {
+        ScreenLayer layer = _layer ?? throw NotShown();
+        foreach (Label line in _description)
+            line.QueueFree();
+        _description.Clear();
+        string[] lines = Descriptions[_row];
+        for (int at = 0; at < lines.Length; at++)
+        {
+            int x = (OptionsMenuLook.ScreenWidth - lines[at].Length * OptionsMenuLook.CellWidth) / 2;
+            Label line = OptionsMenuLook.Words($"Description{at}", lines[at], OptionsMenuLook.Lettering.Small, x, DescriptionY + at * DescriptionStep);
+            layer.AddChild(line);
+            _description.Add(line);
+        }
     }
 
     private void Sound(string name) => Session.Sounds.Request((_data ?? throw NotShown()).Text(name), channel: "menu");

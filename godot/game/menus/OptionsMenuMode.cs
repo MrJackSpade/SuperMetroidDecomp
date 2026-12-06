@@ -47,6 +47,14 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>Where the line naming the room stands on the debug page: between the heading and the rows, centred on the standard screen.</summary>
     private const int RoomY = 31;
 
+    /// <summary>
+    /// The warning at the foot of the first page at home (#4646): what is set there is the home layer, which every new
+    /// game starts from; and where it stands, beneath the rows.
+    /// </summary>
+    private const string HomeWarning = "DEFAULTS FOR ALL NEW SAVE FILES";
+
+    private const int HomeWarningY = 200;
+
     /// <summary>Where the settings of a page's rows stand across.</summary>
     private const int ValueX = 184;
 
@@ -283,11 +291,11 @@ public partial class OptionsMenuMode : GameMode
         LayeredSettings settings = Session.Settings;
         return
         [
+            // The shape holds in full screen too (#4645); the size there is the screen's own.
             new("ASPECT RATIO", () => PlayerSettings.AspectRatio.In(settings),
-                by => SetWindow(() => PlayerSettings.AspectRatio.Step(settings, Session.Options.Settings, by)),
-                () => PlayerSettings.FullScreen.In(settings)),
-            new("RESOLUTION", () => PlayerSettings.Resolution.In(settings),
-                by => SetWindow(() => PlayerSettings.Resolution.Step(settings, Session.Options.Settings, by)),
+                by => SetWindow(() => PlayerSettings.AspectRatio.Step(settings, Session.Options.Settings, by))),
+            new("RESOLUTION", () => PlayerSettings.ResolutionOf(settings).In(settings),
+                by => SetWindow(() => PlayerSettings.ResolutionOf(settings).Step(settings, Session.Options.Settings, by)),
                 () => PlayerSettings.FullScreen.In(settings)),
             Toggle("FULL SCREEN", () => PlayerSettings.FullScreen.In(settings),
                 on => SetWindow(() => PlayerSettings.FullScreen.Set(Session.Options.Settings, on))),
@@ -448,6 +456,12 @@ public partial class OptionsMenuMode : GameMode
         {
             int roomWidth = _room.Length * OptionsMenuLook.CellWidth;
             Add(layer, OptionsMenuLook.Words("Room", _room, OptionsMenuLook.Lettering.Small, Math.Max(0, (OptionsMenuLook.ScreenWidth - roomWidth) / 2), RoomY));
+        }
+
+        if (AtHomeScreen && page is null)
+        {
+            int warningWidth = HomeWarning.Length * OptionsMenuLook.CellWidth;
+            Add(layer, OptionsMenuLook.Words("Warning", HomeWarning, OptionsMenuLook.Lettering.Small, (OptionsMenuLook.ScreenWidth - warningWidth) / 2, HomeWarningY));
         }
 
         // Over a screen it is a page of, that screen's bar stands at the foot, and the rows above it.

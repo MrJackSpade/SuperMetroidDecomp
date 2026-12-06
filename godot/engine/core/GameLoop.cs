@@ -139,15 +139,24 @@ public partial class GameLoop : Node
     /// Fits the game's picture to the window: the standard screen whole, scaled up by whole multiples, with as much
     /// more shown either way as the window has room for at that scale. Every screen is laid out on the standard
     /// screen, which stands in the middle of the display; the room in play shows more of itself about the camera's view.
+    /// Filling the screen at the game's asking, it is fitted to the largest part of the screen of the shape of the window
+    /// the game asks for (#4645): the shape alone, not its size, so the picture is the same whatever size was asked.
     /// </summary>
     private void FitScreen()
     {
         Window window = GetWindow();
-        Vector2I size = ScreenFor(window.Size, GameSession.StandardScreen);
+        Vector2I area = window.Mode == Window.ModeEnum.Fullscreen && _windowSet is { FullScreen: true } set ? Within(window.Size, set.Size) : window.Size;
+        Vector2I size = ScreenFor(area, GameSession.StandardScreen);
         window.ContentScaleSize = size;
         Session.Shown.Resize(size);
-        Picture.Fit(size, ScaleFor(window.Size, GameSession.StandardScreen), Session.Shown.Margin);
+        Picture.Fit(size, ScaleFor(area, GameSession.StandardScreen), Session.Shown.Margin);
     }
+
+    /// <summary>The largest size of <paramref name="shape"/>'s shape that lies within <paramref name="screen"/>.</summary>
+    private static Vector2I Within(Vector2I screen, Vector2I shape) =>
+        (long)screen.X * shape.Y <= (long)screen.Y * shape.X
+            ? new Vector2I(screen.X, (int)((long)screen.X * shape.Y / shape.X))
+            : new Vector2I((int)((long)screen.Y * shape.X / shape.Y), screen.Y);
 
     /// <summary>
     /// The size of the picture, in the game's pixels, for a window <paramref name="window"/> pixels in size: scaled by
@@ -196,12 +205,17 @@ public partial class GameLoop : Node
         if (asked.FullScreen)
         {
             window.Mode = Window.ModeEnum.Fullscreen;
-            return;
+        }
+        else
+        {
+            window.Mode = Window.ModeEnum.Windowed;
+            window.Size = asked.Size;
+            window.MoveToCenter();
         }
 
-        window.Mode = Window.ModeEnum.Windowed;
-        window.Size = asked.Size;
-        window.MoveToCenter();
+        // Fitted at once to what was asked: a shape asked for in full screen changes no size of the window, and so
+        // brings no word that the window changed.
+        FitScreen();
     }
 
     /// <summary>

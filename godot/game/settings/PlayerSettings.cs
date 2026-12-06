@@ -31,11 +31,20 @@ public static class PlayerSettings
     public static bool InDepth(LayeredSettings settings) => Lights.In(settings) && Effects3D.In(settings);
 
     /// <summary>
-    /// RESOLUTION (#4446): the window's size on a computer, by its height, as wide as <see cref="AspectRatio"/> makes it;
-    /// 720 by default, 1280x720, as the game opens (#4445). A setting of the machine, not of a game: kept in the home
-    /// layer alone.
+    /// RESOLUTION (#4446) of the 16X9 window on a computer: its height, sixteen wide for every nine high; 720 by default,
+    /// 1280x720, as the game opens (#4445). A setting of the machine, not of a game: kept in the home layer alone. Each
+    /// shape has its own (<see cref="ResolutionOf"/>, #4643).
     /// </summary>
     public static readonly ChoiceSetting Resolution = new("resolution", ["720", "900", "1080", "1440", "2160"]);
+
+    /// <summary>
+    /// RESOLUTION of the 8X7 window (#4643): its height, each a whole multiple of the standard screen's, three times it
+    /// to nine, the window the standard screen at that scale; 672 by default, 768x672. The machine's, as <see cref="Resolution"/>.
+    /// </summary>
+    public static readonly ChoiceSetting CartridgeResolution = new("resolution_8x7", ["672", "896", "1120", "1344", "1568", "1792", "2016"]);
+
+    /// <summary>The RESOLUTION of the shape <see cref="AspectRatio"/> names: each shape keeps its own.</summary>
+    public static ChoiceSetting ResolutionOf(LayeredSettings settings) => AspectRatio.In(settings) == CartridgeShape ? CartridgeResolution : Resolution;
 
     /// <summary>
     /// ASPECT RATIO (#4469): the window's shape on a computer, which the sizes <see cref="Resolution"/> offers take,
@@ -49,24 +58,21 @@ public static class PlayerSettings
 
     /// <summary>
     /// The shape of the cartridge's own picture, the standard screen (256 by 224), as ASPECT RATIO names it: a window
-    /// of it shows the standard screen whole and nothing past it, at the largest whole scale the height
-    /// <see cref="Resolution"/> names holds, its pixels square (#4540).
+    /// of it shows the standard screen whole and nothing past it, at the scale its height
+    /// <see cref="CartridgeResolution"/> names, its pixels square (#4540).
     /// </summary>
     private const string CartridgeShape = "8X7";
 
-    /// <summary>FULL SCREEN (#4446): the game fills the screen on a computer, in place of a window. Off by default; the machine's, as <see cref="Resolution"/>.</summary>
+    /// <summary>
+    /// FULL SCREEN (#4446): the game fills the screen on a computer, in place of a window, at the screen's own resolution
+    /// and in the shape <see cref="AspectRatio"/> names (#4645). Off by default; the machine's, as <see cref="Resolution"/>.
+    /// </summary>
     public static readonly FlagSetting FullScreen = new("full_screen", fallback: false);
 
-    /// <summary>The window's size the resolution and the aspect ratio set name.</summary>
+    /// <summary>The window's size the aspect ratio set and its resolution name.</summary>
     public static Godot.Vector2I WindowSize(LayeredSettings settings)
     {
-        int height = Whole(Resolution.In(settings));
-        if (AspectRatio.In(settings) == CartridgeShape)
-        {
-            Godot.Vector2I standard = GameSession.StandardScreen;
-            return standard * (height / standard.Y);
-        }
-
+        int height = Whole(ResolutionOf(settings).In(settings));
         string[] ratio = AspectRatio.In(settings).Split('X');
         return new Godot.Vector2I(height * Whole(ratio[0]) / Whole(ratio[1]), height);
     }

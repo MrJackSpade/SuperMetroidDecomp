@@ -12,24 +12,20 @@ on your machine.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/rebirth-landing-site.png" alt="Samus in the rain at the Landing Site, her visor lighting the way"><br><sub>Landing Site</sub></td>
-    <td align="center"><img src="docs/images/rebirth-green-hill-zone.png" alt="Samus firing up at a gate in Brinstar"><br><sub>Brinstar</sub></td>
+    <td align="center"><img src="docs/images/rebirth-landing-site.png" alt="Samus standing on her gunship in the rain at the Landing Site"><br><sub>Landing Site</sub></td>
+    <td align="center"><img src="docs/images/rebirth-kihunters.png" alt="Samus firing up at Kihunters in Brinstar, her visor lighting the way"><br><sub>Kihunters in Brinstar</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/rebirth-frog-speedway.png" alt="Samus running with the Speed Booster in Norfair"><br><sub>Speed Booster in Norfair</sub></td>
-    <td align="center"><img src="docs/images/rebirth-lava-dive.png" alt="Samus in the lava of Lava Dive"><br><sub>Lava Dive</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/images/rebirth-mt-everest.png" alt="Samus swinging on the Grapple Beam in Maridia"><br><sub>Grapple Beam in Maridia</sub></td>
-    <td align="center"><img src="docs/images/rebirth-wrecked-ship.png" alt="Samus in the Wrecked Ship's basement"><br><sub>Wrecked Ship</sub></td>
-  </tr>
-  <tr>
+    <td align="center"><img src="docs/images/rebirth-grapple-norfair.png" alt="Samus swinging on the Grapple Beam over the lava in Norfair"><br><sub>Grapple Beam in Norfair</sub></td>
     <td align="center"><img src="docs/images/rebirth-below-spazer.png" alt="Samus jumping between spikes in Red Brinstar"><br><sub>Red Brinstar</sub></td>
-    <td align="center"><img src="docs/images/rebirth-statues.png" alt="Samus before the statues guarding Tourian"><br><sub>Tourian's statues</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/rebirth-title-menu.png" alt="The title screen with PLAY, OPTIONS and QUIT"><br><sub>Title</sub></td>
-    <td align="center"><img src="docs/images/rebirth-file-select.png" alt="The file select"><br><sub>File select</sub></td>
+    <td align="center"><img src="docs/images/rebirth-fireflea.png" alt="Samus in the dark among the Fireflea lights of Green Brinstar"><br><sub>Fireflea in Green Brinstar</sub></td>
+    <td align="center"><img src="docs/images/rebirth-flyway.png" alt="Samus spinning through the Mellas of the Flyway"><br><sub>Flyway</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/rebirth-wrecked-ship.png" alt="Samus running through the Wrecked Ship's basement"><br><sub>Wrecked Ship</sub></td>
+    <td align="center"><img src="docs/images/rebirth-power-bomb.png" alt="A Power Bomb going off at the Landing Site"><br><sub>Power Bomb</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/images/rebirth-equipment.png" alt="The pause screen's equipment page with every item"><br><sub>Equipment</sub></td>

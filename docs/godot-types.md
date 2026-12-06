@@ -1918,8 +1918,10 @@ enemy's or a creature's own move is stopped by terrain and by the solids that st
 cap, a gate, an item's shell) and by no other (`MoveOptions.AmongBlocks`), as the cartridge's enemies meet blocks only.
 A way out of the room is a wall to such a move as well (`MoveOptions.StoppedByWaysOut`, `CollisionWorld.WaysOut`, which
 the room gives from its exits): on the cartridge a doorway's blocks are solid to every enemy and only the player passes
-into them, so behind a door's opened cap an enemy finds a wall where the way out begins. Nothing else is stopped by a
-way out unless its move says so. The block an `Item` lies in is a wall to the same moves for as long as the item
+into them, so behind a door's opened cap an enemy finds a wall where the way out begins. A shot that moves itself
+meets the ways out as a wall too (`Projectile`'s own moves against the room, as Ridley's fireballs stop at his room's
+left door, #4648), as the cartridge's door blocks are walls to every shot. Nothing else is stopped by a way out unless
+its move says so. The block an `Item` lies in is a wall to the same moves for as long as the item
 lies there (`CollisionWorld.HoldBlock`, which the item calls as it enters the room and gives up as it is taken):
 the cartridge's item blocks are solid to its enemies too, so a Waver turns back at an Energy Tank.
 An enemy that does something when the player stands on it asks `Enemy.IsRiddenByPlayer(feetAbove)`: the two overlap

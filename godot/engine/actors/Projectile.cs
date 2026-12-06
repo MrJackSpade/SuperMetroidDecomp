@@ -1318,8 +1318,11 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         room.Collision.Overlapping(area, ColliderRole.Solid, except: _launcher).Any(solid => solid.StandsAsTerrain);
 
     /// <summary>
-    /// Moves the projectile along one axis until terrain is in the way, or a solid that stands as part of the room
-    /// (<see cref="StandingSolidIn"/>).
+    /// Moves the projectile along one axis until terrain is in the way, a solid that stands as part of the room
+    /// (<see cref="StandingSolidIn"/>), or what is open to the player alone (<see cref="CollisionWorld.OpenToPlayerAloneOver"/>):
+    /// a way out of the room, or the block an item holds. The cartridge's doorways are door blocks, walls to every shot,
+    /// so a shot that meets the room this way stops at a doorway as at the wall about it, an opened door's cap or none
+    /// (Ceres Ridley's fireballs at his room's left door).
     /// </summary>
     private bool MoveMeetingTerrain(Room room, PixelOffset offset)
     {
@@ -1328,7 +1331,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         for (int moved = 0; moved < Math.Abs(across) + Math.Abs(down); moved++)
         {
             PixelRect ahead = Area.MovedBy(Math.Sign(across), Math.Sign(down));
-            if (room.Terrain.IsSolidIn(ahead, SlopeTreatment.Wall) || StandingSolidIn(room, ahead))
+            if (room.Terrain.IsSolidIn(ahead, SlopeTreatment.Wall) || StandingSolidIn(room, ahead) || room.Collision.OpenToPlayerAloneOver(ahead) is not null)
             {
                 // It rests against what stopped it, with nothing left over.
                 Position = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);

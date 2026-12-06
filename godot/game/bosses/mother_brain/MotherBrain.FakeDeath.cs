@@ -491,7 +491,6 @@ public partial class MotherBrain
             case Ascent.PrepareForRising:
                 if (--PhaseTimer > 0)
                     break;
-                _headShown = false;
                 PlayHead("whole_head_mouth_closed");
                 (_ascent, PhaseTimer) = (Ascent.WaitBeforePause, 12);
                 goto case Ascent.WaitBeforePause;
@@ -513,7 +512,6 @@ public partial class MotherBrain
             case Ascent.StartRising:
                 Play("crouched", restart: true);
                 Visual?.SetShown(true);
-                _headShown = true;
                 Position = PixelPosition.FromWhole(StandingPlace.X, StandingPlace.Y);
                 if (FightMusic.Length > 0)
                     Room.Session.Sounds.RequestMusic(FightMusic);

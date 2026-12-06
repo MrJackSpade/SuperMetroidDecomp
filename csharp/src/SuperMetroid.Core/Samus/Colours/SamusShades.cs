@@ -80,10 +80,11 @@ public static partial class SamusShades
 
     /// <summary>
     /// The combination whose shade each beam combination shows. A combination the game has a shade of its own for, and
-    /// the Spazer, Ice and Wave beam with its defined black (#1318), shows its own. Spazer with Plasma, the Chainsaw beam (Spazer,
-    /// Plasma and Wave, #1736) and the Murder beam (Spazer, Plasma, Ice and Wave), which the pause screen's category quirk
-    /// equips, have no beam shade of their own in the game, so each shows the shade of its beams without Spazer, the
-    /// combination the pause screen otherwise equips.
+    /// the Spazer, Ice and Wave beam with its defined black (#1318), shows its own, as does the Chainsaw beam (Spazer, Plasma
+    /// and Wave): the cartridge reads its palette through the pointer table past its end, Samus_Animate's code read as
+    /// colours (#4621, which restores it after #1736). Spazer with Plasma and the Murder beam (Spazer, Plasma, Ice and Wave),
+    /// which the pause screen's category quirk equips, show the shade of their beams without Spazer, the combination the
+    /// pause screen otherwise equips.
     /// </summary>
     private static readonly IdentityTable<SamusBeamCombination, SamusBeamCombination> ShownShades = new(new Dictionary<SamusBeamCombination, SamusBeamCombination>
         {
@@ -100,7 +101,7 @@ public static partial class SamusShades
             [SamusBeamCombination.PlasmaIce] = SamusBeamCombination.PlasmaIce,
             [SamusBeamCombination.PlasmaIceWave] = SamusBeamCombination.PlasmaIceWave,
             [SamusBeamCombination.SpazerPlasma] = SamusBeamCombination.Plasma,
-            [SamusBeamCombination.SpazerPlasmaWave] = SamusBeamCombination.PlasmaWave,
+            [SamusBeamCombination.SpazerPlasmaWave] = SamusBeamCombination.SpazerPlasmaWave,
             [SamusBeamCombination.SpazerPlasmaIce] = SamusBeamCombination.SpazerPlasmaIce,
             [SamusBeamCombination.SpazerPlasmaIceWave] = SamusBeamCombination.PlasmaIceWave,
         });

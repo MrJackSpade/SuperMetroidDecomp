@@ -325,8 +325,9 @@ public sealed partial class EngineAssetWriter
     private const int ChainsawDamage = 150;
 
     /// <summary>
-    /// The Chainsaw's projectile, made from the shot it stands in for: where it starts stays its own, its size and its
-    /// pictures are the charged Wave shot's as that shot's animation plays, and it is still, gone by no view, and it meets what it
+    /// The Chainsaw's projectile, made from the shot it stands in for: where it starts stays its own, its size is the
+    /// charged Wave shot's as that shot's animation plays, its picture the charge flare's starburst in the Chainsaw's
+    /// colours, and it is still, gone by no view, and it meets what it
     /// touches on every update, striking a target again each time the target can be struck.
     /// </summary>
     private JsonObject ChainsawProjectile(JsonObject standard)
@@ -337,13 +338,20 @@ public sealed partial class EngineAssetWriter
 
         // Its size is the charged Wave shot's as that shot's animation plays, which the cartridge's Chainsaw plays as
         // its own, reading past the end of the uncharged table (Classic's SamusProjectileSelection): sixteen pixels wide,
-        // swelling from 24 to 48 tall and back, on a cycle of sixteen updates (#4373). It shows that shot's pictures as it
-        // plays them, as the cartridge's does (#4621).
+        // swelling from 24 to 48 tall and back, on a cycle of sixteen updates (#4373). The cartridge draws none of it: its
+        // characters for the Chainsaw are uploaded from zeros past the beam tile table, so what shows where it is fired is
+        // the charge flare, a starburst in the Chainsaw's own colours. Its picture is that starburst, from the Chainsaw's
+        // sheet, at every step (#4621).
         SamusProjectileKind kind = SamusProjectileSelection.BeamShot(SamusBeamCombination.SpazerPlasmaWave, charged: false);
-        EngineSheetPictures pictures = ShotPictures(SamusBeamCombination.Wave);
+        EngineSheetPictures sizes = ShotPictures(SamusBeamCombination.Wave);
+        EngineSheetPictures chainsawSheet = ShotPictures(SamusBeamCombination.SpazerPlasmaWave);
+        string starburst = chainsawSheet.Of($"{FlareFrames}FlareMain.Starburst");
         foreach ((string way, SamusProjectileDirection direction, SamusProjectileDirection? _) in ShotDirections)
         {
-            JsonObject timeline = ShotTimeline(pictures, SamusProjectileKinds.Animation(kind, direction), sized: true);
+            JsonObject timeline = ShotTimeline(sizes, SamusProjectileKinds.Animation(kind, direction), sized: true);
+            foreach (JsonNode? step in timeline["steps"]!.AsArray())
+                step!["picture"] = starburst;
+            timeline["offset"] = new JsonObject { ["x"] = chainsawSheet.OffsetX, ["y"] = chainsawSheet.OffsetY };
             _tree.WriteData($"samus/shots/chainsaw/plain_{way}.json", timeline);
         }
 

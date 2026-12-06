@@ -3,7 +3,7 @@ using Engine.World;
 namespace Game;
 
 /// <summary>
-/// A shot of the Chainsaw (Wave, Spazer and Plasma switched on together, uncharged): still, the charged Wave shot's pictures playing as the cartridge's does (#4621), it meets what
+/// A shot of the Chainsaw (Wave, Spazer and Plasma switched on together, uncharged): still, showing the charge flare's starburst in the Chainsaw's colours, spinning (#4621), it meets what
 /// it lies in as it is fired, its Wave scan opening a blue door there, and from its next update on it is gone on any
 /// update no power bomb is exploding through, as the cartridge's overread callback falls into the power bomb's (#4113).
 /// While one is, it strikes what it touches, again each time it can be struck, and strikes the blast's border with its

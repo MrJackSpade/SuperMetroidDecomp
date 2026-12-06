@@ -20,13 +20,13 @@ internal static partial class SamusBeamColours
     /// </summary>
     private static readonly RgbColor SpacetimeColour = RgbColor.Black;
 
-    /// <summary>The beam combinations with a beam shade of their own: the retail combinations and SpaceTime.</summary>
+    /// <summary>The beam combinations with a beam shade of their own: the retail combinations, the Chainsaw and SpaceTime.</summary>
     internal static IEnumerable<SamusBeamCombination> Shown =>
         SamusBeamCombinationKeys.ListedOrder.Where(combination => SamusShades.ShownBeamShade(combination) == combination);
 
     /// <summary>
     /// The sixteen colours <paramref name="combination"/>'s beams show: SpaceTime's defined black, or the installed palette
-    /// of the retail combination whose shade it shows (<see cref="SamusShades.ShownBeamShade"/>).
+    /// of the combination whose shade it shows (<see cref="SamusShades.ShownBeamShade"/>).
     /// </summary>
     internal static RgbColor[] Of(SamusBeamCombination combination, InstalledBeamPalettes palettes)
     {

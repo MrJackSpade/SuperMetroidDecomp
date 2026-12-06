@@ -15,7 +15,8 @@ namespace Game.Effects;
 /// from above and to the left so the glint stands on it; each takes its colours from whichever look the item shows
 /// now. It is drawn at the window's size where the item's picture lies, at its depth, and takes the room's light and
 /// dark as the picture would; and it shines strongly over that (the owner's, #4382), drawn again on itself brought back up
-/// to its own colours whatever the dark, but never past them, and throws a light about it in its core's colour.
+/// to its own colours whatever the dark, but never past them, and throws a light about it in its core's colour. With
+/// effects in depth switched off the item's pictures show and the light alone is left, thrown from them (#4638).
 /// Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class MorphBallInDepth : Node2D
@@ -141,15 +142,10 @@ public partial class MorphBallInDepth : Node2D
             return;
         }
 
-        // With effects in depth switched off, the ball's own picture shows.
-        if (!room.Session.Light.Shows(Engine.World.Look.InDepth))
-        {
-            visual.Modulate = Colors.White;
-            Hide3D();
-            return;
-        }
-
-        visual.Modulate = new Color(1, 1, 1, 0);
+        // With effects in depth switched off, the ball's own picture shows, and only the model's light is left of
+        // this, thrown about it from its picture as from the model (#4638).
+        bool inDepth = room.Session.Light.Shows(Engine.World.Look.InDepth);
+        visual.Modulate = inDepth ? new Color(1, 1, 1, 0) : Colors.White;
         if (!visual.IsVisibleInTree() || visual.ShownPicture is null)
         {
             Hide3D();
@@ -159,6 +155,14 @@ public partial class MorphBallInDepth : Node2D
         Look look = Path.GetFileNameWithoutExtension(visual.Picture).EndsWith("alternate", StringComparison.Ordinal) ? Alternate
             : Path.GetFileNameWithoutExtension(visual.Picture).EndsWith("primary", StringComparison.Ordinal) ? Primary
             : throw new InvalidOperationException($"The Morph Ball's picture \"{visual.Picture}\" is neither of its two looks.");
+        if (!inDepth)
+        {
+            _shown.Visible = false;
+            _shine.Visible = false;
+            Throw(room, visual.Position + visual.ShownMiddle, look);
+            return;
+        }
+
         _shell.SetShaderParameter(BandUniform, look.Band);
         _shell.SetShaderParameter(RimUniform, look.Rim);
         _core.AlbedoColor = look.Core;
@@ -178,8 +182,14 @@ public partial class MorphBallInDepth : Node2D
         _shine.Visible = true;
         (_shine.Position, _shine.Scale, _shine.ZIndex, _shine.ZAsRelative) = (_shown.Position, _shown.Scale, _shown.ZIndex, _shown.ZAsRelative);
         _shineLook.SetShaderParameter(ShiningUniform, room.Session.Light.Shining.R);
+        Throw(room, _shown.Position, look);
+    }
+
+    /// <summary>Throws its light from <paramref name="middle"/> in its core's colour, while the room is lit.</summary>
+    private void Throw(Room room, Vector2 middle, Look look)
+    {
         _light.Enabled = room.Session.Light.Shows(Engine.World.Look.Lighting);
-        _light.Position = _shown.Position;
+        _light.Position = middle;
         _light.Color = look.Core;
     }
 

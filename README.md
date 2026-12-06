@@ -69,9 +69,16 @@ All optional, except the map tiles.
 - Infinite Space Jump (VARIA)
 - Map tiles (VARIA)
 - Redux physics (Super Metroid Redux)
-- Classic, GBA and Modern controls
+- [Classic, GBA and Modern controls](#control-styles)
 - Auto run
 - Clear time to the second
+
+## Control styles
+
+- **Classic:** the original controls. Item select cycles through Missiles, Super Missiles, Power Bombs, Grapple and
+  X-Ray; each item can also have a button of its own that selects it.
+- **GBA:** Classic, except the selected item is only readied while ARM is held, as in Zero Mission and Fusion.
+- **Modern:** no item select. Each item has its own button that uses it at once.
 
 ## Downloads
 
@@ -104,26 +111,6 @@ Keep `SuperMetroidRebirthAssets.exe`, which makes the assets, beside the game.
 3. Wait while the game makes its assets on the device. The game then begins.
 
 More detail, and what happens after an update, is in [Rebirth setup](godot/REBIRTH-SETUP.md).
-
-### Controls
-
-A controller works as the cartridge's: its A, B, X and Y where they lie on the SNES pad. The keyboard defaults, all
-changeable on the Controls page:
-
-| Action | Key |
-| --- | --- |
-| Move / aim | Arrow keys |
-| Jump (A) | `X` |
-| Run (B) | `C` |
-| Fire (X) | `Z` |
-| Item cancel (Y) | `S` |
-| Item select (Select) | `A` |
-| Aim up (R) | `D` |
-| Aim down (L) | `F` |
-| Start / pause | `Enter` |
-| ARM (GBA style) | `E` |
-
-In menus, `X` confirms and `Z` goes back.
 
 ## Help and bug reports
 

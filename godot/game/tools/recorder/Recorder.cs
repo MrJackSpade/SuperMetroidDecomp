@@ -53,8 +53,8 @@ public partial class Recorder : Node
 
             _recording = new Recording(GetViewport(), Size, arguments.Ffmpeg, arguments.Video, arguments.Sound);
             _play = arguments.Movie is { } movie ? new MoviePlay(this, _recording.Sound, movie, arguments.Until)
-                : arguments.Ending ? new EndingPlay(this, _recording.Sound)
-                : new AttractPlay(this, _recording.Sound, arguments.Demos);
+                : arguments.Ending ? new EndingPlay(this, _recording.Sound, arguments.Look)
+                : new AttractPlay(this, _recording.Sound, arguments.Demos, arguments.Look);
             if (arguments.Overlay)
                 _overlay = AddOverlay();
             if (arguments.Timeline is { } timeline)
@@ -146,14 +146,14 @@ public partial class Recorder : Node
     }
 
     /// <summary>What it was asked to record, read from its arguments.</summary>
-    private sealed record Arguments(string Ffmpeg, string Video, string Sound, string Index, string? Movie, int Until, int Demos, bool Ending, bool Overlay, string? Timeline)
+    private sealed record Arguments(string Ffmpeg, string Video, string Sound, string Index, string? Movie, int Until, int Demos, bool Ending, bool Overlay, string? Timeline, RecordedLook Look)
     {
         /// <exception cref="ArgumentException">An argument is not known, lacks its value, or one it needs is not given.</exception>
         public static Arguments Read(string[] arguments)
         {
             string? ffmpeg = null, video = null, sound = null, indexFile = null, movie = null, timeline = null;
             int until = int.MaxValue, demos = int.MaxValue;
-            bool overlay = false, untilGiven = false, demosGiven = false, ending = false;
+            bool overlay = false, untilGiven = false, demosGiven = false, ending = false, lights = true, effects3D = true, lookGiven = false;
             for (int index = 0; index < arguments.Length; index++)
             {
                 string name = arguments[index];
@@ -172,6 +172,8 @@ public partial class Recorder : Node
                     case "--overlay": overlay = bool.Parse(value); break;
                     case "--ending": ending = bool.Parse(value); break;
                     case "--timeline": timeline = value; break;
+                    case "--lights": lights = bool.Parse(value); lookGiven = true; break;
+                    case "--effects-3d": effects3D = bool.Parse(value); lookGiven = true; break;
                     default: throw new ArgumentException($"The argument \"{name}\" is not known.");
                 }
             }
@@ -180,6 +182,8 @@ public partial class Recorder : Node
                 throw new ArgumentException("--until is a movie's update; it is given with --movie.");
             if (movie is not null && demosGiven)
                 throw new ArgumentException("--demos is the attract sequence's; a movie is recorded without it.");
+            if (movie is not null && lookGiven)
+                throw new ArgumentException("--lights and --effects-3d are the attract sequence's and the ending's; a movie is recorded without them.");
             if (ending && (movie is not null || demosGiven))
                 throw new ArgumentException("--ending records the ending by itself; it is given without --movie and --demos.");
             return new Arguments(
@@ -192,7 +196,8 @@ public partial class Recorder : Node
                 demos,
                 ending,
                 overlay,
-                timeline);
+                timeline,
+                new RecordedLook(lights, effects3D));
         }
     }
 }

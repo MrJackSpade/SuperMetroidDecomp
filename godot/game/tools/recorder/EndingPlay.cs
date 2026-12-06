@@ -10,9 +10,12 @@ namespace Game.Tools;
 /// </summary>
 public sealed class EndingPlay : UnattendedPlay
 {
-    /// <summary>Begins the ending under <paramref name="host"/>, its sound played into <paramref name="sound"/>.</summary>
-    public EndingPlay(Node host, ISoundOutput sound)
-        : base(host, sound, SuperMetroid.Hosting<EndingGame>(ProjectGame()), "ending-movie")
+    /// <summary>
+    /// Begins the ending under <paramref name="host"/>, its sound played into <paramref name="sound"/>, drawn in
+    /// <paramref name="look"/>.
+    /// </summary>
+    public EndingPlay(Node host, ISoundOutput sound, RecordedLook look)
+        : base(host, sound, SuperMetroid.Hosting<EndingGame>(ProjectGame()), "ending-movie", look)
     {
     }
 

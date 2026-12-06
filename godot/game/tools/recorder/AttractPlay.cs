@@ -16,10 +16,10 @@ public sealed class AttractPlay : UnattendedPlay
 
     /// <summary>
     /// Begins the game under <paramref name="host"/>, its sound played into <paramref name="sound"/>, to show at most
-    /// <paramref name="demos"/> demos.
+    /// <paramref name="demos"/> demos, drawn in <paramref name="look"/>.
     /// </summary>
-    public AttractPlay(Node host, ISoundOutput sound, int demos)
-        : base(host, sound, AttractMovieGame.Of(ProjectGame(), demos), "attract-movie") =>
+    public AttractPlay(Node host, ISoundOutput sound, int demos, RecordedLook look)
+        : base(host, sound, AttractMovieGame.Of(ProjectGame(), demos), "attract-movie", look) =>
         _schedule = Session.Service<Menus.DemoSchedule>();
 
     /// <inheritdoc/>

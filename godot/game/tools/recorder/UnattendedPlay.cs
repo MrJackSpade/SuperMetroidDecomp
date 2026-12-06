@@ -20,14 +20,15 @@ public abstract class UnattendedPlay : IRecordedPlay
 
     /// <summary>
     /// Begins <paramref name="definition"/> under <paramref name="host"/>, its sound played into <paramref name="sound"/>,
-    /// its saves in a folder of its own named for <paramref name="kind"/>.
+    /// its saves in a folder of its own named for <paramref name="kind"/>, drawn in <paramref name="look"/>.
     /// </summary>
-    protected UnattendedPlay(Node host, ISoundOutput sound, SuperMetroid definition, string kind)
+    protected UnattendedPlay(Node host, ISoundOutput sound, SuperMetroid definition, string kind, RecordedLook look)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(sound);
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentException.ThrowIfNullOrWhiteSpace(kind);
+        ArgumentNullException.ThrowIfNull(look);
 
         // A game as switched on for the first time: an empty folder of saves, and the game's standard buttons.
         _saves = Path.Combine(Path.GetTempPath(), $"{kind}-" + Guid.NewGuid().ToString("N"));
@@ -35,6 +36,8 @@ public abstract class UnattendedPlay : IRecordedPlay
         Options options = Options.Load(Path.Combine(_saves, "options.json"), definition.StandardBindings);
         // Recordings of the cartridge play as the cartridge does (#4375).
         Game.Settings.PlayerSettings.TasSync.Set(options.Settings, true);
+        Game.Settings.PlayerSettings.Lights.Set(options.Settings, look.Lights);
+        Game.Settings.PlayerSettings.Effects3D.Set(options.Settings, look.Effects3D);
         options.AddMissingControls(definition.StandardControls);
         options.ApplyBindings(definition.AllActions);
 

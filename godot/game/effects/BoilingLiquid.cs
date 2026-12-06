@@ -21,7 +21,8 @@ namespace Game.Effects;
 /// Both shine of themselves whatever the world's dark, and give off light from the surface: lamps just over it, spread
 /// along each stretch of it open to the air (each pool its own, one at the least), each casting the terrain's shadows
 /// as every light does, so the rock about it is lit on the faces turned to it, along their edges, and Samus with it,
-/// and shown in the room's air. Presentation alone: nothing of play reads it.
+/// and shown in the room's air. With effects in depth switched off (<see cref="Engine.World.Look.InDepth"/>) the liquid shows
+/// its own pictures, as the cartridge's, and only the lights stand over it. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class BoilingLiquid : Node2D, IPlaced
 {
@@ -280,6 +281,9 @@ public partial class BoilingLiquid : Node2D, IPlaced
     /// <summary>What it draws, after the screen is read afresh for it: something behind the room may have read it before.</summary>
     private readonly Node2D _drawn = new() { Name = "Drawn", ZIndex = RoomDepth.Liquid, ZAsRelative = false, LightMask = 0 };
 
+    /// <summary>The screen read afresh for what it draws.</summary>
+    private readonly BackBufferCopy _readScreen = new() { Name = "ReadScreen", CopyMode = BackBufferCopy.CopyModeEnum.Viewport, ZIndex = RoomDepth.Liquid, ZAsRelative = false };
+
     /// <inheritdoc/>
     public override void _Ready()
     {
@@ -291,7 +295,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
         _drawn.Material = _look;
         _drawn.Draw += DrawLiquid;
         // Both show what lies behind them, read from the screen as it stands at the liquid's depth.
-        AddChild(new BackBufferCopy { Name = "ReadScreen", CopyMode = BackBufferCopy.CopyModeEnum.Viewport, ZIndex = RoomDepth.Liquid, ZAsRelative = false });
+        AddChild(_readScreen);
         AddChild(_drawn);
 
     }
@@ -302,8 +306,12 @@ public partial class BoilingLiquid : Node2D, IPlaced
         if (_liquid is not { } liquid || _room is not { } room || _look is not { } look)
             return;
 
-        // The liquid draws itself no more; its colours, once it is set up, are this one's.
-        liquid.Visible = false;
+        // The liquid draws itself no more; its colours, once it is set up, are this one's. With effects in depth switched
+        // off (#4630, #4640) the liquid shows the cartridge's pictures, and this draws none of its own look: only its lamps
+        // stay, so the liquid still gives off its light.
+        bool inDepth = room.Session.Light.Shows(Engine.World.Look.InDepth);
+        liquid.Visible = !inDepth;
+        _drawn.Visible = _readScreen.Visible = inDepth;
         if (look.GetShaderParameter(BodyUniform).VariantType == Variant.Type.Nil)
         {
             _isLava = liquid.Type.Name switch

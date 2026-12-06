@@ -77,7 +77,7 @@ The options menu opens from the title (OPTIONS) and from the pause screen.
 | --- | --- |
 | Graphics | ENABLE LIGHTS, DARKNESS, 3D EFFECTS, FILTER (RetroArch presets), ASPECT RATIO (16:9 or 4:3), RESOLUTION, FULL SCREEN |
 | Controls | STYLE (Classic, GBA, Modern), MAPPING, AUTO RUN |
-| Gameplay | ICON CANCEL, MOONWALK, TAS SYNC, ACCURATE TIME, FAST DOORS, FAST ELEVATORS, NO ITEM FANFARE, RESPIN, SPEEDKEEP, INFINITE SPACE JUMP, REDUX PHYSICS |
+| Gameplay | ICON CANCEL, MOONWALK, ACCURATE TIME, FAST DOORS, FAST ELEVATORS, NO ITEM FANFARE, RESPIN, SPEEDKEEP, INFINITE SPACE JUMP, REDUX PHYSICS |
 | Audio | MUSIC and SOUND EFFECTS volume |
 | Language | TEXT (English or Japanese) |
 | Debug | Testers' tools: invincibility, infinite ammo, all equipment, unlock Tourian, reset bosses, hold the escape countdown, reveal the map, set the ending's clear time, and the glitched beams |

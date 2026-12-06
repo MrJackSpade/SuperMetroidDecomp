@@ -53,6 +53,9 @@ public partial class OptionsMenuMode : GameMode
     /// </summary>
     private const string HomeWarning = "DEFAULTS FOR ALL NEW SAVE FILES";
 
+    /// <summary>The first page's row over play that leaves the game for the title.</summary>
+    private const string QuitToTitle = "QUIT TO TITLE";
+
     private const int HomeWarningY = 200;
 
     /// <summary>Where the settings of a page's rows stand across.</summary>
@@ -409,10 +412,13 @@ public partial class OptionsMenuMode : GameMode
         PlayerSettings.EndingTime.Set(_writes, at == 0 ? null : (at - 1) * EndingStep);
     }
 
-    /// <summary>The rows of the page shown: on the first page, a row for each page it lists.</summary>
+    /// <summary>
+    /// The rows of the page shown: on the first page, a row for each page it lists, and over play one to quit to the
+    /// title under them.
+    /// </summary>
     private Row[] Rows => _page is { } page
         ? _pages[page].Rows
-        : [.. Listed.Select(each => new Row(each.Heading, () => "", Opens: each.Heading))];
+        : [.. Listed.Select(each => new Row(each.Heading, () => "", Opens: each.Heading)), .. AtHomeScreen ? Array.Empty<Row>() : [new Row(QuitToTitle, () => "", OnConfirm: LeaveForTitle)]];
 
     /// <summary>
     /// Whether the page has a row to leave by, below its settings: every page but the first over play, which the pause
@@ -613,6 +619,17 @@ public partial class OptionsMenuMode : GameMode
         }
 
         return _over ?? throw NotShown();
+    }
+
+    /// <summary>
+    /// Keeps what was set, as leaving does, and fades out to the title, as a game over that is not continued goes to it.
+    /// </summary>
+    private void LeaveForTitle()
+    {
+        Keep();
+        ScreenFade fade = _fade ?? throw NotShown();
+        fade.FadeOut(fade.Levels);
+        _afterFade = static () => new TitleMode();
     }
 
     /// <summary>

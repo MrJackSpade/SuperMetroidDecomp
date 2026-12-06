@@ -285,8 +285,7 @@ public partial class ShotsInDepth : Node2D
         {
             if (Showing(shot) is not { } visual)
                 continue;
-            // Her beam shots, by their pictures: a shinespark's echoes hit as a beam does, and repeat her body's picture.
-            if (ReferenceEquals(shot.Launcher, samus) && shot.Hit.Kinds.Contains(Beam) && visual.Picture.StartsWith("samus/shots/", StringComparison.Ordinal))
+            if (IsBeamShotInDepth(shot, visual, samus))
                 Show(shot, visual);
             else if (IsPirateBeam(visual.Picture))
                 Zap(shot, visual);
@@ -562,6 +561,16 @@ public partial class ShotsInDepth : Node2D
 
 
     /// <summary>
+    /// Whether <paramref name="shot"/>, shown by <paramref name="visual"/>, is one of her beam shots, which are drawn in
+    /// depth: known by their pictures, since a shinespark's echoes hit as a beam does and repeat her body's picture. A VAR
+    /// Beam shot is not: it is black with white highlights (<see cref="VarBeamLook"/>, #4624), which a scene added onto the
+    /// room cannot show, so its picture shows as it is, in that look.
+    /// </summary>
+    private static bool IsBeamShotInDepth(Projectile shot, ActorVisual visual, Samus samus) =>
+        ReferenceEquals(shot.Launcher, samus) && shot.Hit.Kinds.Contains(Beam) && visual.Picture.StartsWith("samus/shots/", StringComparison.Ordinal)
+        && shot.GetNodeOrNull<VarBeamLook>("Look") is null;
+
+    /// <summary>
     /// Effects in depth switched off: nothing of them drawn or lit, and every picture they would be drawn in place of
     /// shown as it is: her beam shots, the blasts, the pirates' eye beams, what enemies spit, her grapple beam and the
     /// flare at her cannon.
@@ -612,7 +621,7 @@ public partial class ShotsInDepth : Node2D
                 continue;
             bool drawnInDepth = (thing is not (Enemy or Pickup) && BlastInDepth.IsBlast(visual.Picture, room.Content)) || IsPirateBeam(visual.Picture) || SpitInDepth.Of(visual.Picture) is not null
                 || SparkInDepth.Of(visual.Picture) is not null
-                || (thing is Projectile shot && ReferenceEquals(shot.Launcher, samus) && shot.Hit.Kinds.Contains(Beam) && visual.Picture.StartsWith("samus/shots/", StringComparison.Ordinal));
+                || (thing is Projectile shot && IsBeamShotInDepth(shot, visual, samus));
             if (drawnInDepth)
                 visual.Modulate = Colors.White;
         }

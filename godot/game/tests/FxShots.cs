@@ -454,6 +454,8 @@ public partial class FxShots : Node
         ("t4409_west_ocean_door79_r2_at30.60", "res://game/rooms/crateria/west_ocean.tscn", "ToWreckedShipEntranceAt79x38", -1, -1, Facing.Left, false, 61),
         ("t4409_west_ocean_door48_beyond_r2_at2.10", "res://game/rooms/crateria/west_ocean.tscn", "ToMoatAt48x38", 880, 640, Facing.Left, false, 11),
         ("t4418_plasma_spark_door_beyond_r2_at2.10", "res://game/rooms/maridia/plasma_spark.tscn", "ToButterflyAt48x22", 880, 390, Facing.Left, false, 11),
+        ("t4624_var_glitch0_holdfire2_at12.14.17.21", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 22),
+        ("t4624_varcharged_glitch0_holdfire90_at92.94.97.101", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 102),
         ("t4621_chainsaw_glitch1_holdfire2_at10.11.12.13.14.15.16", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 17),
         ("t4622_murder_glitch3_holdfire80_at95.130.160", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 161),
         ("t4623_warp_glitch2_holdfire10_at22.40.60.75.79", "res://game/rooms/crateria/landing_site.tscn", "-", 1100, 1000, Facing.Right, false, 220),

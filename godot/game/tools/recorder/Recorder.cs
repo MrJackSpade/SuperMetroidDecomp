@@ -52,7 +52,7 @@ public partial class Recorder : Node
             DisplayServer.WindowSetSize(Size);
 
             _recording = new Recording(GetViewport(), Size, arguments.Ffmpeg, arguments.Video, arguments.Sound);
-            _play = arguments.Movie is { } movie ? new MoviePlay(this, _recording.Sound, movie, arguments.Until)
+            _play = arguments.Movie is { } movie ? new MoviePlay(this, _recording.Sound, movie, arguments.Until, arguments.Look)
                 : arguments.Ending ? new EndingPlay(this, _recording.Sound, arguments.Look)
                 : new AttractPlay(this, _recording.Sound, arguments.Demos, arguments.Look);
             if (arguments.Overlay)
@@ -153,7 +153,7 @@ public partial class Recorder : Node
         {
             string? ffmpeg = null, video = null, sound = null, indexFile = null, movie = null, timeline = null;
             int until = int.MaxValue, demos = int.MaxValue;
-            bool overlay = false, untilGiven = false, demosGiven = false, ending = false, lights = true, effects3D = true, lookGiven = false;
+            bool overlay = false, untilGiven = false, demosGiven = false, ending = false, lights = true, effects3D = true;
             for (int index = 0; index < arguments.Length; index++)
             {
                 string name = arguments[index];
@@ -172,8 +172,8 @@ public partial class Recorder : Node
                     case "--overlay": overlay = bool.Parse(value); break;
                     case "--ending": ending = bool.Parse(value); break;
                     case "--timeline": timeline = value; break;
-                    case "--lights": lights = bool.Parse(value); lookGiven = true; break;
-                    case "--effects-3d": effects3D = bool.Parse(value); lookGiven = true; break;
+                    case "--lights": lights = bool.Parse(value); break;
+                    case "--effects-3d": effects3D = bool.Parse(value); break;
                     default: throw new ArgumentException($"The argument \"{name}\" is not known.");
                 }
             }
@@ -182,8 +182,6 @@ public partial class Recorder : Node
                 throw new ArgumentException("--until is a movie's update; it is given with --movie.");
             if (movie is not null && demosGiven)
                 throw new ArgumentException("--demos is the attract sequence's; a movie is recorded without it.");
-            if (movie is not null && lookGiven)
-                throw new ArgumentException("--lights and --effects-3d are the attract sequence's and the ending's; a movie is recorded without them.");
             if (ending && (movie is not null || demosGiven))
                 throw new ArgumentException("--ending records the ending by itself; it is given without --movie and --demos.");
             return new Arguments(

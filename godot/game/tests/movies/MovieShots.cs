@@ -72,7 +72,7 @@ public partial class MovieShots : Node
             Godot.Engine.MaxFps = 0;
             ProcessPriority = int.MinValue;
             _overlay = AddOverlay();
-            _movie = new MoviePlayback(this, arguments[0], session => new AudioDirector(session), loop => loop.FitToWindow());
+            _movie = new MoviePlayback(this, arguments[0], session => new AudioDirector(session), loop => loop.FitToWindow(), new Game.Tools.RecordedLook(Lights: true, Effects3D: true));
             _steps = _movie.Play().GetEnumerator();
             RenderingServer.RenderLoopEnabled = false;
             RenderingServer.FramePostDraw += Drawn;

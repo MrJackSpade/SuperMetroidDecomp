@@ -50,7 +50,7 @@ public partial class MovieRunner : Node
                 throw new ArgumentException($"The argument \"{arguments[index]}\" is not known.");
         }
 
-        using var movie = new MoviePlayback(this, folder, session => new Engine.Audio.AudioDirector(session), _ => { });
+        using var movie = new MoviePlayback(this, folder, session => new Engine.Audio.AudioDirector(session), _ => { }, new Game.Tools.RecordedLook(Lights: true, Effects3D: true));
         string name = movie.Trace.Name;
         var latest = new Queue<string>();
         foreach (MovieStep step in movie.Play())

@@ -96,7 +96,7 @@ public partial class MovieTiming : Node
             AddChild(_tail);
             GetTree().ProcessFrame += () => _frameStart = Time.GetTicksUsec();
 
-            _movie = new MoviePlayback(this, arguments[0], session => new AudioDirector(session), loop => loop.FitToWindow());
+            _movie = new MoviePlayback(this, arguments[0], session => new AudioDirector(session), loop => loop.FitToWindow(), new Game.Tools.RecordedLook(Lights: true, Effects3D: true));
             _steps = _movie.Play().GetEnumerator();
             _drawing = _from <= 0;
             RenderingServer.RenderLoopEnabled = _drawing;

@@ -29,6 +29,7 @@ public sealed class MoviePlayback : IDisposable
     private readonly MovieFile _file;
     private readonly GameDefinition _definition;
     private readonly string _saves;
+    private readonly Game.Tools.RecordedLook _look;
 
     private GameLoop? _loop;
     private AudioDirector? _director;
@@ -40,14 +41,16 @@ public sealed class MoviePlayback : IDisposable
     /// <summary>
     /// Opens the movie whose trace is the folder <paramref name="folder"/> and begins its game under
     /// <paramref name="host"/>: <paramref name="directorOf"/> makes the host of a game's sounds, and
-    /// <paramref name="begun"/> is told of each game begun, the first and any begun again by a reset.
+    /// <paramref name="begun"/> is told of each game begun, the first and any begun again by a reset; each is drawn in
+    /// <paramref name="look"/>.
     /// </summary>
-    public MoviePlayback(Node host, string folder, Func<GameSession, AudioDirector> directorOf, Action<GameLoop> begun)
+    public MoviePlayback(Node host, string folder, Func<GameSession, AudioDirector> directorOf, Action<GameLoop> begun, Game.Tools.RecordedLook look)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(directorOf);
         ArgumentNullException.ThrowIfNull(begun);
-        (_host, _directorOf, _begun) = (host, directorOf, begun);
+        ArgumentNullException.ThrowIfNull(look);
+        (_host, _directorOf, _begun, _look) = (host, directorOf, begun, look);
         Trace = MovieTrace.Open(folder);
         Check = new MovieCheck(Trace);
         string repository = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), ".."));
@@ -151,6 +154,8 @@ public sealed class MoviePlayback : IDisposable
         Options options = Options.Load(Path.Combine(_saves, "options.json"), _definition.StandardBindings);
         // Recordings of the cartridge play as the cartridge does (#4375).
         Game.Settings.PlayerSettings.TasSync.Set(options.Settings, true);
+        Game.Settings.PlayerSettings.Lights.Set(options.Settings, _look.Lights);
+        Game.Settings.PlayerSettings.Effects3D.Set(options.Settings, _look.Effects3D);
         options.AddMissingControls(_definition.StandardControls);
         _controller = new MovieController(_definition, options);
         _loop = new GameLoop { Name = "MovieLoop" };

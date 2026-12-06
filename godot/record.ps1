@@ -13,8 +13,7 @@
 #   -Demos N stops the attract sequence after its first N demos (a short one).
 #   -Ending records the ending by itself, the game cleared in an hour with every item, in place of the attract
 #   sequence; ending.mp4 unless -Out is given.
-#   -NoLights draws the attract sequence or the ending with the lights off (ENABLE LIGHTS), -No3D with the 3D effects
-#   off (3D EFFECTS); a movie is recorded without them.
+#   -NoLights draws the recording with the lights off (ENABLE LIGHTS), -No3D with the 3D effects off (3D EFFECTS).
 #   -Clean leaves out the line over the picture that gives each frame's number, the game's update, the movie's update
 #   and the room in play,
 #   and the timeline written beside the video (<out>.timeline.csv) of how long the frames took and the lights drawn.

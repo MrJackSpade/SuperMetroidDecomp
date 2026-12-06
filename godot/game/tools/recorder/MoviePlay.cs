@@ -23,12 +23,13 @@ public sealed class MoviePlay : IRecordedPlay
 
     /// <summary>
     /// Begins the movie whose trace is the folder <paramref name="folder"/> under <paramref name="host"/>, its sound
-    /// played into <paramref name="sound"/>, to record through its update <paramref name="until"/>.
+    /// played into <paramref name="sound"/>, to record through its update <paramref name="until"/>, drawn in
+    /// <paramref name="look"/>.
     /// </summary>
-    public MoviePlay(Node host, ISoundOutput sound, string folder, int until)
+    public MoviePlay(Node host, ISoundOutput sound, string folder, int until, RecordedLook look)
     {
         ArgumentNullException.ThrowIfNull(sound);
-        _movie = new MoviePlayback(host, folder, session => new AudioDirector(session, sound), loop => loop.FitToWindow());
+        _movie = new MoviePlayback(host, folder, session => new AudioDirector(session, sound), loop => loop.FitToWindow(), look);
         _steps = _movie.Play().GetEnumerator();
         _until = until;
     }

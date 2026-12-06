@@ -23,6 +23,9 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// <summary>The two Torizos, the statue hand that holds the Bombs, and everything they throw.</summary>
 public sealed partial class EngineAssetWriter
 {
+    /// <summary>The picture the dormant Bomb Torizo's steps are marked with while their boxes are written: none is shown.</summary>
+    private const string Unseen = "#unseen";
+
     /// <summary>The folder of the Godot project the Torizos' scenes are in.</summary>
     private const string TorizoScenes = "res://game/bosses/torizo/";
 
@@ -334,9 +337,14 @@ public sealed partial class EngineAssetWriter
         {
             // The dormant Bomb Torizo is the room's own statue, drawn by its tiles: the frame the cartridge shows for him
             // is one tile it places off the left of its screen, never seen there, which a wide display showed as a stray
-            // x beside the room (#4560). He shows no picture of his own until he wakes.
+            // x beside the room (#4560). He shows no picture of his own until he wakes; his steps are marked to be
+            // given their frame's box and then no picture.
             if (frame == EnemyFrameId.BombTorizoDormant)
-                return "";
+            {
+                frameOf[Unseen] = frame;
+                return Unseen;
+            }
+
             string name = EnemySheetDefinitions.FrameName(frame);
             string picture;
             if (torizo.Pictures.Paths.TryGetValue(name, out string? plainPicture))
@@ -394,9 +402,15 @@ public sealed partial class EngineAssetWriter
             string? box = null;
             foreach (JsonNode? step in timeline["steps"]!.AsArray())
             {
+                // A step showing nothing leaves the box as it stands, as the cartridge's frames that draw nothing do (the
+                // breaking Bomb Torizo's blinking among them: a shot meets him through it, #4625). The dormant statue's
+                // steps take their frame's box, and show nothing.
                 string picture = step!["picture"]!.GetValue<string>();
-                // A step showing nothing, the dormant statue's, can be touched nowhere.
-                string now = picture.Length == 0 ? "box:off" : Box(frameOf[picture]);
+                if (picture.Length == 0)
+                    continue;
+                string now = Box(frameOf[picture]);
+                if (picture == Unseen)
+                    step["picture"] = "";
                 if (now == box)
                     continue;
                 box = now;

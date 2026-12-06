@@ -1399,7 +1399,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// The places, in the room's pixels, of the open tiles that continue a tile lying within <paramref name="area"/>:
     /// on the cartridge such a cell is met as the block it continues, so what stands on that block reaches over it.
     /// </summary>
-    internal IEnumerable<PixelRect> ContinuingInto(PixelRect area)
+    public IEnumerable<PixelRect> ContinuingInto(PixelRect area)
     {
         if (_continuedBy is null)
         {

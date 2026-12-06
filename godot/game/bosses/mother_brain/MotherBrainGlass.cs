@@ -111,11 +111,18 @@ public partial class MotherBrainGlass : Enemy
     }
 
     /// <summary>
-    /// Has the glass solid and struck over <paramref name="cells"/>, in blocks from its place, and nowhere else. Its
-    /// solids stand as the room's own blocks do, as the cartridge's glass is blocks of the room.
+    /// Has the glass solid and struck over <paramref name="cells"/>, in blocks from its place, and over the room's
+    /// open tiles that continue them, and nowhere else. Its solids stand as the room's own blocks do, as the
+    /// cartridge's glass is blocks of the room: its first pane is one block, and the rest of the pane, below it and
+    /// behind it, the room's extension cells that continue that block, met as it is.
     /// </summary>
     private void StandOver(IReadOnlyList<Vector2I> cells)
     {
+        int block = Room.Terrain.TileSize;
+        PixelRect[] standing = [.. cells
+            .Select(cell => new PixelRect(Position.X.Whole + cell.X * block, Position.Y.Whole + cell.Y * block, block, block))
+            .SelectMany(rect => Room.Terrain.ContinuingInto(rect).Prepend(rect))
+            .Distinct()];
         if (_cells.Count == 0)
         {
             Collider own = EntityNode.ColliderOf(this, ColliderRole.Solid) ?? throw new InvalidOperationException("Mother Brain's glass has no solid collider.");
@@ -123,7 +130,7 @@ public partial class MotherBrainGlass : Enemy
             _cells.Add((own, EntityNode.ColliderOf(this, ColliderRole.Hurtbox) ?? throw new InvalidOperationException("Mother Brain's glass has no hurtbox.")));
         }
 
-        while (_cells.Count < cells.Count)
+        while (_cells.Count < standing.Length)
         {
             var solid = new Collider { Name = $"Solid{_cells.Count}", Role = ColliderRole.Solid, StandsAsTerrain = true };
             var hurtbox = new Collider { Name = $"Hurtbox{_cells.Count}", Role = ColliderRole.Hurtbox };
@@ -134,14 +141,13 @@ public partial class MotherBrainGlass : Enemy
             _cells.Add((solid, hurtbox));
         }
 
-        int block = Room.Terrain.TileSize;
         for (int index = 0; index < _cells.Count; index++)
         {
             (Collider solid, Collider hurtbox) = _cells[index];
-            bool used = index < cells.Count;
+            bool used = index < standing.Length;
             (solid.Enabled, hurtbox.Enabled) = (used, used);
             if (used)
-                solid.Rect = hurtbox.Rect = new PixelRect(cells[index].X * block, cells[index].Y * block, block, block);
+                solid.Rect = hurtbox.Rect = standing[index].MovedBy(-Position.X.Whole, -Position.Y.Whole);
         }
     }
 

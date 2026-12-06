@@ -2,19 +2,13 @@
 
 <p align="center"><strong><a href="https://discord.gg/N2W9pE7qWM">Join the Discord server</a> · <a href="https://github.com/MrJackSpade/SuperMetroidDecomp/releases">Download releases</a></strong></p>
 
-# Super Metroid: Rebirth and Classic
+# Super Metroid: Rebirth
 
-Super Metroid, rebuilt twice from the original cartridge:
+Super Metroid written new in Godot, for Windows and Android. It plays exactly as the cartridge does, from the opening to
+the ending, and adds widescreen, dynamic lighting, effects in depth, shader filters and a full options menu.
 
-- **Rebirth** is the game written new in Godot, for Windows and Android. It plays exactly as the cartridge does, and adds
-  widescreen, dynamic lighting, effects in depth, shader filters and a full options menu.
-- **Classic** is the original program translated into readable C#, for Windows. It is kept as the reference for what
-  the cartridge does, and is still released.
-
-Both are fully playable from the opening to the ending. Neither ships anything of the game itself: you supply your own
-ROM, and the game's pictures, sounds and data are made from it on your machine.
-
-## Rebirth
+Nothing of the game itself is shipped: you supply your own ROM, and the game's pictures, sounds and data are made from it
+on your machine.
 
 <table>
   <tr>
@@ -45,14 +39,14 @@ ROM, and the game's pictures, sounds and data are made from it on your machine.
 
 The gameplay pictures are from the game's own attract demos, drawn by Rebirth at 1920×1080.
 
-### What the project is for
+## What the project is for
 
 - **The same game as the cartridge.** Every update matches the cartridge: positions, timings, the order things happen
   in, random draws, damage and drops, from power-on through the title, menus, cinematics, doors and pauses. The test
   is recorded movies of real play, a full 100% run among them, played through the game update by update and checked
   against the cartridge as they go.
-- **Designed as a Godot game, not ported.** The C# translation documents what the game does; Rebirth is written new,
-  the way a Godot developer would build the game today, with none of the old code's structure carried over.
+- **Designed as a Godot game, not ported.** Rebirth is written new, the way a Godot developer would build the game
+  today, with none of the original program's structure carried over.
 - **An engine of its own.** Rebirth is built in three layers: a game engine with nothing of Super Metroid in it
   (rooms, collision, the player, enemies, projectiles, items), Super Metroid on top of it as thin classes, and the
   game's assets.
@@ -62,7 +56,7 @@ The gameplay pictures are from the game's own attract demos, drawn by Rebirth at
 The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.md); how the project is built is in
 [the architecture guide](docs/godot-architecture.md) and [the type system](docs/godot-types.md).
 
-### Features
+## Features
 
 - **Widescreen.** 16:9 shows more of each room past the original screen's edges; 4:3 shows the cartridge's own
   shape. Resolutions from 720p to 2160p, windowed or full screen.
@@ -82,7 +76,7 @@ The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.
 - **TAS SYNC,** which holds play to the cartridge frame for frame and sets aside every option that would change it,
   for playing back recorded movies.
 
-### Options
+## Options
 
 The options menu opens from the title (OPTIONS) and from the pause screen.
 
@@ -102,13 +96,12 @@ The options menu opens from the title (OPTIONS) and from the pause screen.
 
 ## Downloads
 
-Each [release](https://github.com/MrJackSpade/SuperMetroidDecomp/releases) carries three builds:
+Each [release](https://github.com/MrJackSpade/SuperMetroidDecomp/releases) carries:
 
 | File | What it is |
 | --- | --- |
-| `SuperMetroid-Rebirth-windows-x64.zip` | Rebirth for Windows |
-| `SuperMetroid-Rebirth-android-arm64.apk` | Rebirth for Android (ARM64), signed |
-| `SuperMetroid-Classic-windows-x64.zip` | Classic for Windows |
+| `SuperMetroid-Rebirth-windows-x64.zip` | Windows |
+| `SuperMetroid-Rebirth-android-arm64.apk` | Android (ARM64), signed |
 
 Releases named `-test.N` are test builds for playtesting.
 
@@ -117,7 +110,7 @@ Releases named `-test.N` are test builds for playtesting.
 You need your own **Super Metroid Japan/USA NTSC v1.0 ROM** (`.smc` or `.sfc`), unheadered or with a 512-byte copier
 header. ZIP archives, PAL images, other revisions and patched ROMs are not supported. Your ROM is read, never changed.
 
-### Rebirth on Windows
+### Windows
 
 1. Unpack the ZIP into a folder of its own.
 2. Start `SuperMetroidRebirth.exe`. The first time, choose your ROM.
@@ -125,7 +118,7 @@ header. ZIP archives, PAL images, other revisions and patched ROMs are not suppo
 
 Keep `SuperMetroidRebirthAssets.exe`, which makes the assets, beside the game.
 
-### Rebirth on Android
+### Android
 
 1. Copy your ROM to the device, `Download` for example.
 2. Install the APK and start the game. Choose the ROM in the file chooser that opens.
@@ -133,16 +126,7 @@ Keep `SuperMetroidRebirthAssets.exe`, which makes the assets, beside the game.
 
 More detail, and what happens after an update, is in [Rebirth setup](godot/REBIRTH-SETUP.md).
 
-### Classic on Windows
-
-1. Unpack the ZIP into a folder.
-2. Run `SuperMetroid.Game.exe`. The download includes the .NET runtime.
-3. Click **Choose ROM** and select your ROM. Once setup finishes, the game starts.
-
-Classic keeps its data, settings and saves under `%LOCALAPPDATA%\SuperMetroid`. See
-[ROM setup and storage](csharp/ROM-SETUP.md) for the expected ROM hash and recovery details.
-
-### Rebirth's controls
+### Controls
 
 A controller works as the cartridge's: its A, B, X and Y where they lie on the SNES pad. The keyboard defaults, all
 changeable on the Controls page:
@@ -165,14 +149,14 @@ In menus, `X` confirms and `Z` goes back.
 ## Help and bug reports
 
 For help, release announcements and playtesting, [join Discord](https://discord.gg/N2W9pE7qWM). Report bugs through
-[GitHub Issues](https://github.com/MrJackSpade/SuperMetroidDecomp/issues) with the build (Rebirth or Classic, and its
-version), your platform, and how to make the problem happen.
+[GitHub Issues](https://github.com/MrJackSpade/SuperMetroidDecomp/issues) with the version you
+played, your platform, and how to make the problem happen.
 
 ## Development
 
 - Rebirth lives in [`godot/`](godot/). Start with [the v1.0.0 manifesto](docs/v1.0.0-manifesto.md),
   [the architecture guide](docs/godot-architecture.md) and [the type system](docs/godot-types.md).
-- Classic and the asset extractor live in [`csharp/`](csharp/). Start with [the developer guide](csharp/README.md).
+- The asset extractor, which makes the game's assets from the ROM, lives in [`csharp/`](csharp/).
 - [Tagged releases and Discord announcements](docs/releases.md).
 
 The cartridge's behaviour is cross-checked against:

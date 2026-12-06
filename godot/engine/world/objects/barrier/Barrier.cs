@@ -207,8 +207,8 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     /// <summary>Whether the barrier is held shut by its condition right now.</summary>
     public bool IsSealed => !IsOpen && ConditionHoldsShut;
 
-    /// <inheritdoc/>
-    public bool IsDark => IsSealed;
+    /// <summary>Whether what of it gives off light gives none now: while it is held shut, unless its kind says otherwise.</summary>
+    public virtual bool IsDark => IsSealed;
 
     /// <summary>
     /// Whether its condition would hold it shut right now, open or not. One set up plain, opened once and

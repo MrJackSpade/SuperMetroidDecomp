@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Engine.Actors.Components;
 using Engine.World;
 using Engine.World.Objects;
 using Godot;
@@ -35,11 +36,20 @@ public partial class Gate : Barrier
     /// <summary>The updates since it began to open or to shut, counting that one as nought; null once neither is under way.</summary>
     private int? _moving;
 
+    /// <summary>The picture it showed as its last turn ended, and whether that turn moved it on to another.</summary>
+    private (string Picture, bool Moved) _shown = ("", false);
+
+    /// <summary>
+    /// Its lamps, red and yellow, light the room only while its column moves (#4628): on a turn that showed it at
+    /// another place than the turn before, not while it rests open or shut, nor through the open gate's wait.
+    /// </summary>
+    public override bool IsDark => base.IsDark || !_shown.Moved;
+
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
         base.OnEnterRoom();
-        (_place, _wasOpen, _moving) = (null, IsOpen, null);
+        (_place, _wasOpen, _moving, _shown) = (null, IsOpen, null, ("", false));
         if (!IsOpen && !Room.Player.Stops.HasFlag(Stopped.Launched))
             TakePlace();
     }
@@ -48,6 +58,8 @@ public partial class Gate : Barrier
     protected override void OnStep()
     {
         base.OnStep();
+        string picture = EntityNode.ChildrenOf<ActorVisual>(this).FirstOrDefault()?.Picture ?? "";
+        _shown = (picture, _shown.Picture.Length > 0 && picture != _shown.Picture);
         if (IsOpen != _wasOpen)
             _moving = 0;
         else if (_moving is { } since)

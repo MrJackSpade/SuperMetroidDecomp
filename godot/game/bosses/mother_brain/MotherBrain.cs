@@ -325,7 +325,8 @@ public partial class MotherBrain : Enemy, IClosingStep
         // Only in the tank does a hit cry out; out of it her head has no cry, as the cartridge's has none.
         if (CurrentForm == Form.Glass)
             Sound(HurtSound);
-        FlashFor(13);
+        // A hit that hurts her flashes her head as long as it flashes any enemy hurt, whatever her own reaction began.
+        FlashFor(HurtFlashUpdates);
         HeadHealth = Math.Max(0, HeadHealth - damage);
 
         // A hit whose reaction says so (the plasma beam's) leaves her head alone safe from hits for that many of her

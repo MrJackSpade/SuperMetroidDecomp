@@ -547,6 +547,15 @@ internal sealed partial class EngineLayouts
                     PutDoorway(tiles, room, level, tileset, placement.Block, way, path);
                     break;
 
+                case EyeDoorEyeSetup eye:
+                    // An eye door's cap begins a block above its eye. The level holds the eye door drawn open there,
+                    // which the cartridge's eye and growth draw over from the room's loading on, and a blue door's
+                    // blocks and then the doorway's once the eye is gone: the eye draws itself and its growth over all
+                    // four, so the layout holds the doorway, as under any door a room object places.
+                    PutDoorway(tiles, room, level, tileset, new Position16<RoomBlocks>(placement.Block.X, placement.Block.Y - 1),
+                        eye.Orientation == EyeDoorOrientation.Left ? ColoredDoorOrientation.Left : ColoredDoorOrientation.Right, path);
+                    break;
+
                 default:
                     break;
             }

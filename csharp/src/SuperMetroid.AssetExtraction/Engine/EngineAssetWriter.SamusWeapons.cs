@@ -512,8 +512,9 @@ public sealed partial class EngineAssetWriter
             glitch["when"] = when;
 
             // Enemies take each glitch beam by a column of their own tables, the Chainsaw's through a kind alone below,
-            // the others' through a kind of their own beside their shots' (EngineReactions.GlitchBeamColumns).
-            string? ownKind = beams == SamusBeamCombination.SpazerPlasma ? EngineReactions.SpazerPlasmaKind
+            // the others' through a kind of their own beside their shots' (EngineReactions.GlitchBeamColumns); the VAR
+            // Beam's (Spazer with Plasma) destroys whatever its shots harm with one hit (#4624).
+            string? ownKind = beams == SamusBeamCombination.SpazerPlasma ? EngineReactions.VarBeamKind
                 : beams == SamusBeamCombination.SpazerPlasmaIce ? EngineReactions.SpacetimeKind
                 : beams == SamusBeamCombination.SpazerPlasmaIceWave ? EngineReactions.MurderKind
                 : null;
@@ -561,6 +562,16 @@ public sealed partial class EngineAssetWriter
                 {
                     shot!["projectile"] = ChainsawProjectile(shot["projectile"]!.AsObject());
                     shot["scene"] = "res://game/samus/chainsaw_shot.tscn";
+                }
+            }
+
+            // The VAR Beam's shots (Spazer with Plasma) fly as the stub's and are black with white highlights (#4624).
+            if (beams == SamusBeamCombination.SpazerPlasma)
+            {
+                foreach (string shots in new[] { "shots", "charged_shots" })
+                {
+                    foreach (JsonNode? shot in glitch[shots]!.AsArray())
+                        shot!["scene"] = "res://game/samus/var_beam_shot.tscn";
                 }
             }
 

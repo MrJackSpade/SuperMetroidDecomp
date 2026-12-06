@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Samus.Grapple;
+using SuperMetroid.Core.Samus.Projectiles;
 
 namespace SuperMetroid.AssetExtraction.Engine;
 
@@ -15,12 +16,15 @@ internal static partial class EngineReactions
 {
     /// <summary>What a hit does: how many halves of its damage are taken, and what else follows.</summary>
     /// <param name="Halves">The damage taken, in halves of the hit's.</param>
-    /// <param name="Kills">Whether the hit destroys the enemy whatever its health.</param>
+    /// <param name="KillingHit">
+    /// Where the hit destroys the enemy whatever its health, the damage the hit carries, which it takes as many times over
+    /// as it takes to reach the enemy's health; 0 where it does not.
+    /// </param>
     /// <param name="Freezes">Whether it freezes the enemy every time.</param>
     /// <param name="FreezesInsteadOfKilling">Whether it freezes the enemy in place of destroying it.</param>
     /// <param name="Unhittable">How many updates the enemy cannot be hit after taking the damage.</param>
     private readonly partial record struct Outcome(
-        int Halves, bool Kills = false, bool Freezes = false, bool FreezesInsteadOfKilling = false, int Unhittable = 0, bool Passes = false,
+        int Halves, int KillingHit = 0, bool Freezes = false, bool FreezesInsteadOfKilling = false, int Unhittable = 0, bool Passes = false,
         bool Swallows = false);
 
     /// <summary>What a hit with no reaction does in the Godot game: its whole damage and nothing more.</summary>
@@ -101,6 +105,12 @@ internal static partial class EngineReactions
             hits.Add((kinds, shotsHarm ? OfBeam(column, column.Multiplier, ice, plasma: true) : sparedPlasma));
             hits.Add(([.. kinds, "charged"], shotsHarm ? OfBeam(column, table.ChargedBeam.Multiplier, ice, plasma: true) : sparedPlasma));
         }
+
+        // The VAR Beam, Spazer with Plasma alone, destroys whatever its shots harm with one hit, plain or charged, whatever its health
+        // (the owner's design, #4624).
+        hits.Add((VarBeamKinds, shotsHarm ? new Outcome(0, KillingHit: VarBeamDamage) : sparedPlasma));
+        hits.Add(([.. VarBeamKinds, "charged"],
+            shotsHarm ? new Outcome(0, KillingHit: VarBeamDamage * SamusProjectileDamageDefinitions.ChargedBeamDamageMultiplier) : sparedPlasma));
         hits.Add((["bomb"], shotsHarm ? new Outcome(Halves(table.Ordnance.Bomb.Multiplier)) : sparedBlast));
         // A power bomb's blast takes no notice of an enemy whose table gives the blast nothing against it: the old
         // game passes such an enemy by before anything of the enemy's is asked, so it shows no dud, and it is not
@@ -118,7 +128,7 @@ internal static partial class EngineReactions
         // were not there, and does nothing to the rest but stop on them.
         hits.Add((["grapple"], definition.GrappleResponse.BeamReaction switch
         {
-            GrappleEnemyReaction.Kill => new Outcome(0, Kills: true),
+            GrappleEnemyReaction.Kill => new Outcome(0, KillingHit: GrappleHitDamage),
             GrappleEnemyReaction.None => Passed,
             _ => Nothing,
         }));
@@ -189,18 +199,26 @@ internal static partial class EngineReactions
     /// destroying when it is ice and the table does not forbid it, and leaves the enemy unhittable a while when it is plasma.
     /// </summary>
     /// <summary>
-    /// The glitch beams other than the Chainsaw, by the kinds their shots carry (their own last), with the column of an
-    /// enemy's table each reads and whether it carries Ice.
+    /// The glitch beams other than the Chainsaw and Spazer with Plasma, by the kinds their shots carry (their own last),
+    /// with the column of an enemy's table each reads and whether it carries Ice.
     /// </summary>
     internal static (string[] Kinds, EnemyWeaponVulnerability Column, bool Ice)[] GlitchBeamColumns(EnemyVulnerabilities table) =>
     [
-        (["beam", "spazer", SpazerPlasmaKind], table.Ordnance.Missile, false),
         (["beam", "ice", "spazer", SpacetimeKind], table.Ordnance.Bomb, true),
         (["beam", "wave", "ice", "spazer", "plasma", MurderKind], table.Ordnance.PowerBomb, true),
     ];
 
     /// <summary>The hit kinds of the glitch beams' own: Spazer with Plasma alone, the Spacetime Beam and the Murder Beam.</summary>
-    internal const string SpazerPlasmaKind = "spazer_plasma", SpacetimeKind = "spacetime", MurderKind = "murder";
+    internal const string VarBeamKind = "var_beam", SpacetimeKind = "spacetime", MurderKind = "murder";
+
+    /// <summary>The kinds Spazer with Plasma's shots carry, its own last.</summary>
+    private static readonly string[] VarBeamKinds = ["beam", "spazer", VarBeamKind];
+
+    /// <summary>
+    /// The damage Spazer with Plasma's plain shot carries: the shot it stands in for, Spazer's, whose variant it is
+    /// written from (EngineAssetWriter's glitch beams).
+    /// </summary>
+    private static int VarBeamDamage => SamusProjectileDamageDefinitions.UnchargedBeamDamage[SuperMetroid.Core.Progression.SamusBeamCombination.Spazer];
 
     private static Outcome OfBeam(EnemyWeaponVulnerability beam, WeaponDamageFactor damage, bool ice, bool plasma)
     {
@@ -237,9 +255,9 @@ internal static partial class EngineReactions
     /// <summary>The damage of an outcome, as a reaction writes it.</summary>
     private static JsonNode Damage(Outcome outcome, RoomEnemyDefinition definition)
     {
-        // The grapple's hit, taken as many times over as it takes to reach the enemy's health, destroys it.
-        if (outcome.Kills)
-            return JsonValue.Create(Math.Max(1, (definition.Health + GrappleHitDamage - 1) / GrappleHitDamage));
+        // A killing hit, taken as many times over as it takes to reach the enemy's health, destroys it.
+        if (outcome.KillingHit > 0)
+            return JsonValue.Create(Math.Max(1, (definition.Health + outcome.KillingHit - 1) / outcome.KillingHit));
         return outcome.Halves switch
         {
             0 => "none",

@@ -5,7 +5,7 @@ namespace Game.Assists;
 
 /// <summary>
 /// The glitch beams, a tester's tool on the debug page (#4585): the spazer and the plasma beam switched on together,
-/// which the pause screen keeps apart, alone (SPAZER PLASMA), with the wave beam (the Chainsaw), with the ice beam (the
+/// which the pause screen keeps apart, alone (the VAR Beam), with the wave beam (the Chainsaw), with the ice beam (the
 /// Spacetime Beam) or with both (the Murder Beam). A glitch beam is on while its beams are the ones switched on of those
 /// four, so no more than one is on at a time: switching one on switches whichever was on off. None of it is the
 /// cartridge's.
@@ -18,7 +18,7 @@ public static class GlitchBeams
     /// <summary>Each glitch beam: its name on the debug page and the beams switched on for it.</summary>
     public static IReadOnlyList<(string Name, string[] Beams)> All { get; } =
     [
-        ("SPAZER PLASMA", [Equipment.Spazer, Equipment.PlasmaBeam]),
+        ("VAR BEAM", [Equipment.Spazer, Equipment.PlasmaBeam]),
         ("CHAINSAW", [Equipment.WaveBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
         ("SPACETIME BEAM", [Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]),
         ("MURDER BEAM", [Equipment.WaveBeam, Equipment.IceBeam, Equipment.Spazer, Equipment.PlasmaBeam]),

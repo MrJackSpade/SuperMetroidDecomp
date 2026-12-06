@@ -1147,7 +1147,7 @@ public partial class FxShots : Node
                 }
             }
 
-            // A row "_glitch<n>" switches the debug page's glitch beam n on (0 SPAZER PLASMA, 1 CHAINSAW, 2 SPACETIME BEAM,
+            // A row "_glitch<n>" switches the debug page's glitch beam n on (0 VAR BEAM, 1 CHAINSAW, 2 SPACETIME BEAM,
             // 3 MURDER BEAM), with the charge beam, on frame 1 (#4621, #4622, #4623).
             if (_frames == 1 && System.Text.RegularExpressions.Regex.Match(name, "_glitch([0-3])") is { Success: true } glitch)
             {

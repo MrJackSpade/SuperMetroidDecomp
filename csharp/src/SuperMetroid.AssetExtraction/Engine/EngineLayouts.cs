@@ -81,6 +81,8 @@ internal sealed partial class EngineLayouts
                 copy.BlueCaps.Add(cap?.DeepClone());
             foreach (JsonNode? drip in Drips)
                 copy.Drips.Add(drip?.DeepClone());
+            foreach (JsonNode? block in DripBlocks)
+                copy.DripBlocks.Add(block?.DeepClone());
             return copy;
         }
     }
@@ -275,7 +277,7 @@ internal sealed partial class EngineLayouts
                 data["halfway"] = layout.Halfway;
             _tree.WriteData(path, data);
             if (layout.Drips.Count > 0)
-                _tree.WriteData(DripsPath(path), new JsonObject { ["drips"] = layout.Drips });
+                _tree.WriteData(DripsPath(path), new JsonObject { ["drips"] = layout.Drips, ["blocks"] = layout.DripBlocks });
         }
 
         var caps = new JsonObject();

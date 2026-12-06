@@ -15,7 +15,9 @@ namespace Game.Effects;
 /// on solid ground: a few droplets thrown up and out that fall back. A drip that hangs within rock falls clear of it
 /// first. The beads are lit by the room's lights, her visor's too, like anything in the
 /// room. How long each bead takes to swell is drawn from a generator of the effect's own, never the game's random
-/// number. Presentation alone: nothing of play reads it.
+/// number. With effects in depth switched off (<see cref="Engine.World.Look.InDepth"/>) no water drips, and the
+/// cartridge's drip blocks, which the file lists too, are drawn where they hung (#4641). Presentation alone: nothing of
+/// play reads it.
 /// </summary>
 public partial class DrippingWater : Node2D
 {
@@ -58,6 +60,7 @@ public partial class DrippingWater : Node2D
     private readonly Random _chance = new();
     private readonly List<Drip> _drips = [];
     private readonly List<Droplet> _droplets = [];
+    private readonly List<(Vector2 At, Texture2D Picture)> _blocks = [];
     private Room? _room;
 
     /// <summary>Lit as the room's things are, by every light, her visor's too.</summary>
@@ -103,7 +106,14 @@ public partial class DrippingWater : Node2D
         Room found = _room ?? throw new InvalidOperationException($"The dripping water \"{Name}\" is in no room.");
         if (DripsFile.Length == 0)
             throw new InvalidOperationException($"The dripping water \"{Name}\" is given no file of where its drips hang.");
-        IReadOnlyList<DataNode> places = found.Content.ReadData(DripsFile).List("drips");
+        DataNode drips = found.Content.ReadData(DripsFile);
+        foreach (DataNode block in drips.List("blocks"))
+        {
+            IReadOnlyList<DataNode> part = block.Items();
+            _blocks.Add((new Vector2(part[0].AsInt(), part[1].AsInt()), found.Content.LoadTexture(part[2].AsText())));
+        }
+
+        IReadOnlyList<DataNode> places = drips.List("drips");
         for (int index = 0; index < places.Count; index += 2)
         {
             IReadOnlyList<DataNode> place = places[index].Items();
@@ -182,6 +192,13 @@ public partial class DrippingWater : Node2D
     /// <inheritdoc/>
     public override void _Draw()
     {
+        if (_room?.Session.Light.Shows(Engine.World.Look.InDepth) == false)
+        {
+            foreach ((Vector2 at, Texture2D picture) in _blocks)
+                DrawTexture(picture, at);
+            return;
+        }
+
         foreach (Drip drip in _drips)
         {
             if (drip.Falling is { } at)

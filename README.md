@@ -54,23 +54,15 @@ The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.
 
 ## Features
 
-- **Widescreen.** 16:9 shows more of each room past the original screen's edges; 4:3 shows the cartridge's own
-  shape. Resolutions from 720p to 2160p, windowed or full screen.
-- **Lighting.** Rooms are lit by what is in them: lava, glowing rock, items, enemies, save stations, elevators and
-  Samus's visor and shots, with soft shadows. The darkness of the rooms can be set, or the lighting turned off.
-- **Effects in depth.** Beam shots, blasts, liquids and particles drawn in 3D over the pixel art, or off.
-- **RetroArch filters.** The whole picture, HUD and menus too, can be drawn through any of your RetroArch shader
-  presets.
-- **Hard mode.** A new game can be started on Hard, which plays as VARIA's hard mode.
-- **Quality-of-life options from VARIA and Redux,** each off by default: fast doors and elevators, no item fanfare,
-  respin, speedkeep, infinite Space Jump, and Super Metroid Redux's physics.
-- **Control styles.** Classic (the cartridge's controls), GBA (an ARM button readies the chosen item) or Modern (each
-  item on a button of its own), auto run, and every button mappable.
-- **Maps** drawn in VARIA's map tiles, with Zero Mission's doors and icons.
-- **Item messages** that explain what each item does and how to use it, with your own buttons.
-- **English or Japanese** text.
-- **TAS SYNC,** which holds play to the cartridge frame for frame and sets aside every option that would change it,
-  for playing back recorded movies.
+- Widescreen
+- Dynamic lighting and shadows
+- 3D effects
+- RetroArch shader filters
+- Hard mode
+- VARIA and Redux options
+- Classic, GBA and Modern controls
+- VARIA maps
+- English or Japanese
 
 ## Options
 

@@ -730,7 +730,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `effects/spores.json` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/dachora.tscn`, `game/rooms/brinstar/spore_spawn_farming.tscn` and 1 more |
 | `items/bombs.json` | `game/rooms/crateria/bomb_torizo.tscn` |
 | `items/charge_beam.json` | `game/rooms/brinstar/big_pink.tscn` |
-| `items/energy_tank.json` | `game/rooms/brinstar/blue_brinstar_energy_tank.tscn`, `game/rooms/brinstar/etecoon_energy_tank.tscn`, `game/rooms/brinstar/hopper_energy_tank.tscn` and 11 more |
+| `items/energy_tank.json` | `game/menus/ItemMessages.cs`, `game/rooms/brinstar/blue_brinstar_energy_tank.tscn`, `game/rooms/brinstar/etecoon_energy_tank.tscn` and 12 more |
 | `items/grapple_beam.json` | `game/rooms/norfair/grapple_beam.tscn` |
 | `items/gravity_suit.json` | `game/rooms/wrecked_ship/gravity_suit.tscn` |
 | `items/hi_jump_boots.json` | `game/rooms/norfair/hi_jump_boots.tscn` |
@@ -739,7 +739,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `items/morph_ball.json` | `game/rooms/brinstar/morph_ball.tscn` |
 | `items/plasma_beam.json` | `game/rooms/maridia/plasma.tscn` |
 | `items/power_bomb_tank.json` | `game/menus/ItemMessages.cs`, `game/rooms/brinstar/alpha_power_bomb.tscn`, `game/rooms/brinstar/beta_power_bomb.tscn` and 8 more |
-| `items/reserve_tank.json` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/maridia/west_sand_hole.tscn`, `game/rooms/norfair/norfair_reserve_tank.tscn` and 1 more |
+| `items/reserve_tank.json` | `game/menus/ItemMessages.cs`, `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/maridia/west_sand_hole.tscn` and 2 more |
 | `items/screw_attack.json` | `game/rooms/norfair/screw_attack.tscn` |
 | `items/space_jump.json` | `game/rooms/maridia/space_jump.tscn` |
 | `items/spazer_beam.json` | `game/rooms/brinstar/spazer.tscn` |

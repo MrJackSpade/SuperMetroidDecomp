@@ -1340,6 +1340,16 @@ public partial class Room : Node2D
     }
 
     /// <summary>
+    /// Shows or hides the pictures behind the room (its backdrops): a player's scope that sees through the room hides
+    /// them while it looks, as the cartridge's X-ray shows what it reveals in place of the room's background.
+    /// </summary>
+    public void ShowBackdrops(bool shown)
+    {
+        foreach (Backdrop backdrop in _backdrops)
+            backdrop.Visible = shown;
+    }
+
+    /// <summary>
     /// Adds a room-wide condition to the room while it is being played: whatever starts one that the room's scene does
     /// not place. It is the room's from then on, set up at once and stepped with the room's other effects from the
     /// next update that steps them.

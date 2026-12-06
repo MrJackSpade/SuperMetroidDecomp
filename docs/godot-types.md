@@ -649,8 +649,11 @@ A scene. One per room of the game.
   drawn in front); the part of
   the tiles that lies in front
   of what stands in the room (`TerrainLayer`, the foreground, which the terrain makes and draws: a tile's picture may have that
-  part beside it, and it is drawn again over the room's things); what a thing puts in front of every tile; the
-  liquid; the overlays. A thing has the depth of the room's things unless it takes another of these, as Kraid's
+  part beside it, and it is drawn again over the room's things); what a thing puts in front of every tile; what
+  changes how the whole room is seen, over all of it and under the liquid (`OverRoom`: the X-ray scope's grey over the
+  room outside its cone, #4652); the liquid; the overlays. A player's scope that sees through the room hides its
+  backdrops while it looks (`Room.ShowBackdrops`), as the cartridge's X-ray shows what it reveals in place of the
+  room's background. A thing has the depth of the room's things unless it takes another of these, as Kraid's
   head, once it shows a pose, lies over what is launched and behind the tiles' front, and his small body behind the
   room's tiles. No thing picks a depth of its own outside them. A backdrop's depth is given
   by its room as the room sets it up: a backdrop shown by a screen with no room (the title's floor, the opening's

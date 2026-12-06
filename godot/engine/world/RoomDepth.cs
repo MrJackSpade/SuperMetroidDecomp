@@ -117,6 +117,12 @@ public static class RoomDepth
     public const int TakenFromRoom = 40;
 
     /// <summary>
+    /// Over the room and everything in it, under what it keeps hidden, its liquid and its overlays: where something
+    /// lies that changes how the whole room is seen, as the wash of a player's scope does.
+    /// </summary>
+    public const int OverRoom = 80;
+
+    /// <summary>
     /// What a room keeps hidden under black (<see cref="Objects.HiddenArea"/>), for good or until it is revealed: over
     /// everything of the room, under its liquid and what is laid over the room, which lie over it as over what lies
     /// past the room's edges, so that it looks as that does, with no edge between them (#4605). Over its liquid, a

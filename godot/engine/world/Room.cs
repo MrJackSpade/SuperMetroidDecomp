@@ -338,8 +338,9 @@ public partial class Room : Node2D
         foreach (Backdrop backdrop in GetChildren().OfType<Backdrop>())
         {
             // A backdrop lies behind everything else in its room, wherever it comes among the room's things. The
-            // depth is the room's to give: a backdrop a screen shows by itself, as the title's floor, has none.
-            backdrop.ZIndex = RoomDepth.Backdrop;
+            // depth is the room's to give: a backdrop a screen shows by itself, as the title's floor, has none. One
+            // taken from the room's colours lies over the room and all in it, which it darkens.
+            backdrop.ZIndex = backdrop.DarkensRoom ? RoomDepth.TakenFromRoom : RoomDepth.Backdrop;
             backdrop.Setup(Content, new Vector2I(_terrain.WidthInPixels, _terrain.HeightInPixels));
             _backdrops.Add(backdrop);
 

@@ -104,6 +104,12 @@ public static class RoomDepth
     public const int InFrontOfRoom = 30;
 
     /// <summary>
+    /// A backdrop taken from the room's colours (<see cref="Backdrop.DarkensRoom"/>): over the room and everything in
+    /// it, which it darkens, under its liquid, which the cartridge lays over the room with it.
+    /// </summary>
+    public const int TakenFromRoom = 40;
+
+    /// <summary>
     /// What a room keeps hidden under black (<see cref="Objects.HiddenArea"/>), for good or until it is revealed: over
     /// everything of the room, under its liquid and what is laid over the room, which lie over it as over what lies
     /// past the room's edges, so that it looks as that does, with no edge between them (#4605). Over its liquid, a

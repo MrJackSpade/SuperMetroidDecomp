@@ -140,3 +140,4 @@ script = ExtResource("10")
 position = Vector2(0, 0)
 Picture = "backdrops/{graphics}/level_east_cactus_alley.png"
 ScrollShare = Vector2(1, 1)
+DarkensRoom = true

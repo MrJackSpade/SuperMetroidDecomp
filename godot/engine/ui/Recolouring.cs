@@ -137,8 +137,6 @@ public sealed class Recolouring
     /// <summary>Whether the material has the shader that waves rows.</summary>
     private bool _showsWaved;
 
-    private Shader? _plain, _waved;
-
     /// <summary>
     /// Waves the thing's rows as <paramref name="wave"/> says, in place of whatever wave it had, or stops waving them
     /// for null. A wave by itself, with no colour changed, is drawn through the shader as a change of colours is.
@@ -194,19 +192,33 @@ public sealed class Recolouring
     /// <summary>Whether the thing's own material has been taken, as its colours were first changed.</summary>
     private bool _ownTaken;
 
-    /// <summary>The shaders that change colours, plain and waving rows, each as drawn over what lies under it and as added to it.</summary>
-    private Shader? _plainAdding, _wavedAdding;
+    /// <summary>The shaders that change colours, made as first wanted: plain and waving rows, each with one of the blends a thing may be drawn with.</summary>
+    private readonly Dictionary<(bool Waved, CanvasItemMaterial.BlendModeEnum Blend), Shader> _shaders = [];
 
-    /// <summary>Whether the thing is drawn adding to what lies under it: its own material adds.</summary>
-    private bool Adds => _own is CanvasItemMaterial { BlendMode: CanvasItemMaterial.BlendModeEnum.Add };
+    /// <summary>
+    /// How the thing is drawn onto what lies under it, by its own material, which the shader keeps: over it, adding
+    /// to it (a glow), or taking from it (a background taken from the room's colours).
+    /// </summary>
+    private CanvasItemMaterial.BlendModeEnum OwnBlend => _own is CanvasItemMaterial own ? own.BlendMode : CanvasItemMaterial.BlendModeEnum.Mix;
 
-    /// <summary>A shader's code drawn adding to what lies under it.</summary>
-    private static string Adding(string code)
+    /// <summary>The shader that changes colours, plain or waving rows, drawn with <paramref name="blend"/>.</summary>
+    private static Shader Made(bool waved, CanvasItemMaterial.BlendModeEnum blend)
     {
+        string code = waved ? WavedCode() : Code;
+        string? mode = blend switch
+        {
+            CanvasItemMaterial.BlendModeEnum.Mix => null,
+            CanvasItemMaterial.BlendModeEnum.Add => "blend_add",
+            CanvasItemMaterial.BlendModeEnum.Sub => "blend_sub",
+            _ => throw new InvalidOperationException($"The shader that changes colours is not written for a thing drawn with the blend {blend}."),
+        };
+        if (mode is null)
+            return new Shader { Code = code };
+
         const string Kind = "shader_type canvas_item;";
         if (code.IndexOf(Kind, StringComparison.Ordinal) is var at && (at < 0 || code.IndexOf(Kind, at + Kind.Length, StringComparison.Ordinal) >= 0))
-            throw new InvalidOperationException($"The shader that changes colours has not exactly one \"{Kind}\" for its drawing by adding to be put after.");
-        return code.Replace(Kind, Kind + "\nrender_mode blend_add;", StringComparison.Ordinal);
+            throw new InvalidOperationException($"The shader that changes colours has not exactly one \"{Kind}\" for its blend to be put after.");
+        return new Shader { Code = code.Replace(Kind, $"{Kind}\nrender_mode {mode};", StringComparison.Ordinal) };
     }
 
     /// <summary>The changed colours of <paramref name="item"/>.</summary>
@@ -299,13 +311,10 @@ public sealed class Recolouring
         // A thing whose rows are waved is drawn with the shader that waves them, and any other with the one without.
         _material ??= new ShaderMaterial();
         _showsWaved = _wave is not null;
-        _material.Shader = (_showsWaved, Adds) switch
-        {
-            (true, false) => _waved ??= new Shader { Code = WavedCode() },
-            (true, true) => _wavedAdding ??= new Shader { Code = Adding(WavedCode()) },
-            (false, false) => _plain ??= new Shader { Code = Code },
-            (false, true) => _plainAdding ??= new Shader { Code = Adding(Code) },
-        };
+        (bool, CanvasItemMaterial.BlendModeEnum) kind = (_showsWaved, OwnBlend);
+        if (!_shaders.TryGetValue(kind, out Shader? shader))
+            _shaders[kind] = shader = Made(kind.Item1, kind.Item2);
+        _material.Shader = shader;
         _waveTableShown = null;
         if (_wave is { } wave)
             ShowWave(_material, wave);

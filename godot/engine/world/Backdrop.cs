@@ -90,6 +90,17 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         }
     }
 
+    /// <summary>
+    /// Whether the picture is not shown behind the room but taken from the colours of the room it lies behind: its
+    /// tiles, what stands in it and the colour behind everything are darkened by it, and where it has nothing they are
+    /// as they are. The cartridge shows a background so where a room's effect lays the background behind the room
+    /// with the effect's own picture, as its waterfall rooms do (the Colosseum's waterfalls). The room draws
+    /// such a layer over itself (<see cref="RoomDepth.TakenFromRoom"/>); no part of it is drawn again in front of the
+    /// room's things.
+    /// </summary>
+    [Export]
+    public bool DarkensRoom { get; set; }
+
     /// <summary>Whether the picture repeats to fill the room.</summary>
     [Export]
     public bool Repeats { get; set; } = true;
@@ -148,8 +159,13 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
     internal virtual void Setup(ContentLibrary content, Vector2I roomSize)
     {
         _roomSize = roomSize;
+
+        // One that darkens its room is drawn taking its picture from what is under it; a change of its colours keeps
+        // that blend (Ui.Recolouring).
+        if (DarkensRoom)
+            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Sub };
         _texture = Picture.Length > 0 ? content.LoadTexture(Picture) : null;
-        _textureInFront = Picture.Length > 0 ? content.LoadFrontOf(Picture) : null;
+        _textureInFront = Picture.Length > 0 && !DarkensRoom ? content.LoadFrontOf(Picture) : null;
         _pictureNamed = Picture.Length > 0 ? content.Named(Picture) : "";
         (_moving, _updates) = ([], 0);
         _maps = Picture.Length > 0 ? [content.LoadMapOf(Picture, ContentLibrary.EmissionMap)] : [];

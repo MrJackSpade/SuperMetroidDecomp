@@ -1090,6 +1090,10 @@ class Generator:
             # the assets hold a file of them beside the backdrop, named for the animation, where it has such blocks.
             effect = self.room_fx[state.fx]['default']
             for backdrop in [thing for thing in played.placed if thing.name == 'Backdrop' and 'Picture' in thing.properties]:
+                # Where the effect lays the background behind the room, the background is not shown itself but taken
+                # from the room's colours, as in the cartridge's waterfall rooms.
+                if effect and effect['background_behind']:
+                    backdrop.properties['DarkensRoom'] = 'true'
                 picture = backdrop.properties['Picture'].strip('"')
                 moving = [f'{picture[:-len(".png")]}_{snake(animation)}.json' for animation in (effect['animations'] if effect else [])]
                 moving = [file for file in moving

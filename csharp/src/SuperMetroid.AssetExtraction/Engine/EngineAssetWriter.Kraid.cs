@@ -133,6 +133,9 @@ public sealed partial class EngineAssetWriter
         // Its body and each of its parts take their own depths in its class as the fight goes; it says nothing of lying
         // in front of the room's tiles as a whole.
         kraid.Data.Remove("in_front_of_tiles");
+        // It leaves nothing of its own as it goes: what it scatters when it has sunk is all (#4626).
+        kraid.Data.Remove("drops");
+        kraid.Data.Remove("death");
         // Its body is never solid to Samus where she can reach it. The old game marks it solid as it starts to sink,
         // but it takes no part in what her moves are tried against until it has sunk, and it lies under the floor
         // by then: it is given no solid.
@@ -364,6 +367,7 @@ public sealed partial class EngineAssetWriter
             // Its backdrop's fade takes a step an update while its count stands at or below its last step, and is done on the update after.
             .Value("backdrop_fade_steps", KraidBackgroundDefinitions.BackdropFadeLastStep + 1)
             .Value("death_drops", KraidArenaDefinitions.DeathDropCount)
+            .Group("scattered_drops", Drops(kraid.Definition.Drops) ?? throw new InvalidDataException("Kraid scatters nothing when he has sunk."))
             // Where its fight keeps Samus in the view, by the way she faces: the boss's place.
             .Value("samus_in_view_facing_right", HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Right))
             .Value("samus_in_view_facing_left", HorizontalCameraTargets.Offset(CameraDistanceMode.BossTracking, HorizontalDirection.Left))

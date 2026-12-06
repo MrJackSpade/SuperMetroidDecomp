@@ -42,6 +42,8 @@ namespace Game.Enemies;
 /// "spit", where its rocks leave it from, how fast they rise and the eight speeds across that chance picks from;
 /// "health_shades", most health first, the changes of the colours of its body and head ("body") and of its parts
 /// ("parts") it shows at each least "health" (<see cref="ColourChange"/>), and the colours of its "eyes" there;
+/// "scattered_drops", the table of what it scatters when it has sunk (it leaves nothing of its own as it goes, as the
+/// cartridge's beaten Kraid draws no drop past those: what it scatters is all, #4626);
 /// "mouth_hit_colours", the same two changes for the flash of a hit in the mouth; "death_colours", the change of its body's
 /// and head's colours as it dies; "eye_colours", the colours each of those changes but the last shows its eyes in
 /// ("pictured"), which its eyes' colours are shown in place of, its eyes' colours in the flash of a hit ("hurt"), and
@@ -258,6 +260,9 @@ public partial class Kraid : Enemy
     /// <summary>The colours of its body and head, and of its parts, in the flash of a hit; and of its body and head as it dies.</summary>
     private ColourChange _hurtBody = ColourChange.None, _hurtParts = ColourChange.None, _deathColours = ColourChange.None;
 
+    /// <summary>What it scatters when it has sunk.</summary>
+    private DropTable _scatteredDrops = DropTable.Nothing;
+
     /// <summary>The colours its body and head, and its parts, show while it lives.</summary>
     private ColourChange _bodyColours = ColourChange.None, _partColours = ColourChange.None;
 
@@ -383,6 +388,7 @@ public partial class Kraid : Enemy
         DataNode hurt = data.Get("mouth_hit_colours");
         (_hurtBody, _hurtParts) = (ColourChange.Read(hurt.Get("body")), ColourChange.Read(hurt.Get("parts")));
         _deathColours = ColourChange.Read(data.Get("death_colours"));
+        _scatteredDrops = DropTable.Read(data.Get("scattered_drops"));
         DataNode fades = data.Get("backdrop_fades");
         foreach ((List<ColourChange> fade, string name) in new[]
             { (_growingBackdrop, "growing"), (_dyingBackdrop, "dying"), (_dyingUngrownBackdrop, "dying_before_grown"), (_sunkBackdrop, "sunk") })
@@ -936,7 +942,7 @@ public partial class Kraid : Enemy
                 for (int drop = 0; drop < DeathDrops; drop++)
                 {
                     RandomDraw draw = Random.Draw();
-                    Drop(Drops, PixelPosition.FromWhole(128 + draw.Part(0, 8), 352 + draw.Part(8, 6)));
+                    Drop(_scatteredDrops, PixelPosition.FromWhole(128 + draw.Part(0, 8), 352 + draw.Part(8, 6)));
                 }
 
                 foreach (string part in new[] { "Arm", "Foot", "Head" })

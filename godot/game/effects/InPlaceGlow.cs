@@ -9,15 +9,16 @@ namespace Game.Effects;
 /// picture, and that picture gives off light as the effect it stands in for does: it shines over all of itself and
 /// lights the room about it (<see cref="SurfaceEmission"/>), in the colours it is shown in: a hyper beam's shot shines
 /// in the colours it cycles through, not those of the plasma beam it is pictured as. While the effect shows, its picture is made clear and the
-/// glow with it, so the glow is given once and left. A picture that already lights the room by a glow of its own is
-/// left as it is. Presentation alone: nothing of play reads it.
+/// glow with it, so the glow is given once and left. It gives way to a glow of the thing's own while that lights the
+/// room from the picture shown (<see cref="SurfaceEmission.GivesWay"/>): a fireball's, glowing by its picture's map, but not
+/// an effect's blast, whose glow goes by maps its pictures have none of. Presentation alone: nothing of play reads it.
 /// </summary>
 public static class InPlaceGlow
 {
     /// <summary>The name a glow given to a visual takes, beside it.</summary>
     private static string NameFor(ActorVisual visual) => $"{visual.Name}InPlaceGlow";
 
-    /// <summary>Gives <paramref name="visual"/> its glow, unless it has one, or a glow of its own that lights the room.</summary>
+    /// <summary>Gives <paramref name="visual"/> its glow, unless it has one.</summary>
     /// <exception cref="InvalidOperationException">The visual stands under nothing.</exception>
     public static void Give(ActorVisual visual)
     {
@@ -26,13 +27,6 @@ public static class InPlaceGlow
         string name = NameFor(visual);
         if (parent.HasNode(name))
             return;
-        string path = $"../{visual.Name}";
-        foreach (Node sibling in parent.GetChildren())
-        {
-            if (sibling is SurfaceEmission { Strength: > 0 } own && own.Visual.ToString() == path)
-                return;
-        }
-
-        parent.AddChild(new SurfaceEmission { Name = name, Visual = path, ShinesPast = true, FollowsColours = true });
+        parent.AddChild(new SurfaceEmission { Name = name, Visual = $"../{visual.Name}", ShinesPast = true, FollowsColours = true, GivesWay = true });
     }
 }

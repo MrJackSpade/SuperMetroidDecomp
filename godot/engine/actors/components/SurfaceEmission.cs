@@ -123,6 +123,30 @@ public partial class SurfaceEmission : Node2D
     public bool DarkWhileFrozen { get; set; }
 
     /// <summary>
+    /// Whether it gives off nothing while another glow of its visual lights the room from the picture shown now
+    /// (<see cref="LightsRoomFrom"/>): the glow of a picture drawn in place of an effect in depth, which shines all
+    /// over only where no glow of the thing's own lights it. A blast left by an effect, whose glow goes by maps that its
+    /// pictures have none of, took the room's dark in its place, a missile's burst in Ceres a dull grey.
+    /// </summary>
+    public bool GivesWay { get; set; }
+
+    /// <summary>Whether it lights the room from <paramref name="visual"/>'s picture shown now, as far as its maps tell: one by maps only while that picture has one.</summary>
+    private bool LightsRoomFrom(ActorVisual visual) => !_faint && Strength > 0 && (!GlowsByMap || visual.ShownMap(Map) is not null);
+
+    /// <summary>Whether a glow of <paramref name="visual"/>'s besides it, one that does not give way, lights the room from the picture shown now.</summary>
+    private bool OtherLightsRoom(ActorVisual visual)
+    {
+        Node parent = GetParent();
+        for (int i = 0; i < parent.GetChildCount(); i++)
+        {
+            if (parent.GetChild(i) is SurfaceEmission { GivesWay: false } other && other != this && other._of == visual && other.LightsRoomFrom(visual))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// How strongly an item's faint glow shines (<see cref="AddFaintTo"/>): the red Waver's (#4336), which the owner
     /// found "the perfect balance of visible and subtle" (2026-12-03, #4395), as items glow (#4403).
     /// </summary>
@@ -414,12 +438,14 @@ public partial class SurfaceEmission : Node2D
         // A glow that ramps with a hue gives off nothing while its colours are shown out of it.
         // A glow that needs colours of its visual's shown gives off nothing while they are not.
         // One dark while its enemy shows frozen gives off nothing then.
+        // One that gives way gives off nothing while another glow of its visual lights the room.
         float ramp = _of is { ShownPicture: { } rampPicture } rampVisual && rampVisual.ShownMap(Map) is { } rampMap ? RampShare(rampVisual, rampMap, rampPicture) : 1;
         float share = Share;
         _look.SetShaderParameter(GlowUniform, Glow * ramp * share);
         bool dark = share <= 0 || GetParent() is IDarkened { IsDark: true } || (GlowsByMap && _of?.ShownMap(Map) is null) || _of is { Modulate.A: <= 0 } || ramp <= 0.02f
             || (GlowsWithColours.Length > 0 && _of?.ShowsColours(GlowsWithColours) != true)
             || (DarkWhileFrozen && GetParent() is Enemy { ShowsFrozenLook: true })
+            || (GivesWay && _of is { } yielding && OtherLightsRoom(yielding))
             || FindRoom()?.Session.Light.Shows(World.Look.Lighting) == false;
         // A faint glow is dark where its visual's other glows show all of the picture.
         if (_faint && !dark && _of is { } masked)

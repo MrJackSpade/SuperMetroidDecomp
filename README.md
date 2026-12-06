@@ -68,7 +68,6 @@ The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.
 - Map tiles (VARIA)
 - Redux physics (Super Metroid Redux)
 - Classic, GBA and Modern controls
-- English or Japanese
 
 ## Options
 

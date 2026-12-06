@@ -219,6 +219,12 @@ public partial class MotherBrain : Enemy, IClosingStep
     internal bool Breathes { get; set; }
     private Color _tint = Colors.White;
 
+    /// <summary>
+    /// The grey her brain and neck take on as she dies her first death and lose as she rises again, over her own
+    /// colours: her body keeps its own, as the cartridge greys only her brain's colours then.
+    /// </summary>
+    private Color _brainGrey = Colors.White;
+
     /// <summary>The colours her brain shows in her hurt flash.</summary>
     private Engine.Ui.ColourChange _headFlash = Engine.Ui.ColourChange.None;
 
@@ -542,7 +548,7 @@ public partial class MotherBrain : Enemy, IClosingStep
             head.Position = new Vector2(fromBody.X.Whole, fromBody.Y.Whole);
             head.SetShown(_headShown);
             bool flashes = IsFlashing && flashLeft % 2 == 1;
-            head.Tint(flashes ? Colors.White : _brainDetached ? _headTint : _tint);
+            head.Tint(flashes ? Colors.White : _brainDetached ? _headTint : _tint * _brainGrey);
             if (shown is not null)
                 head.Show(shown);
             // Shown once the picture is, since the colours are worked out by the pictures it shows.
@@ -556,7 +562,7 @@ public partial class MotherBrain : Enemy, IClosingStep
             PixelOffset from = _neck[joint] + hurtShake - Position;
             visual.Position = new Vector2(from.X.Whole, from.Y.Whole);
             visual.SetShown(BrainOnNeck && Visual is { Visible: true });
-            visual.Tint(_tint);
+            visual.Tint(_tint * _brainGrey);
         }
     }
 

@@ -220,7 +220,7 @@ public partial class MotherBrain
         if (_flashing)
         {
             StepRoomFlash();
-            _tint = GreyTint(_greyStep);
+            _brainGrey = GreyTint(_greyStep);
         }
 
         switch (_descent)
@@ -448,7 +448,7 @@ public partial class MotherBrain
         _flashing = false;
         Room.Liquid?.Still();
         Room.Recolour(RoomFlash, _roomGrey);
-        _tint = GreyTint(GreySteps);
+        _brainGrey = GreyTint(GreySteps);
         Room.Shake(3, 32, ShakeWay.Down, ShakeReach.Everything);
         HeadPosition = new PixelPosition(HeadPosition.X, Pixels.FromWhole(196));
         Position = PixelPosition.FromWhole(StandingPlace.X, StandingPlace.Y);
@@ -554,7 +554,7 @@ public partial class MotherBrain
                 if (_greyStep > 0)
                 {
                     _greyWait = FromGreyStepUpdates;
-                    _tint = GreyTint(--_greyStep);
+                    _brainGrey = GreyTint(--_greyStep);
                     break;
                 }
 

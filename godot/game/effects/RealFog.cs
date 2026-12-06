@@ -10,7 +10,7 @@ namespace Game.Effects;
 /// over its floors (#4407), in the look of <see cref="HazeLook"/>, anchored in the room so it stays where it is as the
 /// view moves. It lies over everything, what a room keeps hidden too, and takes none of the room's
 /// lights, whose shadows would show in it. With fog switched off (<see cref="Look.InDepth"/>) the overlay's own pictures
-/// show. Presentation alone: nothing of play reads it.
+/// show, and a low haze, which the cartridge has not, shows nothing. Presentation alone: nothing of play reads it.
 /// </summary>
 public partial class RealFog : OverlayEffect
 {
@@ -23,6 +23,9 @@ public partial class RealFog : OverlayEffect
 
     /// <inheritdoc/>
     protected override Look? Own => Look.InDepth;
+
+    /// <summary>A low haze is not the cartridge's: with fog switched off nothing of it shows (#4629).</summary>
+    protected override bool ShowsPictures => !Low;
 
     /// <inheritdoc/>
     protected override Material? OwnMaterial => _look;

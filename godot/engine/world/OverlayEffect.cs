@@ -92,6 +92,12 @@ public partial class OverlayEffect : RoomEffect
     /// <inheritdoc cref="OwnMaterial"/>
     protected virtual int OwnLightMask => 0;
 
+    /// <summary>
+    /// Whether it shows its pictures while its own look is switched off: not where the cartridge has no such overlay and
+    /// its own look is all there is of it, which then shows nothing.
+    /// </summary>
+    protected virtual bool ShowsPictures => true;
+
     /// <summary>Whether it shows its own look now, in place of its pictures.</summary>
     protected bool ShowsOwn => Own is { } own && _shownIn?.Session.Light.Shows(own) == true;
 
@@ -158,7 +164,7 @@ public partial class OverlayEffect : RoomEffect
             return;
         }
 
-        if (_player is null || _content is null || !IsActive || _player.Shown.Picture.Length == 0)
+        if (!ShowsPictures || _player is null || _content is null || !IsActive || _player.Shown.Picture.Length == 0)
             return;
         Texture2D texture = _content.LoadTexture(_player.Shown.Picture);
         Vector2 size = texture.GetSize();

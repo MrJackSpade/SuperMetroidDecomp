@@ -107,31 +107,61 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private void WriteMotherBrainGlass(IReadOnlyList<(RoomDefinition Room, RoomStateSettings State)> states)
     {
+        // The glass's stages, in the order it breaks through them.
+        static IEnumerable<MotherBrainGlassStage> Stages()
+        {
+            for (MotherBrainGlassStage? stage = MotherBrainGlassStageDefinitions.First; stage is not null;)
+            {
+                yield return stage;
+                stage = stage switch
+                {
+                    MotherBrainGlassStage.Cracks cracks => cracks.Next,
+                    MotherBrainGlassStage.Bursts.Into into => into.Next,
+                    MotherBrainGlassStage.Bursts.Last => null,
+                    _ => throw new InvalidDataException("The glass of Mother Brain's tank has a stage this does not know."),
+                };
+            }
+        }
+
         EngineEnemy glass = PartOf("bosses/mother_brain_glass.json", "MotherBrainGlass", EnemyDefinitionId.MotherBrainBody);
 
         // What it draws into the room. The block it stands at and the blocks that carry on from it, beside or below,
         // are the glass itself, which the Godot glass is while it lasts, so the room has nothing there: a shot that
         // strikes one of them strikes the glass, as the cartridge passes a strike on an extension to the block it
-        // carries on from.
+        // carries on from. The cartridge draws each picture into the room's blocks over the pictures before it, and
+        // nothing puts back what they drew, so each patch is its picture laid over those of the stages before it: the
+        // pane broken out on the right stays broken while the left one cracks, as the cartridge has it. The picture of
+        // the glass already gone is drawn into a room just entered, over nothing of the glass, and so is its own patch.
         const string directory = GameInstallationLayout.RoomObjectMotherBrainGlassVisualDirectoryName;
+        MotherBrainGlassDraw[][] drawOrders =
+        [
+            [.. Stages().Select(stage => stage.Image), MotherBrainGlassStageDefinitions.ShatteredImage],
+            [MotherBrainGlassStageDefinitions.ClearedImage],
+        ];
+        if (drawOrders.SelectMany(order => order).Order().SequenceEqual(Enum.GetValues<MotherBrainGlassDraw>()) is false)
+            throw new InvalidDataException("The pictures of the glass of Mother Brain's tank are not each drawn once, in its stages or as the glass already gone.");
         foreach ((RoomDefinition room, RoomStateSettings state) in states)
         {
             Position16<RoomBlocks> block = MotherBrainGlassBlock(state);
-            foreach (MotherBrainGlassDraw draw in Enum.GetValues<MotherBrainGlassDraw>())
+            foreach (MotherBrainGlassDraw[] drawOrder in drawOrders)
             {
-                IEnumerable<EngineLayouts.PatchCell> cells = Layouts
-                    .PatchCells(directory, (MotherBrainGlassDrawKeys.Installed.Of(draw), MotherBrainGlassObjectDrawDefinitions.Shapes[draw]))
-                    .Select(cell => cell with
-                    {
-                        Collision = cell.Collision switch
+                var drawnBefore = new List<EngineLayouts.PatchCell>();
+                foreach (MotherBrainGlassDraw draw in drawOrder)
+                {
+                    drawnBefore.AddRange(Layouts
+                        .PatchCells(directory, (MotherBrainGlassDrawKeys.Installed.Of(draw), MotherBrainGlassObjectDrawDefinitions.Shapes[draw]))
+                        .Select(cell => cell with
                         {
-                            RoomCollisionType.ShootableBlock when cell is { Across: 0, Down: 0 } => RoomCollisionType.Air,
-                            RoomCollisionType.VerticalExtension or RoomCollisionType.HorizontalExtension => RoomCollisionType.Air,
-                            RoomCollisionType.SolidBlock or RoomCollisionType.Air => cell.Collision,
-                            var other => throw new InvalidDataException($"The glass of Mother Brain's tank draws a block that is {other}, which this does not know."),
-                        },
-                    });
-                Layouts.Patch(room, state, GlassPatch(draw), block, cells);
+                            Collision = cell.Collision switch
+                            {
+                                RoomCollisionType.ShootableBlock when cell is { Across: 0, Down: 0 } => RoomCollisionType.Air,
+                                RoomCollisionType.VerticalExtension or RoomCollisionType.HorizontalExtension => RoomCollisionType.Air,
+                                RoomCollisionType.SolidBlock or RoomCollisionType.Air => cell.Collision,
+                                var other => throw new InvalidDataException($"The glass of Mother Brain's tank draws a block that is {other}, which this does not know."),
+                            },
+                        }));
+                    Layouts.Patch(room, state, GlassPatch(draw), block, drawnBefore);
+                }
             }
         }
 
@@ -148,7 +178,7 @@ public sealed partial class EngineAssetWriter
         }
 
         var stages = new JsonArray();
-        for (MotherBrainGlassStage? stage = MotherBrainGlassStageDefinitions.First; stage is not null;)
+        foreach (MotherBrainGlassStage stage in Stages())
         {
             var listed = new JsonObject { ["patch"] = GlassPatch(stage.Image), ["hits"] = stage.BreaksAtHits, ["cells"] = GlassCells(stage.Image) };
             if (stage is MotherBrainGlassStage.Bursts bursts)
@@ -160,13 +190,6 @@ public sealed partial class EngineAssetWriter
             }
 
             stages.Add(listed);
-            stage = stage switch
-            {
-                MotherBrainGlassStage.Cracks cracks => cracks.Next,
-                MotherBrainGlassStage.Bursts.Into into => into.Next,
-                MotherBrainGlassStage.Bursts.Last => null,
-                _ => throw new InvalidDataException("The glass of Mother Brain's tank has a stage this does not know."),
-            };
         }
 
         // Its shards: one shot for each sixteenth of the turn a shard may be thrown into, shown by the spin the old

@@ -2286,7 +2286,9 @@ public partial class Samus : Player
         }
 
         // The charge begins to sound a little way into it, on the weapons' channel, so that the shot's own sound
-        // takes its place; a charge that ends without a shot is hushed.
+        // takes its place. A charge let go that fires nothing is hushed, as the cartridge hushes a release that makes
+        // no shot; a charge that ends any other way, another weapon chosen or Samus caught, is not, and whatever her
+        // sounds then play sounds on (the scream of Mother Brain drained by the Metroid among them).
         if (weapon == Arsenal.Beam && Weapons.ChargedFor == ChargeSoundUpdates)
         {
             Room.Session.Sounds.Request(Sounds.Charging, channel: "weapons", priority: SoundPriority.High);
@@ -2294,7 +2296,7 @@ public partial class Samus : Player
         }
         else if (_chargeSounds && Weapons.ChargedFor < ChargeSoundUpdates)
         {
-            if (!fired)
+            if (!fired && weapon == Arsenal.Beam && (!held || _shotHandedNow))
                 Room.Session.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.Essential);
             _chargeSounds = false;
         }

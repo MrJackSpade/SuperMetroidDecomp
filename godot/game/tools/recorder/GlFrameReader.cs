@@ -154,7 +154,8 @@ public sealed class GlFrameReader
         int texture = (int)RenderingServer.TextureGetNativeHandle(RenderingServer.ViewportGetTexture(_viewport.GetViewportRid()));
         if (texture != _attached)
             Attach(texture);
-        int boundFramebuffer = GetInteger(GlReadFramebufferBinding), boundBuffer = GetInteger(GlPixelPackBufferBinding);
+        int boundFramebuffer = GetInteger(GlReadFramebufferBinding), boundBuffer = GetInteger(GlPixelPackBufferBinding),
+            packAlignment = GetInteger(GlPackAlignment);
         _bindFramebuffer(GlReadFramebuffer, _framebuffer[0]);
         _readBuffer(GlColorAttachment0);
         _bindBuffer(GlPixelPackBuffer, _buffers[buffer]);
@@ -163,6 +164,7 @@ public sealed class GlFrameReader
         // fence after it tells when it has.
         _readPixels(0, 0, _size.X, _size.Y, GlRgba, GlUnsignedInt2101010Rev, 0);
         _fences[buffer] = _fenceSync(GlSyncGpuCommandsComplete, 0);
+        _pixelStorei(GlPackAlignment, packAlignment);
         _bindBuffer(GlPixelPackBuffer, (uint)boundBuffer);
         _bindFramebuffer(GlReadFramebuffer, (uint)boundFramebuffer);
         _copying.Enqueue(buffer);

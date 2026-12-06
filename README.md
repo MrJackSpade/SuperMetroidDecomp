@@ -58,10 +58,16 @@ The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.
 - Dynamic lighting and shadows
 - 3D effects
 - RetroArch shader filters
-- Hard mode
-- VARIA and Redux options
+- Hard mode (VARIA)
+- Fast doors (VARIA)
+- Fast elevators (VARIA)
+- No item fanfare (VARIA)
+- Respin (VARIA)
+- Speedkeep (VARIA)
+- Infinite Space Jump (VARIA)
+- Map tiles (VARIA)
+- Redux physics (Super Metroid Redux)
 - Classic, GBA and Modern controls
-- VARIA maps
 - English or Japanese
 
 ## Options

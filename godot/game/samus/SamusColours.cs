@@ -196,7 +196,7 @@ public sealed class SamusColours
     /// <summary>
     /// Shows her colours, as they stand, on something of hers that is made and gone again, as a shot is as it is
     /// fired: the colours her colouring changes in the pictures of the places it shows a picture from. It is not
-    /// kept track of, and is not shown her colours again when they change.
+    /// kept track of; a shot in flight is shown them again as they change (<see cref="ShowOnShots"/>).
     /// </summary>
     public void ShowOnNew(Engine.Ui.IRecoloured thing)
     {
@@ -204,6 +204,24 @@ public sealed class SamusColours
         (string Place, ColourSwap[] Swaps)[] shown = ShownOn(thing);
         if (shown.Length > 0)
             thing.Recolour(Source, [.. shown.SelectMany(place => place.Swaps)]);
+    }
+
+    /// <summary>The change of hers her live shots were last shown; none before the first.</summary>
+    private int _shownOnShots = -1;
+
+    /// <summary>
+    /// Shows her colours on her shots in flight, as the cartridge's shots take her beams' colours as they change
+    /// while they fly (the hyper beam's cycle): on each of them once her colouring has changed since they were last
+    /// shown it. A shot is shown her colours as it is fired too (<see cref="ShowOnNew"/>).
+    /// </summary>
+    public void ShowOnShots(IEnumerable<Engine.Ui.IRecoloured> shots)
+    {
+        ArgumentNullException.ThrowIfNull(shots);
+        if (_shownOnShots == _change)
+            return;
+        _shownOnShots = _change;
+        foreach (Engine.Ui.IRecoloured shot in shots)
+            ShowOnNew(shot);
     }
 
     /// <summary>

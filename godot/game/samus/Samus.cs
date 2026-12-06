@@ -3008,6 +3008,7 @@ public partial class Samus : Player
             _ => _crystalFlashColouring,
         };
         KeepRunningArm();
+        Colours.ShowOnShots(Arsenal.All.SelectMany(Weapons.LiveOf));
         Visual?.Show(this);
         SuitLight.Show(this);
         _stepBubbles?.Show(this);

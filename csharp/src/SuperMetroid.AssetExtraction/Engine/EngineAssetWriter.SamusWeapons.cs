@@ -69,12 +69,15 @@ public sealed partial class EngineAssetWriter
         string sheet = SpriteSheetDefinitions.FileNames[ProjectileSheetFrames.For(beams)];
         if (_shotPictures.TryGetValue(sheet, out EngineSheetPictures? cut))
             return cut;
-        // The flare at the end of her arm cannon is cut from the same sheet, in the same colours.
+        // The flare at the end of her arm cannon is cut from the same sheet, in the same colours. Each picture has its map
+        // of regions beside it: her colourings change her shots' colours region by region, as the hyper beam's cycle
+        // does a colour that two of the sheet's inks share.
         const string shots = "Projectile.";
         IEnumerable<string> frames = _sheets.FramesOf(SpriteFamily, sheet)
             .Where(frame => frame.StartsWith(shots, StringComparison.Ordinal) || frame.StartsWith(FlareFrames, StringComparison.Ordinal));
         return _shotPictures[sheet] = _sheets.CutNamed(_tree, SpriteFamily, $"samus/shots/{BeamsName(beams)}/pictures", sheet, frames, null,
-            frame => EngineSheets.FileName(frame[(frame.StartsWith(shots, StringComparison.Ordinal) ? shots : FlareFrames).Length..]));
+            frame => EngineSheets.FileName(frame[(frame.StartsWith(shots, StringComparison.Ordinal) ? shots : FlareFrames).Length..]),
+            regionMaps: true);
     }
 
     /// <summary>What the names of the flare's frames on a sheet of her shots begin with.</summary>

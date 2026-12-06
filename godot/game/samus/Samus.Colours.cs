@@ -80,6 +80,9 @@ public partial class Samus
     /// <summary>Whether the shot's glow is the hyper beam's rainbow, which shines and lights what is about her (#4280).</summary>
     private bool _shotGlowIsRainbow;
 
+    /// <summary>The hyper beam's colour cycle, played while she has the hyper beam switched on; none otherwise.</summary>
+    private SamusGlowPlay? _hyperBeamCycle;
+
     /// <summary>The glow of her suit coming to its colours as she appears where a saved game is taken up, until it has shown its last colouring; none otherwise.</summary>
     private SamusGlowPlay? _appearanceGlow;
 
@@ -162,6 +165,24 @@ public partial class Samus
         }
     }
 
+    /// <summary>
+    /// The hyper beam's colours, laid over her beams' colours and so over her shots', from the update after she has
+    /// it on: each colouring of its cycle in turn, round and round, as the cartridge's colour effect started by the gift
+    /// of the hyper beam plays from then on.
+    /// </summary>
+    private void StepHyperBeamColouring()
+    {
+        if (!Inventory.IsOn(Equipment.HyperBeam))
+        {
+            _hyperBeamCycle = null;
+            return;
+        }
+
+        _hyperBeamCycle ??= new SamusGlowPlay(Colours.Glow("hyper_beam_cycle"));
+        if (_hyperBeamCycle.Step() is { } shade)
+            Colours.LayOverBeams(shade);
+    }
+
     /// <summary>Reads her colours and shows the suit she wears. Called as she is made ready.</summary>
     private void ReadColours()
     {
@@ -219,6 +240,7 @@ public partial class Samus
     /// </summary>
     private void StepColours(int hurtCount)
     {
+        StepHyperBeamColouring();
         string suit = Colours.SuitOf(SuitWorn);
         if (State is CollectingSuitState)
         {

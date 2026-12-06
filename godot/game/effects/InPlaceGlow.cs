@@ -7,7 +7,8 @@ namespace Game.Effects;
 /// The glow of a picture drawn in place of an effect in depth (#4633 to #4637): with the 3D effects off, a shot, a blast,
 /// what an enemy spits, a health pickup, the grapple beam or the charge flare shows the cartridge's
 /// picture, and that picture gives off light as the effect it stands in for does: it shines over all of itself and
-/// lights the room about it (<see cref="SurfaceEmission"/>). While the effect shows, its picture is made clear and the
+/// lights the room about it (<see cref="SurfaceEmission"/>), in the colours it is shown in: a hyper beam's shot shines
+/// in the colours it cycles through, not those of the plasma beam it is pictured as. While the effect shows, its picture is made clear and the
 /// glow with it, so the glow is given once and left. A picture that already lights the room by a glow of its own is
 /// left as it is. Presentation alone: nothing of play reads it.
 /// </summary>
@@ -32,6 +33,6 @@ public static class InPlaceGlow
                 return;
         }
 
-        parent.AddChild(new SurfaceEmission { Name = name, Visual = path, ShinesPast = true });
+        parent.AddChild(new SurfaceEmission { Name = name, Visual = path, ShinesPast = true, FollowsColours = true });
     }
 }

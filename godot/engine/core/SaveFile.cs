@@ -31,8 +31,7 @@ public sealed class SaveFile
     public void Write(int slot, SaveData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        Directory.CreateDirectory(_folder);
-        File.WriteAllText(FileOf(slot), JsonSerializer.Serialize(data, Format));
+        Keep(FileOf(slot), JsonSerializer.Serialize(data, Format));
     }
 
     /// <summary>Reads the saved game a slot holds.</summary>
@@ -83,8 +82,7 @@ public sealed class SaveFile
     /// <summary>Records that the game has been completed.</summary>
     public void MarkCompleted()
     {
-        Directory.CreateDirectory(_folder);
-        File.WriteAllText(CompletedFile, "");
+        Keep(CompletedFile, "");
     }
 
     /// <summary>Drops the record that the game has been completed. Dropping one that is not kept changes nothing.</summary>
@@ -111,8 +109,7 @@ public sealed class SaveFile
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(value, Slots);
-            Directory.CreateDirectory(_folder);
-            File.WriteAllText(ChosenFile, value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Keep(ChosenFile, value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
     }
 
@@ -124,6 +121,19 @@ public sealed class SaveFile
 
     /// <summary>The file that is the record of the slot last chosen.</summary>
     private string ChosenFile => Path.Combine(_folder, "chosen");
+
+    /// <summary>
+    /// Writes <paramref name="text"/> as the file <paramref name="file"/> of the saves folder, making the folder if there is
+    /// none. A folder that stands where the file is kept, made there by hand, is deleted first, with all it holds: the
+    /// file's place is the game's, and a folder there would stop the game's writing it.
+    /// </summary>
+    private void Keep(string file, string text)
+    {
+        Directory.CreateDirectory(_folder);
+        if (Directory.Exists(file))
+            Directory.Delete(file, recursive: true);
+        File.WriteAllText(file, text);
+    }
 
     /// <summary>
     /// Deletes a record kept in the saves folder, when it is kept. The folder is made only by the first record written,

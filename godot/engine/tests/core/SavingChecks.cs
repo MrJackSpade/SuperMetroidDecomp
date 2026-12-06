@@ -70,6 +70,26 @@ public sealed class SavingChecks
     }
 
     [Check]
+    public void AFolderWhereARecordIsKeptIsDeletedForIt()
+    {
+        // A player made a folder named "completed" in the saves folder, and the ending's record of the completion,
+        // written there as the credits end, crashed the game.
+        using var assets = new TempAssets();
+        assets.With("saves/completed/note.txt", "made by hand");
+        assets.With("saves/chosen/note.txt", "made by hand");
+        assets.With("saves/slot2.json/note.txt", "made by hand");
+        var saves = new SaveFile(Path.Combine(assets.Folder, "saves"), 3);
+
+        saves.MarkCompleted();
+        saves.ChosenSlot = 3;
+        saves.Write(2, new SaveData { Room = "kept" });
+
+        Expect.True(saves.GameCompleted);
+        Expect.Equal(3, saves.ChosenSlot);
+        Expect.Equal("kept", saves.Read(2).Room);
+    }
+
+    [Check]
     public void ASlotThatCannotBeReadSaysSo()
     {
         using var assets = new TempAssets();

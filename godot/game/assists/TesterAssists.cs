@@ -29,7 +29,7 @@ public sealed class AssistSettings
     /// <summary>The way down to Tourian is open in the statues' hall, with no boss counted beaten.</summary>
     public bool TourianOpen { get; set; }
 
-    /// <summary>A saved game is loaded with its bosses, Shaktool's path and its eye doors as they were before she met them, outside Tourian.</summary>
+    /// <summary>A saved game is loaded with its bosses outside Tourian, Shaktool's path and all five eye doors as they were before she met them.</summary>
     public bool ResetsBossesOnLoad { get; set; }
 
     /// <summary>An escape's countdown runs as usual down to one second and stays there.</summary>

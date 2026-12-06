@@ -87,7 +87,7 @@ Releases named `-test.N` are test builds for playtesting.
 ## How to set up and play
 
 You need your own **Super Metroid Japan/USA NTSC v1.0 ROM** (`.smc` or `.sfc`), unheadered or with a 512-byte copier
-header. ZIP archives, PAL images, other revisions and patched ROMs are not supported. Your ROM is read, never changed.
+header. ZIP archives, PAL images, other revisions and patched ROMs are not supported.
 
 ### Windows
 

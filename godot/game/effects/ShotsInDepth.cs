@@ -573,7 +573,7 @@ public partial class ShotsInDepth : Node2D
     /// <summary>
     /// Effects in depth switched off: nothing of them drawn or lit, and every picture they would be drawn in place of
     /// shown as it is: her beam shots, the blasts, the pirates' eye beams, what enemies spit, her grapple beam and the
-    /// flare at her cannon.
+    /// flare at her cannon; each giving off light as its effect would (<see cref="InPlaceGlow"/>, #4633 to #4637).
     /// </summary>
     private void ShowPictures(Samus samus, Room room)
     {
@@ -623,17 +623,29 @@ public partial class ShotsInDepth : Node2D
                 || SparkInDepth.Of(visual.Picture) is not null
                 || (thing is Projectile shot && IsBeamShotInDepth(shot, visual, samus));
             if (drawnInDepth)
+            {
                 visual.Modulate = Colors.White;
+                InPlaceGlow.Give(visual);
+            }
         }
 
         if (samus.Grapple is { } grapple)
         {
             foreach (ActorVisual part in ChildrenOf<ActorVisual>(grapple))
+            {
                 part.Modulate = Colors.White;
+                InPlaceGlow.Give(part);
+            }
         }
 
         if (samus.Flare is { } flare)
-            flare.Modulate = Colors.White;
+        {
+            foreach (ActorVisual part in ChildrenOf<ActorVisual>(flare))
+            {
+                part.Modulate = Colors.White;
+                InPlaceGlow.Give(part);
+            }
+        }
     }
 
     /// <summary>

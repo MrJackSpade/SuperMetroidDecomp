@@ -191,7 +191,14 @@ public sealed class FlareInDepth
             return;
         }
 
-        flare.Modulate = new Color(1, 1, 1, 0);
+        // Each of its pictures made clear, not the flare as a whole: the glow each gives off with the 3D effects off
+        // (InPlaceGlow) goes dark only as its own picture is made clear.
+        foreach (Node child in flare.GetChildren())
+        {
+            if (child is ActorVisual part)
+                part.Modulate = new Color(1, 1, 1, 0);
+        }
+
         Room room = samus.Room;
         ActorVisual? glow = flare.GetNodeOrNull<ActorVisual>("Glow") is { Visible: true, ShownPicture: not null } shownGlow ? shownGlow : null;
         Vector2? cannon = glow is null ? null : room.ToLocal(glow.ToGlobal(glow.ShownMiddle));

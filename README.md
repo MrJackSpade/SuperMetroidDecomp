@@ -68,24 +68,7 @@ The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.
 - Map tiles (VARIA)
 - Redux physics (Super Metroid Redux)
 - Classic, GBA and Modern controls
-
-## Options
-
-The options menu opens from the title (OPTIONS) and from the pause screen.
-
-| Page | Settings |
-| --- | --- |
-| Graphics | ENABLE LIGHTS, DARKNESS, 3D EFFECTS, FILTER (RetroArch presets), ASPECT RATIO (16:9 or 4:3), RESOLUTION, FULL SCREEN |
-| Controls | STYLE (Classic, GBA, Modern), MAPPING, AUTO RUN |
-| Gameplay | ICON CANCEL, MOONWALK, ACCURATE TIME, FAST DOORS, FAST ELEVATORS, NO ITEM FANFARE, RESPIN, SPEEDKEEP, INFINITE SPACE JUMP, REDUX PHYSICS |
-| Audio | MUSIC and SOUND EFFECTS volume |
-| Language | TEXT (English or Japanese) |
-| Debug | Testers' tools: invincibility, infinite ammo, all equipment, unlock Tourian, reset bosses, hold the escape countdown, reveal the map, set the ending's clear time, and the glitched beams |
-
-- ICON CANCEL and MOONWALK are the cartridge's own special settings.
-- ACCURATE TIME shows the ending's clear time to the second, counting doors, pauses and messages.
-- RESPIN starts a spin with a fresh press of jump in mid-air. SPEEDKEEP keeps a running speed through a landing.
-  INFINITE SPACE JUMP removes the Space Jump's timing window.
+- Auto run
 
 ## Downloads
 

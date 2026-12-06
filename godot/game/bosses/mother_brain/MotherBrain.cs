@@ -78,7 +78,7 @@ public partial class MotherBrain : Enemy, IClosingStep
     [Export]
     public int RisenY { get; set; } = 188;
 
-    /// <summary>The sound of a shot that hurts her, by name.</summary>
+    /// <summary>The sound of a missile that hurts her in the tank, by name: out of it a hit makes no sound of hers.</summary>
     [Export, DataValue("hurt_sound")]
     public string HurtSound { get; set; } = "";
 
@@ -322,7 +322,9 @@ public partial class MotherBrain : Enemy, IClosingStep
         int damage = DamageOf(reaction, hit);
         if (damage == 0)
             return LeaveDud(hit);
-        Sound(HurtSound);
+        // Only in the tank does a hit cry out; out of it her head has no cry, as the cartridge's has none.
+        if (CurrentForm == Form.Glass)
+            Sound(HurtSound);
         FlashFor(13);
         HeadHealth = Math.Max(0, HeadHealth - damage);
 

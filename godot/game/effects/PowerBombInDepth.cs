@@ -12,7 +12,8 @@ namespace Game.Effects;
 /// sweep of its oval plays. From then a ball of fire with a noisy, churning surface fills the explosion,
 /// as large as the cartridge's oval as it grows and as bright as the cartridge's glow as it fades, lighting the
 /// room. The enemies the blast kills crumble to dust (<see cref="DustCrumble"/>). With effects in depth switched off
-/// (<see cref="Look.InDepth"/>) none of it is drawn and the bomb draws the cartridge's oval. Presentation alone: it
+/// (<see cref="Look.InDepth"/>) none of it is drawn and the bomb draws the cartridge's oval, its light alone lighting the
+/// room as the oval burns (#4639). Presentation alone: it
 /// reads the bomb it belongs to, and nothing of play reads it.
 /// </summary>
 public partial class PowerBombInDepth : Node2D
@@ -135,11 +136,15 @@ public partial class PowerBombInDepth : Node2D
     /// <inheritdoc/>
     public override void _Process(double delta)
     {
-        if (GetParent() is not PowerBomb bomb || bomb.GetParent() is not Room room || !room.Session.Light.Shows(Look.InDepth))
+        if (GetParent() is not PowerBomb bomb || bomb.GetParent() is not Room room)
         {
             HideUnshown(bend: true, blast: true);
             return;
         }
+
+        // With effects in depth switched off the bomb draws the cartridge's oval, and only the ball of fire's light is
+        // left of this, lighting the room as the oval burns (#4639).
+        bool inDepth = room.Session.Light.Shows(Look.InDepth);
 
         IReadOnlyList<int> ovals = bomb.ShownOvals, glows = bomb.ShownGlows;
         float full = ovals.Count == 0 ? 0 : ovals.Max();
@@ -150,7 +155,7 @@ public partial class PowerBombInDepth : Node2D
         // from the bomb outward, held as it was beyond the release's ring.
         float run = shown >= 0 && shown <= WaveUpdates ? (float)shown / WaveUpdates : -1;
         float pull = run >= 0 ? 1 : bomb.FuseLeft is > 0 and <= PullUpdates ? Mathf.Pow(1 - (float)bomb.FuseLeft / PullUpdates, 2) : 0;
-        bool bending = full > 0 && (pull > 0 || run >= 0);
+        bool bending = inDepth && full > 0 && (pull > 0 || run >= 0);
         if (bending)
         {
             float waveAt = run >= 0 ? WaveReach * (1 - Mathf.Pow(1 - run, 2)) : -1;
@@ -164,7 +169,10 @@ public partial class PowerBombInDepth : Node2D
         {
             float bright = Brightness(glows[shown]) / peak;
             var radii = new Vector2(ovals[shown], bomb.DownOf(ovals[shown]));
-            _blast.Show(radii * 1.2f, ("radii", radii), ("glow", 1.3f * bright), ("heat", 0.35f + 0.65f * bright), ("seed", Seed(bomb)));
+            if (inDepth)
+                _blast.Show(radii * 1.2f, ("radii", radii), ("glow", 1.3f * bright), ("heat", 0.35f + 0.65f * bright), ("seed", Seed(bomb)));
+            else
+                _blast.Visible = false;
             _light.Enabled = bright > 0.02f;
             _light.Energy = 3.2f * bright;
             _light.TextureScale = Math.Max(0.2f, radii.X / 110f);

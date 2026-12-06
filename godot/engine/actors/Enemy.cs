@@ -1269,8 +1269,10 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     {
         if (Visual is null)
             return;
-        bool frozen = ShowsFrozenLook, flashes = !frozen && ShowsHurtFlash;
-        Visual.Tint(frozen && _frozenColours is null ? FrozenTint : flashes && _hurtColours is null ? HurtTint : RestingTint);
+        // The hurt flash is asked first, on its own turns, over the enemy's own look: a frozen enemy shows its frozen
+        // look only while the flash does not, as the cartridge's draw chooses.
+        bool flashes = ShowsHurtFlash, frozen = !flashes && ShowsFrozenLook;
+        Visual.Tint(flashes && _hurtColours is null ? HurtTint : frozen && _frozenColours is null ? FrozenTint : RestingTint);
         ShowColours(_frozenColours, frozen, FrozenColours, _frozenShownOn);
         ShowColours(_hurtColours, flashes, HurtFlashColours, _flashShownOn);
     }

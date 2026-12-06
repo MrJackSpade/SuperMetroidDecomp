@@ -44,6 +44,16 @@ internal sealed partial class EngineObjectFile
         return this;
     }
 
+    /// <summary>
+    /// Has an enemy drawn in front of every tile of the room ("in_front_of_tiles", which every enemy reads), as the
+    /// cartridge draws every one of its pictures.
+    /// </summary>
+    internal EngineObjectFile InFrontOfTiles()
+    {
+        Data["in_front_of_tiles"] = true;
+        return this;
+    }
+
     /// <summary>Gives a group of its data that is not one of its type's named values.</summary>
     internal EngineObjectFile Group(string name, JsonNode value)
     {

@@ -104,6 +104,13 @@ public static class RoomDepth
     public const int InFrontOfRoom = 30;
 
     /// <summary>
+    /// A weapon's blast drawn in depth: over every tile, those drawn in front of the room's things too, so that a burst
+    /// at a door is not cut by its shell; under what lies in front of the room, which the cartridge draws over
+    /// its bursts, as a Draygon cannon's shield flashing as a missile strikes it.
+    /// </summary>
+    public const int Blasts = 25;
+
+    /// <summary>
     /// A backdrop taken from the room's colours (<see cref="Backdrop.DarkensRoom"/>): over the room and everything in
     /// it, which it darkens, under its liquid, which the cartridge lays over the room with it.
     /// </summary>

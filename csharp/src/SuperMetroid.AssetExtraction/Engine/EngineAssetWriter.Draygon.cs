@@ -472,6 +472,10 @@ public sealed partial class EngineAssetWriter
             .Group("reactions", reactions)
             .Group("picture_offsets", new JsonObject { ["left"] = Corner(DraygonCannonDraw.LeftShield), ["right"] = Corner(DraygonCannonDraw.RightShield) })
             .Group("shots", new JsonObject { ["shot"] = shot })
+            // Its two blocks are drawn whole in front of everything, its shield, the shield's flash and its sparks alike
+            // (each picture's part in front is the whole of it): so a missile's burst at it lies behind the flash that
+            // shows the hit.
+            .InFrontOfTiles()
             .Collider("Solid", core.Left, core.Top, core.Width, core.Height)
             .Collider("Hurtbox", core.Left, core.Top, core.Width, core.Height);
         foreach ((DraygonCannonOrientation way, string side) in new[] { (DraygonCannonOrientation.Left, "left"), (DraygonCannonOrientation.Right, "right") })

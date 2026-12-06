@@ -184,10 +184,11 @@ public partial class ShotsInDepth : Node2D
     public ShotsInDepth()
     {
         _shotsLayer = new Layer(this, "Shots");
-        // A blast is drawn over everything of the room, the tiles drawn in front of what stands in it as well (a door's
-        // shell, the near side of a pipe): it bursts where the shot meets them.
+        // A blast is drawn over every tile of the room, the tiles drawn in front of what stands in it as well (a door's
+        // shell, the near side of a pipe): it bursts where the shot meets them. What lies in front of the room lies in
+        // front of it, as the cartridge draws such things over its bursts.
         _blastsLayer = new Layer(this, "Blasts");
-        _blastsLayer.Shown.ZIndex = RoomDepth.InFrontOfRoom;
+        _blastsLayer.Shown.ZIndex = RoomDepth.Blasts;
         // What an enemy spits lies behind all the room's things, as launched things that they are drawn over: a
         // fireball comes out of its spitter's mouth, not over its face.
         _spitsLayer = new Layer(this, "Spits");

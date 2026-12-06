@@ -182,7 +182,11 @@ public sealed class MovieCheck
         return differences;
     }
 
-    /// <summary>The enemies of the kinds decided, as sets of places: the cartridge's entries of each type against the room's living enemies of it.</summary>
+    /// <summary>
+    /// The enemies of the kinds decided, as sets of places: the cartridge's entries of each type against the room's living
+    /// enemies of it. Of a room the game plays in parts, only the cartridge's enemies on the side played are compared
+    /// (<see cref="CartridgeRooms.OnSidePlayed"/>).
+    /// </summary>
     private void CompareEnemies(List<string> differences, PlayingMode playing)
     {
         var kept = new SortedDictionary<string, List<(int X, int Y)>>(StringComparer.Ordinal);
@@ -202,7 +206,9 @@ public sealed class MovieCheck
                 continue;
             if (!CartridgeEnemies.Kinds.TryGetValue(kind, out CartridgeEnemies.Kind? how))
                 _undecided.Add(kind);
-            else if (how.GameType is { } type && !parts.IsPart(kind, how))
+            else if (how.GameType is { } type && !parts.IsPart(kind, how) &&
+                CartridgeRooms.OnSidePlayed(playing.Room.SceneFilePath, playing.Room.Version?.LayoutFile ?? "",
+                    _trace.Word(at + Cartridge.EnemyX), _trace.Word(at + Cartridge.EnemyY)))
                 kept[type].Add((_trace.Word(at + Cartridge.EnemyX), _trace.Word(at + Cartridge.EnemyY)));
         }
 

@@ -275,4 +275,22 @@ public static class CartridgeRooms
         [0xE06B] = "res://game/rooms/ceres/ceres_ridley_hallway.tscn",
         [0xE0B5] = "res://game/rooms/ceres/ceres_ridley.tscn",
     };
+
+    /// <summary>
+    /// Whether a place of the cartridge's level lies on the side of <paramref name="scene"/> that the game plays in
+    /// <paramref name="layoutFile"/>: a room with a part played as a room of its own is played either in the part's
+    /// layout, whose file ends with the part's name, or in the rest. A room with no such part is played whole.
+    /// </summary>
+    public static bool OnSidePlayed(string scene, string layoutFile, int x, int y)
+    {
+        if (!Parts.TryGetValue(scene, out (string Name, int X, int Y, int Width, int Height) part))
+            return true;
+        bool inPart = x >= part.X && x < part.X + part.Width && y >= part.Y && y < part.Y + part.Height;
+        return inPart == layoutFile.EndsWith($"_{part.Name}.json", System.StringComparison.Ordinal);
+    }
+
+    private static readonly System.Collections.Generic.Dictionary<string, (string Name, int X, int Y, int Width, int Height)> Parts = new()
+    {
+        ["res://game/rooms/brinstar/green_brinstar_main_shaft.tscn"] = ("way_down", 256, 0, 768, 3072),
+    };
 }

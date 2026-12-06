@@ -54,6 +54,8 @@ The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.
 
 ## Features
 
+All optional, except the map tiles.
+
 - Widescreen
 - Dynamic lighting and shadows
 - 3D effects
@@ -69,6 +71,7 @@ The goals and rules in full are in [the v1.0.0 manifesto](docs/v1.0.0-manifesto.
 - Redux physics (Super Metroid Redux)
 - Classic, GBA and Modern controls
 - Auto run
+- Clear time to the second
 
 ## Downloads
 

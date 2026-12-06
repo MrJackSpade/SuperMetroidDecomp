@@ -310,8 +310,8 @@ public abstract partial class GameDefinition : Resource
     public int SpentDropUpdates { get; set; }
 
     /// <summary>
-    /// For how many updates in turn a hurt enemy shows its flash and then its own look, by the updates its flash
-    /// has left. None: the flash shows on every update it runs.
+    /// For how many updates in turn a hurt enemy shows its flash and then its own look, by the enemies' passes
+    /// counted with the one it is drawn after, which every enemy shares. None: the flash shows on every update it runs.
     /// </summary>
     [Export]
     public int EnemyFlashUpdatesEachWay { get; set; }

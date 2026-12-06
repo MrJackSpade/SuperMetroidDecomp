@@ -1329,9 +1329,9 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
 
     /// <summary>
     /// Whether the picture of this update shows the enemy's hurt flash: while the flash still runs once the turn
-    /// has counted it down, on so many updates in turn as the game's definition gives the flash, by the updates the
-    /// flash has left. An enemy that shows its hurt its own way, and not by the flash every enemy shares, says so
-    /// here.
+    /// has counted it down, on so many updates in turn as the game's definition gives the flash, by the enemies'
+    /// passes counted with this one, which every enemy shares, so all that flash at once flash together. An enemy
+    /// that shows its hurt its own way, and not by the flash every enemy shares, says so here.
     /// </summary>
     protected virtual bool ShowsHurtFlash
     {
@@ -1340,7 +1340,8 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
             if (!_flash.IsRunning)
                 return false;
             int each = Room.Session.Definition.EnemyFlashUpdatesEachWay;
-            return each == 0 || _flash.Remaining % (2 * each) >= each;
+            // The enemies are drawn once their pass is over, so the pass counted is this one too.
+            return each == 0 || (Room.Session.EnemyPasses + 1) / each % 2 == 1;
         }
     }
 

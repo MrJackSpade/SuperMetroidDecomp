@@ -182,10 +182,21 @@ public partial class AirBake : Node
             _room.AddChild(new LightOccluder2D { Occluder = rock.Occluder, Transform = inputs.Turn * rock.Transform, OccluderLightMask = rock.OccluderLightMask });
         foreach (Blocker blocker in inputs.Blockers)
             _room.AddChild(new LightOccluder2D { Occluder = blocker.Polygon, Transform = blocker.At, OccluderLightMask = blocker.Mask });
+        // Godot copies a light's picture into its atlas of lights' pictures once, as the first light is handed it, and
+        // again only after no light holds it: so a heat glow's light takes each softening it finishes, handed its picture
+        // afresh. A twin handed the same picture would hold it, and it and the glow's own light would keep the copy first
+        // made. Each bake hands its twins pictures of their own, copied as they are now.
+        var copies = new Dictionary<Texture2D, Texture2D>();
         foreach (StillLight light in inputs.Lights)
         {
+            if (!copies.TryGetValue(light.Picture, out Texture2D? own))
+            {
+                own = ImageTexture.CreateFromImage(light.Picture.GetImage());
+                copies[light.Picture] = own;
+            }
+
             var twin = new PointLight2D();
-            light.Cast(twin, light.At);
+            (light with { Picture = own }).Cast(twin, light.At);
             twin.RangeItemCullMask = AirLight.Mask;
             twin.ShadowItemCullMask = light.ShadowMask | AirLight.Mask;
             _room.AddChild(twin);

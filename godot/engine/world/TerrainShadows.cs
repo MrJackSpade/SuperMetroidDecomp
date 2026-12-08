@@ -91,6 +91,12 @@ public partial class TerrainShadows : Node2D
     /// <summary>Whether it has been built: what light meets is known.</summary>
     internal bool IsBuilt => _solid is not null;
 
+    /// <summary>Every occluder it casts now, patch by patch.</summary>
+    internal IEnumerable<LightOccluder2D> Occluders => _patches.SelectMany(patch => patch);
+
+    /// <summary>How many times it has cast occluders: it changes whenever what casts the rock's shadows may have (#4715, the air's bake).</summary>
+    internal int Casts { get; private set; }
+
     /// <summary>
     /// Whether light meets rock at <paramref name="at"/>, a point on the canvas: the pixel of the room under it stops light,
     /// as the shadows were last built and as they are turned now. Past the room's edges is rock.
@@ -458,6 +464,7 @@ public partial class TerrainShadows : Node2D
     /// <summary>Casts every outline of <paramref name="lines"/>, each as it casts, kept in <paramref name="into"/>.</summary>
     private void CastAll(List<(Vector2[] Points, bool Closed, OccluderPolygon2D.CullModeEnum Cull)> lines, List<LightOccluder2D> into)
     {
+        Casts++;
         foreach ((Vector2[] points, bool closed, OccluderPolygon2D.CullModeEnum cull) in lines)
             Cast(points, closed, cull, into);
     }

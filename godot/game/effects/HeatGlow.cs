@@ -22,7 +22,7 @@ namespace Game.Effects;
 /// ".glow_front.png") where any of it glows, and it is drawn laid as the picture is, over it, its light thrown from
 /// where the picture lies, scrolling with it. Presentation alone: nothing of play reads it.
 /// </summary>
-public partial class HeatGlow : Node2D, IPlaced, IRecoloured
+public partial class HeatGlow : Node2D, IPlaced, IRecoloured, IStillLights
 {
     /// <summary>
     /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
@@ -94,6 +94,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     public override void _Ready()
     {
         _room = GetParent<Room>();
+        _room.Terrain.ShowStill(this);
         Material = new CanvasItemMaterial
         {
             BlendMode = CanvasItemMaterial.BlendModeEnum.Add,
@@ -109,12 +110,20 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
     /// <inheritdoc/>
     public override void _ExitTree()
     {
+        _room?.Terrain.UnshowStill(this);
         if (_room is { } room && _shownOn)
             room.Terrain.TilesChanged -= Follow;
 
         // What reads a softening's first pass lets go of it first: its viewports may be freed in either order.
         foreach (Glowing glow in AllGlows)
             glow.LetGo();
+    }
+
+    /// <inheritdoc/>
+    public void StillLights(Terrain terrain, List<StillLight> into)
+    {
+        foreach (Glowing glow in AllGlows)
+            glow.AddThrown(terrain, into);
     }
 
     /// <inheritdoc/>
@@ -358,16 +367,25 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             if (!of.Throws)
                 return;
             var bake = new Baked(of, name, _behindShown, _frontShown);
-            var light = new PointLight2D
-            {
-                Name = $"{name}Light", Position = at + new Vector2(behind.GetWidth(), behind.GetHeight()) / 2, Height = 30,
-                // The light is the glowing rock's own, spread from it: no rock stands between the two.
-                ShadowEnabled = false,
-            };
-            AirLight.ShowIn(light);
-            light.Texture = bake.Light;
+            // The light is the glowing rock's own, spread from it: no rock stands between the two. It stands still, and
+            // shows in the room's air through its bake.
+            _still = new StillLight(
+                at + new Vector2(behind.GetWidth(), behind.GetHeight()) / 2, bake.Light, 0, 1, Vector2.Zero, Colors.White, 30, false,
+                Light2D.ShadowFilterEnum.None, 1);
+            var light = new PointLight2D { Name = $"{name}Light" };
+            _still.Cast(light, _still.At);
             on.AddChild(light);
             _thrown = (light, bake);
+        }
+
+        /// <summary>The light it throws, as its parent places it; its picture counted as drawn again each time a softening finishes.</summary>
+        private StillLight _still;
+
+        /// <summary>Adds the light it throws, if it throws one, standing where it stands now in <paramref name="terrain"/>'s pixels.</summary>
+        public void AddThrown(Terrain terrain, List<StillLight> into)
+        {
+            if (_thrown is { } thrown)
+                into.Add(_still with { At = terrain.ToLocal(thrown.Light.GlobalPosition) });
         }
 
         /// <summary>The light it throws and what softens it; none for a glow that throws no light.</summary>
@@ -385,6 +403,7 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             // softening read into it, the light copies it as it is now.
             thrown.Light.Texture = null;
             thrown.Light.Texture = thrown.Bake.Light;
+            _still = _still with { PictureMade = _still.PictureMade + 1 };
         }
 
         /// <summary>How a glow that shines red as shown is drawn; null for one in its pictures' own colours.</summary>

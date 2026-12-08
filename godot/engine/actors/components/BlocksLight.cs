@@ -24,7 +24,13 @@ public partial class BlocksLight : LightOccluder2D
     /// </summary>
     public const int OwnGlowMask = 256;
 
+    /// <summary>The group every one is in while it is in play, so the air's bake finds what stops its lights (#4715).</summary>
+    public static readonly StringName Group = "blocks_light";
+
     public BlocksLight() => OccluderLightMask = Mask;
+
+    /// <inheritdoc/>
+    public override void _EnterTree() => AddToGroup(Group);
 
     /// <summary>The collider whose rectangle blocks the light, from the thing.</summary>
     [Export]

@@ -1233,6 +1233,23 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// <summary>The air over the open pixels of the tiles' pieces drawn in front, as over the wall beside them.</summary>
     private AirLight? _frontAir;
 
+    /// <summary>The light that stands still in the room, summed once for its air (#4715), and shown beside each layer of the air.</summary>
+    private AirBake? _airBake;
+    private BakedAir? _bakedAir, _frontBakedAir;
+
+    /// <summary>
+    /// Has its air show the lights that stand still of <paramref name="source"/> (<see cref="StillLight"/>), every one it
+    /// has, through its bake (#4715), until it leaves (<see cref="UnshowStill"/>). A terrain whose light does not meet its
+    /// rock has no air, and shows none.
+    /// </summary>
+    internal void ShowStill(IStillLights source) => _airBake?.Join(source);
+
+    /// <summary>Has its air show <paramref name="source"/>'s still lights no more.</summary>
+    internal void UnshowStill(IStillLights source) => _airBake?.Leave(source);
+
+    /// <summary>How light meets its rock; none where its light does not.</summary>
+    internal TerrainShadows? Shadows => _shadows;
+
     /// <summary>The light on the room's pictures of its rock other than its tiles: a turning floor's (<see cref="LightAlso"/>).</summary>
     private readonly List<TerrainLight> _alsoLit = [];
 
@@ -1258,6 +1275,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _shadows.Transform = turn;
         _air?.Turn(turn);
         _frontAir?.Turn(turn);
+        _bakedAir?.Turn(turn);
+        _frontBakedAir?.Turn(turn);
     }
 
     /// <inheritdoc/>
@@ -1281,6 +1300,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         TileChunks.DrawFor(this, _midLight, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.MidGround, tiles));
         _air = new AirLight { Name = "Air", Of = this };
         AddChild(_air, forceReadableName: false, InternalMode.Back);
+        _airBake = new AirBake { Name = "AirBake", Of = this };
+        AddChild(_airBake, forceReadableName: false, InternalMode.Back);
+        _bakedAir = new BakedAir { Name = "BakedAir", Of = this };
+        AddChild(_bakedAir, forceReadableName: false, InternalMode.Back);
+        _airBake.ShowOn(_bakedAir);
         LightFront();
         if (_layout is not null)
             FollowLight();
@@ -1353,6 +1377,11 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         if (_content is not null && TilesThatLight().Any())
             AddChild(new TileLamps { Name = "Lamps", Of = this, Content = _content }, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _frontAir, (on, tiles) => DrawFront(on, FrontTiles.All, tiles));
+        // The still lights' share of that air, drawn over the same pieces.
+        _frontBakedAir = new BakedAir { Name = "FrontBakedAir", ZIndex = RoomDepth.TilesInFront };
+        AddChild(_frontBakedAir, forceReadableName: false, InternalMode.Back);
+        (_airBake ?? throw new InvalidOperationException("The terrain's air bake is made before its front's light.")).ShowOn(_frontBakedAir);
+        TileChunks.DrawFor(this, _frontBakedAir, (on, tiles) => DrawFront(on, FrontTiles.All, tiles));
     }
 
     private EdgeLight? _frontOpenLight;
@@ -1385,6 +1414,8 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         _frontWallLight?.Follow(depth, size);
         _air?.Follow(depth, size);
         _frontAir?.Follow(depth, size);
+        _bakedAir?.Follow(depth, size);
+        _frontBakedAir?.Follow(depth, size);
         foreach (TerrainLight also in _alsoLit)
             also.Follow(depth, size);
     }

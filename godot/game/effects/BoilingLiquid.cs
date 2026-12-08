@@ -24,7 +24,7 @@ namespace Game.Effects;
 /// and shown in the room's air. With effects in depth switched off (<see cref="Engine.World.Look.InDepth"/>) the liquid shows
 /// its own pictures, as the cartridge's, and only the lights stand over it. Presentation alone: nothing of play reads it.
 /// </summary>
-public partial class BoilingLiquid : Node2D, IPlaced
+public partial class BoilingLiquid : Node2D, IPlaced, IStillLights
 {
     /// <summary>
     /// Its looks' uniforms, each named once: a name given as text is made a new name each time it is set, an
@@ -297,7 +297,47 @@ public partial class BoilingLiquid : Node2D, IPlaced
         // Both show what lies behind them, read from the screen as it stands at the liquid's depth.
         AddChild(_readScreen);
         AddChild(_drawn);
+        // Its lamps stand still, but for the tide: they show in the room's air through its bake.
+        _room.Terrain.ShowStill(this);
+    }
 
+    /// <inheritdoc/>
+    public override void _ExitTree() => _room?.Terrain.UnshowStill(this);
+
+    /// <summary>Whether it throws its light now: not while it lies below the room or no higher than a tile, nor where the room's light does not meet its rock.</summary>
+    private static bool Lit(Liquid liquid, Room room) => !liquid.LiesBelowRoom && liquid.Surface.Whole > room.Terrain.TileSize && room.Terrain.HasShadows;
+
+    /// <summary>
+    /// The lamp over <paramref name="x"/> along a surface at <paramref name="surfaceY"/>, in the room's pixels, casting the
+    /// rock's shadows or not, in <paramref name="colour"/>.
+    /// </summary>
+    internal static StillLight Lamp(float x, bool shadows, int surfaceY, Color colour) => new(
+        new Vector2(x, surfaceY - LampsOver), LightPictures.Round, 0, LampReach, Vector2.Zero, colour, 40, shadows,
+        Light2D.ShadowFilterEnum.Pcf5, 1 | BlocksLight.Mask);
+
+    /// <summary>
+    /// Adds to <paramref name="into"/> a lamp at every place of <paramref name="places"/> along a surface at
+    /// <paramref name="surfaceY"/>, wherever the view is, each standing where <paramref name="toTerrain"/> puts its place in
+    /// the room in the terrain's pixels.
+    /// </summary>
+    internal static void Lamps(IReadOnlyList<(float X, bool Shadows)> places, int surfaceY, Color colour, Transform2D toTerrain, List<StillLight> into)
+    {
+        foreach ((float x, bool shadows) in places)
+        {
+            StillLight lamp = Lamp(x, shadows, surfaceY, colour);
+            into.Add(lamp with { At = toTerrain * lamp.At });
+        }
+    }
+
+    /// <inheritdoc/>
+    public void StillLights(Terrain terrain, List<StillLight> into)
+    {
+        ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(into);
+        if (_liquid is not { } liquid || _room is not { } room || !Lit(liquid, room) || _placedFor is null)
+            return;
+        // From the room's pixels to the terrain's: a shake of the room throws the terrain, and not its lamps.
+        Lamps(_lampsAt, liquid.Surface.Whole, _lightColour, terrain.GlobalTransform.AffineInverse() * room.GlobalTransform, into);
     }
 
     /// <inheritdoc/>
@@ -333,7 +373,7 @@ public partial class BoilingLiquid : Node2D, IPlaced
 
         // Its lamps stand over each stretch of its surface open to the air, a lamp's reach past what the display shows.
         PixelRect shown = room.Session.Shown.RectOf(room.Session.Camera);
-        bool lit = !liquid.LiesBelowRoom && liquid.Surface.Whole > room.Terrain.TileSize && room.Terrain.HasShadows;
+        bool lit = Lit(liquid, room);
         int surfaceY = liquid.Surface.Whole;
         int restsAt = liquid.Level.Whole;
         if (lit && _placedFor != restsAt)
@@ -352,22 +392,16 @@ public partial class BoilingLiquid : Node2D, IPlaced
                 continue;
             if (used == _lamps.Count)
             {
-                var made = new PointLight2D
-                {
-                    Name = $"Lamp{_lamps.Count}", Texture = LightPictures.Round, TextureScale = LampReach, Height = 40,
-                    ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf5, ShadowItemCullMask = 1 | BlocksLight.Mask,
-                };
-                AirLight.ShowIn(made);
+                var made = new PointLight2D { Name = $"Lamp{_lamps.Count}" };
                 AddChild(made);
                 _lamps.Add(made);
             }
 
             PointLight2D lamp = _lamps[used++];
             lamp.Enabled = true;
-            lamp.ShadowEnabled = shadows;
             // It rises and falls with the surface, over the same place along it.
-            lamp.Position = new Vector2(x, surfaceY - LampsOver) - Position;
-            lamp.Color = _lightColour;
+            StillLight still = Lamp(x, shadows, surfaceY, _lightColour);
+            still.Cast(lamp, still.At - Position);
             // Each flickers a little on its own, as the surface it stands over burns.
             float flicker = 1 + 0.08f * MathF.Sin(time * 3.1f + at * 1.7f) + 0.05f * MathF.Sin(time * 7.3f + at * 0.9f);
             // At the share every light is given (#4673).

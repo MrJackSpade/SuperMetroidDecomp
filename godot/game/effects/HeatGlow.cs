@@ -354,8 +354,11 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
             on.AddChild(Shine);
             on.AddChild(FrontShine);
 
-            // A glow that throws no light has none, nor anything softening one.
-            if (!of.Throws)
+            // A glow that throws no light has none, nor anything softening one; nor has a glow whose maps, as written,
+            // hold no glowing pixel: a tile only ever glows again as it was written (Show), so it can never light. Its
+            // light would light nothing and cost all its picture covers, the whole room's, on every pixel it falls on
+            // (#4714: two of the Magdollite Tunnel's four).
+            if (!of.Throws || !Glows(behind) && !Glows(front))
                 return;
             var bake = new Baked(of, name, _behindShown, _frontShown);
             var light = new PointLight2D
@@ -372,6 +375,21 @@ public partial class HeatGlow : Node2D, IPlaced, IRecoloured
 
         /// <summary>The light it throws and what softens it; none for a glow that throws no light.</summary>
         private readonly (PointLight2D Light, Baked Bake)? _thrown;
+
+        /// <summary>Whether a written map holds a pixel that glows: one shown, in a colour, as its softening adds it.</summary>
+        private static bool Glows(Image map)
+        {
+            if (map.GetFormat() != Image.Format.Rgba8)
+                throw new InvalidOperationException($"A glow's map is held as {map.GetFormat()}, not {Image.Format.Rgba8}.");
+            byte[] pixels = map.GetData();
+            for (int at = 0; at < pixels.Length; at += 4)
+            {
+                if (pixels[at + 3] != 0 && (pixels[at] != 0 || pixels[at + 1] != 0 || pixels[at + 2] != 0))
+                    return true;
+            }
+
+            return false;
+        }
 
         /// <summary>Throws its light, if it throws one, as strongly as <paramref name="energy"/>, softened as it is now.</summary>
         public void Throw(float energy)

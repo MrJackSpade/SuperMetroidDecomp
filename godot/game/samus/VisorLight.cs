@@ -82,7 +82,7 @@ public partial class VisorLight : Node2D
     /// <summary>Her beam as it falls on what it lights: the rock, her foes, the room's things.</summary>
     private readonly PointLight2D _beam = new()
     {
-        Name = "Beam", TextureScale = BeamReach, Color = Visor, Energy = BeamStrength, Height = 160,
+        Name = "Beam", Color = Visor, Energy = BeamStrength, Height = 160,
         // Its shadows' edges are softened, so the skin of rock it lights fades into the dark.
         ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
         RangeItemCullMask = BehindFront.Mask,
@@ -94,7 +94,7 @@ public partial class VisorLight : Node2D
     /// </summary>
     private readonly PointLight2D _beamInAir = new()
     {
-        Name = "BeamInAir", TextureScale = BeamReach * ShownInAir, Color = Visor, Energy = BeamStrength, Height = 160,
+        Name = "BeamInAir", Color = Visor, Energy = BeamStrength, Height = 160,
         ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
         RangeItemCullMask = 0,
     };
@@ -115,7 +115,8 @@ public partial class VisorLight : Node2D
         // The glint on the glass shows on what it falls on alone, not in the air.
         _point.RangeItemCullMask = BehindFront.Mask;
 
-        _beam.Texture = _beamInAir.Texture = LightPictures.Cone(Across);
+        LightPictures.Cast(_beam, LightPictures.Cone(Across), BeamReach);
+        LightPictures.Cast(_beamInAir, LightPictures.Cone(Across), BeamReach * ShownInAir);
         AddChild(_front);
         AddChild(_point);
         AddChild(_beam);

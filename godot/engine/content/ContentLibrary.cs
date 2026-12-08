@@ -43,6 +43,9 @@ public sealed class ContentLibrary
         /// <summary>The pictures of rooms' tiles read so far, as images, by path (<see cref="TileSurfaces"/>).</summary>
         public Dictionary<string, PictureSurfaces> Tiles { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>Whether the part in front of each tile picture asked about so far covers it whole, by path (<see cref="FrontCoversWhole"/>).</summary>
+        public Dictionary<string, bool> FrontCovers { get; } = new(StringComparer.Ordinal);
+
         /// <summary>
         /// The files found in the assets folder, by their full path: a file found stays, as nothing takes assets away
         /// while the game runs. One not found is looked for again, as one extracted meanwhile may be there. Every picture
@@ -398,6 +401,32 @@ public sealed class ContentLibrary
             return known;
         string front = Path.ChangeExtension(path, null) + FrontEnding;
         return _frontPaths[path] = !path.EndsWith(FrontEnding, StringComparison.Ordinal) && Has(front) ? front : null;
+    }
+
+    /// <summary>
+    /// Whether the part in front of the tile picture at <paramref name="path"/> covers the whole of it: the picture has
+    /// such a part (<see cref="FrontOf"/>), and that part is opaque at every pixel where the picture itself is not
+    /// clear. Nothing drawn under such a part, on the picture's own pixels, is ever seen while the part is drawn as it
+    /// is. A fact of the two pictures, worked out once and kept with them (<see cref="TileSurfaces"/>).
+    /// </summary>
+    /// <exception cref="ContentException">The part in front is not the picture's size.</exception>
+    public bool FrontCoversWhole(string path)
+    {
+        path = ForSet(path);
+        if (_textures.FrontCovers.TryGetValue(path, out bool known))
+            return known;
+        if (FrontOf(path) is not { } front)
+            return _textures.FrontCovers[path] = false;
+        Image picture = TileSurfaces(path).Picture, part = TileSurfaces(front).Picture;
+        if (part.GetSize() != picture.GetSize())
+            throw new ContentException(front, $"is {part.GetWidth()} by {part.GetHeight()}, not the {picture.GetWidth()} by {picture.GetHeight()} of the picture it is the part in front of.");
+
+        // Four bytes a pixel, the last how opaque it is.
+        byte[] under = picture.GetData(), over = part.GetData();
+        bool covers = true;
+        for (int at = 3; at < under.Length && covers; at += 4)
+            covers = under[at] == 0 || over[at] == byte.MaxValue;
+        return _textures.FrontCovers[path] = covers;
     }
 
     /// <summary>The picture file at <paramref name="path"/>, read as an image.</summary>

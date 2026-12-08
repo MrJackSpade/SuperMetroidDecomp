@@ -254,6 +254,12 @@ public sealed class Recolouring
         Show();
     }
 
+    /// <summary>
+    /// Whether any colour is shown see-through now (<see cref="ColourSwap.To"/>): the thing's pixels of that colour show
+    /// what lies under them, for as long as the change is kept.
+    /// </summary>
+    public bool ShowsThrough => _asked.Exists(asked => asked.Swaps.Any(swap => swap.To.A < 1f));
+
     /// <summary>Whether <paramref name="source"/> has asked for changes of colours that are kept now.</summary>
     public bool Shows(string source) => _asked.Exists(asked => asked.Source == source);
 

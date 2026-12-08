@@ -17,7 +17,17 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     private Ui.Recolouring? _recolouring;
 
     /// <inheritdoc/>
-    public void Recolour(string source, IReadOnlyList<ColourSwap> swaps) => (_recolouring ??= new Ui.Recolouring(this)).Recolour(source, swaps);
+    public void Recolour(string source, IReadOnlyList<ColourSwap> swaps)
+    {
+        _recolouring ??= new Ui.Recolouring(this);
+        bool through = _recolouring.ShowsThrough;
+        _recolouring.Recolour(source, swaps);
+
+        // A colour shown see-through shows what lies under the part in front: the wall's light under it is seen for as
+        // long as it is, so every piece is drawn again as it begins and as it ends (LightSeenAt).
+        if (_recolouring.ShowsThrough != through)
+            PiecesChanged?.Invoke(null);
+    }
 
     /// <inheritdoc/>
     public bool ShowsPicturesIn(string place)
@@ -1275,7 +1285,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
             layer.LightMask = 0;
         _light = new TerrainLight { Name = "Light", LightMask = BehindFront.Lit };
         AddChild(_light, forceReadableName: false, InternalMode.Back);
-        TileChunks.DrawFor(this, _light, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.Wall, tiles));
+        TileChunks.DrawFor(this, _light, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.Wall, tiles, lightSeenOnly: true));
         _midLight = new TerrainLight { Name = "MidGroundLight", RoomPlace = this, ZAsRelative = false, ZIndex = RoomDepth.MidGround, LightMask = BehindFront.Lit };
         AddChild(_midLight, forceReadableName: false, InternalMode.Back);
         TileChunks.DrawFor(this, _midLight, (on, tiles) => DrawTiles(on, TerrainLayer.Kind.MidGround, tiles));
@@ -2030,7 +2040,14 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
     /// columns) that lie in one layer, or of all of them for none: for a pass over its tiles drawn in pieces
     /// (<see cref="TileChunks"/>), its own or something that shows its tiles again somewhere else (<see cref="LitTiles"/>).
     /// </summary>
-    internal void DrawTiles(CanvasItem on, TerrainLayer.Kind? layer, Rect2I tiles)
+    internal void DrawTiles(CanvasItem on, TerrainLayer.Kind? layer, Rect2I tiles) => DrawTiles(on, layer, tiles, lightSeenOnly: false);
+
+    /// <summary>
+    /// Draws the tiles as <see cref="DrawTiles(CanvasItem, TerrainLayer.Kind?, Rect2I)"/> does, and with
+    /// <paramref name="lightSeenOnly"/> only those of them whose light can be seen (<see cref="LightSeenAt"/>): the pass
+    /// that adds the light on the wall's tiles.
+    /// </summary>
+    private void DrawTiles(CanvasItem on, TerrainLayer.Kind? layer, Rect2I tiles, bool lightSeenOnly)
     {
         if (_layout is null || _atlas is null)
             return;
@@ -2042,12 +2059,29 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 if (layer is { } only && LayerOf(row, column) != only)
                     continue;
                 string picture = PictureShownAt(row, column);
-                if (picture.Length == 0)
+                if (picture.Length == 0 || (lightSeenOnly && !LightSeenAt(row, column)))
                     continue;
                 (Texture2D page, Rect2 region) = _atlas.Get(picture);
                 on.DrawTextureRectRegion(page, new Rect2(column * size, row * size, size, size), region);
             }
         }
+    }
+
+    /// <summary>
+    /// Whether any light added on the tile at a row and column, at the tiles' own depth, can be seen. None can where the
+    /// part in front of the picture it shows now covers the whole of it (<see cref="ContentLibrary.FrontCoversWhole"/>):
+    /// the part in front is drawn over the tile, in front of the room's things, at every pixel the tile's light falls
+    /// on. In the Magdollite Tunnel that is every tile of the wall, whose light cost 1.25 to 1.50 ms of a frame on the
+    /// RP6 and changed no pixel (#4716, #4737). A tile is judged by the picture it shows now, so one that changes (a
+    /// block broken or grown back, a turning picture) is judged again as its piece is drawn again. While a colour of
+    /// the tiles is shown see-through (<see cref="Ui.Recolouring.ShowsThrough"/>) the part in front shows what lies
+    /// under it, and every tile's light is seen.
+    /// </summary>
+    internal bool LightSeenAt(int row, int column)
+    {
+        ContentLibrary content = _content ?? throw new InvalidOperationException("The terrain has no layout loaded.");
+        string picture = PictureShownAt(row, column);
+        return picture.Length > 0 && (_recolouring is { ShowsThrough: true } || !content.FrontCoversWhole(picture));
     }
 
     /// <summary>Which of the tiles whose picture has a part in front of the room's things a drawing of that part takes.</summary>

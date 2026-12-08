@@ -150,11 +150,11 @@ public sealed class AirBakeChecks
     }
 
     [Check]
-    public void TheBakeHoldsAsManyTexelsAGamePixelAsTheDisplayShowsItAt()
+    public void TheBakeHoldsOneTexelAGamePixelWhateverTheDisplayShowsItAt()
     {
-        Expect.Equal(4, AirBake.TexelsAPixel(4));
+        Expect.Equal(1, AirBake.TexelsAPixel(4));
         Expect.Equal(1, AirBake.TexelsAPixel(1));
-        Expect.Equal(5, AirBake.TexelsAPixel(4.5f));
+        Expect.Equal(1, AirBake.TexelsAPixel(4.5f));
     }
 
     private static StillLight Lamp(float x) => new(

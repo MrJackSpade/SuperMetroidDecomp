@@ -31,10 +31,10 @@ public partial class AirBake : Node
 
     /// <summary>
     /// How many texels the bake holds for each of the game's pixels, the game shown at <paramref name="shown"/> of the
-    /// display's pixels a game pixel: as many as the display shows it at, so the light is as fine as Godot's loop works it
-    /// out (4 on a 1080-line display). The one value the bake's size is made from.
+    /// display's pixels a game pixel: one, whatever the display shows it at (arm P of #4715, the game's size), read with
+    /// linear filtering. The one value the bake's size is made from.
     /// </summary>
-    internal static int TexelsAPixel(float shown) => Math.Max(1, Mathf.CeilToInt(shown - 0.001f));
+    internal static int TexelsAPixel(float shown) => 1;
 
     /// <summary>The terrain whose air it lights.</summary>
     internal Terrain? Of { get; init; }

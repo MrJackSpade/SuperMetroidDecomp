@@ -8,35 +8,50 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
-    <!-- The Android game is compiled ahead of time to native code (NativeAOT, exported for linux-bionic), not run on
-         Mono's JIT (#4778): the asset extractor it carries made the assets in 176-186 s under Mono on the RP6, and in
-         85 s compiled ahead of time. Godot loads the game's library, libEngine.so, in place of a .NET runtime. It is
-         .NET 10's compiler that builds it (.NET 9's stalls on the game), which Godot's Android export takes only from
-         its gradle build (export_presets.cfg). -->
+  <PropertyGroup Condition=" '$(RuntimeIdentifier)' != '' ">
+    <!-- Every exported game is compiled ahead of time to native code (NativeAOT), not run on a JIT (#4778): Godot loads
+         the game's library (Engine.dll, Engine.so, libEngine.so) in place of a .NET runtime. Code runs at full speed from
+         its first call, with no pause to compile it, and the asset extractor the Android game carries made the assets
+         in 85 s on the RP6, where Mono took 176-186 s. An export is the one build given a runtime identifier; the
+         editor's builds are not, and run on the JIT. -->
     <PublishAot>true</PublishAot>
+    <!-- The ahead-of-time compiler holds the game's own code to every finding, as errors. The libraries it is linked
+         with each report theirs as one warning: Godot's bindings their own, and the Android game's asset extractor
+         its JSON's additions of plain values, which run as they do on the computer (#4778). -->
+    <WarningsNotAsErrors>IL2104;IL3053</WarningsNotAsErrors>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(RuntimeIdentifier)' != '' and '$(ExportChecks)' == 'true' ">
+    <!-- An export that keeps the checks and the tools (ExportChecks below) reports the compiler's findings in them and
+         is not stopped by them: they reflect on the game, which is kept whole, and write their files by reflection. The
+         game's own code is held to every finding by the exports that ship. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup Condition=" '$(RuntimeIdentifier)' != '' and '$(ExportChecks)' != 'true' ">
+    <!-- The checks and the tools are run on a computer, from the editor; nothing an exported game runs uses them. An
+         export made to play the recorded movies through the compiled game keeps them: ExportChecks=true, given to the
+         export as an environment variable, which its build reads as a property. -->
+    <Compile Remove="engine/tests/**;game/tests/**;game/tools/**" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(RuntimeIdentifier)' != '' ">
+    <!-- Godot finds the game's scripts and their members by reflection, so the game and Godot's bindings are kept
+         whole, as Godot's own ahead-of-time builds keep them. -->
+    <TrimmerRootAssembly Include="GodotSharp" />
+    <TrimmerRootAssembly Include="$(TargetName)" />
+  </ItemGroup>
+  <PropertyGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
+    <!-- The Android game is compiled for linux-bionic, by .NET 10's compiler (.NET 9's stalls on the game), which
+         Godot's Android export takes only from its gradle build (export_presets.cfg). The linker is the Android NDK's
+         clang, found on the PATH, which the build that exports the game is given. -->
     <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
     <DisableUnsupportedError>true</DisableUnsupportedError>
-    <!-- The linker is the Android NDK's clang, found on the PATH, which the build that exports the game is given. -->
     <!-- The extractor's JSON adds plain values to its arrays (JsonArray.Add<T> of strings and numbers), which reads
          their built-in converters through the default resolver. -->
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
-    <!-- The ahead-of-time compiler holds the game's own code to every finding, as errors. The libraries it is linked
-         with, Godot's bindings and the asset extractor, each report theirs as one warning (SummariseLibraryAotFindings):
-         Godot's are Godot's own, and the extractor's are its JSON's additions of plain values, which run as they do
-         on the computer (#4778). -->
-    <WarningsNotAsErrors>IL2104;IL3053</WarningsNotAsErrors>
   </PropertyGroup>
   <ItemGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
     <!-- The Android game makes its own assets on the device, so it alone carries the asset extractor. Game.RomAssets,
          which is built into the Android game alone, is the one thing that calls it. -->
     <ProjectReference Include="../csharp/src/SuperMetroid.AssetExtraction.Rebirth/SuperMetroid.AssetExtraction.Rebirth.csproj" />
-    <!-- Godot finds the game's scripts and their members by reflection, so the game and Godot's bindings are kept
-         whole, as Godot's own ahead-of-time builds keep them. -->
-    <TrimmerRootAssembly Include="GodotSharp" />
-    <TrimmerRootAssembly Include="$(TargetName)" />
-    <!-- The checks and the tools are run on a computer, never on the handheld; nothing the game runs uses them. -->
-    <Compile Remove="engine/tests/**;game/tests/**;game/tools/**" />
   </ItemGroup>
   <ItemGroup>
     <!-- System.Threading has a Barrier of its own; the engine's Barrier is the one meant everywhere in this project. -->

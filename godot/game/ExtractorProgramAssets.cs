@@ -12,7 +12,7 @@ namespace Game;
 /// program, reads its reports line by line and shows them on the setup screen. The program ends itself if the game
 /// goes away while it works.
 /// </summary>
-public sealed class ExtractorProgramAssets : ExtractorAssets
+public sealed partial class ExtractorProgramAssets : ExtractorAssets
 {
     /// <summary>The exit code by which the program says the file it was given is not the supported ROM (#4672).</summary>
     private const int NotTheRom = 4;
@@ -45,7 +45,7 @@ public sealed class ExtractorProgramAssets : ExtractorAssets
         System.Threading.Tasks.Task<string> errors = program.StandardError.ReadToEndAsync();
         while (program.StandardOutput.ReadLine() is { } line)
         {
-            Report report = JsonSerializer.Deserialize<Report>(line)
+            Report report = JsonSerializer.Deserialize(line, ReportJson.Default.Report)
                 ?? throw new InvalidDataException($"The asset program printed a line that is no report: {line}");
             bar.Report(report.Doing, report.Part, report.Parts, report.Files);
         }
@@ -90,5 +90,9 @@ public sealed class ExtractorProgramAssets : ExtractorAssets
 
     /// <summary>One of the program's reports, as it prints them: one a line.</summary>
     private sealed record Report(string Doing, int Part, int Parts, int Files);
+
+    /// <summary>How a report is read: by code made when the game is built, which the compiled game needs (#4778).</summary>
+    [System.Text.Json.Serialization.JsonSerializable(typeof(Report))]
+    private sealed partial class ReportJson : System.Text.Json.Serialization.JsonSerializerContext;
 }
 #endif

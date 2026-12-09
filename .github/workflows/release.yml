@@ -2,7 +2,8 @@ name: Tagged release
 
 # A pushed version tag builds the game, Rebirth (godot/), for Windows, Linux and Android and publishes the builds as
 # one release. Started by hand it builds the same three artifacts and publishes nothing: they are left on the run,
-# for trying a build before it is tagged.
+# for trying a build before it is tagged. Every build is compiled ahead of time to native code (#4778), which is done
+# on the system it is for: Windows on a Windows runner, Linux and Android on a Linux one.
 on:
   push:
     tags: ['v*']
@@ -86,32 +87,18 @@ jobs:
           python tools/release.py stamp-version godot/project.godot "$RELEASE_VERSION"
           dotnet build godot/Engine.csproj --configuration Debug --nologo
           "$GODOT" --headless --path godot --import
-      - name: Export Rebirth for Windows
-        run: |
-          set -euo pipefail
-          mkdir -p out/rebirth-windows
-          python tools/release.py stamp-windows godot/export_presets.cfg "$RELEASE_VERSION" "$RELEASE_CODE"
-          "$GODOT" --headless --path godot --export-release "Windows Desktop" "$PWD/out/rebirth-windows/SuperMetroidRebirth.exe"
-          [ -s out/rebirth-windows/SuperMetroidRebirth.exe ]
-          # The program that makes the game's assets from the player's own ROM goes beside the game.
-          dotnet publish csharp/src/SuperMetroid.RebirthAssets -c Release -r win-x64 --self-contained true \
-            -p:PublishSingleFile=true -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool
-          cp out/rebirth-assets-tool/SuperMetroidRebirthAssets.exe out/rebirth-windows/
-          cp godot/REBIRTH-SETUP.md out/rebirth-windows/
-          # The fonts' credits go beside the game, as their license asks.
-          cp godot/CREDITS.md out/rebirth-windows/
-          # RecompLauncher reads how to start the game from the top of its zip (#4669).
-          cp godot/recomplauncher.json out/rebirth-windows/
-          python tools/release.py package-rebirth-windows out/rebirth-windows out/artifacts
       - name: Export Rebirth for Linux
         run: |
           set -euo pipefail
+          # The game and the asset program are compiled ahead of time and linked by the system's clang (#4778).
+          command -v clang
           mkdir -p out/rebirth-linux
           # One x86_64 build for every distribution: Godot's templates are built against an old glibc (#4708).
           "$GODOT" --headless --path godot --export-release "Linux" "$PWD/out/rebirth-linux/SuperMetroidRebirth.x86_64"
           [ -s out/rebirth-linux/SuperMetroidRebirth.x86_64 ]
-          dotnet publish csharp/src/SuperMetroid.RebirthAssets -c Release -r linux-x64 --self-contained true \
-            -p:PublishSingleFile=true -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
+          [ -s out/rebirth-linux/data_Engine_linuxbsd_x86_64/Engine.so ]
+          dotnet publish csharp/src/SuperMetroid.RebirthAssets -c Release -r linux-x64 \
+            -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
           cp out/rebirth-assets-tool-linux/SuperMetroidRebirthAssets out/rebirth-linux/
           cp godot/REBIRTH-SETUP.md godot/CREDITS.md out/rebirth-linux/
           python tools/release.py package-rebirth-linux out/rebirth-linux out/artifacts
@@ -143,8 +130,83 @@ jobs:
             out/artifacts/*.apk
           if-no-files-found: error
 
+  rebirth-windows:
+    needs: version
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      GODOT_RELEASE: 4.7.2-stable
+      GODOT_TEMPLATES: 4.7.2.stable.mono
+      RELEASE_VERSION: ${{ needs.version.outputs.version }}
+      RELEASE_CODE: ${{ needs.version.outputs.code }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          # 10.0.405 or later: its ahead-of-time compiler is past advisory GHSA-p3jp-9v83-76w9 (#4778).
+          dotnet-version: '10.0.405'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/godot-download
+          key: godot-${{ env.GODOT_RELEASE }}-mono-windows-and-templates
+      - name: Fetch the Godot editor and its export templates
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot-download && cd ~/godot-download
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}"
+          editor="Godot_v${GODOT_RELEASE}_mono_win64.zip"
+          templates="Godot_v${GODOT_RELEASE}_mono_export_templates.tpz"
+          for file in "$editor" "$templates" SHA512-SUMS.txt; do
+            [ -f "$file" ] || curl --fail --silent --show-error --location --output "$file" "$base/$file"
+          done
+          # What was fetched is what Godot published under those names.
+          grep -F -e "  $editor" -e "  $templates" SHA512-SUMS.txt > wanted.txt
+          [ "$(wc -l < wanted.txt)" = 2 ]
+          sha512sum --check wanted.txt
+          python -m zipfile -e "$editor" "$RUNNER_TEMP/godot"
+          python -m zipfile -e "$templates" "$RUNNER_TEMP/templates"
+          mkdir -p "$APPDATA/Godot/export_templates"
+          mv "$RUNNER_TEMP/templates/templates" "$APPDATA/Godot/export_templates/$GODOT_TEMPLATES"
+          godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_win64.exe')"
+          [ -f "$godot" ]
+          echo "GODOT=$godot" >> "$GITHUB_ENV"
+      - name: Export Rebirth for Windows
+        run: |
+          set -euo pipefail
+          # The export carries the release's version, which the title compares with GitHub's full releases (#4586).
+          python tools/release.py stamp-version godot/project.godot "$RELEASE_VERSION"
+          python tools/release.py stamp-windows godot/export_presets.cfg "$RELEASE_VERSION" "$RELEASE_CODE"
+          dotnet build godot/Engine.csproj --configuration Debug --nologo
+          "$GODOT" --headless --path godot --import
+          # The game and the asset program are compiled ahead of time and linked by Visual Studio's linker, whose
+          # setup scripts call vswhere by name (#4778).
+          export PATH="/c/Program Files (x86)/Microsoft Visual Studio/Installer:$PATH"
+          command -v vswhere
+          mkdir -p out/rebirth-windows
+          "$GODOT" --headless --path godot --export-release "Windows Desktop" "$PWD/out/rebirth-windows/SuperMetroidRebirth.exe"
+          [ -s out/rebirth-windows/SuperMetroidRebirth.exe ]
+          [ -s out/rebirth-windows/data_Engine_windows_x86_64/Engine.dll ]
+          # The program that makes the game's assets from the player's own ROM goes beside the game.
+          dotnet publish csharp/src/SuperMetroid.RebirthAssets -c Release -r win-x64 \
+            -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool
+          cp out/rebirth-assets-tool/SuperMetroidRebirthAssets.exe out/rebirth-windows/
+          cp godot/REBIRTH-SETUP.md out/rebirth-windows/
+          # The fonts' credits go beside the game, as their license asks.
+          cp godot/CREDITS.md out/rebirth-windows/
+          # RecompLauncher reads how to start the game from the top of its zip (#4669).
+          cp godot/recomplauncher.json out/rebirth-windows/
+          python tools/release.py package-rebirth-windows out/rebirth-windows out/artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rebirth-windows-release
+          path: out/artifacts/*.zip
+          if-no-files-found: error
+
   publish:
-    needs: [version, rebirth]
+    needs: [version, rebirth, rebirth-windows]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

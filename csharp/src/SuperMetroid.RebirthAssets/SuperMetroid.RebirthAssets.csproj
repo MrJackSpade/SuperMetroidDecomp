@@ -3,6 +3,12 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>SuperMetroidRebirthAssets</AssemblyName>
+    <!-- Published compiled ahead of time to native code, as the games are (#4778): on Windows it makes the assets in
+         26 s, where the JIT takes 32 s. -->
+    <PublishAot>true</PublishAot>
+    <!-- The extractor's JSON adds plain values to its arrays (JsonArray.Add<T> of strings and numbers), which reads
+         their built-in converters through the default resolver. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../SuperMetroid.AssetExtraction.Rebirth/SuperMetroid.AssetExtraction.Rebirth.csproj" />

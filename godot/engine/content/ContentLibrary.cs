@@ -581,6 +581,27 @@ public sealed class ContentLibrary
     /// <summary>What a list of a sound's layers' files is named: the sound's own name with this in place of its ending.</summary>
     public const string SoundLayersEnding = ".layers.json";
 
+    /// <summary>The ending of a player's own track for a sound given as a WAV file.</summary>
+    public const string WavEnding = ".wav";
+
+    /// <summary>The endings a player's own track for a sound is found by, beside the sound (<see cref="LoadSound"/>).</summary>
+    private static readonly string[] PlayersTrackEndings = [Msu1Track.Ending, WavEnding];
+
+    /// <summary>
+    /// How Godot's loader reads a player's WAV file: its frames as they are, uncompressed and untouched, and its loop
+    /// as its loop marker gives it, none where it has none. The keys are those of Godot's importer of WAV files.
+    /// </summary>
+    private static readonly Godot.Collections.Dictionary WavAsItIs = new()
+    {
+        ["compress/mode"] = 0,
+        ["edit/loop_mode"] = 0,
+        ["edit/trim"] = false,
+        ["edit/normalize"] = false,
+        ["force/8_bit"] = false,
+        ["force/mono"] = false,
+        ["force/max_rate"] = false,
+    };
+
     /// <summary>
     /// The sound at <paramref name="path"/>, an Ogg Vorbis file. One that says in its comments where it loops from
     /// (<see cref="OggVorbisHeaders.LoopStart"/>) plays to its end and goes on from there, over and over. A sound of
@@ -589,17 +610,23 @@ public sealed class ContentLibrary
     /// layers with another, it is a list of its layers' files in place of the file (<see cref="SoundLayersEnding"/>),
     /// so that each layer is kept once however many sounds play it.
     /// <para>
-    /// A player's own track for the sound, an MSU-1 track beside it named as it is with <see cref="Msu1Track.Ending"/>
-    /// in place of its ending, is played in place of the sound and its layers. The track does not say whether it loops:
-    /// it loops, from the frame it gives, where the sound it stands in for loops, and is otherwise played once.
+    /// A player's own track for the sound, beside it and named as it is with another ending, is played in place of the
+    /// sound and its layers: an MSU-1 track (<see cref="Msu1Track.Ending"/>) or a WAV file (<see cref="WavEnding"/>),
+    /// never both. It loops only where the sound it stands in for loops, from the frame it gives: an MSU-1 track always
+    /// gives one, a WAV file where it has a loop marker. Otherwise it is played once.
     /// </para>
     /// </summary>
     public AudioStream LoadSound(string path)
     {
         IReadOnlyList<string> files = LayersOf(path);
-        string track = Path.ChangeExtension(path, Msu1Track.Ending);
-        if (Has(track))
-            return ReadMsu1Track(track, loops: files.Any(file => OggVorbisOf(file).LoopStart is not null));
+        string[] tracks = [.. PlayersTrackEndings.Select(ending => Path.ChangeExtension(path, ending)).Where(Has)];
+        if (tracks.Length > 1)
+            throw new ContentException(path, $"has more than one player's track beside it: {string.Join(", ", tracks)}; it is played from one.");
+        if (tracks.Length == 1)
+        {
+            bool loops = files.Any(file => OggVorbisOf(file).LoopStart is not null);
+            return Path.GetExtension(tracks[0]) == WavEnding ? ReadWav(tracks[0], loops) : ReadMsu1Track(tracks[0], loops);
+        }
 
         if (files.Count == 1)
             return ReadOggVorbis(files[0]);
@@ -669,6 +696,19 @@ public sealed class ContentLibrary
             sound.LoopOffset = (frame + 0.5) / sampleRate;
         }
 
+        return sound;
+    }
+
+    /// <summary>
+    /// The WAV file at <paramref name="file"/>, going back from its loop marker's end to its start where
+    /// <paramref name="loops"/> and it has one, and otherwise played once.
+    /// </summary>
+    private AudioStreamWav ReadWav(string file, bool loops)
+    {
+        AudioStreamWav sound = AudioStreamWav.LoadFromBuffer(File.ReadAllBytes(RequireFile(file)), WavAsItIs)
+            ?? throw new ContentException(file, "is not a WAV file the game can read.");
+        if (!loops)
+            sound.LoopMode = AudioStreamWav.LoopModeEnum.Disabled;
         return sound;
     }
 

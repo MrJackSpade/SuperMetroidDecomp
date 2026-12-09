@@ -6,8 +6,8 @@ namespace Engine.Tests.Content;
 /// <summary>
 /// Checks of the sounds a library loads: Ogg Vorbis files, one that says where it loops going on from there over and
 /// over; and a sound with others numbered beside it played as all of them together, each looping on its own (an old
-/// game's channels), one with none beside it played as itself; and a player's MSU-1 track beside a sound played in its
-/// place, looping where the sound loops.
+/// game's channels), one with none beside it played as itself; and a player's MSU-1 track or WAV file beside a sound
+/// played in its place, looping where the sound loops and the track gives a loop.
 /// </summary>
 public sealed class LayeredSoundChecks
 {
@@ -171,6 +171,102 @@ public sealed class LayeredSoundChecks
     public void AnMsu1TrackWithNoSoundToStandInForIsAnError()
     {
         using var assets = new TempAssets().WithBytes("music/hum.pcm", Msu1Track(frames: 300, loopStart: 0));
+
+        Expect.Throws<ContentException>(() => assets.Library.LoadSound("music/hum.ogg"));
+    }
+
+    /// <summary>
+    /// A WAV file of <paramref name="frames"/> silent 16-bit stereo frames at 44100 Hz, with a loop marker from
+    /// <paramref name="loopStart"/> to its last frame where one is given.
+    /// </summary>
+    private static byte[] Wav(int frames, int? loopStart)
+    {
+        using var file = new MemoryStream();
+        using var writer = new BinaryWriter(file);
+        writer.Write("RIFF"u8);
+        writer.Write(0);
+        writer.Write("WAVE"u8);
+        writer.Write("fmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)2);
+        writer.Write(44100);
+        writer.Write(44100 * 4);
+        writer.Write((short)4);
+        writer.Write((short)16);
+        if (loopStart is { } start)
+        {
+            writer.Write("smpl"u8);
+            writer.Write(36 + 24);
+            for (int field = 0; field < 7; field++)
+                writer.Write(0);
+            writer.Write(1);
+            writer.Write(0);
+            writer.Write(0);
+            writer.Write(0);
+            writer.Write(start);
+            writer.Write(frames - 1);
+            writer.Write(0);
+            writer.Write(0);
+        }
+
+        writer.Write("data"u8);
+        writer.Write(frames * 4);
+        writer.Write(new byte[frames * 4]);
+        writer.Flush();
+        byte[] bytes = file.ToArray();
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(4), bytes.Length - 8);
+        return bytes;
+    }
+
+    [Check]
+    public void AWavFileWithALoopMarkerBesideALoopingSoundLoopsFromItsMarker()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("music/hum.ogg", Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("music/hum.wav", Wav(frames: 300, loopStart: 120));
+
+        var sound = (AudioStreamWav)assets.Library.LoadSound("music/hum.ogg");
+
+        Expect.Equal(AudioStreamWav.LoopModeEnum.Forward, sound.LoopMode);
+        Expect.Equal(120, sound.LoopBegin);
+        Expect.Equal(AudioStreamWav.FormatEnum.Format16Bits, sound.Format);
+        Expect.True(sound.Stereo);
+        Expect.Equal(44100, sound.MixRate);
+        Expect.Equal(1200, sound.Data.Length);
+    }
+
+    [Check]
+    public void AWavFileWithNoLoopMarkerIsPlayedOnce()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("music/hum.ogg", Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("music/hum.wav", Wav(frames: 300, loopStart: null));
+
+        var sound = (AudioStreamWav)assets.Library.LoadSound("music/hum.ogg");
+
+        Expect.Equal(AudioStreamWav.LoopModeEnum.Disabled, sound.LoopMode);
+    }
+
+    [Check]
+    public void AWavFileWithALoopMarkerBesideASoundPlayedOnceIsPlayedOnce()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("music/fanfare.ogg", Fixture("tone.ogg"))
+            .WithBytes("music/fanfare.wav", Wav(frames: 300, loopStart: 120));
+
+        var sound = (AudioStreamWav)assets.Library.LoadSound("music/fanfare.ogg");
+
+        Expect.Equal(AudioStreamWav.LoopModeEnum.Disabled, sound.LoopMode);
+    }
+
+    [Check]
+    public void ASoundWithBothAnMsu1TrackAndAWavFileBesideItIsAnError()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("music/hum.ogg", Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("music/hum.pcm", Msu1Track(frames: 300, loopStart: 0))
+            .WithBytes("music/hum.wav", Wav(frames: 300, loopStart: null));
 
         Expect.Throws<ContentException>(() => assets.Library.LoadSound("music/hum.ogg"));
     }

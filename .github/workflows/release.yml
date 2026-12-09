@@ -129,7 +129,8 @@ jobs:
           [ -x "$ndk_bin/clang" ]
           export PATH="$ndk_bin:$PATH"
           mkdir -p out/rebirth-android
-          "$GODOT" --headless --path godot --export-release "Android" "$PWD/out/rebirth-android/unsigned.apk"
+          # Exported by Godot's gradle build, from the build template installed with it (#4778).
+          "$GODOT" --headless --path godot --install-android-build-template --export-release "Android" "$PWD/out/rebirth-android/unsigned.apk"
           [ -s out/rebirth-android/unsigned.apk ]
           python tools/release.py sign-android out/rebirth-android/unsigned.apk out/rebirth-android/signed.apk
           python tools/release.py package-rebirth-android out/rebirth-android/signed.apk out/artifacts

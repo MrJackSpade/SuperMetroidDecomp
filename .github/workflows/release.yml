@@ -90,6 +90,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out/rebirth-windows
+          python tools/release.py stamp-windows godot/export_presets.cfg "$RELEASE_VERSION" "$RELEASE_CODE"
           "$GODOT" --headless --path godot --export-release "Windows Desktop" "$PWD/out/rebirth-windows/SuperMetroidRebirth.exe"
           [ -s out/rebirth-windows/SuperMetroidRebirth.exe ]
           # The program that makes the game's assets from the player's own ROM goes beside the game.
@@ -167,4 +168,6 @@ jobs:
           RELEASE_TAG: ${{ needs.version.outputs.tag }}
           DISCORD_RELEASES_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASES_WEBHOOK_URL }}
           DISCORD_RELEASES_CHANNEL_ID: ${{ vars.DISCORD_RELEASES_CHANNEL_ID }}
+          DISCORD_TEST_RELEASES_WEBHOOK_URL: ${{ secrets.DISCORD_TEST_RELEASES_WEBHOOK_URL }}
+          DISCORD_TEST_RELEASES_CHANNEL_ID: ${{ vars.DISCORD_TEST_RELEASES_CHANNEL_ID }}
         run: python tools/release.py notify

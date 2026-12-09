@@ -139,6 +139,29 @@ def stamp_android(presets, version_name, code):
     print(f"Android version {version_name} ({code})")
 
 
+def stamp_windows(presets, version_name, code):
+    # The Windows executable's version is the release's, as Windows reads one: four numbers, the last the release's
+    # code. Godot cannot make one of a prerelease's name (1.2.3-test.7), and would write 1.0.0.0 (#4777).
+    match = TAG.fullmatch("v" + version_name)
+    if not match or not re.fullmatch(r"[1-9]\d*", code):
+        raise ValueError("The Windows version must be the release's version and a positive whole code.")
+    numbers = [*match.group(1, 2, 3), code]
+    if any(int(n) > 65535 for n in numbers):
+        raise ValueError(f"A Windows version number holds at most 65535: {'.'.join(numbers)}.")
+    windows_version = ".".join(numbers)
+    path = Path(presets)
+    text = path.read_text(encoding="utf-8")
+    if re.search(r"(?m)^application/(file|product)_version=", text):
+        raise ValueError("The export presets already carry a Windows version; it is stamped only by a release.")
+    text, count = re.subn(r"(?m)^(application/modify_resources=true)$",
+                          lambda m: f'{m.group(1)}\napplication/file_version="{windows_version}"'
+                                    f'\napplication/product_version="{windows_version}"', text)
+    if count != 1:
+        raise ValueError(f"The export presets modify an executable's resources {count} times; exactly one Windows preset is expected.")
+    path.write_text(text, encoding="utf-8")
+    print(f"Windows version {windows_version}")
+
+
 def stamp_version(project, version_name):
     # The Godot game's version is the release's, which it compares with GitHub's full releases for its title's UPDATE (#4586).
     if not TAG.fullmatch("v" + version_name):
@@ -278,11 +301,21 @@ def notification_payload(tag, url):
             "allowed_mentions": {"parse": []}, "flags": 4}
 
 
-def notify():
-    url = os.environ.get("DISCORD_RELEASES_WEBHOOK_URL", "").strip()
-    channel = os.environ.get("DISCORD_RELEASES_CHANNEL_ID", "").strip()
+def announcement_channel(tag):
+    # A test release (a tag with a pre-release suffix, published as a GitHub pre-release) is announced in the test
+    # releases channel, a full release in the releases channel.
+    prefix = "DISCORD_TEST_RELEASES" if "-" in tag else "DISCORD_RELEASES"
+    url = os.environ.get(f"{prefix}_WEBHOOK_URL", "").strip()
+    channel = os.environ.get(f"{prefix}_CHANNEL_ID", "").strip()
     if not url or not channel:
-        raise ValueError("Configure DISCORD_RELEASES_WEBHOOK_URL secret and DISCORD_RELEASES_CHANNEL_ID variable. The GitHub release is already published.")
+        raise ValueError(f"Configure {prefix}_WEBHOOK_URL secret and {prefix}_CHANNEL_ID variable. The GitHub release is already published.")
+    return url, channel
+
+
+def notify():
+    tag = os.environ["RELEASE_TAG"]
+    version(tag)
+    url, channel = announcement_channel(tag)
     parsed = urllib.parse.urlsplit(url)
     if (parsed.scheme != "https" or parsed.netloc != "discord.com" or parsed.query or parsed.fragment
             or not re.fullmatch(r"/api/webhooks/\d+/[A-Za-z0-9_-]+", parsed.path)):
@@ -290,7 +323,6 @@ def notify():
     info = webhook_request(url)
     if str(info.get("guild_id")) != GUILD_ID or str(info.get("channel_id")) != channel:
         raise ValueError("Release webhook destination does not match the configured server/channel.")
-    tag = os.environ["RELEASE_TAG"]
     release = release_info(tag)
     if not release or release["isDraft"]:
         raise ValueError("Only a published release can be announced.")
@@ -309,7 +341,7 @@ def notify():
         set_body(release, receipt_body(release["body"] or "", receipt))
         message = webhook_request(url + "?wait=true", "POST", payload)
     if str(message.get("channel_id")) != channel or not str(message.get("id", "")).isdigit():
-        raise ValueError("Discord response did not confirm delivery in the releases channel.")
+        raise ValueError("Discord response did not confirm delivery in the configured channel.")
     receipt.update(status="sent", message_id=str(message["id"]))
     set_body(release, receipt_body(release["body"] or "", receipt))
     print(f"Discord release announcement confirmed: message {message['id']}.")
@@ -329,6 +361,8 @@ def main():
         stamp_version(*sys.argv[2:])
     elif command == "stamp-android":
         stamp_android(*sys.argv[2:])
+    elif command == "stamp-windows":
+        stamp_windows(*sys.argv[2:])
     elif command == "sign-android":
         sign_android(*sys.argv[2:])
     elif command == "publish":

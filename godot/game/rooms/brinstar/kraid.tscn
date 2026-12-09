@@ -1,18 +1,19 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://engine/world/Condition.cs" id="1"]
 [ext_resource type="Script" path="res://engine/world/RoomVersion.cs" id="2"]
 [ext_resource type="Script" path="res://engine/world/Room.cs" id="3"]
 [ext_resource type="Script" path="res://engine/world/Terrain.cs" id="4"]
-[ext_resource type="Script" path="res://game/rooms/doors/Door.cs" id="5"]
-[ext_resource type="PackedScene" path="res://game/bosses/kraid/kraid.tscn" id="6"]
-[ext_resource type="Script" path="res://engine/world/objects/boss_encounter/BossEncounter.cs" id="7"]
-[ext_resource type="Script" path="res://engine/world/CameraZone.cs" id="8"]
-[ext_resource type="PackedScene" path="res://game/bosses/kraid/kraid_lint.tscn" id="9"]
-[ext_resource type="PackedScene" path="res://game/bosses/kraid/kraid_nail.tscn" id="10"]
-[ext_resource type="PackedScene" path="res://game/objects/door_cap/door_cap.tscn" id="11"]
-[ext_resource type="Script" path="res://game/rooms/brinstar/SamusEaters.cs" id="12"]
-[ext_resource type="Script" path="res://game/rooms/brinstar/KraidRoomColours.cs" id="13"]
+[ext_resource type="Script" path="res://engine/world/ScreenShownToDisplay.cs" id="5"]
+[ext_resource type="Script" path="res://game/rooms/doors/Door.cs" id="6"]
+[ext_resource type="PackedScene" path="res://game/bosses/kraid/kraid.tscn" id="7"]
+[ext_resource type="Script" path="res://engine/world/objects/boss_encounter/BossEncounter.cs" id="8"]
+[ext_resource type="Script" path="res://engine/world/CameraZone.cs" id="9"]
+[ext_resource type="PackedScene" path="res://game/bosses/kraid/kraid_lint.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://game/bosses/kraid/kraid_nail.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://game/objects/door_cap/door_cap.tscn" id="12"]
+[ext_resource type="Script" path="res://game/rooms/brinstar/SamusEaters.cs" id="13"]
+[ext_resource type="Script" path="res://game/rooms/brinstar/KraidRoomColours.cs" id="14"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("1")
@@ -64,8 +65,12 @@ HidesBelowViewRest = true
 script = ExtResource("4")
 LayoutFile = "rooms/brinstar/kraid_in_kraid.json"
 
-[node name="ToKraidEyeDoor" type="Node2D" parent="."]
+[node name="ShownToDisplay1x1" type="Node2D" parent="."]
 script = ExtResource("5")
+position = Vector2(256, 256)
+
+[node name="ToKraidEyeDoor" type="Node2D" parent="."]
+script = ExtResource("6")
 position = Vector2(0, 352)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/brinstar/kraid_eye_door.tscn"
@@ -77,7 +82,7 @@ SamusStep = 0.78125
 ShowsTilesThrough = false
 
 [node name="ToVariaSuit" type="Node2D" parent="."]
-script = ExtResource("5")
+script = ExtResource("6")
 position = Vector2(496, 352)
 Size = Vector2i(16, 64)
 LeadsToRoom = "res://game/rooms/brinstar/varia_suit.tscn"
@@ -88,7 +93,7 @@ ToScreen = Vector2i(0, 0)
 SamusStep = 0.78125
 ShowsTilesThrough = false
 
-[node name="Kraid" parent="." instance=ExtResource("6")]
+[node name="Kraid" parent="." instance=ExtResource("7")]
 position = Vector2(256, 536)
 FightMusic = "kraid_and_phantoon_battle"
 VictoryMusic = "elevator"
@@ -97,47 +102,47 @@ ToldWhenGrown = Array[NodePath]([NodePath("../KraidScreen0x0"), NodePath("../Kra
 PresentWhen = SubResource("r4")
 
 [node name="Encounter" type="Node2D" parent="."]
-script = ExtResource("7")
+script = ExtResource("8")
 position = Vector2(0, 0)
 Size = Vector2i(512, 512)
 RememberedAs = "kraid_defeated"
 Boss = NodePath("../Kraid")
 
-[node name="KraidSunk" parent="." instance=ExtResource("6")]
+[node name="KraidSunk" parent="." instance=ExtResource("7")]
 position = Vector2(256, 536)
 Sunk = true
 VictoryMusic = "elevator"
 PresentWhen = SubResource("r1")
 
 [node name="KraidScreen0x0" type="Node2D" parent="."]
-script = ExtResource("8")
+script = ExtResource("9")
 position = Vector2(0, 0)
 ToldAtSetup = "close"
 OpensTo = 1
 PresentWhen = SubResource("r4")
 
 [node name="KraidScreen1x0" type="Node2D" parent="."]
-script = ExtResource("8")
+script = ExtResource("9")
 position = Vector2(256, 0)
 ToldAtSetup = "close"
 OpensTo = 1
 PresentWhen = SubResource("r4")
 
 [node name="KraidScreen0x1" type="Node2D" parent="."]
-script = ExtResource("8")
+script = ExtResource("9")
 position = Vector2(0, 256)
 ToldAtSetup = "open_to_top"
 OpensTo = 2
 PresentWhen = SubResource("r4")
 
 [node name="KraidScreen1x1" type="Node2D" parent="."]
-script = ExtResource("8")
+script = ExtResource("9")
 position = Vector2(256, 256)
 ToldAtSetup = "close"
 OpensTo = 2
 PresentWhen = SubResource("r4")
 
-[node name="KraidLintTop" parent="." instance=ExtResource("9")]
+[node name="KraidLintTop" parent="." instance=ExtResource("10")]
 position = Vector2(200, 528)
 Height = -20
 EmergeOffset = 0
@@ -146,7 +151,7 @@ FiresWhenArmTouched = false
 AlwaysActive = true
 PresentWhen = SubResource("r4")
 
-[node name="KraidLintMiddle" parent="." instance=ExtResource("9")]
+[node name="KraidLintMiddle" parent="." instance=ExtResource("10")]
 position = Vector2(176, 592)
 Height = 46
 EmergeOffset = -16
@@ -155,7 +160,7 @@ FiresWhenArmTouched = false
 AlwaysActive = true
 PresentWhen = SubResource("r4")
 
-[node name="KraidLintBottom" parent="." instance=ExtResource("9")]
+[node name="KraidLintBottom" parent="." instance=ExtResource("10")]
 position = Vector2(178, 648)
 Height = 112
 EmergeOffset = -16
@@ -164,14 +169,14 @@ FiresWhenArmTouched = true
 AlwaysActive = true
 PresentWhen = SubResource("r4")
 
-[node name="KraidFirstNail" parent="." instance=ExtResource("10")]
+[node name="KraidFirstNail" parent="." instance=ExtResource("11")]
 position = Vector2(232, 488)
 FirstLaunchDelay = 64
 AlwaysActive = true
 RespawnsWhenKilled = true
 PresentWhen = SubResource("r4")
 
-[node name="KraidSecondNail" parent="." instance=ExtResource("10")]
+[node name="KraidSecondNail" parent="." instance=ExtResource("11")]
 position = Vector2(232, 488)
 FirstLaunchDelay = 128
 DataFile = "bosses/kraid_second_nail.json"
@@ -179,7 +184,7 @@ AlwaysActive = true
 RespawnsWhenKilled = true
 PresentWhen = SubResource("r4")
 
-[node name="GreyCap" parent="." instance=ExtResource("11")]
+[node name="GreyCap" parent="." instance=ExtResource("12")]
 position = Vector2(480, 352)
 DataFile = "objects/door_cap_grey_left.json"
 HeldShutBy = SubResource("r1")
@@ -187,7 +192,7 @@ RememberedAs = "kraid_grey_door_facing_left"
 Remembered = 1
 ClosesBehindEntry = "ToVariaSuit"
 
-[node name="GreyCap2" parent="." instance=ExtResource("11")]
+[node name="GreyCap2" parent="." instance=ExtResource("12")]
 position = Vector2(16, 352)
 DataFile = "objects/door_cap_grey_right.json"
 HeldShutBy = SubResource("r1")
@@ -196,12 +201,12 @@ Remembered = 1
 ClosesBehindEntry = "ToKraidEyeDoor"
 
 [node name="Plants" type="Node" parent="."]
-script = ExtResource("12")
+script = ExtResource("13")
 StartsWhen = SubResource("r5")
 DataFile = "objects/samus_eater.json"
 
 [node name="KraidColours" type="Node" parent="."]
-script = ExtResource("13")
+script = ExtResource("14")
 StartsWhen = SubResource("r5")
 DataFile = "bosses/kraid.json"
 PresentWhen = SubResource("r1")

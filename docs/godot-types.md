@@ -99,6 +99,8 @@ godot/
     hud/  pause/  menus/  cinematics/  escape/  assists/
     filters/       RetroArch's shader presets, read and written as Godot's shaders
     fonts/         the fonts the menus' words are written in, each with every file of its archive (credited in `CREDITS.md`)
+    icon/          the game's icon, an original drawing (#4777): its SVG, the project's icon, and the pictures each
+                   platform's export takes, every one drawn and rendered from the vector by `tools/icon/make_icon.py`
     data/          the names this game's code refers to: its items, story events, hit kinds, music and sounds
     compatibility/ this game's oddities that plug into the engine
     tests/         checks of this game's things

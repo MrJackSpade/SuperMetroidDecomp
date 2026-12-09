@@ -79,6 +79,9 @@ public partial class VisorLight : Node2D
     /// </summary>
     private const float ShownInAir = 0.8f;
 
+    /// <summary>How strongly her beam shows in the room's air, at the usual darkness: 15% less than it lights what it falls on.</summary>
+    private const float InAirStrength = BeamStrength * 0.85f;
+
     /// <summary>Her beam as it falls on what it lights: the rock, her foes, the room's things.</summary>
     private readonly PointLight2D _beam = new()
     {
@@ -94,7 +97,7 @@ public partial class VisorLight : Node2D
     /// </summary>
     private readonly PointLight2D _beamInAir = new()
     {
-        Name = "BeamInAir", TextureScale = BeamReach * ShownInAir, Color = Visor, Energy = BeamStrength, Height = 160,
+        Name = "BeamInAir", TextureScale = BeamReach * ShownInAir, Color = Visor, Energy = InAirStrength, Height = 160,
         ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
         RangeItemCullMask = 0,
     };
@@ -144,7 +147,8 @@ public partial class VisorLight : Node2D
         // Each light at the share every light is given (#4673).
         float given = room.Session.Light.Given;
         _point.Energy = GlintStrength * given;
-        _beam.Energy = _beamInAir.Energy = BeamStrength * given;
+        _beam.Energy = BeamStrength * given;
+        _beamInAir.Energy = InAirStrength * given;
         _front.Energy = FrontStrength * given;
         // Each cone's light stands at the visor, with the cone's picture for the way it is thrown. Facing the screen,
         // she throws her light out toward whoever looks on, not across the room: a soft glow about the glass instead.

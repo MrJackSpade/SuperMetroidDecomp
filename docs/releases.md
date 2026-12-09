@@ -23,8 +23,11 @@ Repository Actions secrets:
 - `ANDROID_KEYSTORE_BASE64`: base64 bytes of the existing compatible Android keystore.
 - `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`: signing identity.
 - `DISCORD_RELEASES_WEBHOOK_URL`: webhook created in the Discord **releases** channel.
+- `DISCORD_TEST_RELEASES_WEBHOOK_URL`: webhook created in the Discord **test releases** channel.
 
-Repository Actions variable `DISCORD_RELEASES_CHANNEL_ID` identifies that channel.
+Repository Actions variables `DISCORD_RELEASES_CHANNEL_ID` and `DISCORD_TEST_RELEASES_CHANNEL_ID`
+identify those channels. A full release (`v1.2.0`) is announced in the releases channel; a test
+release, any tag with a pre-release suffix (`v1.2.12-test.7`), in the test releases channel.
 The notifier additionally verifies server `1547270817312809112` before sending.
 Keep the keystore backed up privately. The workflow decodes it into a temporary file,
 passes passwords using MSBuild's `env:` mechanism, and deletes its temporary copy in
@@ -48,7 +51,7 @@ and then the confirmed message ID. Rerunning a completed release updates that me
 instead of posting another one. Published binaries are not overwritten on a rerun.
 If the receipt remains `pending`, delivery is uncertain and automatic retries stop:
 
-1. Inspect the releases channel for the exact tagged release link.
+1. Inspect the release's channel for the exact tagged release link.
 2. If it arrived, edit the hidden receipt to `status: "sent"` and add its
    `message_id`, retaining the `webhook_id` and `run_id` fields.
 3. Only after confirming no message arrived, remove that pending comment and rerun.

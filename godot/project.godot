@@ -13,6 +13,7 @@ config_version=5
 config/name="Engine"
 run/main_scene="res://engine/core/game_loop.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+config/icon="res://game/icon/icon.svg"
 
 [display]
 

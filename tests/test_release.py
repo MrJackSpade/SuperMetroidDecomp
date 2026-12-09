@@ -101,6 +101,24 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "2 times"):
                 release.stamp_android(presets, "1.2.3", "45")
 
+    def test_windows_version_is_the_releases_numbers_and_code_stamped_once(self):
+        with tempfile.TemporaryDirectory() as root:
+            presets = Path(root) / "export_presets.cfg"
+            presets.write_text('[preset.0.options]\napplication/modify_resources=true\napplication/icon="x"\n')
+            release.stamp_windows(presets, "1.2.12-test.7", "45")
+            self.assertEqual(presets.read_text(), '[preset.0.options]\napplication/modify_resources=true\n'
+                                                  'application/file_version="1.2.12.45"\n'
+                                                  'application/product_version="1.2.12.45"\napplication/icon="x"\n')
+            with self.assertRaisesRegex(ValueError, "already carry"):
+                release.stamp_windows(presets, "1.2.12", "46")
+            presets.write_text('application/modify_resources=true\n')
+            for version, code in [("1.2", "45"), ("1.2.3", "0"), ("1.2.3", "4;x"), ("1.2.3", "65536"), ("70000.0.0", "1")]:
+                with self.assertRaises(ValueError):
+                    release.stamp_windows(presets, version, code)
+            presets.write_text('application/modify_resources=false\n')
+            with self.assertRaisesRegex(ValueError, "0 times"):
+                release.stamp_windows(presets, "1.2.3", "45")
+
     def test_tags_cannot_inject_commands_or_paths(self):
         self.assertEqual(release.version("v1.2.3-rc.1"), "1.2.3-rc.1")
         for tag in ["main", "v1.2", "v01.2.3", "v1.2.3\nattack", "v1.2.3/../../x", "v1.2.3;echo secret"]:
@@ -160,11 +178,27 @@ class ReleaseTests(unittest.TestCase):
 
     def test_wrong_channel_cannot_receive_announcement(self):
         env = {"DISCORD_RELEASES_WEBHOOK_URL": "https://discord.com/api/webhooks/123/test-token",
-               "DISCORD_RELEASES_CHANNEL_ID": "456"}
+               "DISCORD_RELEASES_CHANNEL_ID": "456", "RELEASE_TAG": "v1.0.0"}
         with patch.dict(os.environ, env), patch.object(release, "webhook_request", return_value={"guild_id": release.GUILD_ID, "channel_id": "999"}) as request:
             with self.assertRaisesRegex(ValueError, "destination"):
                 release.notify()
             self.assertEqual(request.call_count, 1)
+
+    def test_test_releases_and_full_releases_go_to_their_own_channels(self):
+        env = {"DISCORD_RELEASES_WEBHOOK_URL": "https://discord.com/api/webhooks/1/full",
+               "DISCORD_RELEASES_CHANNEL_ID": "10",
+               "DISCORD_TEST_RELEASES_WEBHOOK_URL": "https://discord.com/api/webhooks/2/test",
+               "DISCORD_TEST_RELEASES_CHANNEL_ID": "20"}
+        with patch.dict(os.environ, env):
+            self.assertEqual(release.announcement_channel("v1.2.0"), ("https://discord.com/api/webhooks/1/full", "10"))
+            self.assertEqual(release.announcement_channel("v1.2.12-test.7"), ("https://discord.com/api/webhooks/2/test", "20"))
+
+    def test_test_release_without_its_channel_is_refused(self):
+        env = {"DISCORD_RELEASES_WEBHOOK_URL": "https://discord.com/api/webhooks/1/full", "DISCORD_RELEASES_CHANNEL_ID": "10",
+               "DISCORD_TEST_RELEASES_WEBHOOK_URL": "", "DISCORD_TEST_RELEASES_CHANNEL_ID": ""}
+        with patch.dict(os.environ, env):
+            with self.assertRaisesRegex(ValueError, "DISCORD_TEST_RELEASES_WEBHOOK_URL"):
+                release.announcement_channel("v1.2.12-test.7")
 
     def test_receipt_update_uses_rest_database_id(self):
         published = {"id": "RE_graphql_node", "databaseId": 123, "tagName": "v1.0.0", "body": "Before"}

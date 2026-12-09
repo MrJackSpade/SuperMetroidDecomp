@@ -1,6 +1,5 @@
 using SuperMetroid.Core.Progression;
 using SuperMetroid.Core.Frontend.Menus;
-using System.Security.Cryptography;
 using System.Text.Json;
 using SuperMetroid.Core;
 using SuperMetroid.AssetExtraction.Frontend.Menus;

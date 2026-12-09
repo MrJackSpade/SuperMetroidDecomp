@@ -94,6 +94,10 @@ internal static partial class Program
     private sealed class Reports : IProgress<RebirthAssetsProgress>
     {
         /// <inheritdoc />
-        public void Report(RebirthAssetsProgress value) => Console.WriteLine(JsonSerializer.Serialize(value));
+        public void Report(RebirthAssetsProgress value) => Console.WriteLine(JsonSerializer.Serialize(value, ProgressJson.Default.RebirthAssetsProgress));
     }
 }
+
+/// <summary>The JSON of a report of the making, generated when this is built: the extractor is also compiled ahead of time (#4778).</summary>
+[System.Text.Json.Serialization.JsonSerializable(typeof(RebirthAssetsProgress))]
+internal sealed partial class ProgressJson : System.Text.Json.Serialization.JsonSerializerContext;

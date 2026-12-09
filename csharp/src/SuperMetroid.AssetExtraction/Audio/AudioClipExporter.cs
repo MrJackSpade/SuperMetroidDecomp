@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Audio;
 using SuperMetroid.AssetExtraction.Audio.Synthesis;
@@ -536,7 +535,7 @@ internal static partial class AudioClipExporter
     /// </summary>
     private static AudioClipFile Write(Action<string, short[]> keep, string directory, ConcurrentDictionary<string, Lazy<AudioClipFile>> files, short[] pcm)
     {
-        string pcmHash = Convert.ToHexString(SHA256.HashData(MemoryMarshal.AsBytes(pcm.AsSpan())));
+        string pcmHash = Convert.ToHexString(Sha256Hash.HashData(MemoryMarshal.AsBytes(pcm.AsSpan())));
         string relative = $"{directory}/{pcmHash}.wav";
         return files.GetOrAdd(relative, _ => new Lazy<AudioClipFile>(() =>
         {

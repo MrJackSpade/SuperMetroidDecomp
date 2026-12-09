@@ -1,6 +1,5 @@
 using SuperMetroid.Core.Audio;
 using SuperMetroid.Core;
-using System.Security.Cryptography;
 using static SuperMetroid.AssetExtraction.Audio.SpcSampleExtractionDefinitions;
 using SuperMetroid.AssetExtraction.Cartridge;
 using SuperMetroid.AssetExtraction.Audio.Synthesis;
@@ -418,7 +417,7 @@ public static partial class SpcAudioAssetExtractor
             byte[] pcmBytes = new byte[checked(pcm.Length * sizeof(short))];
             Buffer.BlockCopy(pcm, 0, pcmBytes, 0, pcmBytes.Length);
             string contentKey = $"{InstrumentSampleFormat.StockSampleRate}:{loopSampleIndex?.ToString() ?? "-"}:" +
-                Convert.ToHexString(SHA256.HashData(pcmBytes));
+                Convert.ToHexString(Sha256Hash.HashData(pcmBytes));
             if (idsByContent.TryGetValue(contentKey, out string? existingId))
                 return existingId;
 

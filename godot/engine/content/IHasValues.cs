@@ -1,9 +1,16 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Engine.Content;
 
 /// <summary>
 /// A node or resource that holds values. Its simple values are its properties marked <see cref="DataValueAttribute"/>;
 /// values with more structure, such as a list of reactions, it reads itself in <see cref="ReadValues"/>.
 /// </summary>
+/// <remarks>
+/// Its properties are found by reflection (<see cref="DataValues"/>), so they are kept whole when the game is compiled
+/// ahead of time, as the Android game is (#4778).
+/// </remarks>
+[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicProperties)]
 public interface IHasValues
 {
     /// <summary>

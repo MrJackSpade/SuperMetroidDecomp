@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Assets;
@@ -438,7 +437,7 @@ internal sealed partial class SpriteSheetLayout
             foreach (string blank in blanks)
                 writer.Write(blank);
         }
-        return Convert.ToHexString(SHA256.HashData(stream.GetBuffer().AsSpan(0, checked((int)stream.Length))));
+        return Convert.ToHexString(Sha256Hash.HashData(stream.GetBuffer().AsSpan(0, checked((int)stream.Length))));
     }
 
     /// <summary>Writes a colour's three channels.</summary>

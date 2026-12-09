@@ -1,5 +1,4 @@
 using SuperMetroid.Core;
-using System.Security.Cryptography;
 using System.Text;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Spatial;
@@ -147,7 +146,7 @@ internal sealed partial class SheetPicture
             }
             colouring.WriteShown(writer, shown);
         }
-        return new SheetPictureLook(Convert.ToHexString(SHA256.HashData(stream.GetBuffer().AsSpan(0, checked((int)stream.Length)))), [.. shown]);
+        return new SheetPictureLook(Convert.ToHexString(Sha256Hash.HashData(stream.GetBuffer().AsSpan(0, checked((int)stream.Length)))), [.. shown]);
     }
 
     /// <summary>Hashes the rectangle's size and planes into <see cref="Pixels"/>.</summary>
@@ -165,6 +164,6 @@ internal sealed partial class SheetPicture
                 writer.Write(ink.Colour);
             }
         }
-        return Convert.ToHexString(SHA256.HashData(stream.GetBuffer().AsSpan(0, checked((int)stream.Length))));
+        return Convert.ToHexString(Sha256Hash.HashData(stream.GetBuffer().AsSpan(0, checked((int)stream.Length))));
     }
 }

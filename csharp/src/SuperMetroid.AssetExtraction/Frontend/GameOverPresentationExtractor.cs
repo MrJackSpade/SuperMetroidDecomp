@@ -10,7 +10,6 @@ using SuperMetroid.AssetExtraction.Frontend.GameOver;
 using SuperMetroid.AssetExtraction.Frontend.GameOver.Artwork;
 using SuperMetroid.AssetExtraction.Frontend.Menus;
 using SuperMetroid.AssetExtraction.Frontend.Map;
-using System.Security.Cryptography;
 using SuperMetroid.AssetExtraction.Video;
 using SuperMetroid.Core.Assets;
 

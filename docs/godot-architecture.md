@@ -418,7 +418,9 @@ placed from the `ShownView` and fills the display, not the standard screen.
   assets. This game's makers share what the player is asked for and how the extractor's counts are shown
   (`Game.ExtractorAssets`): its Android build makes them on the device from the ROM the player chooses
   (`Game.RomAssets`); its Windows build has the extractor's program shipped beside it make them
-  (`Game.ExtractorProgramAssets`), and carries nothing of the extractor itself. A picture is stored once, with every
+  (`Game.ExtractorProgramAssets`), and carries nothing of the extractor itself. The Android game is compiled ahead of
+  time to native code (Godot's linux-bionic export, `Engine.csproj`), so the making runs as fast as the device allows,
+  and is built without the checks and tools, which run on a computer alone (#4778). A picture is stored once, with every
   flip and rotation of it, in a file named by an id of what it shows, whatever names show it; the names, each with its
   file's id and the turn that makes what it shows from the file, are one file at the root (`pictures.json`), which the
   game reads whole as its first library is made and asks every picture through, reading the file turned as the name

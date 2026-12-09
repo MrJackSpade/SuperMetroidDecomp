@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Text.Json;
 using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.AssetExtraction.Enemies.Corpses;
@@ -213,7 +212,7 @@ internal static partial class EnemySheetComposer
     /// digest of <paramref name="content"/>, how its content is spelled.
     /// </summary>
     private static string ContentName(string content) =>
-        Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(content)))[..12];
+        Convert.ToHexString(Sha256Hash.HashData(System.Text.Encoding.UTF8.GetBytes(content)))[..12];
 
     /// <summary>One spawned-object sheet under a graphics set.</summary>
     /// <param name="Plan">The tile base, palette and spawners of the objects it draws.</param>
@@ -298,10 +297,10 @@ internal static partial class EnemySheetComposer
         private static string Fingerprint(ConvertedSheet sheet)
         {
             SpriteImagePixels pixels = sheet.Pixels;
-            return Convert.ToHexString(SHA256.HashData(SpriteSheetManifestWriter.Write(sheet.Manifest)))
-                + Convert.ToHexString(SHA256.HashData(MemoryMarshal.AsBytes(pixels.Pixels.AsSpan())))
-                + "/" + (pixels.RecolourRegions is { } regions ? Convert.ToHexString(SHA256.HashData(MemoryMarshal.AsBytes(regions.AsSpan()))) : "none")
-                + "/" + (pixels.Blending is { } blending ? Convert.ToHexString(SHA256.HashData(MemoryMarshal.AsBytes(blending.AsSpan()))) : "none");
+            return Convert.ToHexString(Sha256Hash.HashData(SpriteSheetManifestWriter.Write(sheet.Manifest)))
+                + Convert.ToHexString(Sha256Hash.HashData(MemoryMarshal.AsBytes(pixels.Pixels.AsSpan())))
+                + "/" + (pixels.RecolourRegions is { } regions ? Convert.ToHexString(Sha256Hash.HashData(MemoryMarshal.AsBytes(regions.AsSpan()))) : "none")
+                + "/" + (pixels.Blending is { } blending ? Convert.ToHexString(Sha256Hash.HashData(MemoryMarshal.AsBytes(blending.AsSpan()))) : "none");
         }
     }
 

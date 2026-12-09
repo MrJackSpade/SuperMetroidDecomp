@@ -58,16 +58,16 @@ public static partial class RebirthAssets
     private static string CarriedData()
     {
         System.Reflection.Assembly shared = typeof(DecodedCartridge).Assembly;
-        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        var hash = new Sha256Hash();
         foreach (string name in shared.GetManifestResourceNames().Order(StringComparer.Ordinal))
         {
-            hash.AppendData(System.Text.Encoding.UTF8.GetBytes(name + "\0"));
+            hash.Append(System.Text.Encoding.UTF8.GetBytes(name + "\0"));
             using Stream resource = shared.GetManifestResourceStream(name) ?? throw new InvalidOperationException($"The extractor's resource {name} could not be opened.");
             using var bytes = new MemoryStream();
             resource.CopyTo(bytes);
-            hash.AppendData(bytes.ToArray());
+            hash.Append(bytes.ToArray());
         }
-        return Convert.ToHexStringLower(hash.GetHashAndReset());
+        return Convert.ToHexStringLower(hash.Finish());
     }
 
     /// <summary>Removes a folder and all in it, if it is there.</summary>

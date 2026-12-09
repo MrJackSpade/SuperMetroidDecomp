@@ -29,6 +29,8 @@ csharp/**/altbin/
 tools/**/bin/
 tools/**/obj/
 *.csproj.user
+# Godot's Android build template, installed by each Android export (--install-android-build-template).
+/godot/android/
 # Android signing identities are machine/private backup material, never source artifacts.
 *.keystore
 *.jks

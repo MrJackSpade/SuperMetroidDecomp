@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Engine.Shared;
 using Godot;
@@ -49,7 +50,8 @@ public static class DataValues
     }
 
     /// <summary>The properties of <paramref name="type"/> that are values, with each one's name in a data file.</summary>
-    private static IEnumerable<(PropertyInfo Property, DataValueAttribute Value)> ValueProperties(Type type) =>
+    private static IEnumerable<(PropertyInfo Property, DataValueAttribute Value)> ValueProperties(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicProperties)] Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
             .Select(property => (Property: property, Value: property.GetCustomAttribute<DataValueAttribute>()))
             .Where(pair => pair.Value is not null)
@@ -74,15 +76,6 @@ public static class DataValues
             return value.Items().Select(item => item.AsText()).ToArray();
         if (type == typeof(int[]))
             return value.Items().Select(item => item.AsInt()).ToArray();
-        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Godot.Collections.Array<>) && type.GetGenericArguments()[0] is { IsEnum: true } names)
-        {
-            // A list of names of an enum, as Godot keeps one it can show and save.
-            object list = Activator.CreateInstance(type)!;
-            MethodInfo add = type.GetMethod(nameof(Godot.Collections.Array<int>.Add))!;
-            foreach (DataNode item in value.Items())
-                add.Invoke(list, [item.AsEnum(names)]);
-            return list;
-        }
         throw new NotSupportedException(
             $"A value of type {type.Name} cannot be read from a data file as a simple value; its owner reads it in ReadValues.");
     }

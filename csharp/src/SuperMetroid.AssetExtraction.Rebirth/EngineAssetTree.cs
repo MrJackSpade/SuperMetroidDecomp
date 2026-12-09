@@ -2,7 +2,6 @@ using System.Buffers;
 using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Artwork;
@@ -388,15 +387,15 @@ internal sealed partial class EngineAssetTree : IDisposable
                 // What each turn of it shows in whole: whether it is in greys or colours, its size and its bytes.
                 byte[]? least = null;
                 PictureTurn stored = PictureTurn.None;
-                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 foreach (PictureTurn turn in PictureTurns.All)
                 {
                     (int across, int down) = PictureTurns.Turn(given, width, height, turn, turned);
-                    hash.AppendData([grey ? (byte)1 : (byte)0]);
-                    hash.AppendData(BitConverter.GetBytes(across));
-                    hash.AppendData(BitConverter.GetBytes(down));
-                    hash.AppendData(MemoryMarshal.AsBytes(turned.AsSpan(0, count)));
-                    byte[] content = hash.GetHashAndReset();
+                    var hash = new Sha256Hash();
+                    hash.Append([grey ? (byte)1 : (byte)0]);
+                    hash.Append(BitConverter.GetBytes(across));
+                    hash.Append(BitConverter.GetBytes(down));
+                    hash.Append(MemoryMarshal.AsBytes(turned.AsSpan(0, count)));
+                    byte[] content = hash.Finish();
                     if (least is null || content.AsSpan().SequenceCompareTo(least) < 0)
                         (least, stored) = (content, turn);
                 }
@@ -555,7 +554,7 @@ internal sealed partial class EngineAssetTree : IDisposable
             return;
         string path = RegionMapPath(picture);
         CheckPicture(path, width, height, greys.Length);
-        string content = $"{width}x{height}:{Convert.ToHexString(SHA256.HashData(greys))}";
+        string content = $"{width}x{height}:{Convert.ToHexString(Sha256Hash.HashData(greys))}";
         lock (_writtenGate)
         {
             if (_regionMaps.TryGetValue(path, out var given))
@@ -633,7 +632,7 @@ internal sealed partial class EngineAssetTree : IDisposable
             try
             {
                 byte[] bytes = make();
-                string content = Convert.ToHexString(SHA256.HashData(bytes));
+                string content = Convert.ToHexString(Sha256Hash.HashData(bytes));
                 if (!isFirst)
                 {
                     if (firstMade.GetAwaiter().GetResult() != content)

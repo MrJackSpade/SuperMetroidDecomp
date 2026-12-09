@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Security.Cryptography;
 
 namespace SuperMetroid.AssetExtraction.Cartridge;
 
@@ -16,7 +15,7 @@ internal static partial class CartridgeImageCache
     /// <summary>The shared image equal to <paramref name="content"/>, creating it on first use.</summary>
     internal static byte[] Share(ReadOnlySpan<byte> content, out byte[] sha256)
     {
-        sha256 = SHA256.HashData(content);
+        sha256 = Sha256Hash.HashData(content);
         string key = Convert.ToHexString(sha256);
         while (true)
         {

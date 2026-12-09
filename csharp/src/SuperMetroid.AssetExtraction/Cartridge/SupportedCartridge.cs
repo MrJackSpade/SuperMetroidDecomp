@@ -1,5 +1,4 @@
 using SuperMetroid.Core;
-using System.Security.Cryptography;
 
 namespace SuperMetroid.AssetExtraction.Cartridge;
 
@@ -36,7 +35,7 @@ public static partial class SupportedCartridge
             _ => throw new UnsupportedCartridgeException("Choose a 3 MiB Super Metroid ROM (.smc or .sfc), optionally with a 512-byte copier header. ZIP files are not supported."),
         };
         ReadOnlySpan<byte> rom = buffer.AsSpan(offset, RomByteCount);
-        if (!Convert.ToHexString(SHA256.HashData(rom)).Equals(Sha256, StringComparison.OrdinalIgnoreCase))
+        if (!Convert.ToHexString(Sha256Hash.HashData(rom)).Equals(Sha256, StringComparison.OrdinalIgnoreCase))
             throw new UnsupportedCartridgeException($"This file is not the supported {Description} ROM. Other revisions, PAL images, and modified ROMs are not supported.");
         return rom.ToArray();
     }

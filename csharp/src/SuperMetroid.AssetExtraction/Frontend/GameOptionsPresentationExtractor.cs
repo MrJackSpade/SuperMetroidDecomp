@@ -11,7 +11,6 @@ using SuperMetroid.AssetExtraction.Frontend.Options.Artwork;
 using SuperMetroid.AssetExtraction.Frontend.Menus;
 using SuperMetroid.AssetExtraction.Frontend.Map;
 using SuperMetroid.Core.Progression;
-using System.Security.Cryptography;
 
 namespace SuperMetroid.AssetExtraction.Frontend;
 

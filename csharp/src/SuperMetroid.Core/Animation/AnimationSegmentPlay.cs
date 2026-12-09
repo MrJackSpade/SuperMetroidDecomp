@@ -53,7 +53,7 @@ internal abstract partial class AnimationSegmentPlay<TSegment, TFrame, TEvent, T
     /// <typeparamref name="TSegment"/> is not an enum, so it names no members to require.
     /// </exception>
     private protected static IEnumerable<TSegment> EveryMember(string parameter) => typeof(TSegment).IsEnum
-        ? Enum.GetValues(typeof(TSegment)).Cast<TSegment>().ToHashSet()
+        ? Enum.GetValuesAsUnderlyingType(typeof(TSegment)).Cast<object>().Select(value => (TSegment)Enum.ToObject(typeof(TSegment), value)).ToHashSet()
         : throw new ArgumentException($"{typeof(TSegment).Name} is not an enum; name the segments it requires.", parameter);
 
     /// <summary>The beats of <paramref name="segment"/>.</summary>

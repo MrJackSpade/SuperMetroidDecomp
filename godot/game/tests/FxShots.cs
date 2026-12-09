@@ -178,6 +178,8 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("faceblock_t4786_eye_nolights_at60.90.120", "res://game/rooms/brinstar/morph_ball.tscn", "-", 1067, 660, Facing.Left, false, 121),
+        ("faceblock_t4786_eye_at60.90.120", "res://game/rooms/brinstar/morph_ball.tscn", "-", 1067, 660, Facing.Left, false, 121),
         ("kraidalign_entry_at2.60.300.600.900", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 901),
         ("kraidalign_late_at1200.1600.2000.2400", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 2401),
         ("pauseopts_t4772_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 200),

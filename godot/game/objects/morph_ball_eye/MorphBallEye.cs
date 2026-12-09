@@ -20,7 +20,8 @@ namespace Game.Objects;
 /// closing one plays to its end, the eye shut, however soon the eye is ready to open again. Its data also names
 /// "aims", the pictures of it looking each way round from the right, clockwise, and "mounts": for each side its
 /// socket can be on ("left", "right", "above", "below"), the socket's "picture" and how far "x" across and "y" down
-/// from the eye it sits. Its visual "Mount" shows the socket; its "Beam" is the light it casts.
+/// from the eye it sits. Its visual "Mount" shows the socket; its "Beam" is the light it casts, and with the lights
+/// off its "AddedBeam" is the cartridge's wedge of light added to the screen in its place.
 /// </remarks>
 public partial class MorphBallEye : RoomObject
 {
@@ -299,16 +300,49 @@ public partial class MorphBallEye : RoomObject
     private const float FullLight = 16f / 31f;
 
     /// <summary>
-    /// Shows its light as a wedge from it toward Samus (the experiment of #3999), as wide as the beam is now and as
-    /// bright, evenly to its sides and out to its end 512 pixels away, as the cartridge's wedge: a light of the room, as
-    /// her visor's is, stopped by the terrain, fading into rock and showing in the room's air.
+    /// Shows its light as a wedge from it toward Samus, as wide as the beam is now and as bright, out to its end 512
+    /// pixels away: with the lights on, a light of the room; with them off, the cartridge's wedge (#4786).
     /// </summary>
     private void ShowBeam()
     {
+        bool on = _beam != Beam.Off && _halfWidth > 0, lit = Room.Session.Light.Shows(Engine.World.Look.Lighting);
+        ShowLight(on && lit);
+        ShowAdded(on && !lit);
+    }
+
+    /// <summary>
+    /// Its wedge as the cartridge draws it, as the game looked before its lights: the light added to everything already
+    /// drawn, the room's front tiles and Samus too, from a line above the eye, each edge leaving the eye the way the
+    /// cartridge's fine sine points it.
+    /// </summary>
+    private void ShowAdded(bool shown)
+    {
+        if (GetNodeOrNull<Polygon2D>("AddedBeam") is not { } beam)
+            return;
+        beam.Visible = shown;
+        if (!shown)
+            return;
+        beam.ZAsRelative = false;
+        beam.ZIndex = RoomDepth.Overlay;
+        beam.Position = new Vector2(0, -1);
+        beam.Material ??= new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
+        int half = _halfWidth >> 8;
+        const float reach = 512f / 32767f;
+        Vector2 Edge(int angle) => new Vector2(CartridgeAngles.FineSignedSine(angle + Turns.PerTurn / 4), CartridgeAngles.FineSignedSine(angle)) * reach;
+        beam.Polygon = [Vector2.Zero, Edge(_angle - half), Edge(_angle + half)];
+        beam.Color = new Color(_light * FullLight, _light * FullLight, 0f);
+    }
+
+    /// <summary>
+    /// Its wedge as a light of the room (the experiment of #3999), evenly bright to its sides as the cartridge's wedge
+    /// is: stopped by the terrain, as her visor's is, fading into rock and showing in the room's air.
+    /// </summary>
+    private void ShowLight(bool shown)
+    {
         if (GetNodeOrNull<PointLight2D>("Beam") is not { } beam)
             return;
-        beam.Enabled = _beam != Beam.Off && _halfWidth > 0;
-        if (!beam.Enabled)
+        beam.Enabled = shown;
+        if (!shown)
             return;
         beam.Position = new Vector2(0, -1);
         // Its angles are 256 to a turn, clockwise from the right, as a turn of the light is; each step to a side is

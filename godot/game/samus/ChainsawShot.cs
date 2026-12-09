@@ -7,8 +7,7 @@ namespace Game;
 /// it lies in as it is fired, its Wave scan opening a blue door there, and from its next update on it is gone on any
 /// update no power bomb is exploding through, as the cartridge's overread callback falls into the power bomb's (#4113).
 /// While one is, it strikes what it touches, again each time it can be struck, and strikes the blast's border with its
-/// own hit after the blast does, as the cartridge's Chainsaw runs the Power Bomb's own step (#4374). It looks as it does
-/// until it has a look of its own (#4369).
+/// own hit after the blast does, as the cartridge's Chainsaw runs the Power Bomb's own step (#4374).
 /// </summary>
 public partial class ChainsawShot : WaveShot
 {

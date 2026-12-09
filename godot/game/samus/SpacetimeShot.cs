@@ -5,8 +5,8 @@ namespace Game;
 
 /// <summary>
 /// A shot of the Spacetime Beam (Ice, Spazer and Plasma switched on together): as it is launched, on the press, it asks
-/// for the beam's travel (<see cref="SpacetimeTravel"/>). It looks and flies as the shot it stands in for until it has
-/// its own (#4370).
+/// for the beam's travel (<see cref="SpacetimeTravel"/>), whose gathering tears space about Samus
+/// (<see cref="SpacetimeFold"/>, #4623).
 /// </summary>
 public partial class SpacetimeShot : Projectile
 {

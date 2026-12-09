@@ -79,8 +79,8 @@ public partial class VisorLight : Node2D
     /// </summary>
     private const float ShownInAir = 0.8f;
 
-    /// <summary>How strongly her beam shows in the room's air, at the usual darkness: 15% less than it lights what it falls on.</summary>
-    private const float InAirStrength = BeamStrength * 0.85f;
+    /// <summary>How strongly her beam shows in the room's air, at the usual darkness: 30% less than it lights what it falls on (the owner's, 2026-12-09: "Reduce the visor light from 85% to 70%").</summary>
+    private const float InAirStrength = BeamStrength * 0.70f;
 
     /// <summary>Her beam as it falls on what it lights: the rock, her foes, the room's things.</summary>
     private readonly PointLight2D _beam = new()

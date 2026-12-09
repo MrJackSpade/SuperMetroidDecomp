@@ -10,8 +10,8 @@ using SuperMetroid.Core.Rooms;
 namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
-/// The game's messages: the picture of each that is shown as a picture, for every set of graphics a room is drawn with;
-/// the lettering and words of the item messages, which the Godot game writes (#4480 to #4500); and how a message is
+/// The game's messages: the picture of each, for every set of graphics a room is drawn with; the lettering and words
+/// of the item messages, which the Godot game writes out (#4480 to #4500) unless told not to (#4787); and how a message is
 /// shown (<c>messages/box.json</c>): the window that opens and closes about it, when a question reads its answer, and
 /// what a written message is drawn with.
 /// </summary>
@@ -115,15 +115,17 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>
-    /// Writes the pictures of the game's messages that are shown as pictures, once for every set of graphics a room is
-    /// drawn with: a message is drawn with the room's own colours. One that asks yes or no has a picture of each answer
-    /// chosen. The item messages are written by the game in place of the old game's pictures, which are not written:
-    /// their lettering and words are. Then writes how a message is shown.
+    /// Writes the pictures of the game's messages, once for every set of graphics a room is drawn with: a message is
+    /// drawn with the room's own colours. One that asks yes or no has a picture of each answer chosen; one that names a
+    /// button, a picture of each button its glyph can show and one of none. The item messages are written out by the
+    /// game, their lettering and words too, and their pictures are shown with the player's ITEM DESCRIPTIONS off (#4787).
+    /// Then writes how a message is shown.
     /// </summary>
     private void WriteMessages()
     {
         const string family = AssetFamilyNames.RoomBlockSheetDirectoryName, folder = "messages";
         GiveItemMessageWords();
+        var buttons = new JsonObject();
         foreach (string graphicsSet in Layouts.GraphicsSets)
         {
             string sheet = "Messages." + graphicsSet;
@@ -138,11 +140,19 @@ public sealed partial class EngineAssetWriter
             foreach (GameplayMessageId id in Enum.GetValues<GameplayMessageId>())
             {
                 GameplayMessageDefinition message = GameplayMessageBoxDefinitions.Message(id);
-                if (ItemMessageWords.ContainsKey(id))
-                    continue;
-                if (message.PanelBinding is not null)
-                    throw new InvalidDataException($"The message {id} names a button and is no item message the game writes: the Godot game has no picture of it.");
-                if (message.Confirmation != GameplayMessageConfirmation.None)
+                if (message.PanelBinding is { } binding)
+                {
+                    buttons[MessageName(id)] = binding switch
+                    {
+                        GameplayMessagePanelButtonBinding.Shoot => "attack",
+                        GameplayMessagePanelButtonBinding.Run => "run",
+                        _ => throw new InvalidDataException($"The message {id} names the button of {binding}, which the Godot game has no action for."),
+                    };
+                    foreach (ControllerButton button in GameplayMessageBoxDefinitions.Buttons.GlyphOrder)
+                        Write(new ShownMessage(id, button, null), MessageName(id) + "_" + ControlName(button));
+                    Write(new ShownMessage(id, ControllerButton.None, null), MessageName(id) + "_unbound");
+                }
+                else if (message.Confirmation != GameplayMessageConfirmation.None)
                 {
                     Write(new ShownMessage(id, null, SaveChoice.Yes), MessageName(id) + "_yes");
                     Write(new ShownMessage(id, null, SaveChoice.No), MessageName(id) + "_no");
@@ -173,6 +183,7 @@ public sealed partial class EngineAssetWriter
             ["move_actions"] = new JsonArray("menu_left", "menu_right", "item_select"),
             ["move_sound"] = EngineNames.Sound(SamusSound.MenuCursor),
             ["written"] = WriteMessageLettering(family, Layouts.GraphicsSets),
+            ["buttons"] = buttons,
         });
     }
 }

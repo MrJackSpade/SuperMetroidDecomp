@@ -175,7 +175,7 @@ public partial class MessageBoxMode : GameMode
             _showing = showing;
             box.Show(Session.Definition.WritesMessage(Session, _shown, style.Lettering) is { } written
                 ? style.Lettering.Lay(written, Session.Content)
-                : MessageBox.PictureOf((Pictures ?? Session.Content).LoadTexture(style.PicturePath(_shown, _asks ? _yes : null))));
+                : MessageBox.PictureOf((Pictures ?? Session.Content).LoadTexture(style.PicturePath(_shown, _asks ? _yes : null, Session.Options))));
         }
 
         box.Open(style.CentreY, _radius, style.FullRadius);

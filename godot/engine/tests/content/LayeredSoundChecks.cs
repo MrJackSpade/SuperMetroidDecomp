@@ -6,7 +6,8 @@ namespace Engine.Tests.Content;
 /// <summary>
 /// Checks of the sounds a library loads: Ogg Vorbis files, one that says where it loops going on from there over and
 /// over; and a sound with others numbered beside it played as all of them together, each looping on its own (an old
-/// game's channels), one with none beside it played as itself.
+/// game's channels), one with none beside it played as itself; and a player's MSU-1 track beside a sound played in its
+/// place, looping where the sound loops.
 /// </summary>
 public sealed class LayeredSoundChecks
 {
@@ -114,6 +115,64 @@ public sealed class LayeredSoundChecks
         Expect.Equal(48000, looping.SampleRate);
         Expect.Equal(40L, looping.LoopStart);
         Expect.Equal(null, once.LoopStart);
+    }
+
+    /// <summary>An MSU-1 track of <paramref name="frames"/> silent frames, saying it loops from <paramref name="loopStart"/>.</summary>
+    private static byte[] Msu1Track(int frames, uint loopStart)
+    {
+        var file = new byte[8 + frames * 4];
+        "MSU1"u8.CopyTo(file);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(4), loopStart);
+        return file;
+    }
+
+    [Check]
+    public void AnMsu1TrackBesideALoopingSoundIsPlayedInItsPlaceLoopingFromItsOwnFrame()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("music/hum.ogg", Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("music/hum.1.ogg", Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("music/hum.pcm", Msu1Track(frames: 300, loopStart: 120));
+
+        var sound = (AudioStreamWav)assets.Library.LoadSound("music/hum.ogg");
+
+        Expect.Equal(AudioStreamWav.LoopModeEnum.Forward, sound.LoopMode);
+        Expect.Equal(120, sound.LoopBegin);
+        Expect.Equal(300, sound.LoopEnd);
+        Expect.Equal(44100, sound.MixRate);
+        Expect.True(sound.Stereo);
+        Expect.Equal(AudioStreamWav.FormatEnum.Format16Bits, sound.Format);
+        Expect.Equal(1200, sound.Data.Length);
+    }
+
+    [Check]
+    public void AnMsu1TrackBesideASoundPlayedOnceIsPlayedOnce()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("music/fanfare.ogg", Fixture("tone.ogg"))
+            .WithBytes("music/fanfare.pcm", Msu1Track(frames: 300, loopStart: 0));
+
+        var sound = (AudioStreamWav)assets.Library.LoadSound("music/fanfare.ogg");
+
+        Expect.Equal(AudioStreamWav.LoopModeEnum.Disabled, sound.LoopMode);
+    }
+
+    [Check]
+    public void AnMsu1TrackThatLoopsFromPastItsEndIsAnError()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("music/hum.ogg", Fixture("tone-loops-from-40.ogg"))
+            .WithBytes("music/hum.pcm", Msu1Track(frames: 300, loopStart: 300));
+
+        Expect.Throws<ContentException>(() => assets.Library.LoadSound("music/hum.ogg"));
+    }
+
+    [Check]
+    public void AnMsu1TrackWithNoSoundToStandInForIsAnError()
+    {
+        using var assets = new TempAssets().WithBytes("music/hum.pcm", Msu1Track(frames: 300, loopStart: 0));
+
+        Expect.Throws<ContentException>(() => assets.Library.LoadSound("music/hum.ogg"));
     }
 
     [Check]

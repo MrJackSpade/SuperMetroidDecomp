@@ -588,69 +588,119 @@ public sealed class ContentLibrary
     /// layer is the file at the path and the rest lie beside it numbered before its ending, or, where the sound shares
     /// layers with another, it is a list of its layers' files in place of the file (<see cref="SoundLayersEnding"/>),
     /// so that each layer is kept once however many sounds play it.
+    /// <para>
+    /// A player's own track for the sound, an MSU-1 track beside it named as it is with <see cref="Msu1Track.Ending"/>
+    /// in place of its ending, is played in place of the sound and its layers. The track does not say whether it loops:
+    /// it loops, from the frame it gives, where the sound it stands in for loops, and is otherwise played once.
+    /// </para>
     /// </summary>
     public AudioStream LoadSound(string path)
     {
-        AudioStream Read(string file)
-        {
-            byte[] bytes = File.ReadAllBytes(RequireFile(file));
-            AudioStreamOggVorbis sound = AudioStreamOggVorbis.LoadFromBuffer(bytes)
-                ?? throw new ContentException(file, "is not a sound the game can read.");
-            OggVorbisHeaders headers;
-            long? loopStart;
-            try
-            {
-                headers = OggVorbisHeaders.Read(bytes);
-                loopStart = headers.LoopStart;
-            }
-            catch (InvalidDataException problem)
-            {
-                throw new ContentException(file, problem.Message);
-            }
+        IReadOnlyList<string> files = LayersOf(path);
+        string track = Path.ChangeExtension(path, Msu1Track.Ending);
+        if (Has(track))
+            return ReadMsu1Track(track, loops: files.Any(file => OggVorbisOf(file).LoopStart is not null));
 
-            if (loopStart is { } frame)
-            {
-                if (frame >= (long)Math.Round(sound.GetLength() * headers.SampleRate))
-                    throw new ContentException(file, $"loops from frame {frame}, past its end.");
-                sound.Loop = true;
-                // Godot's player takes the loop's start in seconds and goes back to the frame that many seconds make,
-                // rounded down: half a frame on, it is that frame whatever the rounding of the division.
-                sound.LoopOffset = (frame + 0.5) / headers.SampleRate;
-            }
-
-            return sound;
-        }
-
-        string stem = Path.ChangeExtension(path, null);
-        string list = stem + SoundLayersEnding;
-        var layers = new List<AudioStream>();
-        if (Has(list))
-        {
-            if (Has(path))
-                throw new ContentException(path, $"is both a sound and the list of layers {list}; a sound is one or the other.");
-            IReadOnlyList<DataNode> files = ReadData(list).List("layers");
-            if (files.Count == 0)
-                throw new ContentException(list, "lists no layers.");
-            foreach (DataNode file in files)
-                layers.Add(Read(file.AsText()));
-        }
-        else
-        {
-            layers.Add(Read(path));
-            for (int layer = 1; Has($"{stem}.{layer}{Path.GetExtension(path)}"); layer++)
-                layers.Add(Read($"{stem}.{layer}{Path.GetExtension(path)}"));
-        }
-
-        if (layers.Count == 1)
-            return layers[0];
-        var together = new AudioStreamSynchronized { StreamCount = layers.Count };
-        for (int layer = 0; layer < layers.Count; layer++)
+        if (files.Count == 1)
+            return ReadOggVorbis(files[0]);
+        AudioStream[] layers = [.. files.Select(ReadOggVorbis)];
+        var together = new AudioStreamSynchronized { StreamCount = layers.Length };
+        for (int layer = 0; layer < layers.Length; layer++)
         {
             together.SetSyncStream(layer, layers[layer]);
             together.SetSyncStreamVolume(layer, 0);
         }
 
         return together;
+    }
+
+    /// <summary>
+    /// The files of the sound at <paramref name="path"/>, one for each of its layers: those of its list of layers, or
+    /// else its own file and those numbered beside it.
+    /// </summary>
+    private IReadOnlyList<string> LayersOf(string path)
+    {
+        string stem = Path.ChangeExtension(path, null);
+        string list = stem + SoundLayersEnding;
+        if (Has(list))
+        {
+            if (Has(path))
+                throw new ContentException(path, $"is both a sound and the list of layers {list}; a sound is one or the other.");
+            IReadOnlyList<DataNode> listed = ReadData(list).List("layers");
+            if (listed.Count == 0)
+                throw new ContentException(list, "lists no layers.");
+            return [.. listed.Select(file => file.AsText())];
+        }
+
+        var files = new List<string> { path };
+        for (int layer = 1; Has($"{stem}.{layer}{Path.GetExtension(path)}"); layer++)
+            files.Add($"{stem}.{layer}{Path.GetExtension(path)}");
+        return files;
+    }
+
+    /// <summary>The Ogg Vorbis file at <paramref name="file"/>, its bytes and what its headers say of it.</summary>
+    private (byte[] Bytes, int SampleRate, long? LoopStart) OggVorbisOf(string file)
+    {
+        byte[] bytes = File.ReadAllBytes(RequireFile(file));
+        try
+        {
+            OggVorbisHeaders headers = OggVorbisHeaders.Read(bytes);
+            return (bytes, headers.SampleRate, headers.LoopStart);
+        }
+        catch (InvalidDataException problem)
+        {
+            throw new ContentException(file, problem.Message);
+        }
+    }
+
+    /// <summary>The Ogg Vorbis sound at <paramref name="file"/>, looping from the frame its comments give, if any.</summary>
+    private AudioStreamOggVorbis ReadOggVorbis(string file)
+    {
+        (byte[] bytes, int sampleRate, long? loopStart) = OggVorbisOf(file);
+        AudioStreamOggVorbis sound = AudioStreamOggVorbis.LoadFromBuffer(bytes)
+            ?? throw new ContentException(file, "is not a sound the game can read.");
+        if (loopStart is { } frame)
+        {
+            if (frame >= (long)Math.Round(sound.GetLength() * sampleRate))
+                throw new ContentException(file, $"loops from frame {frame}, past its end.");
+            sound.Loop = true;
+            // Godot's player takes the loop's start in seconds and goes back to the frame that many seconds make,
+            // rounded down: half a frame on, it is that frame whatever the rounding of the division.
+            sound.LoopOffset = (frame + 0.5) / sampleRate;
+        }
+
+        return sound;
+    }
+
+    /// <summary>
+    /// The MSU-1 track at <paramref name="file"/>, going back from its end to the frame it gives where
+    /// <paramref name="loops"/>, and otherwise played once.
+    /// </summary>
+    private AudioStreamWav ReadMsu1Track(string file, bool loops)
+    {
+        Msu1Track track;
+        try
+        {
+            track = Msu1Track.Read(File.ReadAllBytes(RequireFile(file)));
+        }
+        catch (InvalidDataException problem)
+        {
+            throw new ContentException(file, problem.Message);
+        }
+
+        if (track.FrameCount > int.MaxValue)
+            throw new ContentException(file, $"has {track.FrameCount} frames, more than Godot's player counts.");
+        return new AudioStreamWav
+        {
+            Data = track.Frames,
+            Format = AudioStreamWav.FormatEnum.Format16Bits,
+            Stereo = true,
+            MixRate = Msu1Track.SampleRate,
+            LoopMode = loops ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled,
+            // Godot's player goes back to the loop's start on reaching its end, a count of frames: the track's last.
+            LoopBegin = (int)track.LoopStart,
+            LoopEnd = (int)track.FrameCount,
+        };
     }
 
     /// <summary>

@@ -119,7 +119,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// The aims in which a turn begun standing takes no jump: a jump pressed during it starts none, and the turn runs
     /// its time out. The way held still keeps it reversing, as in any turn.
     /// </summary>
-    [Export, DataValue("jumpless_turn_aims")]
+    [Export, DataValue("jumpless_turn_aims", ReadByOwner = true)]
     public Godot.Collections.Array<Aim> JumplessTurnAims { get; set; } = [];
 
     /// <summary>The effect left at the player's feet on landing, by the data file of its timeline; empty for none.</summary>
@@ -1066,6 +1066,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         foreach ((string name, DataNode medium) in data.Get("mediums").Entries())
             mediums.Add(PlayerMedium.Read(name, medium));
         Mediums = mediums;
+
+        JumplessTurnAims = [.. data.Get("jumpless_turn_aims").Items().Select(item => item.AsEnum<Aim>())];
     }
 
     /// <summary>Called once, the first time the player enters a room, after their values are loaded.</summary>

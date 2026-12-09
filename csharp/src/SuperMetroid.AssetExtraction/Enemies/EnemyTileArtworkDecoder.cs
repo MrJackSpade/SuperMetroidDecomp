@@ -33,7 +33,6 @@ using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Spatial;
 using SuperMetroid.Core;
 using System.Buffers.Binary;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text;
 
@@ -174,7 +173,7 @@ internal static partial class EnemyTileArtworkDecoder
     internal static void ValidateDefinitionIds(IEnumerable<int> pointers)
     {
         string joined = string.Join(",", pointers.Order().Select(pointer => $"{pointer:X4}"));
-        string hash = Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes(joined)));
+        string hash = Convert.ToHexString(Sha256Hash.HashData(Encoding.ASCII.GetBytes(joined)));
         if (!string.Equals(hash, RetailDefinitionIdsSha256, StringComparison.Ordinal))
             throw new InvalidDataException("The cartridge omits or substitutes a retail enemy graphics definition.");
     }

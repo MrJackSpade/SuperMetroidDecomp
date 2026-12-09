@@ -11,14 +11,53 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <PropertyGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
+    <!-- The Android game is compiled ahead of time to native code (NativeAOT, exported for linux-bionic), not run on
+         Mono's JIT (#4778): the asset extractor it carries made the assets in 176-186 s under Mono on the RP6, and in
+         85 s compiled ahead of time. Godot loads the game's library, libEngine.so, in place of a .NET runtime. -->
+    <PublishAot>true</PublishAot>
+    <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
+    <DisableUnsupportedError>true</DisableUnsupportedError>
+    <!-- The linker is the Android NDK's clang, found on the PATH, which the build that exports the game is given. -->
+    <!-- The extractor's JSON adds plain values to its arrays (JsonArray.Add<T> of strings and numbers), which reads
+         their built-in converters through the default resolver. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- The ahead-of-time compiler holds the game's own code to every finding, as errors. The libraries it is linked
+         with, Godot's bindings and the asset extractor, each report theirs as one warning (SummariseLibraryAotFindings):
+         Godot's are Godot's own, and the extractor's are its JSON's additions of plain values, which run as they do
+         on the computer (#4778). -->
+    <WarningsNotAsErrors>IL2104;IL3053</WarningsNotAsErrors>
+  </PropertyGroup>
   <ItemGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
     <!-- The Android game makes its own assets on the device, so it alone carries the asset extractor. Game.RomAssets,
          which is built into the Android game alone, is the one thing that calls it. -->
     <ProjectReference Include="../csharp/src/SuperMetroid.AssetExtraction.Rebirth/SuperMetroid.AssetExtraction.Rebirth.csproj" />
+    <!-- Godot finds the game's scripts and their members by reflection, so the game and Godot's bindings are kept
+         whole, as Godot's own ahead-of-time builds keep them. -->
+    <TrimmerRootAssembly Include="GodotSharp" />
+    <TrimmerRootAssembly Include="$(TargetName)" />
+    <!-- The checks and the tools are run on a computer, never on the handheld; nothing the game runs uses them. -->
+    <Compile Remove="engine/tests/**;game/tests/**;game/tools/**" />
   </ItemGroup>
   <ItemGroup>
     <!-- System.Threading has a Barrier of its own; the engine's Barrier is the one meant everywhere in this project. -->
     <Using Remove="System.Threading" />
     <Using Remove="System.Threading.Tasks" />
   </ItemGroup>
+  <Target Name="SummariseLibraryAotFindings" AfterTargets="PrepareForILLink" Condition=" '$(GodotTargetPlatform)' == 'android' ">
+    <ItemGroup>
+      <ManagedAssemblyToLink Condition=" '%(ManagedAssemblyToLink.ProjectReferenceOriginalItemSpec)' != '' ">
+        <TrimmerSingleWarn>true</TrimmerSingleWarn>
+      </ManagedAssemblyToLink>
+    </ItemGroup>
+  </Target>
+  <!-- The ahead-of-time compiler hands the linker its runtime's libraries by unquoted paths, which a space in the path
+       of the NuGet packages (a Windows user's folder) breaks apart. Each such library is quoted. -->
+  <Target Name="QuoteNativeLibrariesWithSpaces" AfterTargets="SetupOSSpecificProps" Condition=" '$(GodotTargetPlatform)' == 'android' ">
+    <ItemGroup>
+      <_SpacedNativeLibrary Include="@(LinkerArg)" Condition=" $([System.String]::Copy('%(Identity)').Contains(' ')) and Exists('%(Identity)') " />
+      <LinkerArg Remove="@(_SpacedNativeLibrary)" />
+      <LinkerArg Include="@(_SpacedNativeLibrary->'&quot;%(Identity)&quot;')" />
+    </ItemGroup>
+  </Target>
 </Project>

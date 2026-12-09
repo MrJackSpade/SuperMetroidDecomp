@@ -19,8 +19,6 @@ public sealed class Options
     /// <summary>The file the options were loaded from; empty when they were not loaded from one.</summary>
     private string _file = "";
 
-    private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
-
     /// <summary>
     /// The home layer of the game's own settings (<see cref="LayeredSettings"/>): values by name as text, set before a
     /// game is begun, which every new game starts from.
@@ -124,7 +122,7 @@ public sealed class Options
         try
         {
             Options options = File.Exists(file)
-                ? JsonSerializer.Deserialize<Options>(File.ReadAllText(file))
+                ? JsonSerializer.Deserialize(File.ReadAllText(file), OptionsJson.Default.OptionsFile)
                     ?? throw new InvalidDataException($"The options file {file} holds nothing that can be read.")
                 : new Options { Version = CurrentVersion };
             if (options.Version < CurrentVersion)
@@ -168,7 +166,7 @@ public sealed class Options
     public void Save(string file)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file)) ?? ".");
-        File.WriteAllText(file, JsonSerializer.Serialize(this, Format));
+        File.WriteAllText(file, JsonSerializer.Serialize(this, OptionsJson.Default.OptionsFile));
     }
 
     /// <summary>
@@ -289,3 +287,11 @@ public sealed class Options
             $"The binding \"{button}\" for \"{action}\" is not \"key:\" and a key's name, \"pad:\" and a button's number, or \"axis:\", an axis's number and \"+\" or \"-\".");
     }
 }
+
+/// <summary>
+/// The JSON of the options file, generated when the game is built rather than found by reflection as it runs: the
+/// Android game is compiled ahead of time (#4778).
+/// </summary>
+[System.Text.Json.Serialization.JsonSourceGenerationOptions(WriteIndented = true)]
+[System.Text.Json.Serialization.JsonSerializable(typeof(Options), TypeInfoPropertyName = "OptionsFile")]
+internal sealed partial class OptionsJson : System.Text.Json.Serialization.JsonSerializerContext;

@@ -270,7 +270,7 @@ public sealed partial class ExtractedAudioAssetCatalog
             byte[] pcmBytes = new byte[checked(pcm.Length * sizeof(short))];
             Buffer.BlockCopy(pcm, 0, pcmBytes, 0, pcmBytes.Length);
             string signature = $"{sampleRate}:{definition.LoopSampleIndex?.ToString() ?? "-"}:" +
-                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(pcmBytes));
+                Convert.ToHexString(Sha256Hash.HashData(pcmBytes));
             if (!logicalContent.Add(signature))
             {
                 throw new InvalidDataException(

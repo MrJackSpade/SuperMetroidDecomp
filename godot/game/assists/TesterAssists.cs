@@ -73,7 +73,6 @@ public sealed class TesterAssists : ISessionService
     /// <summary>The least an escape's countdown is left at while it is held, in hundredths of a second.</summary>
     public const int CountdownHeldAt = 100;
 
-    private static readonly JsonSerializerOptions Format = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
     private static readonly AssistSettings Unassisted = new();
     private readonly string _file = PlayerFiles.PathOf("debug.json");
     private readonly List<string> _lent = [];
@@ -98,7 +97,7 @@ public sealed class TesterAssists : ISessionService
             return;
         try
         {
-            Settings = JsonSerializer.Deserialize<AssistSettings>(File.ReadAllText(_file), Format)
+            Settings = JsonSerializer.Deserialize(File.ReadAllText(_file), AssistSettingsJson.Default.AssistSettings)
                 ?? throw new InvalidDataException($"The tester's settings in {_file} hold nothing that can be read.");
         }
         catch (JsonException exception)
@@ -131,7 +130,7 @@ public sealed class TesterAssists : ISessionService
     public void Save()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_file) ?? ".");
-        File.WriteAllText(_file, JsonSerializer.Serialize(Settings, Format));
+        File.WriteAllText(_file, JsonSerializer.Serialize(Settings, AssistSettingsJson.Default.AssistSettings));
     }
 
     /// <summary>
@@ -261,3 +260,11 @@ public sealed class TesterAssists : ISessionService
     /// <inheritdoc/>
     public GameMode? TakesOver(PlayingMode playing) => null;
 }
+
+/// <summary>
+/// The JSON of the tester's settings, its choices by name, generated when the game is built rather than found by
+/// reflection as it runs: the Android game is compiled ahead of time (#4778).
+/// </summary>
+[JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
+[JsonSerializable(typeof(AssistSettings))]
+internal sealed partial class AssistSettingsJson : JsonSerializerContext;

@@ -287,6 +287,7 @@ public partial class OptionsMenuMode : GameMode
                 Level("DEADZONE", PlayerSettings.Deadzone),
                 Level("DIAGONAL", PlayerSettings.Diagonal),
                 Flag("BACKGROUND INPUT", PlayerSettings.BackgroundInput),
+                Flag("RUMBLE", PlayerSettings.Rumble),
 
                 // A layout of the player's own for a controller Godot reads wrongly, made on Windows alone (#4753).
                 .. (OptionsRow[])(Godot.OS.GetName() == "Windows" ? [new("ADVANCED", () => "", Opens: "ADVANCED")] : []),

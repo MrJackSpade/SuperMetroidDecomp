@@ -430,7 +430,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
                 samus.Position -= PixelOffset.FromWhole(0, 1);
                 if (samus.Position.Y.Whole >= _restY - 30)
                     break;
-                CloseHatch(sounding: false);
+                CloseHatch();
                 _phase = Phase.FinishLanding;
                 break;
 
@@ -458,7 +458,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
                 samus.Position += PixelOffset.FromWhole(0, 2);
                 if (samus.Position.Y.Whole < _restY + 18)
                     break;
-                CloseHatch(sounding: false);
+                CloseHatch();
                 _phase = Phase.WaitForHatchToClose;
                 break;
 
@@ -499,7 +499,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
                 samus.Position -= PixelOffset.FromWhole(0, 2);
                 if (samus.Position.Y.Whole >= _restY - 30)
                     break;
-                CloseHatch(sounding: true);
+                CloseHatch();
                 _phase = Phase.FinishExit;
                 break;
 
@@ -656,12 +656,15 @@ public partial class Gunship : RoomObject, ITriggerTarget
         Sound(PadOpeningSound);
     }
 
-    private void CloseHatch(bool sounding)
+    /// <summary>
+    /// Its hatch closes, with its sound, each time: behind Samus landed (<c>$A2:A982</c>), over her going in
+    /// (<c>$A2:AA8F</c>) and behind her coming out (<c>$A2:ABA0</c>).
+    /// </summary>
+    private void CloseHatch()
     {
         ShowPad(PadClosing);
         _timer = HatchUpdates;
-        if (sounding)
-            Sound(PadClosingSound);
+        Sound(PadClosingSound);
     }
 
     private void ShowPad(string timeline)

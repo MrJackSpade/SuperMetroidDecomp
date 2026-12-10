@@ -1,3 +1,4 @@
+using Engine.Input;
 using Engine.Shared;
 using Engine.Tests;
 using Game.Objects;
@@ -28,5 +29,37 @@ public sealed class GunshipLoadChecks
             play.Step();
         Expect.Equal(1088, samus.Position.Y.Whole, "she stays on the ship, not falling into it");
         Expect.True(samus.IsOnGround, "she stands on the ship");
+    }
+
+    /// <summary>
+    /// Samus taken aboard by a press of down: the hatch opens with its sound and closes over her with its sound,
+    /// as the cartridge's ship queues sound 15h as it lowers her in (<c>$A2:AA8F</c>) (#4789).
+    /// </summary>
+    [Check]
+    public void TheHatchSoundsAsItClosesOverSamusGoingAboard()
+    {
+        using var play = new GlitchPlay("res://game/rooms/crateria/landing_site.tscn", PixelPosition.FromWhole(1152, 900), Facing.Right);
+        Gunship ship = play.Room.GetNode<Gunship>("Gunship");
+        play.RestartThrough(ship.SavesAt, Facing.Right);
+        play.Samus.Appear();
+        // She is taken aboard only standing: her appearing ends first.
+        for (int update = 0; update < 600 && play.Samus.State is AppearingState; update++)
+            play.Step();
+        Expect.True(play.Samus.State is not AppearingState, "she has finished appearing");
+        play.Session.Sounds.TakeAccepted();
+
+        // The hatch's sounds only: the room's own may be heard meanwhile.
+        var heard = new List<string>();
+        void Listen() => heard.AddRange(play.Session.Sounds.TakeAccepted().Select(sound => sound.Sound)
+            .Where(sound => sound == ship.PadOpeningSound || sound == ship.PadClosingSound));
+        play.Step(GameAction.Down);
+        Listen();
+        for (int update = 0; update < 400 && !heard.Contains(ship.PadClosingSound); update++)
+        {
+            play.Step();
+            Listen();
+        }
+
+        Expect.Equal($"{ship.PadOpeningSound},{ship.PadClosingSound}", string.Join(",", heard), "the sounds of her going aboard");
     }
 }

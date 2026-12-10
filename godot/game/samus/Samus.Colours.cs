@@ -178,7 +178,7 @@ public partial class Samus
     /// <summary>Reads her colours from her room's library and shows the suit she wears and her beams' colours.</summary>
     private void ShowColoursRead()
     {
-        _colours = SamusColours.Read(Room.Content.ReadData(ColoursFile));
+        _colours = SamusColours.Read(Room.Content, ColoursFile);
         Colours.ShowSuit(Colours.SuitOf(SuitWorn));
         ShowBeamColours();
     }

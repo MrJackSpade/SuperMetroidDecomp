@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Engine.Content;
 
 namespace Game.Sprites;
@@ -45,8 +44,8 @@ public sealed class SamusSpriteImport
     private readonly List<(int R, int G, int B)> _sheetColours = [];
     private readonly Dictionary<string, int[]> _imageInks = new(StringComparer.Ordinal);
     private readonly Dictionary<string, SheetPixels> _images;
-    private readonly JsonObject _colours;
-    private readonly JsonObject _cartridge;
+    private readonly SamusColoursData _colours;
+    private readonly SamusCartridgeColoursData _cartridge;
     private readonly int _width, _height;
 
     /// <summary>Each ink drawn in the pictures made, with every colour its pixels are stored in.</summary>
@@ -67,8 +66,9 @@ public sealed class SamusSpriteImport
             }
         }
 
-        _colours = JsonNode.Parse(assets.ReadText(ColoursFile))?.AsObject() ?? throw new ContentException(ColoursFile, "is not a group.");
-        _cartridge = _colours["cartridge"]?.AsObject() ?? throw new ContentException(ColoursFile, "has no cartridge section to colour a sprite sheet by.");
+        _colours = new SamusColoursData();
+        assets.ReadData(ColoursFile, _colours.Deserialize);
+        _cartridge = _colours.Cartridge;
 
         // Her pictures are all of one size, her middle at the middle.
         string anyPicture = Frames.First().Key;
@@ -76,7 +76,7 @@ public sealed class SamusSpriteImport
         (_width, _height) = (picture.GetWidth(), picture.GetHeight());
     }
 
-    private JsonObject Frames => _cartridge["frames"]?.AsObject() ?? throw new ContentException(ColoursFile, "has no frames in its cartridge section.");
+    private Dictionary<string, List<List<int>>> Frames => _cartridge.Frames;
 
     /// <summary>
     /// Makes the sprite drawn by the sprite sheet <paramref name="sheetPng"/>, a PNG file's bytes, into
@@ -97,10 +97,9 @@ public sealed class SamusSpriteImport
     /// <summary>Writes each body picture the sheet draws an image of, as the cartridge's poses draw it.</summary>
     private void WritePictures(string folder)
     {
-        foreach ((string picture, JsonNode? drawnBy) in Frames)
+        foreach ((string picture, List<List<int>> frames) in Frames)
         {
-            JsonArray frames = drawnBy!.AsArray();
-            if (frames.All(frame => _layout.Drawing(frame![0]!.GetValue<int>(), frame[1]!.GetValue<int>()).Count == 0))
+            if (frames.All(frame => _layout.Drawing(frame[0], frame[1]).Count == 0))
                 continue;
             Write(folder, picture, Composed(picture, frames), ColouringsOf(picture));
         }
@@ -112,20 +111,20 @@ public sealed class SamusSpriteImport
     /// </summary>
     private string[] ColouringsOf(string picture) =>
     [
-        .. (_cartridge["pictured"]?[picture] as JsonArray ?? []).Select(shade => shade!.GetValue<string>()),
-        _cartridge["unpictured"]?.GetValue<string>() ?? throw new ContentException(ColoursFile, "names no colouring her body is stored in."),
+        .. _cartridge.Pictured.TryGetValue(picture, out List<string>? pictured) ? pictured : [],
+        _cartridge.Unpictured,
     ];
 
     /// <summary>
     /// The inks of a picture as the patched cartridge draws it, each pixel's ink or 0 where it draws nothing: the images
     /// the layout names for the poses and animation frames <paramref name="drawnBy"/> lists, which all draw it alike.
     /// </summary>
-    private int[] Composed(string picture, JsonArray drawnBy)
+    private int[] Composed(string picture, List<List<int>> drawnBy)
     {
         int[]? composed = null;
-        foreach (JsonNode? frame in drawnBy)
+        foreach (List<int> frame in drawnBy)
         {
-            int[] drawn = Composed(frame![0]!.GetValue<int>(), frame[1]!.GetValue<int>());
+            int[] drawn = Composed(frame[0], frame[1]);
             if (composed is null)
                 composed = drawn;
             else if (!composed.AsSpan().SequenceEqual(drawn))
@@ -251,12 +250,13 @@ public sealed class SamusSpriteImport
     /// <summary>The colour of <paramref name="ink"/> in the colouring <paramref name="shade"/>, as the patched cartridge shows it; null where the colouring gives the ink none.</summary>
     private string? ColourOf(string shade, int ink)
     {
-        JsonObject inks = _cartridge["shades"]?[shade]?.AsObject() ?? throw new ContentException(ColoursFile, $"has no cartridge colours for the colouring {shade}.");
-        if (inks[ink.ToString(System.Globalization.CultureInfo.InvariantCulture)] is not JsonObject entry)
+        if (!_cartridge.Shades.TryGetValue(shade, out Dictionary<string, CartridgeInkData>? inks))
+            throw new ContentException(ColoursFile, $"has no cartridge colours for the colouring {shade}.");
+        if (!inks.TryGetValue(ink.ToString(System.Globalization.CultureInfo.InvariantCulture), out CartridgeInkData? entry))
             return null;
-        if (entry["address"] is { } address && _writes.TryGetValue(Convert.ToInt32(address.GetValue<string>(), 16), out int word))
+        if (entry.Address is { } address && _writes.TryGetValue(Convert.ToInt32(address, 16), out int word))
             return SpriteSheetPalettes.Shown(word);
-        return entry["colour"]?.GetValue<string>() ?? throw new ContentException(ColoursFile, $"gives the colouring {shade} no colour for its ink {ink}.");
+        return entry.Colour ?? throw new ContentException(ColoursFile, $"gives the colouring {shade} no colour for its ink {ink}.");
     }
 
     /// <summary>The colour a pixel of <paramref name="ink"/> is stored in, in a picture stored in <paramref name="colourings"/>: the first that gives the ink one.</summary>
@@ -308,9 +308,9 @@ public sealed class SamusSpriteImport
     private void WriteColours(string folder)
     {
         const string body = "samus/body";
-        foreach ((string shade, JsonNode? places) in _colours["shades"]?.AsObject() ?? throw new ContentException(ColoursFile, "has no colourings."))
+        foreach ((string shade, ColourChangeData shown) in _colours.Shades)
         {
-            var swaps = new JsonObject();
+            var swaps = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach ((int ink, SortedSet<string> stored) in _drawn)
             {
                 if (ColourOf(shade, ink) is not { } colour)
@@ -319,7 +319,6 @@ public sealed class SamusSpriteImport
                     swaps[$"{from}/{ink}"] = colour;
             }
 
-            JsonObject shown = places!.AsObject();
             shown.Remove(body);
             if (swaps.Count > 0)
                 shown[body] = swaps;
@@ -327,6 +326,6 @@ public sealed class SamusSpriteImport
 
         string file = Path.Combine(folder, ColoursFile.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file, _colours.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(file, _colours.Serialize());
     }
 }

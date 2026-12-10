@@ -884,7 +884,7 @@ public partial class Draygon : Enemy
         samus.TakeFormOutright(Player.Standing, atOnce: true);
 
         // Under Redux it lets her go in a damage boost away from the way she faces, in place of standing ($90:E2E9).
-        if (samus is Samus { IsOnRedux: true } redux)
+        if (samus is Samus { IsOnReduxPhysics: true } redux)
             redux.PutIntoDamageBoost();
         else
             samus.ChangeState(new StandingState());

@@ -46,6 +46,25 @@ it. A changed package always takes a new version: NuGet caches a version once. W
 fix, or the game moves to a Godot release that has it, the folder, `NuGet.config` and the property
 go, and the game takes Godot's own package again.
 
+Godot's C# library, GodotSharp, is our own build of 4.7.2's, with one fix (#4807). Godot's calls into the
+engine took a pointer to a struct inside a managed object (a `StringName`'s, an `Array`'s) without
+pinning it, and a finalizer frees such structs through those calls. A GC that moved the object meanwhile
+let the engine write into its old place and corrupt the GC heap: the Android game, compiled ahead of
+time, crashed within minutes of the attract demos. Mono pins what the stack points at, so the bug
+does not show there. The fix is on the branch `rebirth-4.7.2-csharp` of our fork, MrJackSpade/godot
+(Godot's `4.7.2-stable` and one commit to `UnmanagedCallbacksGenerator.cs`). Its two packages,
+`GodotSharp` and `GodotSharpEditor` at version `4.7.2-rebirth.1`, are in `godot/packages/`.
+`godot/NuGet.config` names that folder as a package source, and `Engine.csproj` sets
+`PackageVersion_GodotSharp`.
+
+To build them again, check out the branch and generate the glue with the official editor
+(`--headless --generate-mono-glue modules/mono/glue`). Then write `modules/mono/SdkPackageVersions.props`
+from the official SDK's, with `PackageVersion_GodotSharp` raised. Build `glue/GodotSharp/GodotSharp.sln`
+in Release (`dotnet msbuild -restore -t:Build -p:Configuration=Release`) and `dotnet pack --no-build`
+it. A changed package always takes a new version: NuGet caches a version once. When Godot ships the
+fix, or the game moves to a Godot release that has it, the folder, `NuGet.config` and the property
+go, and the game takes Godot's own package again.
+
 ## One-time GitHub configuration
 
 Repository Actions secrets:

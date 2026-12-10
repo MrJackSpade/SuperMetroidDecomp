@@ -7,27 +7,80 @@ using Game.Settings;
 namespace Game;
 
 /// <summary>
-/// Super Metroid Redux's physics (#4291), where Samus answers them: what she moves in, how she lands, turns, falls,
-/// rolls and wall jumps, and the lift of Redux's backflip. Each holds only while the option does
-/// (<see cref="ReduxPhysics.Holds"/>); otherwise she is the cartridge's.
+/// Super Metroid Redux, where Samus answers the REDUX page's three options: its physics (#4291), what she moves in,
+/// how she lands, turns, falls, rolls and wall jumps, and the lift of Redux's backflip; its Heavy Physics (#4820),
+/// what she moves in and her bombs' fuse; and its cooldowns (#4819), how long her beams and missiles wait between
+/// shots. Each holds only while its option does (<see cref="ReduxPhysics.Holds"/>, <see cref="ReduxWeight.Holds"/>,
+/// <see cref="ReduxCooldown.Holds"/>); otherwise she is the cartridge's.
 /// </summary>
 public partial class Samus
 {
     /// <summary>Whether Redux's physics hold for her now.</summary>
-    public bool IsOnRedux => ReduxPhysics.Holds(Room.Session);
+    public bool IsOnReduxPhysics => ReduxPhysics.Holds(Room.Session);
 
-    /// <summary>Her mediums with Redux's changes, made from her own the first time they are needed.</summary>
-    private PlayerMedium[]? _reduxMediums;
+    /// <summary>Whether Redux's Heavy Physics holds for her now.</summary>
+    public bool IsOnReduxWeight => ReduxWeight.Holds(Room.Session);
 
-    /// <summary>Her own mediums, or under Redux her mediums with its changes (<see cref="ReduxPhysics.MediumsFrom"/>).</summary>
-    protected override IReadOnlyList<PlayerMedium> MediumsInForce => IsOnRedux ? _reduxMediums ??= [.. ReduxPhysics.MediumsFrom(Mediums)] : base.MediumsInForce;
+    /// <summary>Whether Redux's cooldowns hold for her now.</summary>
+    public bool IsOnReduxCooldown => ReduxCooldown.Holds(Room.Session);
+
+    /// <summary>Her mediums under each of Redux's options that change them, by which hold, made from her own the first time they are needed.</summary>
+    private readonly Dictionary<(bool Physics, bool Weight), PlayerMedium[]> _reduxMediums = [];
+
+    /// <summary>
+    /// Her own mediums, or with the changes of Redux's physics (<see cref="ReduxPhysics.MediumsFrom"/>), of its Heavy
+    /// Physics (<see cref="ReduxWeight.MediumsFrom"/>), or of both, the Heavy Physics' written over the physics', as
+    /// the patch is laid over Redux.
+    /// </summary>
+    protected override IReadOnlyList<PlayerMedium> MediumsInForce
+    {
+        get
+        {
+            (bool Physics, bool Weight) held = (IsOnReduxPhysics, IsOnReduxWeight);
+            if (held is (false, false))
+                return base.MediumsInForce;
+            if (!_reduxMediums.TryGetValue(held, out PlayerMedium[]? mediums))
+            {
+                IEnumerable<PlayerMedium> physics = held.Physics ? ReduxPhysics.MediumsFrom(Mediums) : Mediums;
+                _reduxMediums[held] = mediums = held.Weight ? [.. ReduxWeight.MediumsFrom(physics)] : [.. physics];
+            }
+
+            return mediums;
+        }
+    }
+
+    /// <summary>The wait after a shot: under Redux's cooldowns, Redux's (<see cref="ReduxCooldown.WaitAfter"/>).</summary>
+    protected internal override int CooldownAfter(WeaponStats weapon, bool charged) =>
+        IsOnReduxCooldown ? ReduxCooldown.WaitAfter(weapon, Inventory, charged) : base.CooldownAfter(weapon, charged);
+
+    /// <summary>The wait after a shot fired by holding: under Redux's cooldowns, Redux's (<see cref="ReduxCooldown.HeldWaitAfter"/>).</summary>
+    protected internal override int HeldCooldownAfter(WeaponStats weapon) =>
+        IsOnReduxCooldown ? ReduxCooldown.HeldWaitAfter(weapon, Inventory) : base.HeldCooldownAfter(weapon);
+
+    /// <summary>
+    /// Lays the fuse Redux's Heavy Physics gives the bombs and power bombs she lays ($90:BF9B): fifty updates, or less
+    /// where another rule has left a bomb less (the instant bomb of Redux's physics).
+    /// </summary>
+    private void FuseHeavily(WeaponStats weapon, IReadOnlyList<Projectile> shots)
+    {
+        if (weapon.Name == Arsenal.Bomb)
+        {
+            foreach (Projectile bomb in shots)
+                bomb.EndsWithin(ReduxWeight.BombFuse);
+        }
+        else if (weapon.Name == Arsenal.PowerBomb)
+        {
+            foreach (PowerBomb bomb in shots.Cast<PowerBomb>())
+                bomb.ShortenFuse(ReduxWeight.BombFuse);
+        }
+    }
 
     /// <summary>
     /// Under Redux she holds still while she settles from a landing out of a spin, a wall jump, a jump aiming level
     /// with her arm out or steering ahead, or a fall aiming level ($90:FA00): the patch skips standing's movement
     /// while the pose before her landing's is one of those.
     /// </summary>
-    public override bool HoldsStillLanding(PlayerState from) => IsOnRedux && from switch
+    public override bool HoldsStillLanding(PlayerState from) => IsOnReduxPhysics && from switch
     {
         SpinJumpingState or WallJumpingState => true,
         JumpingState jump => jump.Stance.Aim == Aim.Forward && jump.Stance.Arm != AirArm.AtRest,
@@ -39,44 +92,44 @@ public partial class Samus
     /// Her turn's pictures: under Redux her turn standing with her arm level is two updates and two of one, and every
     /// other turn three of one ($91:B3BB-$91:B47F).
     /// </summary>
-    public override int[] TurnPicturesFor(PlayerState turn) => !IsOnRedux ? Values.TurnPictures
+    public override int[] TurnPicturesFor(PlayerState turn) => !IsOnReduxPhysics ? Values.TurnPictures
         : turn is TurningState { Crouched: false } && Aim == Aim.Forward ? ReduxPhysics.StandingTurnPictures : ReduxPhysics.OtherTurnPictures;
 
     /// <summary>Under Redux a fall off a floor keeps the speed down she had ($91:EFFA).</summary>
-    public override bool KeepsSpeedOffFloor => IsOnRedux;
+    public override bool KeepsSpeedOffFloor => IsOnReduxPhysics;
 
     /// <summary>Under Redux the spring ball rolling on the ground counts as running for her dash and her boost ($90:854D, $90:9774).</summary>
-    public override bool DashBuildsRolling => IsOnRedux && Inventory.IsOn(Equipment.SpringBall);
+    public override bool DashBuildsRolling => IsOnReduxPhysics && Inventory.IsOn(Equipment.SpringBall);
 
     /// <summary>Under Redux the spring ball falls as it moves in its own jump ($91:BA11, poses 7D and 7E).</summary>
-    public override bool FallsInLowFormAsInJump => IsOnRedux && Inventory.IsOn(Equipment.SpringBall);
+    public override bool FallsInLowFormAsInJump => IsOnReduxPhysics && Inventory.IsOn(Equipment.SpringBall);
 
     /// <summary>Under Redux the jump's first pose has no list of its own: its gathering listens to nothing (poses 4B and 4C).</summary>
-    public override bool JumpGatheringListens => !IsOnRedux;
+    public override bool JumpGatheringListens => !IsOnReduxPhysics;
 
     /// <summary>Under Redux a wall jump is steered as any jump is, with no push of its own away from the wall ($90:9005).</summary>
-    public override bool WallJumpGoesOnUnsteered => !IsOnRedux;
+    public override bool WallJumpGoesOnUnsteered => !IsOnReduxPhysics;
 
     /// <summary>Under Redux the safety a hurt left her outlasts her body's attacks on what she touches ($A0:9A90, $A0:A096).</summary>
-    public override bool AttackEndsSafety => !IsOnRedux;
+    public override bool AttackEndsSafety => !IsOnReduxPhysics;
 
     /// <summary>Under Redux quicksand and fast sandfalls pull her as the patch has them (<see cref="ReduxPhysics.SandPull"/>).</summary>
     protected override (Pixels Pull, Pixels RiseLimit) SandPull(BlockType sand, bool moving, bool eased, Pixels pull, Pixels riseLimit) =>
-        IsOnRedux ? ReduxPhysics.SandPull(sand.File, moving, eased, pull, riseLimit) : (pull, riseLimit);
+        IsOnReduxPhysics ? ReduxPhysics.SandPull(sand.File, moving, eased, pull, riseLimit) : (pull, riseLimit);
 
     /// <summary>The game's one rule a block hurts under: Redux's, under which the Wrecked Ship's heavy spikes hurt before Phantoon is beaten.</summary>
     protected internal override bool HoldsRule(string rule) => rule == ReduxPhysics.Rule
-        ? IsOnRedux
+        ? IsOnReduxPhysics
         : throw new InvalidOperationException($"The game has no rule \"{rule}\" for a block to hurt under.");
 
     /// <summary>How near a wall must be for her to wall jump off it now.</summary>
-    internal int WallJumpReachNow => IsOnRedux ? ReduxPhysics.WallJumpReach : Values.WallJumpReach;
+    internal int WallJumpReachNow => IsOnReduxPhysics ? ReduxPhysics.WallJumpReach : Values.WallJumpReach;
 
     /// <summary>How long her shinespark's windup lasts now.</summary>
-    internal int ShinesparkWindupNow => IsOnRedux ? ReduxPhysics.ShinesparkWindupUpdates : Values.ShinesparkWindupUpdates;
+    internal int ShinesparkWindupNow => IsOnReduxPhysics ? ReduxPhysics.ShinesparkWindupUpdates : Values.ShinesparkWindupUpdates;
 
     /// <summary>How long a knockback from an enemy or its shot lasts now.</summary>
-    private int HitKnockbackUpdates => IsOnRedux ? ReduxPhysics.EnemyKnockbackUpdates : Values.KnockbackUpdates;
+    private int HitKnockbackUpdates => IsOnReduxPhysics ? ReduxPhysics.EnemyKnockbackUpdates : Values.KnockbackUpdates;
 
     /// <summary>Whether she ends her momentum turning in a spin without losing her boost: under Redux ($91:F66F).</summary>
     private bool _boostOutlastsMomentum;
@@ -87,7 +140,7 @@ public partial class Samus
     /// </summary>
     internal void EndMomentumTurningInSpin()
     {
-        _boostOutlastsMomentum = IsOnRedux;
+        _boostOutlastsMomentum = IsOnReduxPhysics;
         try
         {
             EndMomentum();
@@ -105,7 +158,7 @@ public partial class Samus
     /// 13, 14, 17, 18, 6B, 6C, the falls and D2).
     /// </summary>
     private bool QuickMorphAsked(PlayerState current, Engine.Input.GameInput input) =>
-        IsOnRedux && MayCrawl && input.IsHeld(Actions.ItemCancel) && input.IsHeld(Engine.Input.GameAction.Down) && current switch
+        IsOnReduxPhysics && MayCrawl && input.IsHeld(Actions.ItemCancel) && input.IsHeld(Engine.Input.GameAction.Down) && current switch
         {
             StandingState => Aim == Aim.Forward,
             RunningState => Aim == Aim.DiagonalDown,
@@ -142,7 +195,7 @@ public partial class Samus
     {
         bool begun = _backflipBegun;
         _backflipBegun = false;
-        if (!IsOnRedux)
+        if (!IsOnReduxPhysics)
             return;
         if (MovedAs is StandingState)
             _backflipCount = 0;

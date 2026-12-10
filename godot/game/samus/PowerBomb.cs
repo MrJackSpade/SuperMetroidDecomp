@@ -90,8 +90,17 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// <summary>The glows of the blast it plays, its own or a crystal flash's.</summary>
     public IReadOnlyList<int> ShownGlows => _flash ? Values.FlashBlastGlows : Values.BlastGlows;
 
+    /// <summary>
+    /// How many updates it lies there before its blast begins: its values' fuse, unless a game's rule has laid it with a
+    /// shorter one (<see cref="ShortenFuse"/>).
+    /// </summary>
+    public int FuseUpdates { get; private set; }
+
+    /// <summary>Leaves its fuse no more than <paramref name="updates"/> updates long, as a game's rule that lays it with a shorter fuse does.</summary>
+    public void ShortenFuse(int updates) => FuseUpdates = Math.Min(FuseUpdates, updates);
+
     /// <summary>How many updates are left of its fuse; nought once it is out.</summary>
-    public int FuseLeft => _blasting ? 0 : Math.Max(0, Values.FuseUpdates - Age);
+    public int FuseLeft => _blasting ? 0 : Math.Max(0, FuseUpdates - Age);
 
     /// <summary>How far down an oval reaches that reaches <paramref name="across"/> across.</summary>
     public float DownOf(float across) => across * Values.HeightParts / Math.Max(1, Values.WidthParts);
@@ -117,6 +126,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
         // holds that purple alone, as pictured. Presentation alone.
         AddChild(new Engine.Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true, FollowsColours = true, Strength = 0 });
         LoadValues(room.Content);
+        FuseUpdates = Values.FuseUpdates;
 
         // The blast's oval adds its colour to what lies beneath it, over everything of the room; or its explosion is
         // drawn anew, with effects in depth.
@@ -136,8 +146,8 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
             return;
         }
 
-        Bomb.ThrowBall(this, Values.FuseUpdates - Age);
-        if (Age < Values.FuseUpdates)
+        Bomb.ThrowBall(this, FuseUpdates - Age);
+        if (Age < FuseUpdates)
             return;
 
         // The fuse is out: the bomb is gone, and its blast takes its first step as the next update opens.

@@ -282,7 +282,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
 
         // Wholly under a liquid that hinders her, the spin neither jumps again nor hurts anything; under Redux it does
         // both as out of any liquid, with no sound of its own under water ($90:A445).
-        bool swamped = owner.IsWhollyInLiquid && !samus.IsOnRedux;
+        bool swamped = owner.IsWhollyInLiquid && !samus.IsOnReduxPhysics;
         CountPicture(samus, swamped);
         if (!swamped)
         {

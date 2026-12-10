@@ -2308,6 +2308,19 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     }
 
     /// <summary>
+    /// How many updates must pass after a shot of <paramref name="weapon"/>, charged or not, before the next: the
+    /// weapon's own for what the player carries, unless a game's rules in force wait otherwise.
+    /// </summary>
+    protected internal virtual int CooldownAfter(WeaponStats weapon, bool charged) => weapon.CooldownFor(Inventory, charged);
+
+    /// <summary>
+    /// How many updates must pass after a shot of <paramref name="weapon"/> fired by holding the attack down: the
+    /// weapon's own for what the player carries, zero for one holding does not fire, unless a game's rules in force wait
+    /// otherwise.
+    /// </summary>
+    protected internal virtual int HeldCooldownAfter(WeaponStats weapon) => weapon.HeldCooldownFor(Inventory);
+
+    /// <summary>
     /// Called as the room the player is in is left, before they are taken out of it: their shots are still in it,
     /// and go with it. A game in which something of them outlasts the room says so here.
     /// </summary>

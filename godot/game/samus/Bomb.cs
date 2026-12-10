@@ -60,14 +60,16 @@ public partial class Bomb : Projectile
     {
         // Under Redux down held keeps the bomb from throwing her ($A0:F800).
         if (bomb.Launcher is Samus samus && fuseLeft == samus.Values.BombJumpFuseLeft && bomb.Area.Overlaps(samus.BodyRect)
-            && !(samus.IsOnRedux && samus.Input.IsHeld(GameAction.Down)))
+            && !(samus.IsOnReduxPhysics && samus.Input.IsHeld(GameAction.Down)))
             samus.BombJump(bomb.Position);
     }
 
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
-        int fuseLeft = Settings.LastsUpdates - Age;
+        // Its fuse left once this update is over, as the cartridge counts it down: what a rule that shortens it
+        // leaves (Redux's instant bomb, its Heavy Physics) counted too.
+        int fuseLeft = UpdatesLeft - 1;
         if (!_thrown)
         {
             // A bomb of a spread never throws her.

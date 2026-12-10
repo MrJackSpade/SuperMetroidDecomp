@@ -22,13 +22,13 @@ public sealed class ReduxPhysicsChecks
     {
         using var play = Play("redux_option");
         Samus samus = play.Samus;
-        Expect.False(samus.IsOnRedux, "off by default");
+        Expect.False(samus.IsOnReduxPhysics, "off by default");
         Expect.True(samus.WallJumpGoesOnUnsteered && samus.AttackEndsSafety && !samus.KeepsSpeedOffFloor, "off, she moves as on the cartridge");
         PlayerSettings.ReduxPhysics.Set(play.Session.Options.Settings, true);
-        Expect.True(samus.IsOnRedux, "on with the option");
+        Expect.True(samus.IsOnReduxPhysics, "on with the option");
         Expect.True(!samus.WallJumpGoesOnUnsteered && !samus.AttackEndsSafety && samus.KeepsSpeedOffFloor, "on, she moves as Redux has her");
         PlayerSettings.TasSync.Set(play.Session.Options.Settings, true);
-        Expect.False(samus.IsOnRedux, "set aside under TAS SYNC");
+        Expect.False(samus.IsOnReduxPhysics, "set aside under TAS SYNC");
     }
 
     /// <summary>Redux's mediums carry the patch's values, and her own, the cartridge's, are left as they were.</summary>
@@ -181,9 +181,12 @@ public sealed class ReduxPhysicsChecks
     }
 
     /// <summary>Play in a plain room, with TAS SYNC off, which the checks' play has on as the harnesses that play recordings do.</summary>
-    private static GlitchPlay Play(string name)
+    internal static GlitchPlay Play(string name) => Play(GlitchRoom.Open(name, 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171));
+
+    /// <summary>Play in <paramref name="room"/>, Samus standing at <paramref name="at"/>, with TAS SYNC off.</summary>
+    internal static GlitchPlay Play(GlitchRoom room, PixelPosition at)
     {
-        var play = new GlitchPlay(GlitchRoom.Open(name, 16, 16, (_, row) => row == 12), PixelPosition.FromWhole(128, 171), Facing.Right);
+        var play = new GlitchPlay(room, at, Facing.Right);
         PlayerSettings.TasSync.Set(play.Session.Options.Settings, false);
         return play;
     }

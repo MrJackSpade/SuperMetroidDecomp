@@ -15,41 +15,7 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  GODOT_RELEASE: 4.7.2-stable
-
 jobs:
-  engine:
-    # The Android game runs on our own build of Godot's engine: Godot's source at GODOT_RELEASE with
-    # tools/godot-engine/patches applied (#4796). It is built once for each Godot release and set of patches and
-    # kept, with its symbols, as a GitHub release of its own named for them, which nothing expires; a run that
-    # finds that release takes the engine from it. Keeping it is not publishing the game: a run started by hand
-    # keeps one too.
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    outputs:
-      release: ${{ steps.engine.outputs.release }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - id: engine
-        name: Find our Android engine, or build it and keep it
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          release="android-engine-${GODOT_RELEASE}-$(cat tools/godot-engine/build-android.sh tools/godot-engine/patches/*.patch | sha256sum | cut -c1-16)"
-          echo "release=$release" >> "$GITHUB_OUTPUT"
-          kept="$(gh release list --limit 1000 --json tagName --jq ".[] | select(.tagName == \"$release\") | .tagName")"
-          if [ "$kept" = "$release" ]; then
-            echo "Kept already: $release"
-          else
-            bash tools/godot-engine/build-android.sh "$GODOT_RELEASE" out/engine
-            gh release create "$release" out/engine/* --target "$GITHUB_SHA" --prerelease --latest=false \
-              --title "Android engine: Godot $GODOT_RELEASE with our patches" \
-              --notes "Not a game release. The engine the Android game is built on: see docs/releases.md, \"The Android engine is our own build\". BUILD.txt says what it was built from; libgodot_android.so.debug holds its symbols."
-          fi
-
   version:
     runs-on: ubuntu-latest
     outputs:
@@ -67,11 +33,16 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_release.py'
 
   rebirth:
-    needs: [version, engine]
+    needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
+      GODOT_RELEASE: 4.7.2-stable
       GODOT_TEMPLATES: 4.7.2.stable.mono
+      # The Android game runs on our own Godot engine (#4796): this release of our fork, MrJackSpade/godot,
+      # whose libraries are checked against tools/android-engine.sha256. See docs/releases.md.
+      ANDROID_ENGINE_REPO: MrJackSpade/godot
+      ANDROID_ENGINE_RELEASE: rebirth-4.7.2-1
       RELEASE_VERSION: ${{ needs.version.outputs.version }}
       RELEASE_CODE: ${{ needs.version.outputs.code }}
     steps:
@@ -115,8 +86,11 @@ jobs:
       - name: Fetch our Android engine
         env:
           GH_TOKEN: ${{ github.token }}
-          ENGINE_RELEASE: ${{ needs.engine.outputs.release }}
-        run: gh release download "$ENGINE_RELEASE" --pattern 'libgodot_android.so' --pattern 'libc++_shared.so' --dir out/engine
+        run: |
+          set -euo pipefail
+          gh release download "$ANDROID_ENGINE_RELEASE" --repo "$ANDROID_ENGINE_REPO" \
+            --pattern 'libgodot_android.so' --pattern 'libc++_shared.so' --dir out/engine
+          (cd out/engine && sha256sum --check --strict "$GITHUB_WORKSPACE/tools/android-engine.sha256")
       - name: Build the game and import the project
         run: |
           set -euo pipefail

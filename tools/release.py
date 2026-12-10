@@ -193,7 +193,7 @@ def rewrite_zip(data, replace):
 
 
 def swap_android_engine(template, engine):
-    # The Android game runs on our own build of Godot's engine (tools/godot-engine/build-android.sh, #4796): it
+    # The Android game runs on our own build of Godot's engine (our fork's release, MrJackSpade/godot, #4796): it
     # goes into the export templates' Android build template (android_source.zip), in place of Godot's arm64
     # libraries inside the release library package the game's gradle build is made from.
     template, engine = Path(template), Path(engine)

@@ -20,43 +20,43 @@ tagged. The repository has no other workflow. Tag builds require the persistent 
 ## The Android engine is our own build
 
 The Android game does not run on Godot's official engine. The owner's decision, 2026-12-09: Godot's
-bugs that crash the game are fixed here, in our own build of Godot, and are not taken to Godot.
+bugs that crash the game are fixed by us, in our own fork of Godot, and are not taken to Godot.
 Godot closed the report of the first one unworked (godotengine/godot#122724).
 
-- `tools/godot-engine/patches/` holds our changes to Godot's source, as patches against the Godot
-  release the workflow names (`GODOT_RELEASE`). Each says in its own comments which ticket it is for.
-  - `0001-canvas-uploads-without-mapping.patch` (#4796): the 2D renderer's light buffer and item
-    buffers are copied with `glBufferSubData`, never mapped. Godot mapped them with
-    `glMapBufferRange` and copied into the mapping unchecked; the Retroid Pocket Classic's Adreno
-    driver gave no mapping (null) and the game crashed as play began. Godot's Web build already
-    uploads these buffers this way.
-- `tools/godot-engine/build-android.sh <tag> <folder>` builds Godot's C# Android release engine
-  (`libgodot_android.so`, arm64) from Godot's source at that tag with the patches applied, as
-  Godot builds its official one (production, debug symbols, the C# module, Swappy frame pacing,
-  Godot's pinned NDK). It writes the engine stripped as Godot ships it, its symbols
-  (`libgodot_android.so.debug`), `libc++_shared.so` from the same NDK and `BUILD.txt`. The
-  engine's version string carries `rebirth` (Godot's `BUILD_NAME`), which the game's log prints first.
-- The workflow's `engine` job runs it once for each Godot release and set of patches and keeps
-  what it wrote as a GitHub release of its own, a prerelease tagged
-  `android-engine-<Godot release>-<first 16 hex of the SHA-256 of the build script and patches>`.
-  Nothing expires it (an Actions cache would be dropped after a week unused); a run that finds
-  that release takes the engine from it and builds nothing. A run started by hand keeps one too:
-  keeping the engine is not publishing the game. The game's update check offers only `vX.Y.Z` tags,
-  so it never offers these. Read a native crash's backtrace against `libgodot_android.so.debug`
-  from the release the APK's run used (`llvm-symbolizer --obj=libgodot_android.so.debug <address>`).
-- `python tools/release.py swap-android-engine <android_source.zip> <folder>` puts it into the
-  official export templates' Android build template, in place of Godot's arm64 libraries in
-  `libs/release/godot-lib.template_release.aar`. The release swaps it in before the Android
-  export, whose gradle build is made from that template. Only the release engine is ours: an
-  export with `--export-debug` would use Godot's debug engine.
+- The fork is [MrJackSpade/godot](https://github.com/MrJackSpade/godot). Its branch `rebirth-4.7.2`
+  (the fork's default) is Godot's `4.7.2-stable` with our fixes as commits, and a workflow of its
+  own in place of Godot's CI (`.github/workflows/rebirth_android_engine.yml`).
+  - The 2D renderer's light buffer and item buffers are copied with `glBufferSubData`, never mapped
+    (#4796). Godot mapped them with `glMapBufferRange` and copied into the mapping unchecked; the
+    Retroid Pocket Classic's Adreno driver gave no mapping (null) and the game crashed as play began.
+    Godot's Web build already uploads these buffers this way.
+- A pushed `rebirth-*` tag in the fork builds Godot's C# Android release engine
+  (`libgodot_android.so`, arm64) from that commit as Godot builds its official one (production,
+  debug symbols, the C# module, Swappy frame pacing, Godot's pinned NDK), and publishes it as the
+  tag's release: the engine stripped as Godot ships it, its symbols (`libgodot_android.so.debug`),
+  `libc++_shared.so` from the same NDK, `BUILD.txt` and `SHA256SUMS.txt`. The engine's version
+  string carries `rebirth` (Godot's `BUILD_NAME`), which the game's log prints first. This project's
+  workflow builds no engine.
+- `release.yml` names the fork's release it uses (`ANDROID_ENGINE_RELEASE`), downloads its two
+  libraries and checks them against `tools/android-engine.sha256`. `python tools/release.py
+  swap-android-engine <android_source.zip> <folder>` then puts them into the official export
+  templates' Android build template, in place of Godot's arm64 libraries in
+  `libs/release/godot-lib.template_release.aar`, before the Android export, whose gradle build is
+  made from that template. Only the release engine is ours: an export with `--export-debug` would
+  use Godot's debug engine.
+- Read a native crash's backtrace against `libgodot_android.so.debug` from the fork's release the
+  APK used (`llvm-symbolizer --obj=libgodot_android.so.debug <address>`).
 - A local Android export carries our engine when the local templates have had it swapped in:
-  download the engine's release (`gh release download android-engine-... --pattern 'lib*.so' -D <folder>`)
-  and swap it into `%APPDATA%\Godot\export_templates\<version>\android_source.zip` the same way.
-  Reinstalling Godot's templates undoes the swap.
-- Moving to a new Godot release: change `GODOT_RELEASE` (and the templates' folder name), and
-  make each patch apply to the new release's source; the build fails where one does not. A patch
-  whose fix Godot has made itself is deleted with its line here. The old Godot's engine releases
-  are deleted once no release is built on it.
+  `gh release download <release> --repo MrJackSpade/godot --pattern 'lib*.so' -D <folder>`, then the
+  same swap into `%APPDATA%\Godot\export_templates\<version>\android_source.zip`. Reinstalling
+  Godot's templates undoes it.
+- A new engine fix: commit it to the fork's branch, push the next tag (`rebirth-4.7.2-2`), and when
+  its release is built, set `ANDROID_ENGINE_RELEASE` to it and `tools/android-engine.sha256` to its
+  `SHA256SUMS.txt` lines for the two libraries.
+- Moving to a new Godot release: a new branch in the fork from Godot's tag (`rebirth-4.8`) with our
+  commits carried onto it (a fix Godot has made itself is dropped), Godot's CI files removed and our
+  workflow kept, then the same tag, `ANDROID_ENGINE_RELEASE` and checksums here, with `GODOT_RELEASE`
+  and the templates' folder name.
 
 ## One-time GitHub configuration
 

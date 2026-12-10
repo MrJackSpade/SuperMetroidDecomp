@@ -1,19 +1,23 @@
 using Engine.Content;
 using Engine.Input;
+using Godot;
+using Rebirth.Values;
 
 namespace Engine.Ui;
 
 /// <summary>
 /// How a game shows its messages: where a message lies, the window about its middle line that opens before it is read
 /// and closes after, when a question reads the player's answer, and what a message the game writes is drawn with. A
-/// message the game does not write is a picture.
+/// message the game does not write is the cartridge's box with its words written over it (#4829).
 /// </summary>
 /// <remarks>
 /// The data file is a group of:
 /// <list type="bullet">
-/// <item><c>pictures</c>: the folder of the messages' pictures, with one folder in it for each set of graphics; a
-/// message's picture there is named as the message is, with <c>_yes</c> or <c>_no</c> after it for the answer a
-/// question shows chosen.</item>
+/// <item><c>notices</c>: the messages the game does not write, by the name of each form: a message's name, with
+/// <c>_yes</c> or <c>_no</c> after it for the answer a question shows chosen. Each gives its box without its words
+/// (<c>picture</c>), its words by name (<c>words</c>, a line for each of <c>lines</c>, where each begins in the box) and
+/// their lettering (<c>lettering</c>, a font's data file), and a question its <c>answers</c>, each words by name, where
+/// they lie and their lettering with that answer chosen.</item>
 /// <item><c>centre_y</c>: how far down the screen the window's middle line is, which the picture's own middle lies
 /// on.</item>
 /// <item><c>full_radius</c>, <c>radius_step</c>: how many lines above and below its middle the open window shows,
@@ -37,8 +41,11 @@ public sealed class MessageBoxStyle
     {
     }
 
-    /// <summary>The folder of the messages' pictures.</summary>
-    public string PictureFolder { get; private init; } = "";
+    /// <summary>
+    /// The messages shown as the cartridge laid them out, by the name of each form: a message by its name, a question
+    /// by its name and the answer chosen (<see cref="Notice"/>).
+    /// </summary>
+    public IReadOnlyDictionary<string, NoticeData> Notices { get; private init; } = new Dictionary<string, NoticeData>();
 
     /// <summary>How far down the screen the window's middle line is, in pixels.</summary>
     public int CentreY { get; private init; }
@@ -92,7 +99,7 @@ public sealed class MessageBoxStyle
         ArgumentNullException.ThrowIfNull(data);
         var style = new MessageBoxStyle
         {
-            PictureFolder = data.Pictures,
+            Notices = data.Notices,
             CentreY = data.CentreY,
             FullRadius = data.FullRadius,
             RadiusStep = data.RadiusStep,
@@ -113,16 +120,37 @@ public sealed class MessageBoxStyle
     }
 
     /// <summary>
-    /// The path of the picture of <paramref name="message"/> as it shows now, within the assets tree, with the
-    /// placeholder for the set of graphics in it.
+    /// <paramref name="message"/> as it shows now, of the answer chosen: its box, and its words written over it by text
+    /// nodes, each line where the cartridge's lies, in its lettering (#4829).
     /// </summary>
     /// <param name="message">The message, by name.</param>
     /// <param name="answer">For a question, the answer that shows chosen; null for a message that asks nothing.</param>
-    public string PicturePath(string message, bool? answer)
+    /// <param name="content">Where the box and the letterings are read from.</param>
+    /// <param name="text">The words, in the language set.</param>
+    /// <exception cref="InvalidOperationException">The box shows no such message.</exception>
+    /// <exception cref="ContentException">The message's words have not a line for each place it gives one.</exception>
+    public Control Notice(string message, bool? answer, ContentLibrary content, Engine.Shared.GameText text)
     {
-        string name = message;
-        if (answer is { } yes)
-            name += yes ? "_yes" : "_no";
-        return $"{PictureFolder}/{ContentLibrary.GraphicsPlaceholder}/{name}.png";
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(text);
+        string form = message + answer switch { true => "_yes", false => "_no", null => "" };
+        NoticeData notice = Notices.TryGetValue(form, out NoticeData? found) ? found
+            : throw new InvalidOperationException($"The message box shows no message \"{form}\".");
+        Control shown = MessageBox.PictureOf(content.LoadTexture(notice.Picture));
+        string[] lines = text.Get(notice.Words).Split('\n');
+        if (lines.Length != notice.Lines.Count)
+            throw new ContentException(notice.Picture, $"is the box of {notice.Lines.Count} lines of words, and \"{notice.Words}\" is {lines.Length}.");
+        PixelFont lettering = PixelFont.Read(content, notice.Lettering);
+        for (int line = 0; line < lines.Length; line++)
+            shown.AddChild(new PixelText { Name = $"Line{line}", Font = lettering, Text = lines[line], Position = new Vector2(notice.Lines[line].X, notice.Lines[line].Y) });
+        foreach (NoticeWordsData words in notice.Answers)
+        {
+            shown.AddChild(new PixelText
+            {
+                Name = words.Words, Font = PixelFont.Read(content, words.Lettering), Text = text.Get(words.Words), Position = new Vector2(words.X, words.Y),
+            });
+        }
+
+        return shown;
     }
 }

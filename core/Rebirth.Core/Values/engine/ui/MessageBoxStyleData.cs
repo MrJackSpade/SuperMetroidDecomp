@@ -4,8 +4,11 @@ namespace Rebirth.Values;
 [Rebirth.Json.JsonSerializable]
 public sealed partial class MessageBoxStyleData
 {
-    /// <summary>The folder of its pictures.</summary>
-    public string Pictures { get; set; } = "";
+    /// <summary>
+    /// The messages it shows as the cartridge laid them out, by the name of each form: a message by its name, a question
+    /// by its name and the answer chosen ("save_confirmation_yes").
+    /// </summary>
+    public Dictionary<string, NoticeData> Notices { get; set; } = [];
 
     /// <summary>The height of its middle.</summary>
     public int CentreY { get; set; }

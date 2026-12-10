@@ -207,9 +207,9 @@ public partial class PlayingMode : GameMode, IRoomPlay
     {
         MessageBoxMode? box = null;
         if (Session.TakeQuestion() is { } question)
-            box = new MessageBoxMode(this, question.Message, question.Answered) { AfterYes = question.AfterYes, Pictures = Room.Content, HeldBefore = input, FollowsAnother = followsAnother };
+            box = new MessageBoxMode(this, question.Message, question.Answered) { AfterYes = question.AfterYes, HeldBefore = input, FollowsAnother = followsAnother };
         else if (Session.TakeMessage() is { } message)
-            box = new MessageBoxMode(this, message.Message) { Fanfare = message.Fanfare, HoldUpdates = message.HoldUpdates, Pictures = Room.Content, HeldBefore = input, FollowsAnother = followsAnother };
+            box = new MessageBoxMode(this, message.Message) { Fanfare = message.Fanfare, HoldUpdates = message.HoldUpdates, HeldBefore = input, FollowsAnother = followsAnother };
         if (box is not null)
             _handedToMessage = true;
         if (box is not null && !followsAnother)

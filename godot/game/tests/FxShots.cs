@@ -178,6 +178,12 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("msgbox_t4829n_msg-save_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4829n_ask-save_confirmation_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4829n_msg-energy_recharge_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4829n_msg-map_data_access_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4829n_msg-missile_recharge_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4829n_ask-gunship_save_confirmation_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("intro_t4829a_every120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3601),
         ("ending_t4829a_every300", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 12001),
         ("msgbox_t4829a_msg-morph_ball_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
@@ -1958,6 +1964,9 @@ public partial class FxShots : Node
             // A row "_msg-<message>" asks for that message on its 20th update.
             if (System.Text.RegularExpressions.Regex.Match(name, "_msg-([a-z_]+?)(?=_set-|_at[0-9]|$)") is { Success: true } asked && _frames == 20)
                 _loop.Session.RequestMessage(asked.Groups[1].Value);
+            // A row "_ask-<message>" asks that question on its 20th update.
+            if (System.Text.RegularExpressions.Regex.Match(name, "_ask-([a-z_]+?)(?=_at[0-9]|$)") is { Success: true } question && _frames == 20)
+                _loop.Session.RequestQuestion(question.Groups[1].Value, _ => { });
 
             // A row "optionsmenu..._page<N>" opens the options menu's page N (from 1, after the first page, which lists them) on
             // its first update, its row "_row<M>" (from 1); a row "pauseopts..._page<N>" on its 180th, the options laid over

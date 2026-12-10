@@ -121,40 +121,13 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private void WriteMessages()
     {
-        const string family = AssetFamilyNames.RoomBlockSheetDirectoryName, folder = "messages";
+        const string family = AssetFamilyNames.RoomBlockSheetDirectoryName;
         GiveItemMessageWords();
-        foreach (string graphicsSet in Layouts.GraphicsSets)
-        {
-            string sheet = "Messages." + graphicsSet;
-            void Write(ShownMessage form, string name)
-            {
-                (RgbaPixel[] pixels, int width, int height) = _sheets.PictureOf(family, sheet, form.FrameName);
-                if (height > 2 * GameplayMessageBoxDefinitions.Timing.MaximumRadiusPixels)
-                    throw new InvalidDataException($"The picture {form.FrameName} of {sheet} is taller than the message's open window.");
-                _tree.WritePicture($"{folder}/{EngineRoomObjects.GraphicsName(graphicsSet)}/{name}.png", width, height, pixels);
-            }
-
-            foreach (GameplayMessageId id in Enum.GetValues<GameplayMessageId>())
-            {
-                GameplayMessageDefinition message = GameplayMessageBoxDefinitions.Message(id);
-                if (ItemMessageWords.ContainsKey(id))
-                    continue;
-                if (message.PanelBinding is not null)
-                    throw new InvalidDataException($"The message {id} names a button and is no item message the game writes: the Godot game has no picture of it.");
-                if (message.Confirmation != GameplayMessageConfirmation.None)
-                {
-                    Write(new ShownMessage(id, null, SaveChoice.Yes), MessageName(id) + "_yes");
-                    Write(new ShownMessage(id, null, SaveChoice.No), MessageName(id) + "_no");
-                }
-                else
-                    Write(new ShownMessage(id, null, null), MessageName(id));
-            }
-        }
-
+        Dictionary<string, NoticeData> notices = WriteNotices(family, Layouts.GraphicsSets);
         (int firstRead, int betweenReads) = QuestionReads();
         _tree.WriteData(MessageBoxFile, new MessageBoxStyleData
         {
-            Pictures = folder,
+            Notices = notices,
             CentreY = GameplayMessageBoxDefinitions.Layout.WindowCenterY,
             FullRadius = GameplayMessageBoxDefinitions.Timing.MaximumRadiusPixels,
             RadiusStep = GameplayMessageBoxDefinitions.Timing.RadiusStepPixels,

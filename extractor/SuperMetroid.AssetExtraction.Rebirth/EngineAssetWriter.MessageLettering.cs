@@ -105,38 +105,6 @@ public sealed partial class EngineAssetWriter
 
         RgbaPixel wordInk = OnlyOtherColour([.. line.Where(pixel => pixel.A != 0)], box, "the speed booster's words");
 
-        CartridgeAddressSpace cartridge = _cartridge.Cartridge;
-        IReadOnlyList<(char Character, int Tile, int Ink)> characters = LetteringCharacters();
-        string WriteLetteringFont(string name, RgbaPixel ink)
-        {
-            var strip = new RgbaPixel[Cell * characters.Count * Cell];
-            for (int index = 0; index < characters.Count; index++)
-            {
-                (_, int tile, int letterInk) = characters[index];
-                int address = CartridgeTables.MapSourceDefinitions.Artwork.HudCharacters + tile * 16;
-                for (int y = 0; y < Cell; y++)
-                {
-                    byte low = cartridge.ReadCartridgeByte(address + y * 2), high = cartridge.ReadCartridgeByte(address + y * 2 + 1);
-                    for (int x = 0; x < Cell; x++)
-                    {
-                        int bit = 7 - x;
-                        int inkOf = ((low >> bit) & 1) | (((high >> bit) & 1) << 1);
-                        strip[y * Cell * characters.Count + index * Cell + x] = inkOf == letterInk ? ink : default;
-                    }
-                }
-            }
-
-            string file = $"{LetteringFolder}/{name}.json";
-            _tree.WritePicture($"{LetteringFolder}/{name}.png", Cell * characters.Count, Cell, strip);
-            _tree.WriteData(file, new PixelFontData
-            {
-                Picture = $"{LetteringFolder}/{name}.png",
-                Cell = new CellSizeData { Width = Cell, Height = Cell },
-                Characters = new string([.. characters.Select(character => character.Character)]),
-            }.Serialize());
-            return file;
-        }
-
         string Cut(string name, (RgbaPixel[] Pixels, int Width, int Height) picture, int column, int columns, int row, int rows)
         {
             var pixels = new RgbaPixel[columns * Cell * rows * Cell];
@@ -166,14 +134,50 @@ public sealed partial class EngineAssetWriter
 
         return new MessageLetteringData
         {
-            TitleFont = WriteLetteringFont("title_font", titleInk),
-            TextFont = WriteLetteringFont("text_font", wordInk),
+            TitleFont = WriteLettering("title_font", titleInk),
+            TextFont = WriteLettering("text_font", wordInk),
             Box = Cut("box", energyTank, energyTank.Width / 2 / Cell, 1, 0, 1),
             Width = WrittenBoxWidth,
             Margin = WrittenBoxMargin,
             Glyphs = glyphs,
             Icons = icons,
         };
+    }
+
+    /// <summary>
+    /// Writes a lettering of the cartridge's message letters (<see cref="LetteringCharacters"/>) in <paramref name="ink"/>,
+    /// named <paramref name="name"/>, and gives back its data file: each letter its character's ink, all else clear.
+    /// </summary>
+    private string WriteLettering(string name, RgbaPixel ink)
+    {
+        CartridgeAddressSpace cartridge = _cartridge.Cartridge;
+        IReadOnlyList<(char Character, int Tile, int Ink)> characters = LetteringCharacters();
+        var strip = new RgbaPixel[Cell * characters.Count * Cell];
+        for (int index = 0; index < characters.Count; index++)
+        {
+            (_, int tile, int letterInk) = characters[index];
+            int address = CartridgeTables.MapSourceDefinitions.Artwork.HudCharacters + tile * 16;
+            for (int y = 0; y < Cell; y++)
+            {
+                byte low = cartridge.ReadCartridgeByte(address + y * 2), high = cartridge.ReadCartridgeByte(address + y * 2 + 1);
+                for (int x = 0; x < Cell; x++)
+                {
+                    int bit = 7 - x;
+                    int inkOf = ((low >> bit) & 1) | (((high >> bit) & 1) << 1);
+                    strip[y * Cell * characters.Count + index * Cell + x] = inkOf == letterInk ? ink : default;
+                }
+            }
+        }
+
+        string file = $"{LetteringFolder}/{name}.json";
+        _tree.WritePicture($"{LetteringFolder}/{name}.png", Cell * characters.Count, Cell, strip);
+        _tree.WriteData(file, new PixelFontData
+        {
+            Picture = $"{LetteringFolder}/{name}.png",
+            Cell = new CellSizeData { Width = Cell, Height = Cell },
+            Characters = new string([.. characters.Select(character => character.Character)]),
+        }.Serialize());
+        return file;
     }
 
     /// <summary>The one colour of <paramref name="pixels"/> besides the clear and <paramref name="box"/>.</summary>

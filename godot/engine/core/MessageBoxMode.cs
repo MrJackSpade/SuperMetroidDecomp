@@ -84,12 +84,6 @@ public partial class MessageBoxMode : GameMode
     public MessageAfterYes? AfterYes { get; init; }
 
     /// <summary>
-    /// Where a message's picture is loaded from: the room's own pictures, since a message is drawn as the room's set of
-    /// graphics draws it.
-    /// </summary>
-    public Content.ContentLibrary? Pictures { get; init; }
-
-    /// <summary>
     /// What the player held on the update the message was asked for. A question shown through a window takes a
     /// press as new against it at its first look.
     /// </summary>
@@ -175,7 +169,7 @@ public partial class MessageBoxMode : GameMode
             _showing = showing;
             box.Show(Session.Definition.WritesMessage(Session, _shown, style.Lettering) is { } written
                 ? style.Lettering.Lay(written, Session.Content)
-                : MessageBox.PictureOf((Pictures ?? Session.Content).LoadTexture(style.PicturePath(_shown, _asks ? _yes : null))));
+                : style.Notice(_shown, _asks ? _yes : null, Session.Content, Session.Text));
         }
 
         box.Open(style.CentreY, _radius, style.FullRadius);

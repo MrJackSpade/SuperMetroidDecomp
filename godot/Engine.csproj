@@ -7,6 +7,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Godot's C# library is our build of 4.7.2's (packages/, NuGet.config), whose calls into the engine pin what they
+         point at: Godot's own let the GC move a StringName or an Array a finalizer was freeing, and corrupted the GC
+         heap under NativeAOT (#4807). docs/releases.md says where it is built and when it goes. -->
+    <PackageVersion_GodotSharp>4.7.2-rebirth.1</PackageVersion_GodotSharp>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
     <!-- The Android game is compiled ahead of time to native code (NativeAOT, exported for linux-bionic), not run on

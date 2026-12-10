@@ -9,7 +9,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The languages the Godot game's options offer. The old game's second language changes a few pictures and none of these words.</summary>
-    private static readonly string[] Languages = ["english", "japanese"];
+    private static readonly string[] Languages = ["english", "japanese", "spanish"];
 
     /// <summary>The words given so far, by name.</summary>
     private readonly SortedDictionary<string, string> _words = new(StringComparer.Ordinal);
@@ -40,7 +40,7 @@ public sealed partial class EngineAssetWriter
         {
             var data = new JsonObject();
             foreach ((string name, string words) in _words)
-                data[name] = words;
+                data[name] = language == "spanish" && SpanishText.Words.TryGetValue(name, out string? spanish) ? spanish : words;
             _tree.WriteData($"text/{language}.json", data);
         }
     }

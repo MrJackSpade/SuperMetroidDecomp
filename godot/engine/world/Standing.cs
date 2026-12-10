@@ -41,7 +41,8 @@ public enum Standing
 
     /// <summary>
     /// In front of everything standing in the room and of everything launched and left in it, whenever each came
-    /// into the room: where something launched lies that is drawn over what the other side launches in front too.
+    /// into the room, and of every tile of the room, those drawn in front of its things too: where something launched
+    /// lies that is drawn over what the other side launches in front too, and over the wall it bursts against.
     /// </summary>
     Topmost,
 }

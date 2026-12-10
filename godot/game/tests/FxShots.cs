@@ -285,6 +285,8 @@ public partial class FxShots : Node
         ("t4651_eastcactus_ToHalfieClimb_at30", "res://game/rooms/maridia/east_cactus_alley.tscn", "ToHalfieClimb", -1, -1, Facing.Right, false, 31),
         ("t4638_morphball_owner_view_at60", "res://game/rooms/brinstar/morph_ball.tscn", "-", 1186, 700, Facing.Left, false, 61),
         ("t4638_morphball_owner_view_no3d_at60", "res://game/rooms/brinstar/morph_ball.tscn", "-", 1186, 700, Facing.Left, false, 61),
+        ("blastclimb_right_at12.16.20.24.28.32.36.40", "res://game/rooms/crateria/climb.tscn", "-", 380, 200, Facing.Right, false, 41),
+        ("blastclimb_right_no3d_at12.16.20.24.28.32.36.40", "res://game/rooms/crateria/climb.tscn", "-", 380, 200, Facing.Right, false, 41),
         ("blast_t4635_beam_west_aqueduct_powerbombs_at14.16.18.20", "res://game/rooms/maridia/west_aqueduct_quicksand.tscn", "-", 112, 200, Facing.Right, false, 22),
         ("blast_t4635_beam_west_aqueduct_powerbombs_no3d_at14.16.18.20", "res://game/rooms/maridia/west_aqueduct_quicksand.tscn", "-", 112, 200, Facing.Right, false, 22),
         ("blast_super_t4637_construction_zone_powerbombs_shootonce_no3d_at30.40.50.60", "res://game/rooms/brinstar/construction_zone.tscn", "ToBlueBrinstarEnergyTank", -1, -1, Facing.Left, false, 90),

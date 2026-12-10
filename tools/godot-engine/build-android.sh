@@ -2,8 +2,9 @@
 # Builds the engine the Android game runs on: Godot's C# Android release engine (libgodot_android.so, arm64), from
 # Godot's own source at a release tag with this project's patches applied, as Godot builds its official one
 # (godot-build-scripts' build-android: production=yes debug_symbols=yes module_mono_enabled=yes, with Swappy).
-# The release workflow puts it into the official export templates' Android build template in place of Godot's
-# (tools/release.py swap-android-engine); see docs/releases.md, "The Android engine is our own build" (#4796).
+# The release workflow keeps it as a GitHub release of its own and puts it into the official export templates'
+# Android build template in place of Godot's (tools/release.py swap-android-engine); see docs/releases.md, "The
+# Android engine is our own build" (#4796).
 #
 # Usage: tools/godot-engine/build-android.sh <Godot tag, e.g. 4.7.2-stable> <output folder>
 # Needs git, Python 3 and ANDROID_HOME with the SDK's cmdline-tools: Godot's build installs the NDK it pins itself.

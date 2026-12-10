@@ -36,22 +36,27 @@ Godot closed the report of the first one unworked (godotengine/godot#122724).
   Godot's pinned NDK). It writes the engine stripped as Godot ships it, its symbols
   (`libgodot_android.so.debug`), `libc++_shared.so` from the same NDK and `BUILD.txt`. The
   engine's version string carries `rebirth` (Godot's `BUILD_NAME`), which the game's log prints first.
-- The workflow's `engine` job runs it once for each Godot release and set of patches; after that
-  the cache holds it. Every run carries it as the artifact `android-engine`, symbols included:
-  read a native crash's backtrace against `libgodot_android.so.debug` from the run that built
-  the APK (`llvm-symbolizer --obj=libgodot_android.so.debug <address>`).
+- The workflow's `engine` job runs it once for each Godot release and set of patches and keeps
+  what it wrote as a GitHub release of its own, a prerelease tagged
+  `android-engine-<Godot release>-<first 16 hex of the SHA-256 of the build script and patches>`.
+  Nothing expires it (an Actions cache would be dropped after a week unused); a run that finds
+  that release takes the engine from it and builds nothing. A run started by hand keeps one too:
+  keeping the engine is not publishing the game. The game's update check offers only `vX.Y.Z` tags,
+  so it never offers these. Read a native crash's backtrace against `libgodot_android.so.debug`
+  from the release the APK's run used (`llvm-symbolizer --obj=libgodot_android.so.debug <address>`).
 - `python tools/release.py swap-android-engine <android_source.zip> <folder>` puts it into the
   official export templates' Android build template, in place of Godot's arm64 libraries in
   `libs/release/godot-lib.template_release.aar`. The release swaps it in before the Android
   export, whose gradle build is made from that template. Only the release engine is ours: an
   export with `--export-debug` would use Godot's debug engine.
 - A local Android export carries our engine when the local templates have had it swapped in:
-  download the `android-engine` artifact of a run (`gh run download <run> -n android-engine -D <folder>`)
+  download the engine's release (`gh release download android-engine-... --pattern 'lib*.so' -D <folder>`)
   and swap it into `%APPDATA%\Godot\export_templates\<version>\android_source.zip` the same way.
   Reinstalling Godot's templates undoes the swap.
 - Moving to a new Godot release: change `GODOT_RELEASE` (and the templates' folder name), and
   make each patch apply to the new release's source; the build fails where one does not. A patch
-  whose fix Godot has made itself is deleted with its line here.
+  whose fix Godot has made itself is deleted with its line here. The old Godot's engine releases
+  are deleted once no release is built on it.
 
 ## One-time GitHub configuration
 

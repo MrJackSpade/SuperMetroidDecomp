@@ -295,6 +295,11 @@ reproducing a reported bug.
 
 ## Issue-fix workflow
 
+- The owner's rule, 2026-12-10, in the owner's words: "Bug reports ALWAYS get done and tested on the BRANCH they were
+  reported on, then merged back to main. You never do bug fixes on main unless specifically requested." A bug reported
+  against a release is fixed in a worktree of that release's branch (the branch its tag was cut from, e.g.
+  `release/v1.3.1` for every 1.3.x tag): written, built, verified and committed there, then merged back to main. A
+  bug fix is made on main only when the owner asks for it there.
 - On the first attempt to fix an issue, exact reproduction is optional when the report is clear and the defect is small or mechanically obvious. Reproduce first whenever diagnosis is uncertain, the change is risky, or the reported property cannot otherwise be verified confidently.
 - If the user reports that a first fix failed, exact reproduction becomes mandatory before making another fix attempt. Do not apply a second speculative fix. Capture the failing behavior with a real-room sequence or a faithful synthetic fixture, make the relevant assertion fail, and only then change production code.
 - Treat each repeated report as evidence that the earlier test or diagnosis was insufficient. Expand the reproduction to cover the user's exact trigger, trajectory, timing, or visual property rather than rerunning a nearby test.

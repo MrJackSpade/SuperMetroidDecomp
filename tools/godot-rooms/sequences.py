@@ -16,6 +16,9 @@ VISUAL = 'res://engine/actors/components/ActorVisual.cs'
 OVERLAY = 'res://engine/world/OverlayEffect.cs'
 BACKDROP = 'res://engine/world/Backdrop.cs'
 BANDED_BACKDROP = 'res://engine/world/BandedBackdrop.cs'
+
+# The statue hall's sequence, which is gone from its room once the hall has settled: what the hall's grey door waits for.
+STATUE_HALL = 'StatueHall'
 # The setups of a room state whose background is the scrolling sky with its bands drifting: the sky's own, and the
 # Landing Site's escape, which lays the same bands before its quake (pinned to the view, it showed the sky's darkest
 # rows, #4285); and the bands' file.
@@ -353,7 +356,7 @@ class Sequences:
                         children=[(guardian + grey, VISUAL, {}) for guardian in GUARDIANS for grey in ('', 'Grey')] + [('Base', VISUAL, {})]
                         + [(guardian + 'Glow', EMISSION, {'Visual': f'NodePath("../{guardian}")', 'GlowsByMap': 'true', 'Strength': '1.2'})
                            for guardian in GUARDIANS])
-        hall = sequence('crateria/TourianStatueHall.cs', 'StatueHall', {
+        hall = sequence('crateria/TourianStatueHall.cs', STATUE_HALL, {
             'DataFile': quoted('rooms/tourian_statue_hall.json'), 'StartsWhen': ctx.always(), 'ClearPatch': quoted('floor_clear')})
         self.placed += [statue, hall]
         self.links.append((hall, 'Statue', statue))

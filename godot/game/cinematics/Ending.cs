@@ -170,6 +170,7 @@ public partial class Ending : Cinematic
     private ActorVisual? _explosionPicture;
     private ActorVisual? _explosionGlow;
     private readonly Dictionary<string, PixelText> _resultTexts = [];
+    private PixelText? _clearTime;
 
     private double _floorX, _floorY;
     private int _floorSize = 256;
@@ -238,6 +239,14 @@ public partial class Ending : Cinematic
             _picture.AddChild(text);
             _resultTexts[words] = text;
         }
+
+        PlacedFontData figures = _data.ClearTimeFigures;
+        _clearTime = new PixelText
+        {
+            Name = "ClearTime", Font = PixelFont.Read(Session.Content, figures.Font), Position = new Vector2(figures.X, figures.Y),
+            VisibleCharacters = 0, Visible = false,
+        };
+        _picture.AddChild(_clearTime);
         _white = new ScreenFade { Name = "White", Layer = 3, Colour = Colors.White };
         AddChild(_white);
         _fade = new ScreenFade { Name = "Fade", Layer = 5, Levels = FadeLevels };

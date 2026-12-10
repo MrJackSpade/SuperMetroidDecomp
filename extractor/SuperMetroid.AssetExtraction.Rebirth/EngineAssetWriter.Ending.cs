@@ -78,15 +78,27 @@ public sealed partial class EngineAssetWriter
         Scene(
             "animal_escape", EndingAnimalEscapeDefinitions.Animation, EndingSpriteSheets.Explosion, CinematicSpriteFamily.EndingAnimalEscape,
             EndingShade(EndingAnimalEscapeDefinitions.Colouring, EndingColourLoad.Explosion));
+        // The clear time's figures are words (#4829): a lettering of the pictures the old game puts up for each figure and
+        // the colon, laid a cell apart from where it puts the first, two cells before the colon.
         PictureShade figures = EndingShade(EndingActorDefinitions.ClearTimeDigitColouring, EndingColourLoad.Explosion);
-        for (int digit = 0; digit <= 9; digit++)
+        string FigureFrame(EndingSceneAnimation animation) =>
+            EndingSceneAnimations.Pictures.Segments.Beats(animation) is [AnimationBeat<CinematicSpritePose, EndingSceneCue>.HeldFrame held]
+                ? CinematicSpriteFrames.FrameName(CinematicSpriteFamily.EndingCompletionText, held.Shown)
+                : throw new InvalidDataException($"The clear time's figure {animation} is not one picture held.");
+        string[] figureFrames =
+        [
+            .. Enumerable.Range(0, 10).Select(digit => FigureFrame(Enum.Parse<EndingSceneAnimation>($"{nameof(EndingSceneAnimation.ClearTimeDigit0)[..^1]}{digit}"))),
+            FigureFrame(EndingActorDefinitions.ClearTimeColon.Animation),
+        ];
+        (int _, int _, int figureOriginX, int figureOriginY) = _sheets.SpriteSize(EndingSpriteSheets.Explosion, figureFrames[0]);
+        if (figureFrames.Any(frame => _sheets.SpriteSize(EndingSpriteSheets.Explosion, frame) is var (_, _, x, y) && (x, y) != (figureOriginX, figureOriginY)))
+            throw new InvalidDataException("The clear time's figures are not all placed alike from their points.");
+        var clearTimeFigures = new PlacedFontData
         {
-            Scene(
-                $"digit_{digit}", Enum.Parse<EndingSceneAnimation>($"{nameof(EndingSceneAnimation.ClearTimeDigit0)[..^1]}{digit}"), EndingSpriteSheets.Explosion,
-                CinematicSpriteFamily.EndingCompletionText, figures);
-        }
-
-        Scene("colon", EndingActorDefinitions.ClearTimeColon.Animation, EndingSpriteSheets.Explosion, CinematicSpriteFamily.EndingCompletionText, figures);
+            Font = CellLettering(EndingSpriteSheets.Explosion, figureFrames, "0123456789:", $"{folder}/clear_time_figures", null, figures.Key),
+            X = EndingActorDefinitions.ClearTimeColon.Position.X - 2 * Cell - figureOriginX,
+            Y = EndingActorDefinitions.ClearTimeColon.Position.Y - figureOriginY,
+        };
 
         // Samus as the clear time has earned her being seen: waiting, making her gesture, and leaping.
         SpriteSheetId suitless = EndingSpriteSheets.Reward(EndingReward.Suitless), suited = EndingSpriteSheets.Reward(EndingReward.Armored);
@@ -343,6 +355,7 @@ public sealed partial class EngineAssetWriter
             ShootingStarOffset = Place(stars.OffsetX, stars.OffsetY),
             ShotSound = EngineNames.Sound(EndingPostShotDefinitions.ShotSound),
             ResultTexts = EndingResultTexts(folder),
+            ClearTimeFigures = clearTimeFigures,
             LastWords = EndingLastWords(folder),
             Timelines = timelines,
         };

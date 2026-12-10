@@ -211,6 +211,7 @@ public partial class FxShots : Node
         ("t4829w_startseq-Getaway_every60", "res://game/rooms/ceres/ceres_ridley.tscn", "-", 200, 160, Facing.Right, false, 1201),
         ("t4829w_startseq-Getaway_set-language=japanese_at300.600.900.1200", "res://game/rooms/ceres/ceres_ridley.tscn", "-", 200, 160, Facing.Right, false, 1201),
         ("t4829w_startseq-EscapeWarning_set-language=japanese_at300.600.900", "res://game/rooms/tourian/mother_brain.tscn", "-", 230, 190, Facing.Left, false, 901),
+        ("ending_t4829c_every40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 2681),
         ("ending_t4829e_every300", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 12001),
         ("ending_t4829e_set-language=japanese_at9000.9250.9500.9750.10000.10250.10500.10750.11000.11250.11500.11750.12000.12250.12500.12750.13000.13250.13500.13750.14000", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 14001),
         ("titleopening_t4829t_every30", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1801),

@@ -106,6 +106,7 @@ public partial class Ending
         (_floor ?? throw NotEntered()).Visible = false;
         foreach (PixelText line in _resultTexts.Values)
             line.Visible = false;
+        (_clearTime ?? throw NotEntered()).Visible = false;
         (_backdrop ?? throw NotEntered()).Color = Colors.Black;
         CanvasLayer picture = _picture ?? throw NotEntered();
         _credits = new Node2D { Name = "Credits", Position = new Vector2(0, 256) };

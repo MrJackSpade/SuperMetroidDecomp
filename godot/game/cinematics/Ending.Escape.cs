@@ -20,10 +20,10 @@ namespace Game.Cinematics;
 /// "burst_glow", "finale_explosion", "finale_glow"), and the timelines "right_side_cloud", "left_side_cloud",
 /// "top_cloud_pattern", "top_cloud_edge", "bottom_cloud_edge", "bottom_cloud_pattern", "exploding_planet" (which gives
 /// the cue "silhouette"), "explosion_lava", "explosion_glow", "stars", "explosion_silhouette" (cue "burst"),
-/// "explosion_stars" (cues "finale" and "end"), "explosion_afterglow", "animal_escape", and "digit_0" to "digit_9"
-/// and "colon". The result's lines are its "result_texts": each by the name of its words ("ending_operation_was",
-/// "ending_completed_successfully", "ending_clear_time"), with the font it is typed in and where its first
-/// character's cell lies.
+/// "explosion_stars" (cues "finale" and "end"), "explosion_afterglow" and "animal_escape". The result's lines are its
+/// "result_texts": each by the name of its words ("ending_operation_was", "ending_completed_successfully",
+/// "ending_clear_time"), with the font it is typed in and where its first character's cell lies; the clear time's
+/// figures are "clear_time_figures", their font, a cell a figure, and where the first figure's cell lies.
 /// </remarks>
 public partial class Ending
 {
@@ -37,22 +37,16 @@ public partial class Ending
     private const int FlyawayWashPace = 8;
 
     /// <summary>Where the figures of the clear time go across the screen: hours, a colon, minutes.</summary>
-    private static readonly int[] FigureX = [156, 164, 172, 180, 188, 196, 204, 212];
-
     /// <summary>
     /// The figures of the clear time, one put up after another: the hours and minutes of play, as the cartridge shows
     /// them, or the time shown in their place to the second (<see cref="ShownTime"/>).
     /// </summary>
-    private string[] ClearTimeFigures()
+    private string ClearTimeFigures()
     {
         if (ShownTime is not { } shown)
-            return [$"digit_{ClearHours / 10 % 10}", $"digit_{ClearHours % 10}", "colon", $"digit_{ClearMinutes / 10}", $"digit_{ClearMinutes % 10}"];
+            return $"{ClearHours / 10 % 10}{ClearHours % 10}:{ClearMinutes / 10}{ClearMinutes % 10}";
         int hours = (int)Math.Min(99, shown.TotalHours);
-        return
-        [
-            $"digit_{hours / 10}", $"digit_{hours % 10}", "colon", $"digit_{shown.Minutes / 10}", $"digit_{shown.Minutes % 10}",
-            "colon", $"digit_{shown.Seconds / 10}", $"digit_{shown.Seconds % 10}",
-        ];
+        return $"{hours / 10}{hours % 10}:{shown.Minutes / 10}{shown.Minutes % 10}:{shown.Seconds / 10}{shown.Seconds % 10}";
     }
 
     /// <summary>Plays one update of the escape, the explosion and the flight away.</summary>
@@ -586,12 +580,13 @@ public partial class Ending
                 break;
 
             default:
-                string[] figures = ClearTimeFigures();
+                string figures = ClearTimeFigures();
                 if (_digitsShown < figures.Length)
                 {
-                    // A figure shows its first look on the update it is put up, in front of the gunship.
-                    Spawn("clear_time_figure", figures[_digitsShown], FigureX[_digitsShown], 160, Motion.Still, overFloor: true).Sprite.Step();
-                    _digitsShown++;
+                    // A figure shows on the update it is put up, a cell after the one before.
+                    PixelText clearTime = _clearTime ?? throw NotEntered();
+                    (clearTime.Text, clearTime.Visible) = (figures, true);
+                    clearTime.VisibleCharacters = ++_digitsShown;
                     _typeWait = _digitsShown < figures.Length ? FigureUpdates : ClearTimeUpdates;
                     break;
                 }

@@ -730,17 +730,24 @@ public sealed class ContentLibrary
 
         if (track.FrameCount > int.MaxValue)
             throw new ContentException(file, $"has {track.FrameCount} frames, more than Godot's player counts.");
-        return new AudioStreamWav
+        var sound = new AudioStreamWav
         {
             Data = track.Frames,
             Format = AudioStreamWav.FormatEnum.Format16Bits,
             Stereo = true,
             MixRate = Msu1Track.SampleRate,
-            LoopMode = loops ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled,
-            // Godot's player goes back to the loop's start on reaching its end, a count of frames: the track's last.
-            LoopBegin = (int)track.LoopStart,
-            LoopEnd = (int)track.FrameCount,
+            LoopMode = AudioStreamWav.LoopModeEnum.Disabled,
         };
+        // A track played once never reads its loop's frame, which packs leave as anything, past its end too.
+        if (!loops)
+            return sound;
+        if (track.LoopStart >= track.FrameCount)
+            throw new ContentException(file, $"loops from frame {track.LoopStart}, past its end at frame {track.FrameCount}.");
+        sound.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+        // Godot's player goes back to the loop's start on reaching its end, a count of frames: the track's last.
+        sound.LoopBegin = (int)track.LoopStart;
+        sound.LoopEnd = (int)track.FrameCount;
+        return sound;
     }
 
     /// <summary>

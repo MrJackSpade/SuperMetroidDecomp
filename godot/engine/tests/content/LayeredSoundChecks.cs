@@ -157,6 +157,20 @@ public sealed class LayeredSoundChecks
         Expect.Equal(AudioStreamWav.LoopModeEnum.Disabled, sound.LoopMode);
     }
 
+    /// <summary>A pack's one-shot track may give a loop's frame past its end (Nova pasta's item fanfare, #4780): it is never read.</summary>
+    [Check]
+    public void AnMsu1TrackPlayedOnceMayGiveALoopFromPastItsEnd()
+    {
+        using var assets = new TempAssets()
+            .WithBytes("music/fanfare.ogg", Fixture("tone.ogg"))
+            .WithBytes("music/fanfare.pcm", Msu1Track(frames: 300, loopStart: 918749));
+
+        var sound = (AudioStreamWav)assets.Library.LoadSound("music/fanfare.ogg");
+
+        Expect.Equal(AudioStreamWav.LoopModeEnum.Disabled, sound.LoopMode);
+        Expect.Equal(1200, sound.Data.Length);
+    }
+
     [Check]
     public void AnMsu1TrackThatLoopsFromPastItsEndIsAnError()
     {

@@ -76,8 +76,8 @@ public sealed partial class EndingData
     /// <summary>The afterglow's pulse.</summary>
     public ColourStepsData ExplosionAfterglowPulse { get; set; } = new();
 
-    /// <summary>The credits.</summary>
-    public string CreditsRoll { get; set; } = "";
+    /// <summary>The credits' words, each placed on the roll from its top.</summary>
+    public List<PlacedWordsData> CreditsWords { get; set; } = [];
 
     /// <summary>How far the credits scroll.</summary>
     public int CreditsScroll { get; set; }
@@ -88,11 +88,11 @@ public sealed partial class EndingData
     /// <summary>Samus in the heat's waves.</summary>
     public string WavySamus { get; set; } = "";
 
-    /// <summary>The panel of the results.</summary>
-    public string ResultPanel { get; set; } = "";
+    /// <summary>The words of the panel of the results, placed from the panel's corner.</summary>
+    public List<PlacedWordsData> ResultPanelWords { get; set; } = [];
 
-    /// <summary>The panel of the copyright.</summary>
-    public string CopyrightPanel { get; set; } = "";
+    /// <summary>The words of the panel of the copyright, placed from the panel's corner.</summary>
+    public List<PlacedWordsData> CopyrightPanelWords { get; set; } = [];
 
     /// <summary>The logo.</summary>
     public string Logo { get; set; } = "";

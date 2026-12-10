@@ -788,7 +788,7 @@ Each is a terrain layout. Those with patches listed must hold patches of those n
 | `samus/colours.json` | `game/samus/Samus.Colours.cs`, `game/sprites/SamusSpriteImport.cs` |
 | `samus/death.json` | `game/samus/DeathMode.cs` |
 | `samus/shots/missile_burst.json` | `game/menus/GraphicsPreview.cs` |
-| `text/emergency.png` | `game/rooms/ceres/ceres_ridley.tscn` |
+| `text/emergency.json` | `game/rooms/ceres/ceres_ridley.tscn` |
 | `tiles/green_blue_brinstar/100.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |
 | `tiles/green_blue_brinstar/100_h.png` | `game/rooms/brinstar/big_pink.tscn`, `game/rooms/brinstar/first_missile.tscn` |
 | `tiles/green_blue_brinstar/101.png` | `game/rooms/brinstar/brinstar_reserve_tank.tscn`, `game/rooms/brinstar/spore_spawn_super.tscn` |

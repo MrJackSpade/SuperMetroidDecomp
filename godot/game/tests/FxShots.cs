@@ -208,6 +208,11 @@ public partial class FxShots : Node
         ("msgbox_t4829n_msg-map_data_access_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("msgbox_t4829n_msg-missile_recharge_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("msgbox_t4829n_ask-gunship_save_confirmation_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("t4829w_startseq-Getaway_every60", "res://game/rooms/ceres/ceres_ridley.tscn", "-", 200, 160, Facing.Right, false, 1201),
+        ("t4829w_startseq-Getaway_set-language=japanese_at300.600.900.1200", "res://game/rooms/ceres/ceres_ridley.tscn", "-", 200, 160, Facing.Right, false, 1201),
+        ("t4829w_startseq-EscapeWarning_set-language=japanese_at300.600.900", "res://game/rooms/tourian/mother_brain.tscn", "-", 230, 190, Facing.Left, false, 901),
+        ("ending_t4829e_every300", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 12001),
+        ("ending_t4829e_set-language=japanese_at9000.9250.9500.9750.10000.10250.10500.10750.11000.11250.11500.11750.12000.12250.12500.12750.13000.13250.13500.13750.14000", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 14001),
         ("titleopening_t4829t_every30", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1801),
         ("ceresdestruction_t4829t_every100", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1201),
         ("ceresdestruction_t4829t_set-language=japanese_at700.800.900", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 901),
@@ -2021,6 +2026,13 @@ public partial class FxShots : Node
                 Type pages = typeof(Game.Menus.OptionsMode).GetNestedType("Page", BindingFlags.NonPublic)!;
                 object shown = Enum.Parse(pages, optPage.Groups[1].Value, ignoreCase: true);
                 typeof(Game.Menus.OptionsMode).GetMethod("Show", BindingFlags.NonPublic | BindingFlags.Instance, [pages])!.Invoke(options, [shown]);
+            }
+
+            // A row "_startseq-<Node>" starts the room's sequence of that name on its 20th update.
+            if (System.Text.RegularExpressions.Regex.Match(name, "_startseq-([A-Za-z]+)") is { Success: true } sequence && _frames == 20)
+            {
+                (GetTree().Root.FindChild(sequence.Groups[1].Value, true, false) as Engine.World.RoomSequence
+                    ?? throw new InvalidOperationException($"The room has no sequence {sequence.Groups[1].Value}.")).Start();
             }
 
             // A row "_escapetimer" begins Ceres's escape countdown on its 20th update, its timer showing.

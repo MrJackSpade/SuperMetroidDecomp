@@ -9,8 +9,9 @@ namespace Game.Cinematics;
 /// first as a wavering glow, then still, while the result of the mission is shown and she is revealed.
 /// </summary>
 /// <remarks>
-/// The data names the credits' picture ("credits_roll") and how far it scrolls before it is done ("credits_scroll"),
-/// the pictures "waiting_backdrop", "wavy_samus", "result_panel" and "copyright_panel", and the four pictures of a
+/// The data names the credits' words, each placed on the roll from its top ("credits_words"), and how far the roll
+/// scrolls before it is done ("credits_scroll"), the pictures "waiting_backdrop" and "wavy_samus", the words of the
+/// result's and the copyright's panels ("result_panel_words", "copyright_panel_words"), and the four pictures of a
 /// "shooting_star" from faintest to fullest, with where those lie from the star's place ("shooting_star_offset").
 /// </remarks>
 public partial class Ending
@@ -88,10 +89,10 @@ public partial class Ending
     private readonly List<(int X, int Y, int SpeedX, int SpeedY, int Age, int Delay)> _stars = [];
     private readonly List<Sprite2D> _starSprites = [];
     private Node2D? _starField;
-    private Sprite2D? _credits;
+    private Node2D? _credits;
     private Sprite2D? _waitingBackdrop;
     private ColorRect? _wavySamus;
-    private Sprite2D? _panel;
+    private Node2D? _panel;
     private double _scrolled;
     private int _age;
     private int _revealStep;
@@ -107,7 +108,8 @@ public partial class Ending
             line.Visible = false;
         (_backdrop ?? throw NotEntered()).Color = Colors.Black;
         CanvasLayer picture = _picture ?? throw NotEntered();
-        _credits = new Sprite2D { Name = "Credits", Centered = false, Position = new Vector2(0, 256), Texture = Session.Content.LoadTexture(Data().CreditsRoll) };
+        _credits = new Node2D { Name = "Credits", Position = new Vector2(0, 256) };
+        PlacedWords.Lay(_credits, Data().CreditsWords, Session.Content, Session.Text);
         picture.AddChild(_credits);
         _scrolled = 0;
         ScreenFade fade = Fade();
@@ -168,7 +170,7 @@ public partial class Ending
                 (_wavySamus ?? throw NotEntered()).Visible = false;
                 (_waitingBackdrop ?? throw NotEntered()).Visible = false;
                 StarField().Visible = false;
-                ShowPanel(Data().ResultPanel, 72);
+                ShowPanel(Data().ResultPanelWords, 72);
                 (_phase, _wait) = (Phase.WaitingSamus, ResultUpdates);
                 break;
 
@@ -211,7 +213,7 @@ public partial class Ending
         wave.SetShaderParameter(GlowsOverSizeUniform, glowsOver.GetSize());
         _wavySamus = new ColorRect { Name = "WavySamus", Size = new Vector2(256, 224), Visible = false, Material = wave };
         picture.AddChild(_wavySamus);
-        _panel = new Sprite2D { Name = "Panel", Centered = false, Visible = false };
+        _panel = new Node2D { Name = "Panel", Visible = false };
         picture.AddChild(_panel);
 
         _stars.Clear();
@@ -241,13 +243,19 @@ public partial class Ending
         wave.SetShaderParameter(ScrollUniform, age * 2f);
     }
 
-    private void ShowPanel(string picture, int y)
+    private void ShowPanel(IReadOnlyList<PlacedWordsData>? words, int y)
     {
-        Sprite2D panel = _panel ?? throw NotEntered();
-        panel.Visible = picture.Length > 0;
-        if (!panel.Visible)
+        Node2D panel = _panel ?? throw NotEntered();
+        panel.Visible = words is not null;
+        if (words is null)
             return;
-        panel.Texture = Session.Content.LoadTexture(picture);
+        foreach (Node shown in panel.GetChildren())
+        {
+            panel.RemoveChild(shown);
+            shown.QueueFree();
+        }
+
+        PlacedWords.Lay(panel, words, Session.Content, Session.Text);
         panel.Position = new Vector2(0, y);
     }
 
@@ -292,7 +300,7 @@ public partial class Ending
     /// </summary>
     private void ShowRevealing(bool revealing)
     {
-        ShowPanel(revealing ? "" : Data().CopyrightPanel, 96);
+        ShowPanel(revealing ? null : Data().CopyrightPanelWords, 96);
         StarField().Visible = revealing;
         foreach (Actor actor in _actors)
             actor.Sprite.Visible = revealing;

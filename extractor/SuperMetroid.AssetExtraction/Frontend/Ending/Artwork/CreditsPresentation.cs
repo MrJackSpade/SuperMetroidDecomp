@@ -11,6 +11,9 @@ public sealed partial class CreditsPresentation
     /// <summary>Each roll line with its text, in roll order, drawn on demand at the cartridge's fixed cadence.</summary>
     private readonly RollLineText[] lines;
 
+    /// <summary>Each roll line with its text, in roll order.</summary>
+    internal IEnumerable<(CreditsRollLine Placed, CreditsLine Line)> RollLines => lines.Select(line => (line.Placed, line.Text));
+
     /// <summary>Retains the lines.</summary>
     private CreditsPresentation(RollLineText[] lines)
     {

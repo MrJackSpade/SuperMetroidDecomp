@@ -47,13 +47,9 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
     [Export]
     public string GetawaySound { get; set; } = "";
 
-    /// <summary>The picture of the warning's heading.</summary>
+    /// <summary>The data file of the warning's heading: its words, placed on the screen.</summary>
     [Export(PropertyHint.File)]
-    public string HeadingPicture { get; set; } = "";
-
-    /// <summary>Where the heading goes on the screen.</summary>
-    [Export]
-    public Vector2I HeadingAt { get; set; } = new(88, 48);
+    public string HeadingWords { get; set; } = "";
 
     /// <summary>The warning's words, by their name in the game's words.</summary>
     [Export]
@@ -319,12 +315,12 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
 
     private void ShowHeading(Room room)
     {
-        if (HeadingPicture.Length == 0)
+        if (HeadingWords.Length == 0)
             return;
-        var heading = new Sprite2D
-        {
-            Name = "Heading", Texture = room.Content.LoadTexture(HeadingPicture), Centered = false, Position = HeadingAt,
-        };
+        var words = new PlacedWordsData();
+        room.Content.ReadData(HeadingWords, words.Deserialize);
+        PixelText heading = PlacedWords.Of(words, Vector2.Zero, room.Content, room.Session.Text);
+        heading.Name = "Heading";
         Warning().AddChild(heading);
     }
 
@@ -352,20 +348,13 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         if (Subtitle.Length == 0)
             return;
 
-        // The second wording is pictures, shown only in the languages that have one.
+        // The second wording is words, shown only in the languages that have one.
         if (layout.SecondWordings is not { } wordings || !wordings.TryGetValue(Subtitle, out SecondWordingData? second))
             throw new ContentException(layoutFile, $"gives no second wording \"{Subtitle}\".");
         if (!second.Languages.Contains(PlayerSettings.Language.In(room.Session.Settings)))
             return;
         _subtitle = new Node2D { Name = "Subtitle", Visible = false };
-        foreach (PlacedPictureData line in second.Pictures)
-        {
-            _subtitle.AddChild(new Sprite2D
-            {
-                Texture = room.Content.LoadTexture(line.Picture), Centered = false, Position = new Vector2(line.X, line.Y),
-            });
-        }
-
+        PlacedWords.Lay(_subtitle, second.Words, room.Content, room.Session.Text);
         Warning().AddChild(_subtitle);
     }
 

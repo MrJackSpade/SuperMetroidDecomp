@@ -170,44 +170,19 @@ public sealed partial class EngineAssetWriter
     /// <exception cref="InvalidDataException">A picture is not a cell.</exception>
     /// <param name="advance">How far one character lies from the next, when not a cell.</param>
     /// <param name="shades">The shades the pictures are drawn in.</param>
-    /// <remarks>A character the pictures give more than once is written once, each picture of it checked to be the same.</remarks>
+    /// <remarks>A character the pictures give more than once is written once, in the drawing they show most often.</remarks>
     private string CellLettering(SpriteSheetId sheet, IReadOnlyList<string> frames, string given, string name, int? advance = null, params string[] shades)
     {
         int tall = _sheets.SpriteSize(sheet, frames[0]).Height;
-        var cells = new Dictionary<char, RgbaPixel[]>();
-        var order = new System.Text.StringBuilder();
+        var lettering = new LetteringCells(name, tall, advance);
         for (int index = 0; index < frames.Count; index++)
         {
             (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(sheet, frames[index], shades);
             if (width != Cell || height != tall)
                 throw new InvalidDataException($"The picture {frames[index]} of a lettering is {width} by {height}, not a cell wide and {tall} high.");
-            if (cells.TryGetValue(given[index], out RgbaPixel[]? known))
-            {
-                if (!known.AsSpan().SequenceEqual(pixels))
-                    throw new InvalidDataException($"The letter {given[index]} of {name} is drawn otherwise by {frames[index]} than before it.");
-                continue;
-            }
-
-            cells[given[index]] = pixels;
-            order.Append(given[index]);
+            lettering.Add(given[index], pixels, frames[index]);
         }
 
-        string characters = order.ToString();
-        var strip = new RgbaPixel[characters.Length * Cell * tall];
-        for (int index = 0; index < characters.Length; index++)
-        {
-            for (int y = 0; y < tall; y++)
-                cells[characters[index]].AsSpan(y * Cell, Cell).CopyTo(strip.AsSpan(y * characters.Length * Cell + index * Cell, Cell));
-        }
-
-        _tree.WritePicture(name + ".png", characters.Length * Cell, tall, strip);
-        _tree.WriteData(name + ".json", new PixelFontData
-        {
-            Picture = name + ".png",
-            Cell = new CellSizeData { Width = Cell, Height = tall },
-            Characters = characters,
-            Widths = advance is { } step ? [.. characters.Select(_ => step)] : null,
-        }.Serialize());
-        return name + ".json";
+        return lettering.Write(_tree);
     }
 }

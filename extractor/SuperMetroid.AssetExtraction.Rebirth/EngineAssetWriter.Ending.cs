@@ -1,4 +1,6 @@
+using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.AssetExtraction.Frontend.Ending;
+using SuperMetroid.AssetExtraction.Frontend.Ending.Artwork;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Frontend.Ending;
@@ -191,18 +193,38 @@ public sealed partial class EngineAssetWriter
         foreach (EndingShootingStarLook look in EndingShootingStarFrames.Visible)
             starPictures.Add(stars.Of(EndingShootingStarFrames.SheetFrameName(look)));
 
-        // The credits: every line laid where the roll has it, on one picture as long as the roll.
-        string credits = folder + "/credits_roll.png";
-        var roll = new RgbaPixel[256 * CreditsRollDefinitions.Length];
-        foreach (CreditsRollLine line in CreditsRollLines.Lines)
+        // The credits: every line's words, written where the roll has them (#4829), in the lettering of its glyphs and
+        // its colour, each cut out of the line's own picture.
+        var creditsLetterings = new Dictionary<(CreditsLineStyle Style, int Palette), LetteringCells>();
+        var creditsWords = new List<PlacedWordsData>();
+        foreach ((CreditsRollLine placed, CreditsLine line) in _cartridge.Maps.StaffCredits.RollLines)
         {
-            (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(SpriteSheetId.EndingCreditsRows, line.Picture, EndingShades.Loaded(EndingColourLoad.Credits).Key);
-            if (width != 256 || height != line.Height)
-                throw new InvalidDataException($"The credits' line {line.Picture} is {width} by {height}, not 256 by {line.Height}.");
-            pixels.CopyTo(roll.AsSpan(line.Top * 256));
+            (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(SpriteSheetId.EndingCreditsRows, placed.Picture, EndingShades.Loaded(EndingColourLoad.Credits).Key);
+            if (width != 256 || height != placed.Height)
+                throw new InvalidDataException($"The credits' line {placed.Picture} is {width} by {height}, not 256 by {placed.Height}.");
+            if (!creditsLetterings.TryGetValue((placed.Role.Style, line.Palette), out LetteringCells? lettering))
+            {
+                lettering = new LetteringCells($"{folder}/credits_{placed.Role.Style.ToString().ToLowerInvariant()}_{line.Palette}", height);
+                creditsLetterings[(placed.Role.Style, line.Palette)] = lettering;
+            }
+
+            PlacedWordsData words = lettering.Take(pixels, width, line.Column * Cell, 0, line.Text, Words($"credits_{placed.Role.Role.Replace('-', '_')}", line.Text), placed.Picture);
+            words.Y = placed.Top;
+            creditsWords.Add(words);
+            RequireClear(pixels, placed.Picture);
         }
 
-        _tree.WritePicture(credits, 256, CreditsRollDefinitions.Length, roll);
+        foreach (LetteringCells lettering in creditsLetterings.Values)
+            lettering.Write(_tree);
+
+        // The result's and the copyright's panels are words alone, each line in the lettering of its glyphs and colour.
+        string panelShade = EndingShades.Loaded(EndingColourLoad.PostCredits).Key;
+        EndingTextPresentation panels = _cartridge.Maps.EndingTextPresentation;
+        var panelLetterings = new Dictionary<(bool Large, int Variant), LetteringCells>();
+        List<PlacedWordsData> resultWords = PanelWords(EndingPictureNames.ResultPanel, panels.BuildResultPanel(), [(0, false), (2, true), (5, false), (7, true)], panelShade, folder, panelLetterings);
+        List<PlacedWordsData> copyrightWords = PanelWords(EndingPictureNames.CopyrightPanel, panels.BuildCopyrightPanel(), [(0, true)], panelShade, folder, panelLetterings);
+        foreach (LetteringCells lettering in panelLetterings.Values)
+            lettering.Write(_tree);
 
         string Whole(SpriteSheetId sheet, string frame, string name, EndingColourLoad stage) =>
             _sheets.WriteSprite(_tree, sheet, frame, $"{folder}/{name}.png", EndingShades.Loaded(stage).Key);
@@ -308,12 +330,12 @@ public sealed partial class EngineAssetWriter
                 EndingShade(EndingActorDefinitions.ExplosionAfterglow.Colouring, EndingColourLoad.Explosion).Key, SpriteFamily, afterglowPlaces),
             ExplosionAfterglowPulse = ColourSteps(EndingColourEffectDefinitions.PlanetAfterglow,
                 shade => ShadeChange($"{afterglowDrawn}.{shade}", SpriteFamily, afterglowPlaces, keepsUnchanged: true)),
-            CreditsRoll = credits,
+            CreditsWords = creditsWords,
             CreditsScroll = CreditsRollLines.FinishingScroll,
             WaitingBackdrop = After(EndingPictureNames.WaitingBackdrop, "waiting_backdrop"),
             WavySamus = Whole(SpriteSheetId.EndingWavySamusPicture, EndingPictureNames.WavySamus, "wavy_samus", EndingColourLoad.PostCredits),
-            ResultPanel = After(EndingPictureNames.ResultPanel, "result_panel"),
-            CopyrightPanel = After(EndingPictureNames.CopyrightPanel, "copyright_panel"),
+            ResultPanelWords = resultWords,
+            CopyrightPanelWords = copyrightWords,
             Logo = logo,
             LogoPieceColours = ShadeChange(emblem.Key, SpriteFamily, logoPiecePlaces),
             LogoCrossfade = LogoCrossfade(),
@@ -450,14 +472,69 @@ public sealed partial class EngineAssetWriter
             X = EndingResultTextLayout.PercentageHundredsCorner.X,
             Y = EndingResultTextLayout.PercentageHundredsCorner.Y,
         };
-        // In Japanese a line is shown under the share of items found while it is held.
-        words.JapaneseSubtitle = new EndingSubtitleData
+        // In Japanese a line is shown under the share of items found while it is held: words alone (#4829).
+        (RgbaPixel[] subtitlePixels, int subtitleWidth, int _) = _sheets.SpritePixels(SpriteSheetId.EndingPostCreditsPictures, EndingPictureNames.JapaneseSubtitle, after);
+        var subtitleLetters = new LetteringCells(folder + "/japanese_subtitle_letters", 2 * cell);
+        List<PlacedWordsData> subtitle = CellWordsOnly(subtitlePixels, subtitleWidth, subtitleLetters,
+            [("\u30A2\u30A4\u30C6\u30E0\u767A\u898B\u30D1\u30FC\u30BB\u30F3\u30C6\u30FC\u30B8", "ending_item_percentage_japanese", 0)],
+            EndingPictureNames.JapaneseSubtitle);
+        subtitleLetters.Write(_tree);
+        foreach (PlacedWordsData line in subtitle)
+            (line.X, line.Y) = (line.X + EndingResultTextLayout.JapaneseSubtitleCorner.X, line.Y + EndingResultTextLayout.JapaneseSubtitleCorner.Y);
+        words.JapaneseSubtitle = new EndingSubtitleData { Words = subtitle, Languages = [Languages[1]] };
+        return words;
+    }
+
+    /// <summary>
+    /// The words of one of the ending's panels (#4829), which shows nothing else: each of <paramref name="lines"/>, a row of
+    /// small or large glyphs, read from the panel's tiles where its picture shows anything, and taken out of its picture
+    /// into the lettering of its glyphs and colour.
+    /// </summary>
+    /// <param name="lines">The cell row each line's top is on, and whether its glyphs are large (two cells high).</param>
+    /// <exception cref="InvalidDataException">A line is in more than one colour, or the panel shows more than its lines.</exception>
+    private List<PlacedWordsData> PanelWords(string frame, BackgroundTile[] tiles, IReadOnlyList<(int Row, bool Large)> lines, string shade, string folder,
+        Dictionary<(bool Large, int Variant), LetteringCells> letterings)
+    {
+        (RgbaPixel[] pixels, int width, int _) = _sheets.SpritePixels(SpriteSheetId.EndingPostCreditsPictures, frame, shade);
+        const int columns = EndingTextDefinitions.TilemapWidth;
+        var words = new List<PlacedWordsData>();
+        foreach ((int row, bool large) in lines)
         {
-            Picture = _sheets.WriteSprite(_tree, SpriteSheetId.EndingPostCreditsPictures, EndingPictureNames.JapaneseSubtitle, folder + "/japanese_subtitle.png", after),
-            X = EndingResultTextLayout.JapaneseSubtitleCorner.X,
-            Y = EndingResultTextLayout.JapaneseSubtitleCorner.Y,
-            Languages = [Languages[1]],
-        };
+            int tall = large ? 2 * Cell : Cell;
+            var read = new System.Text.StringBuilder();
+            var variants = new HashSet<int>();
+            for (int column = 0; column < columns; column++)
+            {
+                if (!CellShows(pixels, width, column * Cell, row * Cell, tall))
+                {
+                    read.Append(' ');
+                    continue;
+                }
+
+                BackgroundTile top = tiles[row * columns + column];
+                char shown = large
+                    ? CreditsGlyphs.DecodeGlyph(top, CreditsLineStyle.Large)
+                    : EndingTextGlyphs.DecodeGlyph(new BackgroundTile(top.Tile, 0, highPriority: false), EndingTextStyle.ResultSmall);
+                if (large && CreditsGlyphs.DecodeGlyph(tiles[(row + 1) * columns + column], CreditsLineStyle.Large, bottom: true) != shown)
+                    throw new InvalidDataException($"The halves of the large glyph at column {column}, row {row} of {frame} disagree.");
+                read.Append(shown);
+                variants.Add(top.ColourVariant);
+            }
+
+            string whole = read.ToString(), text = whole.Trim();
+            if (text.Length == 0 || variants.Count != 1)
+                throw new InvalidDataException($"The line at row {row} of {frame} shows {(text.Length == 0 ? "nothing" : $"{variants.Count} colours")}.");
+            int variant = variants.Single();
+            if (!letterings.TryGetValue((large, variant), out LetteringCells? lettering))
+            {
+                lettering = new LetteringCells($"{folder}/panel_{(large ? "large" : "small")}_{variant}", tall);
+                letterings[(large, variant)] = lettering;
+            }
+
+            words.Add(lettering.Take(pixels, width, (whole.Length - whole.TrimStart().Length) * Cell, row * Cell, text, Words($"ending_{Slug(text)}", text), frame));
+        }
+
+        RequireClear(pixels, frame);
         return words;
     }
 }

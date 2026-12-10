@@ -23,7 +23,7 @@ namespace Game.Cinematics;
 /// ("ending_item_percentage", "ending_final_message") the font it is typed in and how far down the screen its first
 /// line is, each line lying in the middle of the screen; under "percentage" the font and place of the figures
 /// of the share of items found, which end in a per cent sign three cells along; and under "japanese_subtitle" the
-/// picture shown, where its corner lies, under those figures while they are held, in the "languages" that show it.
+/// words shown, each placed on the screen, under those figures while they are held, in the "languages" that show them.
 /// </remarks>
 public partial class Ending
 {
@@ -77,7 +77,7 @@ public partial class Ending
     /// <summary>How far the share of items found has been moved down the screen, which her sign-off is laid down by too.</summary>
     private int _wordsDrop;
     private PixelText? _percentage;
-    private Sprite2D? _subtitle;
+    private Node2D? _subtitle;
     private bool _percentageShown;
 
     /// <summary>Which reward the clear time has earned.</summary>
@@ -109,7 +109,7 @@ public partial class Ending
     {
         ClearActors();
         (_waitingBackdrop ?? throw NotEntered()).Visible = false;
-        ShowPanel("", 0);
+        ShowPanel(null, 0);
         switch (Reward)
         {
             case RewardKind.Suitless:
@@ -499,11 +499,8 @@ public partial class Ending
         };
         picture.AddChild(_percentage);
         EndingSubtitleData subtitle = lastWords.JapaneseSubtitle;
-        _subtitle = new Sprite2D
-        {
-            Name = "Subtitle", Centered = false, Texture = Session.Content.LoadTexture(subtitle.Picture),
-            Position = new Vector2(subtitle.X, subtitle.Y), TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false,
-        };
+        _subtitle = new Node2D { Name = "Subtitle", Visible = false };
+        PlacedWords.Lay(_subtitle, subtitle.Words, Session.Content, Session.Text);
         picture.AddChild(_subtitle);
     }
 

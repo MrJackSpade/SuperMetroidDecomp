@@ -75,12 +75,7 @@ public sealed partial class EngineAssetWriter
         // typed in; where several rooms' sheets have them, they are taken from the first.
         string SheetWith(string frame) => written.FirstOrDefault(sheet => _sheets.Shows(family, sheet, frame))
             ?? throw new InvalidDataException($"No sheet of what is written over a room has the picture {frame}.");
-        string Whole(string frame, string path)
-        {
-            (RgbaPixel[] pixels, int width, int height) = _sheets.PictureOf(family, SheetWith(frame), frame);
-            _tree.WritePicture(path, width, height, pixels);
-            return path;
-        }
+        (RgbaPixel[] Pixels, int Width, int Height) Shown(string frame) => _sheets.PictureOf(family, SheetWith(frame), frame);
 
         foreach ((EscapeTypewriterMessageId id, string name) in new[]
             { (EscapeTypewriterMessageId.Ceres, "ceres_self_destruct_warning"), (EscapeTypewriterMessageId.Zebes, "zebes_time_bomb_warning") })
@@ -139,22 +134,27 @@ public sealed partial class EngineAssetWriter
             };
             if (id == EscapeTypewriterMessageId.Zebes)
             {
-                // The planet's second wording is one picture, put up where the old game pins it once the warning has
-                // been typing as long as Mother Brain's wait before it.
+                // The planet's second wording is two lines of words (#4829), put up where the old game pins its picture once
+                // the warning has been typing as long as Mother Brain's wait before it.
                 string frame = SuperMetroid.Core.Enemies.Artwork.EnemySheetDefinitions.ProjectileFrameName(
                     SuperMetroid.Core.Enemies.Projectiles.EnemyProjectileFrameId.MotherBrainEscapeSubtitle);
-                EngineSheetPictures subtitle = _sheets.CutSpawned(_tree, $"{folder}/{name}_subtitle", EngineSheets.SharedSpawner, [frame]);
-                var at = new PlacedPictureData
+                (RgbaPixel[] pixels, int width, int _) = _sheets.SpawnedFrame(EngineSheets.SharedSpawner, frame);
+                (int originX, int originY) = _sheets.SpawnedOrigin(EngineSheets.SharedSpawner, frame);
+                var letters = new LetteringCells($"{folder}/{name}_subtitle_letters", 16);
+                List<PlacedWordsData> lines = CellWordsOnly(pixels, width, letters,
+                    [("\u81EA\u7206\u88C5\u7F6E\u4F5C\u52D5\uFF01", "zebes_time_bomb_subtitle_0", 0), ("\u8131\u51FA\u305B\u3088\uFF01", "zebes_time_bomb_subtitle_1", 2)], frame);
+                letters.Write(_tree);
+                foreach (PlacedWordsData line in lines)
                 {
-                    X = SuperMetroid.Core.Bosses.MotherBrain.MotherBrainDeathDefinitions.SubtitleX + subtitle.OffsetX,
-                    Y = SuperMetroid.Core.Bosses.MotherBrain.MotherBrainDeathDefinitions.SubtitleY + subtitle.OffsetY,
-                    Picture = subtitle.Of(frame),
-                };
+                    (line.X, line.Y) = (line.X + SuperMetroid.Core.Bosses.MotherBrain.MotherBrainDeathDefinitions.SubtitleX - originX,
+                        line.Y + SuperMetroid.Core.Bosses.MotherBrain.MotherBrainDeathDefinitions.SubtitleY - originY);
+                }
+
                 layout.SecondWordings = new(StringComparer.Ordinal)
                 {
                     ["zebes_time_bomb_subtitle"] = new SecondWordingData
                     {
-                        Languages = [Languages[1]], Pictures = [at],
+                        Languages = [Languages[1]], Words = lines,
                         ShownAfter = SuperMetroid.Core.Bosses.MotherBrain.MotherBrainLateFightDefinitions.EscapeTextDelayUpdates,
                     },
                 };
@@ -162,25 +162,41 @@ public sealed partial class EngineAssetWriter
 
             if (id == EscapeTypewriterMessageId.Ceres)
             {
-                var lines = new List<PlacedPictureData>();
+                // The station's second wording is two lines of words (#4829), each where the old game puts its picture.
+                var spelt = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["japanese_self_destruct"] = "\u81EA\u7206\u88C5\u7F6E\u304C\u3001\u4F5C\u52D5\u3057\u307E\u3057\u305F",
+                    ["japanese_escape"] = "\u305F\u3060\u3061\u306B\u8131\u51FA\u3057\u3066\u4E0B\u3055\u3044",
+                };
+                var letters = new LetteringCells($"{folder}/{name}_subtitle_letters", 16);
+                var lines = new List<PlacedWordsData>();
                 foreach (CeresEscapeWarningPicture line in CeresEscapeWarningPictures.JapaneseSubtitle)
                 {
-                    lines.Add(new PlacedPictureData
+                    (RgbaPixel[] pixels, int width, int _) = Shown(line.Picture + front);
+                    foreach (PlacedWordsData said in CellWordsOnly(pixels, width, letters, [(spelt[line.Name], $"{name}_{line.Name}", 0)], line.Picture))
                     {
-                        X = line.Corner.X, Y = line.Corner.Y, Picture = Whole(line.Picture + front, $"{folder}/{name}_{line.Name}.png"),
-                    });
+                        (said.X, said.Y) = (said.X + line.Corner.X, said.Y + line.Corner.Y);
+                        lines.Add(said);
+                    }
                 }
 
+                letters.Write(_tree);
                 layout.SecondWordings = new(StringComparer.Ordinal)
                 {
-                    ["ceres_self_destruct_subtitle"] = new SecondWordingData { Languages = [Languages[1]], Pictures = lines },
+                    ["ceres_self_destruct_subtitle"] = new SecondWordingData { Languages = [Languages[1]], Words = lines },
                 };
             }
 
             _tree.WriteData($"{folder}/{Words(name, words)}.json", layout.Serialize());
         }
 
-        Whole(CeresEscapeWarningPictures.Emergency.Picture + front, "text/emergency.png");
+        // The station's warning's heading is words (#4829), where the old game puts its picture.
+        (RgbaPixel[] heading, int headingWidth, int headingHeight) = Shown(CeresEscapeWarningPictures.Emergency.Picture + front);
+        var headingLetters = new LetteringCells("text/emergency_letters", headingHeight);
+        PlacedWordsData emergency = CellWordsOnly(heading, headingWidth, headingLetters, [("EMERGENCY", "emergency", 0)], CeresEscapeWarningPictures.Emergency.Picture).Single();
+        headingLetters.Write(_tree);
+        (emergency.X, emergency.Y) = (emergency.X + CeresEscapeWarningPictures.Emergency.Corner.X, emergency.Y + CeresEscapeWarningPictures.Emergency.Corner.Y);
+        _tree.WriteData("text/emergency.json", emergency.Serialize());
     }
 
     /// <summary>Writes the title screen as it rests, and the demos it shows when left alone.</summary>

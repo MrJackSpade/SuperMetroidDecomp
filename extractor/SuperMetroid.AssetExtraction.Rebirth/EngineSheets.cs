@@ -221,6 +221,13 @@ internal sealed partial class EngineSheets
         return (pixels, placed.Size.X, placed.Size.Y);
     }
 
+    /// <summary>Where the picture <see cref="SpawnedFrame"/> gives is placed from: its point, from its top left corner.</summary>
+    internal (int X, int Y) SpawnedOrigin(string spawner, string frame)
+    {
+        ConvertedSheetFrameDocument placed = _composed[(EnemyFamily, SheetHolding(spawner, frame))].Frames[frame];
+        return (placed.Origin.X, placed.Origin.Y);
+    }
+
     /// <summary>Cuts named frames, each from the sheet given for it or showing nothing where no sheet is given, onto one canvas.</summary>
     /// <param name="beforeWriting">
     /// What is done to a frame's picture, by the frame's name, before it is written: words taken out of it (#4829).

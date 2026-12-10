@@ -76,27 +76,20 @@ public partial class TypedWarning : RoomSequence
         return text.IsOver;
     }
 
-    /// <summary>The second wording's pictures, hidden until their time; null when there is none, or none in the language read.</summary>
+    /// <summary>The second wording's words, hidden until their time; null when there is none, or none in the language read.</summary>
     private Node2D? SecondWording(Room room, TypedWarningData layout, string layoutFile)
     {
         if (Subtitle.Length == 0)
             return null;
 
-        // The second wording is pictures, shown only in the languages that have one.
+        // The second wording is words, shown only in the languages that have one.
         if (layout.SecondWordings is not { } wordings || !wordings.TryGetValue(Subtitle, out SecondWordingData? second))
             throw new ContentException(layoutFile, $"gives no second wording \"{Subtitle}\".");
         if (!second.Languages.Contains(PlayerSettings.Language.In(room.Session.Settings)))
             return null;
         _subtitleAfter = second.ShownAfter ?? throw new ContentException(layoutFile, $"does not say when its second wording \"{Subtitle}\" shows.");
         var shown = new Node2D { Name = "Subtitle", Visible = false };
-        foreach (PlacedPictureData line in second.Pictures)
-        {
-            shown.AddChild(new Sprite2D
-            {
-                Texture = room.Content.LoadTexture(line.Picture), Centered = false, Position = new Vector2(line.X, line.Y),
-            });
-        }
-
+        PlacedWords.Lay(shown, second.Words, room.Content, room.Session.Text);
         return shown;
     }
 }

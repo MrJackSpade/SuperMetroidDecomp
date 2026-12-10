@@ -28,10 +28,7 @@ public sealed class Msu1Track
         Frames = frames;
     }
 
-    /// <summary>
-    /// The frame the track goes back to from its end, where it loops. A track played once never goes back, and may
-    /// give any frame here, past its end too, as packs' one-shot tracks do (#4780).
-    /// </summary>
+    /// <summary>The frame the track goes back to from its end, where it loops.</summary>
     public long LoopStart { get; }
 
     /// <summary>The track's frames as they lie in the file, after its header.</summary>
@@ -42,7 +39,7 @@ public sealed class Msu1Track
 
     /// <summary>Reads the track in the file <paramref name="file"/>.</summary>
     /// <exception cref="InvalidDataException">
-    /// The file does not begin "MSU1", or holds no frame or no whole number of frames.
+    /// The file does not begin "MSU1", holds no frame or no whole number of frames, or loops from a frame past its end.
     /// </exception>
     public static Msu1Track Read(ReadOnlySpan<byte> file)
     {
@@ -51,6 +48,9 @@ public sealed class Msu1Track
         ReadOnlySpan<byte> frames = file[HeaderBytes..];
         if (frames.Length == 0 || frames.Length % FrameBytes != 0)
             throw new InvalidDataException($"The file's {frames.Length} bytes after its header are no whole number of stereo 16-bit frames.");
-        return new Msu1Track(BinaryPrimitives.ReadUInt32LittleEndian(file[4..]), frames.ToArray());
+        long loopStart = BinaryPrimitives.ReadUInt32LittleEndian(file[4..]);
+        if (loopStart >= frames.Length / FrameBytes)
+            throw new InvalidDataException($"The track loops from frame {loopStart}, past its end at frame {frames.Length / FrameBytes}.");
+        return new Msu1Track(loopStart, frames.ToArray());
     }
 }

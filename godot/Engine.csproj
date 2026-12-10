@@ -10,7 +10,7 @@
     <!-- Godot's C# library is our build of 4.7.2's (packages/, NuGet.config), whose calls into the engine pin what they
          point at: Godot's own let the GC move a StringName or an Array a finalizer was freeing, and corrupted the GC
          heap under NativeAOT (#4807). docs/releases.md says where it is built and when it goes. -->
-    <PackageVersion_GodotSharp>4.7.2-rebirth.1</PackageVersion_GodotSharp>
+    <PackageVersion_GodotSharp>4.7.2-rebirth.4</PackageVersion_GodotSharp>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
     <!-- The Android game is compiled ahead of time to native code (NativeAOT, exported for linux-bionic), not run on
@@ -39,10 +39,11 @@
          which is built into the Android game alone, is the one thing that calls it. -->
     <ProjectReference Include="../extractor/SuperMetroid.AssetExtraction.Rebirth/SuperMetroid.AssetExtraction.Rebirth.csproj" />
     <!-- Godot finds the game's scripts and their members by reflection, so the game is kept whole. Godot's bindings are
-         not (#4817): what Godot reaches in them, it reaches without reflection. It wraps an object of the engine through
-         a table that names the constructor of every class's wrapper (Godot.Constructors), and calls a script's methods
-         through the methods its source generator writes into the script, which the game being whole keeps. The rest of
-         the bindings, each wrapper's methods that nothing calls, is left out. -->
+         not (#4817): it wraps an object of the engine through a table that names the constructor of every class's
+         wrapper (Godot.Constructors), and calls a script's methods through the methods its source generator writes into
+         the script, which the game being whole keeps. The one thing it read from them by reflection, the NativeName of
+         the class a script is made from, our GodotSharp names without reflection (docs/releases.md). Each wrapper's
+         methods that nothing calls are left out. -->
     <TrimmerRootAssembly Include="$(TargetName)" />
     <!-- The checks and the tools are run on a computer, never on the handheld; nothing the game runs uses them. -->
     <Compile Remove="engine/tests/**;game/tests/**;game/tools/**" />

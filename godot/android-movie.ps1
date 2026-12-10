@@ -215,6 +215,15 @@ export/android/android_sdk_path = "$($sdk -replace '\\', '/')"
         Invoke-Step 'import' $godot @('--headless', '--path', "`"$PSScriptRoot`"", '--import') $build
         Invoke-Step 'export' $godot @('--headless', '--path', "`"$PSScriptRoot`"", '--install-android-build-template', '--export-release', "`"$Preset`"", "`"$unsigned`"") $build
         if (-not (Test-Path $unsigned)) { throw "The export made no APK at $unsigned." }
+        # Godot ends an export well even when the game's .NET build failed, with an APK that holds no game: refused here,
+        # pointing at the build's own log.
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $exported = [IO.Compression.ZipFile]::OpenRead($unsigned)
+        try { $hasGame = $null -ne $exported.GetEntry('lib/arm64-v8a/libEngine.so') } finally { $exported.Dispose() }
+        if (-not $hasGame) {
+            $buildLog = Get-ChildItem (Join-Path $appdata 'Godot\mono\build_logs') -Recurse -Filter msbuild_log.txt | Sort-Object LastWriteTime | Select-Object -Last 1
+            throw "The export holds no game (lib/arm64-v8a/libEngine.so): its .NET build failed. Its log is $($buildLog.FullName)."
+        }
         $symbols = Join-Path $PSScriptRoot '.godot\mono\temp\bin\ExportRelease\linux-bionic-arm64\native\Engine.so.dbg'
         if (-not (Test-Path $symbols)) { throw "The export left no symbols at $symbols." }
         Copy-Item $symbols (Join-Path $build 'Engine.so.dbg') -Force

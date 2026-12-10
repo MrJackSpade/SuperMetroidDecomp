@@ -53,6 +53,9 @@ are left out.
 - The branch `rebirth-4.7.2-profile` of our fork, MrJackSpade/godot, holds Godot's `4.7.2-stable`, the profile
   (`rebirth.gdbuild`) and the workflow `rebirth_android_engine.yml`. Godot's own CI is not carried there.
 - A pushed `rebirth-*` tag builds the template as Godot builds its official one, with `build_profile=rebirth.gdbuild`.
+  The branch's one change to Godot's code: the C# module refuses a call of a method the engine was built without,
+  saying so, where it would have followed a null pointer. Our GodotSharp looks such a method up as none, since the
+  game's bindings are made from Godot's whole API.
 - The tag's release holds the stripped engine, its symbols, `libc++_shared.so`, the profile and their SHA-256 sums.
 
 **How the game uses it.**
@@ -88,15 +91,26 @@ only there. To take it in:
 **Moving to a new Godot release** means a new branch from that release, the editor's tables in `BuildProfile.cs`
 compared with its `editor_build_profile.cpp`, and the template folder `GODOT_TEMPLATES`.
 
-Godot's C# library, GodotSharp, is our own build of 4.7.2's, with one fix (#4807). Godot's calls into the
-engine took a pointer to a struct inside a managed object (a `StringName`'s, an `Array`'s) without
-pinning it, and a finalizer frees such structs through those calls. A GC that moved the object meanwhile
-let the engine write into its old place and corrupt the GC heap: the Android game, compiled ahead of
-time, crashed within minutes of the attract demos. Mono pins what the stack points at, so the bug
-does not show there. The fix is on the branch `rebirth-4.7.2-csharp` of our fork, MrJackSpade/godot
-(Godot's `4.7.2-stable` and one commit to `UnmanagedCallbacksGenerator.cs`). Its two packages,
-`GodotSharp` and `GodotSharpEditor` at version `4.7.2-rebirth.1`, are in `godot/packages/`.
-`godot/NuGet.config` names that folder as a package source, and `Engine.csproj` sets
+Godot's C# library, GodotSharp, is our own build of 4.7.2's, with three fixes:
+- **#4807, pinned pointers.** Godot's calls into the engine took a pointer to a struct inside a managed object
+  (a `StringName`'s, an `Array`'s) without pinning it, and a finalizer frees such structs through those calls. A GC
+  that moved the object meanwhile let the engine write into its old place and corrupt the GC heap: the Android game,
+  compiled ahead of time, crashed within minutes of the attract demos. Mono pins what the stack points at, so the bug
+  does not show there. The fix is one commit to `UnmanagedCallbacksGenerator.cs`.
+- **#4817, a script's native class named without reflection.** Godot found a script's native class by reading the
+  private static `NativeName` of the bindings' class it derives from, by reflection. Once the Android build stopped
+  rooting GodotSharp whole, that field's metadata was trimmed, and no script had a native class.
+  `GodotObject.InternalGetClassNativeBaseName` now takes the class's `GodotClassName` or, without one, its C# name,
+  which is the engine's for all 994 generated classes.
+- **#4818, methods the engine lacks.** A class's methods are all looked up as it is first used, and the lookup threw
+  for any the engine does not have. The Android game's engine, built with a build profile, leaves out some methods
+  of classes it keeps (a `Viewport`'s physics picking, without physics), so such a class could not be used at all.
+  A method the engine lacks is now looked up as none. The engine (on its own branch, below) refuses a call of it,
+  saying so, if one is ever made.
+
+All three are on the branch `rebirth-4.7.2-csharp` of our fork, MrJackSpade/godot (Godot's `4.7.2-stable` and the
+three commits). Its two packages, `GodotSharp` and `GodotSharpEditor` at version `4.7.2-rebirth.4`, are in
+`godot/packages/`. `godot/NuGet.config` names that folder as a package source, and `Engine.csproj` sets
 `PackageVersion_GodotSharp`.
 
 To build them again, check out the branch and generate the glue with the official editor
@@ -104,26 +118,7 @@ To build them again, check out the branch and generate the glue with the officia
 from the official SDK's, with `PackageVersion_GodotSharp` raised. Build `glue/GodotSharp/GodotSharp.sln`
 in Release (`dotnet msbuild -restore -t:Build -p:Configuration=Release`) and `dotnet pack --no-build`
 it. A changed package always takes a new version: NuGet caches a version once. When Godot ships the
-fix, or the game moves to a Godot release that has it, the folder, `NuGet.config` and the property
-go, and the game takes Godot's own package again.
-
-Godot's C# library, GodotSharp, is our own build of 4.7.2's, with one fix (#4807). Godot's calls into the
-engine took a pointer to a struct inside a managed object (a `StringName`'s, an `Array`'s) without
-pinning it, and a finalizer frees such structs through those calls. A GC that moved the object meanwhile
-let the engine write into its old place and corrupt the GC heap: the Android game, compiled ahead of
-time, crashed within minutes of the attract demos. Mono pins what the stack points at, so the bug
-does not show there. The fix is on the branch `rebirth-4.7.2-csharp` of our fork, MrJackSpade/godot
-(Godot's `4.7.2-stable` and one commit to `UnmanagedCallbacksGenerator.cs`). Its two packages,
-`GodotSharp` and `GodotSharpEditor` at version `4.7.2-rebirth.1`, are in `godot/packages/`.
-`godot/NuGet.config` names that folder as a package source, and `Engine.csproj` sets
-`PackageVersion_GodotSharp`.
-
-To build them again, check out the branch and generate the glue with the official editor
-(`--headless --generate-mono-glue modules/mono/glue`). Then write `modules/mono/SdkPackageVersions.props`
-from the official SDK's, with `PackageVersion_GodotSharp` raised. Build `glue/GodotSharp/GodotSharp.sln`
-in Release (`dotnet msbuild -restore -t:Build -p:Configuration=Release`) and `dotnet pack --no-build`
-it. A changed package always takes a new version: NuGet caches a version once. When Godot ships the
-fix, or the game moves to a Godot release that has it, the folder, `NuGet.config` and the property
+fixes, or the game moves to a Godot release that has them, the folder, `NuGet.config` and the property
 go, and the game takes Godot's own package again.
 
 ## One-time GitHub configuration

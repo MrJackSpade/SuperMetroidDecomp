@@ -113,11 +113,17 @@ function Write-NamedFrames([string[]]$Report, [string]$Build, [string]$NdkBin) {
     $apk = Join-Path $Build 'movie.apk'
     $symbols = Join-Path $Build 'Engine.so.dbg'
     $start = Get-StoredOffset $apk 'lib/arm64-v8a/libEngine.so'
-    $loads = @(& (Join-Path $NdkBin 'llvm-readelf.exe') -lW $symbols | Where-Object { $_ -match '^\s*LOAD\s' } | ForEach-Object {
+    # The segments are the library's as the device loads it: the symbol file keeps their addresses, not their places.
+    $library = Join-Path $Build 'libEngine.so'
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::OpenRead($apk)
+    try { [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry('lib/arm64-v8a/libEngine.so'), $library, $true) }
+    finally { $zip.Dispose() }
+    $loads = @(& (Join-Path $NdkBin 'llvm-readelf.exe') -lW $library | Where-Object { $_ -match '^\s*LOAD\s' } | ForEach-Object {
             $f = -split $_
             [pscustomobject]@{ Offset = [Convert]::ToInt64($f[1], 16); Address = [Convert]::ToInt64($f[2], 16); Size = [Convert]::ToInt64($f[4], 16) }
         })
-    if ($LASTEXITCODE -ne 0 -or $loads.Count -eq 0) { throw "llvm-readelf could not read the segments of $symbols." }
+    if ($LASTEXITCODE -ne 0 -or $loads.Count -eq 0) { throw "llvm-readelf could not read the segments of $library." }
     foreach ($line in $Report) {
         if ($line -notmatch '#(\d+) pc ([0-9a-f]+)\s+\S*base\.apk \(offset 0x([0-9a-f]+)\)') { continue }
         $inElf = [Convert]::ToInt64($Matches[3], 16) + [Convert]::ToInt64($Matches[2], 16) - $start
@@ -292,9 +298,9 @@ export/android/android_sdk_path = "$($sdk -replace '\\', '/')"
     $logcat.Kill()
     Unregister-Event -SourceIdentifier $handler.Name
 
-    Write-Output "Played for $([int]$clock.Elapsed.TotalSeconds) s; the device's log of it is $log."
-    Invoke-Adb @('pull', "$documents/logs/godot.log", (Join-Path $run 'godot.log')) | Out-Null
-    Write-Output "The game's own log is $(Join-Path $run 'godot.log')."
+    # Everything the game prints is in the device's log, which is kept whole: the game's own log file is written
+    # where the game's package keeps it (project.godot, file_logging), which the movie's package cannot write.
+    Write-Output "Played for $([int]$clock.Elapsed.TotalSeconds) s; the device's log of the movie's process is $log."
     if ($crashed) {
         $report = @(Invoke-Adb @('logcat', '-d', '-b', 'crash', '-v', 'threadtime', '-T', "`"$since`"") | Where-Object { $_ -match "^\S+ \S+\s+(\d+)\s" -and $Matches[1] -eq $processId -or $_ -match ' DEBUG ' })
         $crash = Join-Path $run 'crash.txt'

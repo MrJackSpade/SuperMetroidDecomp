@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace Game.Tests.Movies;
@@ -51,7 +50,7 @@ public sealed class MovieFile
         if (!Files.TryGetValue(trace.Name, out string? relative))
             throw new InvalidDataException($"No movie file is listed for the trace \"{trace.Name}\".");
         byte[] bytes = File.ReadAllBytes(Path.Combine(repository, relative));
-        string sha = Convert.ToHexString(SHA256.HashData(bytes));
+        string sha = Convert.ToHexString(Sha256.Hash(bytes));
         if (!string.Equals(sha, trace.MovieSha256, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException($"{relative} is not the movie the trace \"{trace.Name}\" was made from: its SHA-256 is {sha}.");
         if (bytes.AsSpan(0, 4).SequenceEqual("SMV\x1a"u8))

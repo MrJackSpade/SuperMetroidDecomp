@@ -38,7 +38,7 @@ public partial class ScrollingMap : Node2D
     private static readonly ((string Name, GameAction Action, Vector2I Step) One, (string Name, GameAction Action, Vector2I Step) Other)[] Lines =
         [(Ways[0], Ways[1]), (Ways[2], Ways[3])];
 
-    private DataNode? _data;
+    private ScrollingMapData? _data;
     private MapView? _cells;
     private MapView? _labels;
     private MapView? _markers;
@@ -69,24 +69,24 @@ public partial class ScrollingMap : Node2D
     /// <param name="frameAt">Where the corner of the frame's picture lies on the screen, which its opening is a part of.</param>
     /// <param name="plane">Where the corner of the map's own plane lies on the screen before it is moved.</param>
     /// <param name="here">The place of the map it is first laid about.</param>
-    public static ScrollingMap Of(DataNode data, Area area, Progress progress, ContentLibrary content, Vector2I frameAt, Vector2I plane, Vector2I here)
+    public static ScrollingMap Of(ScrollingMapData data, Area area, Progress progress, ContentLibrary content, Vector2I frameAt, Vector2I plane, Vector2I here)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(area);
-        int cell = data.Int("cell");
+        int cell = data.Cell;
         if (area.TileSize != cell)
             throw new InvalidOperationException($"The map is laid out for cells of {cell} pixels, and the map of {area.Name} has cells of {area.TileSize}.");
         var map = new ScrollingMap { Name = "Map", _data = data, _cell = cell, _plane = plane };
-        DataNode opening = data.Get("opening");
+        OpeningData opening = data.Opening;
         var window = new Control
         {
             Name = "Opening", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore,
-            Position = new Vector2(frameAt.X + opening.Int("x"), frameAt.Y + opening.Int("y")), Size = new Vector2(opening.Int("width"), opening.Int("height")),
+            Position = new Vector2(frameAt.X + opening.X, frameAt.Y + opening.Y), Size = new Vector2(opening.Width, opening.Height),
         };
         map.AddChild(window);
 
         // Enough cells to cover the screen wherever the map lies under it, and one more each way for a part cell.
-        var cells = new Vector2I(data.Int("screen_width") / cell + 1, data.Int("screen_height") / cell + 1);
+        var cells = new Vector2I(data.ScreenWidth / cell + 1, data.ScreenHeight / cell + 1);
         map._cells = new MapView { Name = "Cells", Window = cells, DrawsLabels = false, DrawsMarkers = false };
         window.AddChild(map._cells);
         map._cells.Present(area, progress, content);
@@ -108,18 +108,18 @@ public partial class ScrollingMap : Node2D
 
         map._bounds = BoundsOf(data, area, progress);
 
-        int across = map._bounds.Position.X + map._bounds.Size.X / 2 - data.Int("centre_column");
+        int across = map._bounds.Position.X + map._bounds.Size.X / 2 - data.CentreColumn;
         int hereAcross = here.X - across;
-        if (hereAcross > data.Int("here_rightmost"))
-            across += hereAcross - data.Int("here_rightmost");
-        else if (hereAcross <= data.Int("here_leftmost"))
-            across -= data.Int("here_leftmost") - hereAcross;
-        int middle = map._bounds.Position.Y + map._bounds.Size.Y / 2 + data.Int("row_middle_above_centre");
-        int lift = Mathf.FloorToInt((float)(data.Int("centre_line") - middle) / cell) * cell;
+        if (hereAcross > data.HereRightmost)
+            across += hereAcross - data.HereRightmost;
+        else if (hereAcross <= data.HereLeftmost)
+            across -= data.HereLeftmost - hereAcross;
+        int middle = map._bounds.Position.Y + map._bounds.Size.Y / 2 + data.RowMiddleAboveCentre;
+        int lift = Mathf.FloorToInt((float)(data.CentreLine - middle) / cell) * cell;
         int down = -lift;
         int hereDown = here.Y + lift;
-        if (hereDown <= data.Int("here_top"))
-            down = Math.Max(down - (data.Int("here_top") - hereDown), -data.Int("lowest_map_top"));
+        if (hereDown <= data.HereTop)
+            down = Math.Max(down - (data.HereTop - hereDown), -data.LowestMapTop);
         map.Scroll = new Vector2I(across, down);
         map.Place();
         return map;
@@ -129,7 +129,7 @@ public partial class ScrollingMap : Node2D
     /// The middle of the bounds of <paramref name="area"/>'s map as <paramref name="progress"/> has it, in its pixels:
     /// where the map of an area Samus is not in is first laid about (#3032).
     /// </summary>
-    public static Vector2I MiddleOf(DataNode data, Area area, Progress progress)
+    public static Vector2I MiddleOf(ScrollingMapData data, Area area, Progress progress)
     {
         Rect2I bounds = BoundsOf(data, area, progress);
         return bounds.Position + bounds.Size / 2;
@@ -139,23 +139,23 @@ public partial class ScrollingMap : Node2D
     /// The bounds of <paramref name="area"/>'s map, in its pixels: those of what it shows once had, or of what has
     /// been explored while it is not.
     /// </summary>
-    private static Rect2I BoundsOf(DataNode data, Area area, Progress progress)
+    private static Rect2I BoundsOf(ScrollingMapData data, Area area, Progress progress)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(area);
         ArgumentNullException.ThrowIfNull(progress);
-        int cell = data.Int("cell");
+        int cell = data.Cell;
         bool had = area.RevealedBy.Length > 0 && progress.Has(area.RevealedBy);
         // What has been explored counts wherever it is, a place whose cell shows nothing too, as the cartridge's
         // map counts every explored place.
         List<Vector2I> counted = had
             ? [.. area.Cells.Where(found => !found.Secret).Select(found => found.Place)]
             : [.. progress.Explored.Where(found => found.Area == area.Name).Select(found => new Vector2I(found.Column, found.Row))];
-        DataNode none = data.Get("unrevealed");
-        int left = counted.Count > 0 ? counted.Min(found => found.X) : none.Int("left");
-        int right = counted.Count > 0 ? counted.Max(found => found.X) : none.Int("right");
-        int top = counted.Count > 0 ? counted.Min(found => found.Y) : none.Int("top");
-        int bottom = counted.Count > 0 ? counted.Max(found => found.Y) : none.Int("bottom");
+        EdgesData none = data.Unrevealed;
+        int left = counted.Count > 0 ? counted.Min(found => found.X) : none.Left;
+        int right = counted.Count > 0 ? counted.Max(found => found.X) : none.Right;
+        int top = counted.Count > 0 ? counted.Min(found => found.Y) : none.Top;
+        int bottom = counted.Count > 0 ? counted.Max(found => found.Y) : none.Bottom;
         return new Rect2I(left * cell, top * cell, (right - left) * cell, (bottom - top) * cell);
     }
 
@@ -193,13 +193,13 @@ public partial class ScrollingMap : Node2D
     /// <summary>Whether the map can be moved a way: what shows of it still lies past that edge of the page.</summary>
     public bool CanScroll(string way)
     {
-        DataNode at = Data();
+        ScrollingMapData at = Data();
         return way switch
         {
-            "left" => _bounds.Position.X - Scroll.X < at.Int("left_edge"),
-            "right" => _bounds.End.X - Scroll.X >= at.Int("right_edge"),
-            "up" => _bounds.Position.Y - Scroll.Y < at.Int("top_edge"),
-            "down" => _bounds.End.Y - Scroll.Y >= at.Int("bottom_edge"),
+            "left" => _bounds.Position.X - Scroll.X < at.LeftEdge,
+            "right" => _bounds.End.X - Scroll.X >= at.RightEdge,
+            "up" => _bounds.Position.Y - Scroll.Y < at.TopEdge,
+            "down" => _bounds.End.Y - Scroll.Y >= at.BottomEdge,
             _ => throw new InvalidOperationException($"The map cannot be moved \"{way}\"."),
         };
     }
@@ -215,7 +215,7 @@ public partial class ScrollingMap : Node2D
     public bool StepScroll(GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        DataNode at = Data();
+        ScrollingMapData at = Data();
         Dictionary<string, bool> open = Ways.ToDictionary(way => way.Name, way => CanScroll(way.Name), StringComparer.Ordinal);
         bool bumped = false;
         Vector2I moved = Vector2I.Zero;
@@ -238,7 +238,7 @@ public partial class ScrollingMap : Node2D
             Place();
         }
 
-        if (_updates % at.Int("scroll_speed_every") == 0)
+        if (_updates % at.ScrollSpeedEvery == 0)
         {
             foreach (var (one, other) in Lines)
             {
@@ -247,7 +247,7 @@ public partial class ScrollingMap : Node2D
                 foreach (var way in new[] { one, other })
                 {
                     _speeds[way.Name] = way.Name == gains
-                        ? Math.Min(_speeds[way.Name] + 1, at.Int("scroll_top_speed"))
+                        ? Math.Min(_speeds[way.Name] + 1, at.ScrollTopSpeed)
                         : Math.Max(_speeds[way.Name] - 1, 0);
                 }
             }
@@ -290,7 +290,7 @@ public partial class ScrollingMap : Node2D
 
     private Control MarkersOpening() => _markersOpening ?? throw NotMade();
 
-    private DataNode Data() => _data ?? throw NotMade();
+    private ScrollingMapData Data() => _data ?? throw NotMade();
 
     private static InvalidOperationException NotMade() => new("The map has not been made.");
 }

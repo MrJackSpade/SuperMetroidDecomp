@@ -83,7 +83,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     public static IReadOnlyList<string> SwitchedEquipment(ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(content);
-        return [.. content.ReadData(DataFile).Get("equipment").List("controls").Select(control => control.Text("equipment")), Equipment.ReserveTank];
+        var data = new PauseData();
+        content.ReadData(DataFile, data.Deserialize);
+        return [.. data.Equipment.Controls.Select(control => control.Equipment), Equipment.ReserveTank];
     }
 
     /// <summary>What the pause is doing.</summary>
@@ -143,13 +145,13 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private static readonly Texture2D OptionsButton = GD.Load<Texture2D>("res://game/pause/options_button_lit.png");
 
     /// <summary>One thing the selector can rest on: a piece of equipment, or one of the two lines of her reserves.</summary>
-    private sealed record Line(string Equipment, string Group, DataNode Selector);
+    private sealed record Line(string Equipment, string Group, PlaceData Selector);
 
     private const string ReserveMode = "reserve_mode", ReserveTransfer = "reserve_transfer", ReserveGroup = "reserves";
 
     private readonly PlayingMode _playing;
     private readonly List<Line> _controls = [];
-    private DataNode? _data;
+    private PauseData? _data;
     private ScreenFade? _fade;
     private CanvasLayer? _layer;
     private Node2D? _frame;
@@ -208,10 +210,11 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <inheritdoc/>
     protected override void Enter()
     {
-        _data = Session.Content.ReadData(DataFile);
+        _data = new PauseData();
+        Session.Content.ReadData(DataFile, _data.Deserialize);
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
-        _levels = _data.Get("fade").Int("levels");
+        _levels = _data.Fade.Levels;
         _fade.Cover(0, _levels);
 
         // The darkening goes on from however dark the screen was left. A pause the player asks for sets the pause's
@@ -219,7 +222,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         // cartridge's map station's does.
         if (_askedBy == PauseAsker.Player)
         {
-            int wait = _data.Get("fade").Int("wait");
+            int wait = _data.Fade.Wait;
             Session.Darkness.SetPace(wait, wait);
         }
 
@@ -299,7 +302,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
                     case InUse.TurnsToOptions:
                         return OpenOptions();
                     case InUse.OpensDebug:
-                        Sound("page");
+                        Sound(sounds => sounds.Page);
                         return Menus.OptionsMenuMode.DebugOver(this, _playing.Room.SceneFilePath);
                 }
 
@@ -462,7 +465,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Sets the screen so dark, with the wait before the first step of the fade from there.</summary>
-    private void BeginFade(int dark) => Session.Darkness.Restart(dark, Data().Get("fade").Int("wait"));
+    private void BeginFade(int dark) => Session.Darkness.Restart(dark, Data().Fade.Wait);
 
     /// <summary>Plays one update of the fade of the whole screen, a level at a time after its wait, and says whether it is done.</summary>
     private bool StepFade(bool darker) => darker ? Session.Darkness.Darken() : Session.Darkness.Brighten();
@@ -473,10 +476,10 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>Builds the pause screen under the black, on its map page, and puts the strip across the top of play over it.</summary>
     private void Prepare()
     {
-        DataNode data = Data();
+        PauseData data = Data();
         _layer = new ScreenLayer { Name = "Screen", Layer = 10 };
         AddChild(_layer);
-        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(data.Text("backdrop")) };
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(data.Backdrop) };
         _layer.AddChild(backdrop);
         _frame = new Node2D { Name = "Frame" };
         _layer.AddChild(_frame);
@@ -484,14 +487,14 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         // The map lies in the plane of the backdrop's picture, whose opening it shows through, about where Samus is.
         // A room that is in no area has no map to show, and the screen is then its equipment page alone.
         Room room = _playing.Room;
-        DataNode map = data.Get("map");
+        PauseMapData map = data.Map;
         bool hasMap = room.Area.Length > 0;
         (_shownArea, _switchingTo) = ("", "");
         if (hasMap)
         {
             _here = new Vector2I(
                 room.MapCell.X + Samus.Position.X.Whole / room.MapCellSize.X,
-                room.MapCell.Y + Samus.Position.Y.Whole / room.MapCellSize.Y) * map.Int("cell");
+                room.MapCell.Y + Samus.Position.Y.Whole / room.MapCellSize.Y) * map.Cell;
             ShowMap(room.Area);
         }
 
@@ -505,13 +508,13 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             hud.Layer = _layer.Layer + 1;
         }
 
-        (_look, _lookLeft) = (0, map.Get("highlight").Int("first_updates"));
+        (_look, _lookLeft) = (0, map.Highlight.FirstUpdates);
         foreach ((string way, _, _) in ScrollingMap.Ways)
         {
-            DataNode arrow = map.Get("arrows").Get(way);
+            PlacedPicturesData arrow = Arrow(way);
             var sprite = new Sprite2D
             {
-                Name = $"Arrow{way}", Centered = false, Position = new Vector2(arrow.Int("x"), arrow.Int("y")), Visible = false,
+                Name = $"Arrow{way}", Centered = false, Position = new Vector2(arrow.X, arrow.Y), Visible = false,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             };
             _marks.AddChild(sprite);
@@ -521,7 +524,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         ShowHighlight();
 
         // The sign of where Samus is shows its first look from the start.
-        _indicator = CinematicSprite.Of(Session.Content, FrameTimeline.Read(map.Get("indicator")), PixelPosition.Origin);
+        _indicator = CinematicSprite.Of(Session.Content, ContentLibrary.Made(DataFile, () => FrameTimeline.From(map.Indicator)), PixelPosition.Origin);
         _indicator.Name = "Here";
         _marks.AddChild(_indicator);
         _indicator.Step();
@@ -538,11 +541,12 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     private void ShowMap(string name)
     {
-        DataNode data = Data(), map = data.Get("map");
+        PauseData data = Data();
+        PauseMapData map = data.Map;
         CanvasLayer layer = _layer ?? throw NotShown();
         Area area = ReadArea(name);
-        DataNode picture = data.Get("backdrops").Get(name);
-        var plane = new Vector2I(picture.Int("x"), picture.Int("y"));
+        PlacedPictureData picture = BackdropOf(name);
+        var plane = new Vector2I(picture.X, picture.Y);
         Vector2I here = name == _playing.Room.Area ? _here : ScrollingMap.MiddleOf(map, area, Session.Progress);
         ScrollingMap shown = ScrollingMap.Of(map, area, Session.Progress, Session.Content, plane, plane, here);
         shown.Reveal(Assists.TesterAssists.Of(Session).Now(Session).MapReveal);
@@ -563,7 +567,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>The map of the area <paramref name="name"/>.</summary>
-    private Area ReadArea(string name) => Area.Read(Session.Content, $"{Data().Text("area_folder")}/{name}.json");
+    private Area ReadArea(string name) => Area.Read(Session.Content, $"{Data().AreaFolder}/{name}.json");
 
     /// <summary>
     /// The area whose map the map page switches to from the one it shows (#3032), as VARIA's map switches: the next of
@@ -572,7 +576,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     private string NextArea()
     {
-        List<string> areas = [.. Data().List("switched_areas").Select(area => area.AsText())];
+        List<string> areas = Data().SwitchedAreas;
         int from = areas.IndexOf(_shownArea);
         for (int step = 1; step < areas.Count; step++)
         {
@@ -651,7 +655,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             }
 
             if (Map().StepScroll(input))
-                Sound("scroll");
+                Sound(sounds => sounds.Scroll);
             PlaceIndicator();
             return leaving ? InUse.Leaves : InUse.Stays;
         }
@@ -671,7 +675,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         bool forward = input.WasPressed(OnButton(Controls.R));
         if (!forward && !input.WasPressed(OnButton(Controls.L)))
             return null;
-        Sound("page");
+        Sound(sounds => sounds.Page);
         return forward;
     }
 
@@ -695,8 +699,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     {
         get
         {
-            DataNode fade = Data().Get("fade");
-            return new Menus.PageFade(fade.Int("levels"), fade.Int("wait"), fade.Int("page_out_wait"));
+            PauseFadeData fade = Data().Fade;
+            return new Menus.PageFade(fade.Levels, fade.Wait, fade.PageOutWait);
         }
     }
 
@@ -706,7 +710,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     public GameMode ResumesPlayFromOptions()
     {
-        Sound("leave");
+        Sound(sounds => sounds.Leave);
         BeginFade(dark: Session.Darkness.Levels);
         Doing = Phase.Restoring;
         return this;
@@ -716,7 +720,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// Works out which of the actions held count as repeating this update: those held, and not newly pressed, once
     /// what is held so has stayed the same for more updates than the delay, and on every update after until it changes.
     /// </summary>
-    private void StepHeldRepeat(GameInput input) => Session.Service<PauseHeldButtons>().Take(input, Data().Int("held_repeat_delay"));
+    private void StepHeldRepeat(GameInput input) => Session.Service<PauseHeldButtons>().Take(input, Data().HeldRepeatDelay);
 
     /// <summary>
     /// The action of play on one of the cartridge's buttons. The pages are turned by its own L and R, whatever the player
@@ -730,7 +734,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     {
         if (!_repeating.Contains(GameAction.Pause))
             return false;
-        Sound("leave");
+        Sound(sounds => sounds.Leave);
         _lit = Lit.Leaving;
         ShowFrame();
         return true;
@@ -739,7 +743,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>Begins the turn to the other page: its button is lit at once, and the page showing begins to darken.</summary>
     private void BeginPageTurn(Lit lit)
     {
-        Sound("page");
+        Sound(sounds => sounds.Page);
         _lit = lit;
         ShowFrame();
         BeginPageFadeOut();
@@ -751,7 +755,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     private void BeginAreaSwitch(string area)
     {
-        Sound("move");
+        Sound(sounds => sounds.Move);
         _switchingTo = area;
         BeginPageFadeOut();
     }
@@ -760,7 +764,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private void BeginPageFadeOut()
     {
         _turn = PageTurn.FadingOut;
-        (_pageDark, _fadeWaitLeft) = (0, Data().Get("fade").Int("page_out_wait"));
+        (_pageDark, _fadeWaitLeft) = (0, Data().Fade.PageOutWait);
     }
 
     /// <summary>
@@ -771,14 +775,14 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     private InUse? StepPageTurn()
     {
-        DataNode fade = Data().Get("fade");
+        PauseFadeData fade = Data().Fade;
         switch (_turn)
         {
             case PageTurn.None:
                 return null;
 
             case PageTurn.FadingOut:
-                if (StepPageFade(darker: true, fade.Int("page_out_wait")))
+                if (StepPageFade(darker: true, fade.PageOutWait))
                     _turn = PageTurn.Loading;
                 return InUse.Stays;
 
@@ -802,11 +806,11 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
 
                 ShowPage(map: _lit == Lit.OnMapPage);
                 _turn = PageTurn.FadingIn;
-                _fadeWaitLeft = fade.Int("wait");
+                _fadeWaitLeft = fade.Wait;
                 return InUse.Stays;
 
             case PageTurn.FadingIn:
-                if (StepPageFade(darker: false, fade.Int("wait")))
+                if (StepPageFade(darker: false, fade.Wait))
                     _turn = PageTurn.None;
                 return InUse.Stays;
 
@@ -853,8 +857,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         ShowReserveArrow();
 
         // A tank of her reserves that is nearly empty flickers, and the page is shown again each time it changes.
-        DataNode bar = Data().Get("equipment").Get("reserve").Get("bar");
-        if (FlickeringSteps(bar) is not null && Session.Clock.ShortUpdates % bar.Int("flicker_updates") == 0)
+        ReserveBarData bar = Data().Equipment.Reserve.Bar;
+        if (FlickeringSteps(bar) is not null && Session.Clock.ShortUpdates % bar.FlickerUpdates == 0)
             ShowEquipment();
     }
 
@@ -863,24 +867,23 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     {
         if (--_lookLeft > 0)
             return;
-        IReadOnlyList<DataNode> updates = Data().Get("map").Get("highlight").List("updates");
+        List<int> updates = Data().Map.Highlight.Updates;
         _look++;
         if (_look == updates.Count)
         {
             _look = 0;
-            Sound("highlight");
+            Sound(sounds => sounds.Highlight);
         }
 
-        _lookLeft = updates[_look].AsInt();
+        _lookLeft = updates[_look];
         ShowHighlight();
     }
 
     /// <summary>Shows every arrow in the highlight's look.</summary>
     private void ShowHighlight()
     {
-        DataNode arrows = Data().Get("map").Get("arrows");
         foreach ((string way, Sprite2D arrow) in _arrows)
-            arrow.Texture = Session.Content.LoadTexture(arrows.Get(way).List("pictures")[_look].AsText());
+            arrow.Texture = Session.Content.LoadTexture(Arrow(way).Pictures[_look]);
     }
 
     /// <summary>Plays one update of the equipment page: the selector moves, and confirm switches or pours.</summary>
@@ -906,7 +909,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             if (confirm && !(chosen.Group == "beams" && _columns["beams"].All(beam => !beam.Had)))
             {
                 Line target = Chosen();
-                Sound("switch");
+                Sound(sounds => sounds.Switch);
                 if (target.Group != ReserveGroup)
                 {
                     Switch(target.Equipment, keepsBeamsApart: chosen.Group == "beams");
@@ -934,13 +937,12 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         {
             if (!confirm || inventory.Capacity(Amounts.ReserveEnergy) == 0)
                 return false;
-            Sound("mode");
+            Sound(sounds => sounds.Mode);
             inventory.Switch(Equipment.ReserveTank, !inventory.IsOn(Equipment.ReserveTank));
             return true;
         }
 
-        DataNode sounds = Data().Get("sounds");
-        int every = sounds.Int("pour_every");
+        int every = Data().Sounds.PourEvery;
         if (_pourLeft is not { } left)
         {
             if (!confirm)
@@ -949,10 +951,10 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         }
 
         if (left % every == 0)
-            Sound("pour");
+            Sound(sounds => sounds.Pour);
         _pourLeft = Math.Max(0, left - 1);
 
-        int pour = Data().Get("equipment").Get("reserve").Int("pour_per_update");
+        int pour = Data().Equipment.Reserve.PourPerUpdate;
         int energy = inventory.Amount(Inventory.Energy) + pour, most = inventory.Capacity(Inventory.Energy);
         if (energy < most)
         {
@@ -1028,7 +1030,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             case "beams":
                 if (right)
                 {
-                    int entry = up ? 0 : _columns["suits"].FindIndex(suit => suit.Equipment == Data().Get("equipment").Text("beams_right_enters"));
+                    int entry = up ? 0 : _columns["suits"].FindIndex(suit => suit.Equipment == Data().Equipment.BeamsRightEnters);
                     if (!SelectFrom("suits", entry, 1) && !up)
                         SelectFrom("boots", 0, 1);
                 }
@@ -1118,7 +1120,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     private void Select(string line)
     {
         _chosen = line;
-        Sound("move");
+        Sound(sounds => sounds.Move);
     }
 
     /// <summary>The line the selector is on.</summary>
@@ -1133,28 +1135,28 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         if (inventory.Capacity(Amounts.ReserveEnergy) > 0)
             return;
         // As in the old game it may start on a beam she has though the hyper beam closes the beams.
-        foreach (DataNode control in Data().Get("equipment").List("controls"))
+        foreach (EquipmentControlData control in Data().Equipment.Controls)
         {
-            if (!inventory.Owns(control.Text("equipment")))
+            if (!inventory.Owns(control.Equipment))
                 continue;
-            _chosen = control.Text("equipment");
+            _chosen = control.Equipment;
             return;
         }
     }
 
     /// <summary>Whether she has what a control switches, and it can be switched: the beams cannot while she has the hyper beam.</summary>
-    private bool Has(DataNode control)
+    private bool Has(EquipmentControlData control)
     {
         Inventory inventory = Samus.Inventory;
-        DataNode page = Data().Get("equipment");
-        bool closed = inventory.IsOn(Equipment.HyperBeam) && control.Text("side") == page.Text("hyper_side") && control.Flag("beam");
-        return inventory.Owns(control.Text("equipment")) && !closed;
+        PauseEquipmentData page = Data().Equipment;
+        bool closed = inventory.IsOn(Equipment.HyperBeam) && control.Side == page.HyperSide && control.Beam;
+        return inventory.Owns(control.Equipment) && !closed;
     }
 
     /// <summary>Shows the backdrop of the area, the page's frame and its buttons, lit as they now are.</summary>
     private void ShowFrame()
     {
-        DataNode data = Data();
+        PauseData data = Data();
         Node2D frame = _frame ?? throw NotShown();
         foreach (Node child in frame.GetChildren())
         {
@@ -1163,15 +1165,15 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         }
 
         if (_shownArea.Length > 0)
-            Show(data.Get("backdrops").Get(_shownArea), parent: frame);
+            Show(BackdropOf(_shownArea), parent: frame);
 
         // As the screen is left only the way out is lit; until then each side names the page its button turns to.
         if (_lit == Lit.Leaving)
         {
-            foreach (DataNode picture in data.List("frame"))
+            foreach (PlacedPictureData picture in data.Frame)
                 Show(picture, parent: frame);
-            foreach ((string name, DataNode button) in data.Get("buttons").Entries())
-                Show(button, button.Text(name == "exit" ? "lit" : "dim"), frame);
+            foreach ((string name, PauseButtonData button) in data.Buttons)
+                Show(button, name == "exit" ? button.Lit : button.Dim, frame);
             return;
         }
 
@@ -1196,7 +1198,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <inheritdoc/>
     public Node2D OptionsBar()
     {
-        int top = Data().List("frame").Min(picture => picture.Int("y"));
+        int top = Data().Frame.Min(picture => picture.Y);
         var bar = new Node2D { Name = "Bar", Position = new Vector2(0, top) };
         (Named left, Named right) = Sides(Lit.OnOptionsPage);
         ShowBar(bar, new Vector2(0, -top), left, right);
@@ -1204,10 +1206,10 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <inheritdoc/>
-    public DataNode OptionsPictures => Data().Get("options_page");
+    public OptionsPageData OptionsPictures => Data().OptionsPage;
 
     /// <inheritdoc/>
-    public Color Backdrop => new(Data().Text("backdrop"));
+    public Color Backdrop => new(Data().Backdrop);
 
     /// <summary>
     /// Shows the bar in <paramref name="parent"/>, moved by <paramref name="offset"/>: the way out lit, and at the
@@ -1215,12 +1217,12 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// </summary>
     private void ShowBar(Node2D parent, Vector2 offset, Named left, Named right)
     {
-        DataNode data = Data(), buttons = data.Get("buttons");
-        foreach (DataNode picture in data.List("frame"))
-            Place(parent, picture.Text("picture"), At(picture) + offset);
-        Place(parent, buttons.Get("exit").Text("lit"), At(buttons.Get("exit")) + offset);
-        ShowSide(parent, At(buttons.Get("map")) + offset, left);
-        ShowSide(parent, At(buttons.Get("samus")) + offset, right);
+        PauseData data = Data();
+        foreach (PlacedPictureData picture in data.Frame)
+            Place(parent, picture.Picture, At(picture) + offset);
+        Place(parent, Button("exit").Lit, At(Button("exit")) + offset);
+        ShowSide(parent, At(Button("map")) + offset, left);
+        ShowSide(parent, At(Button("samus")) + offset, right);
     }
 
     /// <summary>
@@ -1235,10 +1237,25 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             return;
         }
 
-        Place(parent, Data().Get("buttons").Get(named == Named.Map ? "map" : "samus").Text("lit"), at);
+        Place(parent, Button(named == Named.Map ? "map" : "samus").Lit, at);
     }
 
-    private static Vector2 At(DataNode placed) => new(placed.Int("x"), placed.Int("y"));
+    private static Vector2 At(PlaceData placed) => new(placed.X, placed.Y);
+
+    /// <summary>The bar's button named <paramref name="name"/>.</summary>
+    private PauseButtonData Button(string name) => Data().Buttons.TryGetValue(name, out PauseButtonData? button)
+        ? button
+        : throw new ContentException(DataFile, $"gives its bar no button \"{name}\".");
+
+    /// <summary>The backdrop of the area <paramref name="name"/>.</summary>
+    private PlacedPictureData BackdropOf(string name) => Data().Backdrops.TryGetValue(name, out PlacedPictureData? backdrop)
+        ? backdrop
+        : throw new ContentException(DataFile, $"gives no backdrop for the area \"{name}\".");
+
+    /// <summary>The map's arrow of the way <paramref name="way"/>.</summary>
+    private PlacedPicturesData Arrow(string way) => Data().Map.Arrows.TryGetValue(way, out PlacedPicturesData? arrow)
+        ? arrow
+        : throw new ContentException(DataFile, $"gives the map no arrow \"{way}\".");
 
     /// <summary>Puts <paramref name="picture"/> in <paramref name="parent"/> with its corner at <paramref name="at"/>.</summary>
     private void Place(Node2D parent, string picture, Vector2 at) => Place(parent, Session.Content.LoadTexture(picture), at);
@@ -1252,7 +1269,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>Shows one of the two pages.</summary>
     private void ShowPage(bool map)
     {
-        DataNode data = Data();
+        PauseData data = Data();
         Node2D page = _page ?? throw NotShown();
         _showsMap = map;
         foreach (Node child in page.GetChildren())
@@ -1272,7 +1289,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         }
 
         // The selector begins again on its first look each time the page is come to.
-        (_selectorLook, _selectorLeft) = (0, data.Get("equipment").Get("selector").Int("first_updates"));
+        (_selectorLook, _selectorLeft) = (0, data.Equipment.Selector.FirstUpdates);
         ShowEquipment();
     }
 
@@ -1293,7 +1310,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// <summary>Shows the equipment page as her inventory now stands, with the selector where it is.</summary>
     private void ShowEquipment()
     {
-        DataNode page = Data().Get("equipment");
+        PauseEquipmentData page = Data().Equipment;
         Node2D shown = _page ?? throw NotShown();
         if (shown.GetNodeOrNull<Node2D>("Equipment") is { } old)
         {
@@ -1304,66 +1321,66 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         var equipment = new Node2D { Name = "Equipment" };
         shown.AddChild(equipment);
         Inventory inventory = Samus.Inventory;
-        Show(page.Get("base"), parent: equipment);
+        Show(page.Base, parent: equipment);
         _controls.Clear();
 
         // Her reserves: with none, their place says so; with some, how they refill and how much they hold.
-        DataNode reserve = page.Get("reserve");
+        ReserveData reserve = page.Reserve;
         int held = inventory.Amount(Amounts.ReserveEnergy);
         if (inventory.Capacity(Amounts.ReserveEnergy) == 0)
         {
-            Show(reserve.Get("absent"), parent: equipment);
+            Show(reserve.Absent, parent: equipment);
         }
         else
         {
             bool auto = inventory.IsOn(Equipment.ReserveTank);
-            Show(reserve.Get(auto ? "auto" : "manual"), parent: equipment);
-            Show(reserve.Get("tank"), parent: equipment);
-            IReadOnlyList<DataNode> digits = reserve.List("digits");
+            Show(auto ? reserve.Auto : reserve.Manual, parent: equipment);
+            Show(reserve.Tank, parent: equipment);
+            List<PlacedPicturesData> digits = reserve.Digits;
             int divisor = 1;
             for (int place = 1; place < digits.Count; place++)
                 divisor *= 10;
-            foreach (DataNode digit in digits)
+            foreach (PlacedPicturesData digit in digits)
             {
-                Show(digit, digit.List("pictures")[held / divisor % 10].AsText(), equipment);
+                Show(digit, digit.Pictures[held / divisor % 10], equipment);
                 divisor /= 10;
             }
 
             // The bar: the full tanks, the one part filled, the empty ones, and the cap after the last.
-            DataNode bar = reserve.Get("bar");
-            IReadOnlyList<DataNode> places = bar.List("places");
-            IReadOnlyList<DataNode> fills = bar.List("fills");
-            int perTank = bar.Int("energy_per_tank"), perStep = bar.Int("energy_per_step");
+            ReserveBarData bar = reserve.Bar;
+            List<PlaceData> places = bar.Places;
+            List<string> fills = bar.Fills;
+            int perTank = bar.EnergyPerTank, perStep = bar.EnergyPerStep;
             int tank = 0;
             for (; tank < held / perTank; tank++)
-                Show(places[tank], bar.Text("full"), equipment);
+                Show(places[tank], bar.Full, equipment);
             if (held % perTank != 0)
             {
                 // One that is nearly empty shows its next step for a while and hides it for as long, by the game's clock.
                 int steps = held % perTank / perStep;
                 if (FlickeringSteps(bar) is { } flickering)
                     steps = flickering;
-                Show(places[tank++], fills[steps].AsText(), equipment);
+                Show(places[tank++], fills[steps], equipment);
             }
 
             for (; tank < inventory.Capacity(Amounts.ReserveEnergy) / perTank; tank++)
-                Show(places[tank], fills[0].AsText(), equipment);
-            Show(places[tank], bar.Text("end_cap"), equipment);
+                Show(places[tank], fills[0], equipment);
+            Show(places[tank], bar.EndCap, equipment);
 
-            _controls.Add(new Line(ReserveMode, ReserveGroup, reserve.Get("mode_selector")));
+            _controls.Add(new Line(ReserveMode, ReserveGroup, reserve.ModeSelector));
             if (!auto)
-                _controls.Add(new Line(ReserveTransfer, ReserveGroup, reserve.Get("transfer_selector")));
+                _controls.Add(new Line(ReserveTransfer, ReserveGroup, reserve.TransferSelector));
         }
 
         // The hyper beam stands in the place of the beams, which cannot then be switched.
         bool hyper = inventory.IsOn(Equipment.HyperBeam);
         if (hyper)
-            Show(page.Get("hyper"), parent: equipment);
+            Show(page.Hyper, parent: equipment);
         _beamsClosed = hyper;
         _columns.Clear();
-        foreach (DataNode control in page.List("controls"))
+        foreach (EquipmentControlData control in page.Controls)
         {
-            string name = control.Text("equipment"), group = control.Text("group");
+            string name = control.Equipment, group = control.Group;
             if (!_columns.TryGetValue(group, out List<(string Equipment, bool Had)>? column))
                 _columns[group] = column = [];
             // A beam the hyper beam closes is not shown and no search finds it, but the selector may start on it.
@@ -1372,8 +1389,8 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             if (!owns)
                 continue;
             if (Has(control))
-                Show(control, control.Text(inventory.IsOn(name) ? "on" : "off"), equipment);
-            _controls.Add(new Line(name, group, control.Get("selector")));
+                Show(control, inventory.IsOn(name) ? control.On : control.Off, equipment);
+            _controls.Add(new Line(name, group, control.Selector));
         }
 
         string wireframe = (inventory.IsOn(Equipment.VariaSuit), inventory.IsOn(Equipment.HiJumpBoots)) switch
@@ -1383,7 +1400,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             (true, false) => "varia",
             (true, true) => "varia_hi_jump",
         };
-        Show(page.Get("wireframes").Get(wireframe), parent: equipment);
+        Show(page.Wireframes.TryGetValue(wireframe, out PlacedPictureData? shownWireframe)
+            ? shownWireframe
+            : throw new ContentException(DataFile, $"gives no wireframe \"{wireframe}\"."), parent: equipment);
 
         // The arrow of her reserves and the selector lie over the rest, and are shown anew as they change.
         _reserveArrow = new Sprite2D { Name = "ReserveArrow", Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
@@ -1402,17 +1421,17 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     /// How many steps full the part-filled tank of her reserves shows now, when it is one that flickers: its next
     /// step for a while, then not for as long, by the game's clock. Null when no tank flickers.
     /// </summary>
-    private int? FlickeringSteps(DataNode bar)
+    private int? FlickeringSteps(ReserveBarData bar)
     {
         Inventory inventory = Samus.Inventory;
         if (inventory.Capacity(Amounts.ReserveEnergy) == 0)
             return null;
-        int rest = inventory.Amount(Amounts.ReserveEnergy) % bar.Int("energy_per_tank"), perStep = bar.Int("energy_per_step");
+        int rest = inventory.Amount(Amounts.ReserveEnergy) % bar.EnergyPerTank, perStep = bar.EnergyPerStep;
         int steps = rest / perStep;
-        if (rest == 0 || rest % perStep == 0 || steps >= bar.Int("flicker_below_steps"))
+        if (rest == 0 || rest % perStep == 0 || steps >= bar.FlickerBelowSteps)
             return null;
         // The flicker and the arrow's pulse go by the short count, which a door's scroll starts over.
-        return Session.Clock.ShortUpdates / bar.Int("flicker_updates") % 2 == 0 ? steps + 1 : steps;
+        return Session.Clock.ShortUpdates / bar.FlickerUpdates % 2 == 0 ? steps + 1 : steps;
     }
 
     /// <summary>
@@ -1423,32 +1442,33 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     {
         if (_reserveArrow is not { } arrow)
             return;
-        DataNode reserve = Data().Get("equipment").Get("reserve");
+        ReserveData reserve = Data().Equipment.Reserve;
         Inventory inventory = Samus.Inventory;
-        DataNode placed;
+        PlaceData placed;
         string picture;
         if (inventory.Capacity(Amounts.ReserveEnergy) == 0)
         {
-            placed = reserve.Get("arrow_none");
-            picture = placed.Text("picture");
+            placed = reserve.ArrowNone;
+            picture = reserve.ArrowNone.Picture;
         }
         else if (_chosen == ReserveMode && inventory.IsOn(Equipment.ReserveTank))
         {
-            placed = reserve.Get("arrow_pulse");
-            IReadOnlyList<DataNode> pictures = placed.List("pictures");
-            picture = pictures[Session.Clock.ShortUpdates / placed.Int("updates_each") % pictures.Count].AsText();
+            ReserveArrowPulseData pulse = reserve.ArrowPulse;
+            placed = pulse;
+            picture = pulse.Pictures[Session.Clock.ShortUpdates / pulse.UpdatesEach % pulse.Pictures.Count];
         }
         else
         {
-            placed = reserve.Get(_chosen == ReserveTransfer ? "arrow_lit" : "arrow");
-            picture = placed.Text("picture");
+            PlacedPictureData shown = _chosen == ReserveTransfer ? reserve.ArrowLit : reserve.Arrow;
+            placed = shown;
+            picture = shown.Picture;
         }
 
         arrow.Visible = picture.Length > 0;
         if (!arrow.Visible)
             return;
         arrow.Texture = Session.Content.LoadTexture(picture);
-        arrow.Position = new Vector2(placed.Int("x"), placed.Int("y"));
+        arrow.Position = new Vector2(placed.X, placed.Y);
     }
 
     /// <summary>Moves the selector's look on by an update, while there is anything for it to be on.</summary>
@@ -1456,9 +1476,9 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     {
         if (_controls.Count == 0 || --_selectorLeft > 0)
             return;
-        IReadOnlyList<DataNode> updates = Data().Get("equipment").Get("selector").List("updates");
+        List<int> updates = Data().Equipment.Selector.Updates;
         _selectorLook = (_selectorLook + 1) % updates.Count;
-        _selectorLeft = updates[_selectorLook].AsInt();
+        _selectorLeft = updates[_selectorLook];
         ShowSelector();
     }
 
@@ -1471,9 +1491,11 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         if (!selector.Visible)
             return;
         Line chosen = Chosen();
-        DataNode look = Data().Get("equipment").Get("selector").Get("looks").List(chosen.Group)[_selectorLook];
-        selector.Texture = Session.Content.LoadTexture(look.Text("picture"));
-        selector.Position = new Vector2(chosen.Selector.Int("x") + look.Int("x"), chosen.Selector.Int("y") + look.Int("y"));
+        if (!Data().Equipment.Selector.Looks.TryGetValue(chosen.Group, out List<PlacedPictureData>? looks))
+            throw new ContentException(DataFile, $"gives the selector no looks in the column \"{chosen.Group}\".");
+        PlacedPictureData look = looks[_selectorLook];
+        selector.Texture = Session.Content.LoadTexture(look.Picture);
+        selector.Position = new Vector2(chosen.Selector.X + look.X, chosen.Selector.Y + look.Y);
     }
 
     /// <summary>
@@ -1494,22 +1516,24 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             inventory.Switch(Equipment.Spazer, false);
     }
 
-    /// <summary>Shows a picture the data places, or another picture at that place; an empty picture shows nothing.</summary>
-    private void Show(DataNode placed, string? picture = null, Node2D? parent = null)
+    /// <summary>Shows a picture the data places; an empty picture shows nothing.</summary>
+    private void Show(PlacedPictureData placed, Node2D? parent = null) => Show(placed, placed.Picture, parent);
+
+    /// <summary>Shows <paramref name="picture"/> at a place the data gives; an empty picture shows nothing.</summary>
+    private void Show(PlaceData placed, string picture, Node2D? parent = null)
     {
-        picture ??= placed.Text("picture");
         if (picture.Length == 0)
             return;
         (parent ?? _page ?? throw NotShown()).AddChild(new Sprite2D
         {
-            Texture = Session.Content.LoadTexture(picture), Centered = false, Position = new Vector2(placed.Int("x"), placed.Int("y")),
+            Texture = Session.Content.LoadTexture(picture), Centered = false, Position = new Vector2(placed.X, placed.Y),
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
         });
     }
 
-    private void Sound(string name) => Session.Sounds.Request(Data().Get("sounds").Text(name), channel: "menu");
+    private void Sound(Func<PauseSoundsData, string> sound) => Session.Sounds.Request(sound(Data().Sounds), channel: "menu");
 
-    private DataNode Data() => _data ?? throw NotShown();
+    private PauseData Data() => _data ?? throw NotShown();
 
     private static InvalidOperationException NotShown() => new("The pause screen has not been shown.");
 }

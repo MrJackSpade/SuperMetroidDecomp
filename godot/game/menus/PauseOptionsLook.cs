@@ -72,7 +72,7 @@ public sealed class PauseOptionsLook : IOptionsLook
 
     private readonly GameSession _session;
     private readonly IPageRing _ring;
-    private readonly DataNode _pictures;
+    private readonly OptionsPageData _pictures;
     private readonly Color _letters;
     private readonly Color _joins;
     private readonly ScreenLayer _layer;
@@ -101,8 +101,8 @@ public sealed class PauseOptionsLook : IOptionsLook
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _ring = ring ?? throw new ArgumentNullException(nameof(ring));
         _pictures = ring.OptionsPictures;
-        _letters = new Color(_pictures.Text("letters"));
-        _joins = new Color(_pictures.Get("label").Get("lit").Text("field"));
+        _letters = new Color(_pictures.Letters);
+        _joins = new Color(_pictures.Label.Lit.Field);
         _layer = new ScreenLayer { Name = "Screen", Layer = depth };
         owner.AddChild(_layer);
         _backdrop = new ScreenCover { Name = "Backdrop", Color = ring.Backdrop };
@@ -206,7 +206,7 @@ public sealed class PauseOptionsLook : IOptionsLook
         int left = Middle - _reach, width = 2 * _reach;
         Add(new NinePatchRect
         {
-            Name = "Frame", Texture = Picture("frame"), Position = new Vector2(left, 0), Size = new Vector2(width, FrameCells * Cell),
+            Name = "Frame", Texture = Picture(_pictures.Frame), Position = new Vector2(left, 0), Size = new Vector2(width, FrameCells * Cell),
             PatchMarginLeft = Cell, PatchMarginTop = Cell, PatchMarginRight = Cell, PatchMarginBottom = Cell,
             AxisStretchHorizontal = NinePatchRect.AxisStretchMode.Tile, AxisStretchVertical = NinePatchRect.AxisStretchMode.Tile,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
@@ -233,7 +233,7 @@ public sealed class PauseOptionsLook : IOptionsLook
         LayBoxes(_plane, (int)view.Size.X);
         AddJoins(_plane);
 
-        Texture2D selector = Picture("selector");
+        Texture2D selector = Picture(_pictures.Selector);
         _selector = new NinePatchRect
         {
             Name = "Selector", Texture = selector, RegionRect = selector.GetImage().GetUsedRect(),
@@ -253,7 +253,7 @@ public sealed class PauseOptionsLook : IOptionsLook
         int x = Middle - width / 2;
         Add(new NinePatchRect
         {
-            Name = "Title", Texture = Picture("title"), Position = new Vector2(x, 0), Size = new Vector2(width, Cell),
+            Name = "Title", Texture = Picture(_pictures.Title), Position = new Vector2(x, 0), Size = new Vector2(width, Cell),
             PatchMarginLeft = Cell, PatchMarginRight = Cell, AxisStretchHorizontal = NinePatchRect.AxisStretchMode.Tile,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
         });
@@ -319,7 +319,7 @@ public sealed class PauseOptionsLook : IOptionsLook
     {
         plane.AddChild(new NinePatchRect
         {
-            Name = $"Box{heading}", Texture = Picture("box"), Position = box.Position, Size = box.Size,
+            Name = $"Box{heading}", Texture = Picture(_pictures.Box), Position = box.Position, Size = box.Size,
             PatchMarginLeft = Cell, PatchMarginTop = Cell, PatchMarginRight = Cell, PatchMarginBottom = Cell,
             AxisStretchHorizontal = NinePatchRect.AxisStretchMode.Tile, AxisStretchVertical = NinePatchRect.AxisStretchMode.Tile,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
@@ -330,7 +330,7 @@ public sealed class PauseOptionsLook : IOptionsLook
         int x = box.Position.X + (box.Size.X - words) / 2;
         plane.AddChild(new TextureRect
         {
-            Name = $"Heading{heading}", Texture = Picture("heading"), Position = new Vector2(x - HeadingRoom, box.Position.Y),
+            Name = $"Heading{heading}", Texture = Picture(_pictures.Heading), Position = new Vector2(x - HeadingRoom, box.Position.Y),
             Size = new Vector2(words + 2 * HeadingRoom, Cell), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Tile, TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             MouseFilter = Control.MouseFilterEnum.Ignore,
@@ -408,18 +408,18 @@ public sealed class PauseOptionsLook : IOptionsLook
         Setting setting = SettingOf(row);
         if (setting == Setting.Label)
         {
-            DataNode label = _pictures.Get("label").Get(row.IsOn!() ? "lit" : "dim");
+            OptionsLabelData label = row.IsOn!() ? _pictures.Label.Lit : _pictures.Label.Dim;
             holder.AddChild(new ColorRect
             {
-                Name = "Label", Color = new Color(label.Text("field")), Size = new Vector2(width, Cell), MouseFilter = Control.MouseFilterEnum.Ignore,
+                Name = "Label", Color = new Color(label.Field), Size = new Vector2(width, Cell), MouseFilter = Control.MouseFilterEnum.Ignore,
             });
             holder.AddChild(Bullet(label));
-            holder.AddChild(OptionsMenuLook.Lettered("Name", row.Name, new Color(label.Text("letters")), NameIndent, 0));
+            holder.AddChild(OptionsMenuLook.Lettered("Name", row.Name, new Color(label.Letters), NameIndent, 0));
             return;
         }
 
         if (!row.Sub)
-            holder.AddChild(Bullet(_pictures.Get("label").Get("lit")));
+            holder.AddChild(Bullet(_pictures.Label.Lit));
         holder.AddChild(Words("Name", row.Name, NameIndent));
         if (setting == Setting.Slider)
             ShowSlider(holder, row.Level!(), sliderStart, width);
@@ -441,7 +441,7 @@ public sealed class PauseOptionsLook : IOptionsLook
             Name = "Line", Color = _letters, Position = new Vector2(from, SliderLine), Size = new Vector2(length, 1),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         });
-        Texture2D knob = Picture("knob");
+        Texture2D knob = Picture(_pictures.Knob);
         int travel = length - knob.GetWidth();
         holder.AddChild(Placed("Knob", knob, from + (int)MathF.Round(Math.Clamp(share, 0, 1) * travel)));
     }
@@ -449,7 +449,7 @@ public sealed class PauseOptionsLook : IOptionsLook
     /// <summary>Shows <paramref name="words"/> at the right of the brackets, which hold <paramref name="field"/> across and end at <paramref name="end"/>.</summary>
     private void ShowBracketed(Control holder, string words, int field, int end)
     {
-        Texture2D open = Bracket("open"), close = Bracket("close");
+        Texture2D open = Picture(_pictures.Brackets.Open), close = Picture(_pictures.Brackets.Close);
         int closeX = end - close.GetWidth();
         holder.AddChild(Placed("Open", open, end - BracketedWidth(field)));
         holder.AddChild(Words("Setting", words, closeX - CloseRoom - WordsWidth(words)));
@@ -457,19 +457,17 @@ public sealed class PauseOptionsLook : IOptionsLook
     }
 
     /// <summary>Brackets holding <paramref name="field"/> across, with their room, across.</summary>
-    private int BracketedWidth(int field) => Bracket("open").GetWidth() + OpenRoom + field + CloseRoom + Bracket("close").GetWidth();
+    private int BracketedWidth(int field) => Picture(_pictures.Brackets.Open).GetWidth() + OpenRoom + field + CloseRoom + Picture(_pictures.Brackets.Close).GetWidth();
 
     private static int WordsWidth(string words) => words.Length * OptionsMenuLook.CellWidth;
 
     /// <summary>Words in the page's colour, without a shadow, the corner of their first cell at (<paramref name="x"/>, <paramref name="y"/>): by itself, the top of a row.</summary>
     private Label Words(string name, string words, int x, int y = 0) => OptionsMenuLook.Lettered(name, words, _letters, x, y);
 
-    private Texture2D Bracket(string which) => _session.Content.LoadTexture(_pictures.Get("brackets").Text(which));
-
-    private Texture2D Picture(string name) => _session.Content.LoadTexture(_pictures.Text(name));
+    private Texture2D Picture(string file) => _session.Content.LoadTexture(file);
 
     /// <summary>The bullet of <paramref name="label"/> at the start of a row, a pixel up beside the row's letters.</summary>
-    private Sprite2D Bullet(DataNode label) => Placed("Bullet", _session.Content.LoadTexture(label.Text("bullet")), 0, -BulletRise);
+    private Sprite2D Bullet(OptionsLabelData label) => Placed("Bullet", _session.Content.LoadTexture(label.Bullet), 0, -BulletRise);
 
     /// <summary>A picture with its corner at <paramref name="x"/> across a row, <paramref name="y"/> down from its top.</summary>
     private static Sprite2D Placed(string name, Texture2D picture, int x, int y = 0) => new()

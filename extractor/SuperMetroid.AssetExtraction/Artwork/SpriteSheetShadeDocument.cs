@@ -9,6 +9,5 @@ public sealed partial record SpriteSheetShadeDocument
     public required SortedDictionary<int, RgbColor> InkColours { get; init; }
 
     /// <summary>Whether a draw showing the shade takes part in colour math over every part.</summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ColourMath { get; init; }
 }

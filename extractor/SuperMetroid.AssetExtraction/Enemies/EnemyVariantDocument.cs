@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 
 namespace SuperMetroid.AssetExtraction.Enemies;
 
@@ -19,13 +18,11 @@ internal sealed partial record EnemyVariantDocument
     /// by encounter name in encounter order, each with the names of its looks the frame is drawn in. The sheet holds the
     /// frame's finished picture of each combination of those looks, one look of each encounter. Absent when no frame changes.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, Dictionary<string, string[]>>? LookChanges { get; init; }
 
     /// <summary>
     /// For each of the sheet's pictures that shows a rotting corpse, by picture name, where the corpse lies in it (#1539),
     /// which the game draws whole through the corpse's own rows as its rot leaves them. Absent when no picture shows one.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, CorpsePictureDocument>? CorpsePictures { get; init; }
 }

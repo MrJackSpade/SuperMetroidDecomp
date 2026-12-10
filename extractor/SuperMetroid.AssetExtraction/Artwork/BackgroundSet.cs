@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 
 namespace SuperMetroid.AssetExtraction.Artwork;
 
@@ -10,7 +9,6 @@ namespace SuperMetroid.AssetExtraction.Artwork;
 /// manifest (#1512); only the extractor knows where each set lies among the cartridge's colours, and Core's
 /// extracted images never name a set.
 /// </summary>
-[JsonConverter(typeof(BackgroundSetJsonConverter))]
 public enum BackgroundSet
 {
     /// <summary>

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SuperMetroid.AssetExtraction.Frontend.Menus;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Frontend.Pause;

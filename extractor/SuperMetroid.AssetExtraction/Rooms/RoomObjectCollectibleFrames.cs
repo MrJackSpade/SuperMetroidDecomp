@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Compatibility;
 using SuperMetroid.Core.Rooms.Artwork;
@@ -60,8 +59,22 @@ public static partial class RoomObjectCollectibleFrames
     /// </summary>
     /// <exception cref="InvalidOperationException">The draw is no collectible's frame.</exception>
     internal static string VisualId(CollectibleDraw draw) => Enum.IsDefined(draw)
-        ? JsonNamingPolicy.KebabCaseLower.ConvertName(CollectibleDrawKeys.Written.Of(draw))
+        ? Kebab(CollectibleDrawKeys.Written.Of(draw))
         : throw new InvalidOperationException($"Undefined {nameof(CollectibleDraw)} {draw}.");
+
+    /// <summary>A key's words in lower case with a hyphen between each two: <c>ChozoOrbDim</c> is <c>chozo-orb-dim</c>.</summary>
+    private static string Kebab(string key)
+    {
+        var words = new System.Text.StringBuilder(key.Length + 4);
+        foreach (char letter in key)
+        {
+            if (char.IsUpper(letter) && words.Length > 0)
+                words.Append('-');
+            words.Append(char.ToLowerInvariant(letter));
+        }
+
+        return words.ToString();
+    }
 
     /// <summary>Whether the extracted file holds <paramref name="draw"/>: every frame but a block pair's, which lies under the item's own picture (#1538).</summary>
     internal static bool IsEditable(CollectibleDraw draw) => CollectibleObjectDraws.GroupOf(draw) != DrawGroup.OwnPicture;

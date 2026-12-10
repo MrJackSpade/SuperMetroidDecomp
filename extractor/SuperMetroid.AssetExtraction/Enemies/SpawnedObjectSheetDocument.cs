@@ -37,13 +37,11 @@ internal sealed partial record SpawnedObjectSheetDocument
     /// For each frame encounters' looks change, by frame name, the encounters whose looks change it (#1538), by encounter
     /// name in encounter order, each with the names of its looks the frame is drawn in; absent when no frame changes.
     /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, Dictionary<string, string[]>>? LookChanges { get; init; }
 
     /// <summary>
     /// For each picture that shows a rotting corpse, by picture name, where the corpse lies in it (#1539); absent when none
     /// shows one.
     /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, CorpsePictureDocument>? CorpsePictures { get; init; }
 }

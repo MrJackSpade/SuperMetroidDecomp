@@ -1,6 +1,4 @@
 using SuperMetroid.Core.Assets;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.AssetExtraction.Bosses;
 using SuperMetroid.AssetExtraction.Rooms;
@@ -87,7 +85,6 @@ public static partial class BossBodySheetFamily
     /// <param name="Depth">The depth its picture is drawn at, by name (#1634), or null for a frame that paints nothing.</param>
     /// <param name="Dissolve">The tag of the dissolve map its picture dissolves by (#2478), or null for a frame no dissolve erases.</param>
     internal sealed partial record FrameDocument(string? Picture, Offset16<RoomPixels>? Anchor,
-        [property: JsonConverter(typeof(BossBodyDepthJsonConverter))]
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BossBodyDepth? Depth,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Dissolve = null);
+        BossBodyDepth? Depth,
+        string? Dissolve = null);
 }

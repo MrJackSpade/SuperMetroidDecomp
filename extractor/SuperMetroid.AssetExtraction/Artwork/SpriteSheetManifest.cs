@@ -1,6 +1,4 @@
 using SuperMetroid.Core;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using SuperMetroid.Core.Assets;
 
 namespace SuperMetroid.AssetExtraction.Artwork;
@@ -28,16 +26,4 @@ public static partial class SpriteSheetManifest
     /// projectile, charge-flare and hit-burst frames by the pose each composition shows, not by its place in its family (#1762); 27 names each of the grapple rope's frames by its mirroring, not by the value of its flip bits (#1797).
     /// </summary>
     public const int Version = 27;
-
-    /// <summary>
-    /// Camel-case manifest fields; unknown fields are rejected. The extractor writes manifests with the same settings, unindented:
-    /// sheet manifests run to hundreds of megabytes across an extraction, and indenting them more than doubles what the
-    /// install writes and every load parses (#1530).
-    /// </summary>
-    internal static readonly JsonSerializerOptions Options = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        WriteIndented = false,
-    };
 }

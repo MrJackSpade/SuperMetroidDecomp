@@ -1,7 +1,6 @@
 using SuperMetroid.AssetExtraction.Frontend.Ending.Artwork;
 using SuperMetroid.Core;
 using SuperMetroid.AssetExtraction.Artwork;
-using System.Text.Json;
 
 namespace SuperMetroid.AssetExtraction.Frontend.Ending;
 

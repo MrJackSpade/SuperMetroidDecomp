@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SuperMetroid.Core.Progression;
 using SuperMetroid.Core;
 using SuperMetroid.AssetExtraction.Artwork;

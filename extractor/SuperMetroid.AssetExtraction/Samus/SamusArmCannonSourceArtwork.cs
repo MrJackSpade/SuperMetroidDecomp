@@ -1,7 +1,5 @@
 using System.Collections.Frozen;
 using SuperMetroid.Core.Samus.Projectiles;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using SuperMetroid.Core.Samus.Artwork;
 using SuperMetroid.Core.Samus.Poses;
 using SuperMetroid.AssetExtraction.Artwork;

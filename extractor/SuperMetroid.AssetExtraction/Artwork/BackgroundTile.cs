@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Spatial;
 
@@ -47,6 +46,5 @@ public readonly partial record struct BackgroundTile(int Tile, int ColourVariant
     } = Ensure.BetweenInclusive(0, ColourVariants - 1, ColourVariant);
 
     /// <summary>The mirroring the tile is drawn with; documents store its two axes.</summary>
-    [JsonIgnore]
     public PictureFlip Flip => (FlipHorizontally ? PictureFlip.Horizontal : PictureFlip.None) | (FlipVertically ? PictureFlip.Vertical : PictureFlip.None);
 }

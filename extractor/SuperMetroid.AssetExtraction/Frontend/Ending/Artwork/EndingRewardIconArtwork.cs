@@ -1,4 +1,3 @@
-using System.Text.Json;
 using SuperMetroid.Core;
 
 namespace SuperMetroid.AssetExtraction.Frontend.Ending.Artwork;

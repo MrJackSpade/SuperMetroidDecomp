@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Spatial;
 
@@ -20,8 +19,6 @@ public sealed partial record ConvertedSheetFrameDocument
     /// Where a gameplay draw of an actor's frame sits among the room's layers (#1514), by name, as the extractor decides it from
     /// the game's own drawing of the frame; absent for a frame that is not an actor's, and for an empty frame.
     /// </summary>
-    [JsonConverter(typeof(ActorDepthJsonConverter))]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ActorDepth? Depth { get; init; }
 
     /// <summary>
@@ -29,7 +26,6 @@ public sealed partial record ConvertedSheetFrameDocument
     /// <c>SpriteSheetFrame.Blends</c> keeps it; absent for a frame that does not, and for every frame of a sheet not
     /// drawn as sprites.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Blends { get; init; }
 
     /// <summary>
@@ -39,6 +35,5 @@ public sealed partial record ConvertedSheetFrameDocument
     /// this sheet or any other, name one rectangle, each with its own place and maps. Absent for a frame whose rectangle shows
     /// nothing at all, which stays clear.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PictureReferenceDocument? Picture { get; init; }
 }

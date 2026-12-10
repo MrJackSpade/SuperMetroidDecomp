@@ -1,5 +1,4 @@
 using SuperMetroid.Core;
-using System.Text.Json;
 using SuperMetroid.Core.Frontend.Title;
 using SuperMetroid.Core.Spatial;
 using SuperMetroid.AssetExtraction.Artwork;

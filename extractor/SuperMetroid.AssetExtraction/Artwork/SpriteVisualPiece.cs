@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Spatial;
@@ -23,7 +22,6 @@ public sealed partial record SpriteVisualPiece
     /// <summary>Square OBJ size in pixels, either 8 or 16.</summary>
     public required int Size { get; init; }
     /// <summary>Where the part draws among the room's layers.</summary>
-    [JsonConverter(typeof(ActorDepthJsonConverter))]
     public required ActorDepth Depth { get; init; }
     /// <summary>The OBJ palette row the piece is drawn in.</summary>
     public required int Palette { get; init; }

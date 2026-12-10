@@ -1,8 +1,6 @@
 using SuperMetroid.Core.Compatibility;
 using SuperMetroid.Core;
 using System.Collections.Immutable;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using SuperMetroid.Core.Rooms.LevelData;
 using SuperMetroid.Core.Spatial;
 using SuperMetroid.AssetExtraction.Cartridge;

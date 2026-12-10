@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using SuperMetroid.Core.Frontend.Title;
 using SuperMetroid.AssetExtraction.Artwork;
 
@@ -11,7 +10,6 @@ namespace SuperMetroid.AssetExtraction.Frontend.Title.Artwork;
 public sealed partial record TitleCardFrame
 {
     /// <summary>Gets the card the frame shows, stored in the document by its written key.</summary>
-    [JsonConverter(typeof(TitleCardJsonConverter))]
     public required TitleCard Card { get; init; }
     /// <summary>Gets how many of the card's letters the frame shows typed.</summary>
     public required int Letters { get; init; }
@@ -19,6 +17,5 @@ public sealed partial record TitleCardFrame
     public required SpriteVisualPart[] Parts { get; init; }
 
     /// <summary>The typing step the frame shows.</summary>
-    [JsonIgnore]
     public TitleCardTyping Typed => new(Card, Letters);
 }

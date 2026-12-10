@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 
 namespace SuperMetroid.AssetExtraction.Samus;
 
@@ -18,7 +17,7 @@ namespace SuperMetroid.AssetExtraction.Samus;
 /// </param>
 public sealed partial record SamusBodyPosePlacement(
     int ArtOrigin,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? FrameRises = null)
+    int[]? FrameRises = null)
 {
     /// <summary>How many pixels above Samus's drawn point <paramref name="animationFrame"/> places the body, when it has a placement.</summary>
     /// <param name="animationFrame">The pose's animation frame, from zero.</param>

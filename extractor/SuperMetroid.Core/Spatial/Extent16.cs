@@ -31,7 +31,6 @@ public readonly partial record struct Extent16<TSpace>
     public static Extent16<TSpace> Zero => default;
 
     /// <summary>The number of cells in a row-major grid of this size.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
     public int Area => X * Y;
 
     /// <summary>Whether <paramref name="cell"/> lies inside a grid of this size anchored at the origin.</summary>

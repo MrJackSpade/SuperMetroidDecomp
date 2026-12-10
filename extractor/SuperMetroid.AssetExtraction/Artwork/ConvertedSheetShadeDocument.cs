@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 
 namespace SuperMetroid.AssetExtraction.Artwork;
 
@@ -12,6 +11,5 @@ public sealed partial record ConvertedSheetShadeDocument
     public required ColourSubstitutionDocument[] Substitutions { get; init; }
 
     /// <summary>Whether a picture drawn in the shade blends with what lies behind it; absent when it does not.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Blends { get; init; }
 }

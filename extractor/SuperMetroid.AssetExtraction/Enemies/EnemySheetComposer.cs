@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text.Json;
 using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.AssetExtraction.Enemies.Corpses;
 using SuperMetroid.Core;
@@ -81,8 +80,8 @@ internal static partial class EnemySheetComposer
         }, _ => { });
         SharedSpawnedSheets shared = SpawnedObjectSheetSharing.Share(spawnedLayouts);
         var names = new SheetNames();
-        var variants = new VariantNames<EnemyVariantDocument>(document => JsonSerializer.Serialize(document, global::SuperMetroid.AssetExtraction.AssetExtractionJson.Info<global::SuperMetroid.AssetExtraction.Enemies.EnemyVariantDocument>()));
-        var spawnedVariants = new VariantNames<SpawnedObjectSheetDocument>(document => JsonSerializer.Serialize(document, global::SuperMetroid.AssetExtraction.AssetExtractionJson.Info<global::SuperMetroid.AssetExtraction.Enemies.SpawnedObjectSheetDocument>()));
+        var variants = new VariantNames<EnemyVariantDocument>(DocumentSpelling.Of);
+        var spawnedVariants = new VariantNames<SpawnedObjectSheetDocument>(DocumentSpelling.Of);
         var setArtwork = new Dictionary<RoomEnemyGraphicsSetDefinition, PopulationArtworkDocument>();
         // The session start's variants are named first, as each owner's standard variant.
         foreach (LaidGraphicsSet set in laidSets.OrderBy(set => set.Set == RoomEnemyGraphicsSetDefinitions.SessionStart ? 0 : 1))
@@ -297,7 +296,7 @@ internal static partial class EnemySheetComposer
         private static string Fingerprint(ConvertedSheet sheet)
         {
             SpriteImagePixels pixels = sheet.Pixels;
-            return Convert.ToHexString(Sha256Hash.HashData(SpriteSheetManifestWriter.Write(sheet.Manifest)))
+            return Convert.ToHexString(Sha256Hash.HashData(System.Text.Encoding.UTF8.GetBytes(DocumentSpelling.Of(sheet.Manifest))))
                 + Convert.ToHexString(Sha256Hash.HashData(MemoryMarshal.AsBytes(pixels.Pixels.AsSpan())))
                 + "/" + (pixels.RecolourRegions is { } regions ? Convert.ToHexString(Sha256Hash.HashData(MemoryMarshal.AsBytes(regions.AsSpan()))) : "none")
                 + "/" + (pixels.Blending is { } blending ? Convert.ToHexString(Sha256Hash.HashData(MemoryMarshal.AsBytes(blending.AsSpan()))) : "none");

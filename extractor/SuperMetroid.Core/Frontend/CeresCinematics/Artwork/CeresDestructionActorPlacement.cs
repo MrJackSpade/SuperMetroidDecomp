@@ -4,7 +4,6 @@ namespace SuperMetroid.Core.Frontend.CeresCinematics.Artwork;
 public sealed partial record CeresDestructionActorPlacement
 {
     /// <summary>The actor the placement places, by what it shows (#1768): its written key, not an editable behavior selector.</summary>
-    [System.Text.Json.Serialization.JsonConverter(typeof(CeresDestructionActorRoleJsonConverter))]
     public required CeresDestructionActorRole Role { get; init; }
     /// <summary>The actor's starting screen X, in whole pixels: negative lies left of the screen (#1627); whether the
     /// actor drifts round the drift loop is not extracted.</summary>

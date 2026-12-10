@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using SuperMetroid.Core.Spatial;
 
 namespace SuperMetroid.AssetExtraction.Artwork;
@@ -38,21 +37,18 @@ public sealed partial record PictureReferenceDocument
     /// frame's origin is (#1646); the rectangle is clear outside the picture. Absent where the picture starts at the
     /// rectangle's top-left pixel.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public Offset16<ImagePixels> Offset { get; init; }
 
     /// <summary>
     /// The tag of the recolour-region map the frame shows the picture with, such as
     /// <c>R0042</c>; absent where every pixel lies in region zero.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? RecolourRegionMap { get; init; }
 
     /// <summary>
     /// The tag of the blend map the frame shows the picture with, such as <c>B0007</c>; absent
     /// where no pixel blends by a map.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? BlendMap { get; init; }
 
     /// <summary>
@@ -60,6 +56,5 @@ public sealed partial record PictureReferenceDocument
     /// divides the rectangle's, and the frame shows it repeated across and down over the whole rectangle, as a turning floor
     /// the game repeats beyond its edges shows a plane that repeats within it. Absent where the frame shows the picture once.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Repeats { get; init; }
 }

@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using SuperMetroid.Core.Assets;
 
 namespace SuperMetroid.AssetExtraction.Artwork;
@@ -13,7 +12,6 @@ public sealed partial record ColourSubstitutionDocument
     public required string Colour { get; init; }
 
     /// <summary>The recolour region among the image's pixels of that colour; absent for region zero.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Region { get; init; }
 
     /// <summary>The colour they show, as <c>#rrggbb</c>.</summary>

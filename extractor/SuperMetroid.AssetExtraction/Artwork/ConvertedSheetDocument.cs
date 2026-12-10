@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Spatial;
 
@@ -25,11 +24,9 @@ public sealed partial record ConvertedSheetDocument
     /// The colour key of what the image's scene shows where nothing is drawn: a room tileset's backdrop; absent for every
     /// other sheet.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ColourKeyDocument? Backdrop { get; init; }
 
     /// <summary>The shades the sheet was pre-coloured in besides its own colours, by <see cref="PictureShade.Key"/> (#1512); absent for none.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, ConvertedSheetShadeDocument>? Shades { get; init; }
 
     /// <summary>The frames by name.</summary>
@@ -39,6 +36,5 @@ public sealed partial record ConvertedSheetDocument
     /// The names of the frames the sheet's family draws that show nothing (#1513): each holds no pixel, so the sheet holds
     /// no picture for it and its draw draws nothing; absent for none. No name is also a frame of <see cref="Frames"/>.
     /// </summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? Blank { get; init; }
 }

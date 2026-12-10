@@ -33,7 +33,6 @@ using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Spatial;
 using SuperMetroid.Core;
 using System.Buffers.Binary;
-using System.Text.Json;
 using System.Text;
 
 namespace SuperMetroid.AssetExtraction.Enemies;

@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Spatial;
 
@@ -23,7 +22,5 @@ public sealed partial record SpriteSheetFrameDocument
     /// Where a gameplay draw of an actor's frame sits among the room's layers (#1514), by name, as the extractor decides it from
     /// the game's own drawing of the frame; absent for a frame that is not an actor's, and for an empty frame.
     /// </summary>
-    [JsonConverter(typeof(ActorDepthJsonConverter))]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ActorDepth? Depth { get; init; }
 }

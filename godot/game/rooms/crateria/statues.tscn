@@ -28,8 +28,8 @@ HidesBlocksFromSight = true
 
 [sub_resource type="Resource" id="r2"]
 script = ExtResource("5")
-Kind = 0
-About = "tourian_unlocked"
+Kind = 3
+About = "StatueHall"
 
 [sub_resource type="Resource" id="r3"]
 script = ExtResource("5")

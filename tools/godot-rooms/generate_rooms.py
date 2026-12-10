@@ -551,6 +551,9 @@ class Context:
     def fact(self, name: str) -> str:
         return self._about(0, name)
 
+    def gone(self, placed: str) -> str:
+        return self._about(3, placed)
+
     def owns(self, equipment: str) -> str:
         return self._about(2, equipment)
 

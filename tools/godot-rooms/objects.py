@@ -13,6 +13,7 @@ import re
 
 import legacy
 from enemies import LEFT, RIGHT, Placed, quoted, snake, truth
+from sequences import STATUE_HALL
 
 BLOCK = 16
 # Every place an item lies, by the name it is remembered taken under: the generator lists them for the game.
@@ -140,7 +141,9 @@ class Objects:
                 return
             opens = ctx.never()
         elif condition == 'TourianStatueFinished':
-            opens = ctx.fact('tourian_unlocked')
+            # It is let go once the statue's guardians rest, whatever bosses are beaten: the hall's sequence is gone
+            # from the room then, sunk or not. Waiting for Tourian's unlocking shut in a player with bosses left.
+            opens = ctx.gone(STATUE_HALL)
             # The cartridge keeps this door's bit once it has been shot open, as it does a coloured door's, and it is
             # a blue door on every visit after; the old code's lists shut it again each time the room is set up.
             stays_open = True

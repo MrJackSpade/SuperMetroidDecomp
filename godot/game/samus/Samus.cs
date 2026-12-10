@@ -943,8 +943,8 @@ public partial class Samus : Player
     {
         // Redux's landings are held longer ($91:B22D, $91:B235).
         if (from is SpinJumpingState or WallJumpingState)
-            return IsOnRedux ? ReduxPhysics.SpinLandingPictures : SpinLandingPictures;
-        IReadOnlyList<int> landing = IsOnRedux ? ReduxPhysics.LandingPictures : base.SettlingPicturesAfter(from);
+            return IsOnReduxPhysics ? ReduxPhysics.SpinLandingPictures : SpinLandingPictures;
+        IReadOnlyList<int> landing = IsOnReduxPhysics ? ReduxPhysics.LandingPictures : base.SettlingPicturesAfter(from);
         Aim held = from switch
         {
             JumpingState jump => jump.Stance.Aim,
@@ -989,8 +989,10 @@ public partial class Samus : Player
     protected internal override void OnFired(WeaponStats weapon, IReadOnlyList<Projectile> shots)
     {
         StartFromShotPlaces(weapon, shots);
-        if (IsOnRedux)
+        if (IsOnReduxPhysics)
             ReduxOnFired(weapon, shots);
+        if (IsOnReduxWeight)
+            FuseHeavily(weapon, shots);
         if (weapon.Name == Arsenal.Beam)
             _bombsHeldOff = Countdown.Of(BeamHoldsBombsOff);
         else if (weapon.Name is Arsenal.Missile or Arsenal.SuperMissile)
@@ -1841,7 +1843,7 @@ public partial class Samus : Player
         if (MovedInsteadBy is WindupBeneathAPose && (!State.InControl || State is BombJumpingState))
             MovedInsteadBy = null;
         _ranFromStart = State is RunningState;
-        _rolledFromStart = IsOnRedux && State is CrawlingState { IsAirborne: false } && Inventory.IsOn(Equipment.SpringBall);
+        _rolledFromStart = IsOnReduxPhysics && State is CrawlingState { IsAirborne: false } && Inventory.IsOn(Equipment.SpringBall);
         _lowFromStart = Form is Crouching or Crawling;
         _spunAtStart = State is SpinJumpingState or WallJumpingState;
         _aimAtUpdateStart = Aim;
@@ -1931,7 +1933,7 @@ public partial class Samus : Player
 
                 // Redux's backflip: crouched aiming up, the run and the jump held carry her off backward in a damage
                 // boost, once nothing pressed afresh has turned, raised or curled her (pose 85, #4291).
-                if (IsOnRedux && current is CrouchingState && Aim == Aim.Up && input.IsHeld(Actions.Run) && input.IsHeld(GameAction.Jump) &&
+                if (IsOnReduxPhysics && current is CrouchingState && Aim == Aim.Up && input.IsHeld(Actions.Run) && input.IsHeld(GameAction.Jump) &&
                     !input.WasPressed(GameAction.Up) && !input.WasPressed(GameAction.Down) && !input.WasPressed(Facing == Facing.Right ? GameAction.Left : GameAction.Right))
                     return new DamageBoostState(Facing.Opposite(), knockbackLeft: 0);
                 if (JumpPressed)
@@ -2027,7 +2029,7 @@ public partial class Samus : Player
                     return new JumpingState(new AirStance(Aim.Forward, AirArm.Out));
                 return input.IsHeld(GameAction.Jump) ? current : new SpinJumpingState(SpinJumpingState.Start.AfterWallJump);
 
-            case JumpingState { GatheringListens: true } when Facing == Facing.Left && input.IsHeld(GameAction.Right) && !IsOnRedux:
+            case JumpingState { GatheringListens: true } when Facing == Facing.Left && input.IsHeld(GameAction.Right) && !IsOnReduxPhysics:
                 // The cartridge's left-facing list for a jump's first pose alone turns her on Right held without the
                 // jump too; the right-facing one has no such rule for Left.
                 return new AirTurningState(fromJump: true);
@@ -2035,7 +2037,7 @@ public partial class Samus : Player
             case JumpingState or FallingState or SpinJumpingState:
                 // Redux's respin: a fresh press of jump in any fall, or in a jump aiming level, spins her on the path
                 // she was on, before anything else her input asks ($91:FC99, #4291).
-                if (IsOnRedux && JumpPressed && (current is FallingState || (current is JumpingState && Aim == Aim.Forward)))
+                if (IsOnReduxPhysics && JumpPressed && (current is FallingState || (current is JumpingState && Aim == Aim.Forward)))
                     return new SpinJumpingState(SpinJumpingState.Start.Respin);
                 if (QuickMorphAsked(current, input))
                     return TakeLowForm();
@@ -2784,7 +2786,7 @@ public partial class Samus : Player
         Pixels speed = base.LaunchSpeed(offWall, form);
         if (!Inventory.IsOn(Equipment.SpeedBooster))
             return speed;
-        if (IsOnRedux && !offWall)
+        if (IsOnReduxPhysics && !offWall)
         {
             long half = ((long)DashSpeed.Whole * Pixels.FractionsPerPixel + DashSpeed.Fraction) / 2;
             return speed + Pixels.FromParts((int)(half / Pixels.FractionsPerPixel), (int)(half % Pixels.FractionsPerPixel));
@@ -3167,7 +3169,7 @@ public partial class Samus : Player
         int pace = _boostStage;
         if (!IsBoosting)
         {
-            bool redux = IsOnRedux;
+            bool redux = IsOnReduxPhysics;
             _boostStage = redux ? Math.Min(_boostStage + ReduxPhysics.BoostStageStep, FullBoostStage) : _boostStage + 1;
             pace = _boostStage;
             if (IsBoosting)

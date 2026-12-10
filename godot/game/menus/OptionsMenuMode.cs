@@ -53,6 +53,13 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The first page's row over play that leaves the game for the title.</summary>
     private const string QuitToTitle = "QUIT TO TITLE";
 
+    /// <summary>
+    /// The names, in the game's words, of the REDUX page's heading, which its row on the Gameplay page opens, and of its
+    /// rows: Super Metroid Redux's physics (#4291), its Heavy Physics (#4820) and its cooldowns (#4819).
+    /// </summary>
+    private const string ReduxWords = "options_redux", ReduxPhysicsWords = "options_redux_physics",
+        ReduxWeightWords = "options_redux_weight", ReduxCooldownWords = "options_redux_cooldown";
+
     /// <summary>Where a list of the Mapping page's rows stands its buttons across, clear of its longest row.</summary>
     private const int MappingValueX = 200;
 
@@ -255,7 +262,7 @@ public partial class OptionsMenuMode : GameMode
 
     /// <summary>
     /// The pages of settings, each with its rows: graphics, controls, gameplay, audio, text and debug, and the Mapping
-    /// page under controls and the Filter page under graphics.
+    /// page under controls, the Filter page under graphics and the Redux page under gameplay.
     /// </summary>
     private OptionsPage[] MakePages()
     {
@@ -304,7 +311,7 @@ public partial class OptionsMenuMode : GameMode
                 Flag("RESPIN", PlayerSettings.Respin),
                 Flag("SPEEDKEEP", PlayerSettings.Speedkeep),
                 Flag("INFINITE SPACE JUMP", PlayerSettings.InfiniteSpaceJump),
-                Flag("REDUX PHYSICS", PlayerSettings.ReduxPhysics),
+                new(Session.Text.Get(ReduxWords), () => "", Opens: Session.Text.Get(ReduxWords)),
                 Flag("CHARGE SAW", PlayerSettings.ChargeSaw),
             ], Values: WideValueX),
             new("AUDIO",
@@ -350,6 +357,12 @@ public partial class OptionsMenuMode : GameMode
             [
                 new("CONTINUE", () => "", OnConfirm: BeginSetup),
             ], Within: "CONTROLS", Notice: _setup?.Saying ?? AdvancedNotice, LeftBy: "EXIT"),
+            new(Session.Text.Get(ReduxWords),
+            [
+                Flag(Session.Text.Get(ReduxPhysicsWords), PlayerSettings.ReduxPhysics),
+                Flag(Session.Text.Get(ReduxWeightWords), PlayerSettings.ReduxWeight),
+                Flag(Session.Text.Get(ReduxCooldownWords), PlayerSettings.ReduxCooldown),
+            ], Within: "GAMEPLAY"),
             new("FILTER",
             [
                 new("FOLDER", () => FolderShown(presets.Value), by => StepFilterFolder(presets.Value, by)),

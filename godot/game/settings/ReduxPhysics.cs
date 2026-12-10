@@ -8,10 +8,11 @@ using Game.Data;
 namespace Game.Settings;
 
 /// <summary>
-/// Super Metroid Redux's physics (#4291), the Gameplay page's REDUX PHYSICS: what the Redux patch's default build
-/// (ShadowOne333/Super-Metroid-Redux, its <c>code/main.asm</c> without the optional Heavy Physics) changes about how
-/// Samus moves, each value here with the address the patch writes it at. Off by default, and set aside under TAS SYNC
-/// (<see cref="CartridgePlay"/>), with which she moves as on the cartridge.
+/// Super Metroid Redux's physics (#4291), the REDUX page's PHYSICS: what the Redux patch's default build
+/// (ShadowOne333/Super-Metroid-Redux, its <c>code/main.asm</c>) changes about how Samus moves, each value here with
+/// the address the patch writes it at. Off by default, and set aside under TAS SYNC (<see cref="CartridgePlay"/>), with
+/// which she moves as on the cartridge. The optional Heavy Physics is the page's WEIGHT (<see cref="ReduxWeight"/>), and
+/// the patch's cooldowns its COOLDOWN (<see cref="ReduxCooldown"/>).
 /// </summary>
 /// <remarks>
 /// The rules Redux changes are asked about where Samus does each thing; the values it changes are these, and the

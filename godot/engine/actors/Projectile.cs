@@ -129,6 +129,15 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
             _left = Countdown.Of(updates);
     }
 
+    /// <summary>
+    /// How many updates it has still to last, the one under way among them, however a game's rule has shortened it
+    /// (<see cref="EndsWithin"/>).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It lasts for as long as it goes on, with no count of updates.</exception>
+    public int UpdatesLeft => _settings.LastsUpdates > 0
+        ? _left.Remaining
+        : throw new InvalidOperationException("A projectile that lasts for as long as it goes on has no count of updates left.");
+
     /// <inheritdoc/>
     public void EnterRoom(Room room)
     {

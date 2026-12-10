@@ -105,7 +105,7 @@ public partial class Samus
     private void StrikeInWallJump()
     {
         // Under Redux the wall jump strikes from its first update, by what is switched on and the charge ($90:A734).
-        if (State is WallJumpingState && IsOnRedux)
+        if (State is WallJumpingState && IsOnReduxPhysics)
         {
             if (Inventory.IsOn(Equipment.ScrewAttack) && Power(HitKinds.ScrewAttack) is { } screwing)
                 screwing.IsActive = true;

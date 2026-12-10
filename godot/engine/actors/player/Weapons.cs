@@ -336,7 +336,7 @@ public sealed class Weapons
         // A weapon that does not charge leaves a charge already built as it stands. Its press is this update's, or
         // the one before's where its data says a press carries over.
         bool pressed = input.WasPressed(GameAction.Attack) || (weapon.PressCarriesOver && player.InputBefore.WasPressed(GameAction.Attack));
-        int heldCooldown = weapon.HeldCooldownFor(player.Inventory);
+        int heldCooldown = player.HeldCooldownAfter(weapon);
         if (heldCooldown > 0)
         {
             // One that fires for as long as it is held fires only while held, whenever the wait allows. A shot the
@@ -477,7 +477,7 @@ public sealed class Weapons
         string sound = weapon.SoundFor(player.Inventory, charged);
         if (sound.Length > 0)
             player.Room.Session.Sounds.Request(sound, channel: "weapons");
-        _cooldown = Countdown.Of(weapon.CooldownFor(player.Inventory, charged));
+        _cooldown = Countdown.Of(player.CooldownAfter(weapon, charged));
         player.OnFired(weapon, launched);
         return true;
     }

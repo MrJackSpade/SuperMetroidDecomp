@@ -216,7 +216,7 @@ public partial class VisorLight : Node2D
         if (Visors.TryGetValue(picture, out Vector2? known))
             return known;
         Texture2D own = picture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : picture;
-        Image image = own.GetImage();
+        Image image = ContentLibrary.PixelsOf(own);
         if (image.IsCompressed())
             image.Decompress();
         image.Convert(Image.Format.Rgba8);

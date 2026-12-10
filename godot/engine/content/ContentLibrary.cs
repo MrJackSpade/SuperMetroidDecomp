@@ -371,23 +371,24 @@ public sealed class ContentLibrary
         string key = TextureKey(path);
         if (_textures.Tiles.TryGetValue(key, out PictureSurfaces? known))
             return known;
-        PictureSurfaces read = ReadSurfaces(path);
+        PictureSurfaces read = ReadSurfaces(path, _pictures.SizeOf(path));
         read.Picture.Convert(Image.Format.Rgba8);
         return _textures.Tiles[key] = read;
     }
 
     /// <summary>
     /// A picture as images, read from its files: the picture, the map of how its surface faces, and its map of regions
-    /// where it has one beside it.
+    /// where it has one beside it; each at <paramref name="atSize"/>, the picture's size in the game's pixels, where one
+    /// is given (<see cref="AtGameSize"/>), or else as its files are.
     /// </summary>
-    private PictureSurfaces ReadSurfaces(string path)
+    private PictureSurfaces ReadSurfaces(string path, Vector2I? atSize = null)
     {
-        Image image = ReadImage(path);
+        Image image = AtGameSize(ReadImage(path), atSize);
         string? regions = RegionsOf(path);
 
         // A map of regions is written in greys, one value a pixel; it is read as every picture is, four bytes a pixel, its
         // grey in each colour.
-        Image? regionImage = regions is null ? null : ReadImage(regions);
+        Image? regionImage = regions is null ? null : AtGameSize(ReadImage(regions), atSize);
         regionImage?.Convert(Image.Format.Rgba8);
 
         // Every picture carries a map of how its surface faces, worked out from its own shape and shading, so that a
@@ -420,9 +421,37 @@ public sealed class ContentLibrary
     /// </summary>
     public Image ReadPicture(string path)
     {
-        Image image = ReadImage(ForSet(path));
+        path = ForSet(path);
+        Image image = AtGameSize(ReadImage(path), _pictures.SizeOf(path));
         image.Convert(Image.Format.Rgba8);
         return image;
+    }
+
+    /// <summary>
+    /// <paramref name="image"/>, a picture read from its file, at <paramref name="size"/>, its size in the game's pixels,
+    /// where that is given and is not its own: for code that reads a picture's pixels, which reads them a game pixel to
+    /// a pixel however large a player has redrawn the picture (#4812). Each game pixel is read as the file's pixel at
+    /// its place, so that a picture redrawn larger pixel for pixel reads as its original, and a map's values (a map of
+    /// regions' greys) stay whole. Changed in place.
+    /// </summary>
+    private static Image AtGameSize(Image image, Vector2I? size)
+    {
+        if (size is { } game && game != image.GetSize())
+            image.Resize(game.X, game.Y, Image.Interpolation.Nearest);
+        return image;
+    }
+
+    /// <summary>
+    /// The pixels of a picture loaded as a texture (<see cref="LoadTexture"/>, <see cref="LoadPicture"/>, or a map of
+    /// one), its own colours where it is drawn with maps beside it, a game pixel to a pixel: at the size it is drawn at
+    /// in the game, however large its file (#4812). For code that reads a picture's pixels. A copy, whoever asks keeps it.
+    /// </summary>
+    public static Image PixelsOf(Texture2D texture)
+    {
+        ArgumentNullException.ThrowIfNull(texture);
+        Texture2D own = texture is CanvasTexture { DiffuseTexture: { } diffuse } ? diffuse : texture;
+        Image image = own.GetImage() ?? throw new InvalidOperationException("The texture has no pixels to read.");
+        return AtGameSize(image, (Vector2I)own.GetSize());
     }
 
     /// <summary>

@@ -90,7 +90,7 @@ public sealed class CartridgeSounds : ISoundFlow
 
     /// <summary>How long a set of music takes to load.</summary>
     private readonly IMusicLoadTime _loads;
-    private readonly DataNode _themes;
+    private readonly Dictionary<string, string> _themes;
     private readonly string _setAtPowerOn;
     private readonly MusicQueue _music;
     private readonly List<(string Library, string? Sound)> _askedOfProgram = [];
@@ -111,20 +111,27 @@ public sealed class CartridgeSounds : ISoundFlow
         ArgumentNullException.ThrowIfNull(loads);
         _program = program;
         _loads = loads;
-        DataNode sets = content.ReadData(SetsFile);
-        _themes = sets.Get("themes");
-        _setAtPowerOn = sets.Text("loaded_at_start");
+        MusicSetsData sets = Read(content, SetsFile, new MusicSetsData(), data => data.Deserialize);
+        _themes = sets.Themes;
+        _setAtPowerOn = sets.LoadedAtStart;
         _setNamed = _setAtPowerOn;
         _music = new MusicQueue(_setAtPowerOn);
-        foreach ((string sound, DataNode setsWithOne) in content.ReadData(VersionsFile).Entries())
-            _versions[sound] = [.. setsWithOne.Items().Select(set => set.AsText())];
-        foreach ((string track, DataNode setsWithOne) in content.ReadData(MusicVersionsFile).Entries())
-            _musicVersions[track] = [.. setsWithOne.Items().Select(set => set.AsText())];
-        foreach (DataNode song in content.ReadData(MusicSoundEffectsFile).Get("songs").Items())
-            _songsWithSoundEffects.Add(song.AsText());
-        foreach ((string piece, DataNode loops) in content.ReadData(MusicLoopsFile).Get("pieces").Entries())
-            _musicLoops[piece] = loops.AsFlag();
-        _heard = new HeardLibraries(content.ReadData(HeardLibraries.DataFile), Libraries);
+        foreach ((string sound, List<string> setsWithOne) in Read(content, VersionsFile, new SoundVersionsData(), data => data.Deserialize).Sounds)
+            _versions[sound] = [.. setsWithOne];
+        foreach ((string track, List<string> setsWithOne) in Read(content, MusicVersionsFile, new MusicVersionsData(), data => data.Deserialize).Tracks)
+            _musicVersions[track] = [.. setsWithOne];
+        foreach (string song in Read(content, MusicSoundEffectsFile, new MusicSoundEffectsData(), data => data.Deserialize).Songs)
+            _songsWithSoundEffects.Add(song);
+        foreach ((string piece, bool loops) in Read(content, MusicLoopsFile, new MusicLoopsData(), data => data.Deserialize).Pieces)
+            _musicLoops[piece] = loops;
+        _heard = new HeardLibraries(Read(content, HeardLibraries.DataFile, new SoundHearingData(), data => data.Deserialize), Libraries);
+    }
+
+    /// <summary><paramref name="data"/>, filled from the data file at <paramref name="path"/> by <paramref name="deserialize"/>.</summary>
+    private static T Read<T>(ContentLibrary content, string path, T data, Func<T, Action<string>> deserialize)
+    {
+        content.ReadData(path, deserialize(data));
+        return data;
     }
 
     /// <summary>
@@ -488,7 +495,9 @@ public sealed class CartridgeSounds : ISoundFlow
         _music.AskMusic(version.MusicIsTheme ? ThemeOf(_music.SetLoadedAfterWaiting) : version.Music, 0);
 
     /// <summary>The theme of a set of music, by the set's name.</summary>
-    private string ThemeOf(string set) => _themes.Text(set);
+    private string ThemeOf(string set) => _themes.TryGetValue(set, out string? theme)
+        ? theme
+        : throw new ContentException(SetsFile, $"gives no theme for the set of music \"{set}\".");
 
     /// <summary>The library a sound belongs to: the part of its name before the first underscore.</summary>
     /// <exception cref="InvalidOperationException">The name begins with none of the three libraries'.</exception>

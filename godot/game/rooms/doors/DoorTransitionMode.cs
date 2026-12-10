@@ -194,8 +194,13 @@ public partial class DoorTransitionMode : GameMode
     };
 
     /// <summary>The colours a room's tiles keep lit through this door, as its set of graphics has them.</summary>
-    private LitColours LitOf(Room room) => LitColours.Read(
-        room.Content.ReadData(room.Content.Named("tiles/{graphics}/door_lit.json")).List(_showsTilesThrough ? "lit_between_common_rooms" : "lit"));
+    private LitColours LitOf(Room room)
+    {
+        string file = room.Content.Named("tiles/{graphics}/door_lit.json");
+        var lit = new DoorLitData();
+        room.Content.ReadData(file, lit.Deserialize);
+        return ContentLibrary.Made(file, () => LitColours.From(_showsTilesThrough ? lit.LitBetweenCommonRooms : lit.Lit));
+    }
 
     /// <summary>Draws the lit colours of a room's tiles over the cover, in place of those of the room before it.</summary>
     private void ShowLitTilesOf(Room room)

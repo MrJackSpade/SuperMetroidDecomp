@@ -1,4 +1,4 @@
-namespace Engine.World;
+namespace Rebirth.Shared;
 
 /// <summary>How one screen of a room lets the view in.</summary>
 public enum ScreenScroll

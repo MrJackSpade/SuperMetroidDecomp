@@ -52,16 +52,18 @@ public partial class TypedWarning : RoomSequence
 
             var layer = new ScreenLayer { Name = "Warning", Layer = 5 };
             AddChild(layer);
-            DataNode layout = room.Session.Content.ReadData($"{LayoutFolder}/{Message}.json");
+            var layout = new TypedWarningData();
+            string layoutFile = $"{LayoutFolder}/{Message}.json";
+            room.Session.Content.ReadData(layoutFile, layout.Deserialize);
             _text = new TypedText
             {
-                Name = "Words", Font = PixelFont.Read(room.Session.Content, layout.Text("font")), Position = new Vector2(layout.Int("x"), layout.Int("y")),
-                UpdatesPerCharacter = layout.Int("updates_per_letter"), UndelayedCharacters = layout.Int("undelayed_letters"),
-                Sound = layout.Text("letter_sound"), LettersPerSound = layout.Int("letters_per_sound"),
+                Name = "Words", Font = PixelFont.Read(room.Session.Content, layout.Font), Position = new Vector2(layout.X, layout.Y),
+                UpdatesPerCharacter = layout.UpdatesPerLetter, UndelayedCharacters = layout.UndelayedLetters,
+                Sound = layout.LetterSound, LettersPerSound = layout.LettersPerSound,
             };
             layer.AddChild(_text);
             _text.Type(room.Session.Text.Get(Message));
-            _subtitle = SecondWording(room, layout);
+            _subtitle = SecondWording(room, layout, layoutFile);
             if (_subtitle is not null)
                 layer.AddChild(_subtitle);
             return false;
@@ -75,22 +77,23 @@ public partial class TypedWarning : RoomSequence
     }
 
     /// <summary>The second wording's pictures, hidden until their time; null when there is none, or none in the language read.</summary>
-    private Node2D? SecondWording(Room room, DataNode layout)
+    private Node2D? SecondWording(Room room, TypedWarningData layout, string layoutFile)
     {
         if (Subtitle.Length == 0)
             return null;
 
         // The second wording is pictures, shown only in the languages that have one.
-        DataNode second = layout.Get("second_wordings").Get(Subtitle);
-        if (!second.List("languages").Any(language => language.AsText() == PlayerSettings.Language.In(room.Session.Settings)))
+        if (layout.SecondWordings is not { } wordings || !wordings.TryGetValue(Subtitle, out SecondWordingData? second))
+            throw new ContentException(layoutFile, $"gives no second wording \"{Subtitle}\".");
+        if (!second.Languages.Contains(PlayerSettings.Language.In(room.Session.Settings)))
             return null;
-        _subtitleAfter = second.Int("shown_after");
+        _subtitleAfter = second.ShownAfter ?? throw new ContentException(layoutFile, $"does not say when its second wording \"{Subtitle}\" shows.");
         var shown = new Node2D { Name = "Subtitle", Visible = false };
-        foreach (DataNode line in second.List("pictures"))
+        foreach (PlacedPictureData line in second.Pictures)
         {
             shown.AddChild(new Sprite2D
             {
-                Texture = room.Content.LoadTexture(line.Text("picture")), Centered = false, Position = new Vector2(line.Int("x"), line.Int("y")),
+                Texture = room.Content.LoadTexture(line.Picture), Centered = false, Position = new Vector2(line.X, line.Y),
             });
         }
 

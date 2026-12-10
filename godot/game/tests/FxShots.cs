@@ -1393,7 +1393,7 @@ public partial class FxShots : Node
 
             // A row "_whscrolled" has the Watering Hole's bottom screen opened to its top, as its scroll in the shaft above does.
             if (name.Contains("_whscrolled", StringComparison.Ordinal) && _frames == 2)
-                _loop.Session.ScrollCells.Write(0, 2, Engine.World.ScreenScroll.OpenAlignedToTop);
+                _loop.Session.ScrollCells.Write(0, 2, ScreenScroll.OpenAlignedToTop);
 
             // A row "_laypb<n>" lays a Power Bomb where she stands on frame n.
             if (System.Text.RegularExpressions.Regex.Match(name, "_laypb([0-9]+)") is { Success: true } layPb && _frames == int.Parse(layPb.Groups[1].Value))

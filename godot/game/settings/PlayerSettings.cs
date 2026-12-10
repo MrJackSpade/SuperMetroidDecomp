@@ -27,6 +27,15 @@ public static class PlayerSettings
     /// </summary>
     public static readonly LevelSetting Darkness = new("darkness", DefaultDarkness, FullLevel, DarknessStep);
 
+    /// <summary>The VISOR LIGHT a player starts with, at which her cone shows in the air as it did before it could be set.</summary>
+    public const int DefaultVisorLight = 70;
+
+    /// <summary>
+    /// VISOR LIGHT: how strongly Samus's visor cone shows in the room's air, from none up, at
+    /// <see cref="DefaultVisorLight"/> as it showed before it could be set. What her beam lights is not changed by it.
+    /// </summary>
+    public static readonly LevelSetting VisorLight = new("visor_light", DefaultVisorLight, FullLevel, LevelStep / 2);
+
     /// <summary>Every effect drawn in depth in place of the cartridge's pictures: shots, blasts, liquids and particles.</summary>
     public static readonly FlagSetting Effects3D = new("effects_3d", fallback: true);
 

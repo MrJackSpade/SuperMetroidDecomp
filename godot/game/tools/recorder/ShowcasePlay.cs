@@ -65,9 +65,10 @@ public sealed class ShowcasePlay : UnattendedPlay
                 // The title at rest: OPTIONS, taken.
                 new(GameAction.MenuDown, Enter, TitleAtRest),
                 new(GameAction.Confirm, Pause, Any),
-                // The options at home: GRAPHICS opened, its rows ENABLE LIGHTS, DARKNESS and 3D EFFECTS.
+                // The options at home: GRAPHICS opened, its rows ENABLE LIGHTS, DARKNESS, VISOR LIGHT and 3D EFFECTS.
                 new(GameAction.Confirm, Enter, InOptions),
                 new(GameAction.MenuDown, Enter, Any),
+                new(GameAction.MenuDown, Pause, Any),
                 new(GameAction.MenuDown, Pause, Any),
                 // The 3D effects off, a look at them, and on again.
                 new(GameAction.MenuLeft, Enter, Any),
@@ -75,6 +76,7 @@ public sealed class ShowcasePlay : UnattendedPlay
                 // The darkness down from where it starts to none a notch at a time, a look at it, up to its most, a look,
                 // and back down to where it started.
                 new(GameAction.MenuUp, Look, Any),
+                new(GameAction.MenuUp, Pause, Any),
             };
             presses.AddRange(Notches(GameAction.MenuLeft, Started, Enter));
             presses.AddRange(Notches(GameAction.MenuRight, Most, Look));

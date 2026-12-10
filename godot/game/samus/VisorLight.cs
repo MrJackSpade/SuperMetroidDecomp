@@ -1,4 +1,5 @@
 using Engine.Content;
+using Engine.Core;
 using Engine.Actors;
 using Engine.Actors.Components;
 using Engine.Shared;
@@ -79,8 +80,16 @@ public partial class VisorLight : Node2D
     /// </summary>
     private const float ShownInAir = 0.8f;
 
-    /// <summary>How strongly her beam shows in the room's air, at the usual darkness: 30% less than it lights what it falls on (the owner's, 2026-12-09: "Reduce the visor light from 85% to 70%").</summary>
-    private const float InAirStrength = BeamStrength * 0.70f;
+    /// <summary>
+    /// The colour her beam shows in the room's air in, as the player's VISOR LIGHT has it: the visor's colour at its
+    /// default, and brighter or fainter in step with the setting, none at none. The air takes a light's colour alone,
+    /// not its energy (<see cref="AirLight"/>), so its strength is the colour's.
+    /// </summary>
+    private static Color InAir(LayeredSettings settings)
+    {
+        float strength = Settings.PlayerSettings.VisorLight.In(settings) / (float)Settings.PlayerSettings.DefaultVisorLight;
+        return new Color(Visor.R * strength, Visor.G * strength, Visor.B * strength);
+    }
 
     /// <summary>Her beam as it falls on what it lights: the rock, her foes, the room's things.</summary>
     private readonly PointLight2D _beam = new()
@@ -97,7 +106,7 @@ public partial class VisorLight : Node2D
     /// </summary>
     private readonly PointLight2D _beamInAir = new()
     {
-        Name = "BeamInAir", TextureScale = BeamReach * ShownInAir, Color = Visor, Energy = InAirStrength, Height = 160,
+        Name = "BeamInAir", TextureScale = BeamReach * ShownInAir, Color = Visor, Height = 160,
         ShadowEnabled = true, ShadowFilter = Light2D.ShadowFilterEnum.Pcf13, ShadowFilterSmooth = 4, ShadowItemCullMask = 1 | BlocksLight.Mask,
         RangeItemCullMask = 0,
     };
@@ -144,11 +153,12 @@ public partial class VisorLight : Node2D
             && !Aboard(room) && room.SceneFilePath != DarkTube;
         int facing = samus.ViewFacing == Facing.Left ? -1 : 1;
         GlobalPosition = VisorOf(samus, room, facing);
-        // Each light at the share every light is given (#4673).
+        // Each light at the share every light is given (#4673), which the air takes for itself; the cone in the air as
+        // the player's VISOR LIGHT has it, which the options menu's preview shows as its slider moves.
         float given = room.Session.Light.Given;
         _point.Energy = GlintStrength * given;
         _beam.Energy = BeamStrength * given;
-        _beamInAir.Energy = InAirStrength * given;
+        _beamInAir.Color = InAir(room.Session.Settings);
         _front.Energy = FrontStrength * given;
         // Each cone's light stands at the visor, with the cone's picture for the way it is thrown. Facing the screen,
         // she throws her light out toward whoever looks on, not across the room: a soft glow about the glass instead.

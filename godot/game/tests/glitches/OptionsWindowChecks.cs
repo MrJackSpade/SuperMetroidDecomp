@@ -15,8 +15,8 @@ public sealed class OptionsWindowChecks
     /// <summary>The most updates any one step of the check may take before it is taken to have failed.</summary>
     private const int Most = 400;
 
-    /// <summary>Where RESOLUTION stands in the Graphics group: after ENABLE LIGHTS, DARKNESS, 3D EFFECTS, FILTER and ASPECT RATIO.</summary>
-    private const int ResolutionRow = 5;
+    /// <summary>Where RESOLUTION stands in the Graphics group: after ENABLE LIGHTS, DARKNESS, VISOR LIGHT, 3D EFFECTS, FILTER and ASPECT RATIO.</summary>
+    private const int ResolutionRow = 6;
 
     /// <summary>
     /// Over play, RESOLUTION steps the window's size and FULL SCREEN fills the screen, both set in the home layer, as the

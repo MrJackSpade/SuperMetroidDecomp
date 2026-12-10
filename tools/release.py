@@ -1,6 +1,7 @@
 """ROM-free packaging, GitHub release publication, and receipted Discord announcements."""
 import base64
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -175,6 +176,46 @@ def stamp_version(project, version_name):
         raise ValueError(f"The project names itself {count} times; exactly one [application] config/name is expected.")
     path.write_text(text, encoding="utf-8")
     print(f"Game version {version_name}")
+
+
+ANDROID_ENGINE_PACKAGE = "libs/release/godot-lib.template_release.aar"
+ANDROID_ENGINE_LIBRARIES = ("libgodot_android.so", "libc++_shared.so")
+
+
+def rewrite_zip(data, replace):
+    # The same archive, entry for entry with the same names, dates and compression, but for the entries
+    # `replace` gives new bytes: replace(name, old bytes) returns the bytes to keep.
+    rebuilt = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(rebuilt, "w") as target:
+        for info in source.infolist():
+            target.writestr(info, replace(info.filename, source.read(info)))
+    return rebuilt.getvalue()
+
+
+def swap_android_engine(template, engine):
+    # The Android game runs on our own build of Godot's engine (tools/godot-engine/build-android.sh, #4796): it
+    # goes into the export templates' Android build template (android_source.zip), in place of Godot's arm64
+    # libraries inside the release library package the game's gradle build is made from.
+    template, engine = Path(template), Path(engine)
+    ours = {name: (engine / name).read_bytes() for name in ANDROID_ENGINE_LIBRARIES}
+    swapped = []
+
+    def in_package(name, data):
+        library = name.removeprefix("jni/arm64-v8a/")
+        if library != name and library in ours:
+            swapped.append(library)
+            return ours[library]
+        return data
+
+    def in_template(name, data):
+        return rewrite_zip(data, in_package) if name == ANDROID_ENGINE_PACKAGE else data
+
+    rebuilt = rewrite_zip(template.read_bytes(), in_template)
+    if sorted(swapped) != sorted(ANDROID_ENGINE_LIBRARIES):
+        raise ValueError(f"The Android build template's {ANDROID_ENGINE_PACKAGE} should hold each of "
+                         f"{', '.join(ANDROID_ENGINE_LIBRARIES)} once for arm64; it held {sorted(swapped)}.")
+    template.write_bytes(rebuilt)
+    print(f"Android engine swapped into {template.name}: {', '.join(ANDROID_ENGINE_LIBRARIES)}")
 
 
 def android_tool(name):
@@ -365,6 +406,8 @@ def main():
         stamp_windows(*sys.argv[2:])
     elif command == "sign-android":
         sign_android(*sys.argv[2:])
+    elif command == "swap-android-engine":
+        swap_android_engine(*sys.argv[2:])
     elif command == "publish":
         publish(sys.argv[2])
     elif command == "notify":

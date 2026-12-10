@@ -13,8 +13,45 @@ game resources. Players supply their ROM at first launch.
 Packaging checks: `python -m unittest discover -s tests -p test_release.py` checks what
 each build must carry and that no archive holds private game data or signing material.
 
-A tag push is the only thing that runs it: the repository has no other workflow and
-no manual run. Tag builds require the persistent signing secrets.
+A tag push runs it and publishes. Started by hand (`workflow_dispatch`) it builds the same
+artifacts and publishes nothing: they are left on the run, for trying a build before it is
+tagged. The repository has no other workflow. Tag builds require the persistent signing secrets.
+
+## The Android engine is our own build
+
+The Android game does not run on Godot's official engine. The owner's decision, 2026-12-09: Godot's
+bugs that crash the game are fixed here, in our own build of Godot, and are not taken to Godot.
+Godot closed the report of the first one unworked (godotengine/godot#122724).
+
+- `tools/godot-engine/patches/` holds our changes to Godot's source, as patches against the Godot
+  release the workflow names (`GODOT_RELEASE`). Each says in its own comments which ticket it is for.
+  - `0001-canvas-uploads-without-mapping.patch` (#4796): the 2D renderer's light buffer and item
+    buffers are copied with `glBufferSubData`, never mapped. Godot mapped them with
+    `glMapBufferRange` and copied into the mapping unchecked; the Retroid Pocket Classic's Adreno
+    driver gave no mapping (null) and the game crashed as play began. Godot's Web build already
+    uploads these buffers this way.
+- `tools/godot-engine/build-android.sh <tag> <folder>` builds Godot's C# Android release engine
+  (`libgodot_android.so`, arm64) from Godot's source at that tag with the patches applied, as
+  Godot builds its official one (production, debug symbols, the C# module, Swappy frame pacing,
+  Godot's pinned NDK). It writes the engine stripped as Godot ships it, its symbols
+  (`libgodot_android.so.debug`), `libc++_shared.so` from the same NDK and `BUILD.txt`. The
+  engine's version string carries `rebirth` (Godot's `BUILD_NAME`), which the game's log prints first.
+- The workflow's `engine` job runs it once for each Godot release and set of patches; after that
+  the cache holds it. Every run carries it as the artifact `android-engine`, symbols included:
+  read a native crash's backtrace against `libgodot_android.so.debug` from the run that built
+  the APK (`llvm-symbolizer --obj=libgodot_android.so.debug <address>`).
+- `python tools/release.py swap-android-engine <android_source.zip> <folder>` puts it into the
+  official export templates' Android build template, in place of Godot's arm64 libraries in
+  `libs/release/godot-lib.template_release.aar`. The release swaps it in before the Android
+  export, whose gradle build is made from that template. Only the release engine is ours: an
+  export with `--export-debug` would use Godot's debug engine.
+- A local Android export carries our engine when the local templates have had it swapped in:
+  download the `android-engine` artifact of a run (`gh run download <run> -n android-engine -D <folder>`)
+  and swap it into `%APPDATA%\Godot\export_templates\<version>\android_source.zip` the same way.
+  Reinstalling Godot's templates undoes the swap.
+- Moving to a new Godot release: change `GODOT_RELEASE` (and the templates' folder name), and
+  make each patch apply to the new release's source; the build fails where one does not. A patch
+  whose fix Godot has made itself is deleted with its line here.
 
 ## One-time GitHub configuration
 

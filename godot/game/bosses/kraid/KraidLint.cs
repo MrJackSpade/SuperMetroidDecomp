@@ -82,7 +82,7 @@ public partial class KraidLint : Enemy
     protected override void ReadValues()
     {
         base.ReadValues();
-        _flashColours = ColourChange.From(Values.HurtColours);
+        _flashColours = ColourChange.From(Values.HurtColours ?? throw new InvalidDataException("Kraid's lint must be given its hurt colours."));
     }
 
     /// <inheritdoc/>

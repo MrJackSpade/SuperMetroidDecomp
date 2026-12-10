@@ -39,4 +39,30 @@ public sealed partial class PhantoonValues : EnemyValues
 
     /// <summary>The sound of a small explosion on it as it dies.</summary>
     public string SmallExplosionSound { get; set; } = "";
+    /// <summary>Its path, each step a way on a number pad.</summary>
+    public string Path { get; set; } = "";
+
+    /// <summary>The place it clears.</summary>
+    public Point ClearedPlace { get; set; } = new();
+
+    /// <summary>The door of its fight.</summary>
+    public PhantoonDoorData FightDoor { get; set; } = new();
+
+    /// <summary>Its eight rain patterns.</summary>
+    public List<PhantoonRainData> RainPatterns { get; set; } = [];
+
+    /// <summary>The sounds of its appearing; at least one.</summary>
+    public List<string> AppearSounds { get; set; } = [];
+
+    /// <summary>The bands of its health; at least one.</summary>
+    public List<int> HealthBands { get; set; } = [];
+
+    /// <summary>What its death scatters.</summary>
+    public DropTableData ScatteredDrops { get; set; } = new();
+
+    /// <summary>Where what its death leaves is scattered.</summary>
+    public ScatterData DropScatter { get; set; } = new();
+
+    /// <summary>The steps of the ship's power coming back; at least one.</summary>
+    public List<ColourChangeData> PowerOn { get; set; } = [];
 }

@@ -139,39 +139,39 @@ public partial class Draygon : Enemy
     private Facing? _eyeFollows;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _dance.Clear();
-        _dance.AddRange(data.List("intro_dance").Select(step => PixelOffset.FromWhole(step.Int("x"), step.Int("y"))));
+        _dance.AddRange(Values.IntroDance.Select(step => PixelOffset.FromWhole(step.X, step.Y)));
         _dancerDelays.Clear();
-        _dancerDelays.AddRange(data.List("intro_dancer_delays").Select(delay => delay.AsInt()));
+        _dancerDelays.AddRange(Values.IntroDancerDelays);
         _buriers.Clear();
-        _buriers.AddRange(data.List("burial_brood").Select(one => new Burier(one.Int("x"), one.Int("y"), one.Int("heading"), one.Text("effect"))));
-        static (int From, int Digits) Field(DataNode field) => (field.Int("from"), field.Int("digits"));
-        static (Vector2I Corner, (int From, int Digits) Across, (int From, int Digits) Down) Scatter(DataNode scatter) =>
-            (new Vector2I(scatter.Int("x"), scatter.Int("y")), Field(scatter.Get("across")), Field(scatter.Get("down")));
+        _buriers.AddRange(Values.BurialBrood.Select(one => new Burier(one.X, one.Y, one.Heading, one.Effect)));
+        static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
+        static (Vector2I Corner, (int From, int Digits) Across, (int From, int Digits) Down) Scatter(ScatterData scatter) =>
+            (new Vector2I(scatter.X, scatter.Y), Field(scatter.Across), Field(scatter.Down));
         _boxes.Clear();
-        foreach ((Facing way, string name) in new[] { (Facing.Left, "left"), (Facing.Right, "right") })
+        foreach ((Facing way, Dictionary<string, Box> boxes) in new[] { (Facing.Left, Values.FacingColliders.Left), (Facing.Right, Values.FacingColliders.Right) })
         {
-            _boxes[way] = data.Get("facing_colliders").Get(name).Entries().ToDictionary(
+            _boxes[way] = boxes.ToDictionary(
                 box => box.Key,
-                box => new PixelRect(box.Value.Int("left"), box.Value.Int("top"), box.Value.Int("width"), box.Value.Int("height")),
+                box => new PixelRect(box.Value.Left, box.Value.Top, box.Value.Width, box.Value.Height),
                 StringComparer.Ordinal);
         }
 
         _healthBands.Clear();
-        _healthBands.AddRange(data.List("health_bands").Select(band => band.AsInt()));
+        _healthBands.AddRange(Values.HealthBands);
         if (_healthBands.Count == 0)
-            throw data.Problem("must give at least one band of its health");
-        _cannonChoice = Field(data.Get("cannon_choice"));
+            throw new InvalidDataException("Draygon must be given at least one band of its health.");
+        _cannonChoice = Field(Values.CannonChoice);
         _cannonTurns.Clear();
-        _cannonTurns.AddRange(data.List("cannon_turns").Select(turn => (turn.Text("cannon"), PixelPosition.FromWhole(turn.Int("x"), turn.Int("y")))));
+        _cannonTurns.AddRange(Values.CannonTurns.Select(turn => (turn.Cannon, PixelPosition.FromWhole(turn.X, turn.Y))));
         if (_cannonTurns.Count != 1 << _cannonChoice.Digits)
-            throw data.Problem("must give a cannon's turn for every number its choice of cannon can draw");
-        _scatteredDrops = DropTable.Read(data.Get("scattered_drops"));
-        _dropScatter = Scatter(data.Get("drop_scatter"));
-        _dyingScatter = Scatter(data.Get("dying_scatter"));
+            throw new InvalidDataException("Draygon must be given a cannon's turn for every number its choice of cannon can draw.");
+        _scatteredDrops = DropTable.From(Values.ScatteredDrops);
+        _dropScatter = Scatter(Values.DropScatter);
+        _dyingScatter = Scatter(Values.DyingScatter);
     }
 
     /// <summary>Which band of its health it is in, from nothing up; its belly reddens from each to the next.</summary>

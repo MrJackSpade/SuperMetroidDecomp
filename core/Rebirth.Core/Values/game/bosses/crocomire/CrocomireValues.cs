@@ -160,4 +160,30 @@ public sealed partial class CrocomireValues : EnemyValues
     /// The terrain patch of the blocks beyond the bridge that the skeleton's breaking through clears.
     /// </summary>
     public string BreakThroughPatch { get; set; } = "";
+    /// <summary>The poses of its colliders, each by its name.</summary>
+    public Dictionary<string, CrocomirePoseData> Poses { get; set; } = [];
+
+    /// <summary>Its volley of spit.</summary>
+    public CrocomireVolleyData Volley { get; set; } = new();
+
+    /// <summary>Where its spit leaves it.</summary>
+    public CrocomireSpitData Spit { get; set; } = new();
+
+    /// <summary>Its rumbles.</summary>
+    public List<CrocomireRumbleData> Rumbles { get; set; } = [];
+
+    /// <summary>What it does in the acid, each step a word and its numbers, parted by colons; it begins with a sink.</summary>
+    public List<string> AcidScript { get; set; } = [];
+
+    /// <summary>The looks of its rows melting, by its body.</summary>
+    public Dictionary<string, List<CrocomireMeltLookData>> MeltLooks { get; set; } = [];
+
+    /// <summary>The fragments of the bridge it breaks.</summary>
+    public CrocomireFragmentsData BridgeFragments { get; set; } = new();
+
+    /// <summary>The pieces of the spike wall it breaks.</summary>
+    public CrocomireSpikePiecesData SpikePieces { get; set; } = new();
+
+    /// <summary>The screens of its rooms.</summary>
+    public CrocomireScreensData Screens { get; set; } = new();
 }

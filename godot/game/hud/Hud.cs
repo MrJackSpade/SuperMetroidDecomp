@@ -96,47 +96,48 @@ public partial class Hud : GameHud
         return shown;
     }
 
-    /// <inheritdoc/>
-    public void ReadValues(DataNode data)
+    /// <summary>Takes what it shows from its values, once they are read.</summary>
+    private void ReadValues()
     {
-        _template = data.Text("template");
-        Fill(_digits, data, "digits");
-        Fill(_ammoDigits, data, "ammo_digits");
-        _tankFull = data.Text("tank_full");
-        _tankEmpty = data.Text("tank_empty");
+        HudValues data = Values;
+        _template = data.Template;
+        Fill(_digits, data.Digits, "digits");
+        Fill(_ammoDigits, data.AmmoDigits, "ammo_digits");
+        _tankFull = data.TankFull;
+        _tankEmpty = data.TankEmpty;
         _tankPlaces.Clear();
-        _tankPlaces.AddRange(data.List("tank_places").Select(Place));
+        _tankPlaces.AddRange(data.TankPlaces.Select(Place));
         if (_tankPlaces.Count != MostTanks)
-            throw data.Problem($"must place {MostTanks} energy tanks");
-        _energyAt = Place(data.Get("energy_at"));
+            throw new InvalidDataException($"The HUD must place {MostTanks} energy tanks.");
+        _energyAt = Place(data.EnergyAt);
         _counters.Clear();
-        foreach ((string amount, DataNode counter) in data.Get("counters").Entries())
-            _counters.Add(new Counter(amount, Place(counter), counter.Int("digits"), counter.Int("most_digits")));
+        foreach ((string amount, HudCounterData counter) in data.Counters)
+            _counters.Add(new Counter(amount, new Vector2I(counter.X, counter.Y), counter.Digits, counter.MostDigits));
         _maxCounters.Clear();
-        foreach ((string amount, DataNode counter) in data.Get("max_counters").Entries())
-            _maxCounters.Add(new Counter(amount, Place(counter), counter.Int("digits"), counter.Int("most_digits")));
-        Fill(_maxDigits, data, "max_digits");
-        Fill(_selectedMaxDigits, data, "selected_max_digits");
+        foreach ((string amount, HudCounterData counter) in data.MaxCounters)
+            _maxCounters.Add(new Counter(amount, new Vector2I(counter.X, counter.Y), counter.Digits, counter.MostDigits));
+        Fill(_maxDigits, data.MaxDigits, "max_digits");
+        Fill(_selectedMaxDigits, data.SelectedMaxDigits, "selected_max_digits");
         _icons.Clear();
-        foreach ((string selects, DataNode icon) in data.Get("icons").Entries())
-            _icons.Add(new Icon(selects, Place(icon), icon.Text("picture"), icon.Text("selected_picture")));
-        DataNode reserve = data.Get("auto_reserve");
-        (_reserveAt, _reserveFull, _reserveEmpty, _reserveCleared) = (Place(reserve), reserve.Text("full"), reserve.Text("empty"), reserve.Text("cleared"));
-        (_minimapAt, _minimapBacking) = (Place(data.Get("minimap_at")), data.Text("minimap_backing"));
-        DataNode timer = data.Get("timer");
-        Fill(_timerDigits, timer, "digits");
-        (_timerLabel, _timerLabelAt, _timerSpacing) = (timer.Text("label"), Place(timer.Get("label_at")), timer.Int("digit_spacing"));
-        (_minutesAt, _secondsAt, _hundredthsAt) = (Place(timer.Get("minutes_at")), Place(timer.Get("seconds_at")), Place(timer.Get("hundredths_at")));
+        foreach ((string selects, HudIconData icon) in data.Icons)
+            _icons.Add(new Icon(selects, new Vector2I(icon.X, icon.Y), icon.Picture, icon.SelectedPicture));
+        HudReserveData reserve = data.AutoReserve;
+        (_reserveAt, _reserveFull, _reserveEmpty, _reserveCleared) = (new Vector2I(reserve.X, reserve.Y), reserve.Full, reserve.Empty, reserve.Cleared);
+        (_minimapAt, _minimapBacking) = (Place(data.MinimapAt), data.MinimapBacking);
+        HudTimerData timer = data.Timer;
+        Fill(_timerDigits, timer.Digits, "timer digits");
+        (_timerLabel, _timerLabelAt, _timerSpacing) = (timer.Label, Place(timer.LabelAt), timer.DigitSpacing);
+        (_minutesAt, _secondsAt, _hundredthsAt) = (Place(timer.MinutesAt), Place(timer.SecondsAt), Place(timer.HundredthsAt));
 
-        static void Fill(List<string> pictures, DataNode from, string name)
+        static void Fill(List<string> pictures, List<string> given, string name)
         {
             pictures.Clear();
-            pictures.AddRange(from.List(name).Select(picture => picture.AsText()));
+            pictures.AddRange(given);
             if (pictures.Count != 10)
-                throw from.Problem($"must list ten pictures as its \"{name}\"");
+                throw new InvalidDataException($"The HUD must list ten pictures as its \"{name}\".");
         }
 
-        static Vector2I Place(DataNode at) => new(at.Int("x"), at.Int("y"));
+        static Vector2I Place(Point at) => new(at.X, at.Y);
     }
 
     /// <inheritdoc/>
@@ -341,5 +342,6 @@ public partial class Hud : GameHud
         var values = new HudValues();
         content.ReadData(DataFile, values.Deserialize);
         _values = values;
+        ContentLibrary.Made(DataFile, ReadValues);
     }
 }

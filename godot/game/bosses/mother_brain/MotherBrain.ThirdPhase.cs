@@ -128,18 +128,18 @@ public partial class MotherBrain : ITriggerTarget
     private RowCrumble? _rot;
     private bool _escapeTextDone;
 
-    private void ReadDeathValues(DataNode data)
+    private void ReadDeathValues()
     {
         _deathExplosions.Clear();
-        _deathExplosions.AddRange(data.List("death_explosions").Select(group =>
-            group.Items().Select(place => PixelOffset.FromWhole(place.Int("x"), place.Int("y"))).ToArray()));
+        _deathExplosions.AddRange(Values.DeathExplosions.Select(group =>
+            group.Select(place => PixelOffset.FromWhole(place.X, place.Y)).ToArray()));
         if (_deathExplosions.Any(group => group.Length != 4))
-            throw data.Problem("gives a group of \"death_explosions\" that is not four places");
+            throw new InvalidDataException("Mother Brain's data gives a group of \"death_explosions\" that is not four places.");
         _escapeDoorDust.Clear();
-        _escapeDoorDust.AddRange(data.List("escape_door_dust").Select(place => PixelPosition.FromWhole(place.Int("x"), place.Int("y"))));
+        _escapeDoorDust.AddRange(Values.EscapeDoorDust.Select(place => PixelPosition.FromWhole(place.X, place.Y)));
         _doorFragments.Clear();
-        _doorFragments.AddRange(data.List("escape_door_fragments").Select(piece => new DoorFragment(piece.Int("down"), piece.Distance("rise"))));
-        _escapeDoorChange = PatchSequence.Read(data.Get("escape_door_change"));
+        _doorFragments.AddRange(Values.EscapeDoorFragments.Select(piece => new DoorFragment(piece.Down, piece.Rise)));
+        _escapeDoorChange = PatchSequence.From(Values.EscapeDoorChange);
     }
 
     /// <inheritdoc/>

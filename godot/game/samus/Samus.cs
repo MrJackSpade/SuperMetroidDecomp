@@ -89,18 +89,15 @@ public partial class Samus : Player
     /// <summary>
     /// The special attacks, by the one beam she must carry for each: the data file of the shot of its four lights.
     /// </summary>
-    [Export, DataValue("special_attacks", ReadByOwner = true)]
-    public Godot.Collections.Dictionary<string, string> SpecialAttackShots { get; set; } = [];
+    public IReadOnlyDictionary<string, string> SpecialAttackShots => Values.SpecialAttacks ?? (IReadOnlyDictionary<string, string>)ReadOnlyDictionary<string, string>.Empty;
 
     /// <summary>How each bomb of a spread is thrown, left to right, across and down, in pixels an update.</summary>
-    [Export, DataValue("bomb_spread_throws", ReadByOwner = true)]
-    public Godot.Collections.Array<Vector2> BombSpreadThrows { get; set; } = [];
+    public IReadOnlyList<Vector2> BombSpreadThrows { get; private set; } = [];
 
     /// <summary>
     /// The special attacks whose last two lights are shots of their own, by the beam: the data file of that shot.
     /// </summary>
-    [Export, DataValue("special_attack_trails", ReadByOwner = true)]
-    public Godot.Collections.Dictionary<string, string> SpecialAttackTrailShots { get; set; } = [];
+    public IReadOnlyDictionary<string, string> SpecialAttackTrailShots => Values.SpecialAttackTrails;
 
     /// <summary>
     /// How many pixels above where it is left a wall jump's dust is drawn: left where the cartridge leaves it, at the
@@ -535,73 +532,53 @@ public partial class Samus : Player
     private const int WeaponFlashUpdates = 8;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        Timelines = TimelineSet.ReadFrom(data);
+        base.ReadValues();
+        Timelines = TimelineSet.From(DataFile, Values.Timelines);
 
         _powers.Clear();
-        if (data.Has("body_powers"))
+        foreach ((string name, BodyPowerData power) in Values.BodyPowers ?? [])
         {
-            foreach ((string name, DataNode power) in data.Get("body_powers").Entries())
+            // An enemy her body harms makes no cry: the blow has a sound of its own (OnBodyPowerLanded). And it
+            // flashes for its own count of updates, without the eight a weapon's hit adds, which its data counts in.
+            var made = new BodyPower(name, power.Damage, [.. power.Kinds.Select(kind => new HitKind(kind))])
             {
-                // An enemy her body harms makes no cry: the blow has a sound of its own (OnBodyPowerLanded). And it
-                // flashes for its own count of updates, without the eight a weapon's hit adds, which its data counts in.
-                var made = new BodyPower(name, power.Int("damage"), [.. power.List("kinds").Select(kind => new HitKind(kind.AsText()))])
-                {
-                    Quiet = true,
-                    FlashFewer = WeaponFlashUpdates,
-                };
-                _powers[name] = made;
-                AddBodyPower(made);
-            }
+                Quiet = true,
+                FlashFewer = WeaponFlashUpdates,
+            };
+            _powers[name] = made;
+            AddBodyPower(made);
         }
 
-        ReadOrigins(data, "muzzles", _muzzles);
-        ReadOrigins(data, "grapple_origins", _grappleOrigins);
+        ReadOrigins(Values.Muzzles, _muzzles);
+        ReadOrigins(Values.GrappleOrigins, _grappleOrigins);
 
         _shotHeights.Clear();
-        if (data.Has("shot_heights"))
-        {
-            foreach ((string look, DataNode height) in data.Get("shot_heights").Entries())
-                _shotHeights[look] = height.AsInt();
-        }
+        foreach ((string look, int height) in Values.ShotHeights ?? [])
+            _shotHeights[look] = height;
 
-        if (data.Has("grapple"))
-            Grapple?.ReadValues(data.Get("grapple"));
+        if (Values.Grapple is { } grapple)
+            Grapple?.ReadValues(grapple);
 
         _flarePlaces.Clear();
         _flareTurningPlaces.Clear();
-        if (data.Has("charge_flare"))
+        if (Values.ChargeFlare is { } flare)
         {
-            DataNode flare = data.Get("charge_flare");
-            ReadOrigins(flare, "places", _flarePlaces);
-            ReadOrigins(flare, "grapple_places", _grappleFlarePlaces);
-            foreach ((string held, DataNode place) in flare.Get("turning_places").Entries())
-                _flareTurningPlaces[held] = new Vector2I(place.Int("x"), place.Int("y"));
+            ReadOrigins(flare.Places, _flarePlaces);
+            ReadOrigins(flare.GrapplePlaces, _grappleFlarePlaces);
+            foreach ((string held, Point place) in flare.TurningPlaces)
+                _flareTurningPlaces[held] = new Vector2I(place.X, place.Y);
             Flare?.ReadValues(flare);
         }
 
-        if (data.Has("arm_cannon"))
-            Visual?.ReadArmCannon(data.Get("arm_cannon"));
-        if (data.Has("ball_roll"))
-            Visual?.ReadBallRoll(data.Get("ball_roll"));
-        SuitLight.ReadValues(data.Get("suit_light"));
+        if (Values.ArmCannon is { } armCannon)
+            Visual?.ReadArmCannon(armCannon);
+        if (Values.BallRoll is { } ballRoll)
+            Visual?.ReadBallRoll(ballRoll);
+        SuitLight.ReadValues(Values.SuitLight);
 
-        SpecialAttackShots = [];
-        if (data.Has("special_attacks"))
-        {
-            foreach ((string beam, DataNode shot) in data.Get("special_attacks").Entries())
-                SpecialAttackShots[beam] = shot.AsText();
-        }
-
-        BombSpreadThrows = [];
-        foreach (DataNode throws in data.List("bomb_spread_throws"))
-            BombSpreadThrows.Add(new Vector2((float)throws.Distance("across").ToNumber(), (float)throws.Distance("down").ToNumber()));
-
-        SpecialAttackTrailShots = [];
-        foreach ((string beam, DataNode shot) in data.Get("special_attack_trails").Entries())
-            SpecialAttackTrailShots[beam] = shot.AsText();
+        BombSpreadThrows = [.. Values.BombSpreadThrows.Select(throws => new Vector2((float)throws.X.ToNumber(), (float)throws.Y.ToNumber()))];
     }
 
     /// <inheritdoc/>
@@ -1092,19 +1069,18 @@ public partial class Samus : Player
     }
 
     /// <summary>Reads a group of places by stance, the way she faces and her aim.</summary>
-    private static void ReadOrigins(DataNode data, string group, Dictionary<string, Dictionary<string, Dictionary<string, Vector2I>>> into)
+    private static void ReadOrigins(
+        Dictionary<string, Dictionary<string, Dictionary<string, Point>>>? given, Dictionary<string, Dictionary<string, Dictionary<string, Vector2I>>> into)
     {
         into.Clear();
-        if (!data.Has(group))
-            return;
-        foreach ((string stance, DataNode facings) in data.Get(group).Entries())
+        foreach ((string stance, Dictionary<string, Dictionary<string, Point>> facings) in given ?? [])
         {
             into[stance] = new(StringComparer.Ordinal);
-            foreach ((string facing, DataNode aims) in facings.Entries())
+            foreach ((string facing, Dictionary<string, Point> aims) in facings)
             {
                 into[stance][facing] = new(StringComparer.Ordinal);
-                foreach ((string aim, DataNode offset) in aims.Entries())
-                    into[stance][facing][aim] = new Vector2I(offset.Int("x"), offset.Int("y"));
+                foreach ((string aim, Point offset) in aims)
+                    into[stance][facing][aim] = new Vector2I(offset.X, offset.Y);
             }
         }
     }

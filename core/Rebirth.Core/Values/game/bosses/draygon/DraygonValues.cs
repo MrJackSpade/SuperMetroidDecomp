@@ -65,4 +65,33 @@ public sealed partial class DraygonValues : EnemyValues
 
     /// <summary>The effect of the smoke over where it lies.</summary>
     public string SmokeEffect { get; set; } = "";
+    /// <summary>The steps of the dance of its coming.</summary>
+    public List<Point> IntroDance { get; set; } = [];
+
+    /// <summary>The delays of the dancers of its coming.</summary>
+    public List<int> IntroDancerDelays { get; set; } = [];
+
+    /// <summary>The brood that buries it.</summary>
+    public List<DraygonBurierData> BurialBrood { get; set; } = [];
+
+    /// <summary>The sizes of its colliders facing each way.</summary>
+    public DraygonFacingCollidersData FacingColliders { get; set; } = new();
+
+    /// <summary>The bands of its health; at least one.</summary>
+    public List<int> HealthBands { get; set; } = [];
+
+    /// <summary>The digits of the draw that choose a cannon.</summary>
+    public DigitFieldData CannonChoice { get; set; } = new();
+
+    /// <summary>The cannon's turn for every number its choice of cannon can draw.</summary>
+    public List<DraygonCannonTurnData> CannonTurns { get; set; } = [];
+
+    /// <summary>What its death scatters.</summary>
+    public DropTableData ScatteredDrops { get; set; } = new();
+
+    /// <summary>Where what its death leaves is scattered.</summary>
+    public ScatterData DropScatter { get; set; } = new();
+
+    /// <summary>Where its dying is scattered.</summary>
+    public ScatterData DyingScatter { get; set; } = new();
 }

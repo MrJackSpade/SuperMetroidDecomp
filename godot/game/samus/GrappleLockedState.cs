@@ -62,7 +62,7 @@ public sealed class GrappleLockedState : PlayerState, ISamusLook
 
         // The line's end is reckoned as a swing's is, from the angle of where she was and the line's length as it
         // took hold, a long line shortened; she is put there, less where the line leaves a standing body.
-        int length = grapple.Length >= rules.LongLine ? grapple.Length - rules.LongLineShortening : grapple.Length;
+        int length = grapple.Length >= rules.Numbers.LongLine ? grapple.Length - rules.Numbers.LongLineShortening : grapple.Length;
         PixelOffset hanging = _hungFrom - grapple.Anchor;
         int angle = CartridgeAngles.AngleClockwiseFromUp(hanging.X.Whole, hanging.Y.Whole);
         PixelPosition end = GrappleSwing.EndOfLine(rules, grapple.Anchor, grapple.HoldsBlock, angle, length);

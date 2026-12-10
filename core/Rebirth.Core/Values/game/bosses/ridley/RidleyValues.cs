@@ -115,7 +115,7 @@ public sealed partial class RidleyValues : EnemyValues
     public RidleyArenaData? ArenaColours { get; set; }
 
     /// <summary>In Norfair, the motions of his arena's liquid.</summary>
-    public RidleyLiquidData? Liquid { get; set; }
+    public LiquidMotionsData? Liquid { get; set; }
 
     /// <summary>In Norfair, where his death's explosions are shown, from his place.</summary>
     public List<Point>? DeathExplosions { get; set; }

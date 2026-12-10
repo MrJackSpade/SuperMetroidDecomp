@@ -229,34 +229,28 @@ public partial class Torizo : Enemy
     public void ShowLook(string look) => _look = look;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        static (int From, int Digits) Field(DataNode field) => (field.Int("from"), field.Int("digits"));
+        base.ReadValues();
+        static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
         _colourings.Clear();
-        foreach ((string name, DataNode colours) in data.Get("colourings").Entries())
-            _colourings[name] = ColourChange.Read(colours);
+        foreach ((string name, ColourChangeData colours) in Values.Colourings)
+            _colourings[name] = ColourChange.From(colours);
         _healthColourings.Clear();
-        if (data.Has("health_colourings"))
-            _healthColourings.AddRange(data.List("health_colourings").Select(band => (band.Int("health"), ColourChange.Read(band.Get("colours")))));
+        _healthColourings.AddRange((Values.HealthColourings ?? []).Select(band => (band.Health, ColourChange.From(band.Colours))));
         _glowingBellies.Clear();
-        foreach ((string name, DataNode colours) in data.Get("glowing_bellies").Entries())
-            _glowingBellies[name] = ColourChange.Read(colours);
-        DataNode glow = data.Get("belly_glow");
+        foreach ((string name, ColourChangeData colours) in Values.GlowingBellies)
+            _glowingBellies[name] = ColourChange.From(colours);
+        ColourStepsData glow = Values.BellyGlow;
         _bellyGlowSteps.Clear();
-        _bellyGlowSteps.AddRange(glow.List("steps").Select(step => (step.Int("updates"), ColourChange.Read(step.Get("colours")))));
-        _bellyGlowLoopsTo = glow.Int("loops_to");
-        _scatteredDrops = DropTable.Read(data.Get("scattered_drops"));
-        DataNode scatter = data.Get("drop_scatter");
-        _dropCorner = new Vector2I(scatter.Int("x"), scatter.Int("y"));
-        _dropAcross = Field(scatter.Get("across"));
-        _dropDown = Field(scatter.Get("down"));
-        _fightBody = null;
-        if (data.Has("fight_body"))
-        {
-            DataNode body = data.Get("fight_body");
-            _fightBody = new PixelRect(body.Int("left"), body.Int("top"), body.Int("width"), body.Int("height"));
-        }
+        _bellyGlowSteps.AddRange(glow.Steps.Select(step => (step.Updates, ColourChange.From(step.Colours))));
+        _bellyGlowLoopsTo = glow.LoopsTo ?? throw new InvalidDataException("A Torizo's belly glow must give the step it loops to.");
+        _scatteredDrops = DropTable.From(Values.ScatteredDrops);
+        ScatterData scatter = Values.DropScatter;
+        _dropCorner = new Vector2I(scatter.X, scatter.Y);
+        _dropAcross = Field(scatter.Across);
+        _dropDown = Field(scatter.Down);
+        _fightBody = Values.FightBody is { } body ? new PixelRect(body.Left, body.Top, body.Width, body.Height) : null;
     }
 
     /// <inheritdoc/>

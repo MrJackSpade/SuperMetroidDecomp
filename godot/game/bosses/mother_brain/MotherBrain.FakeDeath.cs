@@ -155,36 +155,36 @@ public partial class MotherBrain
         Room.Recolour(RoomFlash, _roomFlash[_roomFlashed / _roomFlashImageUpdates % _roomFlash.Count]);
     }
 
-    private void ReadFakeDeathValues(DataNode data)
+    private void ReadFakeDeathValues()
     {
         _tubeDrops.Clear();
-        _tubeDrops.AddRange(data.List("tube_drops").Select(drop => new TubeDrop(
-            drop.Has("effect") ? drop.Text("effect") : null, drop.Has("shot") ? drop.Text("shot") : null, drop.Int("x"), drop.Int("y"),
-            drop.Has("floor") ? drop.Int("floor") : 0, drop.Text("patch"), drop.Int("wait"), drop.Has("main") && drop.Flag("main"),
-            drop.Has("delay") ? drop.Int("delay") : 0,
-            drop.Has("half_width") ? new Vector2I(drop.Int("half_width"), drop.Int("half_height")) : null)));
-        foreach ((List<PixelPosition> places, string name) in new[]
+        _tubeDrops.AddRange(Values.TubeDrops.Select(drop => new TubeDrop(
+            drop.Effect, drop.Shot, drop.X, drop.Y, drop.Floor ?? 0, drop.Patch, drop.Wait, drop.Main ?? false, drop.Delay ?? 0,
+            drop.HalfWidth is { } halfWidth
+                ? new Vector2I(halfWidth, drop.HalfHeight ?? throw new InvalidDataException("A drop of Mother Brain's tubes gives its half width and not its half height."))
+                : null)));
+        foreach ((List<PixelPosition> places, List<Point> given) in new[]
                  {
-                     (_fakeDeathExplosions, "fake_death_explosions"), (_ascentDust, "ascent_dust"), (_sealedWallDust, "sealed_wall_dust"),
+                     (_fakeDeathExplosions, Values.FakeDeathExplosions), (_ascentDust, Values.AscentDust), (_sealedWallDust, Values.SealedWallDust),
                  })
         {
             places.Clear();
-            places.AddRange(data.List(name).Select(place => PixelPosition.FromWhole(place.Int("x"), place.Int("y"))));
+            places.AddRange(given.Select(place => PixelPosition.FromWhole(place.X, place.Y)));
         }
 
-        foreach ((List<string> patches, string name) in new[] { (_sealedWallPatches, "sealed_wall_patches"), (_muralPatches, "mural_patches") })
+        foreach ((List<string> patches, List<string> given) in new[] { (_sealedWallPatches, Values.SealedWallPatches), (_muralPatches, Values.MuralPatches) })
         {
             patches.Clear();
-            patches.AddRange(data.List(name).Select(patch => patch.AsText()));
+            patches.AddRange(given);
         }
 
-        _ceilingPatch = data.Text("ceiling_patch");
-        DataNode flash = data.Get("room_flash");
+        _ceilingPatch = Values.CeilingPatch;
+        MotherBrainFlashData flash = Values.RoomFlash;
         _roomFlash.Clear();
-        _roomFlash.AddRange(flash.List("images").Select(Engine.Ui.ColourChange.Read));
-        _roomFlashImageUpdates = flash.Int("image_updates");
-        _roomGrey = Engine.Ui.ColourChange.Read(flash.Get("grey"));
-        ReadLateFightValues(data);
+        _roomFlash.AddRange(flash.Images.Select(Engine.Ui.ColourChange.From));
+        _roomFlashImageUpdates = flash.ImageUpdates;
+        _roomGrey = Engine.Ui.ColourChange.From(flash.Grey);
+        ReadLateFightValues();
     }
 
     /// <summary>Begins her seeming death: the way back is walled off.</summary>

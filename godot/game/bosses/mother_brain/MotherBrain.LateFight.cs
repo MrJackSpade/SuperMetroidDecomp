@@ -161,11 +161,11 @@ public partial class MotherBrain
     /// <summary>Whether the Metroid has drained the life from her; she stays so until she wakes.</summary>
     public bool IsDrainedLifeless => _isCorpse || _hasRevived;
 
-    private void ReadLateFightValues(DataNode data)
+    private void ReadLateFightValues()
     {
         _rainbowExplosions.Clear();
-        _rainbowExplosions.AddRange(data.List("rainbow_explosions").Select(place => PixelOffset.FromWhole(place.Int("x"), place.Int("y"))));
-        ReadDeathValues(data);
+        _rainbowExplosions.AddRange(Values.RainbowExplosions.Select(place => PixelOffset.FromWhole(place.X, place.Y)));
+        ReadDeathValues();
     }
 
     /// <summary>Her second health is gone: she begins to gather her great beam.</summary>

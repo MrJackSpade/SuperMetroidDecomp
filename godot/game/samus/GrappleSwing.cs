@@ -92,8 +92,8 @@ public sealed class GrappleSwing
         (_anchor, _heldByBlock) = (anchor, heldByBlock);
         PixelOffset hanging = hungFrom - anchor;
         _angle = CartridgeAngles.AngleClockwiseFromUp(hanging.X.Whole, hanging.Y.Whole) * Parts;
-        _length = length >= rules.LongLine ? length - rules.LongLineShortening : length;
-        _lengthChange = rules.Retraction;
+        _length = length >= rules.Numbers.LongLine ? length - rules.Numbers.LongLineShortening : length;
+        _lengthChange = rules.Numbers.Retraction;
         _submerged = IsSubmerged(samus);
     }
 
@@ -101,7 +101,7 @@ public sealed class GrappleSwing
     public GrappleSwingRules Rules => _rules;
 
     /// <summary>Whether the swing turns fast enough, either way, for the view to follow her slowly.</summary>
-    public bool TurnsFast => Math.Abs(_turning) >= _rules.FastTurning;
+    public bool TurnsFast => Math.Abs(_turning) >= _rules.Numbers.FastTurning;
 
     /// <summary>
     /// Where the line ends by her as she swings: at the line's length from what holds it. Her body hangs from there,
@@ -168,11 +168,11 @@ public sealed class GrappleSwing
         int turning = _turning + _pushing + _pulling;
         if ((turning < 0) != (_angle >= HalfTurn))
             turning += _correcting;
-        _turning = Math.Clamp(turning, -_rules.MostTurning, _rules.MostTurning);
+        _turning = Math.Clamp(turning, -_rules.Numbers.MostTurning, _rules.Numbers.MostTurning);
 
         // A fresh press of the jump while a bounce lasts kicks the way the swing turns; a still swing takes none.
         if (_bounceLeft > 0 && owner.Input.WasPressed(GameAction.Jump))
-            _kick = Math.Sign(_turning) * (_submerged ? _rules.JumpKick / _rules.SubmergedShare : _rules.JumpKick);
+            _kick = Math.Sign(_turning) * (_submerged ? _rules.Numbers.JumpKick / _rules.Numbers.SubmergedShare : _rules.Numbers.JumpKick);
         Turn(owner);
 
         // Stopped by her hand at one of the exact angles the swing's data names, she is left in that angle's pose.
@@ -203,7 +203,7 @@ public sealed class GrappleSwing
         int twice = _turning * 2;
         long down = (long)CartridgeAngles.SignedSine(WholeStep) * twice;
         int wholeSteps = Math.Abs(_turning) / Parts;
-        int lead = _rules.ReleaseLead - _rules.ReleaseLeadPerStep * wholeSteps;
+        int lead = _rules.Numbers.ReleaseLead - _rules.Numbers.ReleaseLeadPerStep * wholeSteps;
         long across = Math.Abs((long)CartridgeAngles.SignedSine(Turns.Wrap(WholeStep - lead)) * twice);
         Facing facing = _turning >= 0 ? Facing.Left : Facing.Right;
         return (new PixelVelocity(FromFractions(facing == Facing.Left ? -across : across), FromFractions(down)), facing);
@@ -218,31 +218,31 @@ public sealed class GrappleSwing
         if (owner.Input.WasPressed(GameAction.Up))
         {
             if (_length != 0)
-                _lengthChange = -_rules.LengthStep;
+                _lengthChange = -_rules.Numbers.LengthStep;
         }
         else if (owner.Input.WasPressed(GameAction.Down))
         {
-            if (_length < _rules.LengthCap)
-                _lengthChange = _rules.LengthStep;
+            if (_length < _rules.Numbers.LengthCap)
+                _lengthChange = _rules.Numbers.LengthStep;
             else
-                _length = _rules.LengthCap;
+                _length = _rules.Numbers.LengthCap;
         }
 
         _pushing = 0;
         if (_angle < QuarterTurn || _angle >= ThreeQuarterTurn)
             return;
-        int push = _submerged ? _rules.Push / _rules.SubmergedShare : _rules.Push;
+        int push = _submerged ? _rules.Numbers.Push / _rules.Numbers.SubmergedShare : _rules.Numbers.Push;
         bool still = HangsStraightDown && _turning == 0;
         if (owner.Input.IsHeld(GameAction.Left))
         {
             if (still)
-                _turning = _rules.StillKick;
+                _turning = _rules.Numbers.StillKick;
             _pushing = push;
         }
         else if (owner.Input.IsHeld(GameAction.Right))
         {
             if (still)
-                _turning = -_rules.StillKick;
+                _turning = -_rules.Numbers.StillKick;
             _pushing = -push;
         }
     }
@@ -259,15 +259,15 @@ public sealed class GrappleSwing
         int target = _length + _lengthChange, direction, probe;
         if (_lengthChange < 0)
         {
-            (direction, probe) = (-1, _rules.ShorteningProbe);
-            if (target < _rules.Shortest)
-                (target, _lengthChange) = (_rules.Shortest, 0);
+            (direction, probe) = (-1, _rules.Numbers.ShorteningProbe);
+            if (target < _rules.Numbers.Shortest)
+                (target, _lengthChange) = (_rules.Numbers.Shortest, 0);
         }
         else
         {
-            (direction, probe) = (1, _rules.LengtheningProbe);
-            if (target >= _rules.LongestLetOut)
-                (target, _lengthChange) = (_rules.LongestLetOut, 0);
+            (direction, probe) = (1, _rules.Numbers.LengtheningProbe);
+            if (target >= _rules.Numbers.LongestLetOut)
+                (target, _lengthChange) = (_rules.Numbers.LongestLetOut, 0);
         }
 
         int length = _length;
@@ -289,18 +289,18 @@ public sealed class GrappleSwing
     /// </summary>
     private void ReckonGravity()
     {
-        int gravity = _submerged ? _rules.Gravity / _rules.SubmergedShare : _rules.Gravity;
-        int correction = _rules.Correction;
+        int gravity = _submerged ? _rules.Numbers.Gravity / _rules.Numbers.SubmergedShare : _rules.Numbers.Gravity;
+        int correction = _rules.Numbers.Correction;
         if (_angle >= ThreeQuarterTurn)
         {
-            (_correcting, _pulling) = (-(correction / _rules.UpperShare), -(gravity / _rules.UpperShare));
+            (_correcting, _pulling) = (-(correction / _rules.Numbers.UpperShare), -(gravity / _rules.Numbers.UpperShare));
         }
         else if (_angle >= HalfTurn)
         {
             if (HangsStraightDown)
             {
                 (_correcting, _pulling) = (0, 0);
-                if (Math.Abs(_turning) < _rules.RestingTurning)
+                if (Math.Abs(_turning) < _rules.Numbers.RestingTurning)
                     _turning = 0;
             }
             else
@@ -314,7 +314,7 @@ public sealed class GrappleSwing
         }
         else
         {
-            (_correcting, _pulling) = (correction / _rules.UpperShare, gravity / _rules.UpperShare);
+            (_correcting, _pulling) = (correction / _rules.Numbers.UpperShare, gravity / _rules.Numbers.UpperShare);
         }
     }
 
@@ -327,7 +327,7 @@ public sealed class GrappleSwing
     private void Turn(Player owner)
     {
         int combined = _turning + _kick;
-        int turn = _submerged ? combined * _rules.SubmergedTurnShare / _rules.SubmergedTurnParts : combined;
+        int turn = _submerged ? combined * _rules.Numbers.SubmergedTurnShare / _rules.Numbers.SubmergedTurnParts : combined;
         if (turn == 0)
             return;
         int target = Wrapped(_angle + turn);
@@ -338,13 +338,13 @@ public sealed class GrappleSwing
             if (StruckPoint(owner, candidate) is { } struck)
             {
                 _angle = safe * Parts + Parts / 2;
-                if (_length == _rules.Shortest && struck < _rules.StoppingPoints)
+                if (_length == _rules.Numbers.Shortest && struck < _rules.Numbers.StoppingPoints)
                 {
                     (_turning, _kick, _restsByHand) = (0, 0, true);
                 }
                 else
                 {
-                    _bounceLeft = _rules.BounceUpdates;
+                    _bounceLeft = _rules.Numbers.BounceUpdates;
                     (_turning, _kick) = (ReversedAtHalf(_turning), ReversedAtHalf(_kick));
                 }
 
@@ -357,7 +357,7 @@ public sealed class GrappleSwing
         (_angle, _restsByHand) = (target, false);
         if (_bounceLeft > 0)
             _bounceLeft--;
-        _kick = _kick < 0 ? Math.Min(0, _kick + _rules.KickDecay) : Math.Max(0, _kick - _rules.KickDecay);
+        _kick = _kick < 0 ? Math.Min(0, _kick + _rules.Numbers.KickDecay) : Math.Max(0, _kick - _rules.Numbers.KickDecay);
     }
 
     /// <summary>Half a speed the other way, the half rounded toward below nothing before it is turned about.</summary>
@@ -366,11 +366,11 @@ public sealed class GrappleSwing
     /// <summary>Which of the points along her body, counted from her hand, first strikes the ground with the line at an angle step; none when all are clear.</summary>
     private int? StruckPoint(Player owner, int step)
     {
-        for (int point = 0; point < _rules.BodyPoints; point++)
+        for (int point = 0; point < _rules.Numbers.BodyPoints; point++)
         {
             // Each point felt for meets the block it lies in, up to the one that strikes: one that hurts whoever meets
             // it, a spike or spike air, hurts her as the cartridge's swing is hurt at the points it tries.
-            PixelPosition felt = PointAt(step, _length + (point + 1) * _rules.BodyPointSpacing);
+            PixelPosition felt = PointAt(step, _length + (point + 1) * _rules.Numbers.BodyPointSpacing);
             owner.MeetBlocksAt(felt);
             if (Strikes(owner, felt))
                 return point;
@@ -408,8 +408,8 @@ public sealed class GrappleSwing
     /// </summary>
     private static PixelPosition Held(GrappleSwingRules rules, PixelPosition anchor, bool heldByBlock, int across, int down) =>
         !heldByBlock ? anchor : PixelPosition.FromWhole(
-            BlockStart(anchor.X.Whole) + (across < 0 ? rules.AnchorTowardNegative : rules.AnchorTowardPositive),
-            BlockStart(anchor.Y.Whole) + (down < 0 ? rules.AnchorTowardNegative : rules.AnchorTowardPositive));
+            BlockStart(anchor.X.Whole) + (across < 0 ? rules.Numbers.AnchorTowardNegative : rules.Numbers.AnchorTowardPositive),
+            BlockStart(anchor.Y.Whole) + (down < 0 ? rules.Numbers.AnchorTowardNegative : rules.Numbers.AnchorTowardPositive));
 
     /// <summary>Where the block a pixel lies in starts.</summary>
     private static int BlockStart(int pixel) => pixel & ~15;

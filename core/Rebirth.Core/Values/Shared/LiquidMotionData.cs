@@ -1,8 +1,8 @@
 namespace Rebirth.Values;
 
-/// <summary>One motion of the liquid of Ridley's arena.</summary>
+/// <summary>One motion of a room's liquid.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class RidleyLiquidMotionData
+public sealed partial class LiquidMotionData
 {
     /// <summary>The height it heads for.</summary>
     public int Height { get; set; }

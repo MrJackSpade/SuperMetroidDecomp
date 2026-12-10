@@ -138,8 +138,8 @@ public partial class Ridley
     {
         RidleyArenaData arena = Values.ArenaColours ?? throw new InvalidDataException("Ridley in Norfair must be given the colours of his arena.");
         _arenaHidden = ColourChange.From(arena.Hidden);
-        static (int, double, int) Motion(RidleyLiquidMotionData motion) => (motion.Height, motion.Speed.ToNumber(), motion.Delay);
-        RidleyLiquidData liquid = Values.Liquid ?? throw new InvalidDataException("Ridley in Norfair must be given the motions of his arena's liquid.");
+        static (int, double, int) Motion(LiquidMotionData motion) => (motion.Height, motion.Speed.ToNumber(), motion.Delay);
+        LiquidMotionsData liquid = Values.Liquid ?? throw new InvalidDataException("Ridley in Norfair must be given the motions of his arena's liquid.");
         (_liquidRise, _liquidDrain) = (Motion(liquid.Rise), Motion(liquid.Drain));
         _arenaReveal.Clear();
         _arenaReveal.AddRange(arena.Reveal.Select(ColourChange.From));

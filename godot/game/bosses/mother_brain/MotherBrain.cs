@@ -199,24 +199,24 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     public PixelPosition HeadPosition { get; internal set; }
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _contacts.Clear();
-        foreach ((string part, DataNode rects) in data.Get("contacts").Entries())
-            _contacts[part] = [.. rects.Items().Select(rect => new Contact(rect.Int("left"), rect.Int("top"), rect.Int("right"), rect.Int("bottom")))];
-        _shapes = ColliderPoses.Read(data.Get("shapes"), this);
-        _headFlash = Engine.Ui.ColourChange.Read(data.Get("hurt_colours"));
-        _colours = new MotherBrainColours(data.Get("colours"));
+        foreach ((string part, List<EdgesData> rects) in Values.Contacts)
+            _contacts[part] = [.. rects.Select(rect => new Contact(rect.Left, rect.Top, rect.Right, rect.Bottom))];
+        _shapes = ColliderPoses.From(Values.Shapes, this);
+        _headFlash = Engine.Ui.ColourChange.From(Values.HurtColours ?? throw new InvalidDataException("Mother Brain must be given her hurt colours."));
+        _colours = new MotherBrainColours(Values.Colours);
         // Her brain's hurtbox goes where her head goes, keeping where it lies from it.
         _brainRect = GetNode<Collider>("Brain").Rect;
-        ReadFakeDeathValues(data);
-        DataNode lights = data.Get("room_lights");
-        _lightsOut = Engine.Ui.ColourChange.Read(lights.Get("out"));
+        ReadFakeDeathValues();
+        MotherBrainLightsData lights = Values.RoomLights;
+        _lightsOut = Engine.Ui.ColourChange.From(lights.Out);
         _lightsBack.Clear();
-        _lightsBack.AddRange(lights.List("back").Select(Engine.Ui.ColourChange.Read));
-        static (int, double, int) Motion(DataNode motion) => (motion.Int("height"), motion.Distance("speed").ToNumber(), motion.Int("delay"));
-        (_liquidRise, _liquidDrain) = (Motion(data.Get("liquid").Get("rise")), Motion(data.Get("liquid").Get("drain")));
+        _lightsBack.AddRange(lights.Back.Select(Engine.Ui.ColourChange.From));
+        static (int, double, int) Motion(LiquidMotionData motion) => (motion.Height, motion.Speed.ToNumber(), motion.Delay);
+        (_liquidRise, _liquidDrain) = (Motion(Values.Liquid.Rise), Motion(Values.Liquid.Drain));
     }
 
     /// <summary>

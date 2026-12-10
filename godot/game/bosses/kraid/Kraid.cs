@@ -321,64 +321,67 @@ public partial class Kraid : Enemy
     public event Action? ArmTouched;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _headPoses = ColliderPoses.Read(data.Get("head_poses"), this);
-        _armPoses = ColliderPoses.Read(data.Get("arm_poses"), this);
-        _footPoses = ColliderPoses.Read(data.Get("foot_poses"), this);
-        DataNode eyeColours = data.Get("eye_colours");
+        base.ReadValues();
+        _headPoses = ColliderPoses.From(Values.HeadPoses, this);
+        _armPoses = ColliderPoses.From(Values.ArmPoses, this);
+        _footPoses = ColliderPoses.From(Values.FootPoses, this);
+        KraidEyeColoursData eyeColours = Values.EyeColours;
         _channelSteps.Clear();
-        _channelSteps.AddRange(eyeColours.List("steps").Select(step => step.AsInt()));
+        _channelSteps.AddRange(eyeColours.Steps);
         if (_channelSteps.Count < 2)
-            throw eyeColours.Problem("must give the steps of a channel of colour, at least the darkest and the brightest");
-        _picturedEyes = ReadEyes(eyeColours, "pictured");
-        _hurtEyes = ReadEyes(eyeColours, "hurt");
+            throw new InvalidDataException("Kraid's eye colours must give the steps of a channel of colour, at least the darkest and the brightest.");
+        _picturedEyes = ReadEyes(eyeColours.Pictured, "pictured");
+        _hurtEyes = ReadEyes(eyeColours.Hurt, "hurt");
         _healthShades.Clear();
-        _healthShades.AddRange(data.List("health_shades").Select(band =>
-            (band.Int("health"), ColourChange.Read(band.Get("body")), ColourChange.Read(band.Get("parts")), ReadEyes(band, "eyes"))));
+        _healthShades.AddRange(Values.HealthShades.Select(band =>
+            (band.Health, ColourChange.From(band.Body), ColourChange.From(band.Parts), ReadEyes(band.Eyes, "eyes"))));
         if (_healthShades.Count == 0)
-            throw data.Problem("must give at least one of its health shades");
-        DataNode hurt = data.Get("mouth_hit_colours");
-        (_hurtBody, _hurtParts) = (ColourChange.Read(hurt.Get("body")), ColourChange.Read(hurt.Get("parts")));
-        _deathColours = ColourChange.Read(data.Get("death_colours"));
-        _scatteredDrops = DropTable.Read(data.Get("scattered_drops"));
-        DataNode fades = data.Get("backdrop_fades");
-        foreach ((List<ColourChange> fade, string name) in new[]
-            { (_growingBackdrop, "growing"), (_dyingBackdrop, "dying"), (_dyingUngrownBackdrop, "dying_before_grown"), (_sunkBackdrop, "sunk") })
+            throw new InvalidDataException("Kraid must be given at least one of his health shades.");
+        KraidHurtColoursData hurt = Values.MouthHitColours;
+        (_hurtBody, _hurtParts) = (ColourChange.From(hurt.Body), ColourChange.From(hurt.Parts));
+        _deathColours = ColourChange.From(Values.DeathColours);
+        _scatteredDrops = DropTable.From(Values.ScatteredDrops);
+        KraidBackdropFadesData fades = Values.BackdropFades;
+        foreach ((List<ColourChange> fade, List<ColourChangeData> given, string name) in new[]
+            {
+                (_growingBackdrop, fades.Growing, "growing"), (_dyingBackdrop, fades.Dying, "dying"),
+                (_dyingUngrownBackdrop, fades.DyingBeforeGrown, "dying_before_grown"), (_sunkBackdrop, fades.Sunk, "sunk"),
+            })
         {
             fade.Clear();
-            fade.AddRange(fades.List(name).Select(ColourChange.Read));
+            fade.AddRange(given.Select(ColourChange.From));
             if (fade.Count == 0)
-                throw fades.Problem($"must give at least one step of its backdrop's fade \"{name}\"");
+                throw new InvalidDataException($"Kraid must be given at least one step of his backdrop's fade \"{name}\".");
         }
 
         if (_hurtEyes.Length != _picturedEyes.Length || _healthShades.Any(band => band.Eyes.Length != _picturedEyes.Length))
-            throw data.Problem("must give the colours of each of its eyes, as many as its pictures have, wherever it gives its eyes' colours");
-        DataNode flash = data.Get("hurt_flash");
-        _hurtFlashWait = flash.Int("wait");
+            throw new InvalidDataException("Kraid must be given the colours of each of his eyes, as many as his pictures have, wherever his eyes' colours are given.");
+        KraidHurtFlashData flash = Values.HurtFlash;
+        _hurtFlashWait = flash.Wait;
         _hurtFlash.Clear();
-        _hurtFlash.AddRange(flash.List("steps").Select(step => (step.Flag("hurt"), step.Int("updates"))));
-        DataNode spit = data.Get("spit");
-        _spitFrom = PixelOffset.FromWhole(spit.Int("x"), spit.Int("y"));
-        _spitRise = spit.Distance("rise");
+        _hurtFlash.AddRange(flash.Steps.Select(step => (step.Hurt, step.Updates)));
+        KraidSpitData spit = Values.Spit;
+        _spitFrom = PixelOffset.FromWhole(spit.X, spit.Y);
+        _spitRise = spit.Rise;
         _spitSpeeds.Clear();
-        _spitSpeeds.AddRange(spit.List("speeds").Select(speed => speed.AsPixels()));
+        _spitSpeeds.AddRange(spit.Speeds);
         if (_spitSpeeds.Count != 8)
-            throw spit.Problem("must give the eight speeds its roll of eight picks from");
-        _deathSpikes = PatchSequence.Read(data.Get("death_spikes"));
+            throw new InvalidDataException("Kraid's spit must give the eight speeds its roll of eight picks from.");
+        _deathSpikes = PatchSequence.From(Values.DeathSpikes);
         _bodyEdge.Clear();
-        _bodyEdge.AddRange(data.List("body_edge").Select(row => (row.Int("from"), row.Int("left"))));
+        _bodyEdge.AddRange(Values.BodyEdge.Select(row => (row.From, row.Left)));
         if (_bodyEdge.Count == 0)
-            throw data.Problem("must give at least one row of its body's edge");
+            throw new InvalidDataException("Kraid must be given at least one row of his body's edge.");
         _ceilingRocks.Clear();
-        _ceilingRocks.AddRange(data.List("ceiling_rocks").Select(rock => new Crumble(0, rock.Int("x"), PatchSequence.Read(rock.Get("crumble")),
-            rock.Has("also") ? [.. rock.List("also").Select(PatchSequence.Read)] : [])));
+        _ceilingRocks.AddRange(Values.CeilingRocks.Select(rock => new Crumble(0, rock.X, PatchSequence.From(rock.Crumble),
+            [.. (rock.Also ?? []).Select(PatchSequence.From)])));
         _sinkCrumbles.Clear();
-        _sinkCrumbles.AddRange(data.List("sink_crumbles").Select(step => new Crumble(step.Int("y"), step.Int("x"), PatchSequence.Read(step.Get("crumble")), [])));
+        _sinkCrumbles.AddRange(Values.SinkCrumbles.Select(step => new Crumble(step.Y, step.X, PatchSequence.From(step.Crumble), [])));
         _walks.Clear();
-        foreach (DataNode row in data.List("walks"))
-            _walks[row.Int("from")] = [.. row.List("to").Select(walk => new Walk(walk.Int("weight"), walk.Int("to"), walk.Int("updates")))];
+        foreach (KraidWalksData row in Values.Walks)
+            _walks[row.From] = [.. row.To.Select(walk => new Walk(walk.Weight, walk.To, walk.Updates))];
     }
 
     /// <inheritdoc/>
@@ -1367,24 +1370,23 @@ public partial class Kraid : Enemy
     private Color ColourOf(EyeColour eye) =>
         Color.Color8((byte)_channelSteps[eye.Red], (byte)_channelSteps[eye.Green], (byte)_channelSteps[eye.Blue]);
 
-    /// <summary>Reads the colours of its eyes a group names, one for each eye, as the steps of each channel.</summary>
-    private EyeColour[] ReadEyes(DataNode group, string name)
+    /// <summary>The colours of his eyes <paramref name="given"/> under <paramref name="name"/>; at least one.</summary>
+    private EyeColour[] ReadEyes(List<string> given, string name)
     {
-        EyeColour[] eyes = [.. group.List(name).Select(ReadEye)];
-        return eyes.Length > 0 ? eyes : throw group.Problem($"must give the colours of its eyes in \"{name}\"");
+        EyeColour[] eyes = [.. given.Select(ReadEye)];
+        return eyes.Length > 0 ? eyes : throw new InvalidDataException($"Kraid must be given the colours of his eyes in \"{name}\".");
     }
 
-    /// <summary>One colour of its eyes, written as six hexadecimal digits, each channel one of the steps a channel moves through.</summary>
-    private EyeColour ReadEye(DataNode colour)
+    /// <summary>The colour of an eye <paramref name="text"/> names, by the steps of a channel of colour.</summary>
+    private EyeColour ReadEye(string text)
     {
-        string text = colour.AsText();
         if (text.Length != 6 || !text.All(Uri.IsHexDigit))
-            throw colour.Problem($"names the colour \"{text}\", which is not six hexadecimal digits");
+            throw new InvalidDataException($"Kraid's data names the eye colour \"{text}\", which is not six hexadecimal digits.");
         int Step(string channel)
         {
             int value = Convert.ToInt32(channel, 16);
             int step = _channelSteps.IndexOf(value);
-            return step >= 0 ? step : throw colour.Problem($"names the colour \"{text}\", one of whose channels, {value}, is none of the steps of a channel");
+            return step >= 0 ? step : throw new InvalidDataException($"Kraid's data names the eye colour \"{text}\", one of whose channels, {value}, is none of the steps of a channel.");
         }
 
         return new EyeColour(Step(text[..2]), Step(text[2..4]), Step(text[4..]));

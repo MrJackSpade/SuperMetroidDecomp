@@ -99,4 +99,57 @@ public sealed partial class MotherBrainValues : EnemyValues
 
     /// <summary>The effect that shows a piece thrown from the way out.</summary>
     public string DoorFragmentEffect { get; set; } = "";
+    /// <summary>The boxes each part of her touches with, by the part, each by its edges.</summary>
+    public Dictionary<string, List<EdgesData>> Contacts { get; set; } = [];
+
+    /// <summary>The shapes of her colliders, each by its name.</summary>
+    public Dictionary<string, ColliderPoseData> Shapes { get; set; } = [];
+
+    /// <summary>Her colours as her fight changes them.</summary>
+    public MotherBrainColoursData Colours { get; set; } = new();
+
+    /// <summary>The lights of her room.</summary>
+    public MotherBrainLightsData RoomLights { get; set; } = new();
+
+    /// <summary>The rise and drain of her room's liquid.</summary>
+    public LiquidMotionsData Liquid { get; set; } = new();
+
+    /// <summary>The drops of her room's tubes as she seems to die.</summary>
+    public List<TubeDropData> TubeDrops { get; set; } = [];
+
+    /// <summary>Where the explosions of her seeming death are shown.</summary>
+    public List<Point> FakeDeathExplosions { get; set; } = [];
+
+    /// <summary>Where the dust of her ascent is shown.</summary>
+    public List<Point> AscentDust { get; set; } = [];
+
+    /// <summary>Where the dust of the sealed wall is shown.</summary>
+    public List<Point> SealedWallDust { get; set; } = [];
+
+    /// <summary>The patches of the sealed wall.</summary>
+    public List<string> SealedWallPatches { get; set; } = [];
+
+    /// <summary>The patches of the mural.</summary>
+    public List<string> MuralPatches { get; set; } = [];
+
+    /// <summary>The patch of the ceiling.</summary>
+    public string CeilingPatch { get; set; } = "";
+
+    /// <summary>The flash of her room as she seems to die.</summary>
+    public MotherBrainFlashData RoomFlash { get; set; } = new();
+
+    /// <summary>Where the explosions of her rainbow beam are shown, from her place.</summary>
+    public List<Point> RainbowExplosions { get; set; } = [];
+
+    /// <summary>The groups of four places the explosions of her death are shown at, from her place.</summary>
+    public List<List<Point>> DeathExplosions { get; set; } = [];
+
+    /// <summary>Where the dust of the escape door is shown.</summary>
+    public List<Point> EscapeDoorDust { get; set; } = [];
+
+    /// <summary>The fragments of the escape door.</summary>
+    public List<DoorFragmentData> EscapeDoorFragments { get; set; } = [];
+
+    /// <summary>The change of the escape door.</summary>
+    public PatchSequenceData EscapeDoorChange { get; set; } = new();
 }

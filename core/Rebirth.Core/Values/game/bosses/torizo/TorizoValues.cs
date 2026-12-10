@@ -63,4 +63,24 @@ public sealed partial class TorizoValues : EnemyValues
 
     /// <summary>How many things it drops when it is gone.</summary>
     public int DeathDrops { get; set; } = 16;
+    /// <summary>Its colourings, each by its name.</summary>
+    public Dictionary<string, ColourChangeData> Colourings { get; set; } = [];
+
+    /// <summary>Its colours from each health down; none when not given.</summary>
+    public List<TorizoHealthColouringData>? HealthColourings { get; set; }
+
+    /// <summary>The colours of its belly glowing, each by its name.</summary>
+    public Dictionary<string, ColourChangeData> GlowingBellies { get; set; } = [];
+
+    /// <summary>The steps of its belly's glow.</summary>
+    public ColourStepsData BellyGlow { get; set; } = new();
+
+    /// <summary>What its death scatters.</summary>
+    public DropTableData ScatteredDrops { get; set; } = new();
+
+    /// <summary>Where what its death leaves is scattered.</summary>
+    public ScatterData DropScatter { get; set; } = new();
+
+    /// <summary>The box of its body in its fight; none when not given.</summary>
+    public Box? FightBody { get; set; }
 }

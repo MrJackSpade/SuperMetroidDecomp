@@ -26,7 +26,4 @@ public sealed partial class KraidLintValues : EnemyValues
     public string FireSound { get; set; } = "";
 
     /// <summary>How far its point lies from its place, in pixels; left, when less than nothing.</summary>
-    public int PointX { get; set; } = -26;
-    /// <summary>The colours it flashes as it is hurt.</summary>
-    public ColourChangeData HurtColours { get; set; } = [];
-}
+    public int PointX { get; set; } = -26;}

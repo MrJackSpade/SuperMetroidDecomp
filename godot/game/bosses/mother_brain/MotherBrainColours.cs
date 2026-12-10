@@ -47,25 +47,25 @@ public sealed class MotherBrainColours
 
     /// <summary>Reads her colours from her data's "colours".</summary>
     /// <exception cref="InvalidDataException">A list is empty, or the rainbow left after her beam runs out is not one of the rainbow's.</exception>
-    public MotherBrainColours(DataNode colours)
+    public MotherBrainColours(MotherBrainColoursData colours)
     {
         ArgumentNullException.ThrowIfNull(colours);
-        ColourChange[] Steps(string name) => colours.List(name).Count > 0
-            ? [.. colours.List(name).Select(ColourChange.Read)]
+        static ColourChange[] Steps(List<ColourChangeData> steps, string name) => steps.Count > 0
+            ? [.. steps.Select(ColourChange.From)]
             : throw new InvalidDataException($"Mother Brain's colours list no step of \"{name}\".");
-        _phaseTwo = ColourChange.Read(colours.Get("phase_two"));
-        _restored = ColourChange.Read(colours.Get("restored"));
-        _fakeDeathToGrey = Steps("fake_death_to_grey");
-        _fakeDeathFromGrey = Steps("fake_death_from_grey");
-        _rainbow = Steps("rainbow");
-        _toGrey = Steps("to_grey");
-        _fromGrey = Steps("from_grey");
-        _death = Steps("death");
-        _corpse = Steps("corpse");
-        _health = [.. colours.List("health").Select(band => (band.Int("least"), ColourChange.Read(band.Get("colours"))))];
+        _phaseTwo = ColourChange.From(colours.PhaseTwo);
+        _restored = ColourChange.From(colours.Restored);
+        _fakeDeathToGrey = Steps(colours.FakeDeathToGrey, "fake_death_to_grey");
+        _fakeDeathFromGrey = Steps(colours.FakeDeathFromGrey, "fake_death_from_grey");
+        _rainbow = Steps(colours.Rainbow, "rainbow");
+        _toGrey = Steps(colours.ToGrey, "to_grey");
+        _fromGrey = Steps(colours.FromGrey, "from_grey");
+        _death = Steps(colours.Death, "death");
+        _corpse = Steps(colours.Corpse, "corpse");
+        _health = [.. colours.Health.Select(band => (band.Least, ColourChange.From(band.Colours)))];
         if (_health.Length == 0 || _health[^1].Least != 0)
             throw new InvalidDataException("Mother Brain's colours of how hurt she is do not end with a band that holds all health down to none.");
-        _drainedRainbow = colours.Int("drained_rainbow");
+        _drainedRainbow = colours.DrainedRainbow;
         if (_drainedRainbow < 0 || _drainedRainbow >= _rainbow.Length)
             throw new InvalidDataException($"Mother Brain's rainbow left after her beam runs out is its step {_drainedRainbow}, of {_rainbow.Length}.");
     }

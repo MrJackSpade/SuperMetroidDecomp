@@ -220,33 +220,36 @@ public partial class Crocomire : Enemy, ILatchable
     public int WallRumble => _dying == Dying.Rumbling ? _rumbleOffset : 0;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _poses = ColliderPoses.Read(data.Get("poses"), this);
+        base.ReadValues();
+        _poses = ColliderPoses.From(Values.Poses, this);
         _partsIn.Clear();
         _mouthIn.Clear();
-        foreach ((string name, DataNode pose) in data.Get("poses").Entries())
+        foreach ((string name, CrocomirePoseData pose) in Values.Poses)
         {
             var parts = new Dictionary<string, PiecePart>(StringComparer.Ordinal);
-            foreach ((string part, DataNode shot) in pose.Get("shots").Entries())
-                parts[part] = new PiecePart(shot.AsText(), pose.Get("touches").Text(part));
+            foreach ((string part, string shot) in pose.Shots)
+            {
+                parts[part] = new PiecePart(shot, pose.Touches.TryGetValue(part, out string? touch)
+                    ? touch : throw new InvalidDataException($"Crocomire's pose \"{name}\" says nothing of how its part \"{part}\" answers a touch."));
+            }
+
             _partsIn[name] = parts;
-            _mouthIn[name] = pose.Text("mouth");
+            _mouthIn[name] = pose.Mouth;
         }
 
-        DataNode volley = data.Get("volley");
-        _volleyReach = volley.Int("reach");
+        _volleyReach = Values.Volley.Reach;
         _volley.Clear();
-        _volley.AddRange(volley.List("gradients").Select(gradient => gradient.AsInt()));
-        _spitFrom = PixelOffset.FromWhole(data.Get("spit").Int("x"), data.Get("spit").Int("y"));
-        _spitFirstStep = data.Get("spit").Int("first_step");
+        _volley.AddRange(Values.Volley.Gradients);
+        _spitFrom = PixelOffset.FromWhole(Values.Spit.X, Values.Spit.Y);
+        _spitFirstStep = Values.Spit.FirstStep;
         _rumbles.Clear();
-        _rumbles.AddRange(data.List("rumbles").Select(rumble => (rumble.Int("return"), rumble.Int("extreme"), rumble.Int("repeats"), rumble.Int("speed"))));
+        _rumbles.AddRange(Values.Rumbles.Select(rumble => (rumble.Return, rumble.Extreme, rumble.Repeats, rumble.Speed)));
         _acidScript.Clear();
-        foreach (DataNode step in data.List("acid_script"))
+        foreach (string step in Values.AcidScript)
         {
-            string[] parts = step.AsText().Split(':');
+            string[] parts = step.Split(':');
             int Number(int index) => int.Parse(parts[index], CultureInfo.InvariantCulture);
             _acidScript.Add(parts[0] switch
             {
@@ -257,38 +260,37 @@ public partial class Crocomire : Enemy, ILatchable
                 "melt" => new AcidStep(Acid.Melt, MeltUpdates, Number(1), Number(2), ""),
                 "sound" => new AcidStep(Acid.Sound, 0, 0, 0, parts[1]),
                 "body" => new AcidStep(Acid.Body, 0, 0, 0, parts[1]),
-                _ => throw step.Problem("is nothing Crocomire does in the acid"),
+                _ => throw new InvalidDataException($"\"{step}\" is nothing Crocomire does in the acid."),
             });
         }
 
         if (_acidScript.Count == 0 || _acidScript[0].Does != Acid.Sink)
-            throw data.Problem("must begin what Crocomire does in the acid with a sink");
+            throw new InvalidDataException("What Crocomire does in the acid must begin with a sink.");
         _meltLooks.Clear();
-        foreach ((string body, DataNode looks) in data.Get("melt_looks").Entries())
-            _meltLooks[body] = [.. looks.Items().Select(look => (look.Int("from_y"), look.Text("timeline")))];
-        DataNode fragments = data.Get("bridge_fragments");
-        _fragmentY = fragments.Int("y");
-        _fragmentSlowestFall = fragments.Distance("slowest_fall");
+        foreach ((string body, List<CrocomireMeltLookData> looks) in Values.MeltLooks)
+            _meltLooks[body] = [.. looks.Select(look => (look.FromY, look.Timeline))];
+        CrocomireFragmentsData fragments = Values.BridgeFragments;
+        _fragmentY = fragments.Y;
+        _fragmentSlowestFall = fragments.SlowestFall;
         _fragmentXs.Clear();
-        _fragmentXs.AddRange(fragments.List("xs").Select(x => x.AsInt()));
-        DataNode pieces = data.Get("spike_pieces");
-        _spikeWallTop = PixelPosition.FromWhole(pieces.Int("x"), pieces.Int("y"));
-        _pieceLaunchSpeed = pieces.Distance("launch_speed");
-        _pieceGravity = pieces.Distance("gravity");
-        _pieceLandingY = pieces.Int("landing_y");
+        _fragmentXs.AddRange(fragments.Xs);
+        CrocomireSpikePiecesData pieces = Values.SpikePieces;
+        _spikeWallTop = PixelPosition.FromWhole(pieces.X, pieces.Y);
+        _pieceLaunchSpeed = pieces.LaunchSpeed;
+        _pieceGravity = pieces.Gravity;
+        _pieceLandingY = pieces.LandingY;
         _spikePieces.Clear();
-        _spikePieces.AddRange(pieces.List("pieces").Select(piece =>
-            new SpikePiece(piece.Int("depth"), piece.Distance("growth"), piece.Distance("most"), piece.Int("fastest"), piece.Text("sound"))));
-        DataNode screens = data.Get("screens");
-        static Vector2I Screen(DataNode at) => new(at.Int("x"), at.Int("y"));
+        _spikePieces.AddRange(pieces.Pieces.Select(piece => new SpikePiece(piece.Depth, piece.Growth, piece.Most, piece.Fastest, piece.Sound)));
+        CrocomireScreensData screens = Values.Screens;
+        static Vector2I Screen(Point at) => new(at.X, at.Y);
         _behindWallScreens.Clear();
-        _behindWallScreens.AddRange(screens.List("behind_wall").Select(Screen));
+        _behindWallScreens.AddRange(screens.BehindWall.Select(Screen));
         _arenaScreens.Clear();
-        _arenaScreens.AddRange(screens.List("arena").Select(Screen));
-        _hiddenWallScreen = Screen(screens.Get("hidden_wall"));
-        _bridgeLeftScreen = Screen(screens.Get("bridge_left"));
-        _bridgeScreen = Screen(screens.Get("bridge"));
-        _bridgeLeftShutFromX = screens.Int("bridge_left_shut_from_x");
+        _arenaScreens.AddRange(screens.Arena.Select(Screen));
+        _hiddenWallScreen = Screen(screens.HiddenWall);
+        _bridgeLeftScreen = Screen(screens.BridgeLeft);
+        _bridgeScreen = Screen(screens.Bridge);
+        _bridgeLeftShutFromX = screens.BridgeLeftShutFromX;
     }
 
     /// <summary>Sets how one screen of its room lets the view in.</summary>

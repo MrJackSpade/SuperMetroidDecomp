@@ -262,4 +262,42 @@ public sealed partial class SamusValues : PlayerValues
     /// spin's sound, as the cartridge's spin movement asks for it by the frame her pose's animation is on.
     /// </summary>
     public int[] UnderwaterSpinSoundPictures { get; set; } = [];
+    /// <summary>Her timelines, each by its name.</summary>
+    public Dictionary<string, TimelineData>? Timelines { get; set; }
+
+    /// <summary>The powers of her body, each by its name.</summary>
+    public Dictionary<string, BodyPowerData>? BodyPowers { get; set; }
+
+    /// <summary>Where her shots leave her, by stance, facing and aim.</summary>
+    public Dictionary<string, Dictionary<string, Dictionary<string, Point>>>? Muzzles { get; set; }
+
+    /// <summary>Where her grapple leaves her, by stance, facing and aim.</summary>
+    public Dictionary<string, Dictionary<string, Dictionary<string, Point>>>? GrappleOrigins { get; set; }
+
+    /// <summary>The height of her shots, by her look.</summary>
+    public Dictionary<string, int>? ShotHeights { get; set; }
+
+    /// <summary>Her grapple beam.</summary>
+    public SamusGrappleData? Grapple { get; set; }
+
+    /// <summary>Her charge flare.</summary>
+    public ChargeFlareData? ChargeFlare { get; set; }
+
+    /// <summary>The cover of her arm cannon.</summary>
+    public ArmCannonData? ArmCannon { get; set; }
+
+    /// <summary>The roll of her ball.</summary>
+    public BallRollData? BallRoll { get; set; }
+
+    /// <summary>The light of her suit as she takes one up.</summary>
+    public SuitLightData SuitLight { get; set; } = new();
+
+    /// <summary>The special attacks, by the one beam she must carry for each: the data file of the shot of its four lights.</summary>
+    public Dictionary<string, string>? SpecialAttacks { get; set; }
+
+    /// <summary>How each bomb of a spread is thrown, left to right, across and down, in pixels an update.</summary>
+    public List<FinePoint> BombSpreadThrows { get; set; } = [];
+
+    /// <summary>The special attacks whose last two lights are shots of their own, by the beam: the data file of that shot.</summary>
+    public Dictionary<string, string> SpecialAttackTrails { get; set; } = [];
 }

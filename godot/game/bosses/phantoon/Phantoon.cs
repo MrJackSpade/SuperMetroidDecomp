@@ -266,44 +266,43 @@ public partial class Phantoon : Enemy
         _phase is (Phase.EyeTracks or Phase.BecomeSolidAndSwoop or Phase.Swooping or Phase.TrackDuringRain) && base.IsHitBy(side);
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _path.Clear();
-        foreach (char step in data.Text("path"))
+        foreach (char step in Values.Path)
         {
             _path.Add(step switch
             {
                 '1' => (-1, 1), '2' => (0, 1), '3' => (1, 1), '4' => (-1, 0), '6' => (1, 0), '7' => (-1, -1), '8' => (0, -1), '9' => (1, -1),
-                _ => throw data.Problem($"has a path step '{step}' that no way on a number pad stands for"),
+                _ => throw new InvalidDataException($"Phantoon's path has a step '{step}' that no way on a number pad stands for."),
             });
         }
 
-        DataNode cleared = data.Get("cleared_place");
-        _clearedPlace = new Vector2I(cleared.Int("x"), cleared.Int("y"));
-        DataNode door = data.Get("fight_door");
-        _doorHeldPatch = door.Text("held");
-        (_doorCloses, _doorOpens) = (PatchSequence.Read(door.Get("closes")), PatchSequence.Read(door.Get("opens")));
+        _clearedPlace = new Vector2I(Values.ClearedPlace.X, Values.ClearedPlace.Y);
+        PhantoonDoorData door = Values.FightDoor;
+        _doorHeldPatch = door.Held;
+        (_doorCloses, _doorOpens) = (PatchSequence.From(door.Closes), PatchSequence.From(door.Opens));
         _rainPatterns.Clear();
-        _rainPatterns.AddRange(data.List("rain_patterns").Select(pattern => (pattern.Int("path_place"), pattern.Int("x"), pattern.Int("y"))));
+        _rainPatterns.AddRange(Values.RainPatterns.Select(pattern => (pattern.PathPlace, pattern.X, pattern.Y)));
         if (_path.Count == 0 || _rainPatterns.Count != 8)
-            throw data.Problem("must give a path and eight rain patterns");
-        static (int From, int Digits) Field(DataNode field) => (field.Int("from"), field.Int("digits"));
+            throw new InvalidDataException("Phantoon must be given a path and eight rain patterns.");
+        static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
         _appearSounds.Clear();
-        _appearSounds.AddRange(data.List("appear_sounds").Select(sound => sound.AsText()));
+        _appearSounds.AddRange(Values.AppearSounds);
         _healthBands.Clear();
-        _healthBands.AddRange(data.List("health_bands").Select(band => band.AsInt()));
+        _healthBands.AddRange(Values.HealthBands);
         if (_appearSounds.Count == 0 || _healthBands.Count == 0)
-            throw data.Problem("must give at least one sound of its appearing and one band of its health");
-        _scatteredDrops = DropTable.Read(data.Get("scattered_drops"));
-        DataNode scatter = data.Get("drop_scatter");
-        _dropCorner = new Vector2I(scatter.Int("x"), scatter.Int("y"));
-        _dropAcross = Field(scatter.Get("across"));
-        _dropDown = Field(scatter.Get("down"));
+            throw new InvalidDataException("Phantoon must be given at least one sound of its appearing and one band of its health.");
+        _scatteredDrops = DropTable.From(Values.ScatteredDrops);
+        ScatterData scatter = Values.DropScatter;
+        _dropCorner = new Vector2I(scatter.X, scatter.Y);
+        _dropAcross = Field(scatter.Across);
+        _dropDown = Field(scatter.Down);
         _powerOn.Clear();
-        _powerOn.AddRange(data.List("power_on").Select(Engine.Ui.ColourChange.Read));
+        _powerOn.AddRange(Values.PowerOn.Select(Engine.Ui.ColourChange.From));
         if (_powerOn.Count == 0)
-            throw data.Problem("must give at least one step of the ship's power coming back");
+            throw new InvalidDataException("Phantoon must be given at least one step of the ship's power coming back.");
     }
 
     /// <summary>Which band of its health it is in, from nothing up: it changes colour as it is worn down.</summary>

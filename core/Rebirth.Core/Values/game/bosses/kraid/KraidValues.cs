@@ -42,4 +42,51 @@ public sealed partial class KraidValues : EnemyValues
 
     /// <summary>The sound of a rock flying, and of its rumbling as it sinks, by name.</summary>
     public string RockSound { get; set; } = "";
+    /// <summary>The poses of his head's colliders, each by its name.</summary>
+    public Dictionary<string, ColliderPoseData> HeadPoses { get; set; } = [];
+
+    /// <summary>The poses of his arm's colliders, each by its name.</summary>
+    public Dictionary<string, ColliderPoseData> ArmPoses { get; set; } = [];
+
+    /// <summary>The poses of his foot's colliders, each by its name.</summary>
+    public Dictionary<string, ColliderPoseData> FootPoses { get; set; } = [];
+
+    /// <summary>The colours of his eyes.</summary>
+    public KraidEyeColoursData EyeColours { get; set; } = new();
+
+    /// <summary>His colours from each health down; at least one.</summary>
+    public List<KraidShadeData> HealthShades { get; set; } = [];
+
+    /// <summary>His colours as he is hit in the mouth.</summary>
+    public KraidHurtColoursData MouthHitColours { get; set; } = new();
+
+    /// <summary>His colours as he dies.</summary>
+    public ColourChangeData DeathColours { get; set; } = [];
+
+    /// <summary>What his death scatters.</summary>
+    public DropTableData ScatteredDrops { get; set; } = new();
+
+    /// <summary>The fades of his backdrop.</summary>
+    public KraidBackdropFadesData BackdropFades { get; set; } = new();
+
+    /// <summary>His flash on being hurt.</summary>
+    public KraidHurtFlashData HurtFlash { get; set; } = new();
+
+    /// <summary>His spit.</summary>
+    public KraidSpitData Spit { get; set; } = new();
+
+    /// <summary>The spikes that show as he dies.</summary>
+    public PatchSequenceData DeathSpikes { get; set; } = new();
+
+    /// <summary>The rows of his body's edge; at least one.</summary>
+    public List<KraidEdgeData> BodyEdge { get; set; } = [];
+
+    /// <summary>The rocks of the ceiling that crumble as he rises.</summary>
+    public List<KraidRockData> CeilingRocks { get; set; } = [];
+
+    /// <summary>The crumblings of the floor as he sinks.</summary>
+    public List<KraidSinkCrumbleData> SinkCrumbles { get; set; } = [];
+
+    /// <summary>The walks he may take, by the place they start at.</summary>
+    public List<KraidWalksData> Walks { get; set; } = [];
 }

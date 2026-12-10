@@ -269,30 +269,30 @@ export/android/android_sdk_path = "$($sdk -replace '\\', '/')"
     $log = Join-Path $run 'device.log'
     Set-Content $log '' -Encoding utf8
     $processId = $null
-    $exitCode = $null
-    $crashed = $false
-    $clock = [Diagnostics.Stopwatch]::StartNew()
-    while ($null -eq $exitCode) {
+    $movieCode = $null
+    # What the device has logged since the last look: the movie's process's lines kept, Godot's printed, the movie's
+    # last line read for its code.
+    $drain = {
         $line = $null
         while ($lines.TryDequeue([ref]$line)) {
-            if ($null -eq $processId -and $line -match "Start proc (\d+):$([regex]::Escape($package))/") { $processId = $Matches[1] }
-            if ($null -eq $processId -or $line -notmatch '^\S+ \S+\s+(\d+)\s+\d+ \w (\S+)\s*: (.*)$' -or $Matches[1] -ne $processId) { continue }
+            if ($null -eq $script:processId -and $line -match "Start proc (\d+):$([regex]::Escape($package))/") { $script:processId = $Matches[1] }
+            if ($null -eq $script:processId -or $line -notmatch '^\S+ \S+\s+(\d+)\s+\d+ \w (\S+)\s*: (.*)$' -or $Matches[1] -ne $script:processId) { continue }
             Add-Content $log $line -Encoding utf8
             if ($Matches[2] -eq 'godot') {
                 Write-Output $Matches[3]
-                if ($Matches[3] -match '^MOVIE EXIT (\d+)$') { $exitCode = [int]$Matches[1] }
+                if ($Matches[3] -match '^MOVIE EXIT (\d+)$') { $script:movieCode = [int]$Matches[1] }
             }
         }
-        if ($null -ne $exitCode) { break }
+    }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    # Followed until the process is gone, not only to the movie's last line: a crash as the game quits is a crash.
+    while ($true) {
+        . $drain
         Start-Sleep -Seconds 1
         if ($null -ne $processId -and -not ((Invoke-Adb @('shell', "pidof $package || true")) -join '').Trim()) {
-            # The process is gone without the movie's last line: it crashed, or was ended.
             Start-Sleep -Seconds 2
-            while ($lines.TryDequeue([ref]$line)) {
-                if ($line -match '^\S+ \S+\s+(\d+)\s' -and $Matches[1] -eq $processId) { Add-Content $log $line -Encoding utf8 }
-            }
-            $exitCode = 2
-            $crashed = $true
+            . $drain
+            break
         }
     }
     $logcat.Kill()
@@ -301,15 +301,20 @@ export/android/android_sdk_path = "$($sdk -replace '\\', '/')"
     # Everything the game prints is in the device's log, which is kept whole: the game's own log file is written
     # where the game's package keeps it (project.godot, file_logging), which the movie's package cannot write.
     Write-Output "Played for $([int]$clock.Elapsed.TotalSeconds) s; the device's log of the movie's process is $log."
+    $report = @(Invoke-Adb @('logcat', '-d', '-b', 'crash', '-v', 'threadtime', '-T', $since) |
+            Where-Object { ($_ -match '^\S+ \S+\s+(\d+)\s' -and $Matches[1] -eq $processId) -or $_ -match ' DEBUG ' })
+    $crashed = @($report | Where-Object { $_ -match "Fatal signal .* pid $processId " }).Count -gt 0
     if ($crashed) {
-        $report = @(Invoke-Adb @('logcat', '-d', '-b', 'crash', '-v', 'threadtime', '-T', "`"$since`"") | Where-Object { $_ -match "^\S+ \S+\s+(\d+)\s" -and $Matches[1] -eq $processId -or $_ -match ' DEBUG ' })
         $crash = Join-Path $run 'crash.txt'
         Set-Content $crash $report -Encoding utf8
-        Write-Output "CRASHED: the movie's process ($processId) ended before the movie did. Its crash report is $crash."
+        $when = if ($null -eq $movieCode) { 'before the movie ended' } else { "as it quit, after the movie ended with $movieCode" }
+        Write-Output "CRASHED: the movie's process ($processId) crashed $when. Its crash report is $crash."
         $report | Where-Object { $_ -match 'Fatal signal|Abort message|Cause:' } | Write-Output
         Write-NamedFrames $report $build $ndkBin
+        exit 2
     }
-    exit $exitCode
+    if ($null -eq $movieCode) { throw "The movie's process ($processId) ended without a crash and without the movie's last line." }
+    exit $movieCode
 }
 catch {
     [Console]::Error.WriteLine("$($_.Exception.ToString())`n$($_.ScriptStackTrace)")

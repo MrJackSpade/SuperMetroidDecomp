@@ -28,7 +28,7 @@ public sealed partial class EngineAssetWriter
         // half a block right of the pad's left edge, three blocks above the pad. A display's cells are counted from
         // the block the old game places the station on, which is the pad's left block or lies -leftArm blocks right
         // of the left arm.
-        JsonObject Display(StationAnimation animation, int stationX, int stationY)
+        TimelineData Display(StationAnimation animation, int stationX, int stationY)
         {
             (List<IAnimationBeat<StationDraw, NoAnimationCue>> lead, List<IAnimationBeat<StationDraw, NoAnimationCue>>? cycle) =
                 EngineTimelines.Played(StationAnimationDefinitions.Segments, StationAnimationDefinitions.Animations[animation]);
@@ -47,8 +47,8 @@ public sealed partial class EngineAssetWriter
 
         // The save station: Samus stands in it.
         const int savePadX = -block / 2, savePadY = 3 * block;
-        _tree.WriteData("objects/save_station_rest.json", Display(StationAnimation.SaveIdle, savePadX, savePadY));
-        _tree.WriteData("objects/save_station_working.json", Display(StationAnimation.SaveFlash, savePadX, savePadY));
+        _tree.WriteData("objects/save_station_rest.json", Display(StationAnimation.SaveIdle, savePadX, savePadY).Serialize());
+        _tree.WriteData("objects/save_station_working.json", Display(StationAnimation.SaveFlash, savePadX, savePadY).Serialize());
 
         // Its electricity: a band that sweeps down the pod over and over while the save is made. The old game places
         // it from the pad's block and moves it a step each update.
@@ -60,13 +60,13 @@ public sealed partial class EngineAssetWriter
             string band = EnemySheetDefinitions.ProjectileFrameName(EnemyProjectileFrameId.SaveStationElectricityBand);
             EngineSheetPictures pictures = _sheets.CutSpawned(_tree, "objects/station/electricity", EngineSheets.SharedSpawner, [band]);
             Offset16<RoomBlocks> from = SaveStationElectricityDefinitions.BlocksFromTrigger;
-            var steps = [];
+            var steps = new List<TimelineStepData>();
             foreach (IAnimationBeat<Offset16<RoomPixels>, EnemyProjectileCommonCue> beat in lead)
             {
                 switch (beat)
                 {
                     case AnimationBeat<Offset16<RoomPixels>, EnemyProjectileCommonCue>.Frame frame:
-                        steps.Add(new()
+                        steps.Add(new TimelineStepData
                         {
                             Picture = pictures.Of(band),
                             Updates = frame.Duration,
@@ -81,11 +81,11 @@ public sealed partial class EngineAssetWriter
                 }
             }
 
-            _tree.WriteData("objects/save_station_electricity.json", new()
+            _tree.WriteData("objects/save_station_electricity.json", new TimelineData
             {
                 Steps = steps,
                 Offset = At(savePadX + from.X * block + pictures.OffsetX, savePadY + from.Y * block + pictures.OffsetY),
-            });
+            }.Serialize());
         }
 
         // The stations Samus runs against, each with an arm on either side.
@@ -94,9 +94,9 @@ public sealed partial class EngineAssetWriter
             string name = EngineSheets.FileName(kind.ToString()) + "_station";
             int stationX = -rule.LeftOffset * block;
             // Its display runs on unbroken while its arm is at work, so it has no look of its own for that.
-            _tree.WriteData($"objects/{name}_rest.json", Display(rule.Animation, stationX, 0));
+            _tree.WriteData($"objects/{name}_rest.json", Display(rule.Animation, stationX, 0).Serialize());
             if (rule.AcquiredAnimation is { } acquired)
-                _tree.WriteData($"objects/{name}_done.json", Display(acquired, stationX, 0));
+                _tree.WriteData($"objects/{name}_done.json", Display(acquired, stationX, 0).Serialize());
 
             foreach (HorizontalDirection side in new[] { HorizontalDirection.Left, HorizontalDirection.Right })
             {

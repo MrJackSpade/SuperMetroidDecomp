@@ -34,14 +34,14 @@ public sealed partial class EngineAssetWriter
         string sporeSpawnKey = EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.SporeSpawn);
         IReadOnlyList<string> bodySheets = [_sheets.EnemySheet(sporeSpawnKey)];
         IReadOnlyList<string> stalkSheets = [_sheets.SheetHolding(sporeSpawnKey, EnemySheetDefinitions.ProjectileFrameName(EnemyProjectileFrameId.SporeSpawnStalk))];
-        JsonObject BodyColours(string shade) =>
+        ColourChangeData BodyColours(string shade) =>
             ShadeChange(shade, enemyFamily, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [boss.Folder] = bodySheets });
-        JsonObject StalkColours(string shade) =>
+        ColourChangeData StalkColours(string shade) =>
             ShadeChange(shade, enemyFamily, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [$"{boss.Folder}/stalk"] = stalkSheets });
 
         // The ceiling crumbles through each frame of the old change and is left as its last, the patch a room where
         // it has been beaten begins with.
-        JsonObject ceiling = TerrainChangeAt(
+        PatchSequenceData ceiling = TerrainChangeAt(
             StatesHolding(EnemyDefinitionId.SporeSpawn), "ceiling_crumbles", SporeSpawnCeilingMutationDefinitions.Block,
             SporeSpawnCeilingMutationDefinitions.Changes[SporeSpawnCeilingMutation.Crumble],
             AssetFamilyNames.RoomObjectSporeSpawnCeilingVisualDirectoryName,
@@ -112,20 +112,20 @@ public sealed partial class EngineAssetWriter
             .With(v => v.HardeningSound = EngineNames.Sound(SporeSpawnSoundDefinitions.HardeningDust))
             .With(v => v.ExplosionSound = EngineNames.Sound(SporeSpawnSoundDefinitions.DyingExplosion))
             .With(v => v.CeilingCrumble = ceiling)
-            .With(v => v.Emitters = EngineNames.List(SporeSpawnProjectileDefinitions.Emitters.Select(emitter => new()
+            .With(v => v.Emitters = EngineNames.List(SporeSpawnProjectileDefinitions.Emitters.Select(emitter => new SporeEmitterData
             {
                 X = emitter.Place.X - SporeSpawnArenaDefinitions.CentreX,
                 Y = emitter.Place.Y - SporeSpawnArenaDefinitions.CentreY,
                 Drift = EngineNames.Side(emitter.Drift),
             })))
             .With(v => v.Poses = SporeSpawnPoses())
-            .With(v => v.HealthShades = EngineNames.List(SporeSpawnHealthBandDefinitions.HighestFirst.Select(band => new()
+            .With(v => v.HealthShades = EngineNames.List(SporeSpawnHealthBandDefinitions.HighestFirst.Select(band => new SporeSpawnShadeData
             {
                 Health = band.MinimumHealth,
                 Body = BodyColours(SporeSpawnShades.Health(band).Key),
                 Stalk = StalkColours(SporeSpawnShades.Health(band).Key),
             })))
-            .With(v => v.HardeningColours = EngineNames.List(SporeSpawnDeathFadeStep.All.Select(step => new()
+            .With(v => v.HardeningColours = EngineNames.List(SporeSpawnDeathFadeStep.All.Select(step => new SporeSpawnHardeningData
             {
                 Shade = HardeningSet(step),
                 Body = BodyColours(SporeSpawnShades.DeathSprite(step).Key),
@@ -178,14 +178,12 @@ public sealed partial class EngineAssetWriter
             })
             .Write();
 
-        var spore = new();
-        EngineDefaults.Fill(spore, "SporeSpawnSpore");
-        if (!spore.ContainsKey("fall_distance") || !spore.ContainsKey("burst_timeline"))
-            throw new InvalidDataException($"The data file {sporeFile} is given values its type does not read by those names.");
-        spore.FallDistance = SporeSpawnArenaDefinitions.SporeFloorY - emitterHeights[0];
-        spore.BurstTimeline = burst;
-        spore.Drift = EngineNames.List(SporeSpawnProjectileDefinitions.Drift.Select(step => new() { X = step.X, Y = step.Y }));
-        _tree.WriteData(sporeFile, spore);
+        _tree.WriteData(sporeFile, new SporeSpawnSporeValues
+        {
+            FallDistance = SporeSpawnArenaDefinitions.SporeFloorY - emitterHeights[0],
+            BurstTimeline = burst,
+            Drift = [.. SporeSpawnProjectileDefinitions.Drift.Select(step => At(step.X, step.Y))],
+        }.Serialize());
     }
 
     /// <summary>The name of one step of Spore Spawn's hardening.</summary>
@@ -203,9 +201,9 @@ public sealed partial class EngineAssetWriter
     /// shot overlaps, so one that lies wholly inside an earlier one is never struck and is left out. What is left is
     /// the shell's pieces, which turn shots away, and at most one piece that takes them: the core.
     /// </summary>
-    private static JsonObject SporeSpawnPoses()
+    private static Dictionary<string, SporeSpawnPoseData> SporeSpawnPoses()
     {
-        var poses = new();
+        var poses = new Dictionary<string, SporeSpawnPoseData>(StringComparer.Ordinal);
         foreach ((EnemyFrameId frame, EnemyCollisionComponent[] components) in SporeSpawnCollisionDefinitions.FrameComponents)
         {
             var struck = new List<EnemyCollisionHitbox>();
@@ -237,13 +235,13 @@ public sealed partial class EngineAssetWriter
 
             // Each piece is a hurtbox for a shot and a hitbox for Samus's touch, which the old probe meets on
             // different edges of its box.
-            var colliders = new();
+            var colliders = new Dictionary<string, Box>(StringComparer.Ordinal);
             foreach ((string part, EnemyCollisionHitbox hitbox) in ordered)
             {
                 colliders[part] = EngineEnemy.ShotRect(hitbox);
                 colliders[part + "Touch"] = EngineEnemy.TouchRect(hitbox);
             }
-            poses[EngineEnemy.PoseName(frame)] = new() { CoreTakesShots = cores.Count == 1, Colliders = colliders };
+            poses[EngineEnemy.PoseName(frame)] = new SporeSpawnPoseData { CoreTakesShots = cores.Count == 1, Colliders = colliders };
         }
 
         return poses;

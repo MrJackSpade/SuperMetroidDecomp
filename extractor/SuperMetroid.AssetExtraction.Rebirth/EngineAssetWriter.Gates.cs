@@ -146,16 +146,16 @@ public sealed partial class EngineAssetWriter
             return rows * block;
         }
 
-        static JsonArray Standing(DownwardGateImage image) =>
+        static List<string> Standing(DownwardGateImage image) =>
             ["blocking", string.Create(System.Globalization.CultureInfo.InvariantCulture, $"solid_height:{SolidHeight(image)}")];
 
         // A movement, an update a step: the images of the housing in turn, each for its own updates, and the column a
         // pixel further each update from the image that starts it moving, until its way is done. The first step of
         // each image says how far down the gate is solid from then.
-        JsonObject Moving(IReadOnlyList<DownwardGateImage> images, DownwardGateMovement movement)
+        TimelineData Moving(IReadOnlyList<DownwardGateImage> images, DownwardGateMovement movement)
         {
             bool rising = movement == DownwardGateMovement.Rising;
-            var steps = [];
+            var steps = new List<TimelineStepData>();
             int? moved = null;
             foreach (DownwardGateImage image in images)
             {
@@ -167,23 +167,23 @@ public sealed partial class EngineAssetWriter
                         moved = so + 1;
                     int lowered = moved is { } far ? rising ? way - far : far : rising ? way : 0;
                     string picture = Lowered(image, lowered, rising);
-                    if (update > 0 && steps[^1]!.Picture == picture)
-                        steps[^1]!.Updates = steps[^1]!.Updates + 1;
+                    if (update > 0 && steps[^1].Picture == picture)
+                        steps[^1].Updates++;
                     else
-                        steps.Add(new() { Picture = picture, Updates = 1 });
+                        steps.Add(new TimelineStepData { Picture = picture, Updates = 1 });
                     if (update == 0)
-                        steps[^1]!.Cues = Standing(image);
+                        steps[^1].Cues = Standing(image);
                 }
             }
 
             if (moved != way)
                 throw new InvalidDataException($"A gate's {movement} moves its column {moved} pixels of the {way} of its way.");
-            return new() { Steps = steps };
+            return new TimelineData { Steps = steps };
         }
 
-        JsonObject Resting(DownwardGateImage image, int lowered) => new()
+        TimelineData Resting(DownwardGateImage image, int lowered) => new()
         {
-            Steps = [new() { Picture = Lowered(image, lowered, rising: false), Updates = 1, Cues = Standing(image) }],
+            Steps = [new TimelineStepData { Picture = Lowered(image, lowered, rising: false), Updates = 1, Cues = Standing(image) }],
             LoopsTo = 0,
         };
 
@@ -219,13 +219,13 @@ public sealed partial class EngineAssetWriter
             // as the switch in another colour on the same side, the green one for the blue and the blue one for the rest.
             string other = trigger.Color.ToString().Equals("Blue", StringComparison.Ordinal) ? "green" : "blue";
             RoomObjects.WriteEmission(directory, frame, directory, $"{other}-{side}-trigger", folder, BesideTheHousing);
-            var look = new()
+            var look = new TimelineData
             {
-                Steps = [new() { Picture = picture, Updates = 1 }],
+                Steps = [new TimelineStepData { Picture = picture, Updates = 1 }],
                 LoopsTo = 0,
-                Offset = new() { X = left * block, Y = top * block },
+                Offset = At(left * block, top * block),
             };
-            var setOffBy = new();
+            var setOffBy = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach ((SamusProjectileFamily family, string kind) in new[]
                      {
                          (SamusProjectileFamily.Beam, "beam"), (SamusProjectileFamily.Bomb, "bomb"), (SamusProjectileFamily.Missile, "missile"),
@@ -238,7 +238,7 @@ public sealed partial class EngineAssetWriter
 
             // The grapple's touch lands on the switch's block as the cartridge's shots do, as a beam.
             if (rules.SetOffBy.Accepts(BlockStrike.GrappleTouch.Instance.Family))
-                setOffBy.Grapple = 1;
+                setOffBy["grapple"] = 1;
 
             var file = new EngineObjectFile<BarrierValues>(_tree, $"objects/gate_switch_{colour}_{side}.json")
                 .With(v => v.MaxHealth = 1)

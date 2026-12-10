@@ -273,7 +273,7 @@ public sealed partial class EngineAssetWriter
         RoomEnemyDefinition definition = RoomEnemyDefinitionCatalog.ById[EnemyDefinitionId.CeresDoor];
         (int halfWidth, int halfHeight) = (definition.Radius.X, definition.Radius.Y);
 
-        EngineObjectFile Door(string file, EngineSheetPictures pictures, HorizontalDirection facing)
+        EngineObjectFile<BarrierValues> Door(string file, EngineSheetPictures pictures, HorizontalDirection facing)
         {
             AnimationSegments<CeresDoorSegment, EnemyFrameId, CeresDoorCue> segments = CeresDoorAnimations.Segments(facing);
             // It slides shut a picture at a time, and open the same way backwards; shut, it shows its last picture.
@@ -330,7 +330,7 @@ public sealed partial class EngineAssetWriter
             .PictureOffset(blocked)
             .With(v => v.BlockedPicture = PictureOf(blocked, EnemyFrameId.CeresElevatorDoorBlocked))
             .With(v => v.ExplosionEffect = DustFile(DustExplosionAnimation.SmallExplosion))
-            .With(v => v.Smoke = DustFile(DustExplosionAnimation.Smoke))
+            .With(v => v.SmokeEffect = DustFile(DustExplosionAnimation.Smoke))
             .With(v => v.ExplosionSound = EngineNames.Sound(EnemySound.BigExplosion))
             .With(v => v.Glow = CeresElevatorRoomGlow())
             .Write();

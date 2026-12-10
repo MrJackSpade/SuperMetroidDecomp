@@ -55,7 +55,7 @@ public sealed partial class EngineAssetWriter
             EnemyDefinitionId id = Enum.Parse<EnemyDefinitionId>("Kihunter" + colour);
             // Its loose wings meet the ground by the size the old game gives the wings.
             RoomEnemyDefinition wings = RoomEnemyDefinitionCatalog.ById[Enum.Parse<EnemyDefinitionId>($"Kihunter{colour}Wings")];
-            Enemy($"enemies/ki_hunter_{colour.ToLowerInvariant()}.json", "KiHunter", id, $"Kihunter{colour}", $"Kihunter{colour}Wings")
+            Enemy<KiHunterValues>($"enemies/ki_hunter_{colour.ToLowerInvariant()}.json", id, $"Kihunter{colour}", $"Kihunter{colour}Wings")
                 .BodyColliders(Ordinary)
                 .With(v => v.SwoopDistance = KiHunterMotionDefinitions.SwoopTriggerDistance)
                 .With(v => v.SwoopLeastDepth = KiHunterMotionDefinitions.SwoopLeastDepth)
@@ -83,7 +83,7 @@ public sealed partial class EngineAssetWriter
                 // Its acid gathers at its mouth, shoots forward and falls; where it meets the floor it splashes.
                 .Shot("acid", RoomEnemyProjectileKind.KiHunterAcidSpit, static (hunter, shot, projectile) =>
                 {
-                    shot.Speed = EngineNames.Number(KiHunterMotionDefinitions.AcidHorizontalSpeed);
+                    shot.Speed = EngineNames.Distance(KiHunterMotionDefinitions.AcidHorizontalSpeed);
                     shot.Scene = "res://game/enemies/ki_hunter/ki_hunter_acid.tscn";
                     hunter.SpawnedTimeline("acid_left", KiHunterAcidSpitAnimations.Segments, KiHunterAcidSpitAnimations.StartingAt[KiHunterAcidSpitSegment.Left], AcidCue);
                     hunter.SpawnedTimeline("acid_right", KiHunterAcidSpitAnimations.Segments, KiHunterAcidSpitAnimations.StartingAt[KiHunterAcidSpitSegment.Right], AcidCue);
@@ -144,7 +144,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.ScreenHeight = RoomGridConversions.BlocksPerScreen * RoomGridConversions.BlockPixels)
             .With(v => v.BlockHeight = RoomGridConversions.BlockPixels)
             // The four upward speeds a leap may start with, picked by a number drawn.
-            .With(v => v.LaunchSpeeds = EngineNames.List(EngineNames.Each(NorfairLavaJumpDefinitions.Launch).Select(speed => EngineNames.Number(-speed))))
+            .With(v => v.LaunchSpeeds = EngineNames.List(EngineNames.Each(NorfairLavaJumpDefinitions.Launch).Select(speed => EngineNames.Distance(-speed))))
             .With(v => v.JumpSound = EngineNames.Sound(EnemySoundEffectDefinitions.SqueeptJumpSound))
             .Looks(NorfairLavaJumperAnimations.Segments, NorfairLavaJumperAnimations.StartingWith, static (NorfairLavaJumperCue _) => "flipped",
                 ("hidden", NorfairLavaJumperSegment.Hidden), ("jump", NorfairLavaJumperSegment.Jump), ("flame", NorfairLavaJumperSegment.Follower))
@@ -177,7 +177,8 @@ public sealed partial class EngineAssetWriter
                 ("roll_backward_left", OumSegment.FacingLeftRollingBackwards), ("roll_backward_right", OumSegment.FacingRightRollingBackwards))
             // Shots and Samus meet the boxes of the picture it shows: its shell swallows a shot, its soft part takes one,
             // and only the boxes of its jet hurt her.
-            .PosedByFrame(OumCollisionDefinitions.Frames, OumShotBox, OumTouchBox)
+            .PosedByFrame(OumCollisionDefinitions.Frames, v => v.Poses,
+                static (colliders, shots, touches) => new OumPoseData { Colliders = colliders, Shots = shots, Touches = touches }, OumShotBox, OumTouchBox)
             .Write();
 
         Enemy<MamaTurtleValues>("enemies/mama_turtle.json", EnemyDefinitionId.MamaTurtle).BodyColliders("Solid", "Hurtbox")
@@ -285,7 +286,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.DripBelow = FallingSparkMotionDefinitions.SpawnBelowSource)
             .With(v => v.ExtraOffUpdates = SparkTimingDefinitions.ExtraTimeOut)
             // The eight speeds across a falling spark may drip with; the old game lists seven and reads the eighth from past its list.
-            .With(v => v.SparkDrifts = EngineNames.List(EngineNames.Each(FallingSparkLaunchDefinitions.Launch).Select(launch => EngineNames.Number(launch.DriftWith(() => pastTheList)))))
+            .With(v => v.SparkDrifts = EngineNames.List(EngineNames.Each(FallingSparkLaunchDefinitions.Launch).Select(launch => EngineNames.Distance(launch.DriftWith(() => pastTheList)))))
             .Shot("falling_spark", RoomEnemyProjectileKind.FallingSpark, static (spark, shot, projectile) =>
             {
                 shot.Scene = "res://game/enemies/spark/falling_spark.tscn";

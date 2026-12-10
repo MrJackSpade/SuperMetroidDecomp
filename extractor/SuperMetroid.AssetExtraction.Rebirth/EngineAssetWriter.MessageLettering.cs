@@ -71,7 +71,7 @@ public sealed partial class EngineAssetWriter
     /// Gives back the part of how a message is shown that names them.
     /// </summary>
     /// <exception cref="InvalidDataException">The sets of graphics do not all show the messages alike, or a picture is not as the lettering takes it to be.</exception>
-    private JsonObject WriteMessageLettering(string family, IReadOnlyList<string> graphicsSets)
+    private MessageLetteringData WriteMessageLettering(string family, IReadOnlyList<string> graphicsSets)
     {
         string first = graphicsSets[0];
         // What the lettering is cut from is drawn alike for every set of graphics, or one lettering could not serve them all.
@@ -128,12 +128,12 @@ public sealed partial class EngineAssetWriter
 
             string file = $"{LetteringFolder}/{name}.json";
             _tree.WritePicture($"{LetteringFolder}/{name}.png", Cell * characters.Count, Cell, strip);
-            _tree.WriteData(file, new()
+            _tree.WriteData(file, new PixelFontData
             {
                 Picture = $"{LetteringFolder}/{name}.png",
-                Cell = new() { Width = Cell, Height = Cell },
+                Cell = new CellSizeData { Width = Cell, Height = Cell },
                 Characters = new string([.. characters.Select(character => character.Character)]),
-            });
+            }.Serialize());
             return file;
         }
 
@@ -147,14 +147,14 @@ public sealed partial class EngineAssetWriter
             return path;
         }
 
-        var glyphs = new();
+        var glyphs = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (ControllerButton button in GameplayMessageBoxDefinitions.Buttons.GlyphOrder)
         {
             glyphs[ControlName(button)] = Cut(
                 "button_" + ButtonPictureName(button), Picture(first, new ShownMessage(GameplayMessageId.MissileTank, button, null)), ButtonColumn, 1, ButtonRow, 1);
         }
 
-        var icons = new();
+        var icons = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach ((GameplayMessageId message, (int column, int columns, int row, int rows)) in IconCells)
         {
             var form = new ShownMessage(message, ControllerButton.X, null);
@@ -164,7 +164,7 @@ public sealed partial class EngineAssetWriter
             icons[MessageName(message)] = Cut(MessageName(message) + "_icon", picture, column, columns, row, rows);
         }
 
-        return new()
+        return new MessageLetteringData
         {
             TitleFont = WriteLetteringFont("title_font", titleInk),
             TextFont = WriteLetteringFont("text_font", wordInk),

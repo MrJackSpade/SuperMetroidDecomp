@@ -50,7 +50,7 @@ public sealed partial class EngineAssetWriter
 
         // Where it can be touched and shot: its body, its eye and its three tentacles, each from its place. The old
         // probe meets a shot and Samus's touch on different edges of a box, a pixel apart, so each is written twice.
-        void Sized(string name, JsonObject rect) => phantoon.Collider(
+        void Sized(string name, Box rect) => phantoon.Collider(
             name, rect.Left, rect.Top, rect.Width, rect.Height);
         void Area(string name, EnemyCollisionHitbox box)
         {
@@ -90,7 +90,7 @@ public sealed partial class EngineAssetWriter
                 PhantoonShades.Body(PhantoonBodyLook.Health(bands[band])).Key);
         }
 
-        static JsonObject Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
+        static DigitFieldData Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
 
         if (PhantoonSoundDefinitions.StartingFlame != PhantoonSoundDefinitions.CasualFlame)
             throw new InvalidDataException("Phantoon's opening flames and the flames of its mouth sound different, where the Godot Phantoon has one sound for both.");
@@ -100,7 +100,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.DeathDrops = PhantoonArenaDefinitions.DeathDropCount)
             // Where the cartridge puts his body as what is left of him is cleared away, by its whole pixels: read off
             // the 13% movie's trace, as the old code does not keep it.
-            .With(v => v.ClearedPlace = new() { X = 384, Y = 128 })
+            .With(v => v.ClearedPlace = At(384, 128))
             .With(v => v.BigExplosionEffect = DustFile(DustExplosionAnimation.BigExplosion))
             .With(v => v.SmallExplosionEffect = DustFile(DustExplosionAnimation.SmallExplosion))
             .With(v => v.FlameSound = EngineNames.Sound(PhantoonSoundDefinitions.CasualFlame))
@@ -112,14 +112,14 @@ public sealed partial class EngineAssetWriter
             .With(v => v.SmallExplosionSound = EngineNames.Sound(PhantoonSoundDefinitions.DeathExplosionSound))
             // His door's changes: the top block of its column is held solid from his turn (PhantoonDoorObjects), and
             // the door is drawn, for the fight or as it was, on the change's first update, as the room's objects take theirs.
-            .With(v => v.FightDoor = new()
+            .With(v => v.FightDoor = new PhantoonDoorData
             {
                 Held = FightDoorHeldPatch,
-                Closes = new() { Steps = [new() { Reverts = FightDoorHeldPatch, Patch = FightDoorPatch }] },
-                Opens = new() { Steps = [new() { Reverts = FightDoorPatch }] },
+                Closes = new PatchSequenceData { Steps = [new PatchStepData { Reverts = FightDoorHeldPatch, Patch = FightDoorPatch }] },
+                Opens = new PatchSequenceData { Steps = [new PatchStepData { Reverts = FightDoorPatch }] },
             })
             .With(v => v.Path = PhantoonPathDefinitions.Directions)
-            .With(v => v.RainPatterns = EngineNames.List(rains.Select(rain => new()
+            .With(v => v.RainPatterns = EngineNames.List(rains.Select(rain => new PhantoonRainData
             {
                 PathPlace = rain.PathPlace,
                 X = (int)rain.BodyPosition.X,
@@ -136,7 +136,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.PowerOn = EngineNames.List(Enumerable.Range(1, PhantoonColorDefinitions.PowerOnSteps).Select(step => ChangePartWay(
                 ShadeChange(PhantoonShades.Powered.Key, RoomPlacesOf(EnemyDefinitionId.PhantoonBody)),
                 new SuperMetroid.Core.Assets.FadeLevel(step, PhantoonColorDefinitions.PowerOnSteps)))))
-            .With(v => v.DropScatter = new()
+            .With(v => v.DropScatter = new ScatterData
             {
                 X = (int)PhantoonArenaDefinitions.DeathDropOrigin.X,
                 Y = (int)PhantoonArenaDefinitions.DeathDropOrigin.Y,

@@ -61,10 +61,10 @@ public sealed partial class EngineAssetWriter
         EngineSheetPictures pictures = _sheets.CutSpawned(
             _tree, folder, EngineSheets.SharedSpawner, NoobTubeProjectileAnimations.ShownFrames.Select(EnemySheetDefinitions.ProjectileFrameName));
         string Picture(EnemyProjectileFrameId frame) => pictures.Of(EnemySheetDefinitions.ProjectileFrameName(frame));
-        JsonObject Placed(JsonArray steps) => new()
+        TimelineData Placed(List<TimelineStepData> steps) => new()
         {
             Steps = steps,
-            Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY },
+            Offset = At(pictures.OffsetX, pictures.OffsetY),
         };
         static string Drift(SignedEightEight across, SignedEightEight down) =>
             $"drift:{across.Pixels.ToString(CultureInfo.InvariantCulture)}:{down.Pixels.ToString(CultureInfo.InvariantCulture)}";
@@ -76,12 +76,12 @@ public sealed partial class EngineAssetWriter
                 EngineTimelines.Played(NoobTubeProjectileAnimations.Segments, NoobTubeProjectileAnimations.StartingAt[NoobTubeProjectileSegment.Crack]);
             if (cycle is not null)
                 throw new InvalidDataException("The glass tube's crack goes round and round, which an effect that ends cannot.");
-            var steps = [];
+            var steps = new List<TimelineStepData>();
             bool flickers = false;
             string? cue = null;
             void Add(string picture, int updates)
             {
-                var step = new() { Picture = picture, Updates = updates };
+                var step = new TimelineStepData { Picture = picture, Updates = updates };
                 if (cue is not null)
                     step.Cues = [cue];
                 cue = null;
@@ -114,7 +114,7 @@ public sealed partial class EngineAssetWriter
                 }
             }
 
-            _tree.WriteData(crack, Placed(steps));
+            _tree.WriteData(crack, Placed(steps).Serialize());
         }
 
         // The shards and the bubbles are the tube's own, which it moves and shows by their timelines' cues: a shard
@@ -131,17 +131,17 @@ public sealed partial class EngineAssetWriter
             NoobTubeProjectileCueKind.Delete => "end",
             _ => throw new InvalidDataException($"A piece of the glass tube raises {cue.Kind}, which this does not know."),
         };
-        JsonObject Piece(Animation<NoobTubeProjectileSegment> animation)
+        TimelineData Piece(Animation<NoobTubeProjectileSegment> animation)
         {
             (List<IAnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>> beats, List<IAnimationBeat<NoobTubeProjectileFrame, NoobTubeProjectileCue>>? cycle) =
                 EngineTimelines.Played(NoobTubeProjectileAnimations.Segments, animation);
             if (cycle is not null)
                 throw new InvalidDataException("A piece of the glass tube goes round and round, where the tube's pieces are each gone in the end.");
-            var steps = [];
-            var cues = [];
+            var steps = new List<TimelineStepData>();
+            var cues = new List<string>();
             void Add(string picture, int updates)
             {
-                var step = new() { Picture = picture, Updates = updates };
+                var step = new TimelineStepData { Picture = picture, Updates = updates };
                 if (cues.Count > 0)
                 {
                     step.Cues = cues;
@@ -175,36 +175,36 @@ public sealed partial class EngineAssetWriter
         // Each shard flies out from the crack and then sinks. The old game draws one, by turns, at its own column and
         // as its mirror image across the tube; the Godot game draws both at once (#3743). The mirror images' pictures
         // are given beside its own.
-        var shards = [];
+        var shards = new List<string>();
         for (int index = 0; index < NoobTubeDebrisDefinitions.Shards.Length; index++)
         {
             NoobTubeShard shard = NoobTubeDebrisDefinitions.Shards[index].Start is NoobTubePieceStart.ShardFlight flight
                 ? flight.Shard
                 : throw new InvalidDataException("A shard of the glass tube does not start as a shard in flight.");
             string file = $"{folder}/shard_{index + 1}.json";
-            _tree.WriteData(file, Piece(NoobTubeProjectileAnimations.ShardAnimations[shard]));
+            _tree.WriteData(file, Piece(NoobTubeProjectileAnimations.ShardAnimations[shard]).Serialize());
             shards.Add(file);
         }
 
-        var mirrors = new();
+        var mirrors = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (NoobTubeProjectileFrame frame in NoobTubeProjectileAnimations.Segments.Frames)
         {
             if (frame.Mirrored is not { } mirrored)
                 continue;
             string own = Picture(frame.Shown), image = Picture(mirrored);
-            if (mirrors[own]?.GetValue<string>() is { } known && known != image)
+            if (mirrors.TryGetValue(own, out string? known) && known != image)
                 throw new InvalidDataException($"The glass tube's shard picture {own} is mirrored by two pictures.");
             mirrors[own] = image;
         }
 
         // The bubbles let out rise the whole of their short lives, and sway as they go.
         string bubble = $"{folder}/bubble.json";
-        _tree.WriteData(bubble, Piece(NoobTubeProjectileAnimations.StartingAt[NoobTubeProjectileSegment.ReleasedAirBubble]));
+        _tree.WriteData(bubble, Piece(NoobTubeProjectileAnimations.StartingAt[NoobTubeProjectileSegment.ReleasedAirBubble]).Serialize());
 
         const int block = EngineRoomObjects.Block;
         new EngineObjectFile<GlassTubeValues>(_tree, "objects/glass_tube.json")
             // The tube shows as the room's own blocks do; only what breaking it leaves is the tube's own to show.
-            .With(v => v.Intact = "")
+            .With(v => v.IntactPicture = "")
             .With(v => v.CrackingPicture = "")
             .With(v => v.ShatteredPicture = "")
             .With(v => v.CrackEffect = crack)

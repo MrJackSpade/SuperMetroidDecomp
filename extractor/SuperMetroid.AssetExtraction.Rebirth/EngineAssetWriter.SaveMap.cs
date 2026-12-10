@@ -149,7 +149,7 @@ public sealed partial class EngineAssetWriter
     private List<AreaMarkerData> SaveMapMarkers(ScreenContent screens, AreaId area, string folder)
     {
         var markers = new List<AreaMarkerData>();
-        AreaMarkerData Marker(MapSpriteId sprite, Position16<MapPixels> at, int column, int row, string when)
+        AreaMarkerData Marker(MapSpriteId sprite, Position16<MapPixels> at, int column, int row, AreaMarkerShows when)
         {
             string frame = MapSpriteDefinitions.Names[sprite];
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
@@ -169,14 +169,14 @@ public sealed partial class EngineAssetWriter
         foreach ((MapStationKind kind, MapSpriteId sprite) in kinds)
         {
             foreach (MapStationDiscoveryRule rule in MapStationDiscoveryRules.Get(area, kind))
-                markers.Add(Marker(sprite, screens.Maps.Stations.Get(rule.Id), rule.Cell.X, rule.Cell.Y, "explored"));
+                markers.Add(Marker(sprite, screens.Maps.Stations.Get(rule.Id), rule.Cell.X, rule.Cell.Y, AreaMarkerShows.Explored));
         }
 
         if (MapLandmarks.ShowsGunship(area))
         {
             Position16<MapPixels> at = screens.Maps.Landmarks.Get(MapLandmarkDefinitions.Gunship);
             const int cell = GameplayHudDefinitions.MinimapSquarePixels;
-            markers.Add(Marker(MapSpriteId.MarkerGunship, at, at.X / cell, at.Y / cell, "always"));
+            markers.Add(Marker(MapSpriteId.MarkerGunship, at, at.X / cell, at.Y / cell, AreaMarkerShows.Always));
         }
 
         return markers;

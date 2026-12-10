@@ -539,7 +539,7 @@ public sealed partial class EngineAssetWriter
         string[] frames = [.. Enum.GetValues<CeresBabyPose>().Select(pose => EnemySheetDefinitions.EncounterFrameName(CeresBabyFrameDefinitions.ShownFrames.Of(pose)))];
         EngineSheetPictures capsule = _sheets.CutSpawnedShade(_tree, $"{ridley.Folder}_baby", spawner, frames, EnemyShades.HurtFlash.Key);
 
-        JsonObject Baby(CeresBabySegment segment)
+        TimelineData Baby(CeresBabySegment segment)
         {
             static string? Cue(CeresBabyCue cue) => cue switch
             {
@@ -553,7 +553,7 @@ public sealed partial class EngineAssetWriter
             TimelineData timeline = EngineTimelines.Of(CeresBabyAnimations.Segments, CeresBabyAnimations.StartingWith(segment),
                 pose => capsule.Of(EnemySheetDefinitions.EncounterFrameName(CeresBabyFrameDefinitions.ShownFrames.Of(pose))), Cue);
             // Its visual is one of Ridley's, whose pictures lie from another corner.
-            timeline.Offset = new() { X = capsule.OffsetX - ridley.Pictures.OffsetX, Y = capsule.OffsetY - ridley.Pictures.OffsetY };
+            timeline.Offset = At(capsule.OffsetX - ridley.Pictures.OffsetX, capsule.OffsetY - ridley.Pictures.OffsetY);
             return timeline;
         }
 

@@ -85,7 +85,7 @@ public sealed partial class EngineAssetWriter
         };
         TerrainChangeAt(states, "floor_clear", TourianAccessObjectDefinitions.FloorBlock, TourianAccessFloors.ForState(TourianAccessFloor.Clear),
             access, FloorDrawn, leaves: "floor_clear");
-        JsonObject floorCrumble = TerrainChangeAt(states, "floor_crumbles", TourianAccessObjectDefinitions.FloorBlock,
+        PatchSequenceData floorCrumble = TerrainChangeAt(states, "floor_crumbles", TourianAccessObjectDefinitions.FloorBlock,
             TourianAccessFloors.ForState(TourianAccessFloor.Crumble), access, FloorDrawn);
 
         // The background picture, and the blocks of it that change with a guardian's eyes.
@@ -96,19 +96,19 @@ public sealed partial class EngineAssetWriter
         const int cellSize = RoomGridConversions.BlockPixels;
         int columns = imageWidth / cellSize;
 
-        var statues = new();
+        var statues = new Dictionary<string, StatueData>(StringComparer.Ordinal);
         foreach (TourianStatue statue in new[] { TourianStatue.Kraid, TourianStatue.Phantoon, TourianStatue.Draygon, TourianStatue.Ridley })
         {
             TourianStatueAnimationDefinition definition = TourianStatueAnimationDefinitions.Statues[statue];
             string name = EngineSheets.FileName(statue.ToString()), folder = $"{StatueHallFolder}/{name}";
-            var data = new();
+            var data = new StatueData();
 
             // As it is let go it greys in steps, each held so many updates and the last left in place. The cartridge
             // steps its colours through colourings that are the straight blend from its own colours to its grey: the
             // first is its own, the last its grey, and each between a step further, to within the cartridge's
             // rounding of a colour (read from the assets' sheets, 2026-11-26). So the Godot hall shows the
             // grey picture over it so much the more opaque at each step.
-            var greyingUpdates = [];
+            var greyingUpdates = new List<int>();
             foreach (AnimationBeat<int, SuperMetroid.Core.Fx.ColourEffects.ColourEffectCue>.Frame step in
                      SuperMetroid.Core.Fx.ColourEffects.ColourEffectShownFrames.Steps(definition.ColourEffect)
                          .OfType<AnimationBeat<int, SuperMetroid.Core.Fx.ColourEffects.ColourEffectCue>.Frame>())
@@ -144,8 +144,8 @@ public sealed partial class EngineAssetWriter
                 data.Dark = standing.Of(Frame(Look.EyesDark));
                 data.Released = cleared.Of(Frame(Look.Released));
                 data.Grey = grey.Of(Frame(Look.Released));
-                data.Offset = new() { X = placed.Place.X + standing.OffsetX, Y = placed.Place.Y + standing.OffsetY };
-                data.GreyOffset = new() { X = placed.Place.X + grey.OffsetX, Y = placed.Place.Y + grey.OffsetY };
+                data.Offset = At(placed.Place.X + standing.OffsetX, placed.Place.Y + standing.OffsetY);
+                data.GreyOffset = At(placed.Place.X + grey.OffsetX, placed.Place.Y + grey.OffsetY);
             }
             else
             {
@@ -231,21 +231,23 @@ public sealed partial class EngineAssetWriter
                 data.Dark = Written("dark", Shown(Look.EyesDark), eyeBounds).Path;
                 data.Released = releasedPath;
                 data.Grey = greyPath;
-                data.Offset = new() { X = left, Y = top };
-                data.GreyOffset = new() { X = greyLeft, Y = greyTop };
+                data.Offset = At(left, top);
+                data.GreyOffset = At(greyLeft, greyTop);
             }
 
             WriteStatueEyeGlows(data.Bright, data.Dim, data.Dark);
 
             // What rises and falls as it is let go is coloured by the light of its eyes.
             string[] glowing = [entrance, definition.Eye.Glow.Key];
-            (string Name, TourianStatueProjectileSegment Segment, bool Loops)[] effects =
+            (string Name, TourianStatueProjectileSegment Segment, bool Loops, Action<string> Named)[] effects =
             [
-                ("eye_glow", TourianStatueProjectileSegment.EyeGlow, false), ("particle", TourianStatueProjectileSegment.Particle, true),
-                ("tail", TourianStatueProjectileSegment.Tail, false), ("splash", TourianStatueProjectileSegment.Splash, false),
-                ("soul", TourianStatueProjectileSegment.Soul, true),
+                ("eye_glow", TourianStatueProjectileSegment.EyeGlow, false, file => data.EyeGlow = file),
+                ("particle", TourianStatueProjectileSegment.Particle, true, file => data.Particle = file),
+                ("tail", TourianStatueProjectileSegment.Tail, false, file => data.Tail = file),
+                ("splash", TourianStatueProjectileSegment.Splash, false, file => data.Splash = file),
+                ("soul", TourianStatueProjectileSegment.Soul, true, file => data.Soul = file),
             ];
-            foreach ((string effect, TourianStatueProjectileSegment segment, bool loops) in effects)
+            foreach ((string effect, TourianStatueProjectileSegment segment, bool loops, Action<string> named) in effects)
             {
                 string[] frames = [.. TourianStatueProjectileAnimations.Segments.Beats(segment)
                     .Select(beat => beat.ShownFrame).Where(frame => frame.HasValue).Select(frame => EnemySheetDefinitions.ProjectileFrameName(frame!.Value))
@@ -255,10 +257,10 @@ public sealed partial class EngineAssetWriter
                 // The hall itself does what these raise: the burst, the sparks, their tails.
                 TimelineData timeline = EngineTimelines.Of(TourianStatueProjectileAnimations.Segments, segment, loops,
                     frame => pictures.Of(EnemySheetDefinitions.ProjectileFrameName(frame)), static (TourianStatueProjectileCue _) => null);
-                timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
+                timeline.Offset = At(pictures.OffsetX, pictures.OffsetY);
                 string file = $"{folder}/{effect}.json";
                 _tree.WriteData(file, timeline.Serialize());
-                data[effect] = file;
+                named(file);
             }
 
             statues[name] = data;
@@ -280,19 +282,19 @@ public sealed partial class EngineAssetWriter
                 ? null
                 : throw new InvalidDataException($"The dust of the sinking statue raises {cue}, which this does not know.")).Serialize());
 
-        _tree.WriteData(StatueHallFile, new()
+        _tree.WriteData(StatueHallFile, new StatueHallData
         {
             Statues = statues,
-            Base = new()
+            Base = new StatueBaseData
             {
                 Picture = basePictures.Of(baseFrame),
-                Offset = new() { X = baseDecoration.Place.X + basePictures.OffsetX, Y = baseDecoration.Place.Y + basePictures.OffsetY },
+                Offset = At(baseDecoration.Place.X + basePictures.OffsetX, baseDecoration.Place.Y + basePictures.OffsetY),
             },
             Dust = dust,
             DustPuffs = TourianStatueSequenceDefinitions.DescentDustPuffs,
             DustRounds = descent.Phases[0].Plays,
             DustUpdates = puff.Sum(beat => beat is AnimationBeat<EnemyProjectileFrameId, EnemyProjectileCommonCue>.Frame shown ? shown.Duration : 0),
-            DustScatter = new()
+            DustScatter = new DustScatterData
             {
                 Width = thrown.Span.X,
                 Height = thrown.Span.Y,
@@ -302,7 +304,7 @@ public sealed partial class EngineAssetWriter
             FloorCrumble = floorCrumble,
             QuakeSound = EngineNames.Sound(EnemySound.Lavaquake),
             ReleaseSound = EngineNames.Sound(EnemySound.TourianStatueParticle),
-        });
+        }.Serialize());
     }
 
     /// <summary>

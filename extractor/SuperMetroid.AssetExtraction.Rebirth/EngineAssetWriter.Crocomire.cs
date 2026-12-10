@@ -93,13 +93,13 @@ public sealed partial class EngineAssetWriter
             CrocomireBodyCue.Signal { Kind: CrocomireBodyCueKind.SkeletonCollapsed } => "skeleton_collapsed",
             _ => throw new InvalidDataException($"Crocomire's animation raises {cue}, which this does not know."),
         };
-        JsonObject poses = CrocomirePoses();
+        Dictionary<string, CrocomirePoseData> poses = CrocomirePoses();
         foreach ((CrocomireBodyAnimation animation, SuperMetroid.Core.Animation.Animation<CrocomireBodySegment> played) in CrocomireBodyAnimations.StartingAt)
         {
-            JsonObject timeline = EngineEnemy.WithPoseCues(EngineTimelines.Of(CrocomireBodyAnimations.Segments, played, crocomire.Picture, BodyCue));
+            TimelineData timeline = EngineEnemy.WithPoseCues(EngineTimelines.Of(CrocomireBodyAnimations.Segments, played, crocomire.Picture, BodyCue));
             foreach (TimelineStepData step in timeline.Steps)
             {
-                string? pose = step.Cues.Select(cue => cue!.GetValue<string>()).FirstOrDefault(cue => cue.StartsWith(EngineEnemy.PoseCue, StringComparison.Ordinal));
+                string? pose = step.Cues?.FirstOrDefault(cue => cue.StartsWith(EngineEnemy.PoseCue, StringComparison.Ordinal));
                 if (pose is not null && !poses.ContainsKey(pose[EngineEnemy.PoseCue.Length..]))
                     throw new InvalidDataException($"Crocomire's animation {animation} shows a frame the old game gives no hitboxes: {pose}.");
             }
@@ -111,7 +111,7 @@ public sealed partial class EngineAssetWriter
             .Timeline("tongue_melting", CrocomireAnimations.TongueSegments, CrocomireAnimations.TongueStartingWith(CrocomireTongueSegment.Melting));
 
         // What it does in the acid, a thing at a time, from the old course of its death.
-        JsonArray acid = [];
+        var acid = new List<string>();
         int waited = 0;
         string body = EngineSheets.FileName(CrocomireBodyInAcid.Whole.ToString());
         CrocomireMeltingIllustration pass = CrocomireMeltingIllustration.Flesh;
@@ -197,11 +197,11 @@ public sealed partial class EngineAssetWriter
         if (!inAcid || !carriedOff)
             throw new InvalidDataException("Crocomire's death never sinks into the acid, or is never carried off down the river.");
 
-        static JsonArray MeltLooks(params ReadOnlySpan<(int FromY, CrocomireBodyAnimation Shown)> looks)
+        static List<CrocomireMeltLookData> MeltLooks(params ReadOnlySpan<(int FromY, CrocomireBodyAnimation Shown)> looks)
         {
-            JsonArray listed = [];
+            var listed = new List<CrocomireMeltLookData>();
             foreach ((int fromY, CrocomireBodyAnimation shown) in looks)
-                listed.Add(new() { FromY = fromY, Timeline = EngineSheets.FileName(shown.ToString()) });
+                listed.Add(new CrocomireMeltLookData { FromY = fromY, Timeline = EngineSheets.FileName(shown.ToString()) });
             return listed;
         }
 
@@ -212,7 +212,7 @@ public sealed partial class EngineAssetWriter
         IReadOnlyList<CrocomireSpikeWallPiece> wallPieces = CrocomireSpikeMotionDefinitions.Pieces;
         crocomire.Shot("fire", RoomEnemyProjectileKind.CrocomireProjectile, static (croc, shot, projectile) =>
             {
-                shot.Speed = CrocomireProjectileDefinitions.VolleySpeed;
+                shot.Speed = Pixels.FromWhole(CrocomireProjectileDefinitions.VolleySpeed);
                 shot.Scene = "res://game/bosses/crocomire/crocomire_fire.tscn";
                 // It shows the colours his fight loads into the projectiles' row (#3750).
                 projectile.Timeline = croc.SpawnedTimeline("fire", CrocomireAnimations.ProjectileSegments,
@@ -326,7 +326,7 @@ public sealed partial class EngineAssetWriter
                     ? CrocomireFightDefinitions.SpitVelocity.X.WholePixels
                     : throw new InvalidDataException("Crocomire's fire first moves by part of a pixel, which its data's whole first step cannot say."),
             })
-            .With(v => v.Rumbles = EngineNames.List(CrocomireRumbleDefinitions.Oscillations.Select(rumble => new()
+            .With(v => v.Rumbles = EngineNames.List(CrocomireRumbleDefinitions.Oscillations.Select(rumble => new CrocomireRumbleData
             {
                 Return = rumble.ReturnOffset,
                 Extreme = rumble.ExtremeOffset,
@@ -334,7 +334,7 @@ public sealed partial class EngineAssetWriter
                 Speed = rumble.Speed,
             })))
             .With(v => v.AcidScript = acid)
-            .With(v => v.MeltLooks = new()
+            .With(v => v.MeltLooks = new(StringComparer.Ordinal)
             {
                 // Lowest first: the deeper it lies, the fewer of its rows stand above the acid.
                 [EngineSheets.FileName(CrocomireBodyInAcid.MeltingFlesh.ToString())] = MeltLooks(
@@ -354,18 +354,18 @@ public sealed partial class EngineAssetWriter
                 SlowestFall = EngineNames.Distance(CrocomireBridgeFragmentDefinitions.SlowestFall),
                 Xs = EngineNames.List(Enumerable.Range(0, CrocomireBridgeFragmentDefinitions.FragmentCount).Select(CrocomireBridgeFragmentDefinitions.XPosition)),
             })
-            .With(v => v.SpikePieces = new()
+            .With(v => v.SpikePieces = new CrocomireSpikePiecesData
             {
                 X = CrocomireSkeletonDefinitions.SpikeWallTop.X,
                 Y = CrocomireSkeletonDefinitions.SpikeWallTop.Y,
                 LaunchSpeed = EngineNames.Distance(CrocomireSpikeMotionDefinitions.WallPieceLaunchSpeed),
                 Gravity = EngineNames.Distance(CrocomireSpikeMotionDefinitions.PieceGravity),
                 LandingY = CrocomireSpikeMotionDefinitions.LandingY,
-                Pieces = EngineNames.List(wallPieces.Select(piece => new()
+                Pieces = EngineNames.List(wallPieces.Select(piece => new CrocomireSpikePieceData
                 {
                     Depth = piece.Depth,
-                    Growth = EngineNames.Number(piece.AccelerationGrowth),
-                    Most = EngineNames.Number(piece.MaximumAcceleration),
+                    Growth = EngineNames.Distance(piece.AccelerationGrowth),
+                    Most = EngineNames.Distance(piece.MaximumAcceleration),
                     Fastest = piece.FastestSpeed,
                     Sound = piece.CrumbleSound is { } sound ? EngineNames.SoundOrStop(sound) : "",
                 })),
@@ -403,7 +403,7 @@ public sealed partial class EngineAssetWriter
     /// Where the pieces of Crocomire that a shot or Samus meets are for each of its frames, in the order they are met,
     /// with what each does and how far its mouth is open.
     /// </summary>
-    private static JsonObject CrocomirePoses()
+    private static Dictionary<string, CrocomirePoseData> CrocomirePoses()
     {
         static string Shot(EnemyReaction reaction) =>
             reaction == CrocomireReactions.MouthShot ? "mouth"
@@ -417,12 +417,14 @@ public sealed partial class EngineAssetWriter
             : reaction == EnemyReaction.Ignore ? "none"
             : throw new InvalidDataException($"A piece of Crocomire meets Samus with {reaction}, which this does not know.");
 
-        var poses = new();
+        var poses = new Dictionary<string, CrocomirePoseData>(StringComparer.Ordinal);
         IEnumerable<KeyValuePair<EnemyFrameId, EnemyCollisionComponent[]>> frames =
             CrocomireBodyCollisionDefinitions.Frames.Concat(CrocomireCorpseCollisionDefinitions.Frames);
         foreach ((EnemyFrameId frame, EnemyCollisionComponent[] components) in frames)
         {
-            JsonObject colliders = [], shots = [], touches = [];
+            var colliders = new Dictionary<string, Box>(StringComparer.Ordinal);
+            var shots = new Dictionary<string, string>(StringComparer.Ordinal);
+            var touches = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (EnemyCollisionComponent component in components)
             {
                 foreach (EnemyCollisionHitbox hitbox in component.Hitboxes)
@@ -447,7 +449,7 @@ public sealed partial class EngineAssetWriter
             const string before = "power_bomb_reaction_mouth_";
             if (!reaction.StartsWith(before, StringComparison.Ordinal))
                 throw new InvalidDataException($"Crocomire answers a power bomb with {answer}, which is not named for its mouth.");
-            poses[EngineEnemy.PoseName(frame)] = new()
+            poses[EngineEnemy.PoseName(frame)] = new CrocomirePoseData
             {
                 Mouth = reaction[before.Length..],
                 Colliders = colliders,

@@ -430,13 +430,13 @@ public sealed partial class EngineAssetWriter
             // the colours loaded after the credits both of theirs are white, and each letter was drawn a solid block.
             string shade = sequence == EndingTextSequence.FinalMessage ? EndingShades.Loaded(EndingColourLoad.Credits).Key : after;
             _sheets.WriteFont(_tree, font, SpriteSheetId.EndingPostCreditsPictures, glyphs, glyphHeight == cell ? null : cell, shade);
-            var line = new LastWordsLineData { Font = font, Y = characters[0].Row * cell };
+            var shown = new LastWordsLineData { Font = font, Y = characters[0].Row * cell };
             if (Words(name, text.ToString()) != name)
                 throw new InvalidDataException($"The ending's words {sequence} are named {name} and kept under another name.");
             if (sequence == EndingTextSequence.ItemPercentage)
-                words.EndingItemPercentage = line;
+                words.EndingItemPercentage = shown;
             else
-                words.EndingFinalMessage = line;
+                words.EndingFinalMessage = shown;
         }
 
         var figures = new List<(char, string)>();

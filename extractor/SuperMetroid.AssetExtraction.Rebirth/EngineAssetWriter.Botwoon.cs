@@ -45,7 +45,7 @@ public sealed partial class EngineAssetWriter
                 BotwoonWallObjectDraws.Family.Shape(wall.Frame)),
             _ => throw new InvalidDataException("Botwoon's wall draws something that is not one of its own frames or a block breaking up."),
         };
-        JsonObject wallCrumble = TerrainChangeAt(states, "wall_crumbles", BotwoonWallMutationDefinitions.Block, BotwoonWallMutationDefinitions.Crumble, WallDrawn);
+        PatchSequenceData wallCrumble = TerrainChangeAt(states, "wall_crumbles", BotwoonWallMutationDefinitions.Block, BotwoonWallMutationDefinitions.Crumble, WallDrawn);
         TerrainChangeAt(states, "wall_down", BotwoonWallMutationDefinitions.Block, BotwoonWallMutationDefinitions.Clear, WallDrawn, leaves: "wall_down");
 
         // Its head: a cue sizes it for the way it points, and its spitting gives the cue that lets the volley go.
@@ -128,8 +128,8 @@ public sealed partial class EngineAssetWriter
             .With(v => v.WallExplosionEffect = botwoon.SpawnedEffect("wall_explosion", RoomEffectActorKind.BigExplosion))
             .With(v => v.SmokeEffect = EffectFile(RoomEffectActorKind.SmokePuff))
             .With(v => v.ExplosionSound = EngineNames.Sound(BotwoonSoundDefinitions.Explosion))
-            .With(v => v.Holes = EngineNames.List(holes.Select(hole => new() { X = hole.Target.X, Y = hole.Target.Y })))
-            .With(v => v.Paths = EngineNames.List(BotwoonPathDefinitions.Paths.Select(path => new()
+            .With(v => v.Holes = EngineNames.List(holes.Select(hole => At(hole.Target.X, hole.Target.Y))))
+            .With(v => v.Paths = EngineNames.List(BotwoonPathDefinitions.Paths.Select(path => new BotwoonPathData
             {
                 From = HoleNumber(path.From),
                 To = HoleNumber(path.To),
@@ -137,7 +137,7 @@ public sealed partial class EngineAssetWriter
                 // A step is the number of the way it goes, of the eight, clockwise from up.
                 Steps = string.Concat(path.Steps.Select(step => Array.IndexOf(ways, StepWay(step)))),
             })))
-            .With(v => v.HealthShades = EngineNames.List(BotwoonHealthBandDefinitions.InOrderShown.Select(band => new()
+            .With(v => v.HealthShades = EngineNames.List(BotwoonHealthBandDefinitions.InOrderShown.Select(band => new HealthShadeData
             {
                 Below = band.HealthBelow,
                 Shade = BotwoonHealthSet(band),

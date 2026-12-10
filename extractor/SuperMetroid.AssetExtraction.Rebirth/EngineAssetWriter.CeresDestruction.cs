@@ -15,8 +15,8 @@ public sealed partial class EngineAssetWriter
     {
         const string folder = "cinematics/ceres_destruction";
         IntroCinematicArtwork artwork = IntroCinematic();
-        var timelines = new();
-        var places = new();
+        var timelines = new Dictionary<string, TimelineData>(StringComparer.Ordinal);
+        var places = new Dictionary<string, PlaceData>(StringComparer.Ordinal);
 
         // What drifts by the station.
         foreach (CeresDestructionActorRole role in CeresDestructionActorDefinitions.DestructionSpawnOrder)
@@ -24,7 +24,7 @@ public sealed partial class EngineAssetWriter
             string name = Named(role);
             CeresDestructionActorDefinition seen = CeresDestructionActors.InitialActor(role);
             timelines[name] = CeresTimeline(seen.Animation, seen.Colouring, SpriteSheetId.CeresDestructionSprites, $"{folder}/{name}");
-            places[name] = At(artwork.CeresDestruction.DestructionActors[role].X, artwork.CeresDestruction.DestructionActors[role].Y);
+            places[name] = Place(artwork.CeresDestruction.DestructionActors[role].X, artwork.CeresDestruction.DestructionActors[role].Y);
         }
 
         // The blasts that break out over it.
@@ -57,7 +57,7 @@ public sealed partial class EngineAssetWriter
                 CeresCue.StartFlyingToZebes => "fly",
                 _ => throw new InvalidDataException($"The name of Zebes raises {cue}, which this does not know."),
             });
-            places[name] = At(artwork.CeresDestruction.RevealActors[role].X, artwork.CeresDestruction.RevealActors[role].Y);
+            places[name] = Place(artwork.CeresDestruction.RevealActors[role].X, artwork.CeresDestruction.RevealActors[role].Y);
         }
 
         // The great blast that takes the station is a power bomb's: what is seen of it on each update from the one
@@ -65,8 +65,8 @@ public sealed partial class EngineAssetWriter
         // update it goes off it shows nothing.
         var blast = new SuperMetroid.Core.Samus.Projectiles.PowerBombBlastTimeline();
         var glowColours = _cartridge.Maps.Game.PowerBombGlowColors;
-        var blastOvals = [];
-        var blastGlows = [];
+        var blastOvals = new List<int>();
+        var blastGlows = new List<int>();
         blast.Start();
         blast.StepFrame(glowColours);
         while (blast.IsRunning)
@@ -88,7 +88,7 @@ public sealed partial class EngineAssetWriter
         CeresFlightActorDefinition starsBeyond = CeresFlightActors.RearViewActor(CeresRearViewActorRole.RearStars);
         string spaceBeyond = OnlyPicture(CeresTimeline(starsBeyond.Animation, starsBeyond.Colouring, SpriteSheetId.CeresFlightSprites, $"{folder}/space_beyond"));
         string zebes = Whole(SpriteSheetId.CeresCinematicPictures, CeresCinematicPictures.ZebesPlanet, "zebes");
-        _tree.WriteData("cinematics/ceres_destruction.json", new()
+        _tree.WriteData("cinematics/ceres_destruction.json", new CeresDestructionData
         {
             Backdrop = Colour(artwork.CeresFlight.Backdrop),
             SpaceBeyond = spaceBeyond,
@@ -119,6 +119,6 @@ public sealed partial class EngineAssetWriter
             SecondTitleLanguages = [Languages[1]],
             Places = places,
             Timelines = timelines,
-        });
+        }.Serialize());
     }
 }

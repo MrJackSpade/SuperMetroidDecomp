@@ -66,17 +66,17 @@ public sealed partial class EngineAssetWriter
     /// queue gets its turn, how many turns the sounds' queues get, and whether the room's liquid, statues and a power
     /// bomb's blast move.
     /// </summary>
-    private static JsonArray PauseOf(Action<MessageBoxPauses> begin)
+    private static List<MessagePauseUpdateData> PauseOf(Action<MessageBoxPauses> begin)
     {
         var pauses = new MessageBoxPauses();
         begin(pauses);
-        var updates = [];
+        var updates = new List<MessagePauseUpdateData>();
         while (!pauses.IsOver)
         {
             MessageBoxFrameAudio update = pauses.Advance();
             if (update.MusicQueuePasses > 1)
                 throw new InvalidDataException("An update of a message box's pause gives the music more than one turn.");
-            updates.Add(new()
+            updates.Add(new MessagePauseUpdateData
             {
                 Music = update.MusicQueuePasses != 0,
                 SoundTurns = update.SoundQueuePasses,
@@ -152,7 +152,7 @@ public sealed partial class EngineAssetWriter
         }
 
         (int firstRead, int betweenReads) = QuestionReads();
-        _tree.WriteData(MessageBoxFile, new()
+        _tree.WriteData(MessageBoxFile, new MessageBoxStyleData
         {
             Pictures = folder,
             CentreY = GameplayMessageBoxDefinitions.Layout.WindowCenterY,
@@ -172,6 +172,6 @@ public sealed partial class EngineAssetWriter
             MoveActions = ["menu_left", "menu_right", "item_select"],
             MoveSound = EngineNames.Sound(SamusSound.MenuCursor),
             Written = WriteMessageLettering(family, Layouts.GraphicsSets),
-        });
+        }.Serialize());
     }
 }

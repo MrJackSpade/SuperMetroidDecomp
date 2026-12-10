@@ -306,7 +306,7 @@ public sealed partial class EngineAssetWriter
         draygon.Shot("goop", RoomEnemyProjectileKind.DraygonGoop, (_, shot, projectile) =>
             {
                 shot.Scene = DraygonGoopScene;
-                shot.Speed = DraygonProjectileSpeeds.Goop;
+                shot.Speed = Pixels.FromWhole(DraygonProjectileSpeeds.Goop);
                 projectile.Timeline = goop;
                 projectile.PictureOffset = EngineEnemy.NoOffset();
                 projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;

@@ -305,9 +305,10 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A flashback's recording, with what Samus carries in it.</summary>
-    private static DemoRecordingData Flashback(DemoRecording recording, string room)
+    private static FlashbackDemoData Flashback(DemoRecording recording, string room)
     {
-        DemoRecordingData data = Recording(recording, room, IntroRoomEntry);
+        var data = new FlashbackDemoData();
+        data.Deserialize(Recording(recording, room, IntroRoomEntry).Serialize());
         data.Amounts = new(StringComparer.Ordinal) { ["missiles"] = IntroCinematicDefinitions.Flashback.Missiles };
         data.Selected = "missiles";
         return data;
@@ -397,14 +398,14 @@ public sealed partial class EngineAssetWriter
         // left of that line. She stands in nothing's way.
         int line = IntroMotherBrainDefinitions.MissileImpactLine, x = IntroMotherBrainDefinitions.MotherBrainOrigin.X, y = IntroMotherBrainDefinitions.MotherBrainOrigin.Y;
         int height = IntroMotherBrainCollisionDefinitions.RoomRows * EngineLayoutBlock;
-        new EngineObjectFile<IntroMotherBrainValues>(_tree, file)
-            .With(v => v.RingEffect = ring)
-            .With(v => v.SmallExplosionEffect = small)
-            .With(v => v.BigExplosionEffect = big)
-            .Collider("Hurtbox", -x, -y, line, height)
-            .Collider("Body", 0, 0, 1, 1)
-            .Timeline("pulsing", pulsing)
-            .Write();
+        _tree.WriteData(file, new IntroMotherBrainValues
+        {
+            RingEffect = ring,
+            SmallExplosionEffect = small,
+            BigExplosionEffect = big,
+            Colliders = new(StringComparer.Ordinal) { ["Hurtbox"] = EngineEnemy.Box(-x, -y, line, height), ["Body"] = EngineEnemy.Box(0, 0, 1, 1) },
+            Timelines = new(StringComparer.Ordinal) { ["pulsing"] = pulsing },
+        }.Serialize());
     }
 
     /// <summary>The width and height of one block of a room, in pixels.</summary>

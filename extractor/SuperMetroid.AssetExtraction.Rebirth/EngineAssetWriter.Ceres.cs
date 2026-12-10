@@ -105,10 +105,10 @@ public sealed partial class EngineAssetWriter
     private void WriteCeresGetawayWings()
     {
         ScreenContent screens = _cartridge.Maps.Game;
-        var strideUpdates = [];
+        var strideUpdates = new List<List<int>>();
         foreach (CeresGetawayWingBeat beat in new[] { CeresGetawayWingBeat.Raised, CeresGetawayWingBeat.Lowered })
-            strideUpdates.Add([.. screens.CeresRidleyGetawayBoostDelays.LeftBy(beat).Select(updates => updates)]);
-        _tree.WriteData("objects/ceres_getaway_wings.json", new() { StrideUpdates = strideUpdates });
+            strideUpdates.Add([.. screens.CeresRidleyGetawayBoostDelays.LeftBy(beat)]);
+        _tree.WriteData("objects/ceres_getaway_wings.json", new WingLeftoversData { StrideUpdates = strideUpdates }.Serialize());
     }
 
     /// <summary>
@@ -117,7 +117,7 @@ public sealed partial class EngineAssetWriter
     /// pictures: its blocks and its turning floor with what is shown on it, the sheets that have the glow.
     /// </summary>
     /// <exception cref="InvalidDataException">No room places the elevator door over the elevator's turning floor.</exception>
-    private JsonArray CeresElevatorRoomGlow()
+    private List<ColourChangeData> CeresElevatorRoomGlow()
     {
         var places = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach ((RoomDefinition _, RoomStateSettings state) in EngineLayouts.States())
@@ -138,7 +138,7 @@ public sealed partial class EngineAssetWriter
 
         if (places.Count == 0)
             throw new InvalidDataException("No room places the elevator door over the elevator's turning floor.");
-        var steps = [];
+        var steps = new List<ColourChangeData>();
         for (int step = 0; step < CeresDoorShades.ElevatorRoomGlowSteps; step++)
             steps.Add(ShadeChange(CeresDoorShades.ElevatorRoomGlow(step).Key, places));
         return steps;
@@ -163,7 +163,7 @@ public sealed partial class EngineAssetWriter
             EngineSheetPictures pictures = _sheets.CutSpawnedShades(
                 _tree, file[..file.LastIndexOf('.')], EngineSheets.SharedSpawner, frames, CeresElevatorShades.ConcealerCleared.Key);
             TimelineData timeline = EngineTimelines.Of(lead, cycle, pose => pictures.Of(CeresElevatorArrivalPictures.SheetName(pose)), static (NoAnimationCue _) => null);
-            timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
+            timeline.Offset = At(pictures.OffsetX, pictures.OffsetY);
             _tree.WriteData(file, timeline.Serialize());
         }
     }
@@ -180,17 +180,17 @@ public sealed partial class EngineAssetWriter
             string file = $"effects/ceres_debris_{name}.json";
             string frame = EnemySheetDefinitions.ProjectileFrameName(CeresFallingDebrisVisualDefinitions.ShownProjectileFrames[look]);
             EngineSheetPictures pictures = _sheets.CutSpawnedShades(_tree, file[..file.LastIndexOf('.')], EngineSheets.SharedSpawner, [frame], CeresDoorShades.Escaping.Key);
-            _tree.WriteData(file, new()
+            _tree.WriteData(file, new ShotData
             {
                 Damage = old.Damage,
                 // The old piece gains speed before it first moves; the Godot one after. So it is launched with the
                 // first gain already in its speed.
-                Speed = EngineNames.Number(CeresFallingDebrisDefinitions.StartingFallSpeed + CeresFallingDebrisDefinitions.FallAcceleration),
-                Projectile = new()
+                Speed = EngineNames.Distance(CeresFallingDebrisDefinitions.StartingFallSpeed + CeresFallingDebrisDefinitions.FallAcceleration),
+                Projectile = new ProjectileData
                 {
                     Width = old.Radius.X * 2,
                     Height = old.Radius.Y * 2,
-                    MeetingTarget = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
+                    MeetingTarget = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? ProjectileTarget.PassesThroughAndRehits : ProjectileTarget.Ends,
                     MetByShot = ProjectileMetBy.Ignored,
                     ViewMargin = -1,
                     Standing = EngineEnemy.StandingOf(old),
@@ -199,9 +199,9 @@ public sealed partial class EngineAssetWriter
                     // enemy shots do: by the side it leads with, where each move ends.
                     TerrainBy = ProjectileTerrainBy.LeadingSide,
                     Motion = ProjectileMoves.Falling,
-                    Acceleration = EngineNames.Number(CeresFallingDebrisDefinitions.FallAcceleration),
+                    Acceleration = EngineNames.Distance(CeresFallingDebrisDefinitions.FallAcceleration),
                     Picture = pictures.Of(frame),
-                    PictureOffset = new() { X = pictures.OffsetX, Y = pictures.OffsetY },
+                    PictureOffset = At(pictures.OffsetX, pictures.OffsetY),
                     EndingEffect = DustFile(DustExplosionAnimation.SmallDustCloud),
                     // The old piece is deleted and its dust is then one more of the things the enemies launch.
                     EndingEffectHoldsPlace = true,
@@ -209,7 +209,7 @@ public sealed partial class EngineAssetWriter
                     EndingEffectStaysWithin = EnemyView.Extent,
                     EndingSound = EngineNames.Sound(EnemySound.CeresTileFall),
                 },
-            });
+            }.Serialize());
         }
     }
 }

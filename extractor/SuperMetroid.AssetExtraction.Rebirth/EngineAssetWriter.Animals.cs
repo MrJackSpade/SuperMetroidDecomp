@@ -89,7 +89,7 @@ public sealed partial class EngineAssetWriter
         string Picture(EnemyFrameId frame) => PictureOf(pictures, frame);
         TimelineData Of(Animation<EtecoonSegment> animation) =>
             EngineTimelines.Of(EtecoonAnimations.Segments, animation, Picture, static (NoAnimationCue _) => null);
-        JsonObject Look(EtecoonSegment segment) => Of(EtecoonAnimations.StartingWith(segment));
+        TimelineData Look(EtecoonSegment segment) => Of(EtecoonAnimations.StartingWith(segment));
 
         // The hop it begins from the top of a lesson's jump: the rest of a hop from where its arms are flung out.
         IReadOnlyList<AnimationBeat<EnemyFrameId, NoAnimationCue>> hop = EtecoonAnimations.Segments.Beats(EtecoonSegment.ContinueHoppingFacingLeft);

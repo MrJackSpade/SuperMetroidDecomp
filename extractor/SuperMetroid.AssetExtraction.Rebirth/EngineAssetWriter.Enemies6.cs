@@ -39,7 +39,7 @@ public sealed partial class EngineAssetWriter
             Enemy<CorpseValues>($"enemies/corpse_{file}.json", id).BodyColliders("Body", "Hurtbox", "Solid")
                 .PictureSets(DrainedSet)
                 .ShadedSet(DrainedSet, TourianCorpseShades.Drained.Key)
-                .With(v => v.Look = "corpse")
+                .With(v => v.LiesIn = "corpse")
                 .With(v => v.Rows = corpse.RowCount)
                 .With(v => v.DisturbedUpdates = CorpseRotScheduleDefinitions.PreRotDelayUpdates)
                 .With(v => v.DustEffect = DustFile(DustExplosionAnimation.CorpseDustCloud))
@@ -84,7 +84,7 @@ public sealed partial class EngineAssetWriter
         {
             ["enemies/covern"] = [_sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.Coven))],
         };
-        JsonArray GhostSteps(string effect, int steps) =>
+        List<ColourChangeData> GhostSteps(string effect, int steps) =>
             EngineNames.List(Enumerable.Range(1, steps).Select(step => ShadeChange($"{effect}/{step}", ghostFamily, ghostPlaces)));
         WreckedShipGhostFade ghostFade = WreckedShipGhostFade.Dark;
         int StepsTaken(Func<WreckedShipGhostFade, WreckedShipGhostFadeStep> step)
@@ -115,7 +115,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.LeadDistance = (int)WreckedShipGhostAppearanceDefinitions.SpawnOffsets[new(SamusAxisMotion.TowardLarger, SamusAxisMotion.TowardLarger)].X)
             .With(v => v.BobStartSpeed = EngineNames.Number(WreckedShipGhostAppearanceDefinitions.BobStartSpeed))
             .With(v => v.BobQuickening = EngineNames.Number(WreckedShipGhostAppearanceDefinitions.BobAcceleration))
-            .With(v => v.Flicker = EngineNames.List(WreckedShipGhostAppearanceDefinitions.FlickerTimings.Select(step => new()
+            .With(v => v.Flicker = EngineNames.List(WreckedShipGhostAppearanceDefinitions.FlickerTimings.Select(step => new CovernFlickerData
             {
                 Updates = step.Duration,
                 Shows = step.Visibility == WreckedShipGhostFlickerVisibility.Shown,
@@ -141,7 +141,7 @@ public sealed partial class EngineAssetWriter
                 ("looking_ahead", BlueBrinstarFaceBlockSegment.LookingAhead), ("samus_left", BlueBrinstarFaceBlockSegment.SamusLeft),
                 ("samus_right", BlueBrinstarFaceBlockSegment.SamusRight));
         const string glowFamily = SheetFamilies.AssetFamilyNames.EnemySheetDirectoryName;
-        var glow = [];
+        var glow = new List<ColourChangeData>();
         foreach (FaceBlockGlowLevel level in FaceBlockGlowAnimations.Cycle)
             glow.Add(ShadeChange($"face-block-glow-{level}/0", glowFamily, face.Places));
 
@@ -153,8 +153,8 @@ public sealed partial class EngineAssetWriter
     private void WriteBarriersAndFakeKraid()
     {
         // The Zebetites: one enemy that stands as each barrier in turn, a single column or a pair, and shows how drained it is.
-        static List<string> HealthPictures(EngineEnemy<ZebetiteValues> zebetite, ZebetiteBarrierForm form) =>
-            EngineNames.List(ZebetiteHealthPictureDefinitions.ByForm[form].Select(shown => new()
+        static List<ZebetitePictureData> HealthPictures(EngineEnemy<ZebetiteValues> zebetite, ZebetiteBarrierForm form) =>
+            EngineNames.List(ZebetiteHealthPictureDefinitions.ByForm[form].Select(shown => new ZebetitePictureData
             {
                 Health = shown.MinimumHealth,
                 Picture = zebetite.Picture(shown.Picture),
@@ -164,7 +164,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.ShotSound = EngineNames.Sound(ZebetiteDefinitions.ShotSound))
             // Each column goes with the small explosion of an enemy's death.
             .With(v => v.FallEffect = DeathFile(EnemyDeathExplosion.Small))
-            .With(v => v.Barriers = EngineNames.List(ZebetiteDefinitions.Generations.Select(barrier => new()
+            .With(v => v.Barriers = EngineNames.List(ZebetiteDefinitions.Generations.Select(barrier => new ZebetiteBarrierData
             {
                 X = barrier.X,
                 Y = barrier.CentreY,

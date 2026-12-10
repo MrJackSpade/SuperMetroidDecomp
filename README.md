@@ -56,6 +56,7 @@ All optional, except the map tiles.
 - Dynamic lighting and shadows
 - 3D effects
 - [RetroArch shader filters](docs/retroarch-shaders.md)
+- [Custom music (MSU-1 packs)](docs/custom-music.md)
 - Hard mode (VARIA)
 - Fast doors (VARIA)
 - Fast elevators (VARIA)

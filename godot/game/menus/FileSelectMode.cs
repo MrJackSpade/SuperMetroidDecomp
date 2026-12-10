@@ -82,7 +82,7 @@ public partial class FileSelectMode : GameMode
     }
 
     private readonly List<CinematicSprite> _helmets = [];
-    private DataNode? _data;
+    private FileSelectData? _data;
     private TimelineSet? _timelines;
     private Sprite2D? _page;
     private Sprite2D? _border;
@@ -110,19 +110,21 @@ public partial class FileSelectMode : GameMode
     {
         if (Session.Saves.Slots != SavedGames)
             throw new InvalidOperationException($"The choice of saved game is drawn for {SavedGames} saved games, and the game keeps {Session.Saves.Slots}.");
-        _data = Session.Content.ReadData(DataFile);
-        _timelines = TimelineSet.ReadFrom(_data);
+        _data = new FileSelectData();
+        Session.Content.ReadData(DataFile, _data.Deserialize);
+        FileSelectData read = _data;
+        _timelines = ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, read.Timelines));
         var layer = new ScreenLayer { Name = "Screen" };
         AddChild(layer);
-        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Backdrop) };
         layer.AddChild(backdrop);
         // Space reaches on across the wide screen, the stars beside the planet mirrored beyond the standard one's sides (#4435).
         layer.AddChild(new WidePicture
         {
-            Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("background")),
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.Int("background_stars_width"),
+            Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Background),
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.BackgroundStarsWidth,
         });
-        _page = Picture("Page", _data.Get("pages").Text("main_empty"), PixelPosition.Origin);
+        _page = Picture("Page", _data.Pages.MainEmpty, PixelPosition.Origin);
         layer.AddChild(_page);
         _fields = new Node2D { Name = "Fields" };
         layer.AddChild(_fields);
@@ -130,7 +132,7 @@ public partial class FileSelectMode : GameMode
         layer.AddChild(_border);
         for (int game = 0; game < SavedGames; game++)
         {
-            CinematicSprite helmet = CinematicSprite.Of(Session.Content, _timelines.Get("helmet_away"), At(_data.List("main_slots")[game].Get("helmet")));
+            CinematicSprite helmet = CinematicSprite.Of(Session.Content, _timelines.Get("helmet_away"), At(Helmet(_data.MainSlots[game])));
             helmet.Name = $"Helmet{game + 1}";
             _helmets.Add(helmet);
             layer.AddChild(helmet);
@@ -148,10 +150,10 @@ public partial class FileSelectMode : GameMode
         ShowMain();
         // Its fades go through so many levels of brightness, each lasting so many updates, by the engine's own
         // stepped fade.
-        _fade.Levels = _data.Int("fade_levels");
-        _fadeLength = _fade.Levels * _data.Int("fade_updates_per_level");
+        _fade.Levels = _data.FadeLevels;
+        _fadeLength = _fade.Levels * _data.FadeUpdatesPerLevel;
         BeginFade(brightening: true);
-        _blackLeft = _data.Int("entry_black_updates");
+        _blackLeft = _data.EntryBlackUpdates;
     }
 
     /// <inheritdoc/>
@@ -245,7 +247,7 @@ public partial class FileSelectMode : GameMode
     /// Whether the update finishes a wait for a frame of the display: in the old game the second of the black updates
     /// (after the screen is blanked) and the last (after it is set up).
     /// </summary>
-    private bool EntryWaitsOutDisplayFrame => _blackLeft == 1 || _blackLeft == ScreenData().Int("entry_black_updates") - 1;
+    private bool EntryWaitsOutDisplayFrame => _blackLeft == 1 || _blackLeft == ScreenData().EntryBlackUpdates - 1;
 
     /// <summary>Moves on the first page: the cursor up and down its rows, and what confirming and cancelling do.</summary>
     private void StepMain(GameInput input)
@@ -278,7 +280,7 @@ public partial class FileSelectMode : GameMode
             Session.Slot = _row + 1;
             TakeSlotSettings();
             TakeSlotMaps();
-            Sound("select_sound");
+            Sound(screen => screen.SelectSound);
             FrameTimeline turn = Timelines().Get("helmet_turn");
             _helmets[_row].Play(turn);
             _turnLeft = turn.Steps.Sum(step => step.Updates);
@@ -401,7 +403,7 @@ public partial class FileSelectMode : GameMode
         }
         else if (Confirms(input))
         {
-            Sound("confirm_sound");
+            Sound(screen => screen.ConfirmSound);
             declined = !_yes;
         }
         else
@@ -491,7 +493,7 @@ public partial class FileSelectMode : GameMode
     private void Show(Asking asking)
     {
         _asking = asking;
-        DataNode data = ScreenData();
+        FileSelectData data = ScreenData();
         bool main = asking is Asking.Main or Asking.HelmetTurns;
         (string page, string border) = asking switch
         {
@@ -505,11 +507,11 @@ public partial class FileSelectMode : GameMode
             Asking.ClearDone => ("clear_completed", "clear"),
             _ => throw new InvalidOperationException($"The choice of saved game has no question {asking}."),
         };
-        (_page ?? throw NotShown()).Texture = Session.Content.LoadTexture(data.Get("pages").Text(page));
-        DataNode heading = data.Get("borders").Get(border);
+        (_page ?? throw NotShown()).Texture = Session.Content.LoadTexture(data.Pages[page]);
+        PlacedPictureData heading = data.Borders[border];
         Sprite2D shown = _border ?? throw NotShown();
-        shown.Texture = Session.Content.LoadTexture(heading.Text("picture"));
-        shown.Position = new Vector2(heading.Int("x"), heading.Int("y"));
+        shown.Texture = Session.Content.LoadTexture(heading.Picture);
+        shown.Position = new Vector2(heading.X, heading.Y);
 
         Node2D fields = _fields ?? throw NotShown();
         foreach (Node old in fields.GetChildren())
@@ -518,21 +520,21 @@ public partial class FileSelectMode : GameMode
             old.QueueFree();
         }
 
-        IReadOnlyList<DataNode> slots = data.List(main ? "main_slots" : "data_slots");
+        List<FileSlotData> slots = main ? data.MainSlots : data.DataSlots;
         for (int game = 0; game < SavedGames; game++)
             ShowSavedGame(fields, slots[game], game + 1);
-        IReadOnlyList<DataNode> letters = data.List("letters");
+        List<string> letters = data.Letters;
         switch (asking)
         {
             case Asking.CopyTo:
-                fields.AddChild(Picture("From", letters[_from].AsText(), Place("letter_copy_destination_source")));
+                fields.AddChild(Picture("From", letters[_from], Place("letter_copy_destination_source")));
                 break;
             case Asking.CopyConfirm or Asking.CopyDone:
-                fields.AddChild(Picture("From", letters[_from].AsText(), Place("letter_copy_confirm_source")));
-                fields.AddChild(Picture("To", letters[_to].AsText(), Place("letter_copy_confirm_destination")));
+                fields.AddChild(Picture("From", letters[_from], Place("letter_copy_confirm_source")));
+                fields.AddChild(Picture("To", letters[_to], Place("letter_copy_confirm_destination")));
                 break;
             case Asking.ClearConfirm or Asking.ClearDone:
-                fields.AddChild(Picture("From", letters[_from].AsText(), Place("letter_clear_confirm_source")));
+                fields.AddChild(Picture("From", letters[_from], Place("letter_clear_confirm_source")));
                 break;
         }
 
@@ -544,7 +546,7 @@ public partial class FileSelectMode : GameMode
         {
             // Each copy asked has its own arrow, whose colours carry on from where the last one's stopped.
             string route = $"{_from + 1}_{_to + 1}";
-            FrameTimeline timeline = Timelines().Get(data.Get("arrows").Text(route));
+            FrameTimeline timeline = Timelines().Get(data.Arrows[route]);
             _arrowColours = _arrowColours is { } kept ? TimelinePlayer.Resuming(timeline, kept.StepIndex, 0) : new TimelinePlayer(timeline);
             arrow.Position = Place("arrow_" + route).ToDisplay();
             StepArrow();
@@ -612,50 +614,50 @@ public partial class FileSelectMode : GameMode
     /// Lays over the page what the saved game numbered <paramref name="slot"/> holds: its energy, its tanks, its play time
     /// and whether it is on Hard, or that it holds nothing.
     /// </summary>
-    private void ShowSavedGame(Node2D fields, DataNode layout, int slot)
+    private void ShowSavedGame(Node2D fields, FileSlotData layout, int slot)
     {
-        DataNode data = ScreenData();
+        FileSelectData data = ScreenData();
         if (!Session.Saves.Has(slot))
         {
-            fields.AddChild(Picture($"NoData{slot}", data.Text("no_data"), At(layout.Get("no_data"))));
+            fields.AddChild(Picture($"NoData{slot}", data.NoData, At(layout.NoData)));
             return;
         }
 
         SaveData save = Session.Saves.Read(slot);
-        IReadOnlyList<DataNode> digits = data.List("digits");
-        int glyph = data.Int("glyph_width");
+        List<string> digits = data.Digits;
+        int glyph = data.GlyphWidth;
         void Digits(string name, int number, PixelPosition at)
         {
-            fields.AddChild(Picture($"{name}Tens{slot}", digits[number / 10].AsText(), at));
-            fields.AddChild(Picture($"{name}Ones{slot}", digits[number % 10].AsText(), at + PixelOffset.FromWhole(glyph, 0)));
+            fields.AddChild(Picture($"{name}Tens{slot}", digits[number / 10], at));
+            fields.AddChild(Picture($"{name}Ones{slot}", digits[number % 10], at + PixelOffset.FromWhole(glyph, 0)));
         }
 
-        PixelPosition energyAt = At(layout.Get("energy"));
-        fields.AddChild(Picture($"Energy{slot}", data.Text("energy"), energyAt));
-        int perTank = data.Int("energy_per_tank");
+        PixelPosition energyAt = At(layout.Energy);
+        fields.AddChild(Picture($"Energy{slot}", data.Energy, energyAt));
+        int perTank = data.EnergyPerTank;
         int energy = save.Amounts.GetValueOrDefault(Data.Amounts.Energy);
-        Digits("Energy", energy % perTank, At(layout.Get("health")));
+        Digits("Energy", energy % perTank, At(layout.Health));
 
         // Tanks fill rows from the left: the first row under the word, each later row a tank above the last.
         int tanks = save.Capacities.GetValueOrDefault(Data.Amounts.Energy) / perTank;
-        int size = data.Int("tank_size"), perRow = data.Int("tanks_per_row");
+        int size = data.TankSize, perRow = data.TanksPerRow;
         for (int tank = 0; tank < tanks; tank++)
         {
-            int column = data.Int("tank_column") + tank % perRow, row = data.Int("tank_row") - tank / perRow;
+            int column = data.TankColumn + tank % perRow, row = data.TankRow - tank / perRow;
             fields.AddChild(Picture(
-                $"Tank{slot}_{tank}", data.Text(tank < energy / perTank ? "tank_filled" : "tank_empty"), energyAt + PixelOffset.FromWhole(column * size, row * size)));
+                $"Tank{slot}_{tank}", tank < energy / perTank ? data.TankFilled : data.TankEmpty, energyAt + PixelOffset.FromWhole(column * size, row * size)));
         }
 
         long minutes = save.PlayUpdates / 3600;
-        int most = data.Int("largest_time_part"), colon = data.Int("colon_column");
-        PixelPosition timeAt = At(layout.Get("time"));
+        int most = data.LargestTimePart, colon = data.ColonColumn;
+        PixelPosition timeAt = At(layout.Time);
         Digits("Hours", (int)Math.Min(minutes / 60, most), timeAt);
-        fields.AddChild(Picture($"Colon{slot}", data.Text("time_colon"), timeAt + PixelOffset.FromWhole(colon * glyph, 0)));
+        fields.AddChild(Picture($"Colon{slot}", data.TimeColon, timeAt + PixelOffset.FromWhole(colon * glyph, 0)));
         Digits("Minutes", (int)(minutes % 60), timeAt + PixelOffset.FromWhole((colon + 1) * glyph, 0));
 
         // A game on Hard is marked so, a row below its time, in the menus' lettering (#3038).
         if (Game.Settings.HardModeRules.IsOn(save))
-            fields.AddChild(Picture($"Hard{slot}", data.Text("hard"), timeAt + PixelOffset.FromWhole(0, HardBelowTime)));
+            fields.AddChild(Picture($"Hard{slot}", data.Hard, timeAt + PixelOffset.FromWhole(0, HardBelowTime)));
     }
 
     /// <summary>How far below a saved game's time the mark of a game on Hard stands: a row of the lettering.</summary>
@@ -664,19 +666,19 @@ public partial class FileSelectMode : GameMode
     /// <summary>Puts the cursor beside the row it points at.</summary>
     private void PlaceCursor()
     {
-        DataNode data = ScreenData();
+        FileSelectData data = ScreenData();
         CinematicSprite cursor = _cursor ?? throw NotShown();
         cursor.Place = _asking switch
         {
             Asking.Main or Asking.HelmetTurns => _row switch
             {
-                < SavedGames => At(data.List("main_slots")[_row].Get("cursor")),
+                < SavedGames => At(data.MainSlots[_row].Cursor),
                 CopyRow => Place("cursor_copy"),
                 ClearRow => Place("cursor_clear"),
                 _ => Place("cursor_exit"),
             },
             Asking.CopyConfirm or Asking.ClearConfirm => Place(_yes ? "cursor_yes" : "cursor_no"),
-            _ => _dataRow < SavedGames ? At(data.List("data_slots")[_dataRow].Get("cursor")) : Place("cursor_data_exit"),
+            _ => _dataRow < SavedGames ? At(data.DataSlots[_dataRow].Cursor) : Place("cursor_data_exit"),
         };
         cursor.ShowPlace();
     }
@@ -699,15 +701,19 @@ public partial class FileSelectMode : GameMode
         Position = new Vector2(at.X.Whole, at.Y.Whole),
     };
 
-    private void MoveSound() => Sound("move_sound");
+    private void MoveSound() => Sound(screen => screen.MoveSound);
 
-    private void Sound(string name) => Session.Sounds.Request(ScreenData().Text(name), channel: "menu");
+    private void Sound(Func<FileSelectData, string> sound) => Session.Sounds.Request(sound(ScreenData()), channel: "menu");
 
-    private PixelPosition Place(string name) => At(ScreenData().Get("places").Get(name));
+    private PixelPosition Place(string name) => At(ScreenData().Places[name]);
 
-    private static PixelPosition At(DataNode at) => PixelPosition.FromWhole(at.Int("x"), at.Int("y"));
+    private static PixelPosition At(PlaceData at) => PixelPosition.FromWhole(at.X, at.Y);
 
-    private DataNode ScreenData() => _data ?? throw NotShown();
+    /// <summary>Where a saved game's helmet stands on the main page.</summary>
+    /// <exception cref="ContentException">The data places no helmet for it.</exception>
+    private PlaceData Helmet(FileSlotData slot) => slot.Helmet ?? throw new ContentException(DataFile, "places no helmet for a saved game of the main page.");
+
+    private FileSelectData ScreenData() => _data ?? throw NotShown();
 
     private TimelineSet Timelines() => _timelines ?? throw NotShown();
 

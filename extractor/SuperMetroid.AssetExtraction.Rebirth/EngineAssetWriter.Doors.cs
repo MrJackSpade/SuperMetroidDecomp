@@ -88,7 +88,7 @@ public sealed partial class EngineAssetWriter
             if (way is ColoredDoorOrientation.Left or ColoredDoorOrientation.Right)
             {
                 var eye = Cap($"objects/door_cap_eye_{side}.json", way, 1, OpensBlueCaps.ToDictionary(kind => kind, _ => 1))
-                    .Timeline("sealed", new() { Steps = [new() { Picture = "", Updates = 1 }], LoopsTo = 0 });
+                    .Timeline("sealed", new TimelineData { Steps = [new TimelineStepData { Picture = "", Updates = 1 }], LoopsTo = 0 });
                 BlueLooks(eye, way, "");
                 eye.Write();
             }
@@ -126,7 +126,7 @@ public sealed partial class EngineAssetWriter
     /// doorway is drawn cleared, so it is shut, unheard, on the first step that shows anything else; and the old
     /// sequence asks for its sound part way through, so the step it falls on says so.
     /// </summary>
-    private JsonObject CapClosingBehind(string own, ColoredDoorOrientation way, Animation<DoorCapSegment> sequence) =>
+    private TimelineData CapClosingBehind(string own, ColoredDoorOrientation way, Animation<DoorCapSegment> sequence) =>
         ShutWhereNoLongerCleared(CapTimeline(own, way, sequence, untilCleared: false, soundCue: "close_sound"), way, "shut_unheard");
 
     /// <summary>The kind of hit one of the old game's shots is, as a cap's data names it.</summary>
@@ -148,14 +148,14 @@ public sealed partial class EngineAssetWriter
             look => CapPicture(own, way, look), static _ => null);
 
     /// <summary>The timeline of an open cap: the frame of the doorway with nothing in it.</summary>
-    private JsonObject CapOpen(ColoredDoorOrientation way) => CapHeld("grey", way, new DoorCapShown(DoorCapLook.Cleared, DoorCapShownPaint.Grey));
+    private TimelineData CapOpen(ColoredDoorOrientation way) => CapHeld("grey", way, new DoorCapShown(DoorCapLook.Cleared, DoorCapShownPaint.Grey));
 
     /// <summary>
     /// The timeline of one of the old game's cap sequences. Its sounds are the barrier's own to ask for, so they are
     /// left out. An opening is cut off where the old sequence clears the doorway: from there the cap is open, and
     /// the Godot game stops it blocking as its opening ends.
     /// </summary>
-    private JsonObject CapTimeline(string own, ColoredDoorOrientation way, Animation<DoorCapSegment> sequence, bool untilCleared, string? soundCue = null)
+    private TimelineData CapTimeline(string own, ColoredDoorOrientation way, Animation<DoorCapSegment> sequence, bool untilCleared, string? soundCue = null)
     {
         (List<IAnimationBeat<DoorCapShown, SoundEffectId>> lead, List<IAnimationBeat<DoorCapShown, SoundEffectId>>? cycle) =
             EngineTimelines.Played(DoorCapSequenceDefinitions.Segments, sequence);
@@ -180,14 +180,11 @@ public sealed partial class EngineAssetWriter
 
         if (middleClear.ContainsValue(true))
         {
-            foreach (var node in timeline.Steps)
+            foreach (TimelineStepData step in timeline.Steps)
             {
-                JsonObject step = node!.AsObject();
-                if (!middleClear.TryGetValue(step.Picture, out bool ends))
+                if (step.Picture is null || !middleClear.TryGetValue(step.Picture, out bool ends))
                     continue;
-                if (step.Cues is not JsonArray cues)
-                    step.Cues = cues = [];
-                cues.Add(ends ? $"solid_ends:{CapEndPixels}" : "solid_whole");
+                (step.Cues ??= []).Add(ends ? $"solid_ends:{CapEndPixels}" : "solid_whole");
             }
         }
 
@@ -198,13 +195,11 @@ public sealed partial class EngineAssetWriter
     /// A cap's timeline that begins with its doorway cleared, with the cap said to be shut on the first step that
     /// shows anything else: the old cap's blocks are air while its doorway is drawn cleared.
     /// </summary>
-    private JsonObject ShutWhereNoLongerCleared(JsonObject timeline, ColoredDoorOrientation way, string cue = "shut")
+    private TimelineData ShutWhereNoLongerCleared(TimelineData timeline, ColoredDoorOrientation way, string cue = "shut")
     {
         string cleared = CapPicture("grey", way, new DoorCapShown(DoorCapLook.Cleared, DoorCapShownPaint.Grey));
-        JsonObject shuts = timeline.Steps.Select(step => step.AsObject()).First(step => step.Picture != cleared);
-        if (shuts.Cues is not JsonArray cues)
-            shuts.Cues = cues = [];
-        cues.Insert(0, cue);
+        TimelineStepData shuts = timeline.Steps.First(step => step.Picture != cleared);
+        (shuts.Cues ??= []).Insert(0, cue);
         return timeline;
     }
 

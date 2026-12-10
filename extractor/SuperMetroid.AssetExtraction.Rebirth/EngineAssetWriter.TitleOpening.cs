@@ -15,7 +15,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>The opening of the title, for the title's data file; its pictures go under <paramref name="folder"/>.</summary>
-    private JsonObject TitleOpening(string folder)
+    private TitleOpeningData TitleOpening(string folder)
     {
         // A title sprite drawn at a place, by where its corner then lies.
         (int X, int Y) Corner(string frame, Offset16<ScreenPixels> origin)
@@ -24,11 +24,11 @@ public sealed partial class EngineAssetWriter
             return (origin.X - originX, origin.Y - originY);
         }
 
-        var steps = [];
+        var steps = new List<TitleStepData>();
         foreach (TitleTextSequenceDefinition sequence in TitleSequenceDefinitions.TextSequences.All)
         {
             (_, TitleCardDefinition card, Offset16<ScreenPixels> origin, TitleSpriteColouring colouring) = sequence;
-            var letters = [];
+            var letters = new List<PlacedPictureData>();
             foreach (TitleCardTyping typing in TitleCards.Typings(card))
             {
                 string frame = TitleSpriteDefinitions.LetterFrameName(typing);
@@ -36,12 +36,12 @@ public sealed partial class EngineAssetWriter
                 // A space is a letter that shows nothing: it still takes its turn to be typed.
                 if (_sheets.SpriteIsBlank(SpriteSheetId.Title, frame))
                 {
-                    letters.Add(new() { Picture = "", X = 0, Y = 0 });
+                    letters.Add(new PlacedPictureData { Picture = "", X = 0, Y = 0 });
                     continue;
                 }
 
                 (int x, int y) = Corner(frame, origin);
-                letters.Add(new()
+                letters.Add(new PlacedPictureData
                 {
                     Picture = _sheets.WriteSprite(
                         _tree, SpriteSheetId.Title, frame, $"{folder}/{Named(card.Card)}_{typing.Letters}.png", TitleShades.Drawn(colouring).Key),
@@ -50,21 +50,21 @@ public sealed partial class EngineAssetWriter
                 });
             }
 
-            steps.Add(new()
+            steps.Add(new TitleStepData
             {
-                Card = new() { OpeningUpdates = card.OpeningFrames, HoldUpdates = card.HoldFrames, Letters = letters },
+                Card = new TitleCardData { OpeningUpdates = card.OpeningFrames, HoldUpdates = card.HoldFrames, Letters = letters },
             });
             steps.Add(card.Ending switch
             {
                 TitleCardCue.StartLowerPan => Pan(TitleSequenceDefinitions.Scenes.LowerPan, -1, 0, "x_below", TitleSequenceDefinitions.Scenes.LowerPanEndX),
                 TitleCardCue.StartUpperPan => Pan(TitleSequenceDefinitions.Scenes.UpperPan, -1, 0, "x_below", TitleSequenceDefinitions.Scenes.UpperPanEndX),
                 TitleCardCue.StartDownwardPan => Pan(TitleSequenceDefinitions.Scenes.DownwardPan, 0, 1, "y_at_least", TitleSequenceDefinitions.Scenes.DownwardPanEndY),
-                TitleCardCue.StartFinalZoom => new()
+                TitleCardCue.StartFinalZoom => new TitleStepData
                 {
-                    Zoom = Scene(TitleSequenceDefinitions.Scenes.FinalZoom, new()
+                    Zoom = Scene(TitleSequenceDefinitions.Scenes.FinalZoom, new TitleZoomData
                     {
                         // The backdrop draws back by the finest step there is, on every so many updates.
-                        GrowsBy = FloorZoom.OwnSize.FloorPixelsPerScreenPixel - FloorZoom.OwnSize.Narrowed(FloorZoomStep.Finest).FloorPixelsPerScreenPixel,
+                        GrowsBy = Pixels.FromNumber(FloorZoom.OwnSize.FloorPixelsPerScreenPixel - FloorZoom.OwnSize.Narrowed(FloorZoomStep.Finest).FloorPixelsPerScreenPixel),
                         Every = TitleSequenceDefinitions.Scenes.FinalZoomCadence.Period,
                     }),
                 },
@@ -75,12 +75,12 @@ public sealed partial class EngineAssetWriter
         // A picture that fades in: one picture, as its sheet has it, whose colours come up a step at a time and then
         // stay. Each step is the old fade's shade laid over the colouring the title draws it in; the last is what it
         // rests in.
-        JsonObject Fading(string frame, Offset16<ScreenPixels> origin, TitleSpriteColouring colouring, ColourEffectId effect, string name)
+        TitleFadingData Fading(string frame, Offset16<ScreenPixels> origin, TitleSpriteColouring colouring, ColourEffectId effect, string name)
         {
             string picture = _sheets.WriteSpriteWithRegions(_tree, SpriteSheetId.Title, frame, $"{folder}/{name}.png");
             var places = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [picture] = [EngineSheets.SheetOf(SpriteSheetId.Title)] };
             (int x, int y) = Corner(frame, origin);
-            return new()
+            return new TitleFadingData
             {
                 X = x,
                 Y = y,
@@ -89,12 +89,12 @@ public sealed partial class EngineAssetWriter
             };
         }
 
-        return new()
+        return new TitleOpeningData
         {
             Music = MusicName(TitleSequenceDefinitions.Music.OpeningTrack),
             LetterUpdates = TitleCardDefinitions.LetterFrames,
             // How far the letters already typed move as each further one is.
-            LetterScroll = At(TitleCardDefinitions.TypedScroll.X, TitleCardDefinitions.TypedScroll.Y),
+            LetterScroll = Place(TitleCardDefinitions.TypedScroll.X, TitleCardDefinitions.TypedScroll.Y),
             Steps = steps,
             Logo = Fading(
                 "Title.SuperMetroidLogo", TitleSequenceDefinitions.Sprites.LogoOrigin, TitleSequenceDefinitions.Sprites.LogoColouring,
@@ -112,20 +112,21 @@ public sealed partial class EngineAssetWriter
             LeaveFadeUpdates = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull * TitleSequenceDefinitions.Timing.TitleFadeUpdatesPerStep,
         };
 
-        static JsonObject Scene(TitleFloorSceneDefinition scene, JsonObject more)
+        static T Scene<T>(TitleFloorSceneDefinition scene, T more)
+            where T : TitleSceneData
         {
-            more.FloorPerPixel = scene.Zoom.FloorZoom.FloorPixelsPerScreenPixel;
+            more.FloorPerPixel = Pixels.FromNumber(scene.Zoom.FloorZoom.FloorPixelsPerScreenPixel);
             more.X = scene.Position.X;
             more.Y = scene.Position.Y;
             return more;
         }
 
-        static JsonObject Pan(TitleFloorSceneDefinition scene, int across, int down, string ends, int at) => new()
+        static TitleStepData Pan(TitleFloorSceneDefinition scene, int across, int down, string ends, int at) => new()
         {
-            Pan = Scene(scene, new()
+            Pan = Scene(scene, new TitlePanData
             {
-                MoveX = (double)(across * TitleSequenceDefinitions.Scenes.PanVelocity.Pixels),
-                MoveY = (double)(down * TitleSequenceDefinitions.Scenes.PanVelocity.Pixels),
+                MoveX = Pixels.FromNumber((double)(across * TitleSequenceDefinitions.Scenes.PanVelocity.Pixels)),
+                MoveY = Pixels.FromNumber((double)(down * TitleSequenceDefinitions.Scenes.PanVelocity.Pixels)),
                 Ends = ends,
                 At = at,
             }),
@@ -133,22 +134,22 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The larva in its tube on the title's backdrop: where it lies on the backdrop, and its pulsing.</summary>
-    private JsonObject TitleBaby(string folder)
+    private TitleBabyData TitleBaby(string folder)
     {
-        var looks = [];
+        var looks = new List<TimelineStepData>();
         (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.TitleFloor, TitleFloors.BabyFrameName(TitleBabyPose.Closed));
         foreach (TitleBabyPose pose in TitleSequenceDefinitions.Graphics.BabyAnimation)
         {
             string frame = TitleFloors.BabyFrameName(pose);
             if (_sheets.SpriteSize(SpriteSheetId.TitleFloor, frame) is var (_, _, x, y) && (x != originX || y != originY))
                 throw new InvalidDataException("The larva's pictures on the title's backdrop do not all lie alike.");
-            looks.Add(new()
+            looks.Add(new TimelineStepData
             {
                 Picture = _sheets.WriteSprite(_tree, SpriteSheetId.TitleFloor, frame, $"{folder}/baby_{Named(pose)}.png"),
                 Updates = TitleSequenceDefinitions.Timing.BabyFrameDuration,
             });
         }
 
-        return new() { X = -originX, Y = -originY, Timeline = new() { Steps = looks, LoopsTo = 0 } };
+        return new TitleBabyData { X = -originX, Y = -originY, Timeline = new TimelineData { Steps = looks, LoopsTo = 0 } };
     }
 }

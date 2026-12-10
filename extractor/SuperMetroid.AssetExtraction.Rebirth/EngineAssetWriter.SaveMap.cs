@@ -30,13 +30,13 @@ public sealed partial class EngineAssetWriter
     /// How a map screen lays an area's map behind its frame and moves it, as <c>ScrollingMap</c> reads it: the size
     /// of a cell and of the screen, the opening of the frame, where the map first lies, and how far a press moves it.
     /// </summary>
-    private static JsonObject MapFramingData(MapFraming framing) => new()
+    private static ScrollingMapData ScrollingMap(MapFraming framing) => new()
     {
         Cell = GameplayHudDefinitions.MinimapSquarePixels,
         ScreenWidth = ScreenGeometry.ScreenWidthPixels,
         ScreenHeight = ScreenGeometry.ScreenHeightPixels,
         // The opening of the frame the map shows through, in the frame's own picture.
-        Opening = new()
+        Opening = new OpeningData
         {
             X = MapFrameDefinitions.OpeningCorner.X, Y = MapFrameDefinitions.OpeningCorner.Y,
             Width = MapFrameDefinitions.OpeningSize.X, Height = MapFrameDefinitions.OpeningSize.Y,
@@ -53,7 +53,7 @@ public sealed partial class EngineAssetWriter
         HereTop = MapFramingDefinitions.MarkerTopLine,
         LowestMapTop = MapFramingDefinitions.LowestMapTop,
         // The cells its bounds are taken to be while none of it shows.
-        Unrevealed = new()
+        Unrevealed = new EdgesData
         {
             Left = MapFramingDefinitions.UnrevealedLeftColumn, Right = MapFramingDefinitions.UnrevealedRightColumn,
             Top = MapFramingDefinitions.UnrevealedTopRow, Bottom = MapFramingDefinitions.UnrevealedBottomRow,
@@ -67,7 +67,7 @@ public sealed partial class EngineAssetWriter
     /// The highlight a map's arrows are coloured by: how long each of its looks lasts, and how long the first lasts
     /// the first time, which is what the old highlight has left as it is made.
     /// </summary>
-    private static JsonObject MapHighlightData(ScreenContent screens) => new()
+    private static MapHighlightData MapHighlight(ScreenContent screens) => new()
     {
         FirstUpdates = new MapHighlightAnimation(screens.Maps.HighlightCycle).player.UpdatesLeft,
         Updates = [.. screens.Maps.HighlightCycle.Frames.Select(look => screens.Maps.HighlightCycle.Duration(look))],
@@ -78,14 +78,14 @@ public sealed partial class EngineAssetWriter
     /// screen from where the old game keeps it as the screen's framing says, and has a picture for each look of the
     /// highlight, written under <paramref name="folder"/>.
     /// </summary>
-    private JsonObject MapArrowData(ScreenContent screens, MapFraming framing, string folder)
+    private Dictionary<string, PlacedPicturesData> MapArrows(ScreenContent screens, MapFraming framing, string folder)
     {
-        var arrows = new();
+        var arrows = new Dictionary<string, PlacedPicturesData>(StringComparer.Ordinal);
         foreach (MapScrollDirection direction in MapScrollControls.Directions)
         {
             string frame = MapSpriteDefinitions.Names[MapArrowDefinitions.ArrowPictures[direction]];
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            var looks = [];
+            var looks = new List<string>();
             foreach (MapHighlightFrame look in screens.Maps.HighlightCycle.Frames)
             {
                 looks.Add(_sheets.WriteSprite(
@@ -93,7 +93,7 @@ public sealed partial class EngineAssetWriter
             }
 
             var at = screens.Maps.Arrows.Get(direction).Position;
-            arrows[Named(direction)] = new() { X = at.X - originX, Y = at.Y + framing.ArrowDrop - originY, Pictures = looks };
+            arrows[Named(direction)] = new PlacedPicturesData { X = at.X - originX, Y = at.Y + framing.ArrowDrop - originY, Pictures = looks };
         }
 
         return arrows;
@@ -105,13 +105,13 @@ public sealed partial class EngineAssetWriter
     /// lasts, the first time, only as long as the old pulse has left as it is made; each time it comes round after
     /// that, its first look gives <paramref name="cue"/>, where one is named.
     /// </summary>
-    private JsonObject MapIndicatorPulse(MapSpriteScreen screen, string folder, string? cue)
+    private TimelineData MapIndicatorPulse(MapSpriteScreen screen, string folder, string? cue)
     {
-        JsonObject Step(MapSpriteId sprite, int updates)
+        TimelineStepData Step(MapSpriteId sprite, int updates)
         {
             string frame = MapSpriteDefinitions.Names[sprite];
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            return new()
+            return new TimelineStepData
             {
                 Picture = _sheets.WriteSprite(
                     _tree, SpriteSheetId.MapSprites, frame, $"{folder}/map_{EngineSheets.FileName(frame)}.png",
@@ -132,28 +132,28 @@ public sealed partial class EngineAssetWriter
         }
 
         // The first look, cut short the first time; the rest; and the first again as the pulse comes round to it.
-        var steps = [Step(looks[0].Shown, new MapIndicatorPulse().player.UpdatesLeft)];
+        List<TimelineStepData> steps = [Step(looks[0].Shown, new MapIndicatorPulse().player.UpdatesLeft)];
         foreach (AnimationBeat<MapSpriteId, MapIndicatorCue>.Frame look in looks.Skip(1))
             steps.Add(Step(look.Shown, look.Duration));
-        JsonObject round = Step(looks[0].Shown, looks[0].Duration);
+        TimelineStepData round = Step(looks[0].Shown, looks[0].Duration);
         if (cue is not null)
             round.Cues = [cue];
         steps.Add(round);
-        return new() { Steps = steps, LoopsTo = 1 };
+        return new TimelineData { Steps = steps, LoopsTo = 1 };
     }
 
     /// <summary>
     /// The markers of <paramref name="area"/>'s map on the map of a saved game: each missile, energy and map station
     /// once the cell it stands in has been explored, and the ship where it landed, always.
     /// </summary>
-    private JsonArray SaveMapMarkers(ScreenContent screens, AreaId area, string folder)
+    private List<AreaMarkerData> SaveMapMarkers(ScreenContent screens, AreaId area, string folder)
     {
-        var markers = [];
-        JsonObject Marker(MapSpriteId sprite, Position16<MapPixels> at, int column, int row, string when)
+        var markers = new List<AreaMarkerData>();
+        AreaMarkerData Marker(MapSpriteId sprite, Position16<MapPixels> at, int column, int row, string when)
         {
             string frame = MapSpriteDefinitions.Names[sprite];
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            return new()
+            return new AreaMarkerData
             {
                 Column = column, Row = row,
                 Picture = _sheets.WriteSprite(
@@ -203,28 +203,28 @@ public sealed partial class EngineAssetWriter
             area => AreaIds.IsZebes(area) ? SaveMapMarkers(screens, area, areaFolder + "/markers") : []);
 
         // A map sprite in one of this screen's colourings, with where its corner lies when it is drawn at a place.
-        JsonObject Sprite(MapSpriteId sprite, MapSpriteColouring colouring, int x, int y)
+        PlacedPictureData Sprite(MapSpriteId sprite, MapSpriteColouring colouring, int x, int y)
         {
             string frame = MapSpriteDefinitions.Names[sprite];
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
-            JsonObject at = At(x - originX, y - originY);
+            var at = new PlacedPictureData { X = x - originX, Y = y - originY };
             at.Picture = _sheets.WriteSprite(
                 _tree, SpriteSheetId.MapSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}_{Named(colouring)}.png",
                 MapSpriteShades.Drawn(MapSpriteScreen.FileSelect, colouring).Key);
             return at;
         }
 
-        var areas = new();
-        var frames = new();
+        var areas = new Dictionary<string, SaveMapAreaData>(StringComparer.Ordinal);
+        var frames = new Dictionary<string, PlacedPictureData>(StringComparer.Ordinal);
         foreach (ZebesArea zebes in Enum.GetValues<ZebesArea>())
         {
             AreaId area = AreaIds.Area(zebes);
             string name = Named(area);
             Offset16<ScreenPixels> labelAt = screens.Maps.Labels.Get(zebes);
-            JsonObject lit = Sprite(MapSpriteDefinitions.WorldLabels[zebes], MapSpriteColouring.Labels, labelAt.X, labelAt.Y);
-            JsonObject dim = Sprite(MapSpriteDefinitions.WorldLabels[zebes], MapSpriteColouring.DimLabels, labelAt.X, labelAt.Y);
+            PlacedPictureData lit = Sprite(MapSpriteDefinitions.WorldLabels[zebes], MapSpriteColouring.Labels, labelAt.X, labelAt.Y);
+            PlacedPictureData dim = Sprite(MapSpriteDefinitions.WorldLabels[zebes], MapSpriteColouring.DimLabels, labelAt.X, labelAt.Y);
             FileSelectMapWindowMotion reveal = FileSelectMapWindowMotions.Get(zebes);
-            areas[name] = new()
+            areas[name] = new SaveMapAreaData
             {
                 Backdrop = Colour(screens.Backdrops.World(area)),
                 // The planet and the area's glow over it, each a whole picture in the colours this area gives the planet.
@@ -232,15 +232,15 @@ public sealed partial class EngineAssetWriter
                     _tree, ScreenPictureSheetDefinitions.AreaMapForegrounds[area], AreaMapPictures.WorldForegroundFrame, $"{folder}/world_{name}_foreground.png"),
                 Glow = _sheets.WriteSprite(
                     _tree, ScreenPictureSheetDefinitions.AreaMapBackgrounds[area], AreaMapPictures.WorldBackgroundFrame, $"{folder}/world_{name}_glow.png"),
-                Label = new()
+                Label = new SaveMapLabelData
                 {
                     X = lit.X, Y = lit.Y,
                     Lit = lit.Picture, Dim = dim.Picture,
                 },
                 // The window onto the area's map opens from its name: how long its edges move, and how far each
                 // moves an update, in 65536ths of a pixel.
-                LabelAt = At(labelAt.X, labelAt.Y),
-                Reveal = new()
+                LabelAt = Place(labelAt.X, labelAt.Y),
+                Reveal = new SaveMapRevealData
                 {
                     Updates = reveal.MovingUpdates, Left = reveal.Left.RawValue, Right = reveal.Right.RawValue,
                     Top = reveal.Top.RawValue, Bottom = reveal.Bottom.RawValue,
@@ -250,7 +250,7 @@ public sealed partial class EngineAssetWriter
             // The frame of the area's map lies as far up the screen as the old game scrolls it; one the assets
             // lists as showing nothing has no picture.
             string roomFrame = AreaMapPictures.RoomFrameName(area);
-            frames[name] = new()
+            frames[name] = new PlacedPictureData
             {
                 Picture = _sheets.SpriteIsBlank(SpriteSheetId.RoomMapPictures, roomFrame)
                     ? "" : _sheets.WriteSprite(_tree, SpriteSheetId.RoomMapPictures, roomFrame, $"{folder}/frame_{name}.png"),
@@ -259,66 +259,66 @@ public sealed partial class EngineAssetWriter
         }
 
         // The places a game can be saved at that this map marks, by the entry point a game saved there resumes at.
-        var stations = new();
+        var stations = new Dictionary<string, SaveStationData>(StringComparer.Ordinal);
         foreach (LoadStation station in LoadStationDefinitions.Usable.Where(MapSaveMarkers.IsMarked))
         {
             Position16<MapPixels> marker = screens.Maps.SaveMarkers.Get(station), anchor = FileSelectMapLoadAnchors.Get(station);
-            stations[SavedEntryPoint(station)] = new()
+            stations[SavedEntryPoint(station)] = new SaveStationData
             {
-                Area = Named(station.Area), X = marker.X, Y = marker.Y, Anchor = At(anchor.X, anchor.Y),
+                Area = Named(station.Area), X = marker.X, Y = marker.Y, Anchor = Place(anchor.X, anchor.Y),
             };
         }
 
-        JsonObject map = MapFramingData(framing);
-        JsonObject backing = Sprite(MapSpriteId.IndicatorBacking, MapSpriteColouring.Markers, 0, 0);
+        ScrollingMapData map = ScrollingMap(framing);
+        PlacedPictureData backing = Sprite(MapSpriteId.IndicatorBacking, MapSpriteColouring.Markers, 0, 0);
 
         // The load's fade takes a level an update from full, so its length is the number of levels.
         if (FileSelectMapDefinitions.LoadFadeFrames != DisplayBrightness.StepsFromBlackToFull)
             throw new InvalidDataException("The old load from the map fades for other than one update a level of brightness, which the Godot screen fades by.");
-        _tree.WriteData("menus/save_map.json", new()
+        _tree.WriteData("menus/save_map.json", new SaveMapData
         {
             FadeLevels = DisplayBrightness.StepsFromBlackToFull,
-            Entry = new()
+            Entry = new SaveMapEntryData
             {
                 BlackUpdates = FileSelectMapDefinitions.EntryBlackHoldUpdates,
                 Left = FileSelectMapDefinitions.EntryWindowLeft, Right = FileSelectMapDefinitions.EntryWindowRight,
                 Top = FileSelectMapDefinitions.EntryWindowTop, Speed = FileSelectMapDefinitions.EntryWindowSpeed,
             },
-            World = new()
+            World = new SaveMapWorldData
             {
                 Title = Sprite(
                     MapSpriteId.WorldTitle, MapSpriteColouring.Labels, FileSelectMapDefinitions.WorldTitlePosition.X, FileSelectMapDefinitions.WorldTitlePosition.Y),
                 Order = [.. FileSelectMapAreaOrder.Labels.Select(zebes => Named(AreaIds.Area(zebes)))],
                 Areas = areas,
             },
-            Room = new()
+            Room = new SaveMapRoomData
             {
                 Backdrop = Colour(screens.Backdrops.Menus),
                 Frames = frames,
                 Map = map,
                 AreaFolder = areaFolder,
-                Highlight = MapHighlightData(screens),
-                Arrows = MapArrowData(screens, framing, folder),
-                Marker = new()
+                Highlight = MapHighlight(screens),
+                Arrows = MapArrows(screens, framing, folder),
+                Marker = new SaveMapMarkerData
                 {
                     Backing = backing,
                     // Each time the pulse comes round, the backing shows or hides.
                     Pulse = MapIndicatorPulse(MapSpriteScreen.FileSelect, folder, "completed"),
                 },
             },
-            Return = new()
+            Return = new SaveMapReturnData
             {
                 SetupUpdates = FileSelectMapDefinitions.ReturnSetupFrames,
                 Inset = FileSelectMapDefinitions.ReturnWindowInset,
                 FewerUpdates = FileSelectMapDefinitions.ReturnWindowTimerReduction,
             },
-            Load = new()
+            Load = new SaveMapLoadData
             {
                 PreludeUpdates = FileSelectMapDefinitions.LoadPreludeFrames,
                 BlackUpdates = FileSelectMapDefinitions.LoadBlackFrames,
             },
             Stations = stations,
-            Sounds = new()
+            Sounds = new SaveMapSoundsData
             {
                 Confirm = EngineNames.Sound(SamusSound.MenuConfirm),
                 Expand = EngineNames.Sound(SamusSound.MapExpand),
@@ -326,6 +326,6 @@ public sealed partial class EngineAssetWriter
                 Scroll = EngineNames.Sound(SamusSound.MapScroll),
                 Highlight = EngineNames.Sound(RoomSound.PauseBeep),
             },
-        });
+        }.Serialize());
     }
 }

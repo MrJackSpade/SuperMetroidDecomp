@@ -56,21 +56,21 @@ public sealed partial class EngineAssetWriter
 
         // A picture of the screen lies with the point the old game keeps for it at the screen's corner. One the
         // extraction lists as showing nothing has no picture.
-        JsonObject Placed(string frame)
+        PlacedPictureData Placed(string frame)
         {
             if (_sheets.SpriteIsBlank(sheet, frame))
-                return new() { Picture = "", X = 0, Y = 0 };
+                return new PlacedPictureData { Picture = "", X = 0, Y = 0 };
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(sheet, frame);
-            JsonObject at = At(-originX, -originY);
+            var at = new PlacedPictureData { X = -originX, Y = -originY };
             at.Picture = _sheets.WriteSprite(_tree, sheet, frame, $"{folder}/{EngineSheets.FileName(frame)}.png");
             return at;
         }
 
         // A picture of the screen in one of the shades the assets colour it in, placed the same way.
-        JsonObject Shaded(string frame, PictureShade shade)
+        PlacedPictureData Shaded(string frame, PictureShade shade)
         {
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(sheet, frame);
-            JsonObject at = At(-originX, -originY);
+            var at = new PlacedPictureData { X = -originX, Y = -originY };
             at.Picture = _sheets.WriteSprite(
                 _tree, sheet, frame, $"{folder}/{EngineSheets.FileName(frame)}_{EngineSheets.FileName(shade.Effect)}_{shade.Step}.png", shade.Key);
             return at;
@@ -78,21 +78,21 @@ public sealed partial class EngineAssetWriter
 
         // The selector lies with its own point at the anchor of what it selects: a control gives the anchor, and each
         // look of the selector where its picture's corner lies from there.
-        JsonObject Selector(PauseEquipmentControl control) => At(screens.PauseSelectors.Anchor(control).X, screens.PauseSelectors.Anchor(control).Y);
+        PlaceData Selector(PauseEquipmentControl control) => Place(screens.PauseSelectors.Anchor(control).X, screens.PauseSelectors.Anchor(control).Y);
         PauseSelectorPresentation selectors = screens.PauseSelectors;
         var selectorSteps = selectors.Segments.Beats(PauseSelectorSegment.Cycle)
             .Select(beat => beat as SuperMetroid.Core.Animation.AnimationBeat<PauseSelectorLook, SuperMetroid.Core.Animation.NoAnimationCue>.Frame
                 ?? throw new InvalidDataException("The pause screen's selector does something other than show a look, which this does not know."))
             .ToList();
-        var selectorLooks = new();
+        var selectorLooks = new Dictionary<string, List<PlacedPictureData>>(StringComparer.Ordinal);
         foreach (PauseEquipmentCategory category in Enum.GetValues<PauseEquipmentCategory>())
         {
-            var looks = [];
+            var looks = new List<PlacedPictureData>();
             foreach (var step in selectorSteps)
             {
                 string frame = PauseSelectorAnchors.SheetFrameName(step.Shown.FrameOf(category));
                 (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.PauseSprites, frame);
-                JsonObject look = At(-originX, -originY);
+                var look = new PlacedPictureData { X = -originX, Y = -originY };
                 look.Picture = _sheets.WriteSprite(_tree, SpriteSheetId.PauseSprites, frame, $"{folder}/{EngineSheets.FileName(frame)}.png");
                 looks.Add(look);
             }
@@ -100,18 +100,18 @@ public sealed partial class EngineAssetWriter
             selectorLooks[Named(category)] = looks;
         }
 
-        var backdrops = new();
+        var backdrops = new Dictionary<string, PlacedPictureData>(StringComparer.Ordinal);
         foreach (AreaId area in AreaIds.All)
             backdrops[Named(area)] = Placed(PauseFramePictures.BackdropFrame(area));
 
-        var buttons = new();
+        var buttons = new Dictionary<string, PauseButtonData>(StringComparer.Ordinal);
         foreach (PauseButtonLabel label in Enum.GetValues<PauseButtonLabel>())
         {
-            JsonObject lit = Placed(PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit));
-            JsonObject dim = Placed(PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Dim));
+            PlacedPictureData lit = Placed(PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Lit));
+            PlacedPictureData dim = Placed(PauseFramePictures.ButtonFrame(label, PauseButtonLabelShade.Dim));
             if (lit.X != dim.X || lit.Y != dim.Y)
                 throw new InvalidDataException($"The pause screen's {label} button lies in two places, lit and dim.");
-            buttons[Named(label)] = new()
+            buttons[Named(label)] = new PauseButtonData
             {
                 Lit = lit.Picture, Dim = dim.Picture, X = lit.X,
                 Y = lit.Y,
@@ -119,13 +119,13 @@ public sealed partial class EngineAssetWriter
         }
 
         // The things she can switch: the beams on the left of the page, under her reserves; her suits and boots on the right.
-        var controls = [];
+        var controls = new List<EquipmentControlData>();
         foreach (PauseUpgradeControl control in PauseEquipmentControls.Upgrades)
         {
-            JsonObject on = Placed(PauseEquipmentPictures.LabelFrame(control.Label, PauseEquipmentLabelState.Enabled));
-            JsonObject off = Placed(PauseEquipmentPictures.LabelFrame(control.Label, PauseEquipmentLabelState.Disabled));
+            PlacedPictureData on = Placed(PauseEquipmentPictures.LabelFrame(control.Label, PauseEquipmentLabelState.Enabled));
+            PlacedPictureData off = Placed(PauseEquipmentPictures.LabelFrame(control.Label, PauseEquipmentLabelState.Disabled));
             bool beam = control.Category == PauseEquipmentCategory.Beams;
-            controls.Add(new()
+            controls.Add(new EquipmentControlData
             {
                 Equipment = control.Upgrade switch
                 {
@@ -145,17 +145,17 @@ public sealed partial class EngineAssetWriter
             });
         }
 
-        var digits = [];
+        var digits = new List<PlacedPicturesData>();
         for (int place = 0; place < new ShownReserveDisplay(ReserveTankMode.Auto, 0).Digits().Length; place++)
         {
-            JsonObject at = Placed(PauseEquipmentPictures.ReserveDigitFrame(place, 0));
-            var pictures = [];
+            PlacedPictureData at = Placed(PauseEquipmentPictures.ReserveDigitFrame(place, 0));
+            var pictures = new List<string>();
             for (int digit = 0; digit < GameplayHudDefinitions.Numerals; digit++)
                 pictures.Add(Placed(PauseEquipmentPictures.ReserveDigitFrame(place, digit)).Picture);
-            digits.Add(new() { X = at.X, Y = at.Y, Pictures = pictures });
+            digits.Add(new PlacedPicturesData { X = at.X, Y = at.Y, Pictures = pictures });
         }
 
-        var wireframes = new();
+        var wireframes = new Dictionary<string, PlacedPictureData>(StringComparer.Ordinal);
         foreach (PauseWireframe wireframe in PauseWireframe.All)
         {
             string name = (wireframe.Suit, wireframe.Boots) switch
@@ -173,14 +173,14 @@ public sealed partial class EngineAssetWriter
         string Bar(PauseReserveTankVisual visual) => _sheets.WriteSprite(
             _tree, SpriteSheetId.PauseSprites, PauseReserveTankParts.SheetFrameName(PauseReserveTankDefinitions.WrittenNames.Of(visual)),
             $"pause/reserve_bar_{Named(visual)}.png");
-        var barPlaces = [];
+        var barPlaces = new List<PlaceData>();
         for (int place = 0; place < PauseReserveTankDefinitions.AnchorCount; place++)
         {
             var anchor = screens.PauseReserveTanks.Anchor(place);
-            barPlaces.Add(At(anchor.X, anchor.Y));
+            barPlaces.Add(Place(anchor.X, anchor.Y));
         }
 
-        var bar = new()
+        var bar = new ReserveBarData
         {
             Full = Bar(PauseReserveTankVisual.Full),
             EndCap = Bar(PauseReserveTankVisual.EndCap),
@@ -196,38 +196,42 @@ public sealed partial class EngineAssetWriter
         // The arrow of her reserves while they refill by themselves and the selector is on that line: one picture
         // for each count of the old game's clock, round and round.
         string litArrow = PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.Lit);
-        JsonObject arrowPulse = Shaded(litArrow, PauseReserveArrowShades.Solid);
-        arrowPulse.Remove("picture");
-        arrowPulse.UpdatesEach = PauseCadenceDefinitions.ReserveArrowPulseFrame.CountsPerStep;
-        arrowPulse.Pictures = [
-            [.. PauseReserveArrowPulseFrame.All.Select(pulseFrame => Shaded(litArrow, PauseReserveArrowShades.Pulse(pulseFrame)).Picture)]];
+        PlacedPictureData solidArrow = Shaded(litArrow, PauseReserveArrowShades.Solid);
+        var arrowPulse = new ReserveArrowPulseData
+        {
+            X = solidArrow.X,
+            Y = solidArrow.Y,
+            UpdatesEach = PauseCadenceDefinitions.ReserveArrowPulseFrame.CountsPerStep,
+            Pictures = [.. PauseReserveArrowPulseFrame.All.Select(pulseFrame => Shaded(litArrow, PauseReserveArrowShades.Pulse(pulseFrame)).Picture)],
+        };
         if (PauseReserveArrowPulseFrame.All.Count != PauseCadenceDefinitions.ReserveArrowPulseFrame.Steps)
             throw new InvalidDataException("The pause screen's reserve arrow has other than one picture for each step of its pulse.");
 
         // The map is a plane behind the page, moved under it; over it lie the arrows that say which ways it can be
         // moved, their colours going round as the old highlight does, and the sign of where Samus is.
-        JsonObject map = MapFramingData(MapFramingDefinitions.Pause);
-        map.Highlight = MapHighlightData(screens);
-        map.Arrows = MapArrowData(screens, MapFramingDefinitions.Pause, folder);
+        var map = new PauseMapData();
+        map.Deserialize(ScrollingMap(MapFramingDefinitions.Pause).Serialize());
+        map.Highlight = MapHighlight(screens);
+        map.Arrows = MapArrows(screens, MapFramingDefinitions.Pause, folder);
         map.Indicator = MapIndicatorPulse(MapSpriteScreen.Pause, folder, null);
 
         // The options page's pieces, cut from the frame of the first area's backdrop (the areas' differ in their names
         // alone), the equipment page's base, the first control's labels and the reserves' mode line, and named with the
         // selector of the suits (#4692).
-        JsonObject equipmentBase = Placed(PauseEquipmentPictures.BaseFrame);
-        JsonObject autoMode = Placed(PauseEquipmentPictures.ReserveModeFrame(ReserveTankMode.Auto));
-        JsonObject optionsPage = OptionsPagePieces(
-            backdrops[Named(AreaIds.All.First())]!.Picture, equipmentBase.Picture,
-            controls[0]!.On, controls[0]!.Off, autoMode.Picture,
-            selectorLooks[Named(PauseEquipmentCategory.Suits)]![0]!.Picture);
-        _tree.WriteData("pause/pause.json", new()
+        PlacedPictureData equipmentBase = Placed(PauseEquipmentPictures.BaseFrame);
+        PlacedPictureData autoMode = Placed(PauseEquipmentPictures.ReserveModeFrame(ReserveTankMode.Auto));
+        OptionsPageData optionsPage = OptionsPagePieces(
+            backdrops[Named(AreaIds.All.First())].Picture, equipmentBase.Picture,
+            controls[0].On, controls[0].Off, autoMode.Picture,
+            selectorLooks[Named(PauseEquipmentCategory.Suits)][0].Picture);
+        _tree.WriteData("pause/pause.json", new PauseData
         {
             Backdrop = Colour(screens.Backdrops.Pause),
             Backdrops = backdrops,
             Frame = [Placed(PauseFramePictures.ButtonRowsFrame)],
             Buttons = buttons,
             OptionsPage = optionsPage,
-            Fade = new()
+            Fade = new PauseFadeData
             {
                 Levels = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
                 Wait = PauseFadeTiming.WaitBeforeEachStep,
@@ -240,7 +244,7 @@ public sealed partial class EngineAssetWriter
             // The areas the map page switches between (#3032): Zebes's, in the cartridge's order; not Ceres, left at the
             // start never to be come back to (#4521).
             SwitchedAreas = [.. AreaIds.Zebes.Select(area => Named(area))],
-            Sounds = new()
+            Sounds = new PauseSoundsData
             {
                 Move = EngineNames.Sound(SamusSound.MenuCursor),
                 Scroll = EngineNames.Sound(SamusSound.MapScroll),
@@ -253,7 +257,7 @@ public sealed partial class EngineAssetWriter
                 Pour = EngineNames.Sound(PauseReserveEnergyDefinitions.RefillSound),
                 PourEvery = PauseReserveEnergyDefinitions.RefillSoundInterval,
             },
-            Equipment = new()
+            Equipment = new PauseEquipmentData
             {
                 Base = equipmentBase,
                 Hyper = Placed(PauseEquipmentPictures.HyperBeamsFrame),
@@ -261,14 +265,14 @@ public sealed partial class EngineAssetWriter
                 // The suit the selector goes to from the beams when it is sent right.
                 BeamsRightEnters = EquipmentName(((ItemPauseUpgrade)PauseEquipmentControls.BeamsRightSuitEntry.Upgrade).Item),
                 Controls = controls,
-                Selector = new()
+                Selector = new EquipmentSelectorData
                 {
                     FirstUpdates = selectors.InitialDurationTicks,
                     Updates = [.. selectorSteps.Select(step => step.Duration)],
                     Looks = selectorLooks,
                 },
                 Wireframes = wireframes,
-                Reserve = new()
+                Reserve = new ReserveData
                 {
                     Absent = Placed(PauseEquipmentPictures.ReserveAbsentFrame),
                     ArrowNone = Placed(PauseEquipmentPictures.ReserveArrowFrame(ShownReserveArrow.NoReserves)),
@@ -285,6 +289,6 @@ public sealed partial class EngineAssetWriter
                     TransferSelector = Selector(PauseEquipmentControls.ReserveTransfer),
                 },
             },
-        });
+        }.Serialize());
     }
 }

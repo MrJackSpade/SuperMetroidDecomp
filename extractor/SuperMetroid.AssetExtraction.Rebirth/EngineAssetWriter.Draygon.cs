@@ -136,17 +136,17 @@ public sealed partial class EngineAssetWriter
 
         // Where it can be hit, facing each way: its belly, which shots hurt and which does not hurt to touch, and the
         // three parts of its shell, which stop shots and hurt to touch.
-        JsonObject Boxes(EnemyCollisionHitbox[] boxes, bool sized)
+        Dictionary<string, Box> Boxes(EnemyCollisionHitbox[] boxes, bool sized)
         {
             if (boxes.Length != 4 || !ReferenceEquals(boxes[0].Touch, EnemyReaction.Ignore) || !ReferenceEquals(boxes[0].Shot, DraygonReactions.Shot)
                 || boxes.Skip(1).Any(shell => !ReferenceEquals(shell.Touch, DraygonReactions.Touch) || !shell.Shot.IsDud))
                 throw new InvalidDataException("Draygon is not a belly that shots hurt and three parts of a shell that stop them, as the Godot Draygon is.");
-            var placed = new();
+            var placed = new Dictionary<string, Box>(StringComparer.Ordinal);
             // The old probe meets a shot and Samus's touch on different edges of a box, a pixel apart: a hurtbox is
             // written for the one and a hitbox for the other.
             void Place(string name, EnemyCollisionHitbox box, bool touch)
             {
-                JsonObject rect = touch ? EngineEnemy.TouchRect(box) : EngineEnemy.ShotRect(box);
+                Box rect = touch ? EngineEnemy.TouchRect(box) : EngineEnemy.ShotRect(box);
                 if (sized)
                 {
                     draygon.Collider(
@@ -190,7 +190,7 @@ public sealed partial class EngineAssetWriter
                 DraygonShades.Health(bands[band]).Key, DraygonShades.BodyWhite.Key);
         }
 
-        static JsonObject Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
+        static DigitFieldData Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
 
         // Its brood: those that dance before the fight, and those that bury it. The Godot Draygon counts a heading
         // from the right through down, and one of the brood drifts back along the heading the old game counts up
@@ -198,10 +198,10 @@ public sealed partial class EngineAssetWriter
         string BroodEffect(RoomEffectActorKind kind) => kind is RoomEffectActorKind.EvirFacingLeft or RoomEffectActorKind.EvirFacingRight
             ? Effect(kind)
             : throw new InvalidDataException($"One of Draygon's brood is drawn as {kind}, which is not one of its brood.");
-        var buriers = [];
+        var buriers = new List<DraygonBurierData>();
         foreach (DraygonBurialEvirDefinition evir in DraygonBurialEvirDefinitions.InSpawnOrder)
         {
-            buriers.Add(new()
+            buriers.Add(new DraygonBurierData
             {
                 X = (int)evir.Start.X,
                 Y = (int)evir.Start.Y,
@@ -211,22 +211,22 @@ public sealed partial class EngineAssetWriter
         }
 
         // Its cannons' turns, in the order a number drawn picks them.
-        var turns = [];
+        var turns = new List<DraygonCannonTurnData>();
         foreach (DraygonTurretTurn turn in EngineNames.Each(DraygonCannonData.FiringCannon))
         {
             if (turn is DraygonTurretTurn.FiresFrom fires)
             {
                 Position16<RoomPixels> from = DraygonCannonData.FiringOrigins[fires.Cannon];
-                turns.Add(new() { Cannon = fires.Cannon.ToString(), X = (int)from.X, Y = (int)from.Y });
+                turns.Add(new DraygonCannonTurnData { Cannon = fires.Cannon.ToString(), X = (int)from.X, Y = (int)from.Y });
             }
             else
             {
-                turns.Add(new() { Cannon = "", X = 0, Y = 0 });
+                turns.Add(new DraygonCannonTurnData { Cannon = "", X = 0, Y = 0 });
             }
         }
 
-        JsonObject left = Boxes(DraygonCollisionDefinitions.FacingLeftBodyHitboxes, sized: true);
-        JsonObject right = Boxes(DraygonCollisionDefinitions.FacingRightBodyHitboxes, sized: false);
+        Dictionary<string, Box> left = Boxes(DraygonCollisionDefinitions.FacingLeftBodyHitboxes, sized: true);
+        Dictionary<string, Box> right = Boxes(DraygonCollisionDefinitions.FacingRightBodyHitboxes, sized: false);
         draygon
             .With(v => v.SwimLineY = DraygonArenaDefinitions.SwimLineY)
             .With(v => v.RightSideDistance = DraygonArenaDefinitions.RightSideResetDistance)
@@ -249,15 +249,15 @@ public sealed partial class EngineAssetWriter
             .With(v => v.EyeBubbleEffect = DustFile(DraygonEyeEffects.DustVariant))
             .With(v => v.DustEffect = Effect(RoomEffectActorKind.BigDustCloud))
             .With(v => v.SmokeEffect = Effect(RoomEffectActorKind.BigDustCloud))
-            .With(v => v.FacingColliders = new() { Left = left, Right = right })
+            .With(v => v.FacingColliders = new DraygonFacingCollidersData { Left = left, Right = right })
             .With(v => v.HealthBands = EngineNames.List(bands.Select(band => band.MinimumHealth)))
-            .With(v => v.IntroDance = EngineNames.List(DraygonIntroDanceDefinitions.TracedPath.Select(step => new() { X = (int)step.X, Y = (int)step.Y })))
+            .With(v => v.IntroDance = EngineNames.List(DraygonIntroDanceDefinitions.TracedPath.Select(step => new Point { X = (int)step.X, Y = (int)step.Y })))
             .With(v => v.IntroDancerDelays = EngineNames.List(DraygonIntroDanceDefinitions.DancerStartDelays))
             .With(v => v.BurialBrood = buriers)
             .With(v => v.CannonChoice = Field(DraygonRandomDefinitions.TurretChoice))
             .With(v => v.CannonTurns = turns)
             .With(v => v.ScatteredDrops = Drops(draygon.Definition.Drops) ?? throw new InvalidDataException("Draygon scatters nothing when it is gone."))
-            .With(v => v.DropScatter = new()
+            .With(v => v.DropScatter = new ScatterData
             {
                 X = (int)DraygonArenaDefinitions.DeathDropOrigin.X,
                 Y = (int)DraygonArenaDefinitions.DeathDropOrigin.Y,
@@ -265,7 +265,7 @@ public sealed partial class EngineAssetWriter
                 Down = Field(EnemyDropScatterDefinitions.ArenaBandVerticalScatter),
             })
             // What its dying leaves lies as far either way of it as the scatter reaches.
-            .With(v => v.DyingScatter = new()
+            .With(v => v.DyingScatter = new ScatterData
             {
                 X = -DraygonArenaDefinitions.DyingScatterReach,
                 Y = -DraygonArenaDefinitions.DyingScatterReach,
@@ -320,19 +320,19 @@ public sealed partial class EngineAssetWriter
 
         // The shot of its wall cannons gathers at the muzzle, and flies at the cue.
         EnemyProjectileDefinition turret = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.DraygonWallTurret];
-        var cannonShot = new()
+        var cannonShot = new ShotData
         {
             Damage = turret.Damage,
             Scene = DraygonCannonShotScene,
-            Speed = DraygonProjectileSpeeds.WallTurret,
-            Projectile = new()
+            Speed = Pixels.FromWhole(DraygonProjectileSpeeds.WallTurret),
+            Projectile = new ProjectileData
             {
                 // Something of no size still lies somewhere: one pixel.
                 Width = Math.Max(1, turret.Radius.X * 2),
                 Height = Math.Max(1, turret.Radius.Y * 2),
                 MeetingTerrain = ProjectileTerrain.PassesThrough,
-                MeetingTarget = turret.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
-                MetByShot = turret.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? "destroyed" : "ignored",
+                MeetingTarget = turret.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? ProjectileTarget.PassesThroughAndRehits : ProjectileTarget.Ends,
+                MetByShot = turret.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? ProjectileMetBy.Destroyed : ProjectileMetBy.Ignored,
                 Standing = EngineEnemy.StandingOf(turret),
                 // It is taken away once out of the chamber, wherever the view is, which its own data says.
                 ViewMargin = -1,
@@ -412,7 +412,7 @@ public sealed partial class EngineAssetWriter
     /// written for every set of graphics. Whole, only missiles harm it: as many as the old game counts, or one super
     /// missile. Broken, it is the old game's spikes: it hurts to touch, and drains whoever's grapple beam holds it.
     /// </summary>
-    private void WriteDraygonCannon(JsonObject shot)
+    private void WriteDraygonCannon(ShotData shot)
     {
         const string directory = AssetFamilyNames.RoomObjectDraygonCannonVisualDirectoryName;
         const string file = "bosses/draygon_cannon.json";
@@ -420,20 +420,20 @@ public sealed partial class EngineAssetWriter
         string Picture(DraygonCannonDraw draw) => RoomObjects.Picture(directory, DraygonCannonDrawKeys.Written.Of(draw), folder);
 
         // One of its animations; one that stops says so as it does, for the cannon to put its shield back.
-        JsonObject Timeline(Animation<DraygonCannonSegment> animation)
+        TimelineData Timeline(Animation<DraygonCannonSegment> animation)
         {
             TimelineData timeline = EngineTimelines.Of(DraygonCannonAnimationDefinitions.Segments, animation, Picture, static (NoAnimationCue _) => null);
             if (animation.End is AnimationEnd.Stop)
             {
-                JsonArray steps = timeline.Steps;
-                steps.Add(new() { Picture = steps[^1]!.Picture, Updates = 1, Cues = ["shield"] });
+                List<TimelineStepData> steps = timeline.Steps;
+                steps.Add(new TimelineStepData { Picture = steps[^1].Picture, Updates = 1, Cues = ["shield"] });
             }
 
             return timeline;
         }
 
         // Where the corner of its pictures lies from its block, facing each way, and the blocks of it that are solid.
-        JsonObject Corner(DraygonCannonDraw shield)
+        Point Corner(DraygonCannonDraw shield)
         {
             (int column, int row, int _, int _) = RoomObjects.Bounds(directory, DraygonCannonDrawKeys.Written.Of(shield));
             return new() { X = column * EngineRoomObjects.Block, Y = row * EngineRoomObjects.Block };
@@ -454,11 +454,12 @@ public sealed partial class EngineAssetWriter
         // A missile's hit, whole, as many times as the old game counts breaks it; a super missile's is as many at once.
         if (SamusProjectileDamageDefinitions.StartingDamage[SamusProjectileKind.Missile] is not SamusProjectileStartingDamage.Own missile)
             throw new InvalidDataException("A missile's damage is not its own, which a cannon's health is counted in.");
-        static JsonObject Reaction(JsonNode damage, params string[] kinds) => new() { Kinds = [.. kinds.Select(kind => kind)], Damage = damage };
-        var reactions = [
-            Reaction("none", "beam"), Reaction("none", "bomb"), Reaction("none", "power_bomb"), Reaction("none", "speed_boost"),
-            Reaction("none", "shinespark"), Reaction("none", "screw_attack"), Reaction("none", "charged_spin"), Reaction("none", "grapple"),
-            Reaction("full", "missile"), Reaction(DraygonCannonDefinitions.HitsToDestroy, "super_missile")];
+        static ReactionData Reaction(ReactionDamage damage, params string[] kinds) => new() { Kinds = [.. kinds], Damage = damage };
+        ReactionDamage none = new(0, 1);
+        List<ReactionData> reactions = [
+            Reaction(none, "beam"), Reaction(none, "bomb"), Reaction(none, "power_bomb"), Reaction(none, "speed_boost"),
+            Reaction(none, "shinespark"), Reaction(none, "screw_attack"), Reaction(none, "charged_spin"), Reaction(none, "grapple"),
+            Reaction(ReactionDamage.Full, "missile"), Reaction(new ReactionDamage(DraygonCannonDefinitions.HitsToDestroy, 1), "super_missile")];
 
         EnergyAmount drain = SpikeHazardDefinitions.GrappledTurretSpikeDamage;
         if (drain.FractionParts != 0)
@@ -467,27 +468,33 @@ public sealed partial class EngineAssetWriter
             || !SpikeHazardDefinitions.DamagingSpikeBlocks.TryGetValue(spike, out SpikeBlockBehavior harm) || harm != SpikeBlockBehavior.Light)
             throw new InvalidDataException("A broken cannon is not a light spike, whose harm the Godot cannon is given.");
 
-        var cannon = new EngineObjectFile<DraygonCannonValues>(_tree, file)
-            .With(v => v.MaxHealth = DraygonCannonDefinitions.HitsToDestroy * missile.Value)
-            .With(v => v.GrappleDrain = drain.WholeEnergy * 100)
-            .With(v => v.Reactions = reactions)
-            .With(v => v.PictureOffsets = new() { Left = Corner(DraygonCannonDraw.LeftShield), Right = Corner(DraygonCannonDraw.RightShield) })
-            .With(v => v.Shots = new() { Shot = shot })
+        var timelines = new Dictionary<string, TimelineData>(StringComparer.Ordinal);
+        var cannon = new DraygonCannonValues
+        {
+            MaxHealth = DraygonCannonDefinitions.HitsToDestroy * missile.Value,
+            GrappleDrain = drain.WholeEnergy * 100,
+            Reactions = reactions,
+            PictureOffsets = new DraygonCannonOffsetsData { Left = Corner(DraygonCannonDraw.LeftShield), Right = Corner(DraygonCannonDraw.RightShield) },
+            Shots = new(StringComparer.Ordinal) { ["shot"] = shot },
             // Its two blocks are drawn whole in front of everything, its shield, the shield's flash and its sparks alike
             // (each picture's part in front is the whole of it): so a missile's burst at it lies behind the flash that
             // shows the hit.
-            .InFrontOfTiles()
-            .Collider("Solid", core.Left, core.Top, core.Width, core.Height)
-            .Collider("Hurtbox", core.Left, core.Top, core.Width, core.Height);
+            InFrontOfTiles = true,
+            Colliders = new(StringComparer.Ordinal)
+            {
+                ["Solid"] = EngineEnemy.Box(core.Left, core.Top, core.Width, core.Height),
+                ["Hurtbox"] = EngineEnemy.Box(core.Left, core.Top, core.Width, core.Height),
+            },
+            Timelines = timelines,
+        };
         foreach ((DraygonCannonOrientation way, string side) in new[] { (DraygonCannonOrientation.Left, "left"), (DraygonCannonOrientation.Right, "right") })
         {
             DraygonCannonLook look = DraygonCannonAnimationDefinitions.Looks[way];
-            cannon
-                .Timeline("shield_" + side, Timeline(look.Shield))
-                .Timeline("hit_flash_" + side, Timeline(look.HitFlash))
-                .Timeline("sparks_" + side, Timeline(look.Sparks));
+            timelines["shield_" + side] = Timeline(look.Shield);
+            timelines["hit_flash_" + side] = Timeline(look.HitFlash);
+            timelines["sparks_" + side] = Timeline(look.Sparks);
         }
 
-        cannon.Write();
+        _tree.WriteData(file, cannon.Serialize());
     }
 }

@@ -12,6 +12,9 @@ public sealed partial class EngineAssetWriter
     /// <summary>A place on the screen or in a room, as a data file writes one.</summary>
     private static Point At(int x, int y) => new() { X = x, Y = y };
 
+    /// <summary>A place on the screen, as a data file writes one where the place is the corner of something placed there.</summary>
+    private static PlaceData Place(int x, int y) => new() { X = x, Y = y };
+
     /// <summary>A colour as a data file writes one.</summary>
     private static string Colour(RgbColor colour) => $"#{colour.Red:x2}{colour.Green:x2}{colour.Blue:x2}";
 

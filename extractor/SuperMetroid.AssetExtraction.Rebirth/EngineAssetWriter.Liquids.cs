@@ -61,11 +61,11 @@ public sealed partial class EngineAssetWriter
     };
 
     /// <summary>The word a look's data has for the way one of the old game's effects is laid over its room.</summary>
-    private static string BlendName(RoomEffectDefinition effect) =>
+    private static OverlayBlend BlendName(RoomEffectDefinition effect) =>
         (effect.EffectBlend ?? throw new InvalidDataException($"The effect {effect.Type} shows on the overlay and says nothing of how.")).Operation switch
         {
-            BlendOperation.Add => "add",
-            BlendOperation.Subtract => "subtract",
+            BlendOperation.Add => OverlayBlend.Add,
+            BlendOperation.Subtract => OverlayBlend.Subtract,
             BlendOperation other => throw new InvalidDataException($"The effect {effect.Type} is laid over its room in a way this does not know: {other}."),
         };
 
@@ -148,7 +148,7 @@ public sealed partial class EngineAssetWriter
     /// timeline names the pictures with the set of graphics left for the room to put in, and lays them so that the
     /// pixel the old game places lies where the thing is: a liquid's strip has its surface a little way down it.
     /// </summary>
-    private JsonObject EffectTimeline(RoomStateSettings state, RoomEffectDefinition effect, string subject, string folder, string file, HashSet<string> written)
+    private TimelineData EffectTimeline(RoomStateSettings state, RoomEffectDefinition effect, string subject, string folder, string file, HashSet<string> written)
     {
         string sheet = EffectSheet(state);
         string shade = RoomEffectTintShading.Of(effect.Tint).Key;
@@ -174,12 +174,12 @@ public sealed partial class EngineAssetWriter
             return string.Format(System.Globalization.CultureInfo.InvariantCulture, named, "{graphics}");
         }
 
-        JsonObject timeline = BlockAnimationLoopDefinitions.EffectOverlayAnimations.TryGetValue(effect.Type, out BlockAnimation animation)
+        TimelineData timeline = BlockAnimationLoopDefinitions.EffectOverlayAnimations.TryGetValue(effect.Type, out BlockAnimation animation)
             ? EngineTimelines.Of<ArtworkFrame, NoAnimationCue>([], BlockAnimationLoopDefinitions.IdleLoops[animation].Select(IAnimationBeat<ArtworkFrame, NoAnimationCue> (beat) => beat),
                 frame => Picture(animation, frame.Name, "_" + EngineSheets.FileName(frame.Name)), _ => null)
-            : new()
+            : new TimelineData
             {
-                Steps = [new() { Picture = Picture(null, "", ""), Updates = 1 }],
+                Steps = [new TimelineStepData { Picture = Picture(null, "", ""), Updates = 1 }],
                 LoopsTo = 0,
             };
         (int placedX, int placedY) = placed ?? throw new InvalidDataException($"The effect {effect.Type} shows no picture of {subject}.");
@@ -198,13 +198,12 @@ public sealed partial class EngineAssetWriter
         var pictures = new HashSet<string>(StringComparer.Ordinal);
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        void Write(string path, JsonObject data)
+        void Write(string path, string text)
         {
-            string text = data.ToJsonString();
             if (!files.TryGetValue(path, out string? before))
             {
                 files[path] = text;
-                _tree.WriteData(path, data);
+                _tree.WriteData(path, text);
             }
             else if (before != text)
             {
@@ -221,13 +220,13 @@ public sealed partial class EngineAssetWriter
                     string name = LiquidFileName(effect);
                     Write($"liquids/{name}.json", LiquidType(effect,
                         EffectTimeline(state, effect, RoomEffectPictures.SurfaceName(effect.Type), "liquids", name + "_surface", pictures),
-                        EffectTimeline(state, effect, RoomEffectPictures.BodyName(effect.Type), "liquids", name + "_body", pictures)));
+                        EffectTimeline(state, effect, RoomEffectPictures.BodyName(effect.Type), "liquids", name + "_body", pictures)).Serialize());
                 }
                 else if (RoomFxOverlayState.ShowsOnOverlay(effect.Type))
                 {
                     string name = EngineSheets.FileName(effect.Type.ToString());
                     Write($"effects/{name}.json", OverlayLook(effect,
-                        EffectTimeline(state, effect, RoomEffectPictures.AtmosphereName(effect.Type), "effects", name, pictures)));
+                        EffectTimeline(state, effect, RoomEffectPictures.AtmosphereName(effect.Type), "effects", name, pictures)).Serialize());
                 }
             }
         }
@@ -238,10 +237,10 @@ public sealed partial class EngineAssetWriter
         // down, each step drawing it a row further down, its first step counted as shown for an update as the room
         // loads.
         _tree.WriteData("effects/backdrop_wave_water.json", BackdropWave(
-            WaterWaveDefinitions.BackgroundWaveform, WaterWaveDefinitions.BackgroundWavePhaseDuration, down: false, belowSurface: true, shownAtStart: 0));
+            WaterWaveDefinitions.BackgroundWaveform, WaterWaveDefinitions.BackgroundWavePhaseDuration, down: false, belowSurface: true, shownAtStart: 0).Serialize());
         _tree.WriteData("effects/backdrop_wave_heat.json", BackdropWave(
             LavaAcidWaveDefinitions.HazeWaveforms[HeatHazeDirection.Vertical], LavaAcidWaveDefinitions.VerticalWavePhaseDuration,
-            down: true, belowSurface: false, shownAtStart: LavaAcidWaveDefinitions.HazeStart.UpdatesShown));
+            down: true, belowSurface: false, shownAtStart: LavaAcidWaveDefinitions.HazeStart.UpdatesShown).Serialize());
         WriteCeresHaze();
     }
 
@@ -251,7 +250,7 @@ public sealed partial class EngineAssetWriter
     /// how many updates its first step counts as shown as the room loads. One that waves every row moves down a row
     /// each step, and one that waves below the surface moves up.
     /// </summary>
-    private static JsonObject BackdropWave(IEnumerable<int> offsets, int updates, bool down, bool belowSurface, int shownAtStart) => new()
+    private static BackdropWaveStepsData BackdropWave(IEnumerable<int> offsets, int updates, bool down, bool belowSurface, int shownAtStart) => new()
     {
         Offsets = [.. offsets.Select(offset => offset)],
         Updates = updates,
@@ -262,10 +261,10 @@ public sealed partial class EngineAssetWriter
     };
 
     /// <summary>The data of a liquid's type: what it does to Samus, and how it looks.</summary>
-    private static JsonObject LiquidType(RoomEffectDefinition effect, JsonObject surface, JsonObject body)
+    private static LiquidTypeData LiquidType(RoomEffectDefinition effect, TimelineData surface, TimelineData body)
     {
         string kind = LiquidKind(effect.Type);
-        var type = new()
+        var type = new LiquidTypeData
         {
             Name = kind,
 
@@ -276,7 +275,7 @@ public sealed partial class EngineAssetWriter
             Surface = surface,
             Body = body,
             Blend = BlendName(effect),
-            Drift = effect.Liquid is RoomWater ? -WaterWaveDefinitions.SurfaceDriftSpeed.Pixels : 0m,
+            Drift = effect.Liquid is RoomWater ? EngineNames.Distance(-WaterWaveDefinitions.SurfaceDriftSpeed) : Pixels.Zero,
         };
         switch (effect.Type)
         {
@@ -303,7 +302,7 @@ public sealed partial class EngineAssetWriter
     /// The look of an overlay: its pictures and how they move. The old game moves what the screen shows of a picture,
     /// so its pictures move the other way.
     /// </summary>
-    private static JsonObject OverlayLook(RoomEffectDefinition effect, JsonObject timeline)
+    private static OverlayLookData OverlayLook(RoomEffectDefinition effect, TimelineData timeline)
     {
         (SignedEightEight across, SignedEightEight down, bool followsRoom) = effect.Type switch
         {
@@ -312,19 +311,19 @@ public sealed partial class EngineAssetWriter
             RoomFxType.Fog => (-AtmosphereDriftDefinitions.FogDriftSpeed, AtmosphereDriftDefinitions.FogRiseSpeed, true),
             _ => throw new InvalidDataException($"How the overlay of the effect {effect.Type} moves is not known."),
         };
-        var look = new()
+        var look = new OverlayLookData
         {
             Timeline = timeline,
-            Drift = new() { X = across.Pixels, Y = down.Pixels },
-            FollowsRoom = followsRoom ? 1 : 0,
+            Drift = new FinePoint { X = EngineNames.Distance(across), Y = EngineNames.Distance(down) },
+            FollowsRoom = Pixels.FromWhole(followsRoom ? 1 : 0),
             Blend = BlendName(effect),
             Behind = effect.EffectBlend is OverlayBehindRoomBlend,
         };
         if (effect.Type == RoomFxType.Rain)
         {
-            var winds = [];
+            var winds = new List<Pixels>();
             foreach (RainWind wind in Enum.GetValues<RainWind>())
-                winds.Add(-AtmosphereDrift.RainHorizontalVelocity(wind).Pixels);
+                winds.Add(EngineNames.Distance(-AtmosphereDrift.RainHorizontalVelocity(wind)));
             look.Winds = winds;
             look.WindsFrom = SuperMetroid.Core.Compatibility.RainWindRandomRoll.Wind.Shift;
         }
@@ -355,18 +354,18 @@ public sealed partial class EngineAssetWriter
             }
 
             _tree.WritePicture($"effects/{name}.png", width, height, pixels);
-            _tree.WriteData($"effects/{name}.json", new()
+            _tree.WriteData($"effects/{name}.json", new OverlayLookData
             {
-                Timeline = new()
+                Timeline = new TimelineData
                 {
-                    Steps = [new() { Picture = $"effects/{name}.png", Updates = 1 }],
+                    Steps = [new TimelineStepData { Picture = $"effects/{name}.png", Updates = 1 }],
                     LoopsTo = 0,
                 },
-                Drift = new() { X = 0, Y = 0 },
-                FollowsRoom = 0,
+                Drift = new FinePoint { X = Pixels.Zero, Y = Pixels.Zero },
+                FollowsRoom = Pixels.Zero,
                 Blend = OverlayBlend.Add,
                 Behind = false,
-            });
+            }.Serialize());
         }
     }
 }

@@ -60,10 +60,10 @@ public sealed partial class EngineAssetWriter
         string arrival = (onCeres ? RidleyShades.CeresStart : RidleyShades.NorfairStart).Key;
         string over = string.Join('+', laid.Prepend((onCeres ? RidleyShades.CeresHidden : RidleyShades.NorfairHidden).Key));
         string shade = $"{arrival}+{over}";
-        JsonObject change = ShadeChange(shade, family, places);
-        foreach (KeyValuePair<string, JsonNode?> place in change)
+        ColourChangeData change = ShadeChange(shade, family, places);
+        foreach (KeyValuePair<string, Dictionary<string, string>> place in change)
         {
-            foreach (KeyValuePair<string, JsonNode?> colour in place.Value!.AsObject())
+            foreach (KeyValuePair<string, string> colour in place.Value)
             {
                 if (colour.Key.Contains('/', StringComparison.Ordinal))
                     throw new InvalidDataException($"The shade {shade} changes the colour {colour.Key} of Ridley's pictures in one region of them only, and his pictures have no map of regions.");
@@ -75,13 +75,19 @@ public sealed partial class EngineAssetWriter
             // The Godot Ridley does not follow the Baby's shade, which is sound only while it changes nothing of his.
             foreach (CeresBabyShade baby in Enum.GetValues<CeresBabyShade>())
             {
-                if (ShadeChange($"{arrival}+{RidleyShades.Baby(baby).Key}+{over}", family, places).ToJsonString() != change.ToJsonString())
+                if (!SameChange(ShadeChange($"{arrival}+{RidleyShades.Baby(baby).Key}+{over}", family, places), change))
                     throw new InvalidDataException($"The Baby's shade {baby} changes the colours of Ceres Ridley's own pictures under {shade}, and the Godot Ridley does not follow the Baby's shade.");
             }
         }
 
         return change;
     }
+
+    /// <summary>Whether two changes of colours change the same colours of the same places to the same colours.</summary>
+    private static bool SameChange(ColourChangeData one, ColourChangeData other) =>
+        one.Count == other.Count && one.All(place => other.TryGetValue(place.Key, out Dictionary<string, string>? colours)
+            && place.Value.Count == colours.Count
+            && place.Value.All(colour => colours.TryGetValue(colour.Key, out string? to) && to == colour.Value));
 
     /// <summary>
     /// Ridley's showing himself as a fade of opacity: unseen, then his eyes alone a step at a time, then the rest of
@@ -94,35 +100,35 @@ public sealed partial class EngineAssetWriter
     /// <param name="shown">The old change for the last step: his own colours, where they are not his pictures'.</param>
     /// <param name="steps">How many steps each of the two fades takes.</param>
     /// <exception cref="InvalidDataException">The old changes are not of one place, or tell no eyes from the rest.</exception>
-    private static JsonObject RidleyFadeByOpacity(JsonObject unseen, JsonObject firstOfBody, JsonObject shown, int steps)
+    private static RidleyColoursData RidleyFadeByOpacity(ColourChangeData unseen, ColourChangeData firstOfBody, ColourChangeData shown, int steps)
     {
         if (unseen.Count != 1 || firstOfBody.Count != 1 || shown.Count > 1)
             throw new InvalidDataException("Ridley's colours change in more places than his one set of pictures.");
         string place = unseen.First().Key;
-        JsonObject hidden = unseen[place]!.AsObject(), body = firstOfBody[place]!.AsObject();
-        JsonObject? own = shown.Count == 1 ? shown[place]!.AsObject() : null;
+        Dictionary<string, string> hidden = unseen[place], body = firstOfBody[place];
+        Dictionary<string, string>? own = shown.Count == 1 ? shown[place] : null;
         List<string> every = [.. hidden.Select(colour => colour.Key)];
         var eyes = every.Where(colour => !body.ContainsKey(colour)).ToHashSet(StringComparer.Ordinal);
         if (eyes.Count == 0 || eyes.Count == every.Count)
             throw new InvalidDataException("The first step of Ridley's body showing itself does not tell his eyes' colours from the rest.");
 
         // A colour as he shows it once he is wholly seen, and that colour so many parts of the steps opaque.
-        string Own(string colour) => own is not null && own[colour] is { } changed ? changed.GetValue<string>() : colour;
+        string Own(string colour) => own is not null && own.TryGetValue(colour, out string? changed) ? changed : colour;
         string Faded(string colour, int parts) => Own(colour) + ((int)Math.Round(255.0 * parts / steps)).ToString("x2", System.Globalization.CultureInfo.InvariantCulture);
-        JsonObject Step(Func<string, string?> shownAs)
+        ColourChangeData Step(Func<string, string?> shownAs)
         {
-            var change = new();
+            var change = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (string colour in every)
             {
                 if (shownAs(colour) is { } to)
                     change[colour] = to;
             }
 
-            return new() { [place] = change };
+            return new ColourChangeData(StringComparer.Ordinal) { [place] = change };
         }
 
-        var eyeSteps = [];
-        var bodySteps = [];
+        var eyeSteps = new List<ColourChangeData>();
+        var bodySteps = new List<ColourChangeData>();
         for (int step = 0; step < steps; step++)
         {
             int parts = step + 1;
@@ -133,7 +139,7 @@ public sealed partial class EngineAssetWriter
                 bodySteps.Add(Step(colour => eyes.Contains(colour) ? (Own(colour) == colour ? null : Own(colour)) : Faded(colour, parts)));
         }
 
-        return new() { Hidden = Step(colour => Faded(colour, 0)), Eyes = eyeSteps, Body = bodySteps };
+        return new RidleyColoursData { Hidden = Step(colour => Faded(colour, 0)), Eyes = eyeSteps, Body = bodySteps };
     }
 
     /// <summary>Begins the data file of one of Ridley's fights with what both fights share.</summary>
@@ -194,9 +200,9 @@ public sealed partial class EngineAssetWriter
         }
 
         // The parts of it that can be touched and shot, by the picture its body shows.
-        JsonArray BoxesOf(EnemyFrameId frame)
+        List<Box> BoxesOf(EnemyFrameId frame)
         {
-            var boxes = [];
+            var boxes = new List<Box>();
             foreach (RidleyCollisionComponent component in RidleyCollision.ComponentsAt(frame))
             {
                 foreach (EnemyHitboxRectangle box in component.Hitboxes)
@@ -213,7 +219,7 @@ public sealed partial class EngineAssetWriter
                 : throw new InvalidDataException($"Ridley's frame {frame} has {boxes.Count} parts to touch and shoot, where the Godot Ridley has {RidleyBodyParts} colliders for them.");
         }
 
-        var poses = new();
+        var poses = new Dictionary<string, List<Box>>(StringComparer.Ordinal);
         foreach (EnemyFrameId frame in RidleyCollisionDefinitions.BodyFrames)
         {
             if (onCeres && frame == EnemyFrameId.RidleyBodyForward)
@@ -222,10 +228,10 @@ public sealed partial class EngineAssetWriter
         }
 
         // Until its first pose places them, its parts lie where its standing pose has them.
-        JsonArray standing = BoxesOf(onCeres ? EnemyFrameId.RidleyBodyLeft : EnemyFrameId.RidleyBodyRight);
+        List<Box> standing = BoxesOf(onCeres ? EnemyFrameId.RidleyBodyLeft : EnemyFrameId.RidleyBodyRight);
         for (int part = 0; part < RidleyBodyParts; part++)
         {
-            JsonNode box = standing[Math.Min(part, standing.Count - 1)]!;
+            Box box = standing[Math.Min(part, standing.Count - 1)];
             foreach (string name in new[] { $"Part{part + 1}", $"Part{part + 1}Touch" })
                 ridley.Collider(name, box.Left, box.Top, box.Width, box.Height);
         }
@@ -241,7 +247,7 @@ public sealed partial class EngineAssetWriter
         int first = beat.ToList().IndexOf(firstPose);
         if (first < 0)
             throw new InvalidDataException("The pose Ridley's wings begin in is not one of their beat.");
-        var wings = [];
+        var wings = new List<string>();
         for (int pose = 0; pose < beat.Count; pose++)
         {
             RidleyWingPose shown = beat[(first + pose) % beat.Count];
@@ -262,7 +268,7 @@ public sealed partial class EngineAssetWriter
         if (eyes.Count != body.Count)
             throw new InvalidDataException("Ridley's eyes and body come out of the dark in different numbers of steps, where the Godot Ridley has one number for both.");
         string eyesShown = RidleyShades.Fade(RidleyFadeDefinitions.EyeFade.End).Key;
-        JsonObject colours = RidleyFadeByOpacity(
+        RidleyColoursData colours = RidleyFadeByOpacity(
             RidleyLook(ridley, onCeres),
             RidleyLook(ridley, onCeres, eyesShown, RidleyShades.Fade(body[0]).Key),
             RidleyLook(ridley, onCeres, eyesShown, RidleyShades.Fade(body[^1]).Key),
@@ -285,7 +291,7 @@ public sealed partial class EngineAssetWriter
             // The old game counts the angle as a part of a turn; the first picture's arc begins a little before straight down.
             .With(v => v.TailTipArcStart = (int)(sbyte)tips.Start.RawValue)
             .With(v => v.PoseBoxes = poses)
-            .With(v => v.FlightBounds = new() { Left = (int)least.X, Top = (int)least.Y, Right = (int)greatest.X, Bottom = (int)greatest.Y })
+            .With(v => v.FlightBounds = new EdgesData { Left = (int)least.X, Top = (int)least.Y, Right = (int)greatest.X, Bottom = (int)greatest.Y })
             .With(v => v.WingPictures = wings)
             .With(v => v.TailPictures = [.. links.Select(link => ridley.Picture(link))])
             .With(v => v.TailTipPictures = [.. tips.InTurnOrder.Select(tip => ridley.Picture(tip))])
@@ -335,24 +341,24 @@ public sealed partial class EngineAssetWriter
         {
             EnemyProjectileDefinition old = EnemyProjectileDefinitionCatalog.Definitions[kind];
             string file = $"{ridley.Folder}/{name}_shot.json";
-            _tree.WriteData(file, new()
+            _tree.WriteData(file, new ShotData
             {
                 Damage = old.Damage,
                 Scene = scene,
-                Projectile = new()
+                Projectile = new ProjectileData
                 {
                     // Something of no size still lies somewhere: one pixel.
                     Width = Math.Max(1, old.Radius.X * 2),
                     Height = Math.Max(1, old.Radius.Y * 2),
                     // It moves itself, and meets terrain its own way.
                     MeetingTerrain = ProjectileTerrain.PassesThrough,
-                    MeetingTarget = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
-                    MetByShot = old.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? "destroyed" : "ignored",
+                    MeetingTarget = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? ProjectileTarget.PassesThroughAndRehits : ProjectileTarget.Ends,
+                    MetByShot = old.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? ProjectileMetBy.Destroyed : ProjectileMetBy.Ignored,
                     ViewMargin = -1,
                     Timeline = timeline,
                     PictureOffset = EngineEnemy.NoOffset(),
                 },
-            });
+            }.Serialize());
             return file;
         }
 
@@ -388,9 +394,9 @@ public sealed partial class EngineAssetWriter
     {
         const string family = AssetFamilyNames.EnemySheetDirectoryName;
 
-        JsonObject Band(NorfairRidleyHealthBand band, int? below)
+        RidleyBandData Band(NorfairRidleyHealthBand band, int? below)
         {
-            var written = new();
+            var written = new RidleyBandData();
             if (below is { } health)
                 written.Below = health;
             written.HoverDivisor = band.HoverDivisor;
@@ -399,17 +405,17 @@ public sealed partial class EngineAssetWriter
             written.Colours = band.HealthShade is { } shade
                 ? RidleyLook(ridley, onCeres: false, [.. RidleyShownShades, RidleyShades.Health(shade).Key])
                 : RidleyLook(ridley, onCeres: false, RidleyShownShades);
-            written.Pogo = EngineNames.List(EngineNames.Each(band.PogoLaunch).Select(pogo => new()
+            written.Pogo = EngineNames.List(EngineNames.Each(band.PogoLaunch).Select(pogo => new RidleyPogoData
             {
-                Across = EngineNames.Number(pogo.Velocity.X),
-                Up = EngineNames.Number(-pogo.Velocity.Y),
-                RiseGain = EngineNames.Number(pogo.UpwardAcceleration),
-                FallGain = EngineNames.Number(pogo.DownwardAcceleration),
+                Across = EngineNames.Distance(pogo.Velocity.X),
+                Up = EngineNames.Distance(-pogo.Velocity.Y),
+                RiseGain = EngineNames.Distance(pogo.UpwardAcceleration),
+                FallGain = EngineNames.Distance(pogo.DownwardAcceleration),
             }));
             return written;
         }
 
-        var bands = [];
+        var bands = new List<RidleyBandData>();
         foreach (NorfairRidleyWoundBand wound in NorfairRidleyHealthBandDefinitions.WoundedLowestFirst)
             bands.Add(Band(wound.Band, wound.HealthBelow));
         bands.Add(Band(NorfairRidleyHealthBandDefinitions.Unhurt, null));
@@ -421,12 +427,12 @@ public sealed partial class EngineAssetWriter
         string Piece(string name, EnemyFrameId frame)
         {
             string file = $"{breakupFolder}/{name}.json";
-            _tree.WriteData(file, new()
+            _tree.WriteData(file, new TimelineData
             {
-                Steps = [new() { Picture = pieces.Of(EnemySheetDefinitions.FrameName(frame)), Updates = RidleyBreakupFrameDefinitions.PictureShowingUpdates }],
+                Steps = [new TimelineStepData { Picture = pieces.Of(EnemySheetDefinitions.FrameName(frame)), Updates = RidleyBreakupFrameDefinitions.PictureShowingUpdates }],
                 LoopsTo = 0,
-                Offset = new() { X = pieces.OffsetX, Y = pieces.OffsetY },
-            });
+                Offset = new Point { X = pieces.OffsetX, Y = pieces.OffsetY },
+            }.Serialize());
             return file;
         }
 
@@ -439,11 +445,11 @@ public sealed partial class EngineAssetWriter
         IReadOnlyList<EnemyFrameId> tips = RidleySupplementalVisualDefinitions.TailTipFrames.InTurnOrder;
         for (int tip = 0; tip < tips.Count; tip++)
             Piece("tail_tip_" + tip.ToString(CultureInfo.InvariantCulture), tips[tip]);
-        var breakup = [];
+        var breakup = new List<RidleyPieceData>();
         foreach (RidleyExplosionPart part in RidleyExplosionDefinitions.BreakupOrder)
         {
             string name = EngineSheets.FileName(part.ToString());
-            var piece = new();
+            var piece = new RidleyPieceData();
             int link = Array.IndexOf(tail, part);
             if (part == RidleyExplosionPart.TailTip)
             {
@@ -469,22 +475,22 @@ public sealed partial class EngineAssetWriter
             breakup.Add(piece);
         }
 
-        static JsonObject Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
+        static DigitFieldData Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
         // Its arena's colours: hidden in black as it arrives, and each step of its coming out of the dark laid over that.
         SortedDictionary<string, string> arena = RoomPlacesOf(EnemyDefinitionId.Ridley);
         string hiddenArena = RidleyShades.NorfairHidden.Key;
-        ridley.With(v => v.ArenaColours = new()
+        ridley.With(v => v.ArenaColours = new RidleyArenaData
         {
             Hidden = ShadeChange(hiddenArena, arena),
             Reveal = EngineNames.List(RidleyFadeDefinitions.ArenaReveal.Images.Select(image => ShadeChange($"{hiddenArena}+{RidleyShades.Fade(image).Key}", arena))),
         });
         // The room's acid: up for the fight as his reveal completes, and drained as his death roar ends. He gives it
         // where to go, how fast and after how long; the room's own effect gives it no speed.
-        static JsonObject LiquidMotion(int height, SignedEightEight velocity, int delay) => new()
+        static LiquidMotionData LiquidMotion(int height, SignedEightEight velocity, int delay) => new()
         {
-            Height = height, Speed = Math.Abs(velocity.Pixels), Delay = delay,
+            Height = height, Speed = Pixels.FromNumber((double)Math.Abs(velocity.Pixels)), Delay = delay,
         };
-        ridley.With(v => v.Liquid = new()
+        ridley.With(v => v.Liquid = new LiquidMotionsData
         {
             Rise = LiquidMotion(RidleyLiquidDefinitions.BattleHeight, RidleyLiquidDefinitions.RiseVelocity, RidleyLiquidDefinitions.RiseDelay),
             Drain = LiquidMotion(RidleyLiquidDefinitions.DrainedHeight, RidleyLiquidDefinitions.DrainVelocity, RidleyLiquidDefinitions.DrainDelay),
@@ -507,10 +513,10 @@ public sealed partial class EngineAssetWriter
             .With(v => v.TouchWindowWidth = RidleyCollisionDefinitions.InteractionWindowSize.X)
             .With(v => v.TouchWindowHeight = RidleyCollisionDefinitions.InteractionWindowSize.Y)
             .With(v => v.HealthBands = bands)
-            .With(v => v.DeathExplosions = EngineNames.List(DeathExplosionScatterDefinitions.Offsets.Select(at => new() { X = (int)at.X, Y = (int)at.Y })))
+            .With(v => v.DeathExplosions = EngineNames.List(DeathExplosionScatterDefinitions.Offsets.Select(at => new Point { X = (int)at.X, Y = (int)at.Y })))
             .With(v => v.Breakup = breakup)
             .With(v => v.ScatteredDrops = Drops(ridley.Definition.Drops) ?? throw new InvalidDataException("Ridley scatters nothing when it is gone."))
-            .With(v => v.DropScatter = new()
+            .With(v => v.DropScatter = new ScatterData
             {
                 X = (int)NorfairRidleyArenaDefinitions.DeathDropCorner.X,
                 Y = (int)NorfairRidleyArenaDefinitions.DeathDropCorner.Y,
@@ -553,11 +559,11 @@ public sealed partial class EngineAssetWriter
 
         // The bands of hits taken that lay a look of its health over its own colours. A band with no look leaves the
         // colours as they are, which, as hits only add up, is the last band's look reached below it.
-        var bands = [];
+        var bands = new List<RidleyBandData>();
         foreach (CeresRidleyHealthBand band in CeresRidleyHealthBandDefinitions.HighestFirst)
         {
             if (band.HealthShade is { } shade)
-                bands.Add(new() { Hits = band.MinimumHits, Colours = RidleyLook(ridley, onCeres: true, [.. RidleyShownShades, RidleyShades.Health(shade).Key]) });
+                bands.Add(new RidleyBandData { Hits = band.MinimumHits, Colours = RidleyLook(ridley, onCeres: true, [.. RidleyShownShades, RidleyShades.Health(shade).Key]) });
         }
 
         ridley.With(v => v.HealthBands = bands);

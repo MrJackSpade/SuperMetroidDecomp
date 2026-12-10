@@ -33,7 +33,7 @@ public sealed partial class EngineAssetWriter
     /// and the lit label's field's, which the lines that join a row to those under it are.
     /// </summary>
     /// <exception cref="InvalidDataException">A picture is not laid out as the cartridge's is.</exception>
-    private JsonObject OptionsPagePieces(string backdrop, string equipmentBase, string lit, string dim, string mode, string selector)
+    private OptionsPageData OptionsPagePieces(string backdrop, string equipmentBase, string lit, string dim, string mode, string selector)
     {
         const string folder = "pause";
         CutPicture frame = CutPicture.Read(_tree, backdrop), box = CutPicture.Read(_tree, equipmentBase);
@@ -69,19 +69,19 @@ public sealed partial class EngineAssetWriter
         var knob = new CutPicture(open.Width + close.Width, Cell);
         knob.Paste(open, 0, 0);
         knob.Paste(close, open.Width, 0);
-        return new()
+        return new OptionsPageData
         {
             Frame = WriteCut(frameParts, $"{folder}/options_frame.png"),
             Title = WriteCut(title, $"{folder}/options_title.png"),
             Letters = Hex(letters),
             Box = WriteCut(boxParts, $"{folder}/options_box.png"),
             Heading = WriteCut(heading.Widened(Cell), $"{folder}/options_heading.png"),
-            Label = new()
+            Label = new OptionsLabelsData
             {
-                Lit = new() { Bullet = litBullet, Letters = Hex(litLetters), Field = Hex(litField) },
-                Dim = new() { Bullet = dimBullet, Letters = Hex(dimLetters), Field = Hex(dimField) },
+                Lit = new OptionsLabelData { Bullet = litBullet, Letters = Hex(litLetters), Field = Hex(litField) },
+                Dim = new OptionsLabelData { Bullet = dimBullet, Letters = Hex(dimLetters), Field = Hex(dimField) },
             },
-            Brackets = new()
+            Brackets = new OptionsBracketsData
             {
                 Open = WriteCut(open, $"{folder}/options_bracket_open.png"),
                 Close = WriteCut(close, $"{folder}/options_bracket_close.png"),

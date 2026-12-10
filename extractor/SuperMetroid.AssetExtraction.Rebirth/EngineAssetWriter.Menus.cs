@@ -114,19 +114,19 @@ public sealed partial class EngineAssetWriter
 
             string font = $"{folder}/{name}_font";
             _tree.WritePicture(font + ".png", cell * characters.Length, cellHeight, strip);
-            _tree.WriteData(font + ".json", new()
+            _tree.WriteData(font + ".json", new PixelFontData
             {
                 Picture = font + ".png",
-                Cell = new() { Width = cell, Height = cellHeight },
+                Cell = new CellSizeData { Width = cell, Height = cellHeight },
                 Characters = new string(characters),
                 LineHeight = apart,
-            });
+            }.Serialize());
 
             // A letter takes the update it is typed on and the wait after it; the first letters of all are followed
             // at once; and the click comes with every so many letters typed, counted from the first.
             if (EscapeTypewriterDefinitions.GlyphClick.Phase != 0)
                 throw new InvalidDataException("The typed warnings click on other than every so many letters counted from the first, which the Godot game does not do.");
-            var layout = new()
+            var layout = new TypedWarningData
             {
                 Font = font + ".json", X = left, Y = top,
                 UpdatesPerLetter = EscapeTypewriterDefinitions.CharacterDelayFrames + 1,
@@ -144,13 +144,15 @@ public sealed partial class EngineAssetWriter
                 string frame = SuperMetroid.Core.Enemies.Artwork.EnemySheetDefinitions.ProjectileFrameName(
                     SuperMetroid.Core.Enemies.Projectiles.EnemyProjectileFrameId.MotherBrainEscapeSubtitle);
                 EngineSheetPictures subtitle = _sheets.CutSpawned(_tree, $"{folder}/{name}_subtitle", EngineSheets.SharedSpawner, [frame]);
-                JsonObject at = At(
-                    SuperMetroid.Core.Bosses.MotherBrain.MotherBrainDeathDefinitions.SubtitleX + subtitle.OffsetX,
-                    SuperMetroid.Core.Bosses.MotherBrain.MotherBrainDeathDefinitions.SubtitleY + subtitle.OffsetY);
-                at.Picture = subtitle.Of(frame);
-                layout.SecondWordings = new()
+                var at = new PlacedPictureData
                 {
-                    ["zebes_time_bomb_subtitle"] = new()
+                    X = SuperMetroid.Core.Bosses.MotherBrain.MotherBrainDeathDefinitions.SubtitleX + subtitle.OffsetX,
+                    Y = SuperMetroid.Core.Bosses.MotherBrain.MotherBrainDeathDefinitions.SubtitleY + subtitle.OffsetY,
+                    Picture = subtitle.Of(frame),
+                };
+                layout.SecondWordings = new(StringComparer.Ordinal)
+                {
+                    ["zebes_time_bomb_subtitle"] = new SecondWordingData
                     {
                         Languages = [Languages[1]], Pictures = [at],
                         ShownAfter = SuperMetroid.Core.Bosses.MotherBrain.MotherBrainLateFightDefinitions.EscapeTextDelayUpdates,
@@ -160,21 +162,22 @@ public sealed partial class EngineAssetWriter
 
             if (id == EscapeTypewriterMessageId.Ceres)
             {
-                var lines = [];
+                var lines = new List<PlacedPictureData>();
                 foreach (CeresEscapeWarningPicture line in CeresEscapeWarningPictures.JapaneseSubtitle)
                 {
-                    JsonObject at = At(line.Corner.X, line.Corner.Y);
-                    at.Picture = Whole(line.Picture + front, $"{folder}/{name}_{line.Name}.png");
-                    lines.Add(at);
+                    lines.Add(new PlacedPictureData
+                    {
+                        X = line.Corner.X, Y = line.Corner.Y, Picture = Whole(line.Picture + front, $"{folder}/{name}_{line.Name}.png"),
+                    });
                 }
 
-                layout.SecondWordings = new()
+                layout.SecondWordings = new(StringComparer.Ordinal)
                 {
-                    ["ceres_self_destruct_subtitle"] = new() { Languages = [Languages[1]], Pictures = lines },
+                    ["ceres_self_destruct_subtitle"] = new SecondWordingData { Languages = [Languages[1]], Pictures = lines },
                 };
             }
 
-            _tree.WriteData($"{folder}/{Words(name, words)}.json", layout);
+            _tree.WriteData($"{folder}/{Words(name, words)}.json", layout.Serialize());
         }
 
         Whole(CeresEscapeWarningPictures.Emergency.Picture + front, "text/emergency.png");
@@ -311,16 +314,16 @@ public sealed partial class EngineAssetWriter
         IReadOnlyList<AttractDemoSet> completed = StockAttractDemoScenes.Playlist(completionSetUnlocked: true);
         if (completed.Count < ordinary.Count || !ordinary.SequenceEqual(completed.Take(ordinary.Count)))
             throw new InvalidDataException("The demos of a completed game are not the ordinary ones with more after them.");
-        var sets = [];
-        var completedSets = [];
+        var sets = new List<List<string>>();
+        var completedSets = new List<List<string>>();
         for (int index = 0; index < completed.Count; index++)
         {
             AttractDemoSet set = completed[index];
-            var files = [];
+            var files = new List<string>();
             for (int scene = 0; scene < set.Scenes.Count; scene++)
             {
                 string file = $"menus/demos/{EngineSheets.FileName(set.Name)}_{scene + 1}.json";
-                _tree.WriteData(file, Demo(set.Scenes[scene]));
+                _tree.WriteData(file, Demo(set.Scenes[scene]).Serialize());
                 files.Add(file);
             }
 
@@ -328,15 +331,15 @@ public sealed partial class EngineAssetWriter
         }
 
         // The title's backdrop comes to rest at its own size.
-        _tree.WriteData("menus/title.json", new()
+        _tree.WriteData("menus/title.json", new TitleData
         {
             Music = MusicName(TitleSequenceDefinitions.Music.ImmediateTitleTrack),
             Backdrop = Colour(screens.TitleBackdrop),
             Floor = TitleFloor(folder + "/floor.png", out (int X, int Y) corner),
-            FloorCorner = At(corner.X, corner.Y),
-            FloorPerPixel = 1,
-            FloorCentre = At(TitleSequenceDefinitions.Scenes.FloorCentre.X, TitleSequenceDefinitions.Scenes.FloorCentre.Y),
-            FloorScroll = At(resting.Position.X, resting.Position.Y),
+            FloorCorner = Place(corner.X, corner.Y),
+            FloorPerPixel = Pixels.FromWhole(1),
+            FloorCentre = Place(TitleSequenceDefinitions.Scenes.FloorCentre.X, TitleSequenceDefinitions.Scenes.FloorCentre.Y),
+            FloorScroll = Place(resting.Position.X, resting.Position.Y),
             // At rest the title and the copyright show the colours their fades end on (the opening's "logo" and
             // "copyright"), which is how the old game restores them once a skip has rebuilt the title.
             Opening = TitleOpening(folder),
@@ -346,7 +349,7 @@ public sealed partial class EngineAssetWriter
             DemoAfterUpdates = TitleSequenceDefinitions.Timing.TitleScreenIdleTimeoutFrames,
             DemoSets = sets,
             CompletedDemoSets = completedSets,
-        });
+        }.Serialize());
     }
 
     /// <summary>
@@ -354,28 +357,32 @@ public sealed partial class EngineAssetWriter
     /// look does, over the lab's two floors either side of the tube's foot, each its top and where it reaches across, in
     /// the floor's own points, as its picture draws them.
     /// </summary>
-    private static JsonObject TitleHaze() => new()
+    private static TitleHazeData TitleHaze() => new()
     {
         Look = "effects/fog.json",
         Floors = [
-            new() { Left = -27, Right = 94, Y = 209 },
-            new() { Left = 161, Right = 282, Y = 209 }],
+            new HazeFloorData { Left = -27, Right = 94, Y = 209 },
+            new HazeFloorData { Left = 161, Right = 282, Y = 209 }],
     };
 
     /// <summary>
     /// Not the cartridge's: the title's lab's two green screens, which give off a flickering light (#4537): where each lies,
     /// in the floor's own points, as its picture draws it, and the screens' green.
     /// </summary>
-    private static JsonArray TitleScreens() => new(
-        new() { X = 62, Y = 147, Width = 17, Height = 14, Colour = "8cef10" },
-        new() { X = 177, Y = 139, Width = 17, Height = 22, Colour = "8cef10" });
+    private static List<TitleScreenData> TitleScreens() =>
+    [
+        new TitleScreenData { X = 62, Y = 147, Width = 17, Height = 14, Colour = "8cef10" },
+        new TitleScreenData { X = 177, Y = 139, Width = 17, Height = 22, Colour = "8cef10" },
+    ];
 
     /// <summary>One of the title's demos: its recording, the room it plays in, where Samus starts and what she carries.</summary>
-    private static JsonObject Demo(AttractDemoScene scene)
+    private static AttractDemoData Demo(AttractDemoScene scene)
     {
         // A demo with a second recording plays that one: the old game puts it in the first's place before the first plays.
         DemoRecording recording = DemoInputRecordings.Of(scene.Input.Continuation ?? scene.Input.Recording);
-        JsonObject data = Recording(recording, RoomScene(scene.Room), "");
+        // A demo is a recording, with how its room and Samus are set up for it.
+        var data = new AttractDemoData();
+        data.Deserialize(Recording(recording, RoomScene(scene.Room), "").Serialize());
         SamusPoseId? pose = scene.Samus.Setup switch
         {
             AttractDemoSamusSetup.Posed posed => posed.Pose,
@@ -383,7 +390,7 @@ public sealed partial class EngineAssetWriter
             AttractDemoSamusSetup.ForwardFacing => null,
             _ => throw new InvalidDataException($"A demo starts Samus as {scene.Samus.Setup}, which this does not know."),
         };
-        JsonObject start = At(scene.Samus.Position.X, scene.Samus.Position.Y);
+        var start = new AttractStartData { X = scene.Samus.Position.X, Y = scene.Samus.Position.Y };
         start.Facing = pose is { } posedAs && posedAs.ToString().Contains("Left", StringComparison.Ordinal) ? "left" : "right";
 
         // How she is staged: the place given is her middle in that body.
@@ -400,18 +407,14 @@ public sealed partial class EngineAssetWriter
         data.Start = start;
 
         // The demo says where the view is as it begins; it is not put about her.
-        data.View = At(scene.CameraPosition.X, scene.CameraPosition.Y);
+        data.View = Place(scene.CameraPosition.X, scene.CameraPosition.Y);
         data.LastsUpdates = scene.Duration;
 
         // The demo's room is loaded through a door, whose setup may set screens of the room; a demo's room is entered
         // by no door in the Godot game, so the demo says them itself.
-        var screens = [];
-        void Sets(Position16<RoomScreens> screen, RoomScrollState state)
-        {
-            JsonObject set = At(screen.X, screen.Y);
-            set.Scroll = ScrollStateName(state);
-            screens.Add(set);
-        }
+        var screens = new List<AttractScreenData>();
+        void Sets(Position16<RoomScreens> screen, RoomScrollState state) =>
+            screens.Add(new AttractScreenData { X = screen.X, Y = screen.Y, Scroll = ScrollStateName(state) });
 
         if (!ReferenceEquals(scene.Door.Setup.RoomEvent, DoorRoomEvent.None))
             throw new InvalidDataException($"The door a demo's room {scene.Room.Name} is loaded through sets off an event, which the Godot demo has nothing for.");
@@ -441,8 +444,8 @@ public sealed partial class EngineAssetWriter
         if (screens.Count > 0)
             data.Screens = screens;
 
-        var equipment = [];
-        var off = [];
+        var equipment = new List<string>();
+        var off = new List<string>();
         foreach (SamusEquipmentFlags item in Enum.GetValues<SamusEquipmentFlags>().Where(item => item != SamusEquipmentFlags.None && scene.Items.HasFlag(item)))
             equipment.Add(EquipmentName(item));
         foreach (SamusBeamFlags beam in Enum.GetValues<SamusBeamFlags>().Where(beam => beam != SamusBeamFlags.None && scene.CollectedBeams.HasFlag(beam)))
@@ -458,11 +461,11 @@ public sealed partial class EngineAssetWriter
         if (off.Count > 0)
             data.Off = off;
         int energy = scene.Samus.Setup is AttractDemoSamusSetup.Posed { Energy: { } low } ? low : scene.Health;
-        data.Capacities = new()
+        data.Capacities = new(StringComparer.Ordinal)
         {
             ["energy"] = scene.Health, ["missiles"] = scene.Missiles, ["super_missiles"] = scene.SuperMissiles, ["power_bombs"] = scene.PowerBombs,
         };
-        data.Amounts = new()
+        data.Amounts = new(StringComparer.Ordinal)
         {
             ["energy"] = energy, ["missiles"] = scene.Missiles, ["super_missiles"] = scene.SuperMissiles, ["power_bombs"] = scene.PowerBombs,
         };
@@ -497,9 +500,9 @@ public sealed partial class EngineAssetWriter
         baby.Offset = At(-babyX, -babyY);
 
         (int _, int _, int eggX, int eggY) = _sheets.SpriteSize(SpriteSheetId.GameOver, GameOverPresentationDefinitions.EggFrame);
-        var egg = new()
+        var egg = new TimelineData
         {
-            Steps = [new()
+            Steps = [new TimelineStepData
             {
                 Picture = _sheets.WriteSprite(_tree, SpriteSheetId.GameOver, GameOverPresentationDefinitions.EggFrame, folder + "/egg.png"), Updates = 1,
             }],
@@ -508,12 +511,12 @@ public sealed partial class EngineAssetWriter
         };
 
         EngineSheetPictures cursorPictures = _sheets.CutSprites(_tree, SpriteSheetId.GameOver, folder + "/cursor", MenuMissileFrames.Names);
-        var cursorSteps = [];
+        var cursorSteps = new List<TimelineStepData>();
         foreach (string frame in MenuMissileFrames.Names)
-            cursorSteps.Add(new() { Picture = cursorPictures.Of(frame), Updates = placed.CursorFrameDuration });
-        var cursor = new() { Steps = cursorSteps, LoopsTo = 0, Offset = At(cursorPictures.OffsetX, cursorPictures.OffsetY) };
+            cursorSteps.Add(new TimelineStepData { Picture = cursorPictures.Of(frame), Updates = placed.CursorFrameDuration });
+        var cursor = new TimelineData { Steps = cursorSteps, LoopsTo = 0, Offset = At(cursorPictures.OffsetX, cursorPictures.OffsetY) };
 
-        _tree.WriteData("menus/game_over.json", new()
+        _tree.WriteData("menus/game_over.json", new GameOverData
         {
             Music = MusicName(GameOverMenuDefinitions.MenuSong),
             Backdrop = Colour(screens.Backdrops.Menus),
@@ -524,14 +527,14 @@ public sealed partial class EngineAssetWriter
             // It fades a level of brightness an update.
             FadeLevels = SuperMetroid.Core.Rendering.DisplayBrightness.StepsFromBlackToFull,
             AnswerHoldUpdates = GameOverMenuDefinitions.AcceptedAnswerHoldDuration,
-            Places = new()
+            Places = new(StringComparer.Ordinal)
             {
-                ["baby"] = At(placed.BabyAnchor.X, placed.BabyAnchor.Y),
-                ["cursor_yes"] = At(placed.CursorX, placed.YesCursorY),
-                ["cursor_no"] = At(placed.CursorX, placed.NoCursorY),
+                ["baby"] = Place(placed.BabyAnchor.X, placed.BabyAnchor.Y),
+                ["cursor_yes"] = Place(placed.CursorX, placed.YesCursorY),
+                ["cursor_no"] = Place(placed.CursorX, placed.NoCursorY),
             },
-            Timelines = new() { ["baby"] = baby, ["egg"] = egg, ["cursor"] = cursor },
-        });
+            Timelines = new(StringComparer.Ordinal) { ["baby"] = baby, ["egg"] = egg, ["cursor"] = cursor },
+        }.Serialize());
     }
 
 }

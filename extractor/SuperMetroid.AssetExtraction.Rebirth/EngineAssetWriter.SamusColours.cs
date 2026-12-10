@@ -56,7 +56,7 @@ public sealed partial class EngineAssetWriter
     {
         string deathSheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.SamusDeath];
         string grappleSheet = SpriteSheetDefinitions.FileNames[SpriteSheetId.Grapple];
-        var shades = new();
+        var shades = new Dictionary<string, ColourChangeData>(StringComparer.Ordinal);
         // The colouring each written shade is, by the name it is written under.
         var shadeNamed = new Dictionary<string, PictureShade>(StringComparer.Ordinal);
 
@@ -89,21 +89,21 @@ public sealed partial class EngineAssetWriter
         }
 
         string SuitName(SamusSuit suit) => SamusSuits.Single(named => named.Suit == suit).Name;
-        var glows = new SortedDictionary<string, JsonObject>(StringComparer.Ordinal);
+        var glows = new SortedDictionary<string, SamusGlowData>(StringComparer.Ordinal);
         foreach ((G glow, Animation<G> animation) in SamusGlowAnimationDefinitions.Animations)
         {
             (List<IAnimationBeat<PictureShade, NoAnimationCue>> lead, List<IAnimationBeat<PictureShade, NoAnimationCue>>? cycle) =
                 EngineTimelines.Played(SamusGlowAnimationDefinitions.Segments, animation);
-            var steps = [];
+            var steps = new List<SamusGlowStepData>();
             bool laidOver = glow.Glow is SamusGlow.CrystalFlashBody or SamusGlow.CrystalFlashBubble;
             foreach (IAnimationBeat<PictureShade, NoAnimationCue> beat in lead.Concat(cycle ?? []))
             {
                 if (beat is not AnimationBeat<PictureShade, NoAnimationCue>.Frame shown)
                     throw new InvalidDataException($"Samus's glow {glow} has a beat this does not know: {beat.GetType().Name}.");
-                steps.Add(new() { Shade = Shade(shown.Shown, laidOver), Updates = shown.Duration });
+                steps.Add(new SamusGlowStepData { Shade = Shade(shown.Shown, laidOver), Updates = shown.Duration });
             }
 
-            var written = new() { Steps = steps };
+            var written = new SamusGlowData { Steps = steps };
             if (cycle is not null)
                 written.LoopsFrom = lead.Count;
             glows.Add(EngineSheets.FileName(glow.Glow.ToString()) + (glow.Suit is { } suit ? "_" + SuitName(suit) : ""), written);
@@ -118,14 +118,14 @@ public sealed partial class EngineAssetWriter
             (SamusSuit.Gravity, SuperMetroid.Core.World.SavedGameAppearanceDefinitions.GravitySuitGlow),
         })
         {
-            var steps = [];
+            var steps = new List<SamusGlowStepData>();
             foreach ((PictureShade shade, int updates) in ColourFramesPlayedOnce(effect))
-                steps.Add(new() { Shade = Shade(shade), Updates = updates });
-            glows.Add("loading_" + SuitName(suit), new() { Steps = steps });
+                steps.Add(new SamusGlowStepData { Shade = Shade(shade), Updates = updates });
+            glows.Add("loading_" + SuitName(suit), new SamusGlowData { Steps = steps });
         }
 
-        var suits = new();
-        var drainFlash = new();
+        var suits = new Dictionary<string, string>(StringComparer.Ordinal);
+        var drainFlash = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach ((string name, SamusSuit suit) in SamusSuits)
         {
             suits[name] = Shade(SamusShades.Suit(suit));
@@ -133,7 +133,7 @@ public sealed partial class EngineAssetWriter
         }
 
         // Her beams' colours, for each set of beams she can have switched on, named as the old game names the set.
-        var beams = new();
+        var beams = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (SuperMetroid.Core.Progression.SamusBeamCombination combination in Enum.GetValues<SuperMetroid.Core.Progression.SamusBeamCombination>())
             beams[EngineSheets.FileName(combination.ToString())] = Shade(SamusShades.Beam(combination));
         // Her death's colourings, step by step: her suit's in each suit, those of her body without the suit, and those
@@ -155,19 +155,19 @@ public sealed partial class EngineAssetWriter
             return name;
         }
 
-        var deathSuits = new();
+        var deathSuits = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach ((string name, SamusSuit suit) in SamusSuits)
         {
-            var steps = [];
+            var steps = new List<string>();
             foreach (SuperMetroid.Core.Samus.Death.SamusDeathShade step in SuperMetroid.Core.Samus.Death.SamusDeathShade.All)
                 steps.Add(DeathShade(SamusShades.DeathSuit(suit, step)));
             deathSuits[name] = steps;
         }
 
-        var deathSuitless = [];
+        var deathSuitless = new List<string>();
         foreach (SuperMetroid.Core.Samus.Death.SamusDeathShade step in SuperMetroid.Core.Samus.Death.SamusDeathShade.All)
             deathSuitless.Add(DeathShade(SamusShades.DeathSuitless(step)));
-        var deathWhiteout = [];
+        var deathWhiteout = new List<string>();
         foreach (SuperMetroid.Core.Samus.Death.SamusWhiteoutShade step in SuperMetroid.Core.Samus.Death.SamusWhiteoutShade.All)
             deathWhiteout.Add(DeathShade(SamusShades.DeathWhiteout(step)));
 
@@ -176,40 +176,37 @@ public sealed partial class EngineAssetWriter
         string hurt = Shade(SamusShades.Hurt(SamusHurtColorVariant.Hurt));
         var samus = SamusSheetInputs.Load(_cartridge);
         // The body pictures the sheet pictures already coloured, each with the shades it is pictured in.
-        var pictured = new SortedDictionary<string, JsonArray>(StringComparer.Ordinal);
+        var pictured = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
         foreach ((string frame, PictureShade[] colouring) in SamusBodySheetComposer.Colourings(samus))
         {
             string picture = SamusPicture(frame);
             if (picture.Length == 0)
                 throw new InvalidDataException($"Samus's body frame {frame} is pictured coloured, but shows nothing.");
-            var names = [.. colouring.Select(shade => Shade(shade, laidOver: true))];
-            if (pictured.TryGetValue(picture, out JsonArray? other) && other.ToJsonString() != names.ToJsonString())
+            List<string> names = [.. colouring.Select(shade => Shade(shade, laidOver: true))];
+            if (pictured.TryGetValue(picture, out List<string>? other) && !other.SequenceEqual(names, StringComparer.Ordinal))
                 throw new InvalidDataException($"Samus's body picture {picture} is pictured in two colourings.");
             pictured[picture] = names;
         }
 
         // The cartridge's pose and animation frame of every body frame each picture shows.
-        var frames = new SortedDictionary<string, JsonArray>(StringComparer.Ordinal);
+        var frames = new SortedDictionary<string, List<List<int>>>(StringComparer.Ordinal);
         foreach ((string frame, (int pose, int animationFrame)) in SamusBodySheetComposer.CartridgeFrames(samus))
         {
             string picture = SamusPicture(frame);
             if (picture.Length == 0)
                 continue;
-            if (!frames.TryGetValue(picture, out JsonArray? read))
+            if (!frames.TryGetValue(picture, out List<List<int>>? read))
                 frames.Add(picture, read = []);
             read.Add([pose, animationFrame]);
         }
-        var cartridge = new()
+        var cartridge = new SamusCartridgeColoursData
         {
             Shades = CartridgeShades(samus.Readings, shadeNamed),
-            Pictured = new()([.. pictured.Select(entry => KeyValuePair.Create(entry.Key, (JsonNode?)entry.Value))]),
+            Pictured = new(pictured, StringComparer.Ordinal),
             Unpictured = Shade(SamusShades.Suit(SamusSuit.Power)),
-            Frames = new()([.. frames.Select(entry => KeyValuePair.Create(entry.Key, (JsonNode?)entry.Value))]),
+            Frames = new(frames, StringComparer.Ordinal),
         };
-        var glowsWritten = new();
-        foreach ((string name, JsonObject glow) in glows)
-            glowsWritten[name] = glow;
-        _tree.WriteData("samus/colours.json", new()
+        _tree.WriteData("samus/colours.json", new SamusColoursData
         {
             Starting = starting,
             StartingBeams = startingBeams,
@@ -217,11 +214,11 @@ public sealed partial class EngineAssetWriter
             Suits = suits,
             Hurt = hurt,
             DrainFlash = drainFlash,
-            Death = new() { Suits = deathSuits, Suitless = deathSuitless, Whiteout = deathWhiteout },
-            Glows = glowsWritten,
+            Death = new SamusDeathColoursData { Suits = deathSuits, Suitless = deathSuitless, Whiteout = deathWhiteout },
+            Glows = new(glows, StringComparer.Ordinal),
             Shades = shades,
             Cartridge = cartridge,
-        });
+        }.Serialize());
     }
 
     /// <summary>
@@ -229,18 +226,18 @@ public sealed partial class EngineAssetWriter
     /// colour and, where it is read as it is from one of her palettes, the address of its word there.
     /// </summary>
     /// <exception cref="InvalidDataException">A written shade is none of her sheets' shades.</exception>
-    private static JsonObject CartridgeShades(IReadOnlyList<SamusShadeReading> readings, IReadOnlyDictionary<string, PictureShade> written)
+    private static Dictionary<string, Dictionary<string, CartridgeInkData>> CartridgeShades(IReadOnlyList<SamusShadeReading> readings, IReadOnlyDictionary<string, PictureShade> written)
     {
         var byShade = readings.ToDictionary(reading => reading.Shade.Shade);
-        var shades = new();
+        var shades = new Dictionary<string, Dictionary<string, CartridgeInkData>>(StringComparer.Ordinal);
         foreach ((string name, PictureShade shade) in written.OrderBy(entry => entry.Key, StringComparer.Ordinal))
         {
             if (!byShade.TryGetValue(shade, out SamusShadeReading? reading))
                 throw new InvalidDataException($"Samus's shade {name} is none of her sheets' shades.");
-            var inks = new();
+            var inks = new Dictionary<string, CartridgeInkData>(StringComparer.Ordinal);
             foreach ((int ink, RgbColor colour) in reading.Shade.InkColours)
             {
-                var given = new()
+                var given = new CartridgeInkData
                 {
                     Colour = ((colour.Red << 16) | (colour.Green << 8) | colour.Blue).ToString("x6", System.Globalization.CultureInfo.InvariantCulture),
                 };

@@ -22,7 +22,7 @@ public sealed partial class EngineAssetWriter
     private void WriteEnding()
     {
         const string folder = "cinematics/ending";
-        var timelines = new();
+        var timelines = new Dictionary<string, TimelineData>(StringComparer.Ordinal);
 
         // A sprite of the ending's scenes: the clouds, the planet and what lies over it, the result's figures, Samus waiting.
         void Scene(string name, EndingSceneAnimation animation, SpriteSheetId sheet, CinematicSpriteFamily family, PictureShade shade) =>
@@ -150,12 +150,12 @@ public sealed partial class EngineAssetWriter
             EndingRewardAnimations.Jump.Segments, EndingRewardAnimations.Jump.StartingWith(EndingRewardAnimation.Landing), EndingSpriteSheets.FallingSamusAndLogo,
             CinematicSpriteFamily.EndingReward, folder + "/landing_firing", shooting, JumpCue);
         bool fired = false;
-        JsonArray landingSteps = landing.Steps, firingSteps = landingFiring.Steps;
+        List<TimelineStepData> landingSteps = landing.Steps, firingSteps = landingFiring.Steps;
         for (int step = 0; step < landingSteps.Count; step++)
         {
-            fired |= landingSteps[step]!.Cues is JsonArray cues && cues.Any(cue => cue!.GetValue<string>() == "shoot");
+            fired |= landingSteps[step].Cues is { } cues && cues.Contains("shoot");
             if (fired)
-                landingSteps[step]!.Picture = firingSteps[step]!.Picture;
+                landingSteps[step].Picture = firingSteps[step].Picture;
         }
 
         if (!fired)
@@ -178,7 +178,7 @@ public sealed partial class EngineAssetWriter
                 CinematicSpriteFamily.EndingLogo, $"{folder}/{name}", null,
                 static (EndingLogoCue cue) => cue == EndingLogoCue.GreyOut ? "grey_out" : throw new InvalidDataException($"The emblem raises {cue}, which this does not know."));
             // A step that shows nothing names no picture.
-            foreach (string picture in piece.Steps.Select(step => step.Picture).Where(picture => picture.Length > 0))
+            foreach (string picture in piece.Steps.Select(step => step.Picture).OfType<string>().Where(picture => picture.Length > 0))
                 logoPiecePlaces[picture] = [EngineSheets.SheetOf(EndingSpriteSheets.FallingSamusAndLogo)];
             timelines[name] = piece;
         }
@@ -187,7 +187,7 @@ public sealed partial class EngineAssetWriter
         EngineSheetPictures stars = _sheets.CutSprites(
             _tree, suited, folder + "/shooting_star", EndingShootingStarFrames.Visible.Select(EndingShootingStarFrames.SheetFrameName),
             EndingShade(EndingShootingStarDefinitions.Colouring, EndingColourLoad.PostCredits).Key);
-        var starPictures = [];
+        var starPictures = new List<string>();
         foreach (EndingShootingStarLook look in EndingShootingStarFrames.Visible)
             starPictures.Add(stars.Of(EndingShootingStarFrames.SheetFrameName(look)));
 
@@ -223,21 +223,21 @@ public sealed partial class EngineAssetWriter
 
         // The crossfade from the emblem's pieces to its finished picture ($8B:E58A): a step an update, the picture's
         // colours brought up from black to grey and the pieces' taken down from their own to black.
-        JsonObject LogoCrossfade()
+        ColourStepsData LogoCrossfade()
         {
-            var steps = [];
+            var steps = new List<ColourStepData>();
             foreach (EndingLogoCrossfadeStep step in EndingLogoCrossfadeStep.All)
             {
                 PictureShade shade = EndingShades.LogoCrossfade(step);
-                JsonObject colours = ShadeChange(shade.Key, SpriteFamily, logoPlace);
+                ColourChangeData colours = ShadeChange(shade.Key, SpriteFamily, logoPlace);
                 // Laid over the colours the pieces are loaded with, every colour of theirs is written.
-                foreach ((string piece, var pieceColours) in ShadeChange(
-                    EndingShades.Under(EndingShades.Drawn(EndingLogoDefinitions.Colouring), shade).Key, SpriteFamily, logoPiecePlaces, keepsUnchanged: true).ToList())
-                    colours[piece] = pieceColours!.DeepClone();
-                steps.Add(new() { Updates = 1, Colours = colours });
+                foreach ((string piece, Dictionary<string, string> pieceColours) in ShadeChange(
+                    EndingShades.Under(EndingShades.Drawn(EndingLogoDefinitions.Colouring), shade).Key, SpriteFamily, logoPiecePlaces, keepsUnchanged: true))
+                    colours[piece] = new Dictionary<string, string>(pieceColours, StringComparer.Ordinal);
+                steps.Add(new ColourStepData { Updates = 1, Colours = colours });
             }
 
-            return new() { Steps = steps };
+            return new ColourStepsData { Steps = steps };
         }
         string Blast(EndingExplosionPicture picture, string name) =>
             Recolourable(SpriteSheetId.EndingExplosionPictures, EndingPictureNames.ExplosionPicture(picture), name, blastPlaces);
@@ -249,8 +249,8 @@ public sealed partial class EngineAssetWriter
         var topAndBottomCloudPlace = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         string CloudFloor(EndingFloorShot shot, string name, Dictionary<string, IReadOnlyList<string>> place) =>
             Recolourable(EndingFloorDefinitions.Sheets[shot], EndingFloorDefinitions.FrameName, name, place);
-        JsonObject Escape(Dictionary<string, IReadOnlyList<string>> place) => ShadeChange(EndingShades.Loaded(EndingColourLoad.Escape).Key, SpriteFamily, place);
-        JsonObject Steps(SuperMetroid.Core.Fx.ColourEffects.ColourEffectId effect, Dictionary<string, IReadOnlyList<string>> place) =>
+        ColourChangeData Escape(Dictionary<string, IReadOnlyList<string>> place) => ShadeChange(EndingShades.Loaded(EndingColourLoad.Escape).Key, SpriteFamily, place);
+        ColourStepsData Steps(SuperMetroid.Core.Fx.ColourEffects.ColourEffectId effect, Dictionary<string, IReadOnlyList<string>> place) =>
             ColourSteps(effect, shade => ShadeChange(shade, SpriteFamily, place));
         string After(string frame, string name) => Whole(SpriteSheetId.EndingPostCreditsPictures, frame, name, EndingColourLoad.PostCredits);
 
@@ -260,11 +260,11 @@ public sealed partial class EngineAssetWriter
         // What plays over the explosion's pictures (#4296): the colours they are loaded with, and over those, step for
         // step, the old game's colour effects of the burst and the finale, and the space behind the planet whitening out,
         // with the colour it shows behind everything at each of its steps.
-        JsonObject BlastSteps(SuperMetroid.Core.Fx.ColourEffects.ColourEffectId effect) => ColourSteps(effect, shade => ShadeChange(shade, SpriteFamily, blastPlaces));
-        JsonArray SpaceBackdrops()
+        ColourStepsData BlastSteps(SuperMetroid.Core.Fx.ColourEffects.ColourEffectId effect) => ColourSteps(effect, shade => ShadeChange(shade, SpriteFamily, blastPlaces));
+        List<string> SpaceBackdrops()
         {
             EndingSpaceBackdrops space = EndingBackdropDecoder.Decode(_cartridge.Cartridge).Space;
-            var backdrops = [];
+            var backdrops = new List<string>();
             foreach (PlayedColourStep step in PlayedColourSteps(EndingColourEffectDefinitions.Explosion).Steps)
             {
                 RgbColor colour = space.Of(step.Frame);
@@ -274,7 +274,7 @@ public sealed partial class EngineAssetWriter
             return backdrops;
         }
 
-        var data = new()
+        var data = new EndingData
         {
             CloudFloor = CloudFloor(EndingFloorShot.SideCloudEscape, "cloud_floor", sideCloudPlace),
             CloudFloorColours = Escape(sideCloudPlace),
@@ -318,13 +318,13 @@ public sealed partial class EngineAssetWriter
             LogoPieceColours = ShadeChange(emblem.Key, SpriteFamily, logoPiecePlaces),
             LogoCrossfade = LogoCrossfade(),
             ShootingStar = starPictures,
-            ShootingStarOffset = At(stars.OffsetX, stars.OffsetY),
+            ShootingStarOffset = Place(stars.OffsetX, stars.OffsetY),
             ShotSound = EngineNames.Sound(EndingPostShotDefinitions.ShotSound),
             ResultTexts = EndingResultTexts(folder),
             LastWords = EndingLastWords(folder),
             Timelines = timelines,
         };
-        _tree.WriteData("cinematics/ending.json", data);
+        _tree.WriteData("cinematics/ending.json", data.Serialize());
     }
 
     /// <summary>
@@ -332,14 +332,14 @@ public sealed partial class EngineAssetWriter
     /// character's cell lies. The old game keeps each letter as a sprite set off from one place; they lie cell by
     /// cell, so the letters are a font and the place of the first is the line's.
     /// </summary>
-    private JsonObject EndingResultTexts(string folder)
+    private Dictionary<string, PlacedFontData> EndingResultTexts(string folder)
     {
         (EndingTextDefinition Text, string Font)[] lines =
         [
             (EndingActorDefinitions.OperationWasText, "completion_font"), (EndingActorDefinitions.CompletedSuccessfullyText, "completion_font"),
             (EndingActorDefinitions.ClearTimeText, "clear_time_font"),
         ];
-        var texts = new();
+        var texts = new Dictionary<string, PlacedFontData>(StringComparer.Ordinal);
         foreach (IGrouping<string, (EndingTextDefinition Text, string Font)> font in lines.GroupBy(line => line.Font))
         {
             EndingSpriteColouring colouring = font.Select(line => line.Text.Colouring).Distinct().Single();
@@ -362,7 +362,7 @@ public sealed partial class EngineAssetWriter
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(EndingSpriteSheets.Explosion, ResultLetters(text.Text)[0].Frame);
             (int cell, int _, int _, int _) = _sheets.SpriteSize(EndingSpriteSheets.Explosion, ResultLetters(text.Text)[0].Frame);
             int first = spelling.TakeWhile(character => character == ' ').Count();
-            texts[Words("ending_" + Named(text.Text), spelling)] = new()
+            texts[Words("ending_" + Named(text.Text), spelling)] = new PlacedFontData
             {
                 Font = $"{folder}/{font}.json", X = text.Position.X - originX - first * cell, Y = text.Position.Y - originY,
             };
@@ -384,12 +384,12 @@ public sealed partial class EngineAssetWriter
     /// Samus's last words, typed in the middle of the screen: the share of items found, with its figures' font and
     /// place, and her sign-off. Each gives its words, their font and the row of its first line.
     /// </summary>
-    private JsonObject EndingLastWords(string folder)
+    private LastWordsData EndingLastWords(string folder)
     {
         EndingTypewriterText typed = _cartridge.Maps.Game.EndingText;
         const int cell = EndingResultTextLayout.GlyphPixels;
         string after = EndingShades.Loaded(EndingColourLoad.PostCredits).Key;
-        var words = new();
+        var words = new LastWordsData();
         foreach ((EndingTextSequence sequence, string name) in new[] { (EndingTextSequence.ItemPercentage, "ending_item_percentage"), (EndingTextSequence.FinalMessage, "ending_final_message") })
         {
             EndingTextCharacter[] characters = typed.CharactersOf(sequence).ToArray();
@@ -430,7 +430,13 @@ public sealed partial class EngineAssetWriter
             // the colours loaded after the credits both of theirs are white, and each letter was drawn a solid block.
             string shade = sequence == EndingTextSequence.FinalMessage ? EndingShades.Loaded(EndingColourLoad.Credits).Key : after;
             _sheets.WriteFont(_tree, font, SpriteSheetId.EndingPostCreditsPictures, glyphs, glyphHeight == cell ? null : cell, shade);
-            words[Words(name, text.ToString())] = new() { Font = font, Y = characters[0].Row * cell };
+            var line = new LastWordsLineData { Font = font, Y = characters[0].Row * cell };
+            if (Words(name, text.ToString()) != name)
+                throw new InvalidDataException($"The ending's words {sequence} are named {name} and kept under another name.");
+            if (sequence == EndingTextSequence.ItemPercentage)
+                words.EndingItemPercentage = line;
+            else
+                words.EndingFinalMessage = line;
         }
 
         var figures = new List<(char, string)>();
@@ -438,14 +444,14 @@ public sealed partial class EngineAssetWriter
             figures.Add(((char)('0' + digit), EndingPictureNames.PercentDigit(digit)));
         figures.Add(('%', EndingPictureNames.PercentSign));
         _sheets.WriteFont(_tree, folder + "/percent_font.json", SpriteSheetId.EndingPostCreditsPictures, figures, null, after);
-        words.Percentage = new()
+        words.Percentage = new PlacedFontData
         {
             Font = folder + "/percent_font.json",
             X = EndingResultTextLayout.PercentageHundredsCorner.X,
             Y = EndingResultTextLayout.PercentageHundredsCorner.Y,
         };
         // In Japanese a line is shown under the share of items found while it is held.
-        words.JapaneseSubtitle = new()
+        words.JapaneseSubtitle = new EndingSubtitleData
         {
             Picture = _sheets.WriteSprite(_tree, SpriteSheetId.EndingPostCreditsPictures, EndingPictureNames.JapaneseSubtitle, folder + "/japanese_subtitle.png", after),
             X = EndingResultTextLayout.JapaneseSubtitleCorner.X,

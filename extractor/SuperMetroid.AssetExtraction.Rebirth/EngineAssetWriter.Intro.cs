@@ -44,8 +44,8 @@ public sealed partial class EngineAssetWriter
         IntroCinematicArtwork artwork = IntroCinematic();
         IntroNarrationPresentation narration = _cartridge.Maps.Game.IntroNarration;
         PictureShade crossFaded = IntroShades.Drawn(IntroSpriteColouring.CrossFadeActors);
-        var timelines = new();
-        var places = new();
+        var timelines = new Dictionary<string, TimelineData>(StringComparer.Ordinal);
+        var places = new Dictionary<string, PlaceData>(StringComparer.Ordinal);
 
         // Her eye is a part of her portrait, which lies raised as the flashbacks' rooms do.
         const int raise = IntroCinematicState.GameplayFlashbackVerticalScroll;
@@ -58,8 +58,8 @@ public sealed partial class EngineAssetWriter
             timelines[name] = eye;
         }
 
-        places["eye"] = At(IntroEyeAnimationDefinitions.PortraitEyeCorner.X, IntroEyeAnimationDefinitions.PortraitEyeCorner.Y - raise);
-        places.Portrait = At(0, -raise);
+        places["eye"] = Place(IntroEyeAnimationDefinitions.PortraitEyeCorner.X, IntroEyeAnimationDefinitions.PortraitEyeCorner.Y - raise);
+        places["portrait"] = Place(0, -raise);
 
         // The caret and the arrow that asks for the page to be turned.
         (string Name, IntroNarrationAnimation Animation, CinematicSpriteFamily Family)[] marks =
@@ -76,11 +76,11 @@ public sealed partial class EngineAssetWriter
                 $"{folder}/{name}", crossFaded, NoCue);
         }
 
-        places["next_page_arrow"] = At(IntroCinematicDefinitions.NarrationLayout.NextPageArrowX, IntroCinematicDefinitions.NarrationLayout.NextPageArrowY);
-        places["words"] = At(
+        places["next_page_arrow"] = Place(IntroCinematicDefinitions.NarrationLayout.NextPageArrowX, IntroCinematicDefinitions.NarrationLayout.NextPageArrowY);
+        places["words"] = Place(
             IntroNarrationDefinitions.FirstColumn * IntroCinematicDefinitions.NarrationLayout.CharacterPixelSize,
             IntroNarrationDefinitions.FirstTextRow * IntroCinematicDefinitions.NarrationLayout.CharacterPixelSize - raise);
-        places.FinalLine = At(0, IntroNarrationPictures.FinalLineRow * IntroCinematicDefinitions.NarrationLayout.CharacterPixelSize - raise);
+        places["final_line"] = Place(0, IntroNarrationPictures.FinalLineRow * IntroCinematicDefinitions.NarrationLayout.CharacterPixelSize - raise);
         if (IntroCinematicDefinitions.NarrationLayout.CaretLeftX != IntroNarrationDefinitions.FirstColumn * IntroCinematicDefinitions.NarrationLayout.CharacterPixelSize)
             throw new InvalidDataException("The opening's caret does not start where its words do, which the Godot game takes it to.");
 
@@ -92,13 +92,13 @@ public sealed partial class EngineAssetWriter
                 IntroBabyAnimations.Laboratory.Segments, IntroBabyAnimations.Laboratory.StartingWith(baby.Animation), SpriteSheetId.IntroSprites,
                 CinematicSpriteFamily.IntroScientist, $"{folder}/{name}", IntroShades.Drawn(baby.Colouring),
                 static (IntroLaboratoryCue cue) => cue == IntroLaboratoryCue.StartNextPage ? "next_page" : throw new InvalidDataException($"The larva in its jar raises {cue}, which this does not know."));
-            places[name] = At(baby.Position.X, baby.Position.Y);
+            places[name] = Place(baby.Position.X, baby.Position.Y);
         }
 
         // The flight: the stars the gunship rushes through, and what is seen from behind it.
         timelines["stars"] = CeresTimeline(CeresFlightActorDefinitions.FrontStars.Animation, CeresFlightActorDefinitions.FrontStars.Colouring, SpriteSheetId.CeresFlightSprites, folder + "/stars");
-        places["stars"] = At(CeresFlightActorDefinitions.FrontStarsStart.X, CeresFlightActorDefinitions.FrontStarsStart.Y);
-        var rearView = [];
+        places["stars"] = Place(CeresFlightActorDefinitions.FrontStarsStart.X, CeresFlightActorDefinitions.FrontStarsStart.Y);
+        var rearView = new List<RearViewData>();
 
         // What the station's navigation lights are shown on: each thing seen from behind that is drawn in a colouring
         // the lights animate, with the sheet its pictures are cut from.
@@ -108,28 +108,28 @@ public sealed partial class EngineAssetWriter
             string name = Named(role);
             CeresFlightActorDefinition seen = CeresFlightActors.RearViewActor(role);
             timelines[name] = CeresTimeline(seen.Animation, seen.Colouring, SpriteSheetId.CeresFlightSprites, $"{folder}/{name}");
-            places[name] = At(artwork.CeresFlight.Actors[role].X, artwork.CeresFlight.Actors[role].Y);
+            places[name] = Place(artwork.CeresFlight.Actors[role].X, artwork.CeresFlight.Actors[role].Y);
             if (seen.InitialVelocity != default)
                 throw new InvalidDataException($"The {role} seen from behind the gunship starts with a speed, which the Godot game does not give it.");
             bool hasLights = CeresFlightSceneDefinitions.LitColours.ContainsKey(seen.Colouring);
             if (hasLights)
                 litPlaces[$"{folder}/{name}"] = [EngineSheets.SheetOf(SpriteSheetId.CeresFlightSprites)];
-            rearView.Add(new()
+            rearView.Add(new RearViewData
             {
-                Name = name, Drift = EngineNames.Number(seen.HorizontalDelta), Loops = seen.DriftsRoundLoop, Lit = hasLights,
+                Name = name, Drift = EngineNames.Distance(seen.HorizontalDelta), Loops = seen.DriftsRoundLoop, Lit = hasLights,
             });
         }
 
-        places.Caption = At(SpaceColonyCaption.Left(0), SpaceColonyCaptionDefinitions.Top);
-        places["caption_second"] = At(SpaceColonyCaptionDefinitions.JapaneseLeft, SpaceColonyCaptionDefinitions.JapaneseTop);
+        places["caption"] = Place(SpaceColonyCaption.Left(0), SpaceColonyCaptionDefinitions.Top);
+        places["caption_second"] = Place(SpaceColonyCaptionDefinitions.JapaneseLeft, SpaceColonyCaptionDefinitions.JapaneseTop);
 
         // The pages: each one's words, the scene it turns to, and whether a second press is waited for where the
         // old game showed a second wording.
-        var pages = [];
+        var pages = new List<IntroPageData>();
         foreach (IntroNarrationPageId id in Enum.GetValues<IntroNarrationPageId>())
         {
             IntroNarrationPageDefinition page = IntroNarrationPageDefinitions.Pages[id];
-            var entry = new() { Text = Words("intro_" + Named(id), NarrationWords(narration.GetLines(id))) };
+            var entry = new IntroPageData { Text = Words("intro_" + Named(id), NarrationWords(narration.GetLines(id))) };
             if (page.TurnsTo is { } scene)
             {
                 entry.Scene = scene switch
@@ -165,7 +165,7 @@ public sealed partial class EngineAssetWriter
         _sheets.WriteFont(_tree, folder + "/narration_font.json", SpriteSheetId.IntroNarrationPictures, NarrationGlyphs(), null, IntroShades.Glow(IntroTextGlowStep.All[^1]).Key);
 
         // The colourings a letter glows through before it settles, brightest first, each its own font.
-        var glowFonts = [];
+        var glowFonts = new List<string>();
         foreach (IntroTextGlowStep step in IntroTextGlowStep.All.SkipLast(1))
         {
             string glowFont = $"{folder}/narration_font_glow_{step.Step}.json";
@@ -174,12 +174,12 @@ public sealed partial class EngineAssetWriter
         }
 
         _tree.WriteData("cinematics/demos/intro_mother_brain.json", Flashback(
-            DemoInputRecordings.Of(DemoSignallingRecordingId.IntroMotherBrainFlashback).Recording, IntroMotherBrainRoomScene));
-        _tree.WriteData("cinematics/demos/intro_discovery_run.json", Flashback(DemoInputRecordings.Of(DemoInputRecordingId.IntroBabyDiscoveryRunningLeft), IntroDiscoveryRoomScene));
-        _tree.WriteData("cinematics/demos/intro_discovery_look.json", Flashback(DemoInputRecordings.Of(DemoInputRecordingId.IntroBabyDiscoveryStopAndLook), IntroDiscoveryRoomScene));
+            DemoInputRecordings.Of(DemoSignallingRecordingId.IntroMotherBrainFlashback).Recording, IntroMotherBrainRoomScene).Serialize());
+        _tree.WriteData("cinematics/demos/intro_discovery_run.json", Flashback(DemoInputRecordings.Of(DemoInputRecordingId.IntroBabyDiscoveryRunningLeft), IntroDiscoveryRoomScene).Serialize());
+        _tree.WriteData("cinematics/demos/intro_discovery_look.json", Flashback(DemoInputRecordings.Of(DemoInputRecordingId.IntroBabyDiscoveryStopAndLook), IntroDiscoveryRoomScene).Serialize());
 
         string Whole(SpriteSheetId sheet, string frame, string name) => _sheets.WriteSprite(_tree, sheet, frame, $"{folder}/{name}.png");
-        var data = new()
+        var data = new IntroData
         {
             Backdrop = Colour(artwork.Backdrop),
             FirstCard = Whole(SpriteSheetId.IntroNarrationPictures, IntroNarrationPictures.FirstCard, "first_card"),
@@ -206,7 +206,7 @@ public sealed partial class EngineAssetWriter
             RearFloor = _sheets.WriteSpriteWithRegions(_tree, SpriteSheetId.CeresFloor, CeresFloors.FrameName(CeresFloorShot.FlightRear), $"{folder}/rear_floor.png"),
             RearView = rearView,
             // The stars beyond the standard screen's sides on a wide display (#4435): the rear view's own.
-            SpaceBeyond = OnlyPicture(timelines[Named(CeresRearViewActorRole.RearStars)]!),
+            SpaceBeyond = OnlyPicture(timelines[Named(CeresRearViewActorRole.RearStars)]),
             // The gunship's engine flickers on its picture from behind, and the station's lights blink on its sprite,
             // from the update the view from behind is set up: the old game's two changes of colours, step for step.
             EngineFlicker = ColourSteps(CeresFlightSceneDefinitions.GunshipEngineFlicker, shade => ShadeChange(
@@ -221,7 +221,7 @@ public sealed partial class EngineAssetWriter
             Places = places,
             Timelines = timelines,
         };
-        _tree.WriteData("cinematics/intro.json", data);
+        _tree.WriteData("cinematics/intro.json", data.Serialize());
 
         WriteIntroEgg();
         WriteIntroMotherBrain();
@@ -247,7 +247,7 @@ public sealed partial class EngineAssetWriter
     /// Samus's suit shows on her body's pictures.
     /// </summary>
     /// <exception cref="InvalidDataException">The opening's colouring changes nothing of her body's pictures.</exception>
-    private JsonArray FlashbackRamp()
+    private List<string> FlashbackRamp()
     {
         static int Brightness(string colour)
         {
@@ -255,14 +255,13 @@ public sealed partial class EngineAssetWriter
             return (299 * ((rgb >> 16) & 0xFF)) + (587 * ((rgb >> 8) & 0xFF)) + (114 * (rgb & 0xFF));
         }
 
-        JsonObject suit = ShadeChange(SuperMetroid.Core.Samus.Colours.SamusShades.IntroSuit.Key, SpriteFamily, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+        ColourChangeData suit = ShadeChange(SuperMetroid.Core.Samus.Colours.SamusShades.IntroSuit.Key, SpriteFamily, new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
         {
             [SamusBodyPlace] = [SamusBodySheet],
         });
-        if (suit[SamusBodyPlace] is not JsonObject body || body.Count == 0)
+        if (!suit.TryGetValue(SamusBodyPlace, out Dictionary<string, string>? body) || body.Count == 0)
             throw new InvalidDataException("The opening's colouring of Samus's suit changes nothing of her body's pictures.");
-        string[] colours = [.. body.Select(swap => swap.Value!.GetValue<string>()).Append("000000").Distinct(StringComparer.Ordinal).OrderBy(Brightness)];
-        return [.. colours.Select(colour => colour)];
+        return [.. body.Values.Append("000000").Distinct(StringComparer.Ordinal).OrderBy(Brightness)];
     }
 
     /// <summary>
@@ -286,16 +285,17 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>The one picture every step of <paramref name="timeline"/> shows.</summary>
     /// <exception cref="InvalidDataException">Its steps show more than one picture.</exception>
-    private static string OnlyPicture(JsonNode timeline)
+    private static string OnlyPicture(TimelineData timeline)
     {
-        string[] pictures = [.. timeline.Steps.Select(step => (string)step.Picture!).Distinct(StringComparer.Ordinal)];
+        string[] pictures = [.. timeline.Steps.Select(step => step.Picture ?? throw new InvalidDataException("A timeline taken for one picture has a step that shows none."))
+            .Distinct(StringComparer.Ordinal)];
         if (pictures.Length != 1)
             throw new InvalidDataException($"A timeline taken for one picture shows {pictures.Length}.");
         return pictures[0];
     }
 
     /// <summary>The timeline of something seen in space in the scenes about Ceres, in the colours it is drawn in.</summary>
-    private JsonObject CeresTimeline(CeresAnimation animation, CeresSpriteColouring colouring, SpriteSheetId sheet, string folder, Func<CeresCue, string?>? cue = null)
+    private TimelineData CeresTimeline(CeresAnimation animation, CeresSpriteColouring colouring, SpriteSheetId sheet, string folder, Func<CeresCue, string?>? cue = null)
     {
         HashSet<CinematicSpritePose> ofDestruction = [.. CeresDestructionSpriteDefinitions.Poses];
         return SpriteTimeline(
@@ -305,10 +305,10 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>A flashback's recording, with what Samus carries in it.</summary>
-    private static JsonObject Flashback(DemoRecording recording, string room)
+    private static DemoRecordingData Flashback(DemoRecording recording, string room)
     {
-        JsonObject data = Recording(recording, room, IntroRoomEntry);
-        data.Amounts = new() { ["missiles"] = IntroCinematicDefinitions.Flashback.Missiles };
+        DemoRecordingData data = Recording(recording, room, IntroRoomEntry);
+        data.Amounts = new(StringComparer.Ordinal) { ["missiles"] = IntroCinematicDefinitions.Flashback.Missiles };
         data.Selected = "missiles";
         return data;
     }
@@ -335,17 +335,17 @@ public sealed partial class EngineAssetWriter
             IntroEggEffectDefinitions.ShellFragments.Select(fragment => CinematicSpriteFrames.FrameName(
                 CinematicSpriteFamily.IntroEggEffect, ShellPose(fragment))),
             drawn.Key);
-        var pieces = [];
+        var pieces = new List<string>();
         foreach (IntroEggShellFragment fragment in IntroEggEffectDefinitions.ShellFragments)
             pieces.Add(shell.Of(CinematicSpriteFrames.FrameName(CinematicSpriteFamily.IntroEggEffect, ShellPose(fragment))));
 
         string slime = folder + "/slime.json", splash = folder + "/slime_splash.json";
         _tree.WriteData(slime, SpriteTimeline(
             IntroEggEffectAnimations.Effects.Segments, IntroEggEffectAnimations.Effects.StartingWith(IntroEggEffectAnimation.SlimeDrop), SpriteSheetId.IntroSprites,
-            CinematicSpriteFamily.IntroEggEffect, folder + "/slime", drawn, NoCue));
+            CinematicSpriteFamily.IntroEggEffect, folder + "/slime", drawn, NoCue).Serialize());
         _tree.WriteData(splash, SpriteTimeline(
             IntroEggEffectAnimations.Effects.Segments, IntroEggEffectAnimations.Effects.StartingWith(IntroEggEffectAnimation.SlimeImpact), SpriteSheetId.IntroSprites,
-            CinematicSpriteFamily.IntroEggEffect, folder + "/slime_splash", drawn, NoCue));
+            CinematicSpriteFamily.IntroEggEffect, folder + "/slime_splash", drawn, NoCue).Serialize());
 
         new EngineObjectFile<IntroEggValues>(_tree, file)
             .With(v => v.HatchSound = EngineNames.Sound(IntroCinematicDefinitions.Sounds.EggHatch))
@@ -384,14 +384,14 @@ public sealed partial class EngineAssetWriter
             IntroRinkaAnimations.Rinka.Segments, IntroRinkaAnimations.Rinka.StartingWith(IntroRinkaDefinitions.RinkaActor.Animation), SpriteSheetId.IntroSprites,
             CinematicSpriteFamily.IntroRinka, folder + "/ring", IntroShades.Drawn(IntroSpriteColouring.DiscoveryActors),
             // The Godot Mother Brain sets a ring moving herself, when it has had the time to appear.
-            static (IntroRinkaCue cue) => cue == IntroRinkaCue.StartMoving ? null : throw new InvalidDataException($"A ring raises {cue}, which this does not know.")));
+            static (IntroRinkaCue cue) => cue == IntroRinkaCue.StartMoving ? null : throw new InvalidDataException($"A ring raises {cue}, which this does not know.")).Serialize());
         PictureShade blasts = IntroShades.Drawn(IntroSpriteColouring.Explosions);
         _tree.WriteData(small, SpriteTimeline(
             IntroMotherBrainAnimations.Explosions.Segments, IntroMotherBrainAnimations.Explosions.StartingWith(IntroMotherBrainDefinitions.SmallExplosionActor.Animation),
-            SpriteSheetId.IntroSprites, CinematicSpriteFamily.IntroMotherBrainExplosion, folder + "/small_explosion", blasts, NoCue));
+            SpriteSheetId.IntroSprites, CinematicSpriteFamily.IntroMotherBrainExplosion, folder + "/small_explosion", blasts, NoCue).Serialize());
         _tree.WriteData(big, SpriteTimeline(
             IntroMotherBrainAnimations.Explosions.Segments, IntroMotherBrainAnimations.Explosions.StartingWith(IntroMotherBrainDefinitions.BigExplosionActor.Animation),
-            SpriteSheetId.IntroSprites, CinematicSpriteFamily.IntroMotherBrainExplosion, folder + "/big_explosion", blasts, NoCue));
+            SpriteSheetId.IntroSprites, CinematicSpriteFamily.IntroMotherBrainExplosion, folder + "/big_explosion", blasts, NoCue).Serialize());
 
         // A missile strikes her as it crosses a line of the room, whatever its height: her hurtbox is everything
         // left of that line. She stands in nothing's way.
@@ -423,13 +423,13 @@ public sealed partial class EngineAssetWriter
         if (collision.Length != columns * rows)
             throw new InvalidDataException($"The room of {page} has {collision.Length} blocks, not {columns} by {rows}.");
 
-        var slope = [];
+        var slope = new List<int>();
         SlopeGeometry flat = RoomBlockBehavior.None.Slope;
         for (int column = 0; column < SlopeShape.Columns; column++)
             slope.Add(Math.Clamp(flat.Shape.HeightAt(flat.FlipsHorizontally ? SlopeShape.Columns - 1 - column : column), 0, block));
 
-        var legend = new();
-        var rowsWritten = [];
+        var legend = new Dictionary<string, TileData>(StringComparer.Ordinal);
+        var rowsWritten = new List<string>();
         char next = 'À';
         var tile = new RgbaPixel[block * block];
         for (int row = 0; row < rows; row++)
@@ -437,7 +437,7 @@ public sealed partial class EngineAssetWriter
             var letters = new System.Text.StringBuilder(columns);
             for (int column = 0; column < columns; column++)
             {
-                var entry = new();
+                var entry = new TileData();
                 switch (collision[row * columns + column])
                 {
                     case SuperMetroid.Core.Samus.Movement.PlainTerrainBlock.Air:
@@ -448,7 +448,7 @@ public sealed partial class EngineAssetWriter
                         break;
                     case SuperMetroid.Core.Samus.Movement.PlainTerrainBlock.Slope:
                         entry.Kind = TileKind.Slope;
-                        entry.Solid = slope.DeepClone();
+                        entry.Solid = [.. slope];
                         if (flat.FlipsVertically)
                             entry.From = SlopeAnchor.Top;
                         break;
@@ -473,6 +473,6 @@ public sealed partial class EngineAssetWriter
             rowsWritten.Add(letters.ToString());
         }
 
-        _tree.WriteData(file, new() { TileSize = block, Tiles = legend, Rows = rowsWritten });
+        _tree.WriteData(file, new TerrainLayoutData { TileSize = block, Tiles = legend, Rows = rowsWritten }.Serialize());
     }
 }

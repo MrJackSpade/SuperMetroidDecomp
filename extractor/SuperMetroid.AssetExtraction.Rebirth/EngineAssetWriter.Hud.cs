@@ -25,7 +25,7 @@ public sealed partial class EngineAssetWriter
         ScreenContent screens = _cartridge.Maps.Game;
         GameplayHudPresentation hud = screens.GameplayHud;
         string Picture(HudImage image) => _sheets.WriteSprite(_tree, SpriteSheetId.PauseHud, image.FrameName, $"{folder}/{EngineSheets.FileName(image.FrameName)}.png");
-        static JsonObject Corner(PlacedHudImage placed) => At(placed.Corner.X, placed.Corner.Y);
+        static Point Corner(PlacedHudImage placed) => At(placed.Corner.X, placed.Corner.Y);
 
         // Its background is the old game's top row and the rows under it, as one picture.
         (RgbaPixel[] top, int topWidth, int topHeight) = _sheets.SpritePixels(SpriteSheetId.PauseHud, GameplayHudPresentation.TopRow.Image.FrameName);
@@ -37,27 +37,24 @@ public sealed partial class EngineAssetWriter
         rest.CopyTo(template, top.Length);
         _tree.WritePicture(folder + "/template.png", topWidth, topHeight + restHeight, template);
 
-        var digits = [];
-        var ammoDigits = [];
+        var digits = new List<string>();
+        var ammoDigits = new List<string>();
         for (int numeral = 0; numeral < GameplayHudDefinitions.Numerals; numeral++)
         {
             digits.Add(Picture(new HudEnergyDigitImage(numeral)));
             ammoDigits.Add(Picture(new HudAmmoDigitImage(numeral)));
         }
 
-        var tankPlaces = [];
+        var tankPlaces = new List<Point>();
         for (int tank = 0; tank < GameplayHudDefinitions.EnergyTankCount; tank++)
             tankPlaces.Add(Corner(hud.EnergyTank(tank, HudEnergyTank.Full)));
 
         // Where a count's first digit goes: the old game lays a count of nothing out from there. VARIA's max ammo
         // display (#3031) widens a count of two digits to three, a digit to the left, once it reaches a hundred.
-        JsonObject Counter(HudAmmoCounter counter)
+        HudCounterData Counter(HudAmmoCounter counter)
         {
             PlacedHudImage[] placed = [.. hud.Ammo(counter, 0)];
-            JsonObject at = Corner(placed[0]);
-            at.Digits = placed.Length;
-            at.MostDigits = MaxAmmoDigits;
-            return at;
+            return new HudCounterData { X = placed[0].Corner.X, Y = placed[0].Corner.Y, Digits = placed.Length, MostDigits = MaxAmmoDigits };
         }
 
         // An icon she has shows over the background, lit when it is what she has selected.
@@ -69,26 +66,26 @@ public sealed partial class EngineAssetWriter
         // VARIA's max ammo display (#3031): an ammunition's cell shows the most she can carry in small digits on its top
         // row, its icon redrawn one row high on the row under, and the count under that. The small digits lie from the
         // icon's left, as many as the icon is wide, and a third a digit further left from a hundred.
-        var icons = new();
-        var maxCounters = new();
+        var icons = new Dictionary<string, HudIconData>(StringComparer.Ordinal);
+        var maxCounters = new Dictionary<string, HudCounterData>(StringComparer.Ordinal);
         foreach ((string selects, HudIcon icon) in selectable)
         {
             PlacedHudImage plain = hud.Icon(icon, added: true, HudIconShade.Deselected)
                 ?? throw new InvalidDataException($"The HUD shows nothing for {icon} when she has it.");
             PlacedHudImage lit = hud.Icon(icon, added: true, HudIconShade.Selected)
                 ?? throw new InvalidDataException($"The HUD shows nothing for {icon} when it is selected.");
-            JsonObject at = Corner(plain);
+            var at = new HudIconData { X = plain.Corner.X, Y = plain.Corner.Y };
             if (VariaMaxAmmoDisplay.Icons.Contains(icon))
             {
                 int width = VariaMaxAmmoDisplay.IconTiles(icon).Count;
-                maxCounters[selects] = new()
+                maxCounters[selects] = new HudCounterData
                 {
                     X = plain.Corner.X,
                     Y = plain.Corner.Y,
                     Digits = width,
                     MostDigits = MaxAmmoDigits,
                 };
-                at = At(plain.Corner.X, plain.Corner.Y + MaxAmmoDigitWidth);
+                at.Y = plain.Corner.Y + MaxAmmoDigitWidth;
                 at.Picture = Picture(new HudMaxAmmoIconImage(icon, HudIconShade.Deselected));
                 at.SelectedPicture = Picture(new HudMaxAmmoIconImage(icon, HudIconShade.Selected));
             }
@@ -101,8 +98,8 @@ public sealed partial class EngineAssetWriter
             icons[selects] = at;
         }
 
-        var maxDigits = [];
-        var selectedMaxDigits = [];
+        var maxDigits = new List<string>();
+        var selectedMaxDigits = new List<string>();
         for (int numeral = 0; numeral < GameplayHudDefinitions.Numerals; numeral++)
         {
             maxDigits.Add(Picture(new HudMaxAmmoDigitImage(numeral, HudIconShade.Deselected)));
@@ -110,7 +107,7 @@ public sealed partial class EngineAssetWriter
         }
 
         PlacedHudImage full = hud.AutoReserve(HudReserveIndicator.Filled);
-        JsonObject reserve = Corner(full);
+        var reserve = new HudReserveData { X = full.Corner.X, Y = full.Corner.Y };
         reserve.Full = Picture(full.Image);
         reserve.Empty = Picture(hud.AutoReserve(HudReserveIndicator.Empty).Image);
         reserve.Cleared = Picture(hud.AutoReserve(HudReserveIndicator.Cleared).Image);
@@ -121,19 +118,18 @@ public sealed partial class EngineAssetWriter
         EscapeTimerPresentation timer = screens.EscapeTimer;
         string TimerPicture(EscapeTimerGlyph glyph) => _sheets.WriteSprite(
             _tree, SpriteSheetId.EscapeTimer, EscapeTimerComposition.FrameName(glyph), $"{folder}/timer_{EngineSheets.FileName(EscapeTimerComposition.FrameName(glyph))}.png");
-        JsonObject TimerAt(EscapeTimerAnchor anchor, EscapeTimerGlyph glyph)
+        Point TimerAt(EscapeTimerAnchor anchor, EscapeTimerGlyph glyph)
         {
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.EscapeTimer, EscapeTimerComposition.FrameName(glyph));
             return At(timer.anchors[anchor].X - originX, timer.anchors[anchor].Y - originY);
         }
 
-        var timerDigits = [];
+        var timerDigits = new List<string>();
         for (int digit = 0; digit < GameplayHudDefinitions.Numerals; digit++)
             timerDigits.Add(TimerPicture(EscapeTimerComposition.DigitGlyph(digit)));
         EscapeTimerGlyph nought = EscapeTimerComposition.DigitGlyph(0);
 
-        JsonObject data = [];
-        EngineDefaults.Fill(data, "Hud");
+        var data = new HudValues();
         data.AreaFolder = folder + "/areas";
         data.Template = folder + "/template.png";
         data.Digits = digits;
@@ -142,7 +138,7 @@ public sealed partial class EngineAssetWriter
         data.TankEmpty = Picture(new HudEnergyTankImage(HudEnergyTank.Empty));
         data.TankPlaces = tankPlaces;
         data.EnergyAt = Corner(hud.EnergyCount(0).First());
-        data.Counters = new()
+        data.Counters = new(StringComparer.Ordinal)
         {
             ["missiles"] = Counter(HudAmmoCounter.Missiles),
             ["super_missiles"] = Counter(HudAmmoCounter.SuperMissiles),
@@ -155,7 +151,7 @@ public sealed partial class EngineAssetWriter
         data.AutoReserve = reserve;
         data.MinimapAt = Corner(hidden);
         data.MinimapBacking = Picture(hidden.Image);
-        data.Timer = new()
+        data.Timer = new HudTimerData
         {
             Label = TimerPicture(EscapeTimerGlyph.Label),
             LabelAt = TimerAt(EscapeTimerAnchor.Label, EscapeTimerGlyph.Label),
@@ -165,7 +161,7 @@ public sealed partial class EngineAssetWriter
             HundredthsAt = TimerAt(EscapeTimerAnchor.Centiseconds, nought),
             DigitSpacing = timer.DigitSpacing,
         };
-        _tree.WriteData("hud/hud.json", data);
+        _tree.WriteData("hud/hud.json", data.Serialize());
 
         // The map as the HUD shows it, VARIA's tiles in the HUD's colours, and as the pause screen does, in VARIA's.
         CheckMapsNeverWrap();
@@ -378,7 +374,7 @@ public sealed partial class EngineAssetWriter
     /// has them, as the cell Samus is in, and a marker on each cell holding items (#3041): VARIA's circle while one is
     /// still to be taken, its dot once all are.
     /// </summary>
-    private void WriteAreaMaps(ScreenContent screens, string folder, AreaMapLook look, Func<AreaId, string, JsonArray>? labels, Func<AreaId, JsonArray>? markers)
+    private void WriteAreaMaps(ScreenContent screens, string folder, AreaMapLook look, Func<AreaId, string, List<AreaLabelData>>? labels, Func<AreaId, List<AreaMarkerData>>? markers)
     {
         Dictionary<AreaId, Dictionary<Position16<MapTiles>, SortedSet<string>>> itemCells = ItemCells();
         Dictionary<AreaId, HashSet<Position16<MapTiles>>> heatedCells = HeatedCells();
@@ -389,13 +385,13 @@ public sealed partial class EngineAssetWriter
             IAreaMapView map = screens.Get(id);
             IReadOnlyDictionary<Position16<MapTiles>, VariaMapTile> shown = VariaMap.Cells(id);
             string name = Named(id);
-            var cells = [];
+            var cells = new List<AreaCellData>();
             var kinds = new List<VariaMapTile>();
             foreach ((Position16<MapTiles> place, VariaMapTile tile) in shown.OrderBy(cell => cell.Key.Y).ThenBy(cell => cell.Key.X))
             {
                 if (!kinds.Contains(tile))
                     kinds.Add(tile);
-                var entry = new() { Column = place.X, Row = place.Y, Shows = tile.Name };
+                var entry = new AreaCellData { Column = place.X, Row = place.Y, Shows = tile.Name };
                 bool heatedHere = heatedCells.TryGetValue(id, out HashSet<Position16<MapTiles>>? heated) && heated.Contains(place);
                 bool underwater = underwaterCells.TryGetValue(id, out HashSet<Position16<MapTiles>>? flooded) && flooded.Contains(place);
                 if (heatedHere && underwater)
@@ -422,12 +418,12 @@ public sealed partial class EngineAssetWriter
             }
 
             // Each cell holding items is marked, as its cell shows; a cell VARIA's map does not draw is the data's mistake.
-            var marked = [];
+            var marked = new List<AreaMarkerData>();
             foreach ((Position16<MapTiles> place, SortedSet<string> items) in itemCells.GetValueOrDefault(id, []).OrderBy(cell => cell.Key.Y).ThenBy(cell => cell.Key.X))
             {
                 if (!shown.ContainsKey(place))
                     throw new InvalidDataException($"The items {string.Join(", ", items)} lie in the cell {place} of {id}, which VARIA's map does not draw.");
-                JsonObject mark = At(place.X * VariaMap.TilePixels, place.Y * VariaMap.TilePixels);
+                var mark = new AreaMarkerData { X = place.X * VariaMap.TilePixels, Y = place.Y * VariaMap.TilePixels };
                 mark.Column = place.X;
                 mark.Row = place.Y;
                 mark.Picture = remaining;
@@ -438,9 +434,9 @@ public sealed partial class EngineAssetWriter
 
             // An area with no map (the station above Zebes) still has a file, of no cells.
             const int size = VariaMap.TilePixels;
-            var tiles = new();
+            var tiles = new Dictionary<string, TilePlaceData>(StringComparer.Ordinal);
             for (int kind = 0; kind < kinds.Count; kind++)
-                tiles[kinds[kind].Name] = new() { Column = kind, Row = 0 };
+                tiles[kinds[kind].Name] = new TilePlaceData { Column = kind, Row = 0 };
             string Sheet(string shade, Func<VariaMapTile, RgbaPixel[]> drawn)
             {
                 string path = $"{folder}/{name}_{shade}.png";
@@ -459,7 +455,7 @@ public sealed partial class EngineAssetWriter
 
             // The fact the Godot engine's map station records for the area it is in.
             string revealedBy = $"map revealed: {name}";
-            var data = new()
+            var data = new AreaData
             {
                 Name = name,
                 RevealedBy = revealedBy,
@@ -473,19 +469,13 @@ public sealed partial class EngineAssetWriter
             data.Tiles = tiles;
             data.Cells = cells;
             if (markers?.Invoke(id) is { Count: > 0 } others)
-            {
-                foreach (var other in others.ToArray())
-                {
-                    others.Remove(other);
-                    marked.Add(other);
-                }
-            }
+                marked.AddRange(others);
 
             if (marked.Count > 0)
                 data.Markers = marked;
             if (labels?.Invoke(id, revealedBy) is { Count: > 0 } laid)
                 data.Labels = laid;
-            _tree.WriteData($"{folder}/{name}.json", data);
+            _tree.WriteData($"{folder}/{name}.json", data.Serialize());
         }
     }
 }

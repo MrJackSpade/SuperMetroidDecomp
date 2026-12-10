@@ -78,9 +78,8 @@ a person describing the game to someone would never mention it. Add it here when
   existing when the state ends.
 - Motion is a signed velocity. A value made of independent parts (facing, aim, what the player is doing) is held as
   those parts.
-- Tunable data (speeds, health, damage, timings) is an ordinary property of its node or resource, visible in the
-  editor. For this game its value comes from an external data file and shows read-only; with no file named it is
-  edited and saved in the editor (type system, "Values from files").
+- Tunable data (speeds, health, damage, timings) is a property of the thing's values class in the shared core,
+  read from its data file (type system, "Values from files").
 - Live things are the objects that exist now. No fixed tables, slot numbers as identities or "empty" entries.
 
 Every actor scene follows the same skeleton: root node with the actor's script; an `ActorVisual`; collider children

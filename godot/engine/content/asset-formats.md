@@ -13,7 +13,7 @@ with comments allowed.
 
 | Kind | Where | Read by | What it holds |
 | --- | --- | --- | --- |
-| A thing's data | `enemies/`, `bosses/`, `objects/`, `samus/` | `DataValues` for the thing that names it | The thing's values by name (each property marked `DataValue`), its `colliders` by the names of its collider nodes (`EntityNode`), its `timelines` (`TimelineSet`), its `shots` and whatever its own remarks list. |
+| A thing's data | `enemies/`, `bosses/`, `objects/`, `samus/` | The values class of the thing that names it, in `core/Rebirth.Core` (`GunshipValues`, `EnemyValues`) | The thing's values by name (each property of the class), its `colliders` by the names of its collider nodes (`EntityNode`), its `timelines` (`TimelineSet`), its `shots` and whatever its own remarks list. |
 | A timeline | wherever it is named | `FrameTimeline` | Steps, each with a picture, how long it shows and the cues it gives. |
 | A shot | wherever it is named | `ShotType`, `ProjectileSettings` | What a projectile is: its hit, how it moves, how it meets terrain and targets, how it looks. |
 | A room layout | `rooms/<area>/` | `TerrainLayout` | The room's tiles, its blocks, its animated tiles and its named patches. |

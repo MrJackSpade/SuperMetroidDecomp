@@ -351,15 +351,14 @@ it settled, and new code follows them.
   floating-point one. Gameplay reads and writes the exact one only; `EntityNode.Show` copies it to the node once per
   update for drawing, and `EntityNode.StartingPlace` reads where a scene placed the node, once, as it enters its
   room. Nothing else reads a node's own position.
-- **Distances in the inspector.** A distance or speed that is a setting is exported as a plain number, so the
-  inspector can show and edit fractions of a pixel, and is turned into `Pixels` with `Pixels.FromNumber` once, as
-  the values are filled. No arithmetic is done on the number.
+- **Distances in files.** A distance or speed is written in a data file as a plain number, so a player can read
+  and edit fractions of a pixel: a `Pixels` value is written and read so by its own converter, and one a values
+  class keeps as a number is turned into `Pixels` with `Pixels.FromNumber`. No arithmetic is done on the number.
 - **What every placed thing shares** is in `EntityNode` (its place, its colliders, reading collider sizes from its
   data file), which is a set of functions the base classes call, not a base class.
 - **Small interfaces name capabilities:** `IRoomEntity` (enters a room and has a place), `IPlaced` (present only
   when a condition holds), `IHittable` (takes hits), `ITriggerTarget` (can be told something by a `Trigger`),
-  `IMoves` (a movement component: it is stepped and reports what it met), `IHasValues` (its values come from a data
-  file).
+  `IMoves` (a movement component: it is stepped and reports what it met).
 - **Namespaces follow folders,** with two exceptions made so that code reads naturally: the player's files in
   `engine/actors/player/` are in `Engine.Actors`, because `Player` is both the folder and the class; and the
   project does not use C#'s implicit usings for threading, because `Barrier` is the engine's type.
@@ -2424,22 +2423,35 @@ beside it: `ExtractorProgramAssets`.)
 - A missing, misspelt or wrong asset or value is an error naming the file and what is wrong, in the editor and in
   the game. Never a blank or a default.
 
-**Values from files, visible in the editor.** Every value is still an ordinary property of the node or resource it
-belongs to, so it appears in Godot's inspector. Click a Yapping Maw in a room and its health is there.
+**Values from files, one class for writer and reader.** A thing's values are a class of their own in the shared
+core, `core/Rebirth.Core`: `GunshipValues` for the gunship, `EnemyValues` and a class deriving it for each enemy
+that has values of its own. The extractor writes the thing's data file from that class; the thing reads the file
+into a new one and holds it (`Values`). The owner's decision, 2026-12-09: "Data classes in Core" (#4793).
 
-- A node or resource that holds values has one extra setting: the data file its values come from.
-- **When a data file is named:** the values are read from it, in the editor and in the game. The inspector shows
-  them read-only. They are never saved into the scene or resource, so nothing from the ROM is committed.
-- **When no data file is named:** the same properties are ordinary editable, saved properties. A game with no
-  external files edits its values in the editor.
-- This is one mechanism in the engine, used by every type that holds values. No type reads its own file its own
-  way, and none knows whether its values came from a file.
+- A node that holds values has one setting: the data file its values come from (`DataFile`). Every node placed in
+  a scene names one. The values are not properties of the node and are not exported, so nothing from the ROM is
+  saved into a scene.
+- A kind with values of its own makes its own class (`NewValues`), and takes from it, once it is read, what it
+  keeps in forms of its own (`ReadValues`).
+- Every file the game reads or writes is such a class: a data file, the pictures' names, the options, a save. The
+  class is marked `[JsonSerializable]` and is `partial`, and the source generator `core/Rebirth.Json.Generator`
+  gives it `Serialize()` and `Deserialize(string)`, which write and read every settable property it and its
+  serializable bases declare (`Rebirth.Json.JsonSerializableAttribute` lists the types a property may have).
+- The JSON: names in snake case, or what `[JsonName]` gives one property; enums by their names; dictionaries as
+  objects; written indented, a null left out. Reading, a missing value is an error unless its type is nullable,
+  and a name the class does not have is an error unless the class is `[JsonTolerant]` (GitHub's answer to the
+  release check). Files players already hold that were written in Pascal case keep it (`[JsonNaming]`: the save,
+  the options and the tester's assists). Comments are allowed.
+- This is one mechanism, used by every type that holds values. No type reads its own file its own way.
 
-**Why, and extending it.** Two readers are being served. The community gets Super Metroid as files they can open
-and change, which is why formats are plain and named. The fork gets an engine where the same values are edited in
-the Godot editor with no files at all, which is why a value is always an ordinary property first and a file entry
-second. So when adding anything with numbers or words in it, make them properties of the thing they describe and
-let the one mechanism fill them; never add a second way of loading data, and never put a value in code. The UI
+**Why, and extending it.** The community gets Super Metroid as files they can open and change, which is why
+formats are plain and named. The extractor and the game are compiled against one class for each file, so a file
+the extractor writes is one the game reads; a difference between them is an error when they are built, not when a
+room loads. So when adding anything with numbers or words in it, make them properties of its values class in the
+core and let the generated code fill them; never add a second way of loading data, never build a file's JSON by
+hand, and never put a value in code. A value type that is not a primitive names its own converter
+(`[JsonConverter]`, `IJsonConverter<T>`), as `Pixels` does. A property of any other kind of type goes to the owner
+first: the owner's words, "if it needs _anything_ beyond that, you will stop and ask me about it". The UI
 types split the same way as everything else: the engine has the parts any game's screens are made of, the game has
 its particular screens. A new screen is the game's; a new part two screens share is the engine's.
 

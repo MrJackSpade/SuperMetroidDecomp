@@ -1,5 +1,7 @@
 # Custom music (MSU-1 packs)
 
+**English** · [Español](custom-music.es.md)
+
 Any piece of the game's music can be replaced by a track of your own: an **MSU-1 track** (`.pcm`), as MSU-1 music packs
 for Super Metroid supply, or a **WAV file** (`.wav`). The game plays your track in place of its own.
 

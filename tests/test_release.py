@@ -1,4 +1,5 @@
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -100,6 +101,40 @@ class ReleaseTests(unittest.TestCase):
             presets.write_text('version/code=1\nversion/code=2\nversion/name="0.0.0"\n')
             with self.assertRaisesRegex(ValueError, "2 times"):
                 release.stamp_android(presets, "1.2.3", "45")
+
+    def test_android_engine_replaces_only_the_arm64_release_libraries(self):
+        def archive(entries):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w", zipfile.ZIP_DEFLATED) as made:
+                for name, content in entries.items():
+                    made.writestr(name, content)
+            return data.getvalue()
+
+        def package(libraries):
+            return archive({"classes.jar": b"java", **{f"jni/{arch}/{name}": f"godot {arch} {name}".encode()
+                                                       for arch in ("arm64-v8a", "x86_64") for name in libraries}})
+
+        with tempfile.TemporaryDirectory() as root:
+            engine = Path(root) / "engine"
+            engine.mkdir()
+            (engine / "libgodot_android.so").write_bytes(b"our engine")
+            (engine / "libc++_shared.so").write_bytes(b"our c++")
+            template = Path(root) / "android_source.zip"
+            debug = package(["libgodot_android.so", "libc++_shared.so"])
+            template.write_bytes(archive({"build.gradle": b"gradle", release.ANDROID_ENGINE_PACKAGE: debug,
+                                          "libs/debug/godot-lib.template_debug.aar": debug}))
+            release.swap_android_engine(template, engine)
+            with zipfile.ZipFile(template) as swapped:
+                self.assertEqual(swapped.read("build.gradle"), b"gradle")
+                self.assertEqual(swapped.read("libs/debug/godot-lib.template_debug.aar"), debug)
+                with zipfile.ZipFile(io.BytesIO(swapped.read(release.ANDROID_ENGINE_PACKAGE))) as libraries:
+                    self.assertEqual(libraries.read("jni/arm64-v8a/libgodot_android.so"), b"our engine")
+                    self.assertEqual(libraries.read("jni/arm64-v8a/libc++_shared.so"), b"our c++")
+                    self.assertEqual(libraries.read("jni/x86_64/libgodot_android.so"), b"godot x86_64 libgodot_android.so")
+                    self.assertEqual(libraries.read("classes.jar"), b"java")
+            template.write_bytes(archive({release.ANDROID_ENGINE_PACKAGE: package(["libgodot_android.so"])}))
+            with self.assertRaisesRegex(ValueError, "once for arm64"):
+                release.swap_android_engine(template, engine)
 
     def test_windows_version_is_the_releases_numbers_and_code_stamped_once(self):
         with tempfile.TemporaryDirectory() as root:

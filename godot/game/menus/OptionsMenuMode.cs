@@ -289,9 +289,11 @@ public partial class OptionsMenuMode : GameMode
             new("CONTROLS",
             [
                 // The Mapping page's rows go by the style, so MAPPING is the style's sub-item (#4454).
-                new("STYLE", () => PlayerSettings.ControlStyle.In(settings), by => PlayerSettings.ControlStyle.Step(settings, _writes, by)),
+                // Under TAS SYNC the style is the cartridge's, CLASSIC, whatever is set (#4825).
+                new("STYLE", () => HeldToCartridge() ? PlayerSettings.ControlStyle.Choices[0] : PlayerSettings.ControlStyle.In(settings),
+                    by => PlayerSettings.ControlStyle.Step(settings, _writes, by), Locked: HeldToCartridge),
                 new("MAPPING", () => "", Opens: "MAPPING", Sub: true),
-                Flag("AUTO RUN", PlayerSettings.AutoRun),
+                PlayFlag("AUTO RUN", PlayerSettings.AutoRun),
                 Level("DEADZONE", PlayerSettings.Deadzone),
                 Level("DIAGONAL", PlayerSettings.Diagonal),
                 Flag("BACKGROUND INPUT", PlayerSettings.BackgroundInput),
@@ -306,14 +308,14 @@ public partial class OptionsMenuMode : GameMode
                 Flag("MOONWALK", PlayerSettings.Moonwalk),
                 Flag("TAS SYNC", PlayerSettings.TasSync),
                 Flag("ACCURATE TIME", PlayerSettings.AccurateTime),
-                Flag("FAST DOORS", PlayerSettings.FastDoors),
-                Flag("FAST ELEVATORS", PlayerSettings.FastElevators),
-                Flag("NO ITEM FANFARE", PlayerSettings.NoItemFanfare),
-                Flag("RESPIN", PlayerSettings.Respin),
-                Flag("SPEEDKEEP", PlayerSettings.Speedkeep),
-                Flag("INFINITE SPACE JUMP", PlayerSettings.InfiniteSpaceJump),
+                PlayFlag("FAST DOORS", PlayerSettings.FastDoors),
+                PlayFlag("FAST ELEVATORS", PlayerSettings.FastElevators),
+                PlayFlag("NO ITEM FANFARE", PlayerSettings.NoItemFanfare),
+                PlayFlag("RESPIN", PlayerSettings.Respin),
+                PlayFlag("SPEEDKEEP", PlayerSettings.Speedkeep),
+                PlayFlag("INFINITE SPACE JUMP", PlayerSettings.InfiniteSpaceJump),
                 new(Session.Text.Get(ReduxWords), () => "", Opens: Session.Text.Get(ReduxWords)),
-                Flag("CHARGE SAW", PlayerSettings.ChargeSaw),
+                PlayFlag("CHARGE SAW", PlayerSettings.ChargeSaw),
             ], Values: WideValueX),
             new("AUDIO",
             [
@@ -360,9 +362,9 @@ public partial class OptionsMenuMode : GameMode
             ], Within: "CONTROLS", Notice: _setup?.Saying ?? AdvancedNotice, LeftBy: "EXIT"),
             new(Session.Text.Get(ReduxWords),
             [
-                Flag(Session.Text.Get(ReduxPhysicsWords), PlayerSettings.ReduxPhysics),
-                Flag(Session.Text.Get(ReduxWeightWords), PlayerSettings.ReduxWeight),
-                Flag(Session.Text.Get(ReduxCooldownWords), PlayerSettings.ReduxCooldown),
+                PlayFlag(Session.Text.Get(ReduxPhysicsWords), PlayerSettings.ReduxPhysics),
+                PlayFlag(Session.Text.Get(ReduxWeightWords), PlayerSettings.ReduxWeight),
+                PlayFlag(Session.Text.Get(ReduxCooldownWords), PlayerSettings.ReduxCooldown),
             ], Within: "GAMEPLAY", Values: WideValueX),
             new("FILTER",
             [
@@ -557,6 +559,16 @@ public partial class OptionsMenuMode : GameMode
 
     /// <summary>A row for one of the settings that is on or off: any step changes it to the other, in the layer this menu sets.</summary>
     private OptionsRow Flag(string name, FlagSetting setting) => Toggle(name, () => setting.In(Session.Settings), on => setting.Set(_writes, on));
+
+    /// <summary>
+    /// A row for an option that changes play, which TAS SYNC sets aside (<see cref="CartridgePlay"/>): while play is held
+    /// to the cartridge's it is held, and shows OFF, as it does nothing then whatever it is set to (#4825).
+    /// </summary>
+    private OptionsRow PlayFlag(string name, FlagSetting setting) =>
+        Toggle(name, () => CartridgePlay.Allows(Session, setting), on => setting.Set(_writes, on)) with { Locked = HeldToCartridge };
+
+    /// <summary>Whether play is held to the cartridge's now, TAS SYNC setting aside the options that change it.</summary>
+    private bool HeldToCartridge() => CartridgePlay.Holds(Session);
 
     /// <summary>Begins making a layout for a controller, the Advanced page saying what it asks for.</summary>
     private void BeginSetup()

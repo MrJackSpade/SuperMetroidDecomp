@@ -23,6 +23,10 @@ public sealed class ImmediateSoundFlow : ISoundFlow
     public string MusicSoundEffects => "";
 
     /// <inheritdoc/>
+    /// <remarks>The stand-in game's music always loops.</remarks>
+    public bool MusicLoops => true;
+
+    /// <inheritdoc/>
     public bool HasWaitingSounds => false;
 
     /// <inheritdoc/>

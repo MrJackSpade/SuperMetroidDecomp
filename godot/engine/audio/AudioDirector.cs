@@ -27,6 +27,9 @@ public partial class AudioDirector : Node
     private readonly ISoundOutput _output;
     private readonly SoundPlayers? _players;
     private readonly Dictionary<string, AudioStream> _loaded = new(StringComparer.Ordinal);
+
+    /// <summary>The music loaded so far, by its path and whether it loops.</summary>
+    private readonly Dictionary<(string Path, bool Loops), AudioStream> _loadedMusic = [];
     private readonly Dictionary<string, HeardFrom> _heardFrom = new(StringComparer.Ordinal);
     private string _musicPlaying = "", _musicSoundEffectsPlaying = "";
 
@@ -85,9 +88,22 @@ public partial class AudioDirector : Node
         if (music == _musicPlaying && soundEffects == _musicSoundEffectsPlaying)
             return;
         (_musicPlaying, _musicSoundEffectsPlaying) = (music, soundEffects);
+        bool loops = _session.Sounds.MusicLoops;
         _output.PlayMusic(
-            music.Length == 0 ? null : Load($"{_session.Definition.MusicFolder}/{music}.ogg"),
-            soundEffects.Length == 0 ? null : Load($"{_session.Definition.SoundFolder}/{soundEffects}.ogg"));
+            music.Length == 0 ? null : LoadMusic($"{_session.Definition.MusicFolder}/{music}.ogg", loops),
+            soundEffects.Length == 0 ? null : LoadMusic($"{_session.Definition.SoundFolder}/{soundEffects}.ogg", loops));
+    }
+
+    /// <summary>The music at a path in the assets tree, looping or not as the game says, loaded once each way.</summary>
+    private AudioStream LoadMusic(string path, bool loops)
+    {
+        if (!_loadedMusic.TryGetValue((path, loops), out AudioStream? stream))
+        {
+            stream = _session.Content.LoadMusic(path, loops);
+            _loadedMusic[(path, loops)] = stream;
+        }
+
+        return stream;
     }
 
     /// <summary>The sound at a path in the assets tree, loaded once.</summary>

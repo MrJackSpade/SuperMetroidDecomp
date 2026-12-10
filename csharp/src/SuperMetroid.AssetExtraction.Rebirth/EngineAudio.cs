@@ -43,6 +43,13 @@ internal sealed partial class EngineAudio
     private const string MusicSoundEffectsFile = "audio/music_sound_effects.json";
 
     /// <summary>
+    /// The data file of whether each piece of music loops, as the cartridge plays it (#4781): its "pieces", a piece's
+    /// name to true where it goes on and on and false where it is played once. The game goes by it, not by the music's
+    /// files, which players put their own in place of.
+    /// </summary>
+    private const string MusicLoopsFile = "audio/music_loops.json";
+
+    /// <summary>
     /// The songs the cartridge plays sound effects in, with the sample sources those sound effects play (#4743). Each is
     /// written as its music, the song rendered without those sources, and as a sound of the song's name, the song
     /// rendered with them alone; the game plays the two together, the sound effects at the sound effects' volume. Both
@@ -279,15 +286,22 @@ internal sealed partial class EngineAudio
         // A song the cartridge plays sound effects in is written as its music and, apart, a sound of its sound effects.
         var musicVersions = new JsonObject();
         var withSoundEffects = new JsonArray();
+        var loops = new JsonObject();
         foreach (MusicTrack track in Enum.GetValues<MusicTrack>())
         {
             MusicClipEntry[] kept = [.. manifest.Music.Where(listed => listed.Track == track)];
             if (kept.Length == 0)
                 throw new InvalidDataException($"The installation keeps no clip for the music {track}.");
             MusicClipEntry entry = kept[0];
+            // A piece loops or not alike in every set that keeps it, or the game could not go by its name alone.
+            if (kept.Any(other => (other.LoopStart is null) != (entry.LoopStart is null)))
+                throw new InvalidDataException($"The music {track} loops in some sets of music and is played once in others.");
+            loops[EngineAssetWriter.MusicName(track)] = entry.LoopStart is not null;
             if (parts.FirstOrDefault(part => part.Track == track) is { } split)
             {
                 string name = EngineAssetWriter.MusicName(track);
+                if ((split.LoopStart is null) != (entry.LoopStart is null))
+                    throw new InvalidDataException($"The music of {name} loops otherwise than its clip.");
                 _tree.WriteSound($"{MusicFolder}/{name}.ogg", EngineAssetTree.EncodeSound($"the music of {name}", Rate.SampleRate, split.Music, split.LoopStart));
                 _tree.WriteSound($"{SoundFolder}/{name}.ogg", EngineAssetTree.EncodeSound($"the sound effects of {name}", Rate.SampleRate, split.SoundEffects, split.LoopStart));
                 withSoundEffects.Add(name);
@@ -310,6 +324,7 @@ internal sealed partial class EngineAudio
 
         _tree.WriteData(MusicVersionsFile, musicVersions);
         _tree.WriteData(MusicSoundEffectsFile, new JsonObject { ["songs"] = withSoundEffects });
+        _tree.WriteData(MusicLoopsFile, new JsonObject { ["pieces"] = loops });
     }
 
     /// <summary>One layer of a sound: its clip, or none for a moment of nothing, and the frame it loops from, or none for a layer played once.</summary>

@@ -19,6 +19,13 @@ public interface ISoundFlow
     /// </summary>
     string MusicSoundEffects { get; }
 
+    /// <summary>
+    /// Whether the music playing, and the sound effects heard in it, loop: played to their end and on from their loop,
+    /// over and over, or played once. The flow says, never the music's files, which a player may put their own in
+    /// place of (#4781).
+    /// </summary>
+    bool MusicLoops { get; }
+
     /// <summary>Whether a sound that was asked for is still waiting to be handed on to be heard.</summary>
     bool HasWaitingSounds { get; }
 

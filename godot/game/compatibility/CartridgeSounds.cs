@@ -70,6 +70,15 @@ public sealed class CartridgeSounds : ISoundFlow
     /// <summary>The songs whose sound effects are a sound of their own, of the song's name.</summary>
     private readonly HashSet<string> _songsWithSoundEffects = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The data file of whether each piece of music loops, as the cartridge plays it (#4781): its "pieces", a piece's
+    /// name to whether it goes on and on.
+    /// </summary>
+    private const string MusicLoopsFile = "audio/music_loops.json";
+
+    /// <summary>Whether each piece of music loops, by its name.</summary>
+    private readonly Dictionary<string, bool> _musicLoops = new(StringComparer.Ordinal);
+
     /// <summary>The libraries, in the order their turns are taken and the program serves them.</summary>
     internal static readonly string[] Libraries = ["samus", "enemy", "room"];
 
@@ -113,6 +122,8 @@ public sealed class CartridgeSounds : ISoundFlow
             _musicVersions[track] = [.. setsWithOne.Items().Select(set => set.AsText())];
         foreach (DataNode song in content.ReadData(MusicSoundEffectsFile).Get("songs").Items())
             _songsWithSoundEffects.Add(song.AsText());
+        foreach ((string piece, DataNode loops) in content.ReadData(MusicLoopsFile).Get("pieces").Entries())
+            _musicLoops[piece] = loops.AsFlag();
         _heard = new HeardLibraries(content.ReadData(HeardLibraries.DataFile), Libraries);
     }
 
@@ -190,6 +201,14 @@ public sealed class CartridgeSounds : ISoundFlow
     /// music (#4743).
     /// </remarks>
     public string MusicSoundEffects => _songsWithSoundEffects.Contains(_music.Playing) ? _music.Playing : "";
+
+    /// <inheritdoc/>
+    /// <remarks>As the cartridge plays the piece (<see cref="MusicLoopsFile"/>), in every set of music alike.</remarks>
+    /// <exception cref="InvalidOperationException">Music is playing that the data says nothing of.</exception>
+    public bool MusicLoops =>
+        _music.Playing.Length == 0 || (_musicLoops.TryGetValue(_music.Playing, out bool loops)
+            ? loops
+            : throw new InvalidOperationException($"The music \"{_music.Playing}\" is playing, of which {MusicLoopsFile} says nothing."));
 
     /// <inheritdoc/>
     public bool HasWaitingSounds => _queues.Values.Any(queue => queue.Waiting > 0);

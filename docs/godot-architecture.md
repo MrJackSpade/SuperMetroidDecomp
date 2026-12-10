@@ -328,7 +328,8 @@ it is remembered.
 - Gameplay asks `SoundRequests` by name; the session's `ISoundFlow` decides whether each request is let in and on
   which update it starts; the `AudioDirector`, a child of the game loop that runs after it, takes what started
   each update and plays `<sound folder>/<name>.ogg`, an Ogg Vorbis file, and follows the music playing and the sound
-  effects heard in it, a sound played with the music at the sounds' volume. A name with
+  effects heard in it, a sound played with the music at the sounds' volume, looping or not as the flow says
+  (`ISoundFlow.MusicLoops`, `ContentLibrary.LoadMusic`), never as the music's file does (#4781). A name with
   no file is an error, not silence. A sound with layers numbered beside it (`<name>.1.ogg`, `<name>.2.ogg`, ...) is played as all of
   them together, each looping on its own (`ContentLibrary.LoadSound`, an `AudioStreamSynchronized`): a sound of the
   cartridge's that goes on and on is its channels, each with its own loop, never one run through every channel's loop at

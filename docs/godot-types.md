@@ -240,6 +240,9 @@ something that leaves the room.
   A song the cartridge plays sound effects in (Ceres's explosion, with Samus aboard or not) is written by the extractor
   as its music and, apart, a sound of its sound effects, split by the samples they play, both rendered whole so they
   keep step (`audio/music_sound_effects.json`); while it plays, the flow says its sound effects are heard with it (#4743).
+  Whether each piece loops, as the cartridge plays it, is written by the extractor apart from the music's files
+  (`audio/music_loops.json`), and the flow says it of the music playing (`ISoundFlow.MusicLoops`): the files are the
+  player's to put their own in place of, with a loop or without, so they never say whether a piece loops (#4781).
   Every sound belongs to one of three libraries, told by the first part of its name ("samus", "enemy", "room"); a
   request that only stops sounds is named and asked for like a sound ("samus_stop", "samus_stop_spin_jump") and
   waits its turn like one. A library lets a sound in while fewer wait than its priority bears (one, three, six,

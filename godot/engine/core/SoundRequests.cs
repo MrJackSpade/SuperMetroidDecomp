@@ -26,6 +26,9 @@ public sealed class SoundRequests
     /// <summary>The sound effects heard in the music playing, a sound by name; empty for none.</summary>
     public string MusicSoundEffects => Flow.MusicSoundEffects;
 
+    /// <summary>Whether the music playing, and the sound effects heard in it, loop.</summary>
+    public bool MusicLoops => Flow.MusicLoops;
+
     /// <summary>Whether a sound that was asked for is still waiting to be handed on to be heard.</summary>
     public bool HasQueuedSounds => Flow.HasWaitingSounds;
 

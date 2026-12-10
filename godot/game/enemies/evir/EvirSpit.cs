@@ -16,21 +16,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class EvirSpit : Enemy
 {
-    /// <summary>How near across Samus must be to the Evir, in pixels, for it to be thrown.</summary>
-    [Export, DataValue("throw_distance")]
-    public int ThrowDistance { get; set; } = 128;
+    /// <inheritdoc/>
+    public override EvirSpitValues Values => (EvirSpitValues)base.Values;
 
-    /// <summary>How fast it flies, in pixels an update.</summary>
-    [Export, DataValue("speed")]
-    public int Speed { get; set; } = 4;
-
-    /// <summary>How far out of view it must fly, in pixels, before it grows back.</summary>
-    [Export, DataValue("regrow_margin")]
-    public int RegrowMargin { get; set; } = 256;
-
-    /// <summary>How far behind the grip it starts growing back, in pixels.</summary>
-    [Export, DataValue("regrow_distance")]
-    public int RegrowDistance { get; set; } = 8;
+    /// <inheritdoc/>
+    protected override EvirSpitValues NewValues() => new();
 
     private enum Doing
     {

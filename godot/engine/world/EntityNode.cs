@@ -61,23 +61,22 @@ public static class EntityNode
     public static Collider? ColliderOf(Node node, ColliderRole role) => CollidersOf(node).FirstOrDefault(collider => collider.Role == role);
 
     /// <summary>
-    /// Sizes the colliders under <paramref name="node"/> from its data file, where the file lists them: each entry of
-    /// "colliders" is named for a collider node and gives its rectangle from the entity's origin.
+    /// Sizes the colliders of <paramref name="node"/> as <paramref name="colliders"/> gives them, each by its name; leaves
+    /// them as the scene sizes them when it gives none.
     /// </summary>
-    /// <remarks><code>"colliders": { "Body": { "left": -4, "top": -16, "width": 8, "height": 16 } }</code></remarks>
-    public static void ReadColliders(Node node, DataNode data)
+    /// <exception cref="InvalidDataException">It names a collider the scene does not have, or gives one a negative size.</exception>
+    public static void SizeColliders(Node node, IReadOnlyDictionary<string, Box>? colliders)
     {
-        if (!data.Has("colliders"))
+        if (colliders is null)
             return;
         var byName = CollidersOf(node).ToDictionary(collider => collider.Name.ToString(), StringComparer.Ordinal);
-        foreach ((string name, DataNode rect) in data.Get("colliders").Entries())
+        foreach ((string name, Box box) in colliders)
         {
             if (!byName.TryGetValue(name, out Collider? collider))
-                throw rect.Problem($"names a collider the scene does not have; it has: {string.Join(", ", byName.Keys)}");
-            int width = rect.Int("width"), height = rect.Int("height");
-            if (width < 0 || height < 0)
-                throw rect.Problem("has a negative size");
-            collider.Rect = new PixelRect(rect.Int("left"), rect.Int("top"), width, height);
+                throw new InvalidDataException($"The collider \"{name}\" is not one the scene has; it has: {string.Join(", ", byName.Keys)}.");
+            if (box.Width < 0 || box.Height < 0)
+                throw new InvalidDataException($"The collider \"{name}\" has a negative size.");
+            collider.Rect = new PixelRect(box.Left, box.Top, box.Width, box.Height);
         }
     }
 }

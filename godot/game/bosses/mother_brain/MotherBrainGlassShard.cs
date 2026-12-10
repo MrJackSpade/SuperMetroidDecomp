@@ -11,46 +11,23 @@ namespace Game.Enemies;
 /// A shard thrown as a pane of Mother Brain's glass bursts. It flies up and falls back through everything, and is gone
 /// once it has fallen out of the room's top screen. Each update it may shed a sparkle somewhere about it.
 /// </summary>
-public partial class MotherBrainGlassShard : Projectile, IHasValues
+public partial class MotherBrainGlassShard : Projectile
 {
+    private MotherBrainGlassShardValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public MotherBrainGlassShardValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
-    /// <summary>The downward speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.125;
-
-    /// <summary>How far down the room it is gone, in pixels.</summary>
-    [Export, DataValue("bottom")]
-    public int Bottom { get; set; } = 256;
-
-    /// <summary>The effect of a sparkle it sheds, by the data file of its timeline.</summary>
-    [Export, DataValue("sparkle_effect")]
-    public string SparkleEffect { get; set; } = "";
-
-    /// <summary>How many pixels across, and down, the places a sparkle may show at span: a power of two.</summary>
-    [Export, DataValue("sparkle_spread")]
-    public int SparkleSpread { get; set; } = 32;
-
-    /// <summary>How far into that span its own place lies, each way.</summary>
-    [Export, DataValue("sparkle_centre")]
-    public int SparkleCentre { get; set; } = 16;
-
     private PixelVelocity _speed;
-
-    /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         if (SparkleSpread < 2 || !BitOperations.IsPow2(SparkleSpread))
             throw new InvalidOperationException($"A shard of Mother Brain's glass has a sparkle spread of {SparkleSpread}, which is not a power of two.");
         // It moves itself, so that it sheds its sparkles from where it has just moved to.
@@ -83,5 +60,13 @@ public partial class MotherBrainGlassShard : Projectile, IHasValues
         int across = random.Draw().Part(0, bits) - SparkleCentre, down = random.Draw().Part(0, bits) - SparkleCentre;
         // The sparkle holds one of those places while it plays, as the cartridge's does.
         room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(SparkleEffect)), Position + PixelOffset.FromWhole(across, down), holdsPlace: true));
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new MotherBrainGlassShardValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

@@ -18,7 +18,7 @@ namespace Engine.Actors;
 /// The player's place is the middle of their body. Their body is as wide as <see cref="HalfWidth"/> to each side, and
 /// as tall as the half-height of the form it is in above and below.
 /// </remarks>
-public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValues
+public abstract partial class Player : Node2D, IRoomEntity, IHittable
 {
     /// <summary>The name of the upright form.</summary>
     public const string Standing = "standing";
@@ -41,149 +41,23 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// </summary>
     public const string AimingDown = "aiming_down";
 
-    /// <inheritdoc/>
+    /// <summary>The data file the player's values are read from (<see cref="Values"/>).</summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
-    /// <summary>How far the body reaches to each side of its middle, in pixels.</summary>
-    [Export, DataValue("half_width")]
-    public int HalfWidth { get; set; } = 5;
+    private PlayerValues? _values;
 
-    /// <summary>
-    /// How far the body reaches above and below its middle in each form, in pixels, by the form's name. The engine's
-    /// states use "standing", "crouching" and "crawling"; a game's own states may add forms.
-    /// </summary>
-    /// <remarks>
-    /// Each is given whole and never changed in place: the player reads its forms from a plain copy made as it is given,
-    /// as a form looked up in Godot's dictionary had its name made a Godot string every time, several times an update (#4439).
-    /// </remarks>
-    [Export, DataValue("forms", ReadByOwner = true)]
-    public Godot.Collections.Dictionary<string, int> Forms
-    {
-        get => _forms.Given;
-        set => _forms = Kept(value);
-    }
+    /// <summary>The values the player's data file gives them, of the class their game reads (<see cref="NewValues"/>).</summary>
+    public virtual PlayerValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read their data file.");
 
-    private (Godot.Collections.Dictionary<string, int> Given, Dictionary<string, int> ByName) _forms =
-        Kept(new() { [Standing] = 20, [Crouching] = 14, [Crawling] = 7 });
-
-    /// <summary>Forms as given, and a plain copy of them by name.</summary>
-    private static (Godot.Collections.Dictionary<string, int>, Dictionary<string, int>) Kept(Godot.Collections.Dictionary<string, int> forms)
-    {
-        ArgumentNullException.ThrowIfNull(forms);
-        return (forms, forms.ToDictionary(form => form.Key, form => form.Value, StringComparer.Ordinal));
-    }
+    /// <summary>A set of values of the class the game reads the player's data file as: a game with values of its own makes its own.</summary>
+    protected virtual PlayerValues NewValues() => new();
 
     /// <summary>Whether the player has a form named <paramref name="form"/>.</summary>
-    public bool HasForm(string form) => _forms.ByName.ContainsKey(form);
+    public bool HasForm(string form) => Values.Forms.ContainsKey(form);
 
-    /// <summary>How the player moves in each medium. One of them is named "air".</summary>
-    /// <remarks>
-    /// Given whole and never changed in place, as <see cref="Forms"/> are: the player reads them from a plain copy made as
-    /// they are given, as Godot's array made each of them anew for C# every time it was read, every update (#4439).
-    /// </remarks>
-    [Export, DataValue("mediums", ReadByOwner = true)]
-    public Godot.Collections.Array<PlayerMedium> Mediums
-    {
-        get => _mediums.Given;
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            _mediums = (value, [.. value]);
-        }
-    }
-
-    private (Godot.Collections.Array<PlayerMedium> Given, PlayerMedium[] Plain) _mediums = ([], []);
-
-    /// <summary>How many updates a knockback lasts.</summary>
-    [Export, DataValue("knockback_updates")]
-    public int KnockbackUpdates { get; set; } = 12;
-
-    /// <summary>
-    /// The most whole pixels one move of the player's own across goes, either way: its own speed with whatever is
-    /// given it from outside, a carry or a push, counted together. Only the whole pixels are held to it; the move's
-    /// part of a pixel is kept.
-    /// </summary>
-    [Export, DataValue("most_whole_across")]
-    public int MostWholeAcross { get; set; } = 15;
-
-    /// <summary>How many updates after being hurt the player cannot be hurt again.</summary>
-    [Export, DataValue("invincible_updates")]
-    public int InvincibleUpdates { get; set; } = 60;
-
-    /// <summary>How many updates each picture of turning around on the ground is held, in order: the turn lasts as long as they do. None turns at once.</summary>
-    [Export, DataValue("turn_pictures")]
-    public int[] TurnPictures { get; set; } = [];
-
-    /// <summary>
-    /// The aims in which a turn begun standing takes no jump: a jump pressed during it starts none, and the turn runs
-    /// its time out. The way held still keeps it reversing, as in any turn.
-    /// </summary>
-    [Export, DataValue("jumpless_turn_aims", ReadByOwner = true)]
-    public Godot.Collections.Array<Aim> JumplessTurnAims { get; set; } = [];
-
-    /// <summary>The effect left at the player's feet on landing, by the data file of its timeline; empty for none.</summary>
-    [Export(PropertyHint.File), DataValue("land_effect")]
-    public string LandEffect { get; set; } = "";
-
-    /// <summary>The most pixels climbed for each pixel moved across a slope.</summary>
-    [Export, DataValue("climb_per_pixel")]
-    public int ClimbPerPixel { get; set; } = 2;
-
-    /// <summary>The energy the player starts a new game able to hold, and with.</summary>
-    [Export, DataValue("starting_energy")]
-    public int StartingEnergy { get; set; } = 99;
-
-    /// <summary>Whether the player can crouch.</summary>
-    [Export, DataValue("can_crouch")]
-    public bool CanCrouch { get; set; } = true;
-
-    /// <summary>Whether pressing down while running crouches; when not, the player runs on.</summary>
-    [Export, DataValue("crouch_while_running")]
-    public bool CrouchWhileRunning { get; set; } = true;
-
-    /// <summary>Whether the player can take the low form.</summary>
-    [Export, DataValue("can_crawl")]
-    public bool CanCrawl { get; set; }
-
-    /// <summary>Whether the player can jump while in the low form.</summary>
-    [Export, DataValue("can_jump_while_crawling")]
-    public bool CanJumpWhileCrawling { get; set; }
-
-    /// <summary>The equipment that must be switched on for the player to take the low form; empty when none is needed.</summary>
-    [Export, DataValue("crawl_needs")]
-    public string CrawlNeeds { get; set; } = "";
-
-    /// <summary>The equipment that must be switched on for the player to jump while in the low form; empty when none is needed.</summary>
-    [Export, DataValue("jump_while_crawling_needs")]
-    public string JumpWhileCrawlingNeeds { get; set; } = "";
-
-    /// <summary>How near a wall must be, in pixels, for the player to jump off it: the game's player finds the wall.</summary>
-    [Export, DataValue("wall_jump_reach")]
-    public int WallJumpReach { get; set; } = 1;
-
-    /// <summary>How many updates each picture of crouching down is held, in order; none crouches at once.</summary>
-    [Export, DataValue("crouch_pictures")]
-    public int[] CrouchPictures { get; set; } = [];
-
-    /// <summary>How many updates each picture of standing up from a crouch is held, in order; none stands at once.</summary>
-    [Export, DataValue("stand_pictures")]
-    public int[] StandPictures { get; set; } = [];
-
-    /// <summary>How many updates each picture of taking the low form is held, in order; none takes it at once.</summary>
-    [Export, DataValue("crawl_enter_pictures")]
-    public int[] CrawlEnterPictures { get; set; } = [];
-
-    /// <summary>How many updates each picture of leaving the low form is held, in order; none leaves it at once.</summary>
-    [Export, DataValue("crawl_leave_pictures")]
-    public int[] CrawlLeavePictures { get; set; } = [];
-
-    /// <summary>
-    /// How many updates each picture of the player's settling after landing on their feet is held, in order. Settled,
-    /// a jump already held may once more count as pressed afresh, where the game gives the player that.
-    /// </summary>
-    [Export, DataValue("landing_pictures")]
-    public int[] LandingPictures { get; set; } = [];
+    /// <summary>How the player moves in each medium, as their values give them. One of them is named "air".</summary>
+    public IReadOnlyList<PlayerMedium> Mediums { get; private set; } = [];
 
     /// <summary>
     /// The pictures of the player's settling after landing on their feet out of <paramref name="from"/>, by how many
@@ -246,63 +120,6 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// touch them (the engine's), or keeps it.
     /// </summary>
     public virtual bool AttackEndsSafety => true;
-
-    /// <summary>
-    /// How many updates each picture of a jump's gathering is held, in order: a jump from the ground gathers itself
-    /// that long, moving nothing, before it rises.
-    /// </summary>
-    [Export, DataValue("jump_start_pictures")]
-    public int[] JumpStartPictures { get; set; } = [];
-
-    /// <summary>
-    /// A jump still held as the player lands or finishes a turn counts as pressed afresh on the next update when it
-    /// has been held for fewer updates than this; zero for no such thing.
-    /// </summary>
-    [Export, DataValue("jump_buffer_updates")]
-    public int JumpBufferUpdates { get; set; }
-
-    /// <summary>The upward speed a jump is cut to when the jump action is let go early, as a number of pixels.</summary>
-    [Export, DataValue("jump_cut_speed")]
-    public double JumpCutSpeed { get; set; } = 1;
-
-    /// <summary>The upward speed the low form bounces with on landing from a fast fall; zero for no bounce.</summary>
-    [Export, DataValue("crawl_bounce_speed")]
-    public double CrawlBounceSpeed { get; set; }
-
-    /// <summary>The upward speed of the low form's second bounce, which follows its first.</summary>
-    [Export, DataValue("crawl_second_bounce_speed")]
-    public double CrawlSecondBounceSpeed { get; set; }
-
-    /// <summary>The least falling speed, in whole pixels, at which the low form bounces on landing.</summary>
-    [Export, DataValue("crawl_bounce_fall_speed")]
-    public int CrawlBounceFallSpeed { get; set; } = 3;
-
-    /// <summary>The equipment that, switched on, gives jumps their boosted speeds; empty when nothing does.</summary>
-    [Export, DataValue("jump_boost_needs")]
-    public string JumpBoostNeeds { get; set; } = "";
-
-    /// <summary>
-    /// The action that, held while running, builds a dash: speed on top of running that is kept as momentum through
-    /// the air. Empty when the player cannot dash.
-    /// </summary>
-    [Export, DataValue("dash_action")]
-    public string DashAction { get; set; } = "";
-
-    /// <summary>The speed a dash gains each update, as a number of pixels.</summary>
-    [Export, DataValue("dash_acceleration")]
-    public double DashAcceleration { get; set; } = 0.0625;
-
-    /// <summary>The most speed a dash adds.</summary>
-    [Export, DataValue("dash_cap")]
-    public double DashCap { get; set; } = 2;
-
-    /// <summary>The equipment that, switched on, raises the most speed a dash adds; empty when nothing does.</summary>
-    [Export, DataValue("dash_boost_needs")]
-    public string DashBoostNeeds { get; set; } = "";
-
-    /// <summary>The most speed a dash adds while that equipment is switched on.</summary>
-    [Export, DataValue("boosted_dash_cap")]
-    public double BoostedDashCap { get; set; } = 2;
 
     /// <summary>Whether the player may take the low form now.</summary>
     public bool MayCrawl => CanCrawl && HasWhatItNeeds(CrawlNeeds);
@@ -1016,10 +833,11 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
             _valuesLoaded = true;
             _readings = room.Session.Definition.CreateSpeedReadings();
             _bodyReadings = room.Session.Definition.CreateBodyReadings();
-            DataValues.Fill(this, room.Content);
-            if (Mediums.Count == 0)
-                Mediums = [PlayerMedium.Plain()];
-            if (_mediums.Plain.All(medium => medium.MediumName != PlayerMedium.Air))
+            PlayerValues values = NewValues();
+            room.Content.ReadData(DataFile, values.Deserialize);
+            _values = values;
+            ContentLibrary.Made(DataFile, ReadValues);
+            if (Mediums.All(medium => medium.MediumName != PlayerMedium.Air))
                 throw new InvalidOperationException("The player has no medium named \"air\".");
             if (Inventory.Capacity(Inventory.Energy) == 0)
             {
@@ -1047,27 +865,17 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
         OnEnteredRoom(room);
     }
 
-    /// <inheritdoc/>
-    public virtual void ReadValues(DataNode data)
+    /// <summary>
+    /// Takes from the player's values, once they are read, what they keep of them in forms of their own. A game that
+    /// keeps more of its own values takes them here too, after its base.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The values cannot be used.</exception>
+    protected virtual void ReadValues()
     {
         _ongoingCancelledBy.Clear();
-        if (data.Has("ongoing_damage_cancelled_by"))
-        {
-            foreach ((string source, DataNode equipment) in data.Get("ongoing_damage_cancelled_by").Entries())
-                _ongoingCancelledBy[source] = equipment.Items().Select(item => item.AsText()).ToList();
-        }
-
-        var forms = new Godot.Collections.Dictionary<string, int>();
-        foreach ((string form, DataNode halfHeight) in data.Get("forms").Entries())
-            forms[form] = halfHeight.AsInt();
-        Forms = forms;
-
-        var mediums = new Godot.Collections.Array<PlayerMedium>();
-        foreach ((string name, DataNode medium) in data.Get("mediums").Entries())
-            mediums.Add(PlayerMedium.Read(name, medium));
-        Mediums = mediums;
-
-        JumplessTurnAims = [.. data.Get("jumpless_turn_aims").Items().Select(item => item.AsEnum<Aim>())];
+        foreach ((string source, List<string> equipment) in Values.OngoingDamageCancelledBy ?? [])
+            _ongoingCancelledBy[source] = equipment;
+        Mediums = Values.Mediums.Count == 0 ? [PlayerMedium.Plain()] : [.. Values.Mediums.Select(medium => PlayerMedium.From(medium.Key, medium.Value))];
     }
 
     /// <summary>Called once, the first time the player enters a room, after their values are loaded.</summary>
@@ -2868,7 +2676,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
 
     /// <summary>How far the body reaches above and below its middle in a form.</summary>
     public int HalfHeightOf(string form) =>
-        _forms.ByName.TryGetValue(form, out int halfHeight) ? halfHeight : throw new InvalidOperationException($"The player has no form named \"{form}\".");
+        Values.Forms.TryGetValue(form, out int halfHeight) ? halfHeight : throw new InvalidOperationException($"The player has no form named \"{form}\".");
 
     /// <summary>The body's rectangle in a form, from the player's place at its middle.</summary>
     private PixelRect BodyRectFor(string form) => new(-HalfWidth, -HalfHeightOf(form), HalfWidth * 2, HalfHeightOf(form) * 2);
@@ -2923,7 +2731,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// The mediums the player moves in now: their own (<see cref="Mediums"/>), unless the game's rules of movement in
     /// force give them others of the same names.
     /// </summary>
-    protected virtual IReadOnlyList<PlayerMedium> MediumsInForce => _mediums.Plain;
+    protected virtual IReadOnlyList<PlayerMedium> MediumsInForce => Mediums;
 
     /// <summary>
     /// How many times over the player's speed across is halved by things clinging to them. Whatever clings raises it
@@ -3288,7 +3096,4 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable, IHasValue
     /// <summary>Whether switched-on equipment cancels ongoing damage from a source.</summary>
     private bool IsCancelled(string source) =>
         _ongoingCancelledBy.TryGetValue(source, out IReadOnlyList<string>? equipment) && Inventory.IsAnyOn(equipment);
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 }

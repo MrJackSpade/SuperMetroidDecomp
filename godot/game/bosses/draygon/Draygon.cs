@@ -47,89 +47,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Draygon : Enemy
 {
+    /// <inheritdoc/>
+    public override DraygonValues Values => (DraygonValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override DraygonValues NewValues() => new();
+
     /// <summary>The music that plays once it lies still, by name.</summary>
     [Export]
     public string VictoryMusic { get; set; } = "";
-
-    /// <summary>How far down the room the line it swims along is, in pixels.</summary>
-    [Export, DataValue("swim_line_y")]
-    public int SwimLineY { get; set; } = 384;
-
-    /// <summary>How far across the room it turns back on the right, in pixels; a goop pass leaves the room there.</summary>
-    [Export, DataValue("right_side_distance")]
-    public int RightSideDistance { get; set; } = 672;
-
-    /// <summary>How many updates pass before its brood begins to dance.</summary>
-    [Export, DataValue("intro_updates")]
-    public int IntroUpdates { get; set; } = 256;
-
-    /// <summary>How many updates its brood dances for before it first comes at Samus.</summary>
-    [Export, DataValue("intro_dance_updates")]
-    public int IntroDanceUpdates { get; set; } = 1232;
-
-    /// <summary>The speed its swoop gains each update to start with, as a number of pixels.</summary>
-    [Export, DataValue("swoop_quickening")]
-    public double SwoopQuickening { get; set; } = 0.09375;
-
-    /// <summary>How much more its swoop gains each update for every hit it takes.</summary>
-    [Export, DataValue("swoop_quickening_per_hit")]
-    public double SwoopQuickeningPerHit { get; set; } = 0.03125;
-
-    /// <summary>What its swoop's gain each update must stay under.</summary>
-    [Export, DataValue("swoop_quickening_limit")]
-    public double SwoopQuickeningLimit { get; set; } = 0.625;
-
-    /// <summary>How near across Samus must be, in pixels, for it to start spitting goop.</summary>
-    [Export, DataValue("goop_range")]
-    public int GoopRange { get; set; } = 208;
-
-    /// <summary>How many goops it spits in one pass at most.</summary>
-    [Export, DataValue("goops_per_pass")]
-    public int GoopsPerPass { get; set; } = 16;
-
-    /// <summary>How fast it chases a slowed Samus, and carries her, in pixels an update.</summary>
-    [Export, DataValue("chase_speed")]
-    public int ChaseSpeed { get; set; } = 2;
-
-    /// <summary>How many times Samus must press a new way on the pad to struggle free.</summary>
-    [Export, DataValue("escape_presses")]
-    public int EscapePresses { get; set; } = 60;
-
-    /// <summary>The harm the current does it each time it runs through, while Samus holds a broken cannon.</summary>
-    [Export, DataValue("grapple_shock_damage")]
-    public int GrappleShockDamage { get; set; } = 256;
-
-    /// <summary>How hard the room shakes when its tail lands.</summary>
-    [Export, DataValue("whip_shake_strength")]
-    public int WhipShakeStrength { get; set; } = 3;
-
-    /// <summary>How many things it drops when it has sunk away.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 16;
-
-    /// <summary>The effect that shows one of its brood dancing, by the data file of its timeline.</summary>
-    [Export, DataValue("dancer_effect")]
-    public string DancerEffect { get; set; } = "";
-
-    /// <summary>The effect of the foam at its mouth.</summary>
-    [Export, DataValue("foam_effect")]
-    public string FoamEffect { get; set; } = "";
-
-    /// <summary>The effect of its breath bubbling up.</summary>
-    [Export, DataValue("bubble_effect")]
-    public string BubbleEffect { get; set; } = "";
-
-    /// <summary>The effect of the bubbles that rise from by its eye.</summary>
-    [Export, DataValue("eye_bubble_effect")]
-    public string EyeBubbleEffect { get; set; } = "";
-
-    /// <summary>The effect of dust where its tail strikes.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The effect of the smoke over where it lies.</summary>
-    [Export, DataValue("smoke_effect")]
-    public string SmokeEffect { get; set; } = "";
 
     private enum Phase
     {

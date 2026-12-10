@@ -38,27 +38,33 @@ public sealed class FrameTimeline
     /// <summary>The step played after the last one; null when the timeline ends there.</summary>
     public int? LoopsTo { get; }
 
-    /// <summary>Reads a timeline from a data file.</summary>
-    public static FrameTimeline Read(DataNode data)
+    /// <summary>The timeline <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">It is not a usable timeline.</exception>
+    public static FrameTimeline From(TimelineData data)
     {
-        (int X, int Y) offset = data.Has("offset") ? (data.Get("offset").Int("x"), data.Get("offset").Int("y")) : (0, 0);
-        var steps = data.List("steps").Select(step => new TimelineStep(
-            step.Has("picture") ? step.Text("picture") : "",
-            step.Int("updates"),
-            step.Has("cues") ? step.List("cues").Select(cue => cue.AsText()).ToList() : [])
+        ArgumentNullException.ThrowIfNull(data);
+        (int X, int Y) offset = data.Offset is { } given ? (given.X, given.Y) : (0, 0);
+        var steps = data.Steps.Select(step => new TimelineStep(step.Picture ?? "", step.Updates, step.Cues ?? [])
         {
-            Offset = step.Has("offset")
-                ? (offset.X + step.Get("offset").Int("x"), offset.Y + step.Get("offset").Int("y"))
-                : offset,
+            Offset = step.Offset is { } own ? (offset.X + own.X, offset.Y + own.Y) : offset,
         }).ToList();
-        int? loopsTo = data.Has("loops_to") ? data.Int("loops_to") : null;
         try
         {
-            return new FrameTimeline(steps, loopsTo);
+            return new FrameTimeline(steps, data.LoopsTo);
         }
         catch (ArgumentException exception)
         {
-            throw data.Problem($"is not a usable timeline: {exception.Message}");
+            throw new InvalidDataException($"A timeline is not usable: {exception.Message}", exception);
         }
+    }
+
+    /// <summary>Reads the timeline in the data file at <paramref name="path"/>.</summary>
+    /// <exception cref="ContentException">The file is not a usable timeline.</exception>
+    public static FrameTimeline Read(ContentLibrary content, string path)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new TimelineData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
     }
 }

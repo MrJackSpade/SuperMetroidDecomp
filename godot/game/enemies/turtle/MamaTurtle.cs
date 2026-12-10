@@ -20,53 +20,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MamaTurtle : Enemy
 {
-    /// <summary>Half her height once awake, in pixels.</summary>
-    [Export, DataValue("awake_half_height")]
-    public int AwakeHalfHeight { get; set; } = 16;
+    /// <inheritdoc/>
+    public override MamaTurtleValues Values => (MamaTurtleValues)base.Values;
 
-    /// <summary>How many updates she rises before she starts to drift.</summary>
-    [Export, DataValue("rise_updates")]
-    public int RiseUpdates { get; set; } = 16;
-
-    /// <summary>The speed across she gains each update while hovering, as a number of pixels.</summary>
-    [Export, DataValue("hover_quickening")]
-    public double HoverQuickening { get; set; } = 0.0625;
-
-    /// <summary>The fastest she drifts, in pixels an update.</summary>
-    [Export, DataValue("fastest_hover")]
-    public int FastestHover { get; set; } = 3;
-
-    /// <summary>The height in the room, in pixels from its top, above which she stops climbing with a rider.</summary>
-    [Export, DataValue("ridden_peak")]
-    public int RiddenPeak { get; set; } = 488;
-
-    /// <summary>How far she climbs each update with a rider, in pixels.</summary>
-    [Export, DataValue("ridden_climb_speed")]
-    public int RiddenClimbSpeed { get; set; } = 7;
-
-    /// <summary>How many updates she hangs at the top of her climb.</summary>
-    [Export, DataValue("peak_pause")]
-    public int PeakPause { get; set; } = 30;
-
-    /// <summary>The downward speed she gains each update falling, as a number of pixels.</summary>
-    [Export, DataValue("fall_quickening")]
-    public double FallQuickening { get; set; } = 0.125;
-
-    /// <summary>The fastest she falls, in pixels an update.</summary>
-    [Export, DataValue("fastest_fall")]
-    public int FastestFall { get; set; } = 4;
-
-    /// <summary>How hard she shakes the room when she hits a wall.</summary>
-    [Export, DataValue("wall_shake_strength")]
-    public int WallShakeStrength { get; set; } = 1;
-
-    /// <summary>How many updates the room shakes for.</summary>
-    [Export, DataValue("wall_shake_updates")]
-    public int WallShakeUpdates { get; set; } = 16;
-
-    /// <summary>The sound of her hitting a wall, by name.</summary>
-    [Export, DataValue("wall_sound")]
-    public string WallSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override MamaTurtleValues NewValues() => new();
 
     private enum Doing
     {
@@ -130,17 +88,17 @@ public partial class MamaTurtle : Enemy
     }
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _shellLeft.Clear();
-        _shellLeft.AddRange(data.List("shell_left").Select(height => height.AsInt()));
+        _shellLeft.AddRange(Values.ShellLeft);
         _shellRight.Clear();
-        _shellRight.AddRange(data.List("shell_right").Select(height => height.AsInt()));
+        _shellRight.AddRange(Values.ShellRight);
         // Under her middle and to its left a height is read at the distance itself; to the right at one less, as the
         // cartridge's two tables are read. So the right has one height fewer than the left.
         if (_shellLeft.Count == 0 || _shellRight.Count != _shellLeft.Count - 1)
-            throw data.Problem("must list at least one shell height to the left, and one fewer to the right than to the left");
+            throw new InvalidDataException("The mama turtle must be given at least one shell height to the left, and one fewer to the right than to the left.");
     }
 
     /// <inheritdoc/>

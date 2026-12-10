@@ -30,37 +30,11 @@ namespace Game.Objects;
 /// </remarks>
 public partial class GlassTube : RoomObject, IHittable
 {
-    /// <summary>The picture of it whole.</summary>
-    [Export, DataValue("intact")]
-    public string IntactPicture { get; set; } = "";
+    /// <inheritdoc/>
+    public override GlassTubeValues Values => (GlassTubeValues)base.Values;
 
-    /// <summary>The picture of it cracking.</summary>
-    [Export, DataValue("cracking")]
-    public string CrackingPicture { get; set; } = "";
-
-    /// <summary>The picture of it burst.</summary>
-    [Export, DataValue("shattered")]
-    public string ShatteredPicture { get; set; } = "";
-
-    /// <summary>The effect of the crack, by the data file of its timeline.</summary>
-    [Export, DataValue("crack")]
-    public string CrackEffect { get; set; } = "";
-
-    /// <summary>The timeline of a bubble of the air let out, by its data file.</summary>
-    [Export, DataValue("bubble")]
-    public string BubbleTimeline { get; set; } = "";
-
-    /// <summary>The terrain patch that opens it.</summary>
-    [Export, DataValue("open_patch")]
-    public string OpenPatch { get; set; } = "";
-
-    /// <summary>The sound of it bursting, by name.</summary>
-    [Export, DataValue("break_sound")]
-    public string BreakSound { get; set; } = "";
-
-    /// <summary>The sound of a shot that does nothing to it.</summary>
-    [Export, DataValue("dud_sound")]
-    public string DudSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override GlassTubeValues NewValues() => new();
 
     private enum Phase
     {
@@ -152,16 +126,16 @@ public partial class GlassTube : RoomObject, IHittable
     private int _timer;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _shardTimelines.Clear();
-        _shardTimelines.AddRange(data.List("shards").Select(shard => shard.AsText()));
+        _shardTimelines.AddRange(Values.Shards);
         if (_shardTimelines.Count != Shards.Length)
-            throw data.Problem($"must name {Shards.Length} shards");
+            throw new InvalidDataException($"The glass tube must name {Shards.Length} shards.");
         _mirrors.Clear();
-        foreach ((string picture, DataNode mirrored) in data.Get("mirrors").Entries())
-            _mirrors[picture] = mirrored.AsText();
+        foreach ((string picture, string mirrored) in Values.Mirrors)
+            _mirrors[picture] = mirrored;
     }
 
     /// <summary>The water the tube holds back.</summary>

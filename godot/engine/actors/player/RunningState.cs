@@ -33,7 +33,7 @@ public sealed class RunningState : PlayerState
             return new JumpingState();
         if (owner.Intent == 0)
             return owner.Aim == Shared.Aim.Forward ? null : new StandingState();
-        if ((owner.Intent > 0) == (owner.Facing == Shared.Facing.Right))
+        if ((owner.Intent > 0) == (owner.Facing == Rebirth.Shared.Facing.Right))
             return this;
         if (owner.TurnPictures.Length > 0)
             return new TurningState();

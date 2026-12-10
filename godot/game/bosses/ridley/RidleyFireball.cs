@@ -18,35 +18,16 @@ namespace Game.Enemies;
 /// "fly" sets a fireball off again, and "end" takes any of them away. A flame leaps one step along its surface as
 /// it appears and burns there. A flame does the harm of the fireball it came of; a flare does its own shot's.
 /// </remarks>
-public partial class RidleyFireball : Projectile, IHasValues
+public partial class RidleyFireball : Projectile
 {
+    private RidleyFireballValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public RidleyFireballValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>What it is: "fireball", "flare" or "flame".</summary>
-    [Export, DataValue("is")]
-    public string Is { get; set; } = "fireball";
-
-    /// <summary>The data file of the shot of a flare whose flames run across, left where a fireball strikes a floor.</summary>
-    [Export, DataValue("flare_across")]
-    public string FlareAcross { get; set; } = "";
-
-    /// <summary>The data file of the shot of a flare whose flames run up and down, left where a fireball strikes a wall.</summary>
-    [Export, DataValue("flare_down")]
-    public string FlareDown { get; set; } = "";
-
-    /// <summary>The data file of the shot of a flame.</summary>
-    [Export, DataValue("flame")]
-    public string Flame { get; set; } = "";
-
-    /// <summary>The timeline of a flame dying where its surface ends.</summary>
-    [Export, DataValue("final_timeline")]
-    public string FinalTimeline { get; set; } = "";
-
-    /// <summary>How fast a flame races away, in pixels an update.</summary>
-    [Export, DataValue("flame_speed")]
-    public int FlameSpeed { get; set; } = 14;
 
     private PixelVelocity _speed;
     private bool _stopped;
@@ -65,17 +46,9 @@ public partial class RidleyFireball : Projectile, IHasValues
     public bool RunsAcross { get; set; }
 
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         // It moves itself, and meets terrain its own way.
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -172,5 +145,13 @@ public partial class RidleyFireball : Projectile, IHasValues
         var fire = (RidleyFireball)shot.LaunchDoing(damage ?? shot.Damage, Position, speed, Side, Launcher, Hit.Source);
         (fire.Afterburns, fire.RunsAcross, fire.FlameDamage) = (afterburns, runsAcross, FlameDamage);
         return fire;
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new RidleyFireballValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

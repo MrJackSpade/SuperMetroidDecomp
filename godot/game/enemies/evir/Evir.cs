@@ -18,6 +18,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Evir : Enemy
 {
+    /// <inheritdoc/>
+    public override EvirValues Values => (EvirValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override EvirValues NewValues() => new();
+
     /// <summary>How far it bobs each update, as a number of pixels.</summary>
     [Export]
     public double BobSpeed { get; set; } = 0.5;
@@ -36,22 +42,6 @@ public partial class Evir : Enemy
     /// <summary>The scene of its spine ball.</summary>
     [Export]
     public PackedScene? SpitScene { get; set; }
-
-    /// <summary>Where its arms are when it faces right, across from its middle, in pixels.</summary>
-    [Export, DataValue("arms_across")]
-    public int ArmsAcross { get; set; } = 4;
-
-    /// <summary>How far below its middle its arms are, in pixels.</summary>
-    [Export, DataValue("arms_down")]
-    public int ArmsDown { get; set; } = 10;
-
-    /// <summary>Where it holds its spine ball when it faces right, across from its middle, in pixels.</summary>
-    [Export, DataValue("grip_across")]
-    public int GripAcross { get; set; } = 4;
-
-    /// <summary>How far below its middle it holds its spine ball, in pixels.</summary>
-    [Export, DataValue("grip_down")]
-    public int GripDown { get; set; } = 18;
 
     private EvirSpit? _spit;
     private TimelinePlayer? _arms;

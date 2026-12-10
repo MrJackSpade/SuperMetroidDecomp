@@ -40,6 +40,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components.IDarkened
 {
+    /// <inheritdoc/>
+    public override MotherBrainValues Values => (MotherBrainValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MotherBrainValues NewValues() => new();
+
     /// <summary>A plasma beam stops on it, as the cartridge's does: it is one of the few a beam does not pass through.</summary>
     public override bool Stops(Hit hit, Collider part) => hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
 
@@ -55,22 +61,6 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     [Export]
     public string FightMusic { get; set; } = "";
 
-    /// <summary>Her health in the tank.</summary>
-    [Export, DataValue("first_phase_health")]
-    public int FirstPhaseHealth { get; set; } = 3000;
-
-    /// <summary>Her health once she has her body.</summary>
-    [Export, DataValue("second_phase_health")]
-    public int SecondPhaseHealth { get; set; } = 18000;
-
-    /// <summary>Her health once she has come back to life.</summary>
-    [Export, DataValue("third_phase_health")]
-    public int ThirdPhaseHealth { get; set; } = 36000;
-
-    /// <summary>At or above this health, with her body, she mostly walks and only now and then attacks.</summary>
-    [Export, DataValue("full_strength_health")]
-    public int FullStrengthHealth { get; set; } = 4500;
-
     /// <summary>Where her body stands once it has risen, in the room's pixels, before it rises.</summary>
     [Export]
     public Vector2I StandingPlace { get; set; } = new(59, 279);
@@ -78,34 +68,6 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// <summary>How far down the room her body has risen to.</summary>
     [Export]
     public int RisenY { get; set; } = 188;
-
-    /// <summary>The sound of a missile that hurts her in the tank, by name: out of it a hit makes no sound of hers.</summary>
-    [Export, DataValue("hurt_sound")]
-    public string HurtSound { get; set; } = "";
-
-    /// <summary>The sound of one of her blasts, by name.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
-
-    /// <summary>The effects she leaves, by the data files of their timelines: small dust, a small blast, smoke, a big blast.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The effect of a small blast.</summary>
-    [Export, DataValue("explosion_effect")]
-    public string ExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of smoke.</summary>
-    [Export, DataValue("smoke_effect")]
-    public string SmokeEffect { get; set; } = "";
-
-    /// <summary>The effect of a big blast.</summary>
-    [Export, DataValue("big_explosion_effect")]
-    public string BigExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of the bigger dust her rising throws up as often as not.</summary>
-    [Export, DataValue("big_dust_effect")]
-    public string BigDustEffect { get; set; } = "";
 
     /// <summary>The forms she takes in turn.</summary>
     internal enum Form

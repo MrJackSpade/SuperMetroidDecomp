@@ -51,6 +51,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class SporeSpawn : Enemy
 {
+    /// <inheritdoc/>
+    public override SporeSpawnValues Values => (SporeSpawnValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override SporeSpawnValues NewValues() => new();
+
     /// <summary>
     /// His body is solid rock, as the cartridge draws it with the room's tiles, lit at its edges alone, and glows no more
     /// than the rock does (the owner's, 2026-12-03, #4401).
@@ -64,70 +70,6 @@ public partial class SporeSpawn : Enemy
     /// <summary>The floor the view's top is kept at or below until it dies, so that the view does not rise above its chamber; empty for none.</summary>
     [Export]
     public NodePath ArenaView { get; set; } = new();
-
-    /// <summary>How far above where it hangs for the fight it waits to begin, in pixels.</summary>
-    [Export, DataValue("start_rise")]
-    public int StartRise { get; set; } = 128;
-
-    /// <summary>How far it lowers itself each update, in pixels.</summary>
-    [Export, DataValue("descent_speed")]
-    public int DescentSpeed { get; set; } = 1;
-
-    /// <summary>How far above where it hangs the ceiling end of its stalk is, in pixels.</summary>
-    [Export, DataValue("ceiling_above")]
-    public int CeilingAbove { get; set; } = 64;
-
-    /// <summary>How far above where it hangs its stalk's bend starts from, in pixels.</summary>
-    [Export, DataValue("stalk_anchor_above")]
-    public int StalkAnchorAbove { get; set; } = 72;
-
-    /// <summary>How far above its middle its stalk joins it, in pixels.</summary>
-    [Export, DataValue("stalk_body_gap")]
-    public int StalkBodyGap { get; set; } = 40;
-
-    /// <summary>How much narrower its swing is up and down than across, in pixels.</summary>
-    [Export, DataValue("vertical_sway_narrowing")]
-    public int VerticalSwayNarrowing { get; set; } = 16;
-
-    /// <summary>The widest its swing grows to, in pixels.</summary>
-    [Export, DataValue("widened_sway_limit")]
-    public int WidenedSwayLimit { get; set; } = 40;
-
-    /// <summary>How much wider each closing makes its swing, in pixels.</summary>
-    [Export, DataValue("sway_widening")]
-    public int SwayWidening { get; set; } = 8;
-
-    /// <summary>The health below which it swings fast.</summary>
-    [Export, DataValue("fast_swing_below")]
-    public int FastSwingBelow { get; set; } = 400;
-
-    /// <summary>How many angle steps a fast swing turns each update.</summary>
-    [Export, DataValue("fast_sway_step")]
-    public int FastSwayStep { get; set; } = 2;
-
-    /// <summary>How many things it drops when it dies, scattered below it.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 16;
-
-    /// <summary>The effect of the dust that bursts about it as it hardens, by the data file of its timeline.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The effect of the dust that falls from the ceiling while it drifts back to the middle.</summary>
-    [Export, DataValue("ceiling_dust_effect")]
-    public string CeilingDustEffect { get; set; } = "";
-
-    /// <summary>The effect of the explosions on it as it dies.</summary>
-    [Export, DataValue("explosion_effect")]
-    public string ExplosionEffect { get; set; } = "";
-
-    /// <summary>The sound of dust falling as it hardens, by name.</summary>
-    [Export, DataValue("hardening_sound")]
-    public string HardeningSound { get; set; } = "";
-
-    /// <summary>The sound of an explosion on it as it dies, by name.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
 
     private const int Emitters = 4;
     private const int StalkLinks = 4;
@@ -186,34 +128,34 @@ public partial class SporeSpawn : Enemy
     public override bool IsHitBy(HitSide side) => (Husk || _hardened || !_dying) && base.IsHitBy(side);
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _emitters.Clear();
-        _emitters.AddRange(data.List("emitters").Select(emitter =>
-            (PixelOffset.FromWhole(emitter.Int("x"), emitter.Int("y")), emitter.Text("drift") switch
+        _emitters.AddRange(Values.Emitters.Select(emitter =>
+            (PixelOffset.FromWhole(emitter.X, emitter.Y), emitter.Drift switch
             {
                 "left" => true,
                 "right" => false,
-                _ => throw emitter.Problem("drifts neither \"left\" nor \"right\""),
+                _ => throw new InvalidDataException($"A spore emitter drifts \"{emitter.Drift}\", neither \"left\" nor \"right\"."),
             })));
         if (_emitters.Count != Emitters)
-            throw data.Problem($"must list {Emitters} emitters");
+            throw new InvalidDataException($"Spore Spawn must be given {Emitters} emitters.");
 
-        _poses = ColliderPoses.Read(data.Get("poses"), this);
+        _poses = ColliderPoses.From(Values.Poses, this);
         _coreTakesShotsIn.Clear();
-        foreach ((string name, DataNode pose) in data.Get("poses").Entries())
-            _coreTakesShotsIn[name] = pose.Flag("core_takes_shots");
-        _ceilingCrumble = PatchSequence.Read(data.Get("ceiling_crumble"));
+        foreach ((string name, SporeSpawnPoseData pose) in Values.Poses)
+            _coreTakesShotsIn[name] = pose.CoreTakesShots;
+        _ceilingCrumble = PatchSequence.From(Values.CeilingCrumble);
 
         _healthShades.Clear();
-        _healthShades.AddRange(data.List("health_shades").Select(shade =>
-            (shade.Int("health"), ColourChange.Read(shade.Get("body")), ColourChange.Read(shade.Get("stalk")))));
+        _healthShades.AddRange(Values.HealthShades.Select(shade =>
+            (shade.Health, ColourChange.From(shade.Body), ColourChange.From(shade.Stalk))));
         _hardening.Clear();
-        _hardening.AddRange(data.List("hardening_colours").Select(step => (step.Text("shade"),
-            ColourChange.Read(step.Get("body")), ColourChange.Read(step.Get("stalk")), ColourChange.Read(step.Get("room")))));
+        _hardening.AddRange(Values.HardeningColours.Select(step => (step.Shade,
+            ColourChange.From(step.Body), ColourChange.From(step.Stalk), ColourChange.From(step.Room))));
         if (_hardening.Count == 0)
-            throw data.Problem("must list the steps of its hardening");
+            throw new InvalidDataException("Spore Spawn must be given the steps of its hardening.");
     }
 
     /// <inheritdoc/>

@@ -10,30 +10,19 @@ namespace Game.Enemies;
 /// One of an Alcoon's fireballs: it leaves fast and slows, across only, to a steady speed, keeping whatever rise or
 /// fall it was breathed with. Its settings do the rest.
 /// </summary>
-public partial class AlcoonFireball : Projectile, IHasValues
+public partial class AlcoonFireball : Projectile
 {
+    private AlcoonFireballValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public AlcoonFireballValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
-    /// <summary>The speed across it loses each update, as a number of pixels.</summary>
-    [Export, DataValue("slowing")]
-    public double Slowing { get; set; } = 0.25;
-
-    /// <summary>The speed across it slows to and keeps.</summary>
-    [Export, DataValue("steady_speed")]
-    public double SteadySpeed { get; set; } = 2;
-
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
-    protected override void OnLaunched(Room room) => DataValues.Fill(this, room.Content);
+    protected override void OnLaunched(Room room) => LoadValues(room.Content);
 
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
@@ -45,5 +34,13 @@ public partial class AlcoonFireball : Projectile, IHasValues
         if (across < steady)
             across = steady;
         Velocity = Velocity.WithX(Velocity.X.IsNegative ? -across : across);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new AlcoonFireballValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

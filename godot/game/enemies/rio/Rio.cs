@@ -18,29 +18,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Rio : Enemy
 {
-    /// <summary>How near across Samus must come, in pixels, to set it off.</summary>
-    [Export, DataValue("reach")]
-    public int Reach { get; set; } = 160;
+    /// <inheritdoc/>
+    public override RioValues Values => (RioValues)base.Values;
 
-    /// <summary>How far it travels across each update of a swoop, as a number of pixels.</summary>
-    [Export, DataValue("across_speed")]
-    public double AcrossSpeed { get; set; } = 1.5;
-
-    /// <summary>The downward speed a swoop starts with.</summary>
-    [Export, DataValue("dive_speed")]
-    public double DiveSpeed { get; set; } = 5.5;
-
-    /// <summary>The downward speed a swoop loses each update.</summary>
-    [Export, DataValue("lift")]
-    public double Lift { get; set; } = 0.09375;
-
-    /// <summary>The upward speed its climb back starts with.</summary>
-    [Export, DataValue("return_speed")]
-    public double ReturnSpeed { get; set; } = 0.00390625;
-
-    /// <summary>The sound of a swoop beginning, by name: heard only from one inside the window in which enemies take turns.</summary>
-    [Export, DataValue("dive_sound")]
-    public string DiveSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override RioValues NewValues() => new();
 
     /// <summary>
     /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds

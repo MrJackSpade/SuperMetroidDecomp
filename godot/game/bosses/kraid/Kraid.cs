@@ -55,6 +55,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Kraid : Enemy
 {
+    /// <inheritdoc/>
+    public override KraidValues Values => (KraidValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override KraidValues NewValues() => new();
+
     /// <summary>The music of the fight, by name.</summary>
     [Export]
     public string FightMusic { get; set; } = "";
@@ -103,58 +109,6 @@ public partial class Kraid : Enemy
     /// <summary>How far across the room it starts its second walk from.</summary>
     [Export]
     public int SecondPhaseStartX { get; set; } = 288;
-
-    /// <summary>How many updates it waits under the floor.</summary>
-    [Export, DataValue("rise_wait_updates")]
-    public int RiseWaitUpdates { get; set; } = 300;
-
-    /// <summary>How many updates pass between its lunges.</summary>
-    [Export, DataValue("lunge_delay_updates")]
-    public int LungeDelayUpdates { get; set; } = 300;
-
-    /// <summary>How many updates each step of its thinking lasts; chance says how many steps.</summary>
-    [Export, DataValue("thinking_step_updates")]
-    public int ThinkingStepUpdates { get; set; } = 64;
-
-    /// <summary>How many updates apart the rocks leave its wide-open mouth.</summary>
-    [Export, DataValue("spit_cadence_updates")]
-    public int SpitCadenceUpdates { get; set; } = 16;
-
-    /// <summary>How many steps the room's backdrop takes to fade.</summary>
-    [Export, DataValue("backdrop_fade_steps")]
-    public int BackdropFadeSteps { get; set; } = 12;
-
-    /// <summary>How many things it drops when it has sunk.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 16;
-
-    /// <summary>How many pixels from the view's left edge its fight keeps Samus while she faces right.</summary>
-    [Export, DataValue("samus_in_view_facing_right")]
-    public int SamusInViewFacingRight { get; set; } = 64;
-
-    /// <summary>How many pixels from the view's left edge its fight keeps Samus while she faces left.</summary>
-    [Export, DataValue("samus_in_view_facing_left")]
-    public int SamusInViewFacingLeft { get; set; } = 80;
-
-    /// <summary>The effect of a shot that does it no harm, by the data file of its timeline.</summary>
-    [Export, DataValue("dud_effect")]
-    public string DudEffect { get; set; } = "";
-
-    /// <summary>The effect of a super missile or a power bomb that does it no harm.</summary>
-    [Export, DataValue("big_dud_effect")]
-    public string BigDudEffect { get; set; } = "";
-
-    /// <summary>The effect of a shot in its mouth that does it no harm, by the data file of its timeline.</summary>
-    [Export, DataValue("mouth_dud_effect")]
-    public string MouthDudEffect { get; set; } = "";
-
-    /// <summary>The sound of a shot that does it no harm, by name.</summary>
-    [Export, DataValue("dud_sound")]
-    public string DudSound { get; set; } = "";
-
-    /// <summary>The sound of a rock flying, and of its rumbling as it sinks, by name.</summary>
-    [Export, DataValue("rock_sound")]
-    public string RockSound { get; set; } = "";
 
     private enum Stage
     {

@@ -214,7 +214,7 @@ public sealed class CombatChecks
         var first = world.Place(new StandInEnemy { Name = "First", DataFile = "enemy.json" }, 120, 72);
         var second = world.Place(new StandInEnemy { Name = "Second", DataFile = "enemy.json" }, 180, 72);
         world.Setup();
-        var settings = new ProjectileSettings { MeetingTarget = ProjectileSettings.Target.PassesThrough };
+        var settings = new ProjectileSettings { MeetingTarget = ProjectileTarget.PassesThrough };
         world.Room.Spawn(Projectile.Of(
             new Hit(30, HitSide.Player, new HitKind("bomb")), PixelPosition.FromWhole(60, 72),
             new PixelVelocity(Pixels.FromWhole(2), Pixels.Zero), settings, world.Player));
@@ -249,7 +249,7 @@ public sealed class CombatChecks
         Collider part = EntityNode.ColliderOf(struck, ColliderRole.Hurtbox) ?? throw new CheckFailedException("no hurtbox");
         Expect.Equal(HitResult.Touched, struck.TakeHit(new Hit(30, HitSide.Player, new HitKind("bomb")), part));
 
-        var piercing = new ProjectileSettings { MeetingTarget = ProjectileSettings.Target.PassesThrough };
+        var piercing = new ProjectileSettings { MeetingTarget = ProjectileTarget.PassesThrough };
         world.Room.Spawn(Projectile.Of(
             new Hit(30, HitSide.Player, new HitKind("bomb")), PixelPosition.FromWhole(60, 72),
             new PixelVelocity(Pixels.FromWhole(2), Pixels.Zero), piercing, world.Player));
@@ -285,7 +285,7 @@ public sealed class CombatChecks
         using var passes = new StandInWorld(walled).StartAt(24, 80).Setup();
         var through = Projectile.Of(new Hit(1, HitSide.Player, Beam), PixelPosition.FromWhole(60, 72),
             new PixelVelocity(Pixels.FromWhole(4), Pixels.Zero),
-            new ProjectileSettings { MeetingTerrain = ProjectileSettings.Terrain.PassesThrough, ViewMargin = -1 }, passes.Player);
+            new ProjectileSettings { MeetingTerrain = ProjectileTerrain.PassesThrough, ViewMargin = -1 }, passes.Player);
         passes.Room.Spawn(through);
         passes.Step(30);
         Expect.False(through.HasEnded);
@@ -300,7 +300,7 @@ public sealed class CombatChecks
             .StartAt(24, 80).Setup();
         world.Room.Spawn(Projectile.Of(new Hit(1, HitSide.Player, new HitKind("shot")), PixelPosition.FromWhole(60, 72),
             new PixelVelocity(Pixels.FromWhole(4), Pixels.Zero),
-            new ProjectileSettings { MeetingTerrain = ProjectileSettings.Terrain.EndsAndHits }, world.Player));
+            new ProjectileSettings { MeetingTerrain = ProjectileTerrain.EndsAndHits }, world.Player));
         world.Step(30);
         Expect.True(world.Room.Terrain.Blocks[0].Broken);
     }

@@ -9,14 +9,14 @@ namespace Engine.World;
 /// <param name="Way">The way the view is thrown about.</param>
 public sealed record RoomShake(int Strength, int Updates, ShakeWay Way, ShakeReach Reach)
 {
-    /// <summary>Reads a shake from a data file's group.</summary>
-    public static RoomShake Read(DataNode data)
+    /// <summary>The shake <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">It has no strength or no length.</exception>
+    public static RoomShake From(RoomShakeData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        var shake = new RoomShake(data.Int("strength"), data.Int("updates"), data.Has("way") ? data.Get("way").AsEnum<ShakeWay>() : ShakeWay.Across,
-            data.Get("reach").AsEnum<ShakeReach>());
+        var shake = new RoomShake(data.Strength, data.Updates, data.Way ?? ShakeWay.Across, data.Reach);
         if (shake.Strength <= 0 || shake.Updates <= 0)
-            throw data.Problem("gives a shake of no strength or no length");
+            throw new InvalidDataException("A shake of the room has no strength or no length.");
         return shake;
     }
 

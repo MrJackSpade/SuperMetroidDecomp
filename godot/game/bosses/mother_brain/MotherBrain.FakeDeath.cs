@@ -21,18 +21,6 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrain
 {
-    /// <summary>How many updates each step of a change of her colours takes when she seems to die.</summary>
-    [Export, DataValue("fake_death_grey_step_updates")]
-    public int FakeDeathGreyStepUpdates { get; set; } = 9;
-
-    /// <summary>How many updates each step of her colours coming back takes.</summary>
-    [Export, DataValue("from_grey_step_updates")]
-    public int FromGreyStepUpdates { get; set; } = 5;
-
-    /// <summary>The sound of the dust of her rising, by name.</summary>
-    [Export, DataValue("ascent_dust_sound")]
-    public string AscentDustSound { get; set; } = "";
-
     private enum Descent
     {
         InitialPause,

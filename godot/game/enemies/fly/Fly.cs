@@ -14,27 +14,13 @@ namespace Game.Enemies;
 /// <remarks>Its timeline is "flying".</remarks>
 public partial class Fly : Enemy
 {
+    /// <inheritdoc/>
+    public override FlyValues Values => (FlyValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override FlyValues NewValues() => new();
+
     private const int QuarterTurn = 64, HalfTurn = 128;
-
-    /// <summary>How near across Samus must come, in pixels, for it to dive.</summary>
-    [Export, DataValue("reach")]
-    public int Reach { get; set; } = 112;
-
-    /// <summary>How far round its wheeling it turns each update, in 256ths of a turn.</summary>
-    [Export, DataValue("wheel_step")]
-    public int WheelStep { get; set; } = 16;
-
-    /// <summary>How many updates after a dive before it may dive again.</summary>
-    [Export, DataValue("rest_updates")]
-    public int RestUpdates { get; set; } = 24;
-
-    /// <summary>The most speed across of a dive, in pixels.</summary>
-    [Export, DataValue("dive_across_speed")]
-    public int DiveAcrossSpeed { get; set; } = 2;
-
-    /// <summary>The most speed up or down of a dive, in pixels.</summary>
-    [Export, DataValue("dive_down_speed")]
-    public int DiveDownSpeed { get; set; } = 4;
 
     private enum Doing
     {

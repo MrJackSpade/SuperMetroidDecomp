@@ -11,15 +11,16 @@ namespace Game.Enemies;
 /// and then flies the way it was aimed when it appeared, until it has left the chamber. Its first move is the one after
 /// the cue, which comes once the update's move is made.
 /// </summary>
-public partial class DraygonCannonShot : Projectile, IHasValues
+public partial class DraygonCannonShot : Projectile
 {
+    private DraygonCannonShotValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public DraygonCannonShotValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>How wide and how tall the chamber is, from the room's corner, in pixels: a shot outside it is gone.</summary>
-    [Export, DataValue("chamber_size")]
-    public int ChamberSize { get; set; } = 512;
 
     private PixelVelocity _aimed;
 
@@ -30,17 +31,9 @@ public partial class DraygonCannonShot : Projectile, IHasValues
     public bool IsLetLoose => _flying;
 
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         // It moves itself, so that it is gone as soon as it has moved out of the chamber.
         _aimed = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -64,5 +57,13 @@ public partial class DraygonCannonShot : Projectile, IHasValues
         // A place before the room's corner counts as beyond its far side, as the old game's unsigned test has it.
         if (x < 0 || y < 0 || x >= ChamberSize || y >= ChamberSize)
             Leave(room);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new DraygonCannonShotValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

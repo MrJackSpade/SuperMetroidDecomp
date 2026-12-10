@@ -25,6 +25,12 @@ namespace Game.Objects;
 /// </remarks>
 public partial class MorphBallEye : RoomObject
 {
+    /// <inheritdoc/>
+    public override MorphBallEyeValues Values => (MorphBallEyeValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MorphBallEyeValues NewValues() => new();
+
     /// <summary>The sides of the eye its socket can be on.</summary>
     public enum Side
     {
@@ -64,22 +70,6 @@ public partial class MorphBallEye : RoomObject
     /// <summary>How near Samus must stay for it to stay open, in pixels across and down.</summary>
     [Export]
     public Vector2I StaysOpenWithin { get; set; } = new(176, 128);
-
-    /// <summary>How many updates each level of its glow lasts.</summary>
-    [Export, DataValue("glow_updates")]
-    public int GlowUpdates { get; set; } = 16;
-
-    /// <summary>How many updates it takes to open or close.</summary>
-    [Export, DataValue("transition_updates")]
-    public int TransitionUpdates { get; set; } = 32;
-
-    /// <summary>The sound of it opening and its beam coming on, by name.</summary>
-    [Export, DataValue("activation_sound")]
-    public string ActivationSound { get; set; } = "";
-
-    /// <summary>The sound that takes the place of its beam's when the beam goes off.</summary>
-    [Export, DataValue("beam_stop_sound")]
-    public string BeamStopSound { get; set; } = "";
 
     private enum Doing
     {
@@ -133,20 +123,20 @@ public partial class MorphBallEye : RoomObject
     private int _glowLeft;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _timelines = TimelineSet.ReadFrom(data).WithPictures(InLook);
+        base.ReadValues();
+        _timelines = TimelineSet.From(DataFile, Values.Timelines).WithPictures(InLook);
         _mounts.Clear();
-        foreach ((string side, DataNode mount) in data.Get("mounts").Entries())
-            _mounts[side] = (InLook(mount.Text("picture")), new Vector2I(mount.Int("x"), mount.Int("y")));
+        foreach ((string side, MorphBallEyeMountData mount) in Values.Mounts)
+            _mounts[side] = (InLook(mount.Picture), new Vector2I(mount.X, mount.Y));
         _aims.Clear();
-        _aims.AddRange(data.List("aims").Select(picture => InLook(picture.AsText())));
+        _aims.AddRange(Values.Aims.Select(InLook));
         if (_aims.Count == 0)
-            throw data.Problem("gives the Morph Ball eye no \"aims\" to look with");
-        _glowLevels = [.. data.List("glow").Select(ColourChange.Read)];
+            throw new InvalidDataException("The Morph Ball eye is given no \"aims\" to look with.");
+        _glowLevels = [.. Values.Glow.Select(ColourChange.From)];
         if (_glowLevels.Length == 0)
-            throw data.Problem("must give at least one level of its glow");
+            throw new InvalidDataException("The Morph Ball eye must be given at least one level of its glow.");
     }
 
     /// <summary>A picture its data names, in the look it is drawn in.</summary>

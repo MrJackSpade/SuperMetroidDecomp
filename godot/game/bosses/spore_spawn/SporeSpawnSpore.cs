@@ -17,19 +17,16 @@ namespace Game.Enemies;
 /// timeline of its burst gives the cues "harmless", from which it no longer hurts; "drop", on which it leaves its
 /// drop; and "sound:" and a sound's name.
 /// </remarks>
-public partial class SporeSpawnSpore : Projectile, IHasValues
+public partial class SporeSpawnSpore : Projectile
 {
+    private SporeSpawnSporeValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public SporeSpawnSporeValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>How far below where it started it is gone, in pixels.</summary>
-    [Export, DataValue("fall_distance")]
-    public int FallDistance { get; set; } = 248;
-
-    /// <summary>The timeline of its burst when it is shot, by its data file.</summary>
-    [Export, DataValue("burst_timeline")]
-    public string BurstTimeline { get; set; } = "";
 
     private readonly List<PixelOffset> _drift = [];
     private bool _driftsLeft;
@@ -38,17 +35,14 @@ public partial class SporeSpawnSpore : Projectile, IHasValues
     private bool _bursting;
     private bool _harmless;
 
-    /// <inheritdoc/>
-    public void ReadValues(DataNode data)
+    /// <summary>Takes its drift from its values, once they are read.</summary>
+    private void ReadValues()
     {
         _drift.Clear();
-        _drift.AddRange(data.List("drift").Select(step => PixelOffset.FromWhole(step.Int("x"), step.Int("y"))));
+        _drift.AddRange(Values.Drift.Select(step => PixelOffset.FromWhole(step.X, step.Y)));
         if (_drift.Count == 0)
-            throw data.Problem("must list at least one drift step");
+            throw new InvalidDataException("A spore must be given at least one drift step.");
     }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 
     /// <inheritdoc/>
     public override bool IsHitBy(HitSide side) => !_bursting && base.IsHitBy(side);
@@ -68,7 +62,7 @@ public partial class SporeSpawnSpore : Projectile, IHasValues
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         // The speed it is launched with only says which way it drifts; its path does the moving.
         _driftsLeft = Velocity.X.IsNegative;
         Velocity = PixelVelocity.Zero;
@@ -129,5 +123,14 @@ public partial class SporeSpawnSpore : Projectile, IHasValues
         Hit touch = Hit with { Damage = 0, Direction = away };
         if (room.DeliverHit(touch, Area, from: Launcher).Any(met => met.Target == room.Player && met.Result != HitResult.Ignored))
             Leave(room);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new SporeSpawnSporeValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
+        ContentLibrary.Made(DataFile, ReadValues);
     }
 }

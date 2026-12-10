@@ -22,7 +22,7 @@ namespace Engine.Actors;
 /// </code>
 /// "out_of" is what every chance is out of; when not given it is the sum of the chances. The need begins when the
 /// amounts together fall below "below" and lasts until they reach "until". A plain table lists its pickups under
-/// "minor", or "drops", and nothing else.
+/// "minor" and nothing else.
 /// </remarks>
 public sealed class DropTable
 {
@@ -44,34 +44,21 @@ public sealed class DropTable
     /// <summary>A table that never drops anything.</summary>
     public static DropTable Nothing { get; } = new(1, 1, [], [], null);
 
-    /// <summary>Reads a drop table from a data file's group.</summary>
-    public static DropTable Read(DataNode data)
+    /// <summary>The drop table <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">A chance is below zero, or the chances sum past what they are out of.</exception>
+    public static DropTable From(DropTableData data)
     {
-        IReadOnlyList<(string, int)> Group(string name) =>
-            data.Has(name) ? data.List(name).Select(drop => (drop.Text("pickup"), drop.Int("chance"))).ToList() : [];
-
-        IReadOnlyList<(string Pickup, int Chance)> minor = data.Has("minor") ? Group("minor") : Group("drops");
-        IReadOnlyList<(string Pickup, int Chance)> major = Group("major");
-        int nothing = data.Has("nothing") ? data.Int("nothing") : 0;
+        ArgumentNullException.ThrowIfNull(data);
+        IReadOnlyList<(string Pickup, int Chance)> minor = [.. (data.Minor ?? []).Select(drop => (drop.Pickup, drop.Chance))];
+        IReadOnlyList<(string Pickup, int Chance)> major = [.. (data.Major ?? []).Select(drop => (drop.Pickup, drop.Chance))];
+        int nothing = data.Nothing ?? 0;
         if (nothing < 0 || minor.Concat(major).Any(drop => drop.Chance < 0))
-            throw data.Problem("gives a chance below zero");
+            throw new InvalidDataException("A drop table gives a chance below zero.");
         int sum = nothing + minor.Sum(drop => drop.Chance) + major.Sum(drop => drop.Chance);
-        int outOf = data.Has("out_of") ? data.Int("out_of") : sum;
+        int outOf = data.OutOf ?? sum;
         if (outOf < sum)
-            throw data.Problem($"gives chances that sum to {sum}, past the {outOf} they are out of");
-
-        Need? need = null;
-        if (data.Has("need"))
-        {
-            DataNode group = data.Get("need");
-            need = new Need(
-                group.Text("name"),
-                group.List("amounts").Select(amount => amount.AsText()).ToList(),
-                group.Int("below"),
-                group.Int("until"),
-                group.List("only").Select(pickup => pickup.AsText()).ToList());
-        }
-
+            throw new InvalidDataException($"A drop table gives chances that sum to {sum}, past the {outOf} they are out of.");
+        Need? need = data.Need is { } group ? new Need(group.Name, group.Amounts, group.Below, group.Until, group.Only) : null;
         return new DropTable(Math.Max(1, outOf), nothing, minor, major, need);
     }
 

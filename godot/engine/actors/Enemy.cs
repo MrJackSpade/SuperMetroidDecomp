@@ -35,32 +35,29 @@ namespace Engine.Actors;
 /// "death" names the timeline its death plays, which its <see cref="Remains"/> play out before its drop appears;
 /// "by_kind" names another for a death by a hit carrying a kind, the first listed that the hit carries.
 /// </remarks>
-public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, IHasValues, Movement.IMoves, ISoundSource
+public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, Movement.IMoves, ISoundSource
 {
     /// <inheritdoc/>
     Collider Movement.IMoves.MovingBody => RequireBody();
 
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
     /// <summary>The name of the status in which an enemy is stopped and can be stood on.</summary>
     public const string Frozen = "frozen";
 
-    /// <inheritdoc/>
+    /// <summary>The data file its values are read from (<see cref="Values"/>).</summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
+
+    private EnemyValues? _values;
+
+    /// <summary>The values its data file gives it, of the class its own kind reads (<see cref="NewValues"/>).</summary>
+    public virtual EnemyValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
+    /// <summary>A set of values of the class its kind reads its data file as: a kind with values of its own makes its own.</summary>
+    protected virtual EnemyValues NewValues() => new();
 
     /// <inheritdoc/>
     [Export]
     public Condition? PresentWhen { get; set; }
-
-    /// <summary>How much damage destroys it.</summary>
-    [Export, DataValue("health")]
-    public int MaxHealth { get; set; } = 1;
-
-    /// <summary>The damage it does to the player on contact; zero for none.</summary>
-    [Export, DataValue("contact_damage")]
-    public int ContactDamage { get; set; }
 
     /// <summary>The way it faces when its room is set up.</summary>
     [Export]
@@ -231,7 +228,10 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
         _room = room;
         Position = EntityNode.StartingPlace(this, Position);
         Facing = StartsFacing;
-        DataValues.Fill(this, room.Content);
+        EnemyValues values = NewValues();
+        room.Content.ReadData(DataFile, values.Deserialize);
+        _values = values;
+        ContentLibrary.Made(DataFile, ReadValues);
         _health = new Health(MaxHealth);
         Body = EntityNode.ColliderOf(this, ColliderRole.Body);
         Solid = EntityNode.ColliderOf(this, ColliderRole.Solid);
@@ -333,52 +333,44 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, I
     [Export]
     public string Look { get; set; } = "";
 
-    /// <inheritdoc/>
-    public virtual void ReadValues(DataNode data)
+    /// <summary>
+    /// Takes from its values, once they are read, what it keeps of them in forms of its own. A kind that keeps more of
+    /// its own values takes them here too, after its base.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The values cannot be used.</exception>
+    protected virtual void ReadValues()
     {
-        _reactions = data.Has("reactions") ? Reactions.Read(data.List("reactions")) : Reactions.None;
-        _drops = data.Has("drops") ? DropTable.Read(data.Get("drops")) : DropTable.Nothing;
-        Timelines = TimelineSet.ReadFrom(data);
+        EnemyValues values = Values;
+        _reactions = Reactions.From(values.Reactions);
+        _drops = values.Drops is { } drops ? DropTable.From(drops) : DropTable.Nothing;
+        Timelines = TimelineSet.From(DataFile, values.Timelines);
         if (Look.Length > 0)
             Timelines = Timelines.WithPictures(picture => picture.Replace(LookPlaceholder, Look, StringComparison.Ordinal));
-        EntityNode.ReadColliders(this, data);
-        HurtFlashUpdates = data.Has("hurt_flash_updates") ? data.Int("hurt_flash_updates") : 8;
-        _hurtColours = data.Has("hurt_colours") ? Ui.ColourChange.Read(data.Get("hurt_colours")) : null;
-        _frozenColours = data.Has("frozen_colours") ? Ui.ColourChange.Read(data.Get("frozen_colours")) : null;
-        _inFrontOfTiles = data.Has("in_front_of_tiles") && data.Flag("in_front_of_tiles");
-        Standing = data.Has("standing") ? data.Get("standing").AsEnum<Standing>() : Standing.Behind;
-        StunnedWhileHurt = !data.Has("stunned_while_hurt") || data.Flag("stunned_while_hurt");
-        _hurtSound = data.Has("hurt_sound") ? data.Text("hurt_sound") : "";
-        _dudEffect = data.Has("dud") && data.Get("dud").Has("effect") ? data.Get("dud").Text("effect") : "";
-        _dudSound = data.Has("dud") && data.Get("dud").Has("sound") ? data.Get("dud").Text("sound") : "";
-        _deathEffect = data.Has("death") && data.Get("death").Has("effect") ? data.Get("death").Text("effect") : "";
-        _deathSound = data.Has("death") && data.Get("death").Has("sound") ? data.Get("death").Text("sound") : "";
+        EntityNode.SizeColliders(this, values.Colliders);
+        HurtFlashUpdates = values.HurtFlashUpdates ?? 8;
+        _hurtColours = values.HurtColours is { } hurt ? Ui.ColourChange.From(hurt) : null;
+        _frozenColours = values.FrozenColours is { } frozen ? Ui.ColourChange.From(frozen) : null;
+        _inFrontOfTiles = values.InFrontOfTiles ?? false;
+        Standing = values.Standing ?? Standing.Behind;
+        StunnedWhileHurt = values.StunnedWhileHurt ?? true;
+        _hurtSound = values.HurtSound ?? "";
+        _dudEffect = values.Dud?.Effect ?? "";
+        _dudSound = values.Dud?.Sound ?? "";
+        _deathEffect = values.Death?.Effect ?? "";
+        _deathSound = values.Death?.Sound ?? "";
         _deathEffectsByKind.Clear();
-        if (data.Has("death") && data.Get("death").Has("by_kind"))
-        {
-            foreach ((string kind, DataNode effect) in data.Get("death").Get("by_kind").Entries())
-                _deathEffectsByKind.Add((new HitKind(kind), effect.AsText()));
-        }
-
+        foreach ((string kind, string effect) in values.Death?.ByKind ?? [])
+            _deathEffectsByKind.Add((new HitKind(kind), effect));
         _statusSounds.Clear();
-        if (data.Has("status_sounds"))
-        {
-            foreach ((string status, DataNode sound) in data.Get("status_sounds").Entries())
-                _statusSounds[status] = sound.AsText();
-        }
-
+        foreach ((string status, string sound) in values.StatusSounds ?? [])
+            _statusSounds[status] = sound;
         _shots.Clear();
-        if (data.Has("shots"))
+        foreach ((string name, ShotData shot) in values.Shots ?? [])
+            _shots[name] = ShotType.From(shot, Room.Content);
+        if (values.PictureOffset is { } offset)
         {
-            foreach ((string name, DataNode shot) in data.Get("shots").Entries())
-                _shots[name] = ShotType.Read(shot, Room.Content);
-        }
-
-        if (data.Has("picture_offset"))
-        {
-            var offset = new Vector2I(data.Get("picture_offset").Int("x"), data.Get("picture_offset").Int("y"));
             foreach (ActorVisual visual in Visuals)
-                visual.PictureOffset = offset;
+                visual.PictureOffset = new Vector2I(offset.X, offset.Y);
         }
     }
 

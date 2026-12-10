@@ -29,15 +29,16 @@ namespace Game;
 /// countdown's place ("label_at", "minutes_at", "seconds_at", "hundredths_at": the first of each pair of digits,
 /// the second "digit_spacing" to its right). Its child "Canvas" draws them; its child "Minimap" is the map.
 /// </remarks>
-public partial class Hud : GameHud, IHasValues
+public partial class Hud : GameHud
 {
+    private HudValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public HudValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>The folder, within the assets tree, of the files of the areas' maps: one a file, named for its area.</summary>
-    [Export, DataValue("area_folder")]
-    public string AreaFolder { get; set; } = "areas";
 
     private sealed record Counter(string Amount, Vector2I At, int Digits, int MostDigits);
 
@@ -139,14 +140,11 @@ public partial class Hud : GameHud, IHasValues
     }
 
     /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
     public override void Present(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
         _content = session.Content;
-        DataValues.Fill(this, session.Content);
+        LoadValues(session.Content);
         if (GetNodeOrNull<MapView>("Minimap") is { } minimap)
             minimap.Window = MinimapCells;
 
@@ -335,5 +333,13 @@ public partial class Hud : GameHud, IHasValues
         // The mark blinks by the short count, which a door's scroll starts over.
         minimap.Here = session.Clock.ShortUpdates / BlinkUpdates % 2 == 0 ? minimap.Centre : null;
         minimap.Present(area, session.Progress, session.Content);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new HudValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

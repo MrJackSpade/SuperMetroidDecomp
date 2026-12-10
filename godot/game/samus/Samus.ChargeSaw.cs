@@ -17,9 +17,9 @@ public partial class Samus
     {
         Width = 12,
         Height = 12,
-        Motion = ProjectileSettings.Moves.Still,
-        MeetingTerrain = ProjectileSettings.Terrain.PassesThrough,
-        MeetingTarget = ProjectileSettings.Target.PassesThroughAndRehits,
+        Motion = ProjectileMoves.Still,
+        MeetingTerrain = ProjectileTerrain.PassesThrough,
+        MeetingTarget = ProjectileTarget.PassesThroughAndRehits,
         HitsEachUpdate = true,
         MeetsRoomThings = false,
         LastsUpdates = 2,

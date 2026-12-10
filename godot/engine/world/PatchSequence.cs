@@ -49,30 +49,29 @@ public sealed class PatchSequence
     /// <summary>Whether every patch has been applied.</summary>
     public bool IsOver => _next >= _steps.Count;
 
-    /// <summary>Reads a sequence from a data file's group, ready to be played from its start.</summary>
-    /// <exception cref="ContentException">It has no steps, a step that is not the last stands for no updates, or a step names no patch.</exception>
-    public static PatchSequence Read(DataNode data)
+    /// <summary>The change <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">The change has no steps, a step but the last stands for no updates or names no patch, or it begins before it is played.</exception>
+    public static PatchSequence From(PatchSequenceData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        IReadOnlyList<DataNode> listed = data.List("steps");
-        if (listed.Count == 0)
-            throw data.Problem("is a change to the terrain with no steps");
+        if (data.Steps.Count == 0)
+            throw new InvalidDataException("A change to the terrain has no steps.");
         var steps = new List<(string, string, int, string)>();
-        for (int index = 0; index < listed.Count; index++)
+        for (int index = 0; index < data.Steps.Count; index++)
         {
-            DataNode step = listed[index];
-            int updates = step.Has("updates") ? step.Int("updates") : 0;
-            if (updates <= 0 && index < listed.Count - 1)
-                throw step.Problem("stands for no updates, and is not the last step");
-            string patch = step.Has("patch") ? step.Text("patch") : "", reverts = step.Has("reverts") ? step.Text("reverts") : "";
+            PatchStepData step = data.Steps[index];
+            int updates = step.Updates ?? 0;
+            if (updates <= 0 && index < data.Steps.Count - 1)
+                throw new InvalidDataException($"Step {index} of a change to the terrain stands for no updates, and is not the last step.");
+            string patch = step.Patch ?? "", reverts = step.Reverts ?? "";
             if (patch.Length == 0 && reverts.Length == 0)
-                throw step.Problem("names no patch to apply and none to take back");
-            steps.Add((patch, reverts, updates, step.Has("sound") ? step.Text("sound") : ""));
+                throw new InvalidDataException($"Step {index} of a change to the terrain names no patch to apply and none to take back.");
+            steps.Add((patch, reverts, updates, step.Sound ?? ""));
         }
 
-        int delay = data.Has("delay") ? data.Int("delay") : 0;
+        int delay = data.Delay ?? 0;
         if (delay < 0)
-            throw data.Problem("begins before it is played");
+            throw new InvalidDataException("A change to the terrain begins before it is played.");
         return new PatchSequence(steps, delay);
     }
 

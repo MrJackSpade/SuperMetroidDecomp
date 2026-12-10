@@ -29,53 +29,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Oum : Enemy
 {
-    /// <summary>How near across Samus must be, in pixels, to set it rolling, and to push or be pushed by it.</summary>
-    [Export, DataValue("pushing_reach_across")]
-    public int PushingReachAcross { get; set; } = 24;
+    /// <inheritdoc/>
+    public override OumValues Values => (OumValues)base.Values;
 
-    /// <summary>How near Samus's height must be to its own, in pixels, to push or be pushed by it.</summary>
-    [Export, DataValue("pushing_reach_down")]
-    public int PushingReachDown { get; set; } = 32;
-
-    /// <summary>How near across Samus must be, in pixels, for it to lunge.</summary>
-    [Export, DataValue("attack_reach")]
-    public int AttackReach { get; set; } = 32;
-
-    /// <summary>How many updates pass between its lunges at least.</summary>
-    [Export, DataValue("attack_cooldown")]
-    public int AttackCooldown { get; set; } = 129;
-
-    /// <summary>How many times it bounces before it lies still.</summary>
-    [Export, DataValue("settling_bounces")]
-    public int SettlingBounces { get; set; } = 3;
-
-    /// <summary>How far along the curve a bounce moves each update, in 256ths of a mark.</summary>
-    [Export, DataValue("bounce_step")]
-    public int BounceStep { get; set; } = 384;
-
-    /// <summary>The mark of the curve its fall speeds up to and stays at.</summary>
-    [Export, DataValue("fastest_fall_mark")]
-    public int FastestFallMark { get; set; } = 64;
-
-    /// <summary>How many marks of the curve each landing takes off its bounce.</summary>
-    [Export, DataValue("impact_loss_marks")]
-    public int ImpactLossMarks { get; set; } = 16;
-
-    /// <summary>How far it rolls each update, in pixels.</summary>
-    [Export, DataValue("roll_speed")]
-    public int RollSpeed { get; set; } = 1;
-
-    /// <summary>How much further ahead, in pixels, it feels for a wall while it rolls toward Samus near it.</summary>
-    [Export, DataValue("push_reach")]
-    public int PushReach { get; set; } = 16;
-
-    /// <summary>How far its touch shoves Samus aside, in pixels.</summary>
-    [Export, DataValue("shove_distance")]
-    public int ShoveDistance { get; set; } = 4;
-
-    /// <summary>The data file of the speed curve its bounces follow.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
+    /// <inheritdoc/>
+    protected override OumValues NewValues() => new();
 
     private enum Doing
     {
@@ -108,24 +66,25 @@ public partial class Oum : Enemy
     private readonly Dictionary<(string Pose, string Part), (string Shot, string Touch)> _parts = [];
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _poses = ColliderPoses.Read(data.Get("poses"), this);
+        base.ReadValues();
+        _poses = ColliderPoses.From(Values.Poses, this);
         _parts.Clear();
-        foreach ((string name, DataNode pose) in data.Get("poses").Entries())
+        foreach ((string name, OumPoseData pose) in Values.Poses)
         {
             // A picture the cartridge gives no boxes is a pose with no parts, and says nothing of them.
-            if (!pose.Has("shots"))
+            if (pose.Shots is not { } shots)
                 continue;
-            foreach ((string part, DataNode shot) in pose.Get("shots").Entries())
+            foreach ((string part, string shot) in shots)
             {
-                string touch = pose.Get("touches").Text(part);
-                if (shot.AsText() is not ("shell" or "soft"))
-                    throw shot.Problem($"is \"{shot.AsText()}\", which is not \"shell\" or \"soft\"");
+                if (pose.Touches is not { } touches || !touches.TryGetValue(part, out string? touch))
+                    throw new InvalidDataException($"The pose \"{name}\" says nothing of how its part \"{part}\" answers a touch.");
+                if (shot is not ("shell" or "soft"))
+                    throw new InvalidDataException($"The part \"{part}\" of the pose \"{name}\" answers shots as \"{shot}\", which is not \"shell\" or \"soft\".");
                 if (touch is not ("hurts" or "shoves"))
-                    throw pose.Get("touches").Get(part).Problem($"is \"{touch}\", which is not \"hurts\" or \"shoves\"");
-                _parts[(name, part)] = (shot.AsText(), touch);
+                    throw new InvalidDataException($"The part \"{part}\" of the pose \"{name}\" answers touches as \"{touch}\", which is not \"hurts\" or \"shoves\".");
+                _parts[(name, part)] = (shot, touch);
             }
         }
     }

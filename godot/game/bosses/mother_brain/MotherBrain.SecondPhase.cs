@@ -21,30 +21,6 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrain
 {
-    /// <summary>The sound of her footfall, by name.</summary>
-    [Export, DataValue("footstep_sound")]
-    public string FootstepSound { get; set; } = "";
-
-    /// <summary>The sound of the beam from her hand.</summary>
-    [Export, DataValue("hand_beam_sound")]
-    public string HandBeamSound { get; set; } = "";
-
-    /// <summary>The sound of the laser from her eye.</summary>
-    [Export, DataValue("laser_sound")]
-    public string LaserSound { get; set; } = "";
-
-    /// <summary>The sound of her gathering her great beam.</summary>
-    [Export, DataValue("charge_sound")]
-    public string ChargeSound { get; set; } = "";
-
-    /// <summary>The effect of the little breath at her mouth, by the data file of its timeline.</summary>
-    [Export, DataValue("small_breath_effect")]
-    public string SmallBreathEffect { get; set; } = "";
-
-    /// <summary>The effect of the big breath at her mouth.</summary>
-    [Export, DataValue("big_breath_effect")]
-    public string BigBreathEffect { get; set; } = "";
-
     /// <summary>Where her mouth is from her head.</summary>
     public static PixelOffset MouthOffset { get; } = PixelOffset.FromWhole(10, 16);
 

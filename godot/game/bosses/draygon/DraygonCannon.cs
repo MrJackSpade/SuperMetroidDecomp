@@ -23,6 +23,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class DraygonCannon : Enemy, ILatchable
 {
+    /// <inheritdoc/>
+    public override DraygonCannonValues Values => (DraygonCannonValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override DraygonCannonValues NewValues() => new();
+
     // It is two blocks of the room on the cartridge, and its solid stands as part of the room: a shot's hit lands
     // on it by the squares the shot's edge reached, and a shot is stopped by it only as blocks stop one, when
     // every square its edge reached does, so a beam grazing its column from the open side flies on.
@@ -35,10 +41,6 @@ public partial class DraygonCannon : Enemy, ILatchable
     [Export]
     public bool StartsBroken { get; set; }
 
-    /// <summary>How much energy it drains each update from Samus while her grapple beam holds it, in hundredths.</summary>
-    [Export, DataValue("grapple_drain")]
-    public int GrappleDrain { get; set; } = 100;
-
     /// <summary>The room's patch that makes its two blocks the spikes they are once it is broken.</summary>
     [Export]
     public string BrokenPatch { get; set; } = "";
@@ -47,15 +49,12 @@ public partial class DraygonCannon : Enemy, ILatchable
     private bool _latched;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _pictureOffsets.Clear();
-        foreach ((Facing way, string name) in new[] { (Facing.Left, "left"), (Facing.Right, "right") })
-        {
-            DataNode offset = data.Get("picture_offsets").Get(name);
-            _pictureOffsets[way] = new Vector2I(offset.Int("x"), offset.Int("y"));
-        }
+        _pictureOffsets[Facing.Left] = new Vector2I(Values.PictureOffsets.Left.X, Values.PictureOffsets.Left.Y);
+        _pictureOffsets[Facing.Right] = new Vector2I(Values.PictureOffsets.Right.X, Values.PictureOffsets.Right.Y);
     }
 
     /// <summary>Whether it is broken.</summary>

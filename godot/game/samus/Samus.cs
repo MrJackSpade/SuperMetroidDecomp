@@ -20,6 +20,12 @@ namespace Game;
 public partial class Samus : Player
 {
     /// <inheritdoc/>
+    public override SamusValues Values => (SamusValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override SamusValues NewValues() => new();
+
+    /// <inheritdoc/>
     public override void _Ready()
     {
         base._Ready();
@@ -80,110 +86,11 @@ public partial class Samus : Player
     public override PlayerState StateAtRest() =>
         Form == FacingForward && IsOnGround ? new StandingForwardState(turns: false) : base.StateAtRest();
 
-    /// <summary>The data files of her weapons.</summary>
-    [Export, DataValue("weapons")]
-    public string[] WeaponFiles { get; set; } = [];
-
-    /// <summary>With the Varia suit on, a hit does its damage over this many.</summary>
-    [Export, DataValue("varia_damage_over")]
-    public int VariaDamageOver { get; set; } = 2;
-
-    /// <summary>With the Gravity suit on, a hit does its damage over this many.</summary>
-    [Export, DataValue("gravity_damage_over")]
-    public int GravityDamageOver { get; set; } = 4;
-
-    /// <summary>The energy at or below which the warning sounds.</summary>
-    [Export, DataValue("low_energy")]
-    public int LowEnergy { get; set; } = 30;
-
-    /// <summary>How many updates each picture of her running stride lasts, from its first to its last.</summary>
-    [Export, DataValue("run_stride_updates")]
-    public int[] RunStrideUpdates { get; set; } = [];
-
-    /// <summary>How many updates each picture of the stride lasts while a dash carries her, with the speed booster off.</summary>
-    [Export, DataValue("dash_stride_updates")]
-    public int[] DashStrideUpdates { get; set; } = [];
-
-    /// <summary>
-    /// How many updates each picture of the stride lasts while the speed booster's dash carries her, at each stage of
-    /// its boost: a stride's worth for the first stage, then the next stage's, to the last, at which she is boosting.
-    /// </summary>
-    [Export, DataValue("boost_stride_updates")]
-    public int[] BoostStrideUpdates { get; set; } = [];
-
-    /// <summary>How many strides she must complete, dashing, at each stage of the boost before the stage is done.</summary>
-    [Export, DataValue("boost_stride_counts")]
-    public int[] BoostStrideCounts { get; set; } = [];
-
-    /// <summary>How many updates a stored shine lasts.</summary>
-    [Export, DataValue("stored_shine_updates")]
-    public int StoredShineUpdates { get; set; } = 180;
-
-    /// <summary>How many updates after a shine is stored its sound is heard.</summary>
-    [Export, DataValue("stored_shine_sound_updates")]
-    public int StoredShineSoundUpdates { get; set; } = 10;
-
-    /// <summary>The count of a hurt on which it is heard.</summary>
-    [Export, DataValue("hurt_sound_count")]
-    public int HurtSoundCount { get; set; } = 2;
-
-    /// <summary>The count a hurt reaches on which the sound it cut short is asked for again.</summary>
-    [Export, DataValue("hurt_recovery_count")]
-    public int HurtRecoveryCount { get; set; } = 40;
-
-    /// <summary>The count a hurt ends on reaching.</summary>
-    [Export, DataValue("hurt_end_count")]
-    public int HurtEndCount { get; set; } = 60;
-
-    /// <summary>The count a flying shinespark holds a hurt at, on every update it moves her.</summary>
-    [Export, DataValue("spark_hurt_count")]
-    public int SparkHurtCount { get; set; } = 8;
-
-    /// <summary>How many pixels a shinespark begun out of a jump lifts her as its windup starts.</summary>
-    [Export, DataValue("shinespark_lift")]
-    public int ShinesparkLift { get; set; } = 1;
-
-    /// <summary>How many updates a shinespark winds up for before it launches straight up by itself.</summary>
-    [Export, DataValue("shinespark_windup_updates")]
-    public int ShinesparkWindupUpdates { get; set; } = 30;
-
-    /// <summary>The speed across a shinespark launches at, as a number of pixels.</summary>
-    [Export, DataValue("shinespark_speed")]
-    public double ShinesparkSpeed { get; set; } = 8;
-
-    /// <summary>The most speed a shinespark reaches across; it gains the pull of gravity each update.</summary>
-    [Export, DataValue("shinespark_top_speed")]
-    public double ShinesparkTopSpeed { get; set; } = 15;
-
-    /// <summary>The upward speed a rising shinespark gains in its first update; the gain itself grows by the pull of gravity each update.</summary>
-    [Export, DataValue("shinespark_rise_gain")]
-    public double ShinesparkRiseGain { get; set; } = 7;
-
-    /// <summary>The most whole pixels a shinespark rises in one update.</summary>
-    [Export, DataValue("shinespark_most_rise")]
-    public int ShinesparkMostRise { get; set; } = 14;
-
-    /// <summary>The energy below which a shinespark ends.</summary>
-    [Export, DataValue("shinespark_least_energy")]
-    public int ShinesparkLeastEnergy { get; set; } = 30;
-
     /// <summary>
     /// The special attacks, by the one beam she must carry for each: the data file of the shot of its four lights.
     /// </summary>
     [Export, DataValue("special_attacks", ReadByOwner = true)]
     public Godot.Collections.Dictionary<string, string> SpecialAttackShots { get; set; } = [];
-
-    /// <summary>How long holding down can go on winding a bomb spread up.</summary>
-    [Export, DataValue("bomb_spread_wind_up_updates")]
-    public int BombSpreadWindUpUpdates { get; set; } = 192;
-
-    /// <summary>How many updates of winding a bomb spread up throw it a pixel an update higher.</summary>
-    [Export, DataValue("bomb_spread_updates_per_pixel")]
-    public int BombSpreadUpdatesPerPixel { get; set; } = 64;
-
-    /// <summary>How long each bomb of a spread lies before it bursts, left to right.</summary>
-    [Export, DataValue("bomb_spread_fuses")]
-    public int[] BombSpreadFuses { get; set; } = [];
 
     /// <summary>How each bomb of a spread is thrown, left to right, across and down, in pixels an update.</summary>
     [Export, DataValue("bomb_spread_throws", ReadByOwner = true)]
@@ -195,50 +102,6 @@ public partial class Samus : Player
     [Export, DataValue("special_attack_trails", ReadByOwner = true)]
     public Godot.Collections.Dictionary<string, string> SpecialAttackTrailShots { get; set; } = [];
 
-    /// <summary>How many updates into a charge its sound begins.</summary>
-    [Export, DataValue("charge_sound_updates")]
-    public int ChargeSoundUpdates { get; set; } = 16;
-
-    /// <summary>How many updates the attack must be held, with a beam that charges, before a special attack is let loose.</summary>
-    [Export, DataValue("special_attack_updates")]
-    public int SpecialAttackUpdates { get; set; } = 120;
-
-    /// <summary>The bubble her breath lets out under water, by the data file of its timeline; empty for none.</summary>
-    [Export(PropertyHint.File), DataValue("breath_bubble_effect")]
-    public string BreathBubbleEffect { get; set; } = "";
-
-    /// <summary>A bubble may rise on every count of the clock that this divides.</summary>
-    [Export, DataValue("breath_bubble_every")]
-    public int BreathBubbleEvery { get; set; } = 128;
-
-    /// <summary>How many updates a bubble holds the next one off.</summary>
-    [Export, DataValue("breath_bubble_hold_updates")]
-    public int BreathBubbleHoldUpdates { get; set; } = 1;
-
-    /// <summary>How far above the top of her body her mouth is taken to be, when it is asked whether it is under water.</summary>
-    [Export, DataValue("breath_mouth_above_top")]
-    public int BreathMouthAboveTop { get; set; } = 24;
-
-    /// <summary>How far below the top of her body a bubble starts.</summary>
-    [Export, DataValue("breath_bubble_below_top")]
-    public int BreathBubbleBelowTop { get; set; } = 6;
-
-    /// <summary>The two sounds of a bubble, by name; a number drawn picks one.</summary>
-    [Export, DataValue("breath_low_sound")]
-    public string BreathLowSound { get; set; } = "";
-
-    /// <inheritdoc cref="BreathLowSound"/>
-    [Export, DataValue("breath_high_sound")]
-    public string BreathHighSound { get; set; } = "";
-
-    /// <summary>The dust a wall jump kicks up as it begins, by the data file of its timeline; empty for none.</summary>
-    [Export(PropertyHint.File), DataValue("wall_jump_effect")]
-    public string WallJumpEffect { get; set; } = "";
-
-    /// <summary>How many pixels behind her middle a wall jump's dust is left.</summary>
-    [Export, DataValue("wall_jump_effect_behind")]
-    public int WallJumpEffectBehind { get; set; } = 6;
-
     /// <summary>
     /// How many pixels above where it is left a wall jump's dust is drawn: left where the cartridge leaves it, at the
     /// bottom row of her body, it showed too far beneath her as she rose (the owner's, 2026-12-03, #4383). Its place,
@@ -249,117 +112,8 @@ public partial class Samus : Player
     /// <summary>The updates left before another bubble may rise.</summary>
     private Countdown _bubbleWait = Countdown.Over;
 
-    /// <summary>The echoes a shinespark throws off as it ends, by the data file of their shot; empty for none.</summary>
-    [Export(PropertyHint.File), DataValue("shinespark_echo_shot")]
-    public string ShinesparkEchoShot { get; set; } = "";
-
-    /// <summary>The pool of her weapons' places an echo let go takes one of, by name.</summary>
-    [Export, DataValue("shinespark_echo_pool")]
-    public string ShinesparkEchoPool { get; set; } = "";
-
     /// <summary>How far a crash's echoes have turned about her, which one crash leaves for the next.</summary>
     public Compatibility.CrashOrbitTravel OrbitTravel { get; } = new();
-
-    /// <summary>How many updates after something of the room itself hurts her, as a spike does, she cannot be hurt again.</summary>
-    [Export, DataValue("hazard_invincible_updates")]
-    public int HazardInvincibleUpdates { get; set; } = 60;
-
-    /// <summary>The sound of the room's heat or liquid wearing her down, by name; empty for none.</summary>
-    [Export, DataValue("room_damage_sound")]
-    public string RoomDamageSound { get; set; } = "";
-
-    /// <summary>That sound is heard on every so many updates of the game's clock.</summary>
-    [Export, DataValue("room_damage_sound_every")]
-    public int RoomDamageSoundEvery { get; set; } = 8;
-
-    /// <summary>The least energy she must have for that sound to be heard.</summary>
-    [Export, DataValue("room_damage_sound_least_energy")]
-    public int RoomDamageSoundLeastEnergy { get; set; } = 71;
-
-    /// <summary>How many updates such a hurt throws her back for.</summary>
-    [Export, DataValue("hazard_knockback_updates")]
-    public int HazardKnockbackUpdates { get; set; } = 10;
-
-    /// <summary>How many updates of its fuse a bomb she laid has left when it throws the morph ball lying against it.</summary>
-    [Export, DataValue("bomb_jump_fuse_left")]
-    public int BombJumpFuseLeft { get; set; } = 8;
-
-    /// <summary>The least falling speed, in whole pixels, at which her landing is a hard one, with its own sound.</summary>
-    [Export, DataValue("hard_landing_speed")]
-    public int HardLandingSpeed { get; set; } = 5;
-
-    /// <summary>How many updates she is held where a shinespark ended.</summary>
-    [Export, DataValue("shinespark_crash_updates")]
-    public int ShinesparkCrashUpdates { get; set; } = 30;
-
-    /// <summary>How much energy the reserve tanks give back each update while refilling her.</summary>
-    [Export, DataValue("reserve_refill_per_update")]
-    public int ReserveRefillPerUpdate { get; set; } = 1;
-
-    /// <summary>The energy below which a crystal flash can start.</summary>
-    [Export, DataValue("crystal_flash_energy_below")]
-    public int CrystalFlashEnergyBelow { get; set; } = 51;
-
-    /// <summary>How much of each kind of ammunition a crystal flash uses up.</summary>
-    [Export, DataValue("crystal_flash_ammunition")]
-    public int CrystalFlashAmmunition { get; set; } = 10;
-
-    /// <summary>How much energy each piece of ammunition becomes in a crystal flash.</summary>
-    [Export, DataValue("crystal_flash_energy_each")]
-    public int CrystalFlashEnergyEach { get; set; } = 50;
-
-    /// <summary>How many updates pass between one piece of ammunition and the next in a crystal flash.</summary>
-    [Export, DataValue("crystal_flash_drain_every")]
-    public int CrystalFlashDrainEvery { get; set; } = 8;
-
-    /// <summary>How many pixels a jump from a crouch with her arm level lifts her before it begins.</summary>
-    [Export, DataValue("crouch_jump_lift")]
-    public int CrouchJumpLift { get; set; } = 10;
-
-    /// <summary>How many updates each picture of her settling after landing from a spin or a wall jump is held, in order.</summary>
-    [Export, DataValue("spin_landing_pictures")]
-    public int[] SpinLandingPictures { get; set; } = [];
-
-    /// <summary>
-    /// How many updates each picture of a spin that has found a wall to jump from is held, in order: the spin stays
-    /// ready to jump off the wall as long as they last.
-    /// </summary>
-    [Export, DataValue("wall_jump_ready_pictures")]
-    public int[] WallJumpReadyPictures { get; set; } = [];
-
-    /// <summary>How many updates of the charge it takes for a spin jump to hurt what it touches.</summary>
-    [Export, DataValue("charged_spin_updates")]
-    public int ChargedSpinUpdates { get; set; } = 60;
-
-    /// <summary>
-    /// How much faster the X-ray scope's cone opens each update, in 256ths of a turn: it opens by nothing at first,
-    /// and each update by this much more than the update before.
-    /// </summary>
-    [Export, DataValue("xray_widening_step")]
-    public double XrayWideningStep { get; set; } = 0.03125;
-
-    /// <summary>
-    /// The angles of the X-ray scope from straight up, in 256ths of a turn, at which her look changes: from looking up
-    /// to raised, to level, to lowered, to looking down.
-    /// </summary>
-    [Export, DataValue("xray_aim_bands")]
-    public int[] XrayAimBands { get; set; } = [];
-
-    /// <summary>How many updates the X-ray scope takes to open, in which the run action is not looked at.</summary>
-    [Export, DataValue("xray_warm_up_updates")]
-    public int XrayWarmUpUpdates { get; set; } = 8;
-
-    /// <summary>How many more updates the X-ray scope holds her and the room once the run action is found let go; the update after them lets go.</summary>
-    [Export, DataValue("xray_closing_updates")]
-    public int XrayClosingUpdates { get; set; } = 2;
-
-    /// <summary>The widest the X-ray scope's cone opens to each side of its middle, in 256ths of a turn.</summary>
-    [Export, DataValue("xray_widest_half_width")]
-    public int XrayWidestHalfWidth { get; set; } = 10;
-
-    /// <summary>How far the X-ray scope sees, in pixels.</summary>
-    [Export, DataValue("xray_reach")]
-    public int XrayReach { get; set; } = 256;
 
     private readonly Dictionary<string, BodyPower> _powers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, Dictionary<string, Vector2I>>> _muzzles = new(StringComparer.Ordinal);
@@ -3233,10 +2987,6 @@ public partial class Samus : Player
 
     /// <summary>Whether she runs with her arm held out: the attack was held in a run aiming level, and the run has aimed level since.</summary>
     private bool _runsArmOut;
-
-    /// <summary>The whole pixels an update a plain fall must reach for its fast-fall pictures to be shown.</summary>
-    [Export, DataValue("fast_fall_look_speed")]
-    public int FastFallLookSpeed { get; set; } = 5;
 
     /// <summary>Whether a plain fall has reached that speed, and has been a plain fall since.</summary>
     private bool _fallsFast;

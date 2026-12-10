@@ -33,6 +33,12 @@ namespace Engine.World.Objects;
 /// </remarks>
 public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Actors.Components.IDarkened, ISetInRock
 {
+    /// <inheritdoc/>
+    public override BarrierValues Values => (BarrierValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BarrierValues NewValues() => new();
+
     /// <summary>What an open barrier does.</summary>
     public enum ComesBackWhen
     {
@@ -59,17 +65,8 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         Plain,
     }
 
-    /// <summary>How much damage opens it.</summary>
-    [Export, DataValue("health")]
-    public int MaxHealth { get; set; } = 1;
-
     /// <summary>The amount each accepted hit kind takes off, by the kind's name. A kind not listed does nothing.</summary>
-    [Export]
-    public Godot.Collections.Dictionary<string, int> DamagedBy { get; set; } = [];
-
-    /// <summary>The amount a hit of any kind not listed takes off; zero when only listed kinds damage it.</summary>
-    [Export, DataValue("any_hit")]
-    public int AnyHit { get; set; }
+    public Dictionary<string, int> DamagedBy { get; set; } = [];
 
     /// <summary>A condition that holds the barrier shut while it is false; null when nothing does.</summary>
     [Export]
@@ -120,44 +117,8 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     [Export]
     public int OpensWhenNear { get; set; }
 
-    /// <summary>
-    /// Whether, resting shut, it opens for good as the middle of the player comes to lie inside its solid part, as
-    /// when it shut on them: a gate never keeps the player in its column ("opens_around_player").
-    /// </summary>
-    [Export, DataValue("opens_around_player")]
-    public bool OpensAroundPlayer { get; set; }
-
-    /// <summary>
-    /// Whether, shut as its room is set up, it shows itself and stands in the way only from its first turn: until then
-    /// it is unseen and passable, and nothing lands on it ("shown_on_first_turn"). Entered while the room's objects are
-    /// held still, as in indirect G-Mode, it stays so until they are let go, as players see a gate not appear and walk
-    /// through it then: the cartridge's gate draws its column on its own first update (#4193).
-    /// </summary>
-    [Export, DataValue("shown_on_first_turn")]
-    public bool ShownOnFirstTurn { get; set; }
-
     /// <summary>Whether it is shut and has yet to show itself on its first turn (<see cref="ShownOnFirstTurn"/>).</summary>
     private bool _unshown;
-
-    /// <summary>The sound of it opening, by name; empty for none.</summary>
-    [Export, DataValue("open_sound")]
-    public string OpenSound { get; set; } = "";
-
-    /// <summary>The sound of it closing, by name; empty for none.</summary>
-    [Export, DataValue("close_sound")]
-    public string CloseSound { get; set; } = "";
-
-    /// <summary>The sound of a hit wearing it down, by name; empty for none.</summary>
-    [Export, DataValue("hurt_sound")]
-    public string HurtSound { get; set; } = "";
-
-    /// <summary>The sound of a hit that does nothing to it, being of no kind that wears it down, by name; empty for none.</summary>
-    [Export, DataValue("refused_sound")]
-    public string RefusedSound { get; set; } = "";
-
-    /// <summary>The sound asked for when it is hit while it is held shut, by name; empty for none.</summary>
-    [Export, DataValue("sealed_sound")]
-    public string SealedSound { get; set; } = "";
 
     private int _health;
     private bool _plain;
@@ -217,19 +178,15 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     private bool ConditionHoldsShut => !_plain && HeldShutBy is not null && !HeldShutBy.IsTrue(Room);
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _timelines = TimelineSet.ReadFrom(data);
+        base.ReadValues();
+        _timelines = TimelineSet.From(DataFile, Values.Timelines);
         _plainOpenedBy.Clear();
-        if (data.Has("plain_opened_by"))
-            _plainOpenedBy.UnionWith(data.List("plain_opened_by").Select(kind => new HitKind(kind.AsText())));
-        _reactions = data.Has("reactions") ? Reactions.Read(data.List("reactions")) : Reactions.None;
-        if (!data.Has("damaged_by"))
-            return;
-        DamagedBy = [];
-        foreach ((string kind, DataNode amount) in data.Get("damaged_by").Entries())
-            DamagedBy[kind] = amount.AsInt();
+        _plainOpenedBy.UnionWith((Values.PlainOpenedBy ?? []).Select(kind => new HitKind(kind)));
+        _reactions = Reactions.From(Values.Reactions);
+        if (Values.DamagedBy is { } damagedBy)
+            DamagedBy = new Dictionary<string, int>(damagedBy);
     }
 
     /// <inheritdoc/>

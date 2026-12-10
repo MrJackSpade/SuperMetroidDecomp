@@ -15,26 +15,19 @@ namespace Game.Enemies;
 /// goes on through it, sounding the dud all the same; a bomb and what she strikes with her body never meet it. An enemy
 /// whose shot meets Samus and her shots only some of the time says when (<see cref="Meets"/>).
 /// </summary>
-public partial class DudShot : Projectile, IHasValues
+public partial class DudShot : Projectile
 {
+    private DudShotValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public DudShotValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
-    /// <summary>The sound of a shot it stops, by name.</summary>
-    [Export, DataValue("dud_sound")]
-    public string DudSound { get; set; } = "";
-
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
-    protected override void OnLaunched(Room room) => DataValues.Fill(this, room.Content);
+    protected override void OnLaunched(Room room) => LoadValues(room.Content);
 
     /// <summary>Whether it meets Samus and her shots on this update.</summary>
     protected virtual bool Meets => true;
@@ -54,5 +47,13 @@ public partial class DudShot : Projectile, IHasValues
         if (DudSound.Length > 0)
             Room.Session.Sounds.Request(DudSound, channel: "enemies", from: this);
         return hit.Carries(new HitKind(HitKinds.Plasma)) ? HitResult.Ignored : base.TakeHit(hit, part);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new DudShotValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

@@ -14,17 +14,11 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "wall_impact" and "floor_impact".</remarks>
 public partial class TorizoOrb : CuedProjectile
 {
-    /// <summary>The downward speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.0703125;
+    /// <inheritdoc/>
+    public override TorizoOrbValues Values => (TorizoOrbValues)base.Values;
 
-    /// <summary>Whether it bounces rather than bursting at once.</summary>
-    [Export, DataValue("bounces")]
-    public bool Bounces { get; set; }
-
-    /// <summary>The speed across a bounce on the floor costs it.</summary>
-    [Export, DataValue("bounce_drag")]
-    public double BounceDrag { get; set; } = 0.25;
+    /// <inheritdoc/>
+    protected override TorizoOrbValues NewValues() => new();
 
     /// <inheritdoc/>
     protected override void Move(Room room)

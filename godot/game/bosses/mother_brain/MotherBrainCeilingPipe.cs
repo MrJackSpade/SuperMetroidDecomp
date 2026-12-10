@@ -11,34 +11,23 @@ namespace Game.Enemies;
 /// cartridge's is. It falls itself through everything, faster each update, and ends in its smoke at the floor it
 /// falls to. Its touch knocks Samus back for no damage, and it goes on.
 /// </summary>
-public partial class MotherBrainCeilingPipe : Projectile, IHasValues
+public partial class MotherBrainCeilingPipe : Projectile
 {
+    private MotherBrainCeilingPipeValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public MotherBrainCeilingPipeValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
-    /// <summary>The downward speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.0234375;
-
-    /// <summary>How far down the room it ends, in pixels.</summary>
-    [Export, DataValue("floor")]
-    public int Floor { get; set; } = 208;
-
     private Pixels _fall;
-
-    /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
 
         // It moves itself, faster each update, from rest.
         Velocity = PixelVelocity.Zero;
@@ -52,5 +41,13 @@ public partial class MotherBrainCeilingPipe : Projectile, IHasValues
         Position += new PixelOffset(Pixels.Zero, _fall);
         if (Position.Y.Whole >= Floor)
             End(room);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new MotherBrainCeilingPipeValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

@@ -17,13 +17,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Polyp : Enemy
 {
-    /// <summary>How near Samus must be, in pixels across and down, for it to lob rocks.</summary>
-    [Export, DataValue("reach")]
-    public int Reach { get; set; } = 64;
+    /// <inheritdoc/>
+    public override PolypValues Values => (PolypValues)base.Values;
 
-    /// <summary>The mark of the speed curve its lowest lob starts from; a higher lob starts up to fifteen marks further on.</summary>
-    [Export, DataValue("first_launch_mark")]
-    public int FirstLaunchMark { get; set; } = 28;
+    /// <inheritdoc/>
+    protected override PolypValues NewValues() => new();
 
     private enum Doing
     {
@@ -38,15 +36,15 @@ public partial class Polyp : Enemy
     private Doing _doing;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _drifts.Clear();
-        _drifts.AddRange(data.List("rock_drifts").Select(drift => drift.AsPixels()));
+        _drifts.AddRange(Values.RockDrifts);
         _cooldowns.Clear();
-        _cooldowns.AddRange(data.List("cooldowns").Select(wait => wait.AsInt()));
+        _cooldowns.AddRange(Values.Cooldowns);
         if (_drifts.Count != 16 || _cooldowns.Count != 8)
-            throw data.Problem("must list sixteen rock drifts and eight cooldowns");
+            throw new InvalidDataException("A Polyp must be given sixteen rock drifts and eight cooldowns.");
     }
 
     /// <inheritdoc/>

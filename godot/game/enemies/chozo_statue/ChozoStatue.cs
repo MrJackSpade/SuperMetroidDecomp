@@ -30,6 +30,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class ChozoStatue : Enemy, IClosingStep
 {
+    /// <inheritdoc/>
+    public override ChozoStatueValues Values => (ChozoStatueValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override ChozoStatueValues NewValues() => new();
+
     /// <summary>What must be true for it to wake when Samus drops into its hand; null when nothing need be.</summary>
     [Export]
     public Condition? WakesWhen { get; set; }
@@ -58,42 +64,6 @@ public partial class ChozoStatue : Enemy, IClosingStep
     [Export]
     public Godot.Collections.Array<NodePath> OpenedToTopAsItFreesHer { get; set; } = [];
 
-    /// <summary>The terrain patch that clears its hand as it wakes; empty for none.</summary>
-    [Export, DataValue("hand_patch")]
-    public string HandPatch { get; set; } = "";
-
-    /// <summary>The terrain patch that opens its way as it wakes; it is taken back when it sets Samus down. Empty for none.</summary>
-    [Export, DataValue("way_patch")]
-    public string WayPatch { get; set; } = "";
-
-    /// <summary>The terrain patch that shuts its way as its room is set up, where the room's layout leaves it part open. Empty for none.</summary>
-    [Export, DataValue("shut_patch")]
-    public string ShutPatch { get; set; } = "";
-
-    /// <summary>
-    /// The terrain patches of what its feet break through, one for each block that can be: this name, "_", the
-    /// block's column, "_" and its row. A foot that comes down in a block with no such patch breaks nothing. Empty
-    /// for none.
-    /// </summary>
-    [Export, DataValue("plug_patches")]
-    public string PlugPatches { get; set; } = "";
-
-    /// <summary>How far below its middle its feet come down, in pixels.</summary>
-    [Export, DataValue("footstep_depth")]
-    public int FootstepDepth { get; set; } = 28;
-
-    /// <summary>The effect of a foot breaking through, by the data file of its timeline.</summary>
-    [Export, DataValue("footstep_effect")]
-    public string FootstepEffect { get; set; } = "";
-
-    /// <summary>The effect of a plug breaking up where it was, by the data file of its timeline.</summary>
-    [Export, DataValue("plug_crumble")]
-    public string PlugCrumble { get; set; } = "";
-
-    /// <summary>How many updates after it is told to that the liquid starts to go down.</summary>
-    [Export, DataValue("lowering_delay")]
-    public int LoweringDelay { get; set; } = 32;
-
     private bool _ready;
     private bool _handTaken;
 
@@ -110,15 +80,14 @@ public partial class ChozoStatue : Enemy, IClosingStep
     private Collider? _hand;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _handPlug = data.Has("hand_plug") ? PixelPosition.FromWhole(data.Get("hand_plug").Int("x"), data.Get("hand_plug").Int("y")) : null;
+        base.ReadValues();
+        _handPlug = Values.HandPlug is { } plug ? PixelPosition.FromWhole(plug.X, plug.Y) : null;
         // Only a statue that walks throws up dust.
-        if (!data.Has("footstep_scatter"))
+        if (Values.FootstepScatter is not { } scatter)
             return;
-        DataNode scatter = data.Get("footstep_scatter");
-        _footstepScatter = (scatter.Int("width"), scatter.Int("height"), scatter.Int("middle_x"), scatter.Int("middle_y"));
+        _footstepScatter = (scatter.Width, scatter.Height, scatter.MiddleX, scatter.MiddleY);
     }
 
     /// <inheritdoc/>

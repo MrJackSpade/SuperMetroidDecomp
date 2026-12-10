@@ -135,7 +135,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         _room = room;
         ZIndex = _settings.Standing is { } standing ? RoomDepth.Of(standing) : RoomDepth.Launched;
         _left = Countdown.Of(_settings.LastsUpdates);
-        if (_settings.MetByShot != ProjectileSettings.MetBy.Ignored)
+        if (_settings.MetByShot != ProjectileMetBy.Ignored)
         {
             _hurtbox = new Collider
             {
@@ -334,7 +334,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         }
 
         // One that leads with its edge is tried against the terrain where it was launched, before it first moves.
-        if (Age == 1 && _settings.MeetsTerrainBy == ProjectileSettings.TerrainBy.FrontEdge && MeetTerrainAtLaunch(room))
+        if (Age == 1 && _settings.MeetsTerrainBy == ProjectileTerrainBy.FrontEdge && MeetTerrainAtLaunch(room))
             return;
 
         if (Age <= _settings.LaunchDelayUpdates)
@@ -461,7 +461,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
     /// <inheritdoc/>
     public virtual bool IsHitBy(HitSide side) =>
-        _settings.MetByShot != ProjectileSettings.MetBy.Ignored && side != Side && !HasEnded && (!_shotDown || _meetingShots)
+        _settings.MetByShot != ProjectileMetBy.Ignored && side != Side && !HasEnded && (!_shotDown || _meetingShots)
         && _spent == Spent.No;
 
     /// <summary>How a shot an enemy's answer has spent goes on its next update.</summary>
@@ -551,9 +551,9 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     protected bool OutlastsTouch { get; set; }
 
     /// <summary>How it meets its target now: one that outlasts a touch stays; else, shot down, it ends on it, whatever its settings said of it.</summary>
-    private ProjectileSettings.Target MeetsTargetAs =>
-        OutlastsTouch ? ProjectileSettings.Target.PassesThroughAndRehits
-        : _shotDown ? ProjectileSettings.Target.Ends
+    private ProjectileTarget MeetsTargetAs =>
+        OutlastsTouch ? ProjectileTarget.PassesThroughAndRehits
+        : _shotDown ? ProjectileTarget.Ends
         : _settings.MeetingTarget;
 
     /// <inheritdoc/>
@@ -562,7 +562,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         Room room = Room;
         switch (_settings.MetByShot)
         {
-            case ProjectileSettings.MetBy.Destroyed:
+            case ProjectileMetBy.Destroyed:
                 // Shot down, it stays where it is: it holds still, stops shots no longer, harms what it touches and
                 // ends on it. One with an end of its own plays it, from the start again for each shot that strikes
                 // it, and leaves what it drops as that end is over, in the place it held; one with none goes on its
@@ -572,7 +572,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                 if (_settings.ShotTimeline.Length > 0)
                     PlayTimeline(_settings.ShotTimeline);
                 return HitResult.Destroyed;
-            case ProjectileSettings.MetBy.Stops:
+            case ProjectileMetBy.Stops:
                 return HitResult.Absorbed;
             default:
                 return HitResult.Ignored;
@@ -605,14 +605,14 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     {
         switch (_settings.Motion)
         {
-            case ProjectileSettings.Moves.Straight:
-            case ProjectileSettings.Moves.Accelerating:
-            case ProjectileSettings.Moves.Falling:
+            case ProjectileMoves.Straight:
+            case ProjectileMoves.Accelerating:
+            case ProjectileMoves.Falling:
                 break;
-            case ProjectileSettings.Moves.Still:
+            case ProjectileMoves.Still:
                 Velocity = PixelVelocity.Zero;
                 break;
-            case ProjectileSettings.Moves.Homing:
+            case ProjectileMoves.Homing:
                 PixelPosition target = Side == HitSide.Player ? NearestEnemy(room) ?? Position : room.Player.Position;
                 Velocity = new PixelVelocity(Toward(Velocity.X, target.X - Position.X), Toward(Velocity.Y, target.Y - Position.Y));
                 break;
@@ -629,10 +629,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     {
         switch (_settings.Motion)
         {
-            case ProjectileSettings.Moves.Accelerating:
+            case ProjectileMoves.Accelerating:
                 Velocity = new PixelVelocity(Faster(Velocity.X), Faster(Velocity.Y));
                 break;
-            case ProjectileSettings.Moves.Falling:
+            case ProjectileMoves.Falling:
                 bool wasRising = Velocity.Y.IsNegative;
                 // The limit is on how fast it falls; however fast it was thrown up, it rises as it was thrown.
                 Pixels falling = Velocity.Y + _settings.Acceleration;
@@ -717,8 +717,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         Position = target;
         bool carriesOn = _settings.MeetsTerrainBy switch
         {
-            ProjectileSettings.TerrainBy.FrontEdge => !MeetTerrainWithEdge(room, across, backward: distance.IsNegative),
-            ProjectileSettings.TerrainBy.Middle => !MeetTerrainAtMiddle(room),
+            ProjectileTerrainBy.FrontEdge => !MeetTerrainWithEdge(room, across, backward: distance.IsNegative),
+            ProjectileTerrainBy.Middle => !MeetTerrainAtMiddle(room),
             _ => !MeetTerrainWithSide(room, across, backward: distance.IsNegative, from),
         };
         OnMovedToMeetTerrain(room, across, distance);
@@ -737,8 +737,8 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
     /// <summary>Whether it meets terrain where each move ends, by what it leads with or by its middle, and not along the way.</summary>
     private bool LeadsIntoTerrain =>
-        _settings.MeetsTerrainBy is ProjectileSettings.TerrainBy.FrontEdge or ProjectileSettings.TerrainBy.LeadingSide
-            or ProjectileSettings.TerrainBy.Middle;
+        _settings.MeetsTerrainBy is ProjectileTerrainBy.FrontEdge or ProjectileTerrainBy.LeadingSide
+            or ProjectileTerrainBy.Middle;
 
     /// <summary>
     /// Tries the projectile's middle against the terrain where its move left it. Stopped, it ends there, inside what
@@ -765,7 +765,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     {
         ArgumentNullException.ThrowIfNull(room);
         var at = new PixelRect(point.X.Whole, point.Y.Whole, 1, 1);
-        bool passes = _settings.MeetingTerrain is ProjectileSettings.Terrain.PassesThrough or ProjectileSettings.Terrain.PassesThroughAndHits;
+        bool passes = _settings.MeetingTerrain is ProjectileTerrain.PassesThrough or ProjectileTerrain.PassesThroughAndHits;
         bool hitsTerrain = StrikesTerrainNow;
         // What stands as part of the room, a door's cap or a gate or its switch, is blocks to it: the square of the
         // room the point lies in stops it where such a thing lies over that square, and the thing takes its hit.
@@ -795,7 +795,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     {
         PixelRect side = LeadingStrip(across, backward);
         int way = backward ? -1 : 1;
-        bool passes = _settings.MeetingTerrain is ProjectileSettings.Terrain.PassesThrough or ProjectileSettings.Terrain.PassesThroughAndHits;
+        bool passes = _settings.MeetingTerrain is ProjectileTerrain.PassesThrough or ProjectileTerrain.PassesThroughAndHits;
         bool hitsTerrain = StrikesTerrainNow;
         EdgeStop stop = passes ? EdgeStop.None : room.Terrain.StopsEdge(side, across ? way : 0, across ? 0 : way, SlopeTreatment.Wall);
         if (hitsTerrain && (passes || stop.Stopped))
@@ -828,7 +828,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>
     /// Moves the projectile by <paramref name="distance"/>, across or down, and tries the side it then leads with
     /// against the terrain as one that meets terrain by its leading side is tried
-    /// (<see cref="ProjectileSettings.TerrainBy.LeadingSide"/>): a move of no distance tries the side where it lies.
+    /// (<see cref="ProjectileTerrainBy.LeadingSide"/>): a move of no distance tries the side where it lies.
     /// Stopped, it rests against the tile on whole pixels, no further back than where it began; it does not end, its
     /// hit lands on nothing and nothing is told. What stands as part of the room stops the side as a tile of its
     /// terrain does: a way out of the room, a wall to all but the player who leaves by it, and a solid that stands
@@ -886,7 +886,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         // of the room lies in, a door's cap or a gate: such a thing is blocks to the shot, like any others.
         ShotEdgeMeeting met = room.Terrain.MeetShotEdge(
             edge, across, Position.X.Whole, Position.Y.Whole, square => room.HasExitOver(square) || room.HasStandingSolidOver(square, _launcher));
-        bool passes = _settings.MeetingTerrain is ProjectileSettings.Terrain.PassesThrough or ProjectileSettings.Terrain.PassesThroughAndHits;
+        bool passes = _settings.MeetingTerrain is ProjectileTerrain.PassesThrough or ProjectileTerrain.PassesThroughAndHits;
         StrikeWithEdge(room, edge, across, met.Reached);
         if (passes || !met.Stops)
             return false;
@@ -917,7 +917,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
     /// <summary>Whether its hit lands on the terrain it meets now: it harms now, and its settings have it hit what it meets.</summary>
     protected bool StrikesTerrainNow => HarmsNow &&
-        _settings.MeetingTerrain is ProjectileSettings.Terrain.EndsAndHits or ProjectileSettings.Terrain.PassesThroughAndHits;
+        _settings.MeetingTerrain is ProjectileTerrain.EndsAndHits or ProjectileTerrain.PassesThroughAndHits;
 
     /// <summary>
     /// Whether the terrain stops the projectile where it stands, for one that meets it by its body or its middle: its
@@ -926,7 +926,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// </summary>
     private bool TerrainStops(Room room)
     {
-        if (_settings.MeetsTerrainBy == ProjectileSettings.TerrainBy.Body)
+        if (_settings.MeetsTerrainBy == ProjectileTerrainBy.Body)
             return room.Terrain.IsSolidIn(Area, SlopeTreatment.Wall);
         return StopsWithin(room, TerrainArea);
     }
@@ -950,7 +950,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// side meets them as it moves.
     /// </summary>
     private bool MeetsStandingThingsAtEnd =>
-        _settings.MeetsTerrainBy is ProjectileSettings.TerrainBy.FrontEdge or ProjectileSettings.TerrainBy.Middle;
+        _settings.MeetsTerrainBy is ProjectileTerrainBy.FrontEdge or ProjectileTerrainBy.Middle;
 
     /// <summary>Whether <paramref name="target"/> is a thing that stands as part of the room: one with a solid that stands as terrain.</summary>
     private static bool StandsAsPartOfRoom(IHittable target) => World.Room.IsStandingThing(target);
@@ -1004,7 +1004,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         PixelPosition previous = Position;
         Position = next;
         PixelRect area = Area;
-        bool passes = _settings.MeetingTerrain is ProjectileSettings.Terrain.PassesThrough or ProjectileSettings.Terrain.PassesThroughAndHits;
+        bool passes = _settings.MeetingTerrain is ProjectileTerrain.PassesThrough or ProjectileTerrain.PassesThroughAndHits;
         bool hitsTerrain = StrikesTerrainNow;
 
         // One that leads with its edge or its side meets the terrain where its move ends, not along the way.
@@ -1039,7 +1039,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         // that leads with its edge, and by what of it meets terrain, by any other. A thing that stands as part of
         // the room is reached here only by a shot that does not meet such things where its moves end.
         // One that touches nothing of the room reaches none of them at all.
-        bool byTerrainArea = _settings.MeetsTerrainBy != ProjectileSettings.TerrainBy.FrontEdge && _settings.MeetsRoomThings;
+        bool byTerrainArea = _settings.MeetsTerrainBy != ProjectileTerrainBy.FrontEdge && _settings.MeetsRoomThings;
         if (!MeetTargets(room, area, target => target is not Projectile and not Enemy { ActsWithObjects: false } && !StandsAsPartOfRoom(target)
             && !((byTerrainArea || !_settings.MeetsRoomThings) && target is Enemy), out _))
         {
@@ -1105,7 +1105,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                 landed |= result != HitResult.Ignored;
             }
 
-            if (landed && MeetsTargetAs == ProjectileSettings.Target.Ends)
+            if (landed && MeetsTargetAs == ProjectileTarget.Ends)
             {
                 _spentOnTheirShots |= _spent == Spent.No;
                 Spend(Spent.LeavingNothing);
@@ -1150,7 +1150,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         // tried again here, by the shot's body.
         if (StandsAsPartOfRoom(enemy))
             return false;
-        PixelRect area = enemy.ActsWithObjects && _settings.MeetsTerrainBy != ProjectileSettings.TerrainBy.FrontEdge ? TerrainArea : Area;
+        PixelRect area = enemy.ActsWithObjects && _settings.MeetsTerrainBy != ProjectileTerrainBy.FrontEdge ? TerrainArea : Area;
         MeetTargets(Room, area, target => ReferenceEquals(target, enemy), out bool answered, spends: true);
         return answered;
     }
@@ -1204,7 +1204,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                 continue;
             }
 
-            bool stays = MeetsTargetAs == ProjectileSettings.Target.StaysThroughAll;
+            bool stays = MeetsTargetAs == ProjectileTarget.StaysThroughAll;
             switch (result)
             {
                 case HitResult.Ignored:
@@ -1248,10 +1248,10 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     // goes through those; any other is gone as from a dud, with nothing of its own left behind.
                     if (stays)
                         break;
-                    if (MeetsTargetAs is ProjectileSettings.Target.PassesThrough or ProjectileSettings.Target.PassesThroughAndRehits
+                    if (MeetsTargetAs is ProjectileTarget.PassesThrough or ProjectileTarget.PassesThroughAndRehits
                         && !target.Stops(Hit, part))
                     {
-                        if (MeetsTargetAs == ProjectileSettings.Target.PassesThrough)
+                        if (MeetsTargetAs == ProjectileTarget.PassesThrough)
                             _alreadyHurt.Add(target);
                         break;
                     }
@@ -1267,7 +1267,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                     return false;
                 case HitResult.Hurt:
                 case HitResult.Destroyed:
-                    if (!stays && (MeetsTargetAs == ProjectileSettings.Target.Ends || target.Stops(Hit, part)))
+                    if (!stays && (MeetsTargetAs == ProjectileTarget.Ends || target.Stops(Hit, part)))
                     {
                         if (spends)
                         {
@@ -1279,7 +1279,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
                         return false;
                     }
 
-                    if (MeetsTargetAs == ProjectileSettings.Target.PassesThrough)
+                    if (MeetsTargetAs == ProjectileTarget.PassesThrough)
                         _alreadyHurt.Add(target);
                     break;
                 default:
@@ -1292,7 +1292,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
     /// <summary>What of the projectile meets terrain along its way: all it covers, or its middle point alone when its settings say so.</summary>
     private PixelRect TerrainArea =>
-        _settings.MeetsTerrainBy == ProjectileSettings.TerrainBy.Middle ? new PixelRect(Position.X.Whole, Position.Y.Whole, 1, 1) : Area;
+        _settings.MeetsTerrainBy == ProjectileTerrainBy.Middle ? new PixelRect(Position.X.Whole, Position.Y.Whole, 1, 1) : Area;
 
     /// <summary>
     /// Stops the projectile against terrain or something solid it has met in moving from <paramref name="previous"/>
@@ -1304,7 +1304,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         // hit has already been tried against.
         if (hitsTerrain && !LeadsIntoTerrain)
             room.Terrain.TakeHit(Hit, TerrainArea);
-        if (_settings.MeetingTerrain == ProjectileSettings.Terrain.Bounces)
+        if (_settings.MeetingTerrain == ProjectileTerrain.Bounces)
         {
             bool acrossBlocked = room.Terrain.IsSolidIn(TerrainArea.MovedBy(0, previous.Y.Whole - next.Y.Whole), SlopeTreatment.Wall);
             Velocity = acrossBlocked ? Velocity.WithX(-Velocity.X) : Velocity.WithY(-Velocity.Y);

@@ -19,6 +19,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrainTurret : Enemy
 {
+    /// <inheritdoc/>
+    public override MotherBrainTurretValues Values => (MotherBrainTurretValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MotherBrainTurretValues NewValues() => new();
+
     /// <summary>The way it points to begin with.</summary>
     [Export]
     public int StartsPointing { get; set; } = 2;
@@ -26,34 +32,6 @@ public partial class MotherBrainTurret : Enemy
     /// <summary>The first and last of the ways it may point; it turns between them through the ways from the first round to the last.</summary>
     [Export]
     public Vector2I Sweep { get; set; } = new(1, 3);
-
-    /// <summary>The least number of updates between one turn and the next; chance may make it up to 255.</summary>
-    [Export, DataValue("least_turn_wait")]
-    public int LeastTurnWait { get; set; } = 32;
-
-    /// <summary>The least number of updates between one shot and the next; chance may make it up to 255.</summary>
-    [Export, DataValue("least_fire_wait")]
-    public int LeastFireWait { get; set; } = 128;
-
-    /// <summary>The effect it leaves when it is put out, by the data file of its timeline.</summary>
-    [Export, DataValue("smoke_effect")]
-    public string SmokeEffect { get; set; } = "";
-
-    /// <summary>How far right of its place the point lies that must be in view for it to turn and fire.</summary>
-    [Export, DataValue("view_across")]
-    public int ViewAcross { get; set; } = 4;
-
-    /// <summary>How far below its place that point lies.</summary>
-    [Export, DataValue("view_down")]
-    public int ViewDown { get; set; } = 16;
-
-    /// <summary>How far from the view's left edge that point may lie.</summary>
-    [Export, DataValue("view_width")]
-    public int ViewWidth { get; set; } = 264;
-
-    /// <summary>How far from the view's top that point may lie.</summary>
-    [Export, DataValue("view_height")]
-    public int ViewHeight { get; set; } = 256;
 
     private readonly List<PixelOffset> _muzzles = [];
     private int _pointing;
@@ -103,13 +81,13 @@ public partial class MotherBrainTurret : Enemy
     }
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _muzzles.Clear();
-        _muzzles.AddRange(data.List("muzzles").Select(muzzle => PixelOffset.FromWhole(muzzle.Int("x"), muzzle.Int("y"))));
+        _muzzles.AddRange(Values.Muzzles.Select(muzzle => PixelOffset.FromWhole(muzzle.X, muzzle.Y)));
         if (_muzzles.Count != 8)
-            throw data.Problem("must give a muzzle for each of the eight ways it can point");
+            throw new InvalidDataException("A turret of Mother Brain's must be given a muzzle for each of the eight ways it can point.");
     }
 
     /// <inheritdoc/>

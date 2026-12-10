@@ -17,33 +17,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Geega : Enemy
 {
+    /// <inheritdoc/>
+    public override GeegaValues Values => (GeegaValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override GeegaValues NewValues() => new();
+
     /// <summary>How far it flies each update, as a number of pixels.</summary>
     [Export]
     public double Speed { get; set; } = 2;
-
-    /// <summary>How far in front of it Samus may be, in pixels, and still bring it out.</summary>
-    [Export, DataValue("trigger_distance")]
-    public int TriggerDistance { get; set; } = 192;
-
-    /// <summary>How near Samus's height must be to its own, in pixels, to bring it out.</summary>
-    [Export, DataValue("trigger_height")]
-    public int TriggerHeight { get; set; } = 48;
-
-    /// <summary>How many updates it waits before flying out.</summary>
-    [Export, DataValue("emergence_delay")]
-    public int EmergenceDelay { get; set; } = 24;
-
-    /// <summary>How near across it must come to Samus, in pixels, to start its swoop.</summary>
-    [Export, DataValue("swoop_distance")]
-    public int SwoopDistance { get; set; } = 48;
-
-    /// <summary>The mark of the speed curve its swoop starts from.</summary>
-    [Export, DataValue("swoop_start_mark")]
-    public int SwoopStartMark { get; set; } = 40;
-
-    /// <summary>The data file of the speed curve its swoop follows.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
 
     private enum Doing
     {

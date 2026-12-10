@@ -43,7 +43,7 @@ public sealed class StepBubbles
         if (samus.GetNodeOrNull<ActorVisual>("Visual/Picture") is not { ShownPicture: { } picture } shown || !shown.IsVisibleInTree())
             return;
 
-        Vector2I toe = ToeOf(picture, samus.Facing == Engine.Shared.Facing.Right != shown.ShownMirrored);
+        Vector2I toe = ToeOf(picture, samus.Facing == Rebirth.Shared.Facing.Right != shown.ShownMirrored);
         // The middle of the toe's pixel, as the picture is drawn: mirrored, its pixels run the other way about her.
         Vector2 at = new(shown.ShownOffset.X + toe.X + 0.5f, shown.ShownOffset.Y + toe.Y + 0.5f);
         if (shown.ShownMirrored)

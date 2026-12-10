@@ -17,14 +17,22 @@ namespace Engine.World;
 /// "picture_offset": { "x": -8, "y": -8 }
 /// </code>
 /// </remarks>
-public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IHasValues, IRemembered, Core.ISoundSource
+public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IRemembered, Core.ISoundSource
 {
     /// <inheritdoc/>
     public virtual bool MustBeRemembered => false;
 
-    /// <inheritdoc/>
+    /// <summary>The data file its values are read from (<see cref="Values"/>).</summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
+
+    private RoomObjectValues? _values;
+
+    /// <summary>The values its data file gives it, of the class its own kind reads (<see cref="NewValues"/>).</summary>
+    public virtual RoomObjectValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
+    /// <summary>A set of values of the class its kind reads its data file as: a kind with values of its own makes its own.</summary>
+    protected virtual RoomObjectValues NewValues() => new();
 
     /// <inheritdoc/>
     [Export]
@@ -53,7 +61,10 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IHasVal
     {
         _room = room;
         Position = EntityNode.StartingPlace(this, Position);
-        DataValues.Fill(this, room.Content);
+        RoomObjectValues values = NewValues();
+        room.Content.ReadData(DataFile, values.Deserialize);
+        _values = values;
+        ContentLibrary.Made(DataFile, ReadValues);
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
         {
             visual.Bind(room.Content);
@@ -70,19 +81,19 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IHasVal
     /// </summary>
     protected virtual bool GlowsFaintly => false;
 
-    /// <inheritdoc/>
-    public virtual void ReadValues(DataNode data)
+    /// <summary>
+    /// Takes from its values, once they are read, what it keeps of them in forms of its own. A kind that keeps more of
+    /// its own values takes them here too, after its base.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The values cannot be used.</exception>
+    protected virtual void ReadValues()
     {
-        EntityNode.ReadColliders(this, data);
-        if (!data.Has("picture_offset"))
+        EntityNode.SizeColliders(this, Values.Colliders);
+        if (Values.PictureOffset is not { } offset)
             return;
-        var offset = new Vector2I(data.Get("picture_offset").Int("x"), data.Get("picture_offset").Int("y"));
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
-            visual.PictureOffset = offset;
+            visual.PictureOffset = new Vector2I(offset.X, offset.Y);
     }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 
     /// <summary>Called once as the object enters its room, after its values are loaded: it asks progress about itself and sets itself up.</summary>
     protected virtual void OnEnterRoom()

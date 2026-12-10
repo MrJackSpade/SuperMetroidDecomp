@@ -20,113 +20,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Beetom : Enemy
 {
-    /// <summary>How near across Samus must be, in pixels, for it to lunge at her.</summary>
-    [Export, DataValue("lunge_distance")]
-    public int LungeDistance { get; set; } = 96;
+    /// <inheritdoc/>
+    public override BeetomValues Values => (BeetomValues)base.Values;
 
-    /// <summary>How many times Samus must change what she holds down to shake it off.</summary>
-    [Export, DataValue("shake_off_count")]
-    public int ShakeOffCount { get; set; } = 64;
-
-    /// <summary>How many updates it idles for.</summary>
-    [Export, DataValue("idle_updates")]
-    public int IdleUpdates { get; set; } = 33;
-
-    /// <summary>How many updates one spell of crawling lasts.</summary>
-    [Export, DataValue("crawl_updates")]
-    public int CrawlUpdates { get; set; } = 65;
-
-    /// <summary>How far ahead of itself it feels for floor while crawling, in pixels.</summary>
-    [Export, DataValue("ledge_reach")]
-    public int LedgeReach { get; set; } = 8;
-
-    /// <summary>How far it travels across each update of crawling, as a number of pixels.</summary>
-    [Export, DataValue("crawl_speed")]
-    public double CrawlSpeed { get; set; } = 0.25;
-
-    /// <summary>How far it travels across each update of a hop.</summary>
-    [Export, DataValue("hop_speed")]
-    public double HopSpeed { get; set; } = 0.25;
-
-    /// <summary>How far it travels across each update of a lunge.</summary>
-    [Export, DataValue("lunge_speed")]
-    public double LungeSpeed { get; set; } = 3;
-
-    /// <summary>How high a short hop carries it, in pixels.</summary>
-    [Export, DataValue("short_hop_height")]
-    public int ShortHopHeight { get; set; } = 48;
-
-    /// <summary>How high a long hop carries it, in pixels.</summary>
-    [Export, DataValue("long_hop_height")]
-    public int LongHopHeight { get; set; } = 64;
-
-    /// <summary>How high a lunge carries it, in pixels.</summary>
-    [Export, DataValue("lunge_height")]
-    public int LungeHeight { get; set; } = 48;
-
-    /// <summary>How many marks of the curve a short hop moves along each update, rising and falling.</summary>
-    [Export, DataValue("short_hop_marks")]
-    public int ShortHopMarks { get; set; } = 4;
-
-    /// <summary>How many marks of the curve a long hop moves along each update, rising and falling.</summary>
-    [Export, DataValue("long_hop_marks")]
-    public int LongHopMarks { get; set; } = 5;
-
-    /// <summary>How many marks of the curve its lunge is aimed with.</summary>
-    [Export, DataValue("lunge_aim_marks")]
-    public int LungeAimMarks { get; set; } = 3;
-
-    /// <summary>How many marks of the curve a lunge moves along each update while rising.</summary>
-    [Export, DataValue("lunge_rising_marks")]
-    public int LungeRisingMarks { get; set; } = 5;
-
-    /// <summary>How many marks of the curve a lunge moves along each update while falling.</summary>
-    [Export, DataValue("lunge_falling_marks")]
-    public int LungeFallingMarks { get; set; } = 3;
-
-    /// <summary>How many marks of the curve it moves along each update once shaken off.</summary>
-    [Export, DataValue("flung_marks")]
-    public int FlungMarks { get; set; } = 1;
-
-    /// <summary>The mark of the curve its falls speed up to and stay at.</summary>
-    [Export, DataValue("fastest_mark")]
-    public int FastestMark { get; set; } = 64;
-
-    /// <summary>How far above Samus's middle it rides while it clings, in pixels.</summary>
-    [Export, DataValue("cling_above")]
-    public int ClingAbove { get; set; } = 4;
-
-    /// <summary>How far across it is thrown the moment it is shaken off, in pixels.</summary>
-    [Export, DataValue("thrown_distance")]
-    public int ThrownDistance { get; set; } = 16;
-
-    /// <summary>How far across it travels each update after being shaken off, as a number of pixels.</summary>
-    [Export, DataValue("flung_speed")]
-    public double FlungSpeed { get; set; } = 2;
-
-    /// <summary>How far it falls each update when something has stopped a leap, as a number of pixels.</summary>
-    [Export, DataValue("drop_speed")]
-    public double DropSpeed { get; set; } = 3;
-
-    /// <summary>How many updates pass between the bites that take Samus's energy.</summary>
-    [Export, DataValue("bite_every")]
-    public int BiteEvery { get; set; } = 64;
-
-    /// <summary>How many updates pass between the sounds of it feeding.</summary>
-    [Export, DataValue("feeding_sound_every")]
-    public int FeedingSoundEvery { get; set; } = 8;
-
-    /// <summary>The least energy Samus must have for its feeding to be heard.</summary>
-    [Export, DataValue("feeding_sound_least_energy")]
-    public int FeedingSoundLeastEnergy { get; set; } = 30;
-
-    /// <summary>The sound of it feeding, by name.</summary>
-    [Export, DataValue("feeding_sound")]
-    public string FeedingSound { get; set; } = "";
-
-    /// <summary>The data file of the speed curve its leaps follow.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
+    /// <inheritdoc/>
+    protected override BeetomValues NewValues() => new();
 
     // The stages whose names begin with "Start" each take an update of their own, as the cartridge's do.
     private enum Doing

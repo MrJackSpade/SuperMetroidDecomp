@@ -23,6 +23,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class DeadSidehopper : Enemy
 {
+    /// <inheritdoc/>
+    public override DeadSidehopperValues Values => (DeadSidehopperValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override DeadSidehopperValues NewValues() => new();
+
     /// <summary>
     /// A drained husk that crumbles to dust gives off no light, the faint glow of every enemy included (the owner's,
     /// 2026-12-03, #4437: "the "dusted" enemies that crumble when you touch them should not emit light").
@@ -51,30 +57,6 @@ public partial class DeadSidehopper : Enemy
     /// <summary>How far its body reaches up and down from its middle while it lives, in pixels; drained, its colliders are the husk's.</summary>
     [Export]
     public int LivingHalfHeight { get; set; } = 21;
-
-    /// <summary>How many updates it pauses between hops.</summary>
-    [Export, DataValue("pause_updates")]
-    public int PauseUpdates { get; set; } = 65;
-
-    /// <summary>How many updates each shade of its draining lasts.</summary>
-    [Export, DataValue("drain_step_updates")]
-    public int DrainStepUpdates { get; set; } = 8;
-
-    /// <summary>How many rows of the husk there are to crumble: the height of its picture.</summary>
-    [Export, DataValue("rows")]
-    public int Rows { get; set; } = 40;
-
-    /// <summary>How many updates after Samus comes to rest against the husk that it starts to crumble.</summary>
-    [Export, DataValue("disturbed_updates")]
-    public int DisturbedUpdates { get; set; } = 16;
-
-    /// <summary>The effect of the dust it crumbles into, by the data file of its timeline.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The sound of it crumbling, by name.</summary>
-    [Export, DataValue("dust_sound")]
-    public string DustSound { get; set; } = "";
 
     /// <summary>Where its dust rises from, from its middle, in pixels.</summary>
     [Export]
@@ -131,13 +113,13 @@ public partial class DeadSidehopper : Enemy
     private const int LatchedOn = 1;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _drain = [.. data.List("drain").Select(ColourChange.Read)];
-        _drained = ColourChange.Read(data.Get("drained"));
+        base.ReadValues();
+        _drain = [.. Values.Drain.Select(ColourChange.From)];
+        _drained = ColourChange.From(Values.Drained);
         if (_drain.Length != DrainStages - LatchedOn)
-            throw new ContentException(data.File, $"lists {_drain.Length} steps of the dead Sidehopper's drain's colours, not {DrainStages - LatchedOn}");
+            throw new InvalidDataException($"The dead Sidehopper's data lists {_drain.Length} steps of its drain's colours, not {DrainStages - LatchedOn}.");
     }
 
     /// <summary>Shows <paramref name="colours"/> on its pictures, in place of the drain's colours shown before.</summary>

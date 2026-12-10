@@ -17,6 +17,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Choot : Enemy
 {
+    /// <inheritdoc/>
+    public override ChootValues Values => (ChootValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override ChootValues NewValues() => new();
+
     /// <summary>The way it floats down, by the name of one of its falling paths.</summary>
     [Export]
     public string FallingPath { get; set; } = "";
@@ -28,18 +34,6 @@ public partial class Choot : Enemy
     /// <summary>How many updates it waits, once Samus is near, before it springs.</summary>
     [Export]
     public int JumpDelay { get; set; } = 16;
-
-    /// <summary>How near across Samus must come, in pixels, to set it off.</summary>
-    [Export, DataValue("reach")]
-    public int Reach { get; set; } = 80;
-
-    /// <summary>The data file of the speed curve its spring follows.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
-
-    /// <summary>How far along the curve its spring moves each update, in 256ths of a mark.</summary>
-    [Export, DataValue("ascent_step")]
-    public int AscentStep { get; set; } = 256;
 
     private sealed record Path(int LoopFall, IReadOnlyList<(PixelOffset Offset, int Updates)> Samples);
 
@@ -64,15 +58,14 @@ public partial class Choot : Enemy
     private int _swingsLeft;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _paths.Clear();
-        foreach ((string name, DataNode path) in data.Get("falling_paths").Entries())
+        foreach ((string name, ChootPathData path) in Values.FallingPaths)
         {
-            var samples = path.List("samples")
-                .Select(sample => (PixelOffset.FromWhole(sample.Int("x"), sample.Int("y")), sample.Int("updates"))).ToList();
-            _paths[name] = new Path(path.Int("loop_fall"), samples);
+            var samples = path.Samples.Select(sample => (PixelOffset.FromWhole(sample.X, sample.Y), sample.Updates)).ToList();
+            _paths[name] = new Path(path.LoopFall, samples);
         }
     }
 

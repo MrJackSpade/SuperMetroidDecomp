@@ -21,6 +21,12 @@ namespace Game.Objects;
 /// </remarks>
 public partial class CeresElevatorDoor : RoomObject
 {
+    /// <inheritdoc/>
+    public override CeresElevatorDoorValues Values => (CeresElevatorDoorValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override CeresElevatorDoorValues NewValues() => new();
+
     /// <summary>The shaft's picture, whose platform and glow it keeps flickering.</summary>
     [Export]
     public NodePath Floor { get; set; } = new();
@@ -28,22 +34,6 @@ public partial class CeresElevatorDoor : RoomObject
     /// <summary>The platform's two pictures.</summary>
     [Export]
     public Godot.Collections.Array<string> PlatformPictures { get; set; } = [];
-
-    /// <summary>The picture of it shut.</summary>
-    [Export, DataValue("blocked")]
-    public string BlockedPicture { get; set; } = "";
-
-    /// <summary>The effect of a blast, by the data file of its timeline.</summary>
-    [Export, DataValue("explosion")]
-    public string ExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of a burst of smoke.</summary>
-    [Export, DataValue("smoke")]
-    public string SmokeEffect { get; set; } = "";
-
-    /// <summary>The sound of a blast, by name.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
 
     private enum Phase
     {
@@ -77,12 +67,12 @@ public partial class CeresElevatorDoor : RoomObject
     private int _blast;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _glow = [.. data.List("glow").Select(ColourChange.Read)];
+        base.ReadValues();
+        _glow = [.. Values.Glow.Select(ColourChange.From)];
         if (_glow.Length == 0)
-            throw data.Get("glow").Problem("must give at least one step of the room's glow");
+            throw new InvalidDataException("The Ceres elevator door must be given at least one step of the room's glow.");
     }
 
     /// <inheritdoc/>

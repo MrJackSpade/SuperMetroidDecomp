@@ -14,29 +14,11 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "free" and "attached".</remarks>
 public partial class Mochtroid : Enemy
 {
-    /// <summary>The fastest it flies, in pixels an update.</summary>
-    [Export, DataValue("fastest_flight")]
-    public int FastestFlight { get; set; } = 3;
+    /// <inheritdoc/>
+    public override MochtroidValues Values => (MochtroidValues)base.Values;
 
-    /// <summary>How far it creeps toward Samus each update while it touches her, in pixels.</summary>
-    [Export, DataValue("attached_speed")]
-    public int AttachedSpeed { get; set; } = 1;
-
-    /// <summary>How many updates of touching Samus pass between its bites.</summary>
-    [Export, DataValue("bite_every")]
-    public int BiteEvery { get; set; } = 80;
-
-    /// <summary>How many updates pass between the sounds of it feeding.</summary>
-    [Export, DataValue("feeding_sound_every")]
-    public int FeedingSoundEvery { get; set; } = 8;
-
-    /// <summary>The least energy Samus must have for its feeding to be heard.</summary>
-    [Export, DataValue("feeding_sound_least_energy")]
-    public int FeedingSoundLeastEnergy { get; set; } = 30;
-
-    /// <summary>The sound of it feeding, by name.</summary>
-    [Export, DataValue("feeding_sound")]
-    public string FeedingSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override MochtroidValues NewValues() => new();
 
     private bool _touching;
     private int _biteIn;

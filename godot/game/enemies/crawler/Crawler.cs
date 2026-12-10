@@ -15,6 +15,12 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are named for the surface it is on: "floor", "ceiling", "left_wall" and "right_wall".</remarks>
 public partial class Crawler : Enemy
 {
+    /// <inheritdoc/>
+    public override CrawlerValues Values => (CrawlerValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override CrawlerValues NewValues() => new();
+
     /// <summary>The side the surface it starts on is on.</summary>
     [Export]
     public SurfaceCrawl.Clings StartsOn { get; set; } = SurfaceCrawl.Clings.Below;
@@ -37,14 +43,6 @@ public partial class Crawler : Enemy
     [Export]
     public double CrawlSpeed { get; set; } = 0.5;
 
-    /// <summary>The speed it takes on landing from a fall when it was placed with none.</summary>
-    [Export, DataValue("landing_speed")]
-    public double LandingSpeed { get; set; } = 0.5;
-
-    /// <summary>Whether it turns toward Samus when it is free to go either way along its surface.</summary>
-    [Export, DataValue("pursues")]
-    public bool Pursues { get; set; }
-
     /// <summary>
     /// The shake that makes it let go of its surface, as its data gives it ("falls_with_shake": a super missile
     /// striking a wall); none where its data gives none. Only that shake does, and only as it begins.
@@ -52,10 +50,10 @@ public partial class Crawler : Enemy
     private RoomShake? _fallsWith;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _fallsWith = data.Has("falls_with_shake") ? RoomShake.Read(data.Get("falls_with_shake")) : null;
+        base.ReadValues();
+        _fallsWith = Values.FallsWithShake is { } shake ? RoomShake.From(shake) : null;
     }
 
     private readonly SurfaceCrawl _crawl = new();

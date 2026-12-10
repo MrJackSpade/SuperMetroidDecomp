@@ -19,59 +19,16 @@ namespace Game.Enemies;
 /// it. Its own data names the others: "jump_start_timeline", whose cue "jump" launches it; "falling_timeline"; and
 /// "landed_timeline", whose cue "wait" sets it waiting again, standing as it landed.
 /// </remarks>
-public partial class KagoBug : Projectile, IHasValues
+public partial class KagoBug : Projectile
 {
+    private KagoBugValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public KagoBugValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>The upward speed its lowest jump starts with, in pixels.</summary>
-    [Export, DataValue("jump_speed")]
-    public int JumpSpeed { get; set; } = 8;
-
-    /// <summary>How far it travels across each update of a jump, as a number of pixels.</summary>
-    [Export, DataValue("across_speed")]
-    public double AcrossSpeed { get; set; } = 2;
-
-    /// <summary>The downward speed it gains each update in the air.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.875;
-
-    /// <summary>The downward speed its fall starts with when something stops its jump.</summary>
-    [Export, DataValue("fall_start_speed")]
-    public double FallStartSpeed { get; set; } = 1;
-
-    /// <summary>The fewest updates it waits on the ground.</summary>
-    [Export, DataValue("shortest_wait")]
-    public int ShortestWait { get; set; } = 2;
-
-    /// <summary>How far across from its hive it must be, in pixels, before it always jumps back toward it.</summary>
-    [Export, DataValue("homing_distance")]
-    public int HomingDistance { get; set; } = 48;
-
-    /// <summary>How far across from its hive it must be, in pixels, before shots can land on it.</summary>
-    [Export, DataValue("clear_distance")]
-    public int ClearDistance { get; set; } = 23;
-
-    /// <summary>The sound it makes once, by name: a few updates into the air on its first jump.</summary>
-    [Export, DataValue("sound")]
-    public string BugSound { get; set; } = "";
-
-    /// <summary>How many updates of jumping and falling pass, after its first wait, before it makes its sound.</summary>
-    [Export, DataValue("first_sound_after")]
-    public int FirstSoundAfter { get; set; } = 3;
-
-    /// <summary>The data file of the timeline it sets itself to jump on.</summary>
-    [Export, DataValue("jump_start_timeline")]
-    public string JumpStartTimeline { get; set; } = "";
-
-    /// <summary>The data file of the timeline it falls on.</summary>
-    [Export, DataValue("falling_timeline")]
-    public string FallingTimeline { get; set; } = "";
-
-    /// <summary>The data file of the timeline it lands on.</summary>
-    [Export, DataValue("landed_timeline")]
-    public string LandedTimeline { get; set; } = "";
 
     private enum Doing
     {
@@ -88,14 +45,6 @@ public partial class KagoBug : Projectile, IHasValues
     private Countdown _untilSound;
     private bool _clear;
     private PixelPosition _hiveAt;
-
-    /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 
     /// <summary>It moves itself against the blocks; its speed is what it leaves its place with.</summary>
     protected override bool MovesItself => true;
@@ -116,7 +65,7 @@ public partial class KagoBug : Projectile, IHasValues
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
 
         // It comes out where its hive is. Its first wait is a few updates longer by chance, read from the number
         // last drawn rather than a fresh one.
@@ -251,5 +200,13 @@ public partial class KagoBug : Projectile, IHasValues
     {
         _doing = Doing.Falling;
         PlayTimeline(FallingTimeline);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new KagoBugValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

@@ -21,7 +21,7 @@ public partial class StandInValues : Node, IHasValues
 
     /// <summary>A value that is one of a set of names.</summary>
     [Export, DataValue("facing")]
-    public Engine.Shared.Facing Facing { get; set; }
+    public Rebirth.Shared.Facing Facing { get; set; }
 
     /// <summary>Something that is not a value: it is always edited and saved in the editor.</summary>
     [Export]

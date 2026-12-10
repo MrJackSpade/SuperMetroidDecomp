@@ -19,47 +19,21 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class DeadTorizo : Enemy
 {
+    /// <inheritdoc/>
+    public override DeadTorizoValues Values => (DeadTorizoValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override DeadTorizoValues NewValues() => new();
+
     /// <summary>
     /// A drained husk that crumbles to dust gives off no light, the faint glow of every enemy included (the owner's,
     /// 2026-12-03, #4437: "the "dusted" enemies that crumble when you touch them should not emit light").
     /// </summary>
     protected override bool GlowsFaintly => false;
 
-    /// <summary>The timeline it lies in.</summary>
-    [Export, DataValue("look")]
-    public string LiesIn { get; set; } = "corpse";
-
-    /// <summary>How many rows of it there are to crumble: the height of its picture.</summary>
-    [Export, DataValue("rows")]
-    public int Rows { get; set; } = 96;
-
-    /// <summary>How many updates after Samus comes to rest against it that it starts to crumble.</summary>
-    [Export, DataValue("disturbed_updates")]
-    public int DisturbedUpdates { get; set; } = 16;
-
-    /// <summary>The effect of the dust it crumbles into, by the data file of its timeline.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The sound of it crumbling, by name.</summary>
-    [Export, DataValue("dust_sound")]
-    public string DustSound { get; set; } = "";
-
     /// <summary>Where its dust rises from, in the room's pixels; each puff a little further along.</summary>
     [Export]
     public Vector2I DustPlace { get; set; } = new(272, 188);
-
-    /// <summary>How many rows the heap of sand has.</summary>
-    [Export, DataValue("sand_rows")]
-    public int SandRows { get; set; } = 16;
-
-    /// <summary>How many of them gather.</summary>
-    [Export, DataValue("sand_lines")]
-    public int SandLines { get; set; } = 15;
-
-    /// <summary>How many updates each takes to gather.</summary>
-    [Export, DataValue("sand_line_updates")]
-    public int SandLineUpdates { get; set; } = 15;
 
     private sealed record Area(int Left, int Top, int Right, int Bottom);
 
@@ -73,11 +47,11 @@ public partial class DeadTorizo : Enemy
     private int _restY;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _touchAreas.Clear();
-        _touchAreas.AddRange(data.List("touch_areas").Select(area => new Area(area.Int("left"), area.Int("top"), area.Int("right"), area.Int("bottom"))));
+        _touchAreas.AddRange(Values.TouchAreas.Select(area => new Area(area.Left, area.Top, area.Right, area.Bottom)));
     }
 
     /// <inheritdoc/>

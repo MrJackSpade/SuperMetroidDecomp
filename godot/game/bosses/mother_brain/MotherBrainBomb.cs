@@ -18,39 +18,16 @@ namespace Game.Enemies;
 /// Its data names the shot of its "flare", the fire it leaves, the "flame_damage" that fire's flames deal, and the
 /// effects of its "dust_effect" and "explosion_effect". Its settings say what it may leave when destroyed.
 /// </remarks>
-public partial class MotherBrainBomb : Projectile, IHasValues
+public partial class MotherBrainBomb : Projectile
 {
+    private MotherBrainBombValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public MotherBrainBombValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>The data file of the shot of the fire it leaves.</summary>
-    [Export, DataValue("flare")]
-    public string Flare { get; set; } = "";
-
-    /// <summary>The damage the flames of the fire it leaves deal: that of the fire of its room's area.</summary>
-    [Export, DataValue("flame_damage")]
-    public int FlameDamage { get; set; }
-
-    /// <summary>The effect it leaves when one of Samus's bombs destroys it.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The effect of its burst.</summary>
-    [Export, DataValue("explosion_effect")]
-    public string ExplosionEffect { get; set; } = "";
-
-    /// <summary>The sound of its burst.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
-
-    /// <summary>How far down the room the floor it bounces on is.</summary>
-    [Export, DataValue("floor")]
-    public int Floor { get; set; } = 208;
-
-    /// <summary>How far across the room the wall it turns back at is.</summary>
-    [Export, DataValue("right_wall")]
-    public int RightWall { get; set; } = 240;
 
     private static readonly Pixels FallAcceleration = Pixels.FromNumber(7 / 256.0);
     private static readonly Pixels FallDrag = Pixels.FromNumber(1 / 128.0);
@@ -71,14 +48,6 @@ public partial class MotherBrainBomb : Projectile, IHasValues
     public int Flames { get; set; }
 
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
     public override HitResult TakeHit(Hit hit, Collider part)
     {
         if (!hit.Carries(new HitKind(HitKinds.Bomb)))
@@ -97,7 +66,7 @@ public partial class MotherBrainBomb : Projectile, IHasValues
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
     }
@@ -153,5 +122,13 @@ public partial class MotherBrainBomb : Projectile, IHasValues
             room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(ExplosionEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (ExplosionSound.Length > 0)
             room.Session.Sounds.Request(ExplosionSound, priority: SoundPriority.Low, from: this);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new MotherBrainBombValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

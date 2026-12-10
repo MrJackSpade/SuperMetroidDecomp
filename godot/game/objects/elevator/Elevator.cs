@@ -61,10 +61,10 @@ public partial class Elevator : RoomObject
     public override bool ActsWithEnemies => true;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _timelines = TimelineSet.ReadFrom(data);
+        base.ReadValues();
+        _timelines = TimelineSet.From(DataFile, Values.Timelines);
     }
 
     /// <inheritdoc/>

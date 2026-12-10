@@ -1615,7 +1615,7 @@ public partial class FxShots : Node
             // A row "_spitleft" has Ridley launch a fireball at (60, 120) heading left at four pixels an update, on its twentieth update (#4648).
             if (name.Contains("_spitleft", StringComparison.Ordinal) && _frames == 20)
                 typeof(Engine.Actors.Enemy).GetMethod("Fire", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(Everything(_loop).OfType<Game.Enemies.Ridley>().First(),
-                    ["fireball", Engine.Shared.PixelPosition.FromWhole(60, 120), new Engine.Shared.PixelVelocity(Engine.Shared.Pixels.FromWhole(-4), Engine.Shared.Pixels.FromWhole(0)), false]);
+                    ["fireball", Engine.Shared.PixelPosition.FromWhole(60, 120), new Engine.Shared.PixelVelocity(Pixels.FromWhole(-4), Pixels.FromWhole(0)), false]);
 
             if (name.Contains("_fireballlog", StringComparison.Ordinal) && Everything(_loop).OfType<Game.Enemies.RidleyFireball>().Any())
                 GD.Print($"[fireball] f{_frames} " + string.Join(" | ", Everything(_loop).OfType<Game.Enemies.RidleyFireball>().Select(f => $"{f.Position} ended {f.HasEnded}")));
@@ -1758,7 +1758,7 @@ public partial class FxShots : Node
             {
                 Engine.World.Room bombRoom = Everything(_loop).OfType<Engine.World.Room>().First();
                 Engine.Actors.ShotType bombType = Engine.Actors.ShotType.Read(bombRoom.Content.ReadData("bosses/mother_brain.json").Get("shots").Get("bomb"), bombRoom.Content);
-                var bomb = (Game.Enemies.MotherBrainBomb)bombType.Launch(Engine.Shared.PixelPosition.FromWhole(72, 120), new Engine.Shared.PixelVelocity(Engine.Shared.Pixels.FromNumber(0.875), Engine.Shared.Pixels.FromWhole(1)), Engine.Shared.HitSide.Enemies, Everything(_loop).OfType<Game.Enemies.MotherBrain>().First(), null);
+                var bomb = (Game.Enemies.MotherBrainBomb)bombType.Launch(Engine.Shared.PixelPosition.FromWhole(72, 120), new Engine.Shared.PixelVelocity(Pixels.FromNumber(0.875), Pixels.FromWhole(1)), Engine.Shared.HitSide.Enemies, Everything(_loop).OfType<Game.Enemies.MotherBrain>().First(), null);
                 if (!bombRoom.Spawn(bomb))
                     throw new InvalidOperationException("The room had no place free for the bomb.");
                 bomb.Flames = 7;
@@ -1989,7 +1989,7 @@ public partial class FxShots : Node
                     var samusAt = _loop.Session.Player.Position;
                     int across = samusAt.X.Whole < shooter.Position.X.Whole ? -2 : 2;
                     typeof(Engine.Actors.Enemy).GetMethod("Fire", BindingFlags.NonPublic | BindingFlags.Instance)!
-                        .Invoke(shooter, [firing.Groups[2].Value, shooter.Position, new Engine.Shared.PixelVelocity(Engine.Shared.Pixels.FromWhole(across), Engine.Shared.Pixels.Zero), false]);
+                        .Invoke(shooter, [firing.Groups[2].Value, shooter.Position, new Engine.Shared.PixelVelocity(Pixels.FromWhole(across), Pixels.Zero), false]);
                 }
             }
 

@@ -26,13 +26,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class NinjaPirate : SpacePirate, ITurnsShots
 {
-    /// <summary>How many updates it cannot be hit after it has turned a shot away.</summary>
-    [Export, DataValue("reflect_unhittable_updates")]
-    public int ReflectUnhittableUpdates { get; set; } = 10;
+    /// <inheritdoc/>
+    public override NinjaPirateValues Values => (NinjaPirateValues)base.Values;
 
-    /// <summary>The sound of a shot it turns away.</summary>
-    [Export, DataValue("reflect_sound")]
-    public string ReflectSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override NinjaPirateValues NewValues() => new();
 
     /// <summary>What a box of the gold one's picture does with a beam or a missile.</summary>
     private enum Box
@@ -60,23 +58,21 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     private const string GoldColours = "Gold";
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _gold = Engine.Ui.ColourChange.Read(data.Get("gold_colours"));
+        base.ReadValues();
+        _gold = Engine.Ui.ColourChange.From(Values.GoldColours);
         _boxes.Clear();
-        foreach ((string name, DataNode pose) in data.Get("poses").Entries())
+        foreach ((string name, PiratePoseData pose) in Values.Poses)
         {
-            if (!pose.Has("shots"))
-                continue;
-            foreach ((string part, DataNode answer) in pose.Get("shots").Entries())
+            foreach ((string part, string answer) in pose.Shots ?? [])
             {
-                _boxes[(name, part)] = answer.AsText() switch
+                _boxes[(name, part)] = answer switch
                 {
                     "plain" => Box.Plain,
                     "vulnerable" => Box.Vulnerable,
                     "armour" => Box.Armour,
-                    string other => throw answer.Problem($"is \"{other}\", which is not \"plain\", \"vulnerable\" or \"armour\""),
+                    string other => throw new InvalidDataException($"The part \"{part}\" of the pose \"{name}\" answers shots as \"{other}\", which is not \"plain\", \"vulnerable\" or \"armour\"."),
                 };
             }
         }
@@ -117,66 +113,6 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <summary>How far apart its two posts are, in pixels.</summary>
     [Export]
     public int PostDistance { get; set; } = 128;
-
-    /// <summary>How near across Samus must come, in pixels, to rouse it.</summary>
-    [Export, DataValue("activation_distance")]
-    public int ActivationDistance { get; set; } = 128;
-
-    /// <summary>How near a shot must come, in pixels across and down, to make it flinch.</summary>
-    [Export, DataValue("flinch_distance")]
-    public int FlinchDistance { get; set; } = 32;
-
-    /// <summary>How near the middle between its posts Samus must be, in pixels, for it to somersault or dive.</summary>
-    [Export, DataValue("midpoint_distance")]
-    public int MidpointDistance { get; set; } = 32;
-
-    /// <summary>How near Samus must be, in pixels across and down, for it to kick.</summary>
-    [Export, DataValue("kick_distance")]
-    public int KickDistance { get; set; } = 40;
-
-    /// <summary>The speed across its somersault gains, then loses, each update, as a number of pixels.</summary>
-    [Export, DataValue("spin_speed_change")]
-    public double SpinSpeedChange { get; set; } = 0.125;
-
-    /// <summary>How far its somersault climbs, then falls, each update, in pixels.</summary>
-    [Export, DataValue("spin_climb_step")]
-    public int SpinClimbStep { get; set; } = 2;
-
-    /// <summary>The speed its leap into a dive starts with, and the dive itself, in pixels an update.</summary>
-    [Export, DataValue("dive_start_speed")]
-    public int DiveStartSpeed { get; set; } = 6;
-
-    /// <summary>The speed its leap, and its dive, lose each update, as a number of pixels.</summary>
-    [Export, DataValue("dive_speed_change")]
-    public double DiveSpeedChange { get; set; } = 0.25;
-
-    /// <summary>How far across its dive carries it each update, in pixels.</summary>
-    [Export, DataValue("dive_step")]
-    public int DiveStep { get; set; } = 5;
-
-    /// <summary>How far it runs each update on its way back to a post, in pixels.</summary>
-    [Export, DataValue("return_step")]
-    public int ReturnStep { get; set; } = 2;
-
-    /// <summary>How many updates pass between its chances to throw its claws.</summary>
-    [Export, DataValue("claw_attack_every")]
-    public int ClawAttackEvery { get; set; } = 64;
-
-    /// <summary>The effect of the dust it kicks up landing, by the data file of its timeline.</summary>
-    [Export, DataValue("landing_dust_effect")]
-    public string LandingDustEffect { get; set; } = "";
-
-    /// <summary>How far to either side of it the dust rises, in pixels.</summary>
-    [Export, DataValue("landing_dust_spread")]
-    public int LandingDustSpread { get; set; } = 8;
-
-    /// <summary>How far below its middle the dust rises from, in pixels.</summary>
-    [Export, DataValue("landing_dust_drop")]
-    public int LandingDustDrop { get; set; } = 28;
-
-    /// <summary>How many more drops it scatters about itself as it is destroyed, beside its own; the gold one scatters them.</summary>
-    [Export, DataValue("scattered_drops")]
-    public int ScatteredDrops { get; set; }
 
     /// <inheritdoc/>
     protected override void OnDied()

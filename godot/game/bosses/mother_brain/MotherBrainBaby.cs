@@ -23,44 +23,18 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrainBaby : Enemy
 {
+    /// <inheritdoc/>
+    public override MotherBrainBabyValues Values => (MotherBrainBabyValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MotherBrainBabyValues NewValues() => new();
+
     /// <summary>A plasma beam stops on it, as the cartridge's does: it is one of the few a beam does not pass through.</summary>
     public override bool Stops(Hit hit, Collider part) => hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
-
-    /// <summary>Its cry.</summary>
-    [Export, DataValue("cry_sound")]
-    public string CrySound { get; set; } = "";
-
-    /// <summary>The cry it gives now and then as it comes to Samus.</summary>
-    [Export, DataValue("remorse_cry_sound")]
-    public string RemorseCrySound { get; set; } = "";
-
-    /// <summary>The sound of its death.</summary>
-    [Export, DataValue("death_sound")]
-    public string DeathSound { get; set; } = "";
-
-    /// <summary>The sound of the energy it gives Samus.</summary>
-    [Export, DataValue("heal_sound")]
-    public string HealSound { get; set; } = "";
-
-    /// <summary>The sound of the blasts of its death.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
-
-    /// <summary>The effect of the dust it leaves as it lets go of Mother Brain.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The effect of the blasts of its death.</summary>
-    [Export, DataValue("explosion_effect")]
-    public string ExplosionEffect { get; set; } = "";
 
     /// <summary>The music that plays once it is dead, by name.</summary>
     [Export]
     public string SamusThemeMusic { get; set; } = "";
-
-    /// <summary>How much of Mother Brain's rings it can take while it shields Samus.</summary>
-    [Export, DataValue("shielding_health")]
-    public int ShieldingHealth { get; set; } = 3200;
 
     /// <summary>Where it comes in, in the room's pixels.</summary>
     [Export]
@@ -165,13 +139,12 @@ public partial class MotherBrainBaby : Enemy
     public bool IsSpent => _health == 0;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        DataNode colours = data.Get("colours");
-        _arrived = Engine.Ui.ColourChange.Read(colours.Get("arrived"));
+        base.ReadValues();
+        _arrived = Engine.Ui.ColourChange.From(Values.Colours.Arrived);
         _fade.Clear();
-        _fade.AddRange(colours.List("fade").Select(Engine.Ui.ColourChange.Read));
+        _fade.AddRange(Values.Colours.Fade.Select(Engine.Ui.ColourChange.From));
     }
 
     /// <summary>Says whose fight it has come to.</summary>

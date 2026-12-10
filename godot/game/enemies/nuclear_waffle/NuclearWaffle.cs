@@ -22,6 +22,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class NuclearWaffle : Enemy
 {
+    /// <inheritdoc/>
+    public override NuclearWaffleValues Values => (NuclearWaffleValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override NuclearWaffleValues NewValues() => new();
+
     /// <summary>How far its sweep turns each update, in 256ths of an angle step.</summary>
     [Export]
     public int TurnSpeed { get; set; } = 256;
@@ -37,38 +43,6 @@ public partial class NuclearWaffle : Enemy
     /// <summary>How many updates it waits in the lava between sweeps.</summary>
     [Export]
     public int WaitUpdates { get; set; } = 64;
-
-    /// <summary>The middle of its sweep, in angle steps: straight up, a turn on so that the sweep never passes nothing.</summary>
-    [Export, DataValue("sweep_middle")]
-    public int SweepMiddle { get; set; } = 320;
-
-    /// <summary>How far to either side of its middle the sweep reaches, in angle steps.</summary>
-    [Export, DataValue("sweep_reach")]
-    public int SweepReach { get; set; } = 80;
-
-    /// <summary>How far to either side of its middle the lava's surface is, in angle steps, where it splashes.</summary>
-    [Export, DataValue("surface_reach")]
-    public int SurfaceReach { get; set; } = 64;
-
-    /// <summary>How far behind one another its burning links follow, in angle steps; the others lie halfway between.</summary>
-    [Export, DataValue("link_spacing")]
-    public int LinkSpacing { get; set; } = 24;
-
-    /// <summary>The effect of the lava splashing where a part of it breaks the surface, by the data file of its timeline.</summary>
-    [Export, DataValue("splash_effect")]
-    public string SplashEffect { get; set; } = "";
-
-    /// <summary>The effect thrown up to the left as it breaks the surface.</summary>
-    [Export, DataValue("left_burst_effect")]
-    public string LeftBurstEffect { get; set; } = "";
-
-    /// <summary>The effect thrown up to the right as it breaks the surface.</summary>
-    [Export, DataValue("right_burst_effect")]
-    public string RightBurstEffect { get; set; } = "";
-
-    /// <summary>The sound of it breaking the surface on its way out, by name.</summary>
-    [Export, DataValue("surface_sound")]
-    public string SurfaceSound { get; set; } = "";
 
     private const int BurningLinks = 4;
     private const int TrailLinks = 3;

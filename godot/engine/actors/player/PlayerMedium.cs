@@ -125,31 +125,27 @@ public partial class PlayerMedium : Resource
         return medium;
     }
 
-    /// <summary>Reads the medium named <paramref name="name"/> from a data file's group.</summary>
-    public static PlayerMedium Read(string name, DataNode data)
+    /// <summary>The medium named <paramref name="name"/> that <paramref name="data"/> writes.</summary>
+    public static PlayerMedium From(string name, PlayerMediumData data)
     {
+        ArgumentNullException.ThrowIfNull(data);
         var medium = new PlayerMedium
         {
             MediumName = name,
-            Gravity = data.Distance("gravity").ToNumber(),
-            FallSpeedLimit = data.Distance("fall_speed_limit").ToNumber(),
-            JumpSpeed = data.Distance("jump_speed").ToNumber(),
-            WallJumpSpeed = data.Has("wall_jump_speed") ? data.Distance("wall_jump_speed").ToNumber() : data.Distance("jump_speed").ToNumber(),
-            KnockbackUpSpeed = data.Has("knockback_up_speed") ? data.Distance("knockback_up_speed").ToNumber() : 0,
+            Gravity = data.Gravity,
+            FallSpeedLimit = data.FallSpeedLimit,
+            JumpSpeed = data.JumpSpeed,
+            WallJumpSpeed = data.WallJumpSpeed ?? data.JumpSpeed,
+            KnockbackUpSpeed = data.KnockbackUpSpeed ?? 0,
         };
-        medium.BoostedJumpSpeed = data.Has("boosted_jump_speed") ? data.Distance("boosted_jump_speed").ToNumber() : medium.JumpSpeed;
-        medium.BoostedWallJumpSpeed = data.Has("boosted_wall_jump_speed") ? data.Distance("boosted_wall_jump_speed").ToNumber() : medium.WallJumpSpeed;
-        foreach ((string state, DataNode values) in data.Get("moves").Entries())
-            medium.Moves[state] = MoveValues.Read(values);
-        if (data.Has("speeds"))
-        {
-            foreach ((string speed, DataNode value) in data.Get("speeds").Entries())
-                medium.Speeds[speed] = value.AsPixels().ToNumber();
-        }
-
-        if (data.Has("picture_hold"))
-            medium.PictureHold = data.Get("picture_hold").AsInt();
-
+        medium.BoostedJumpSpeed = data.BoostedJumpSpeed ?? medium.JumpSpeed;
+        medium.BoostedWallJumpSpeed = data.BoostedWallJumpSpeed ?? medium.WallJumpSpeed;
+        foreach ((string state, MoveData values) in data.Moves)
+            medium.Moves[state] = new MoveValues { Acceleration = values.Acceleration, TopSpeed = values.TopSpeed, Deceleration = values.Deceleration };
+        foreach ((string speed, double value) in data.Speeds ?? [])
+            medium.Speeds[speed] = value;
+        if (data.PictureHold is { } hold)
+            medium.PictureHold = hold;
         return medium;
     }
 }

@@ -21,6 +21,12 @@ namespace Game.Objects;
 /// </remarks>
 public partial class Dachora : Creature
 {
+    /// <inheritdoc/>
+    public override DachoraValues Values => (DachoraValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override DachoraValues NewValues() => new();
+
     /// <summary>The way it faces to begin with.</summary>
     [Export]
     public Facing StartsFacing { get; set; } = Facing.Left;
@@ -40,38 +46,6 @@ public partial class Dachora : Creature
     /// <summary>How fast things fall here, in pixels an update each update.</summary>
     [Export]
     public double Gravity { get; set; } = 0.109375;
-
-    /// <summary>How many updates each echo it leaves as it shoots up lasts.</summary>
-    [Export, DataValue("echo_updates")]
-    public int EchoUpdates { get; set; } = 8;
-
-    /// <summary>How many updates apart it leaves its echoes as it shoots up.</summary>
-    [Export, DataValue("echo_spacing")]
-    public int EchoSpacing { get; set; } = 2;
-
-    /// <summary>The sound of it noticing Samus, by name.</summary>
-    [Export, DataValue("activation_sound")]
-    public string ActivationSound { get; set; } = "";
-
-    /// <summary>The sound of it running at full speed.</summary>
-    [Export, DataValue("speed_sound")]
-    public string SpeedSound { get; set; } = "";
-
-    /// <summary>The sound that takes the place of that one when it stops.</summary>
-    [Export, DataValue("speed_stop_sound")]
-    public string SpeedStopSound { get; set; } = "";
-
-    /// <summary>The sound of it gathering itself.</summary>
-    [Export, DataValue("charge_sound")]
-    public string ChargeSound { get; set; } = "";
-
-    /// <summary>The sound of it shooting up.</summary>
-    [Export, DataValue("launch_sound")]
-    public string LaunchSound { get; set; } = "";
-
-    /// <summary>The sound of it striking the ceiling.</summary>
-    [Export, DataValue("ceiling_sound")]
-    public string CeilingSound { get; set; } = "";
 
     private enum Doing
     {
@@ -132,28 +106,25 @@ public partial class Dachora : Creature
     private string Side => Facing == Facing.Right ? "right" : "left";
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        DataNode glows = data.Get("glow_colours");
-        _speedGlow = ReadGlow(glows, "speed");
-        _shineGlow = ReadGlow(glows, "shine");
+        base.ReadValues();
+        _speedGlow = ReadGlow(Values.GlowColours.Speed, "speed");
+        _shineGlow = ReadGlow(Values.GlowColours.Shine, "shine");
 
         // Its echoes are its own pictures and lie as they do.
         _echoes = [.. GetNode("Echoes").GetChildren().OfType<ActorVisual>()];
-        if (data.Has("picture_offset"))
+        if (Values.PictureOffset is { } offset)
         {
-            var offset = new Vector2I(data.Get("picture_offset").Int("x"), data.Get("picture_offset").Int("y"));
             foreach (ActorVisual echo in _echoes)
-                echo.PictureOffset = offset;
+                echo.PictureOffset = new Vector2I(offset.X, offset.Y);
         }
     }
 
-    /// <summary>Reads the frames of one glow, each a group of the colours it changes.</summary>
-    private static ColourSwap[][] ReadGlow(DataNode glows, string name)
+    private static ColourSwap[][] ReadGlow(List<Dictionary<string, string>> glow, string name)
     {
-        ColourSwap[][] frames = [.. glows.List(name).Select(ColourChange.ReadSwaps)];
-        return frames.Length > 0 ? frames : throw glows.Problem($"must give at least one frame of its {name} glow");
+        ColourSwap[][] frames = [.. glow.Select(ColourChange.SwapsFrom)];
+        return frames.Length > 0 ? frames : throw new InvalidDataException($"The Dachora must be given at least one frame of its {name} glow.");
     }
 
     /// <inheritdoc/>

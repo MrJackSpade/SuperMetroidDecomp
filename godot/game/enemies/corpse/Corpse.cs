@@ -16,31 +16,17 @@ namespace Game.Enemies;
 /// <remarks>Its data file names the timeline it lies in, "look", and how many "rows" of it there are to crumble.</remarks>
 public partial class Corpse : Enemy
 {
+    /// <inheritdoc/>
+    public override CorpseValues Values => (CorpseValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override CorpseValues NewValues() => new();
+
     /// <summary>
     /// A drained husk that crumbles to dust gives off no light, the faint glow of every enemy included (the owner's,
     /// 2026-12-03, #4437: "the "dusted" enemies that crumble when you touch them should not emit light").
     /// </summary>
     protected override bool GlowsFaintly => false;
-
-    /// <summary>The timeline it lies in.</summary>
-    [Export, DataValue("look")]
-    public string LiesIn { get; set; } = "corpse";
-
-    /// <summary>How many rows of it there are to crumble: the height of its picture.</summary>
-    [Export, DataValue("rows")]
-    public int Rows { get; set; } = 16;
-
-    /// <summary>How many updates after Samus comes to rest against it that it starts to crumble.</summary>
-    [Export, DataValue("disturbed_updates")]
-    public int DisturbedUpdates { get; set; } = 16;
-
-    /// <summary>The effect of the dust it crumbles into, by the data file of its timeline.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The sound of it crumbling, by name.</summary>
-    [Export, DataValue("dust_sound")]
-    public string DustSound { get; set; } = "";
 
     /// <summary>Where its dust rises from, from its middle, in pixels.</summary>
     [Export]

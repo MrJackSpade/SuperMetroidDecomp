@@ -18,17 +18,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Hibashi : Enemy
 {
+    /// <inheritdoc/>
+    public override HibashiValues Values => (HibashiValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override HibashiValues NewValues() => new();
+
     /// <summary>How many updates it rests between bursts.</summary>
     [Export]
     public int RestUpdates { get; set; } = 64;
-
-    /// <summary>How many updates it waits before its first burst.</summary>
-    [Export, DataValue("first_wait")]
-    public int FirstWait { get; set; } = 1;
-
-    /// <summary>Half the width of the part of the flame that hurts, in pixels.</summary>
-    [Export, DataValue("half_width")]
-    public int HalfWidth { get; set; } = 8;
 
     private enum Doing
     {

@@ -20,57 +20,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Metroid : Enemy
 {
+    /// <inheritdoc/>
+    public override MetroidValues Values => (MetroidValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MetroidValues NewValues() => new();
+
     /// <summary>How much ice damage freezes it.</summary>
     [Export]
     public int IceDamageToFreeze { get; set; }
-
-    /// <summary>How far above Samus's middle it aims and clamps on, in pixels.</summary>
-    [Export, DataValue("aim_above")]
-    public int AimAbove { get; set; } = 8;
-
-    /// <summary>How near that spot it must be, in pixels across and down, to clamp on.</summary>
-    [Export, DataValue("latch_distance")]
-    public int LatchDistance { get; set; } = 8;
-
-    /// <summary>The fastest it flies, in pixels an update.</summary>
-    [Export, DataValue("fastest_chase")]
-    public int FastestChase { get; set; } = 3;
-
-    /// <summary>How many updates it stays frozen.</summary>
-    [Export, DataValue("frozen_updates")]
-    public int FrozenUpdates { get; set; } = 400;
-
-    /// <summary>The energy it drains each update it touches Samus, in hundredths of a point, before her suit lessens it.</summary>
-    [Export, DataValue("drain_hundredths")]
-    public int DrainHundredths { get; set; } = 75;
-
-    /// <summary>How many updates pass between the sounds of it feeding.</summary>
-    [Export, DataValue("feeding_sound_every")]
-    public int FeedingSoundEvery { get; set; } = 8;
-
-    /// <summary>The least energy Samus must have for its feeding to be heard.</summary>
-    [Export, DataValue("feeding_sound_least_energy")]
-    public int FeedingSoundLeastEnergy { get; set; } = 30;
-
-    /// <summary>The sound of it feeding, by name.</summary>
-    [Export, DataValue("feeding_sound")]
-    public string FeedingSound { get; set; } = "";
-
-    /// <summary>The sound of a shot knocking it back, by name.</summary>
-    [Export, DataValue("recoil_sound")]
-    public string RecoilSound { get; set; } = "";
-
-    /// <summary>How many things it drops when it is destroyed, scattered about where it was, beside its death's own drop.</summary>
-    [Export, DataValue("drop_count")]
-    public int DropCount { get; set; } = 5;
-
-    /// <summary>How many updates an ice shot that lands on it, unfrozen, makes it flash.</summary>
-    [Export, DataValue("ice_flash_updates")]
-    public int IceFlashUpdates { get; set; } = 4;
-
-    /// <summary>How many updates it flashes for on each turn it is frozen while its count of escape moves runs on.</summary>
-    [Export, DataValue("escape_flash_updates")]
-    public int EscapeFlashUpdates { get; set; } = 2;
 
     private static readonly (int X, int Y)[] EscapeMoves = [(2, 0), (0, 2), (-2, 0), (0, -2)];
 
@@ -91,13 +49,13 @@ public partial class Metroid : Enemy
     private TimelinePlayer? _shell;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _cries.Clear();
-        _cries.AddRange(data.List("cries").Select(cry => cry.AsText()));
+        _cries.AddRange(Values.Cries);
         if (_cries.Count != 8)
-            throw data.Problem("must list eight cries");
+            throw new InvalidDataException("A Metroid must be given eight cries.");
     }
 
     /// <inheritdoc/>

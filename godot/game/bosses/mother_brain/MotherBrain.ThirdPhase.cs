@@ -31,18 +31,6 @@ public partial class MotherBrain : ITriggerTarget
     [Export]
     public string EscapeMusic { get; set; } = "";
 
-    /// <summary>The effect of the dust her corpse crumbles into.</summary>
-    [Export, DataValue("corpse_dust_effect")]
-    public string CorpseDustEffect { get; set; } = "";
-
-    /// <summary>The sound of her corpse crumbling.</summary>
-    [Export, DataValue("corpse_dust_sound")]
-    public string CorpseDustSound { get; set; } = "";
-
-    /// <summary>The effect that shows a piece thrown from the way out.</summary>
-    [Export, DataValue("door_fragment_effect")]
-    public string DoorFragmentEffect { get; set; } = "";
-
     /// <summary>Where the way out is, in the room's pixels.</summary>
     [Export]
     public Vector2I EscapeDoorPlace { get; set; } = new(16, 128);

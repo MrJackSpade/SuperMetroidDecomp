@@ -18,13 +18,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Zoa : Enemy
 {
-    /// <summary>How near across Samus must come, in pixels, to set it off.</summary>
-    [Export, DataValue("reach")]
-    public int Reach { get; set; } = 128;
+    /// <inheritdoc/>
+    public override ZoaValues Values => (ZoaValues)base.Values;
 
-    /// <summary>How far it rises each update, as a number of pixels.</summary>
-    [Export, DataValue("rise_speed")]
-    public double RiseSpeed { get; set; } = 0.5;
+    /// <inheritdoc/>
+    protected override ZoaValues NewValues() => new();
 
     private enum Doing
     {

@@ -19,33 +19,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class BabyTurtle : Enemy
 {
+    /// <inheritdoc/>
+    public override BabyTurtleValues Values => (BabyTurtleValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BabyTurtleValues NewValues() => new();
+
     /// <summary>Its mother.</summary>
     [Export]
     public NodePath Mother { get; set; } = new();
-
-    /// <summary>How far it crawls each step, in pixels.</summary>
-    [Export, DataValue("crawl_speed")]
-    public int CrawlSpeed { get; set; } = 1;
-
-    /// <summary>How far to either side of where it was placed it crawls, in pixels.</summary>
-    [Export, DataValue("travel_distance")]
-    public int TravelDistance { get; set; } = 48;
-
-    /// <summary>How many updates after Samus steps off it stays hidden before it counts her gone.</summary>
-    [Export, DataValue("rider_left_delay")]
-    public int RiderLeftDelay { get; set; } = 4;
-
-    /// <summary>How many updates it stays hidden once she is gone.</summary>
-    [Export, DataValue("hide_updates")]
-    public int HideUpdates { get; set; } = 60;
-
-    /// <summary>How far it spins across each update, in pixels.</summary>
-    [Export, DataValue("spin_speed")]
-    public int SpinSpeed { get; set; } = 3;
-
-    /// <summary>How far it sinks each update while spinning, in pixels.</summary>
-    [Export, DataValue("spin_fall_speed")]
-    public int SpinFallSpeed { get; set; } = 1;
 
     private enum Doing
     {

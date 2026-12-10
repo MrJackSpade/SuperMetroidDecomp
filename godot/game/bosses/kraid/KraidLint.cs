@@ -18,6 +18,12 @@ namespace Game.Enemies;
 /// the colours of its hurt flash ("hurt_colours") in place of Kraid's.</remarks>
 public partial class KraidLint : Enemy
 {
+    /// <inheritdoc/>
+    public override KraidLintValues Values => (KraidLintValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override KraidLintValues NewValues() => new();
+
     /// <summary>How far below Kraid's place it sits, in pixels; above, when less than nothing.</summary>
     [Export]
     public int Height { get; set; }
@@ -33,38 +39,6 @@ public partial class KraidLint : Enemy
     /// <summary>Whether it is the one a touch of Kraid's arm sets off.</summary>
     [Export]
     public bool FiresWhenArmTouched { get; set; }
-
-    /// <summary>How far it pushes out of the belly before it gathers, in pixels.</summary>
-    [Export, DataValue("emerge_pixels")]
-    public int EmergePixels { get; set; } = 32;
-
-    /// <summary>How many updates it gathers for.</summary>
-    [Export, DataValue("charge_updates")]
-    public int ChargeUpdates { get; set; } = 30;
-
-    /// <summary>How fast it flies, as a number of pixels an update.</summary>
-    [Export, DataValue("fire_speed")]
-    public double FireSpeed { get; set; } = 3.5;
-
-    /// <summary>Left of here, in the room's pixels, it can no longer hurt.</summary>
-    [Export, DataValue("harmless_x")]
-    public int HarmlessX { get; set; } = 56;
-
-    /// <summary>Left of here it is gone, to be loaded again.</summary>
-    [Export, DataValue("return_x")]
-    public int ReturnX { get; set; } = 32;
-
-    /// <summary>How many updates pass before a fired one comes out again.</summary>
-    [Export, DataValue("reload_updates")]
-    public int ReloadUpdates { get; set; } = 300;
-
-    /// <summary>The sound of its firing, by name.</summary>
-    [Export, DataValue("fire_sound")]
-    public string FireSound { get; set; } = "";
-
-    /// <summary>How far its point lies from its place, in pixels; left, when less than nothing.</summary>
-    [Export, DataValue("point_x")]
-    public int PointX { get; set; } = -26;
 
     private enum Phase
     {
@@ -105,10 +79,10 @@ public partial class KraidLint : Enemy
     public override bool IsHitBy(HitSide side) => !_harmless && base.IsHitBy(side);
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _flashColours = ColourChange.Read(data.Get("hurt_colours"));
+        base.ReadValues();
+        _flashColours = ColourChange.From(Values.HurtColours);
     }
 
     /// <inheritdoc/>

@@ -31,6 +31,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Botwoon : Enemy
 {
+    /// <inheritdoc/>
+    public override BotwoonValues Values => (BotwoonValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BotwoonValues NewValues() => new();
+
     /// <summary>The things told as the first row of its wall crumbles, so that the view may go on past it.</summary>
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenWallFalls { get; set; } = [];
@@ -42,50 +48,6 @@ public partial class Botwoon : Enemy
     /// <summary>The music that plays once it is dead, by name.</summary>
     [Export]
     public string VictoryMusic { get; set; } = "";
-
-    /// <summary>How many updates pass before it first moves.</summary>
-    [Export, DataValue("opening_delay")]
-    public int OpeningDelay { get; set; } = 256;
-
-    /// <summary>How far down the room its floor is, in pixels: where its pieces land.</summary>
-    [Export, DataValue("floor_y")]
-    public int FloorY { get; set; } = 200;
-
-    /// <summary>How many updates pass between its death and its head falling.</summary>
-    [Export, DataValue("pre_fall_wait")]
-    public int PreFallWait { get; set; } = 16;
-
-    /// <summary>How many updates the wall takes to come down.</summary>
-    [Export, DataValue("wall_updates")]
-    public int WallUpdates { get; set; } = 192;
-
-    /// <summary>How many things it drops as the wall comes down.</summary>
-    [Export, DataValue("wall_drops")]
-    public int WallDrops { get; set; } = 16;
-
-    /// <summary>How far across the room the wall is, in pixels: where its explosions are.</summary>
-    [Export, DataValue("wall_x")]
-    public int WallX { get; set; } = 232;
-
-    /// <summary>The effect of an explosion, by the data file of its timeline.</summary>
-    [Export, DataValue("explosion_effect")]
-    public string ExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of an explosion on its wall as it falls.</summary>
-    [Export, DataValue("wall_explosion_effect")]
-    public string WallExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of a puff of smoke.</summary>
-    [Export, DataValue("smoke_effect")]
-    public string SmokeEffect { get; set; } = "";
-
-    /// <summary>The sound of an explosion, by name.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
-
-    /// <summary>The data file of the speed curve its falls follow.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
 
     private const int Segments = 13;
     private const int Trail = 256;
@@ -206,27 +168,26 @@ public partial class Botwoon : Enemy
     private void ShowHeadTangible() => GetNode<Collider>("Hurtbox").Enabled = HeadIsTangible;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _holes.Clear();
-        _holes.AddRange(data.List("holes").Select(hole => (hole.Int("x"), hole.Int("y"))));
+        _holes.AddRange(Values.Holes.Select(hole => (hole.X, hole.Y)));
         if (_holes.Count != 4)
-            throw data.Problem("must list four holes: left, bottom, top, right");
+            throw new InvalidDataException("Botwoon must be given four holes: left, bottom, top, right.");
         _paths.Clear();
-        foreach (DataNode path in data.List("paths"))
+        foreach (BotwoonPathData path in Values.Paths)
         {
-            int[] steps = [.. path.Text("steps").Select(step => step - '0')];
+            int[] steps = [.. path.Steps.Select(step => step - '0')];
             if (steps.Any(step => step is < 0 or > 7))
-                throw path.Problem("has a step that is not one of the eight ways, 0 through 7");
-            _paths.Add(new Path(path.Int("from"), path.Int("to"), path.Flag("inside_wall"), steps));
+                throw new InvalidDataException($"Botwoon's path from {path.From} to {path.To} has a step that is not one of the eight ways, 0 through 7.");
+            _paths.Add(new Path(path.From, path.To, path.InsideWall, steps));
         }
 
         _healthShades.Clear();
-        _healthShades.AddRange(data.List("health_shades").Select(band => (band.Int("below"), band.Text("shade"))));
-        DataNode crumble = data.Get("wall_crumble");
-        _wallCrumble = Engine.World.PatchSequence.Read(crumble);
-        _wallCrumbleHold = crumble.Has("delay") ? crumble.Int("delay") : 0;
+        _healthShades.AddRange(Values.HealthShades.Select(band => (band.Below, band.Shade)));
+        _wallCrumble = Engine.World.PatchSequence.From(Values.WallCrumble);
+        _wallCrumbleHold = Values.WallCrumble.Delay ?? 0;
     }
 
     /// <inheritdoc/>

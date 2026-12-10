@@ -18,6 +18,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Owtch : Enemy
 {
+    /// <inheritdoc/>
+    public override OwtchValues Values => (OwtchValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override OwtchValues NewValues() => new();
+
     /// <summary>What an Owtch is doing.</summary>
     public enum Doing
     {
@@ -55,14 +61,6 @@ public partial class Owtch : Enemy
     /// <summary>How far to either side of where it is placed it walks, in pixels.</summary>
     [Export]
     public int TravelDistance { get; set; } = 32;
-
-    /// <summary>How deep it burrows, in pixels, a pixel an update.</summary>
-    [Export, DataValue("burial_depth")]
-    public int BurialDepth { get; set; } = 16;
-
-    /// <summary>Out of 256, how likely it is on any update of walking to start burrowing.</summary>
-    [Export, DataValue("sink_chance")]
-    public int SinkChance { get; set; } = 6;
 
     private Doing _doing;
     private Countdown _underground;

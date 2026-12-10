@@ -20,21 +20,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class FakeKraid : Enemy
 {
-    /// <summary>How far each step carries it, in pixels.</summary>
-    [Export, DataValue("step_pixels")]
-    public int StepPixels { get; set; } = 4;
+    /// <inheritdoc/>
+    public override FakeKraidValues Values => (FakeKraidValues)base.Values;
 
-    /// <summary>How many things it scatters when killed.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 4;
-
-    /// <summary>Its cry, by name.</summary>
-    [Export, DataValue("cry_sound")]
-    public string CrySound { get; set; } = "";
-
-    /// <summary>The sound of a spike flying, by name.</summary>
-    [Export, DataValue("spike_sound")]
-    public string SpikeSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override FakeKraidValues NewValues() => new();
 
     /// <summary>How far below its place each row of spikes flies from: top, middle, bottom.</summary>
     private static readonly int[] SpikeHeights = [-2, 12, 24];

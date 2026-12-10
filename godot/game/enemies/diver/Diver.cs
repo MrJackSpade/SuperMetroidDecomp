@@ -18,40 +18,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Diver : Enemy
 {
-    /// <summary>How near across Samus must come, in pixels, to set it off.</summary>
-    [Export, DataValue("reach")]
-    public int Reach { get; set; } = 48;
+    /// <inheritdoc/>
+    public override DiverValues Values => (DiverValues)base.Values;
 
-    /// <summary>How far it dives each update, in pixels.</summary>
-    [Export, DataValue("dive_speed")]
-    public int DiveSpeed { get; set; } = 6;
-
-    /// <summary>
-    /// For a diver that dives faster the further below it Samus is: how many pixels of that distance add one pixel to
-    /// its dive speed. Zero for one that always dives at the same speed.
-    /// </summary>
-    [Export, DataValue("distance_per_speed")]
-    public int DistancePerSpeed { get; set; }
-
-    /// <summary>How far it drifts toward Samus each update of the dive, in pixels.</summary>
-    [Export, DataValue("drift")]
-    public int Drift { get; set; } = 1;
-
-    /// <summary>How many updates it burrows for before it is gone.</summary>
-    [Export, DataValue("burrow_updates")]
-    public int BurrowUpdates { get; set; } = 21;
-
-    /// <summary>How many updates before the end of its burrowing the debris is thrown up.</summary>
-    [Export, DataValue("debris_at")]
-    public int DebrisAt { get; set; } = 8;
-
-    /// <summary>The sound of the dive beginning, by name.</summary>
-    [Export, DataValue("dive_sound")]
-    public string DiveSound { get; set; } = "";
-
-    /// <summary>The sound of it meeting the ground, by name.</summary>
-    [Export, DataValue("burrow_sound")]
-    public string BurrowSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override DiverValues NewValues() => new();
 
     private enum Doing
     {
@@ -73,14 +44,12 @@ public partial class Diver : Enemy
     private bool _ready;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _debris.Clear();
-        if (!data.Has("debris"))
-            return;
-        foreach (DataNode piece in data.List("debris"))
-            _debris.Add((piece.Int("side"), piece.Distance("across"), piece.Distance("up")));
+        foreach (DiverDebrisData piece in Values.Debris ?? [])
+            _debris.Add((piece.Side, piece.Across, piece.Up));
     }
 
     /// <inheritdoc/>

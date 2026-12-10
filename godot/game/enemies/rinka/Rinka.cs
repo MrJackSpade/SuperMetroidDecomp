@@ -16,6 +16,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Rinka : Enemy, IReachedByBlast
 {
+    /// <inheritdoc/>
+    public override RinkaValues Values => (RinkaValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override RinkaValues NewValues() => new();
+
     private const int QuarterTurn = 64, HalfTurn = 128;
 
     /// <summary>The source that made it, as those in Mother Brain's room are made; none for one placed in its room.</summary>
@@ -35,22 +41,6 @@ public partial class Rinka : Enemy, IReachedByBlast
 
     /// <summary>What is left of its wait to form again, killed.</summary>
     private int _respawnIn;
-
-    /// <summary>How many updates it hangs before it flies.</summary>
-    [Export, DataValue("aim_updates")]
-    public int AimUpdates { get; set; } = 27;
-
-    /// <summary>How fast it flies, as a number of pixels an update.</summary>
-    [Export, DataValue("speed")]
-    public double Speed { get; set; } = 1.125;
-
-    /// <summary>How far past the edge of the view it may go before it is gone, in pixels.</summary>
-    [Export, DataValue("view_margin")]
-    public int ViewMargin { get; set; } = 16;
-
-    /// <summary>The effect of a quiet one going out, by the data file of its timeline.</summary>
-    [Export, DataValue("puff_effect")]
-    public string PuffEffect { get; set; } = "";
 
     private enum Doing
     {

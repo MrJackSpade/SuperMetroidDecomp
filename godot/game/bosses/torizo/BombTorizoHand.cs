@@ -23,9 +23,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class BombTorizoHand : RoomObject
 {
-    /// <summary>The look Bomb Torizo's body takes on as the hand begins to crumble.</summary>
-    [Export, DataValue("debris_look")]
-    public string DebrisLook { get; set; } = "";
+    /// <inheritdoc/>
+    public override BombTorizoHandValues Values => (BombTorizoHandValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BombTorizoHandValues NewValues() => new();
 
     private enum Stage
     {
@@ -46,16 +48,16 @@ public partial class BombTorizoHand : RoomObject
     private int _hold;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _crumble.Clear();
-        _crumble.AddRange(data.List("crumble").Select(step => new CrumbleStep(step.Text("picture"), step.Int("updates"), step.Text("fragment"))));
+        _crumble.AddRange(Values.Crumble.Select(step => new CrumbleStep(step.Picture, step.Updates, step.Fragment)));
         if (_crumble.Count == 0)
-            throw data.Problem("must list at least one step of its crumbling");
+            throw new InvalidDataException("The Bomb Torizo's hand must be given at least one step of its crumbling.");
         _fragments.Clear();
-        foreach ((string name, DataNode fragment) in data.Get("fragments").Entries())
-            _fragments[name] = new Fragment(fragment.Int("x"), fragment.Int("y"), fragment.Text("shot"));
+        foreach ((string name, BombTorizoFragmentData fragment) in Values.Fragments)
+            _fragments[name] = new Fragment(fragment.X, fragment.Y, fragment.Shot);
     }
 
     /// <inheritdoc/>

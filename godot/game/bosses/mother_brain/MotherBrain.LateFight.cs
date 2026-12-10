@@ -42,34 +42,6 @@ public partial class MotherBrain
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenEscapeBegins { get; set; } = [];
 
-    /// <summary>The sound of her great beam while it fires, by name.</summary>
-    [Export, DataValue("rainbow_beam_sound")]
-    public string RainbowBeamSound { get; set; } = "";
-
-    /// <summary>The sound that takes the place of her great beam's when it stops.</summary>
-    [Export, DataValue("rainbow_beam_stop_sound")]
-    public string RainbowBeamStopSound { get; set; } = "";
-
-    /// <summary>The sound that takes the place of her gathering her beam when she has gathered it.</summary>
-    [Export, DataValue("charge_stop_sound")]
-    public string ChargeStopSound { get; set; } = "";
-
-    /// <summary>Her cry as she attacks the giant Metroid.</summary>
-    [Export, DataValue("attack_cry_sound")]
-    public string AttackCrySound { get; set; } = "";
-
-    /// <summary>With at least this much energy Samus can get up after the beam.</summary>
-    [Export, DataValue("samus_stands_energy")]
-    public int SamusStandsEnergy { get; set; } = 700;
-
-    /// <summary>With less than this much energy after the beam, she is finished off rather than fired on again.</summary>
-    [Export, DataValue("finish_off_energy")]
-    public int FinishOffEnergy { get; set; } = 400;
-
-    /// <summary>How many updates each step of her colours takes as she is drained grey and as she comes back.</summary>
-    [Export, DataValue("drained_grey_step_updates")]
-    public int DrainedGreyStepUpdates { get; set; } = 17;
-
     internal enum Late
     {
         RainbowBeam,

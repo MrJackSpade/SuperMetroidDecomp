@@ -14,55 +14,20 @@ namespace Game.Enemies;
 /// with. A power bomb's blast clears every one it reaches and frees her of them all. Its settings say what a shot
 /// does to it in flight and what it may leave.
 /// </summary>
-public partial class DraygonGoop : Projectile, IHasValues
+public partial class DraygonGoop : Projectile
 {
+    private DraygonGoopValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public DraygonGoopValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
-    /// <summary>How near Samus it must come across, in pixels, to stick.</summary>
-    [Export, DataValue("reach_across")]
-    public int ReachAcross { get; set; } = 16;
-
-    /// <summary>How near Samus it must come up or down, in pixels, to stick.</summary>
-    [Export, DataValue("reach_down")]
-    public int ReachDown { get; set; } = 20;
-
-    /// <summary>The most that can be stuck to her at once; one more does not stick.</summary>
-    [Export, DataValue("most_stuck")]
-    public int MostStuck { get; set; } = 5;
-
-    /// <summary>How many updates one stays stuck.</summary>
-    [Export, DataValue("stuck_updates")]
-    public int StuckUpdates { get; set; } = 256;
-
-    /// <summary>How far below her middle the first stuck one sits, in pixels; it may be above.</summary>
-    [Export, DataValue("stack_top")]
-    public int StackTop { get; set; } = -12;
-
-    /// <summary>How far below the one before each stuck one sits, in pixels.</summary>
-    [Export, DataValue("stack_spacing")]
-    public int StackSpacing { get; set; } = 4;
-
-    /// <summary>The size of the chamber, in pixels each way; one that flies out of it is gone.</summary>
-    [Export, DataValue("chamber_size")]
-    public int ChamberSize { get; set; } = 512;
-
-    /// <summary>The timeline of one stuck to her.</summary>
-    [Export, DataValue("stuck_timeline")]
-    public string StuckTimeline { get; set; } = "";
-
     private bool _stuck;
     private int _place;
     private int _left;
-
-    /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 
     /// <inheritdoc/>
     protected override bool DeliversHitNow => !_stuck && base.DeliversHitNow;
@@ -73,7 +38,7 @@ public partial class DraygonGoop : Projectile, IHasValues
         _stuck ? HitResult.Ignored : base.TakeHit(hit, part);
 
     /// <inheritdoc/>
-    protected override void OnLaunched(Room room) => DataValues.Fill(this, room.Content);
+    protected override void OnLaunched(Room room) => LoadValues(room.Content);
 
     /// <summary>
     /// It moves itself, each update before it looks about it: the cartridge's gob flies and is then tried against
@@ -134,5 +99,13 @@ public partial class DraygonGoop : Projectile, IHasValues
 
         if (Position.X.Whole < 0 || Position.X.Whole >= ChamberSize || Position.Y.Whole < 0 || Position.Y.Whole >= ChamberSize)
             Leave(room);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new DraygonGoopValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

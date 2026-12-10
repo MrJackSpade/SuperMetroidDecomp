@@ -14,25 +14,11 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "rising_left", "rising_right", "shooting_left" and "shooting_right".</remarks>
 public partial class PipeBug : Enemy
 {
-    /// <summary>How far it rises out of its pipe at most, in pixels.</summary>
-    [Export, DataValue("emergence_height")]
-    public int EmergenceHeight { get; set; } = 16;
+    /// <inheritdoc/>
+    public override PipeBugValues Values => (PipeBugValues)base.Values;
 
-    /// <summary>How near across Samus must be, in pixels, to bring it out.</summary>
-    [Export, DataValue("trigger_width")]
-    public int TriggerWidth { get; set; } = 64;
-
-    /// <summary>How far above it Samus may be, in pixels, and still bring it out.</summary>
-    [Export, DataValue("trigger_top")]
-    public int TriggerTop { get; set; } = 96;
-
-    /// <summary>How many updates it waits, back in its pipe, before it can come out again.</summary>
-    [Export, DataValue("respawn_wait")]
-    public int RespawnWait { get; set; } = 48;
-
-    /// <summary>How far it flies each update, in pixels.</summary>
-    [Export, DataValue("flight_step")]
-    public int FlightStep { get; set; } = 2;
+    /// <inheritdoc/>
+    protected override PipeBugValues NewValues() => new();
 
     /// <summary>What it is doing.</summary>
     internal enum Doing

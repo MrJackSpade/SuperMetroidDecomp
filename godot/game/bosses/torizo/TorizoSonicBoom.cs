@@ -10,9 +10,11 @@ namespace Game.Enemies;
 /// <remarks>Its timeline is "wall_impact".</remarks>
 public partial class TorizoSonicBoom : CuedProjectile
 {
-    /// <summary>The speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("quickening")]
-    public double Quickening { get; set; } = 0.0625;
+    /// <inheritdoc/>
+    public override TorizoSonicBoomValues Values => (TorizoSonicBoomValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override TorizoSonicBoomValues NewValues() => new();
 
     /// <inheritdoc/>
     protected override void Move(Room room)

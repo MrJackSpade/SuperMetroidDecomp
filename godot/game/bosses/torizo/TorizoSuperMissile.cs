@@ -15,13 +15,11 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "held_right", "held_left" and "impact".</remarks>
 public partial class TorizoSuperMissile : CuedProjectile
 {
-    /// <summary>The speed it is thrown at, in pixels an update.</summary>
-    [Export, DataValue("throw_speed")]
-    public int ThrowSpeed { get; set; } = 4;
+    /// <inheritdoc/>
+    public override TorizoSuperMissileValues Values => (TorizoSuperMissileValues)base.Values;
 
-    /// <summary>The downward speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.0625;
+    /// <inheritdoc/>
+    protected override TorizoSuperMissileValues NewValues() => new();
 
     private Torizo? _holder;
     private bool _thrown;

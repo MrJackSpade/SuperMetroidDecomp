@@ -16,6 +16,12 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "quarter", "half", "three_quarters" and "full", one for each length.</remarks>
 public partial class GrowingShutter : Enemy
 {
+    /// <inheritdoc/>
+    public override GrowingShutterValues Values => (GrowingShutterValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override GrowingShutterValues NewValues() => new();
+
     /// <summary>How many updates pass before it grows; zero when it waits for Samus instead.</summary>
     [Export]
     public int WaitUpdates { get; set; }
@@ -31,10 +37,6 @@ public partial class GrowingShutter : Enemy
     /// <summary>How fast it grows, in pixels an update.</summary>
     [Export]
     public double GrowthSpeed { get; set; } = 1;
-
-    /// <summary>The sound of it starting to grow, by name.</summary>
-    [Export, DataValue("activation_sound")]
-    public string ActivationSound { get; set; } = "";
 
     private static readonly string[] Lengths = ["quarter", "half", "three_quarters", "full"];
 

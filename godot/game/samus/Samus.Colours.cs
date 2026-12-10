@@ -21,22 +21,6 @@ public partial class Samus
     [Export]
     public string ColoursFile { get; set; } = "samus/colours.json";
 
-    /// <summary>The counts of a hurt, from its first, that colour her with its flash: the hurt's colouring and her suit's turn about.</summary>
-    [Export, DataValue("hurt_flash_coloured_counts")]
-    public int HurtFlashColouredCounts { get; set; } = 6;
-
-    /// <summary>How many updates a shinespark's glow lasts from its windup's start.</summary>
-    [Export, DataValue("spark_windup_glow_updates")]
-    public int SparkWindupGlowUpdates { get; set; } = 60;
-
-    /// <summary>How many updates a shinespark's glow lasts from each update it flies or crashes.</summary>
-    [Export, DataValue("spark_glow_updates")]
-    public int SparkGlowUpdates { get; set; } = 15;
-
-    /// <summary>How many updates a shinespark's glow lasts from the end of its crash.</summary>
-    [Export, DataValue("spark_finished_glow_updates")]
-    public int SparkFinishedGlowUpdates { get; set; } = 1;
-
     private SamusColours? _colours;
 
     /// <summary>Her colours.</summary>

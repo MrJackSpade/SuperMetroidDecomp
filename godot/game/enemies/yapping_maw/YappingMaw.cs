@@ -24,6 +24,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class YappingMaw : Enemy
 {
+    /// <inheritdoc/>
+    public override YappingMawValues Values => (YappingMawValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override YappingMawValues NewValues() => new();
+
     /// <summary>How near Samus must come, in pixels, for it to strike.</summary>
     [Export]
     public int ActivationDistance { get; set; } = 64;
@@ -31,34 +37,6 @@ public partial class YappingMaw : Enemy
     /// <summary>Whether it hangs from the ceiling and strikes downward.</summary>
     [Export]
     public bool StrikesDown { get; set; }
-
-    /// <summary>How near Samus must be, in pixels, for it to hold back rather than strike.</summary>
-    [Export, DataValue("safety_distance")]
-    public int SafetyDistance { get; set; } = 32;
-
-    /// <summary>The furthest it reaches, in pixels.</summary>
-    [Export, DataValue("longest_reach")]
-    public int LongestReach { get; set; } = 64;
-
-    /// <summary>How many updates after letting go, or drawing back, it refuses to catch Samus; it may catch her from the second update after them.</summary>
-    [Export, DataValue("grab_cooldown")]
-    public int GrabCooldown { get; set; } = 48;
-
-    /// <summary>How many updates it stays drawn back before it lets go and watches again.</summary>
-    [Export, DataValue("retracted_hold")]
-    public int RetractedHold { get; set; } = 65;
-
-    /// <summary>How far from its mouth's resting place its root sits, in pixels.</summary>
-    [Export, DataValue("root_distance")]
-    public int RootDistance { get; set; } = 8;
-
-    /// <summary>The sound of it biting, by name, heard only while its mouth is in view.</summary>
-    [Export, DataValue("bite_sound")]
-    public string BiteSound { get; set; } = "";
-
-    /// <summary>The data file of the speed curve its darting follows.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
 
     private const int FullStretch = 128;
     private const int Links = 4;
@@ -113,12 +91,12 @@ public partial class YappingMaw : Enemy
     private TimelinePlayer? _root;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _heldOffsets.Clear();
-        foreach ((string way, DataNode offset) in data.Get("held_offsets").Entries())
-            _heldOffsets[way] = PixelOffset.FromWhole(offset.Int("x"), offset.Int("y"));
+        foreach ((string way, Point offset) in Values.HeldOffsets)
+            _heldOffsets[way] = PixelOffset.FromWhole(offset.X, offset.Y);
     }
 
     /// <inheritdoc/>

@@ -32,57 +32,19 @@ namespace Game;
 /// bomb's too, from where she has risen to, by "flash_blast_reaches", the first of which it reaches on the update it
 /// begins. It strikes no terrain and offers no flash.
 /// </remarks>
-public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingStep
+public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
 {
+    private PowerBombValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public PowerBombValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
     /// <summary>A power bomb is not tried against the enemies' shots as her shots are.</summary>
     protected override bool MeetsShots => false;
-
-    /// <summary>How many updates the bomb lies there before its blast begins.</summary>
-    [Export, DataValue("fuse_updates")]
-    public int FuseUpdates { get; set; } = 60;
-
-    /// <summary>How far the blast reaches across on each of its updates, in pixels.</summary>
-    [Export, DataValue("blast_reaches")]
-    public int[] BlastReaches { get; set; } = [];
-
-    /// <summary>How far the blast a crystal flash starts reaches across on each of its updates, in pixels, from the update it begins.</summary>
-    [Export, DataValue("flash_blast_reaches")]
-    public int[] FlashBlastReaches { get; set; } = [];
-
-    /// <summary>The blast reaches this many parts up and down…</summary>
-    [Export, DataValue("height_parts")]
-    public int HeightParts { get; set; } = 3;
-
-    /// <summary>…for every this many parts it reaches across: to the nearest pixel for what it hits, rounded down for the terrain.</summary>
-    [Export, DataValue("width_parts")]
-    public int WidthParts { get; set; } = 4;
-
-    /// <summary>
-    /// How many updates after the blast's hit has landed on something that is not an enemy it can land on it again. An
-    /// enemy it is the enemy's own wait after the hit that keeps it off (<see cref="Enemy.IsSafeFromHits"/>).
-    /// </summary>
-    [Export, DataValue("rehit_after")]
-    public int RehitAfter { get; set; } = 48;
-
-    /// <summary>How far across the oval shown on each update of the blast is, in pixels; nought shows none.</summary>
-    [Export, DataValue("blast_ovals")]
-    public int[] BlastOvals { get; set; } = [];
-
-    /// <summary>The colour the blast adds inside its oval on each of its updates: red, green and blue in one number.</summary>
-    [Export, DataValue("blast_glows")]
-    public int[] BlastGlows { get; set; } = [];
-
-    /// <summary>How far across the oval shown on each update of a crystal flash's blast is.</summary>
-    [Export, DataValue("flash_blast_ovals")]
-    public int[] FlashBlastOvals { get; set; } = [];
-
-    /// <summary>The colour a crystal flash's blast adds inside its oval on each of its updates.</summary>
-    [Export, DataValue("flash_blast_glows")]
-    public int[] FlashBlastGlows { get; set; } = [];
 
     /// <summary>How many points the oval's outline is drawn with.</summary>
     private const int OvalPoints = 128;
@@ -149,20 +111,12 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     }
 
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
         // Its purple glows as it pulses, lighting nothing (the experiment of #3999): the extractor's map of its pictures
         // holds that purple alone, as pictured. Presentation alone.
         AddChild(new Engine.Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true, FollowsColours = true, Strength = 0 });
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
 
         // The blast's oval adds its colour to what lies beneath it, over everything of the room; or its explosion is
         // drawn anew, with effects in depth.
@@ -389,5 +343,13 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
         }
 
         DrawColoredPolygon(points, colour);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new PowerBombValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

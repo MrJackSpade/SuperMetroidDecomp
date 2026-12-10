@@ -18,37 +18,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Dragon : Enemy
 {
-    /// <summary>How many updates it takes to rise, and to sink, a pixel each update.</summary>
-    [Export, DataValue("rise_updates")]
-    public int RiseUpdates { get; set; } = 49;
+    /// <inheritdoc/>
+    public override DragonValues Values => (DragonValues)base.Values;
 
-    /// <summary>How many fireballs it spits each time it is up.</summary>
-    [Export, DataValue("shots_per_attack")]
-    public int ShotsPerAttack { get; set; } = 3;
-
-    /// <summary>How many updates it waits after its last fireball before sinking.</summary>
-    [Export, DataValue("wait_before_sinking")]
-    public int WaitBeforeSinking { get; set; } = 96;
-
-    /// <summary>How many updates it waits below before rising again.</summary>
-    [Export, DataValue("wait_before_rising")]
-    public int WaitBeforeRising { get; set; } = 129;
-
-    /// <summary>Where a fireball leaves from when it faces right, across from its middle, in pixels.</summary>
-    [Export, DataValue("muzzle_across")]
-    public int MuzzleAcross { get; set; } = 12;
-
-    /// <summary>How far above its middle a fireball leaves from, in pixels.</summary>
-    [Export, DataValue("muzzle_up")]
-    public int MuzzleUp { get; set; } = 28;
-
-    /// <summary>The upward speed a fireball leaves with, as a number of pixels.</summary>
-    [Export, DataValue("fireball_rise")]
-    public double FireballRise { get; set; } = 961.0 / 256;
-
-    /// <summary>The sound of each fireball it spits, by name: heard though the room has no place for the fireball.</summary>
-    [Export, DataValue("spit_sound")]
-    public string SpitSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override DragonValues NewValues() => new();
 
     private enum Doing
     {

@@ -23,6 +23,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class WallPirate : SpacePirate
 {
+    /// <inheritdoc/>
+    public override WallPirateValues Values => (WallPirateValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override WallPirateValues NewValues() => new();
+
     /// <summary>The wall it starts on.</summary>
     [Export]
     public Facing Wall { get; set; } = Facing.Left;
@@ -38,34 +44,6 @@ public partial class WallPirate : SpacePirate
     /// <summary>How far across its leap carries it, in pixels: the width of its shaft.</summary>
     [Export]
     public int JumpSpan { get; set; } = 96;
-
-    /// <summary>How near Samus's height must be to its own, in pixels, for it to attack.</summary>
-    [Export, DataValue("detection_band")]
-    public int DetectionBand { get; set; } = 32;
-
-    /// <summary>How far above its middle its laser leaves from, in pixels.</summary>
-    [Export, DataValue("muzzle_above")]
-    public int MuzzleAbove { get; set; } = 16;
-
-    /// <summary>How far in front of its middle its laser leaves from, in pixels.</summary>
-    [Export, DataValue("muzzle_ahead")]
-    public int MuzzleAhead { get; set; } = 24;
-
-    /// <summary>How many angle steps its fast leap turns each update.</summary>
-    [Export, DataValue("fast_jump_turn")]
-    public int FastJumpTurn { get; set; } = 4;
-
-    /// <summary>How many angle steps its slow leap turns each update.</summary>
-    [Export, DataValue("slow_jump_turn")]
-    public int SlowJumpTurn { get; set; } = 2;
-
-    /// <summary>How many angle steps short of the far wall its slow leap ends.</summary>
-    [Export, DataValue("slow_jump_short_by")]
-    public int SlowJumpShortBy { get; set; } = 2;
-
-    /// <summary>The width of a block, in pixels; it hangs half a block out from the wall.</summary>
-    [Export, DataValue("block_size")]
-    public int BlockSize { get; set; } = 16;
 
     private enum Doing
     {

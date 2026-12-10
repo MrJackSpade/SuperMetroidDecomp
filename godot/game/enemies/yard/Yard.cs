@@ -27,6 +27,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Yard : Enemy
 {
+    /// <inheritdoc/>
+    public override YardValues Values => (YardValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override YardValues NewValues() => new();
+
     /// <summary>The surface it starts on.</summary>
     [Export]
     public SurfaceCrawl.Clings StartsOn { get; set; } = SurfaceCrawl.Clings.Below;
@@ -38,53 +44,6 @@ public partial class Yard : Enemy
     /// <summary>How far it crawls each update, as a number of pixels.</summary>
     [Export]
     public double CrawlSpeed { get; set; } = 0.5;
-
-    /// <summary>How far it crawls each update once it has been kicked, until it has touched Samus.</summary>
-    [Export, DataValue("aggressive_crawl_speed")]
-    public double AggressiveCrawlSpeed { get; set; } = 2.25;
-
-    /// <summary>How far above it Samus may be, in pixels, and still make it hide by looking at it.</summary>
-    [Export, DataValue("hiding_reach_above")]
-    public int HidingReachAbove { get; set; } = 96;
-
-    /// <summary>How far beyond a crawling step it feels for what it clings to while it hides, in pixels; finding nothing, it falls.</summary>
-    [Export, DataValue("hiding_probe_reach")]
-    public int HidingProbeReach { get; set; } = 7;
-
-    /// <summary>How far ahead of itself it feels for a corner, in pixels.</summary>
-    [Export, DataValue("turn_lookahead")]
-    public int TurnLookahead { get; set; } = 7;
-
-    /// <summary>
-    /// How many updates of plain crawling follow a turn before it feels ahead along a floor or ceiling again; until
-    /// then it goes round a corner there without stopping.
-    /// </summary>
-    [Export, DataValue("turn_rest_updates")]
-    public int TurnRestUpdates { get; set; } = 16;
-
-    /// <summary>The fastest it can be falling, in whole pixels an update, and still come to rest rather than bounce.</summary>
-    [Export, DataValue("landing_speed_limit")]
-    public int LandingSpeedLimit { get; set; } = 3;
-
-    /// <summary>The downward speed it gains each update in the air, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.125;
-
-    /// <summary>The whole pixels an update its fall never reaches.</summary>
-    [Export, DataValue("fall_speed_limit")]
-    public int FallSpeedLimit { get; set; } = 4;
-
-    /// <summary>The speed across it loses each update in the air.</summary>
-    [Export, DataValue("air_drag")]
-    public double AirDrag { get; set; } = 0.0625;
-
-    /// <summary>The speed, across and upward, a shot knocks it into the air with, in whole pixels an update.</summary>
-    [Export, DataValue("shot_launch_speed")]
-    public int ShotLaunchSpeed { get; set; } = 1;
-
-    /// <summary>The sound of it being kicked or bouncing, by name.</summary>
-    [Export, DataValue("bounce_sound")]
-    public string BounceSound { get; set; } = "";
 
     private enum Mood
     {
@@ -152,15 +111,15 @@ public partial class Yard : Enemy
     private RoomShake? _fallsWith;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _fallsWith = RoomShake.Read(data.Get("falls_with_shake"));
+        base.ReadValues();
+        _fallsWith = RoomShake.From(Values.FallsWithShake);
         // The speed down a kick gives it, which is upward and so below nought, by the whole pixels of the camera's last measure of Samus's movement across.
         _kicks.Clear();
-        _kicks.AddRange(data.List("kick_speeds").Select(speed => speed.AsPixels()));
+        _kicks.AddRange(Values.KickSpeeds);
         if (_kicks.Count == 0)
-            throw data.Problem("must list at least one kick speed");
+            throw new InvalidDataException("A Yard must be given at least one kick speed.");
     }
 
     /// <inheritdoc/>

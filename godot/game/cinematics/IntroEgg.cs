@@ -21,21 +21,11 @@ namespace Game.Cinematics;
 /// </remarks>
 public partial class IntroEgg : RoomObject
 {
-    /// <summary>The sound of it hatching, by name.</summary>
-    [Export, DataValue("hatch_sound")]
-    public string HatchSound { get; set; } = "";
+    /// <inheritdoc/>
+    public override IntroEggValues Values => (IntroEggValues)base.Values;
 
-    /// <summary>The larva's cry.</summary>
-    [Export, DataValue("cry_sound")]
-    public string CrySound { get; set; } = "";
-
-    /// <summary>The effect of a drop of slime, by the data file of its timeline.</summary>
-    [Export, DataValue("slime")]
-    public string SlimeEffect { get; set; } = "";
-
-    /// <summary>The effect of a drop of slime landing.</summary>
-    [Export, DataValue("slime_splash")]
-    public string SlimeSplashEffect { get; set; } = "";
+    /// <inheritdoc/>
+    protected override IntroEggValues NewValues() => new();
 
     private enum Baby
     {
@@ -100,16 +90,16 @@ public partial class IntroEgg : RoomObject
     public bool BabyIsInFront { get; private set; }
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _timelines = TimelineSet.ReadFrom(data);
+        base.ReadValues();
+        _timelines = TimelineSet.From(DataFile, Values.Timelines);
         _shellPictures.Clear();
-        _shellPictures.AddRange(data.List("shell").Select(piece => piece.AsText()));
+        _shellPictures.AddRange(Values.Shell);
         if (_shellPictures.Count != ShellPieces.Length)
-            throw data.Problem($"must name {ShellPieces.Length} pieces of shell");
-        _shellOffset = (data.Get("shell_offset").Int("x"), data.Get("shell_offset").Int("y"));
-        _shellCurveUpdates = data.Int("shell_curve_updates");
+            throw new InvalidDataException($"The egg must name {ShellPieces.Length} pieces of shell.");
+        _shellOffset = (Values.ShellOffset.X, Values.ShellOffset.Y);
+        _shellCurveUpdates = Values.ShellCurveUpdates;
     }
 
     /// <inheritdoc/>

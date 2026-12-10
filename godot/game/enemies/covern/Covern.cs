@@ -20,37 +20,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Covern : Enemy
 {
-    /// <summary>How many updates it stays away between appearances.</summary>
-    [Export, DataValue("reappearance_delay")]
-    public int ReappearanceDelay { get; set; } = 120;
+    /// <inheritdoc/>
+    public override CovernValues Values => (CovernValues)base.Values;
 
-    /// <summary>How many more updates it stays away before its first appearance.</summary>
-    [Export, DataValue("first_extra_delay")]
-    public int FirstExtraDelay { get; set; } = 160;
-
-    /// <summary>How many updates it bobs in view.</summary>
-    [Export, DataValue("visible_updates")]
-    public int VisibleUpdates { get; set; } = 120;
-
-    /// <summary>How many updates Samus must stay within a pixel of one spot for it to appear on her.</summary>
-    [Export, DataValue("still_updates")]
-    public int StillUpdates { get; set; } = 64;
-
-    /// <summary>How many updates Samus must keep one course for it to appear ahead of her.</summary>
-    [Export, DataValue("steady_course_updates")]
-    public int SteadyCourseUpdates { get; set; } = 16;
-
-    /// <summary>How far ahead of Samus it appears along each way she is moving, in pixels.</summary>
-    [Export, DataValue("lead_distance")]
-    public int LeadDistance { get; set; } = 64;
-
-    /// <summary>The speed its bobbing starts with, as a number of pixels an update.</summary>
-    [Export, DataValue("bob_start_speed")]
-    public double BobStartSpeed { get; set; } = 1;
-
-    /// <summary>The speed its bobbing gains each update, back toward where it appeared.</summary>
-    [Export, DataValue("bob_quickening")]
-    public double BobQuickening { get; set; } = 0.09375;
+    /// <inheritdoc/>
+    protected override CovernValues NewValues() => new();
 
     private enum Doing
     {
@@ -92,15 +66,15 @@ public partial class Covern : Enemy
     public override bool IsHitBy(HitSide side) => _doing == Doing.Bobbing && base.IsHitBy(side);
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _flicker.Clear();
-        _flicker.AddRange(data.List("flicker").Select(step => (step.Int("updates"), step.Flag("shows"))));
-        _dark = ColourChange.Read(data.Get("dark"));
-        _brightening = [.. data.List("brightening").Select(ColourChange.Read)];
-        _materialising = [.. data.List("materialising").Select(ColourChange.Read)];
-        _vanishing = [.. data.List("vanishing").Select(ColourChange.Read)];
+        _flicker.AddRange(Values.Flicker.Select(step => (step.Updates, step.Shows)));
+        _dark = ColourChange.From(Values.Dark);
+        _brightening = [.. Values.Brightening.Select(ColourChange.From)];
+        _materialising = [.. Values.Materialising.Select(ColourChange.From)];
+        _vanishing = [.. Values.Vanishing.Select(ColourChange.From)];
     }
 
     /// <inheritdoc/>

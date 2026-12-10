@@ -15,6 +15,12 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "left" and "right". Its speeds, down and across, come from the speed curve its data names.</remarks>
 public partial class Boulder : Enemy
 {
+    /// <inheritdoc/>
+    public override BoulderValues Values => (BoulderValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BoulderValues NewValues() => new();
+
     /// <summary>How far below it Samus may be, in pixels, and still set it off.</summary>
     [Export]
     public int TriggerHeight { get; set; } = 256;
@@ -34,46 +40,6 @@ public partial class Boulder : Enemy
     /// <summary>Whether it breaks the first time it lands rather than bouncing on.</summary>
     [Export]
     public bool BreaksOnLanding { get; set; }
-
-    /// <summary>The mark of the curve its speeds while bouncing rise to and stay at.</summary>
-    [Export, DataValue("fastest_bouncing_mark")]
-    public int FastestBouncingMark { get; set; } = 80;
-
-    /// <summary>The mark of the curve its rebound from its first drop starts at.</summary>
-    [Export, DataValue("first_rebound_mark")]
-    public int FirstReboundMark { get; set; } = 32;
-
-    /// <summary>How far along the curve its speed across moves each update while it bounces, in 256ths of a mark.</summary>
-    [Export, DataValue("bouncing_travel_step")]
-    public int BouncingTravelStep { get; set; } = 32;
-
-    /// <summary>How far along the curve its speed across moves each update while it rolls, in 256ths of a mark.</summary>
-    [Export, DataValue("rolling_travel_step")]
-    public int RollingTravelStep { get; set; } = 64;
-
-    /// <summary>The mark of the curve its speed across while rolling rises to and stays at.</summary>
-    [Export, DataValue("fastest_rolling_mark")]
-    public int FastestRollingMark { get; set; } = 64;
-
-    /// <summary>How far it reaches down for the ground while it rolls, in pixels, until it has found level ground.</summary>
-    [Export, DataValue("ground_reach")]
-    public int GroundReach { get; set; } = 2;
-
-    /// <summary>The effect it leaves when it breaks, by the data file of its timeline.</summary>
-    [Export, DataValue("break_effect")]
-    public string BreakEffect { get; set; } = "";
-
-    /// <summary>The sound of it landing, by name.</summary>
-    [Export, DataValue("impact_sound")]
-    public string ImpactSound { get; set; } = "";
-
-    /// <summary>The sound of it breaking, by name.</summary>
-    [Export, DataValue("break_sound")]
-    public string BreakSound { get; set; } = "";
-
-    /// <summary>The data file of the speed curve its speeds come from.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
 
     private enum Doing
     {
@@ -95,12 +61,12 @@ public partial class Boulder : Enemy
     private int _reach;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         // The mark each later rebound starts at, one for each landing; after the last it rolls.
         _reboundMarks.Clear();
-        _reboundMarks.AddRange(data.List("rebound_marks").Select(mark => mark.AsInt()));
+        _reboundMarks.AddRange(Values.ReboundMarks);
     }
 
     /// <inheritdoc/>

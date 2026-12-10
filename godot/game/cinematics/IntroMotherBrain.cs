@@ -19,17 +19,11 @@ namespace Game.Cinematics;
 /// </remarks>
 public partial class IntroMotherBrain : Enemy
 {
-    /// <summary>The effect of a ring, by the data file of its timeline.</summary>
-    [Export, DataValue("ring")]
-    public string RingEffect { get; set; } = "";
+    /// <inheritdoc/>
+    public override IntroMotherBrainValues Values => (IntroMotherBrainValues)base.Values;
 
-    /// <summary>The effect of a small blast.</summary>
-    [Export, DataValue("small_explosion")]
-    public string SmallExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of a big blast.</summary>
-    [Export, DataValue("big_explosion")]
-    public string BigExplosionEffect { get; set; } = "";
+    /// <inheritdoc/>
+    protected override IntroMotherBrainValues NewValues() => new();
 
     private enum Phase
     {

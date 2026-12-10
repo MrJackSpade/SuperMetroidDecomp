@@ -26,6 +26,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class WorkRobot : Enemy
 {
+    /// <inheritdoc/>
+    public override WorkRobotValues Values => (WorkRobotValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override WorkRobotValues NewValues() => new();
+
     /// <summary>Whether the ship's power is on, so that it walks.</summary>
     [Export]
     public bool Powered { get; set; } = true;
@@ -34,62 +40,13 @@ public partial class WorkRobot : Enemy
     [Export]
     public string Pose { get; set; } = "no_power_neutral";
 
-    /// <summary>The downward speed a powered one gains each update in the air, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.5;
-
-    /// <summary>How far its touch pushes Samus away from its middle, in pixels.</summary>
-    [Export, DataValue("touch_push")]
-    public int TouchPush { get; set; } = 4;
-
-    /// <summary>The fewest updates between lasers; by chance up to 31 more.</summary>
-    [Export, DataValue("laser_cooldown")]
-    public int LaserCooldown { get; set; } = 16;
-
-    /// <summary>How many updates turning round adds to its cooldown.</summary>
-    [Export, DataValue("turn_delay")]
-    public int TurnDelay { get; set; } = 8;
-
-    /// <summary>How many updates being shot adds to its cooldown.</summary>
-    [Export, DataValue("recoil_delay")]
-    public int RecoilDelay { get; set; } = 64;
-
-    /// <summary>How far in front of its middle its lasers leave from, in pixels.</summary>
-    [Export, DataValue("muzzle_ahead")]
-    public int MuzzleAhead { get; set; } = 4;
-
-    /// <summary>How far above its middle its lasers leave from, in pixels.</summary>
-    [Export, DataValue("muzzle_above")]
-    public int MuzzleAbove { get; set; } = 16;
-
-    /// <summary>How fast a slanting laser rises or falls, as a number of pixels an update.</summary>
-    [Export, DataValue("laser_slant_speed")]
-    public double LaserSlantSpeed { get; set; } = 0.5;
-
-    /// <summary>The sound of its step, by name, heard only from where <see cref="FootstepIsHeard"/> says.</summary>
-    [Export, DataValue("footstep_sound")]
-    public string FootstepSound { get; set; } = "";
-
-    /// <summary>The sound of its laser, by name, heard only from where <see cref="LaserIsHeard"/> says.</summary>
-    [Export, DataValue("laser_sound")]
-    public string LaserSound { get; set; } = "";
-
     private int _cooldown;
     private Pixels _fallSpeed;
 
     /// <summary>The steps of its glow, as its data gives them.</summary>
-    private DataNode? _glowSteps;
 
     /// <summary>The glow a powered robot shows on itself; none for one without power.</summary>
     private ColourSteps? _glow;
-
-    /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
-    {
-        base.ReadValues(data);
-        // The file of one without power, which has no glow, gives none.
-        _glowSteps = data.Has("glow") ? data.Get("glow") : null;
-    }
 
     /// <summary>Set up, a powered robot begins its glow; one without power shows none.</summary>
     protected override void OnEnterRoom()
@@ -99,7 +56,7 @@ public partial class WorkRobot : Enemy
         _glow = null;
         if (!Powered || Visual is not { } visual)
             return;
-        _glow = new ColourSteps(_glowSteps ?? throw new InvalidOperationException($"The Work Robot \"{Name}\" has no data for its glow."), "work_robot_glow");
+        _glow = new ColourSteps(Values.Glow ?? throw new InvalidOperationException($"The Work Robot \"{Name}\" has no data for its glow."), "work_robot_glow");
         _glow.ShowOn(visual);
         _glow.Restart();
     }

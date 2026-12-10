@@ -16,6 +16,12 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "idle" and "shot".</remarks>
 public partial class Bull : Enemy
 {
+    /// <inheritdoc/>
+    public override BullValues Values => (BullValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BullValues NewValues() => new();
+
     /// <summary>How many updates pass between one gain of speed and the next.</summary>
     [Export]
     public int AccelerationInterval { get; set; } = 1;
@@ -27,30 +33,6 @@ public partial class Bull : Enemy
     /// <summary>The speed at which it stops gathering more, as a number of pixels.</summary>
     [Export]
     public double MaximumSpeed { get; set; } = 2;
-
-    /// <summary>How many updates it waits before each drift.</summary>
-    [Export, DataValue("wait_updates")]
-    public int WaitUpdates { get; set; } = 16;
-
-    /// <summary>How much its gain of speed itself grows each time, as a number of pixels.</summary>
-    [Export, DataValue("acceleration_step")]
-    public double AccelerationStep { get; set; } = 0.09375;
-
-    /// <summary>How far off its line Samus must be, in 256ths of a turn, for it to slow down.</summary>
-    [Export, DataValue("off_target_turn")]
-    public int OffTargetTurn { get; set; } = 48;
-
-    /// <summary>The speed a shot that cannot hurt it knocks it away with.</summary>
-    [Export, DataValue("kick_speed")]
-    public double KickSpeed { get; set; } = 6;
-
-    /// <summary>The loss of speed a knock starts with.</summary>
-    [Export, DataValue("kick_acceleration")]
-    public double KickAcceleration { get; set; } = 1;
-
-    /// <summary>How many updates after a knock another cannot move it.</summary>
-    [Export, DataValue("kick_guard_updates")]
-    public int KickGuardUpdates { get; set; } = 48;
 
     private enum Doing
     {

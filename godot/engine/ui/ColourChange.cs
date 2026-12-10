@@ -30,26 +30,35 @@ public sealed class ColourChange
     /// <summary>The change that changes nothing: shown under a name, it takes back what that name asked for.</summary>
     public static ColourChange None { get; } = new([]);
 
-    /// <summary>Reads a change from a group of places, each a group of colours.</summary>
-    public static ColourChange Read(DataNode places)
+    /// <summary>
+    /// The change <paramref name="places"/> writes: for each place pictures are shown in, by its name, each colour
+    /// changed and what it becomes (<see cref="SwapsFrom"/>).
+    /// </summary>
+    /// <exception cref="InvalidDataException">A colour is not written as one.</exception>
+    public static ColourChange From(IReadOnlyDictionary<string, Dictionary<string, string>> places)
     {
         ArgumentNullException.ThrowIfNull(places);
-        return new ColourChange([.. places.Entries().Select(place => (place.Key, ReadSwaps(place.Value)))]);
+        return new ColourChange([.. places.Select(place => (place.Key, SwapsFrom(place.Value)))]);
     }
 
-    /// <summary>Reads the colours of one place: a group naming each colour as the pictures have it and as it is shown.</summary>
-    public static ColourSwap[] ReadSwaps(DataNode colours)
+    /// <summary>
+    /// The swaps <paramref name="colours"/> writes: each colour, as six hexadecimal digits and, for a colour changed only
+    /// in one region of the pictures, a stroke and the region's number; and what it becomes, as six digits or as eight,
+    /// the last two its opacity.
+    /// </summary>
+    /// <exception cref="InvalidDataException">A colour is not written as one.</exception>
+    public static ColourSwap[] SwapsFrom(IReadOnlyDictionary<string, string> colours)
     {
         ArgumentNullException.ThrowIfNull(colours);
         var swaps = new List<ColourSwap>();
-        foreach ((string from, DataNode to) in colours.Entries())
+        foreach ((string from, string to) in colours)
         {
             // A colour changed only in one region of the pictures has the region's number after a stroke.
             int stroke = from.IndexOf('/');
             int region = ColourSwap.Everywhere;
             if (stroke >= 0 && (!int.TryParse(from[(stroke + 1)..], out region) || region < 0))
-                throw colours.Problem($"names the region \"{from[(stroke + 1)..]}\", which is not a region's number");
-            swaps.Add(new ColourSwap(ReadColour(colours, stroke < 0 ? from : from[..stroke]), ReadShownColour(to, to.AsText()), region));
+                throw new InvalidDataException($"A change of colours names the region \"{from[(stroke + 1)..]}\", which is not a region's number.");
+            swaps.Add(new ColourSwap(ReadColour(stroke < 0 ? from : from[..stroke]), ReadShownColour(to), region));
         }
 
         return [.. swaps];
@@ -75,22 +84,20 @@ public sealed class ColourChange
     /// <summary>Shows it on <paramref name="target"/> at once, in place of whatever <paramref name="source"/> last asked for there.</summary>
     public void ShowOn(IRecoloured target, string source) => target.Recolour(source, On(target));
 
-    /// <summary>A colour a colour is shown as: six hexadecimal digits, or eight, the last two how opaque it is shown.</summary>
-    private static Color ReadShownColour(DataNode where, string text)
+    private static Color ReadShownColour(string text)
     {
         if (text.Length != 8)
-            return ReadColour(where, text);
+            return ReadColour(text);
         if (!text.All(Uri.IsHexDigit))
-            throw where.Problem($"names the colour \"{text}\", which is not hexadecimal digits");
-        Color colour = ReadColour(where, text[..6]);
+            throw new InvalidDataException($"A change of colours names the colour \"{text}\", which is not hexadecimal digits.");
+        Color colour = ReadColour(text[..6]);
         return new Color(colour.R, colour.G, colour.B, Convert.ToInt32(text[6..], 16) / 255f);
     }
 
-    /// <summary>A colour written as six hexadecimal digits, red, green and blue.</summary>
-    private static Color ReadColour(DataNode where, string text)
+    private static Color ReadColour(string text)
     {
         if (text.Length != 6 || !text.All(Uri.IsHexDigit))
-            throw where.Problem($"names the colour \"{text}\", which is not six hexadecimal digits");
+            throw new InvalidDataException($"A change of colours names the colour \"{text}\", which is not six hexadecimal digits.");
         return new Color(
             Convert.ToInt32(text[..2], 16) / 255f, Convert.ToInt32(text[2..4], 16) / 255f, Convert.ToInt32(text[4..], 16) / 255f);
     }

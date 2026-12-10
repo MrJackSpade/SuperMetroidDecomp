@@ -24,21 +24,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Zebetite : Enemy
 {
+    /// <inheritdoc/>
+    public override ZebetiteValues Values => (ZebetiteValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override ZebetiteValues NewValues() => new();
+
     /// <summary>The fact recorded for each one that has fallen, with its number after it.</summary>
     [Export]
     public string FallenFact { get; set; } = "zebetite_destroyed_";
-
-    /// <summary>How far above and below the middle the stubs of a pair sit, in pixels.</summary>
-    [Export, DataValue("pair_offset")]
-    public int PairOffset { get; set; } = 40;
-
-    /// <summary>The effect of one falling, by the data file of its timeline.</summary>
-    [Export, DataValue("fall_effect")]
-    public string FallEffect { get; set; } = "";
-
-    /// <summary>The sound of a shot striking it, by name.</summary>
-    [Export, DataValue("shot_sound")]
-    public string ShotSound { get; set; } = "";
 
     private sealed record Barrier(int X, int Y, int HalfHeight, bool Pair);
 
@@ -57,17 +51,20 @@ public partial class Zebetite : Enemy
     private bool _makesLower;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _barriers.Clear();
-        _barriers.AddRange(data.List("barriers").Select(barrier => new Barrier(barrier.Int("x"), barrier.Int("y"), barrier.Int("half_height"), barrier.Flag("pair"))));
-        foreach ((List<(int, string)> pictures, string name) in new[] { (_pictures, "health_pictures"), (_pairPictures, "pair_health_pictures") })
+        _barriers.AddRange(Values.Barriers.Select(barrier => new Barrier(barrier.X, barrier.Y, barrier.HalfHeight, barrier.Pair)));
+        foreach ((List<(int, string)> pictures, List<ZebetitePictureData> given, string name) in new[]
+        {
+            (_pictures, Values.HealthPictures, "health pictures"), (_pairPictures, Values.PairHealthPictures, "pair health pictures"),
+        })
         {
             pictures.Clear();
-            pictures.AddRange(data.List(name).Select(picture => (picture.Int("health"), picture.Text("picture"))));
+            pictures.AddRange(given.Select(picture => (picture.Health, picture.Picture)));
             if (pictures.Count == 0)
-                throw data.Problem($"must list at least one of its {name}");
+                throw new InvalidDataException($"A Zebetite must be given at least one of its {name}.");
         }
     }
 

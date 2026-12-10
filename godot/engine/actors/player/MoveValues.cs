@@ -32,12 +32,4 @@ public partial class MoveValues : Resource
     /// <summary>The speed lost each update, exactly.</summary>
     public Pixels Loss => Pixels.FromNumber(Deceleration);
 
-    /// <summary>Reads move values from a data file's group.</summary>
-    /// <remarks><code>{ "acceleration": 0.1875, "top_speed": 2.75, "deceleration": 0.5 }</code></remarks>
-    public static MoveValues Read(DataNode data) => new()
-    {
-        Acceleration = data.Distance("acceleration").ToNumber(),
-        TopSpeed = data.Distance("top_speed").ToNumber(),
-        Deceleration = data.Distance("deceleration").ToNumber(),
-    };
 }

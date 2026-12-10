@@ -45,6 +45,9 @@
   </ItemGroup>
   <ItemGroup>
     <!-- System.Threading has a Barrier of its own; the engine's Barrier is the one meant everywhere in this project. -->
+    <Using Include="Rebirth.Shared" />
+    <Using Include="Rebirth.Values" />
+    <Using Include="System.Collections.Generic.Dictionary&lt;string, System.Collections.Generic.Dictionary&lt;string, string&gt;&gt;" Alias="ColourChangeData" />
     <Using Remove="System.Threading" />
     <Using Remove="System.Threading.Tasks" />
   </ItemGroup>

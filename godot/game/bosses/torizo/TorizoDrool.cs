@@ -13,17 +13,11 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "wall_impact" and "floor_impact".</remarks>
 public partial class TorizoDrool : CuedProjectile
 {
-    /// <summary>The downward speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.0625;
+    /// <inheritdoc/>
+    public override TorizoDroolValues Values => (TorizoDroolValues)base.Values;
 
-    /// <summary>The speed across it loses each update.</summary>
-    [Export, DataValue("drag")]
-    public double Drag { get; set; } = 0.015625;
-
-    /// <summary>The speed across it is left with once the drag has carried it past rest.</summary>
-    [Export, DataValue("drift")]
-    public double Drift { get; set; } = 0.01171875;
+    /// <inheritdoc/>
+    protected override TorizoDroolValues NewValues() => new();
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)

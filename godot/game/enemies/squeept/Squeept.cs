@@ -17,25 +17,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Squeept : Enemy
 {
-    /// <summary>The downward speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.21875;
+    /// <inheritdoc/>
+    public override SqueeptValues Values => (SqueeptValues)base.Values;
 
-    /// <summary>The upward speed, in pixels an update, it must have slowed to before it starts to flip.</summary>
-    [Export, DataValue("flip_speed")]
-    public double FlipSpeed { get; set; } = 4;
-
-    /// <summary>How tall one screen of a room is, in pixels; it is back in the lava in the lowest block of one.</summary>
-    [Export, DataValue("screen_height")]
-    public int ScreenHeight { get; set; } = 256;
-
-    /// <summary>How tall the lowest block of a screen is, in pixels.</summary>
-    [Export, DataValue("block_height")]
-    public int BlockHeight { get; set; } = 16;
-
-    /// <summary>The sound of it leaping, by name.</summary>
-    [Export, DataValue("jump_sound")]
-    public string JumpSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override SqueeptValues NewValues() => new();
 
     private enum Doing
     {
@@ -57,13 +43,13 @@ public partial class Squeept : Enemy
     public Vector2I PictureOffset => Visual?.PictureOffset ?? Vector2I.Zero;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _launchSpeeds.Clear();
-        _launchSpeeds.AddRange(data.List("launch_speeds").Select(speed => speed.AsPixels()));
+        _launchSpeeds.AddRange(Values.LaunchSpeeds);
         if (_launchSpeeds.Count != 4)
-            throw data.Problem("must list four launch speeds");
+            throw new InvalidDataException("A Squeept must be given four launch speeds.");
     }
 
     /// <inheritdoc/>

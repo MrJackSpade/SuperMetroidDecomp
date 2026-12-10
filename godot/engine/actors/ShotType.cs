@@ -51,24 +51,35 @@ public sealed class ShotType
     public ProjectileSettings Settings { get; }
 
     /// <summary>
-    /// Reads a shot type from its data file, or from a group of one. Its projectile's scene, where it names one, is
-    /// loaded from <paramref name="content"/> as the first of its shots is launched.
+    /// The kind of shot <paramref name="data"/> writes, whose projectile's scene and pictures are loaded from
+    /// <paramref name="content"/> as the first of its shots is launched.
     /// </summary>
-    public static ShotType Read(DataNode data, ContentLibrary content)
+    /// <exception cref="InvalidDataException">It gives a negative damage or a hit that carries no kind.</exception>
+    public static ShotType From(ShotData data, ContentLibrary content)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(content);
+        List<HitKind> kinds = data.Kinds is { } given ? [.. given.Select(kind => new HitKind(kind))] : [HitKind.Contact];
+        if (data.Damage < 0 || kinds.Count == 0)
+            throw new InvalidDataException("A shot gives a negative damage, or a hit that carries no kind.");
+        return new ShotType(
+            data.Damage,
+            kinds,
+            data.Speed ?? Pixels.Zero,
+            data.Sound ?? "",
+            data.Scene ?? "",
+            data.Projectile is { } projectile ? ProjectileSettings.From(projectile) : new ProjectileSettings(),
+            content);
+    }
+
+    /// <summary>Reads the kind of shot in the data file at <paramref name="path"/>.</summary>
+    /// <exception cref="ContentException">The file is not a usable shot.</exception>
+    public static ShotType Read(ContentLibrary content, string path)
     {
         ArgumentNullException.ThrowIfNull(content);
-        var kinds = data.Has("kinds") ? data.List("kinds").Select(kind => new HitKind(kind.AsText())).ToList() : [HitKind.Contact];
-        int damage = data.Int("damage");
-        if (damage < 0 || kinds.Count == 0)
-            throw data.Problem("gives a negative damage, or a hit that carries no kind");
-        return new ShotType(
-            damage,
-            kinds,
-            data.Has("speed") ? data.Distance("speed") : Pixels.Zero,
-            data.Has("sound") ? data.Text("sound") : "",
-            data.Has("scene") ? data.Text("scene") : "",
-            data.Has("projectile") ? ProjectileSettings.Read(data.Get("projectile")) : new ProjectileSettings(),
-            content);
+        var data = new ShotData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data, content));
     }
 
     /// <summary>

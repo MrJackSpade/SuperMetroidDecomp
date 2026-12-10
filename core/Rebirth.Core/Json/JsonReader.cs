@@ -88,6 +88,13 @@ public sealed class JsonReader(string text)
         return true;
     }
 
+    /// <summary>Whether the value next is text: for a converter of a value written either as text or otherwise.</summary>
+    public bool AtString()
+    {
+        SkipSpace();
+        return Peek() == '"';
+    }
+
     /// <summary>Reads text.</summary>
     public string ReadString()
     {

@@ -48,6 +48,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Crocomire : Enemy, ILatchable
 {
+    /// <inheritdoc/>
+    public override CrocomireValues Values => (CrocomireValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override CrocomireValues NewValues() => new();
+
     /// <summary>Whether this is the skeleton a room where it has been beaten shows: dead and still.</summary>
     [Export]
     public bool Corpse { get; set; }
@@ -71,62 +77,6 @@ public partial class Crocomire : Enemy, ILatchable
     /// <summary>The music while its skeleton comes down the river, and once it is over, by name.</summary>
     [Export]
     public string TensionMusic { get; set; } = "";
-
-    /// <summary>How near across Samus must come, in pixels, to wake it.</summary>
-    [Export, DataValue("wake_distance")]
-    public int WakeDistance { get; set; } = 224;
-
-    /// <summary>How far across the room, in pixels, it charges the spike wall from.</summary>
-    [Export, DataValue("spike_wall_charge_x")]
-    public int SpikeWallChargeX { get; set; } = 768;
-
-    /// <summary>How far across the room the bridge begins to crumble under it, in pixels.</summary>
-    [Export, DataValue("bridge_approach_x")]
-    public int BridgeApproachX { get; set; } = 1536;
-
-    /// <summary>How far across the room the bridge gives way under it, in pixels.</summary>
-    [Export, DataValue("bridge_collapse_x")]
-    public int BridgeCollapseX { get; set; } = 1600;
-
-    /// <summary>How far down the room it sinks to in the acid, and rises back to, in pixels.</summary>
-    [Export, DataValue("sunken_y")]
-    public int SunkenY { get; set; } = 280;
-
-    /// <summary>How far down the room it rises to out of the acid, in pixels.</summary>
-    [Export, DataValue("risen_y")]
-    public int RisenY { get; set; } = 218;
-
-    /// <summary>How many updates it rests under the acid between heaves.</summary>
-    [Export, DataValue("submerged_pause")]
-    public int SubmergedPause { get; set; } = 49;
-
-    /// <summary>How many updates each of its two meltings takes.</summary>
-    [Export, DataValue("melt_updates")]
-    public int MeltUpdates { get; set; } = 54;
-
-    /// <summary>How many updates apart the acid is heard burning it.</summary>
-    [Export, DataValue("acid_sound_updates")]
-    public int AcidSoundUpdates { get; set; } = 32;
-
-    /// <summary>How many updates apart the acid smokes about it while it sinks, rises and melts.</summary>
-    [Export, DataValue("acid_smoke_updates")]
-    public int AcidSmokeUpdates { get; set; } = 6;
-
-    /// <summary>How far below the acid's surface its smoke starts before its rise, in pixels.</summary>
-    [Export, DataValue("acid_smoke_depth")]
-    public int AcidSmokeDepth { get; set; } = 16;
-
-    /// <summary>How far across the room Samus must have come back, in pixels, for its skeleton to break out.</summary>
-    [Export, DataValue("wall_approach_x")]
-    public int WallApproachX { get; set; } = 640;
-
-    /// <summary>How far above and below its middle it is solid to Samus once the bridge has given way under it, in pixels.</summary>
-    [Export, DataValue("sinking_half_height")]
-    public int SinkingHalfHeight { get; set; } = 16;
-
-    /// <summary>How many updates it flashes as Samus's grapple takes hold of it.</summary>
-    [Export, DataValue("latched_flash_updates")]
-    public int LatchedFlashUpdates { get; set; } = 4;
 
     /// <summary>Its solid body as its data sizes it, before the bridge gives way.</summary>
     private PixelRect _solidWhole;
@@ -163,138 +113,6 @@ public partial class Crocomire : Enemy, ILatchable
             ? _solidWhole
             : new PixelRect(_solidWhole.Left, -SinkingHalfHeight, _solidWhole.Width, SinkingHalfHeight * 2);
     }
-
-    /// <summary>How many updates the wall shows its spikes after it has rumbled, before the skeleton breaks through.</summary>
-    [Export, DataValue("spiked_wall_updates")]
-    public int SpikedWallUpdates { get; set; } = 129;
-
-    /// <summary>How many updates its skeleton waits, broken out, before it falls.</summary>
-    [Export, DataValue("fall_delay")]
-    public int FallDelay { get; set; } = 80;
-
-    /// <summary>How many things it drops when its skeleton falls apart.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 16;
-
-    /// <summary>How many pixels from the view's left edge its fight keeps Samus while she faces right.</summary>
-    [Export, DataValue("samus_in_view_facing_right")]
-    public int SamusInViewFacingRight { get; set; } = 64;
-
-    /// <summary>How many pixels from the view's left edge its fight keeps Samus while she faces left.</summary>
-    [Export, DataValue("samus_in_view_facing_left")]
-    public int SamusInViewFacingLeft { get; set; } = 80;
-
-    /// <summary>How many pixels from the view's left edge its skeleton's break-out keeps Samus, whichever way she faces.</summary>
-    [Export, DataValue("samus_in_view_at_break_out")]
-    public int SamusInViewAtBreakOut { get; set; } = 224;
-
-    /// <summary>How far past the left of the view its near edge may be for a step back to move it, in pixels.</summary>
-    [Export, DataValue("step_back_screen_reach")]
-    public int StepBackScreenReach { get; set; } = 260;
-
-    /// <summary>How far past the left of the view its near edge may be for a shot in the mouth to count for what it is, in pixels.</summary>
-    [Export, DataValue("mouth_shot_screen_reach")]
-    public int MouthShotScreenReach { get; set; } = 256;
-
-    /// <summary>How many updates a shot in the mouth holds it as it is.</summary>
-    [Export, DataValue("mouth_shot_hold")]
-    public int MouthShotHold { get; set; } = 8;
-
-    /// <summary>How many updates a shot in the mouth makes it flash.</summary>
-    [Export, DataValue("mouth_shot_flash")]
-    public int MouthShotFlash { get; set; } = 14;
-
-    /// <summary>How many updates a power bomb makes it flash.</summary>
-    [Export, DataValue("power_bomb_flash")]
-    public int PowerBombFlash { get; set; } = 4;
-
-    /// <summary>How many steps back a charged beam in the mouth drives it.</summary>
-    [Export, DataValue("charged_beam_steps")]
-    public int ChargedBeamSteps { get; set; } = 2;
-
-    /// <summary>How many steps back a missile in the mouth drives it.</summary>
-    [Export, DataValue("missile_steps")]
-    public int MissileSteps { get; set; } = 1;
-
-    /// <summary>How many steps back a super missile in the mouth drives it.</summary>
-    [Export, DataValue("super_missile_steps")]
-    public int SuperMissileSteps { get; set; } = 3;
-
-    /// <summary>How many steps a power bomb sets it charging.</summary>
-    [Export, DataValue("power_bomb_steps")]
-    public int PowerBombSteps { get; set; } = 3;
-
-    /// <summary>How far a claw's touch knocks Samus back, in pixels; left, when less than nothing.</summary>
-    [Export, DataValue("claw_push")]
-    public int ClawPush { get; set; } = -4;
-
-    /// <summary>How far right of its place its tongue is, in pixels.</summary>
-    [Export, DataValue("tongue_across")]
-    public int TongueAcross { get; set; } = 23;
-
-    /// <summary>The effect of a cloud of dust, by the data file of its timeline.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The effect of the smoke the acid raises about it.</summary>
-    [Export, DataValue("acid_smoke_effect")]
-    public string AcidSmokeEffect { get; set; } = "";
-
-    /// <summary>The effect of a shot bursting harmlessly on it.</summary>
-    [Export, DataValue("dud_effect")]
-    public string DudEffect { get; set; } = "";
-
-    /// <summary>The effect of a super missile bursting harmlessly on it.</summary>
-    [Export, DataValue("big_dud_effect")]
-    public string BigDudEffect { get; set; } = "";
-
-    /// <summary>The sound of it spitting fire, by name.</summary>
-    [Export, DataValue("spit_sound")]
-    public string SpitSound { get; set; } = "";
-
-    /// <summary>The sound of its step shaking the room.</summary>
-    [Export, DataValue("shake_sound")]
-    public string ShakeSound { get; set; } = "";
-
-    /// <summary>The sound of the bridge giving way.</summary>
-    [Export, DataValue("bridge_sound")]
-    public string BridgeSound { get; set; } = "";
-
-    /// <summary>The sound of the acid burning it.</summary>
-    [Export, DataValue("acid_sound")]
-    public string AcidSound { get; set; } = "";
-
-    /// <summary>The sound of the wall rumbling before its skeleton breaks out.</summary>
-    [Export, DataValue("rumble_sound")]
-    public string RumbleSound { get; set; } = "";
-
-    /// <summary>The sound of a big explosion.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
-
-    /// <summary>The sound of the wall crumbling as its skeleton breaks through.</summary>
-    [Export, DataValue("crumble_sound")]
-    public string CrumbleSound { get; set; } = "";
-
-    /// <summary>The sound of the spike wall breaking apart.</summary>
-    [Export, DataValue("wall_break_sound")]
-    public string WallBreakSound { get; set; } = "";
-
-    /// <summary>The terrain patch that walls Samus in behind the fallen bridge until its skeleton is carried off.</summary>
-    [Export, DataValue("bridge_wall_patch")]
-    public string BridgeWallPatch { get; set; } = "";
-
-    /// <summary>The terrain patch that walls Samus in before the hidden wall until its skeleton lies dead.</summary>
-    [Export, DataValue("skeleton_wall_patch")]
-    public string SkeletonWallPatch { get; set; } = "";
-
-    /// <summary>The terrain patch of the spike wall as the skeleton breaks through it: the way it came by opened, the way on still shut.</summary>
-    [Export, DataValue("spike_wall_breaking_patch")]
-    public string SpikeWallBreakingPatch { get; set; } = "";
-
-    /// <summary>The terrain patch of the blocks beyond the bridge that the skeleton's breaking through clears.</summary>
-    [Export, DataValue("break_through_patch")]
-    public string BreakThroughPatch { get; set; } = "";
 
     private enum Phase
     {

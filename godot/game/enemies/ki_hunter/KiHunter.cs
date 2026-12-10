@@ -23,6 +23,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class KiHunter : Enemy
 {
+    /// <inheritdoc/>
+    public override KiHunterValues Values => (KiHunterValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override KiHunterValues NewValues() => new();
+
     /// <summary>Whether it is placed already without its wings.</summary>
     [Export]
     public bool Wingless { get; set; }
@@ -30,98 +36,6 @@ public partial class KiHunter : Enemy
     /// <summary>The health at or below which it loses its wings.</summary>
     [Export]
     public int WingsLostAtHealth { get; set; }
-
-    /// <summary>How near across Samus must be, in pixels, for it to swoop.</summary>
-    [Export, DataValue("swoop_distance")]
-    public int SwoopDistance { get; set; } = 96;
-
-    /// <summary>How far below it Samus must be, in pixels, for it to swoop.</summary>
-    [Export, DataValue("swoop_least_depth")]
-    public int SwoopLeastDepth { get; set; } = 32;
-
-    /// <summary>How far it travels across each update on patrol, in pixels.</summary>
-    [Export, DataValue("patrol_speed")]
-    public int PatrolSpeed { get; set; } = 1;
-
-    /// <summary>How far above where it is placed its patrol bobs, in pixels.</summary>
-    [Export, DataValue("patrol_rise")]
-    public int PatrolRise { get; set; } = 16;
-
-    /// <summary>How tall its patrol's bobbing is, in pixels.</summary>
-    [Export, DataValue("patrol_depth")]
-    public int PatrolDepth { get; set; } = 32;
-
-    /// <summary>How much faster its swoop turns each update, in 256ths of an angle step.</summary>
-    [Export, DataValue("swoop_quickening")]
-    public int SwoopQuickening { get; set; } = 32;
-
-    /// <summary>The most angle steps its swoop turns in an update.</summary>
-    [Export, DataValue("swoop_fastest_turn")]
-    public int SwoopFastestTurn { get; set; } = 2;
-
-    /// <summary>How many angle steps into its swoop it strikes.</summary>
-    [Export, DataValue("strike_after_steps")]
-    public int StrikeAfterSteps { get; set; } = 16;
-
-    /// <summary>The downward speed it gains each update without wings, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.875;
-
-    /// <summary>How far it travels across each update of a hop, in pixels.</summary>
-    [Export, DataValue("hop_across_speed")]
-    public int HopAcrossSpeed { get; set; } = 2;
-
-    /// <summary>The upward speed its lowest hop starts with, in pixels; by chance one may start a pixel slower.</summary>
-    [Export, DataValue("hop_up_speed")]
-    public int HopUpSpeed { get; set; } = 8;
-
-    /// <summary>How many updates it waits after landing before choosing what to do.</summary>
-    [Export, DataValue("landing_wait")]
-    public int LandingWait { get; set; } = 12;
-
-    /// <summary>How many updates it waits after spitting before choosing what to do.</summary>
-    [Export, DataValue("spit_wait")]
-    public int SpitWait { get; set; } = 24;
-
-    /// <summary>How near across Samus must be, in pixels, for it to spit rather than hop.</summary>
-    [Export, DataValue("spit_range")]
-    public int SpitRange { get; set; } = 96;
-
-    /// <summary>How far in front of its middle its acid leaves from, in pixels.</summary>
-    [Export, DataValue("spit_reach")]
-    public int SpitReach { get; set; } = 22;
-
-    /// <summary>How far above its middle its acid leaves from, in pixels.</summary>
-    [Export, DataValue("spit_height")]
-    public int SpitHeight { get; set; } = 16;
-
-    /// <summary>The sound of each spit, by name: heard though the room has no place for the acid.</summary>
-    [Export, DataValue("spit_sound")]
-    public string SpitSound { get; set; } = "";
-
-    /// <summary>The radius of the arcs its loose wings flutter down in, in pixels.</summary>
-    [Export, DataValue("wing_arc_radius")]
-    public int WingArcRadius { get; set; } = 48;
-
-    /// <summary>How far down the first arc of its loose wings is aimed, in pixels, which sets how fast they start.</summary>
-    [Export, DataValue("wing_arc_climb")]
-    public int WingArcClimb { get; set; } = 32;
-
-    /// <summary>How far along the curve its loose wings slow each update, in 256ths of a mark.</summary>
-    [Export, DataValue("wing_arc_step")]
-    public int WingArcStep { get; set; } = 384;
-
-    /// <summary>Half the width of its loose wings, in pixels, for meeting the ground.</summary>
-    [Export, DataValue("wing_half_width")]
-    public int WingHalfWidth { get; set; } = 10;
-
-    /// <summary>Half the height of its loose wings, in pixels, for meeting the ground.</summary>
-    [Export, DataValue("wing_half_height")]
-    public int WingHalfHeight { get; set; } = 10;
-
-    /// <summary>The data file of the speed curve its loose wings turn by.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
 
     private const int HalfTurn = Turns.PerTurn / 2;
 

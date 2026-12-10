@@ -22,44 +22,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Swooper : Enemy
 {
-    /// <summary>How near across Samus must come, in pixels, to set it off.</summary>
-    [Export, DataValue("reach")]
-    public int Reach { get; set; } = 192;
+    /// <inheritdoc/>
+    public override SwooperValues Values => (SwooperValues)base.Values;
 
-    /// <summary>How far it travels across each update of a swoop, as a number of pixels.</summary>
-    [Export, DataValue("across_speed")]
-    public double AcrossSpeed { get; set; } = 1;
-
-    /// <summary>The downward speed a swoop starts with.</summary>
-    [Export, DataValue("dive_speed")]
-    public double DiveSpeed { get; set; } = 7;
-
-    /// <summary>The downward speed a slow swoop starts with; the same as the other for one that never swoops slowly.</summary>
-    [Export, DataValue("slow_dive_speed")]
-    public double SlowDiveSpeed { get; set; } = 7;
-
-    /// <summary>The downward speed a swoop loses each update.</summary>
-    [Export, DataValue("lift")]
-    public double Lift { get; set; } = 0.125;
-
-    /// <summary>The upward speed its climb back starts with.</summary>
-    [Export, DataValue("return_speed")]
-    public double ReturnSpeed { get; set; } = 0.00390625;
-
-    /// <summary>The sound of a swoop beginning, by name.</summary>
-    [Export, DataValue("dive_sound")]
-    public string DiveSound { get; set; } = "";
-
-    /// <summary>The sound of the climb back beginning, by name.</summary>
-    [Export, DataValue("return_sound")]
-    public string ReturnSound { get; set; } = "";
-
-    /// <summary>
-    /// Whether it shows its idle on every update it stays perched. One that does not goes back to its idle only when
-    /// a timeline it is showing finishes, keeping its climb and its flames until then.
-    /// </summary>
-    [Export, DataValue("idles_whenever_perched")]
-    public bool IdlesWheneverPerched { get; set; }
+    /// <inheritdoc/>
+    protected override SwooperValues NewValues() => new();
 
     /// <summary>
     /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds

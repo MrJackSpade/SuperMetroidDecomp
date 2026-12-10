@@ -21,6 +21,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class WalkingPirate : SpacePirate
 {
+    /// <inheritdoc/>
+    public override WalkingPirateValues Values => (WalkingPirateValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override WalkingPirateValues NewValues() => new();
+
     /// <summary>How far to either side of where it is placed its beat reaches, in pixels.</summary>
     [Export]
     public int PatrolReach { get; set; } = 64;
@@ -32,34 +38,6 @@ public partial class WalkingPirate : SpacePirate
     /// <summary>Whether it flinches when one of Samus's shots comes near.</summary>
     [Export]
     public bool FlinchesFromShots { get; set; }
-
-    /// <summary>How far it walks each update to the left, as a number of pixels.</summary>
-    [Export, DataValue("walk_speed_left")]
-    public double WalkSpeedLeft { get; set; } = 0.2187652587890625;
-
-    /// <summary>How far it walks each update to the right, as a number of pixels.</summary>
-    [Export, DataValue("walk_speed_right")]
-    public double WalkSpeedRight { get; set; } = 0.21875;
-
-    /// <summary>How near Samus's height must be to its own, in pixels, for it to fire.</summary>
-    [Export, DataValue("firing_band")]
-    public int FiringBand { get; set; } = 16;
-
-    /// <summary>How near a shot must come, in pixels across and down, to make it flinch.</summary>
-    [Export, DataValue("flinch_reach")]
-    public int FlinchReach { get; set; } = 32;
-
-    /// <summary>How far ahead of itself it feels for floor walking left, in pixels.</summary>
-    [Export, DataValue("ledge_reach_left")]
-    public int LedgeReachLeft { get; set; } = 17;
-
-    /// <summary>How far ahead of itself it feels for floor walking right, in pixels.</summary>
-    [Export, DataValue("ledge_reach_right")]
-    public int LedgeReachRight { get; set; } = 16;
-
-    /// <summary>How far in front of its middle its lasers leave from, in pixels.</summary>
-    [Export, DataValue("muzzle_ahead")]
-    public int MuzzleAhead { get; set; } = 24;
 
     private bool _walking;
     private int _leftPost;

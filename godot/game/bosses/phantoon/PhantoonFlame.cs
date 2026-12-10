@@ -17,63 +17,16 @@ namespace Game.Enemies;
 /// Its data names the timelines it changes to: "falling_timeline", "landing_timeline", "burning_timeline",
 /// "resting_timeline" and "rain_impact_timeline". Its settings let it through terrain, which it meets itself.
 /// </remarks>
-public partial class PhantoonFlame : Projectile, IHasValues
+public partial class PhantoonFlame : Projectile
 {
+    private PhantoonFlameValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public PhantoonFlameValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>The downward speed it gains each update falling, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.0625;
-
-    /// <summary>The radius of the ring the opening flames keep, in pixels.</summary>
-    [Export, DataValue("ring_radius")]
-    public int RingRadius { get; set; } = 48;
-
-    /// <summary>How many updates the opening ring keeps its size before it closes in.</summary>
-    [Export, DataValue("ring_hold_updates")]
-    public int RingHoldUpdates { get; set; } = 181;
-
-    /// <summary>How far a landed flame sinks into the floor, in pixels.</summary>
-    [Export, DataValue("landing_drop")]
-    public int LandingDrop { get; set; } = 8;
-
-    /// <summary>How many updates a dropped flame rests where it lands before it leaps up.</summary>
-    [Export, DataValue("landing_pause")]
-    public int LandingPause { get; set; } = 8;
-
-    /// <summary>The upward speed a dropped flame leaps with, and the speed of its next two bounces, in pixels an update.</summary>
-    [Export, DataValue("leap_speed")]
-    public int LeapSpeed { get; set; } = 3;
-
-    /// <summary>How fast a leaping flame drifts across, as a number of pixels an update.</summary>
-    [Export, DataValue("drift_speed")]
-    public double DriftSpeed { get; set; } = 0.5;
-
-    /// <summary>The timeline of a flame falling from Phantoon's mouth.</summary>
-    [Export, DataValue("falling_timeline")]
-    public string FallingTimeline { get; set; } = "";
-
-    /// <summary>The timeline of a dropped flame hitting the ground.</summary>
-    [Export, DataValue("landing_timeline")]
-    public string LandingTimeline { get; set; } = "";
-
-    /// <summary>The timeline of a flame burning.</summary>
-    [Export, DataValue("burning_timeline")]
-    public string BurningTimeline { get; set; } = "";
-
-    /// <summary>The timeline of a flame burning out where it came to rest.</summary>
-    [Export, DataValue("resting_timeline")]
-    public string RestingTimeline { get; set; } = "";
-
-    /// <summary>The timeline of a rained flame bursting on the ground.</summary>
-    [Export, DataValue("rain_impact_timeline")]
-    public string RainImpactTimeline { get; set; } = "";
-
-    /// <summary>The sound of a rained flame starting to fall, and landing, by name.</summary>
-    [Export, DataValue("rain_sound")]
-    public string RainSound { get; set; } = "";
 
     private enum Doing
     {
@@ -97,14 +50,6 @@ public partial class PhantoonFlame : Projectile, IHasValues
     private int _radius;
     private int _wait;
     private int _bounces;
-
-    /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 
     /// <summary>Sets it in the ring about Phantoon at the start of the fight, at an angle round it.</summary>
     public void OrbitAtStart(Phantoon phantoon, int angle)
@@ -154,7 +99,7 @@ public partial class PhantoonFlame : Projectile, IHasValues
     }
 
     /// <inheritdoc/>
-    protected override void OnLaunched(Room room) => DataValues.Fill(this, room.Content);
+    protected override void OnLaunched(Room room) => LoadValues(room.Content);
 
     /// <inheritdoc/>
     protected override void OnCue(Room room, string cue)
@@ -282,4 +227,12 @@ public partial class PhantoonFlame : Projectile, IHasValues
 
     /// <summary>How far along an angle's sine its radius reaches, in whole pixels.</summary>
     private int ReachAlong(int angle) => CartridgeAngles.SignedSine(angle) * (_radius % 256) / 256;
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new PhantoonFlameValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
+    }
 }

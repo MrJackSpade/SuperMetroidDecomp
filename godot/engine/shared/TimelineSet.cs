@@ -28,17 +28,17 @@ public sealed class TimelineSet
     /// <summary>A set with no timelines, for a thing that is shown by one picture or not at all.</summary>
     public static TimelineSet None { get; } = new("", new Dictionary<string, FrameTimeline>(StringComparer.Ordinal));
 
-    /// <summary>Reads the timelines in a data file's group.</summary>
-    public static TimelineSet Read(DataNode group)
+    /// <summary>The timelines <paramref name="timelines"/> writes, of the data file at <paramref name="file"/>; none when it writes none.</summary>
+    /// <exception cref="InvalidDataException">One of them is not a usable timeline.</exception>
+    public static TimelineSet From(string file, IReadOnlyDictionary<string, TimelineData>? timelines)
     {
-        var timelines = new Dictionary<string, FrameTimeline>(StringComparer.Ordinal);
-        foreach ((string name, DataNode timeline) in group.Entries())
-            timelines[name] = FrameTimeline.Read(timeline);
-        return new TimelineSet(group.File, timelines);
+        if (timelines is null)
+            return None;
+        var read = new Dictionary<string, FrameTimeline>(StringComparer.Ordinal);
+        foreach ((string name, TimelineData timeline) in timelines)
+            read[name] = FrameTimeline.From(timeline);
+        return new TimelineSet(file, read);
     }
-
-    /// <summary>Reads the timelines under "timelines" in a thing's data file, or none when the file has no such group.</summary>
-    public static TimelineSet ReadFrom(DataNode data) => data.Has("timelines") ? Read(data.Get("timelines")) : None;
 
     /// <summary>
     /// The same timelines with every picture named as <paramref name="named"/> names it: for a thing whose pictures'

@@ -15,16 +15,22 @@ namespace Game.Enemies;
 /// </remarks>
 public abstract partial class SpacePirate : Enemy
 {
+    /// <inheritdoc/>
+    public override SpacePirateValues Values => (SpacePirateValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override SpacePirateValues NewValues() => new();
+
     private ColliderPoses? _poses;
 
     /// <summary>The pose it is in, by name; empty before its first.</summary>
     protected string Pose => _poses?.Current ?? "";
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _poses = ColliderPoses.Read(data.Get("poses"), this);
+        base.ReadValues();
+        _poses = ColliderPoses.From(Values.Poses, this);
     }
 
     /// <summary>Takes the pose a cue names, if the cue is one of a pose; whether it was.</summary>

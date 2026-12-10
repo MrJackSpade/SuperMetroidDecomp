@@ -19,49 +19,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Alcoon : Enemy
 {
-    /// <summary>How near Samus's height must be to where it lands, in pixels, for it to come out.</summary>
-    [Export, DataValue("emerge_down_distance")]
-    public int EmergeDownDistance { get; set; } = 32;
+    /// <inheritdoc/>
+    public override AlcoonValues Values => (AlcoonValues)base.Values;
 
-    /// <summary>How near across Samus must be, in pixels, for it to come out.</summary>
-    [Export, DataValue("emerge_across_distance")]
-    public int EmergeAcrossDistance { get; set; } = 80;
-
-    /// <summary>How far across from its hiding place it paces, in pixels, before it hides again.</summary>
-    [Export, DataValue("hide_distance")]
-    public int HideDistance { get; set; } = 112;
-
-    /// <summary>The upward speed its leap out starts with, as a number of pixels.</summary>
-    [Export, DataValue("emerge_jump_speed")]
-    public double EmergeJumpSpeed { get; set; } = 12;
-
-    /// <summary>The upward speed its hop back into hiding starts with.</summary>
-    [Export, DataValue("hide_jump_speed")]
-    public double HideJumpSpeed { get; set; } = 4;
-
-    /// <summary>The downward speed it gains each update in the air.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.5;
-
-    /// <summary>How far one stride carries it, in pixels.</summary>
-    [Export, DataValue("stride")]
-    public int Stride { get; set; } = 2;
-
-    /// <summary>Where a fireball leaves from when it faces right, across and down from its middle, in pixels.</summary>
-    [Export, DataValue("muzzle_across")]
-    public int MuzzleAcross { get; set; } = 16;
-
-    /// <summary>How far above its middle a fireball leaves from, in pixels.</summary>
-    [Export, DataValue("muzzle_up")]
-    public int MuzzleUp { get; set; } = 12;
-
-    /// <summary>The sound of it leaping out, by name.</summary>
-    [Export, DataValue("emerge_sound")]
-    public string EmergeSound { get; set; } = "";
-
-    /// <summary>The sound of each fireball it breathes, by name: heard though the room has no place for the fireball.</summary>
-    [Export, DataValue("fire_sound")]
-    public string FireSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override AlcoonValues NewValues() => new();
 
     /// <summary>
     /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds

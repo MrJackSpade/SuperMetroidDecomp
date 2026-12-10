@@ -17,37 +17,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Hopper : Enemy
 {
+    /// <inheritdoc/>
+    public override HopperValues Values => (HopperValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override HopperValues NewValues() => new();
+
     /// <summary>Whether it hangs from a ceiling and hops downward.</summary>
     [Export]
     public bool OnCeiling { get; set; }
-
-    /// <summary>The data file of the speed curve its hops follow.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
-
-    /// <summary>How far it travels across each update of a hop, in pixels.</summary>
-    [Export, DataValue("across_speed")]
-    public int AcrossSpeed { get; set; } = 3;
-
-    /// <summary>How far from its surface a small hop carries it, in pixels.</summary>
-    [Export, DataValue("small_hop_height")]
-    public int SmallHopHeight { get; set; } = 16;
-
-    /// <summary>How far along the curve a small hop moves each update, in 256ths of a mark.</summary>
-    [Export, DataValue("small_hop_step")]
-    public int SmallHopStep { get; set; } = 768;
-
-    /// <summary>How far from its surface a big hop carries it, in pixels.</summary>
-    [Export, DataValue("big_hop_height")]
-    public int BigHopHeight { get; set; } = 48;
-
-    /// <summary>How far along the curve a big hop moves each update, in 256ths of a mark.</summary>
-    [Export, DataValue("big_hop_step")]
-    public int BigHopStep { get; set; } = 1024;
-
-    /// <summary>The furthest place along the curve its fall back reaches, in marks.</summary>
-    [Export, DataValue("fastest_mark")]
-    public int FastestMark { get; set; } = 64;
 
     private enum Doing
     {

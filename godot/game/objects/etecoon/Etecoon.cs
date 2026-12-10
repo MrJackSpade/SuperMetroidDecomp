@@ -22,6 +22,12 @@ namespace Game.Objects;
 /// </remarks>
 public partial class Etecoon : Creature
 {
+    /// <inheritdoc/>
+    public override EtecoonValues Values => (EtecoonValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override EtecoonValues NewValues() => new();
+
     /// <summary>What an Etecoon does once it has climbed the shaft.</summary>
     public enum Routes
     {
@@ -72,18 +78,6 @@ public partial class Etecoon : Creature
     /// <summary>How fast things fall here, in pixels an update each update.</summary>
     [Export]
     public double Gravity { get; set; } = 0.109375;
-
-    /// <summary>Its cry as it wakes, by name.</summary>
-    [Export, DataValue("wake_sound")]
-    public string WakeSound { get; set; } = "";
-
-    /// <summary>The sound of it hopping.</summary>
-    [Export, DataValue("jump_sound")]
-    public string JumpSound { get; set; } = "";
-
-    /// <summary>The sound of it kicking off a wall.</summary>
-    [Export, DataValue("wall_sound")]
-    public string WallSound { get; set; } = "";
 
     private enum Doing
     {

@@ -25,6 +25,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class BabyMetroid : Enemy
 {
+    /// <inheritdoc/>
+    public override BabyMetroidValues Values => (BabyMetroidValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BabyMetroidValues NewValues() => new();
+
     /// <summary>A plasma beam stops on it, as the cartridge's does: it is one of the few a beam does not pass through.</summary>
     public override bool Stops(Hit hit, Collider part) => hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
 
@@ -50,50 +56,6 @@ public partial class BabyMetroid : Enemy
     /// </summary>
     [Export]
     public int ArenaLeft { get; set; } = 512;
-
-    /// <summary>The terrain patch that walls its arena in.</summary>
-    [Export, DataValue("walls_up_patch")]
-    public string WallsUpPatch { get; set; } = "";
-
-    /// <summary>The terrain patch that opens its arena again.</summary>
-    [Export, DataValue("walls_down_patch")]
-    public string WallsDownPatch { get; set; } = "";
-
-    /// <summary>Its cry while it is calm.</summary>
-    [Export, DataValue("cry_sound")]
-    public string CrySound { get; set; } = "";
-
-    /// <summary>Its cry while it feeds.</summary>
-    [Export, DataValue("feeding_cry_sound")]
-    public string FeedingCrySound { get; set; } = "";
-
-    /// <summary>Its cry as it flies from Samus's back.</summary>
-    [Export, DataValue("fly_away_cry_sound")]
-    public string FlyAwayCrySound { get; set; } = "";
-
-    /// <summary>Its cry of remorse.</summary>
-    [Export, DataValue("remorse_cry_sound")]
-    public string RemorseCrySound { get; set; } = "";
-
-    /// <summary>How many updates each beat of its membrane lasts while it is calm.</summary>
-    [Export, DataValue("calm_pulse_updates")]
-    public int CalmPulseUpdates { get; set; } = 11;
-
-    /// <summary>How many updates each beat of its membrane lasts while it feeds.</summary>
-    [Export, DataValue("feeding_pulse_updates")]
-    public int FeedingPulseUpdates { get; set; } = 2;
-
-    /// <summary>How many beats its membrane goes round.</summary>
-    [Export, DataValue("pulse_beats")]
-    public int PulseBeats { get; set; } = 8;
-
-    /// <summary>The beat, counted from nought, on which it may cry.</summary>
-    [Export, DataValue("cry_beat")]
-    public int CryBeat { get; set; } = 5;
-
-    /// <summary>How many times its membrane comes to that beat for each cry.</summary>
-    [Export, DataValue("beats_a_cry")]
-    public int BeatsACry { get; set; } = 4;
 
     private enum Doing
     {

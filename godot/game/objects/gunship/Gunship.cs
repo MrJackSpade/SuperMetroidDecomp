@@ -34,6 +34,12 @@ namespace Game.Objects;
 /// </remarks>
 public partial class Gunship : RoomObject, ITriggerTarget
 {
+    /// <inheritdoc/>
+    public override GunshipValues Values => (GunshipValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override GunshipValues NewValues() => new();
+
     /// <summary>The name its visor's colours are changed under.</summary>
     private const string VisorColours = "GunshipVisor";
 
@@ -100,66 +106,6 @@ public partial class Gunship : RoomObject, ITriggerTarget
     [Export]
     public string SavesAt { get; set; } = "";
 
-    /// <summary>The timelines of its hatch, by their data files.</summary>
-    [Export, DataValue("pad_closed")]
-    public string PadClosed { get; set; } = "";
-
-    /// <summary>The timeline of its hatch opening.</summary>
-    [Export, DataValue("pad_opening")]
-    public string PadOpening { get; set; } = "";
-
-    /// <summary>The timeline of its hatch closing.</summary>
-    [Export, DataValue("pad_closing")]
-    public string PadClosing { get; set; } = "";
-
-    /// <summary>The picture of its top half.</summary>
-    [Export, DataValue("top")]
-    public string TopPicture { get; set; } = "";
-
-    /// <summary>The steps of its lights' glow, by their data file.</summary>
-    [Export(PropertyHint.File), DataValue("glow")]
-    public string GlowFile { get; set; } = "";
-
-    /// <summary>The picture of its bottom half.</summary>
-    [Export, DataValue("bottom")]
-    public string BottomPicture { get; set; } = "";
-
-    /// <summary>How far its bottom half lies below its top one, in pixels.</summary>
-    [Export, DataValue("bottom_below_top")]
-    public int BottomBelowTop { get; set; }
-
-    /// <summary>How far its hatch lies above its top half, in pixels.</summary>
-    [Export, DataValue("pad_above_top")]
-    public int PadAboveTop { get; set; }
-
-    /// <summary>The sound of it hovering, by name.</summary>
-    [Export, DataValue("hover_sound")]
-    public string HoverSound { get; set; } = "";
-
-    /// <summary>The sound of its hatch opening.</summary>
-    [Export, DataValue("pad_opening_sound")]
-    public string PadOpeningSound { get; set; } = "";
-
-    /// <summary>The sound of its hatch closing.</summary>
-    [Export, DataValue("pad_closing_sound")]
-    public string PadClosingSound { get; set; } = "";
-
-    /// <summary>The sound of the game being saved, heard as its question goes away answered yes.</summary>
-    [Export, DataValue("saving_sound")]
-    public string SavingSound { get; set; } = "";
-
-    /// <summary>How many updates pass between its question going away answered yes and its message of having saved.</summary>
-    [Export, DataValue("saving_updates")]
-    public int SavingUpdates { get; set; }
-
-    /// <summary>How many updates its message of having saved stays up before it can be dismissed.</summary>
-    [Export, DataValue("saved_message_hold_updates")]
-    public int SavedMessageHoldUpdates { get; set; }
-
-    /// <summary>How many updates nothing shows before its message of having saved begins to open.</summary>
-    [Export, DataValue("saved_message_before_opening_updates")]
-    public int SavedMessageBeforeOpeningUpdates { get; set; }
-
     private enum Phase
     {
         DescendToLand,
@@ -217,13 +163,13 @@ public partial class Gunship : RoomObject, ITriggerTarget
     private readonly List<string> _dustEffects = [];
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _dustEffects.Clear();
-        _dustEffects.AddRange(data.List("dust_effects").Select(effect => effect.AsText()));
+        _dustEffects.AddRange(Values.DustEffects);
         if (_dustEffects.Count != DustAcross.Length)
-            throw data.Problem($"must name {DustAcross.Length} dust effects, one for each place its engines raise dust");
+            throw new InvalidDataException($"The gunship must name {DustAcross.Length} dust effects, one for each place its engines raise dust.");
     }
 
     /// <inheritdoc/>

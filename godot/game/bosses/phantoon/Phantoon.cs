@@ -35,6 +35,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Phantoon : Enemy
 {
+    /// <inheritdoc/>
+    public override PhantoonValues Values => (PhantoonValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override PhantoonValues NewValues() => new();
+
     /// <summary>The music of the fight, by name.</summary>
     [Export]
     public string FightMusic { get; set; } = "";
@@ -59,54 +65,6 @@ public partial class Phantoon : Enemy
 
     /// <summary>The door's changes, each played by the room as its objects take their turn: drawn for the fight, and as it was again.</summary>
     private PatchSequence? _doorCloses, _doorOpens;
-
-    /// <summary>How many steps a fade in or out takes; it takes one every other update.</summary>
-    [Export, DataValue("fade_steps")]
-    public int FadeSteps { get; set; } = 12;
-
-    /// <summary>The harm, in one opening of its eye, that makes it shut and go.</summary>
-    [Export, DataValue("round_damage")]
-    public int RoundDamage { get; set; } = 300;
-
-    /// <summary>How many things it drops when it dies.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 16;
-
-    /// <summary>The effect of a big explosion, by the data file of its timeline.</summary>
-    [Export, DataValue("big_explosion_effect")]
-    public string BigExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of a small explosion.</summary>
-    [Export, DataValue("small_explosion_effect")]
-    public string SmallExplosionEffect { get; set; } = "";
-
-    /// <summary>The sound of a flame, by name.</summary>
-    [Export, DataValue("flame_sound")]
-    public string FlameSound { get; set; } = "";
-
-    /// <summary>The sound of the spiral of eight flames it throws out as its eye opens, by name.</summary>
-    [Export, DataValue("spiral_sound")]
-    public string SpiralSound { get; set; } = "";
-
-    /// <summary>Its cry when shot, by name.</summary>
-    [Export, DataValue("shot_cry")]
-    public string ShotCry { get; set; } = "";
-
-    /// <summary>Its cry as it dies.</summary>
-    [Export, DataValue("dying_cry")]
-    public string DyingCry { get; set; } = "";
-
-    /// <summary>The sound of a wave of its rage.</summary>
-    [Export, DataValue("rage_sound")]
-    public string RageSound { get; set; } = "";
-
-    /// <summary>The sound of a big explosion on it as it dies.</summary>
-    [Export, DataValue("big_explosion_sound")]
-    public string BigExplosionSound { get; set; } = "";
-
-    /// <summary>The sound of a small explosion on it as it dies.</summary>
-    [Export, DataValue("small_explosion_sound")]
-    public string SmallExplosionSound { get; set; } = "";
 
     private const int Screen = 256;
     /// <summary>How many steps it takes to come back into view over its rain of flames.</summary>

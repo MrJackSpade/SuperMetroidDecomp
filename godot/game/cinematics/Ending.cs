@@ -138,7 +138,7 @@ public partial class Ending : Cinematic
     private static readonly double[] SlowShake = [1, 1, 1, -1, -1, 1, 1, -1];
 
     private readonly List<Actor> _actors = [];
-    private DataNode? _data;
+    private EndingData? _data;
     private TimelineSet _timelines = TimelineSet.None;
     private Phase _phase;
     private int _wait;
@@ -203,8 +203,10 @@ public partial class Ending : Cinematic
     /// <inheritdoc/>
     protected override void Enter()
     {
-        _data = Session.Content.ReadData(DataFile);
-        _timelines = TimelineSet.ReadFrom(_data);
+        _data = new EndingData();
+        Session.Content.ReadData(DataFile, _data.Deserialize);
+        EndingData read = _data;
+        _timelines = ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, read.Timelines));
         _picture = new ScreenLayer { Name = "Picture", Layer = 1 };
         AddChild(_picture);
         _backdrop = new ScreenCover { Name = "Backdrop", Color = Colors.Black };
@@ -226,11 +228,11 @@ public partial class Ending : Cinematic
         // The blast's glow is drawn with its picture, added over it, and over all beneath it where the blast shows it so.
         _explosionPicture.AddChild(_explosionGlow);
         _explosionGlow.Bind(Session.Content);
-        foreach ((string words, DataNode line) in _data.Get("result_texts").Entries())
+        foreach ((string words, PlacedFontData line) in _data.ResultTexts)
         {
             var text = new PixelText
             {
-                Name = words, Font = PixelFont.Read(Session.Content, line.Text("font")), Position = new Vector2(line.Int("x"), line.Int("y")),
+                Name = words, Font = PixelFont.Read(Session.Content, line.Font), Position = new Vector2(line.X, line.Y),
                 Text = Session.Text.Get(words), VisibleCharacters = 0, Visible = false,
             };
             _picture.AddChild(text);
@@ -455,7 +457,7 @@ public partial class Ending : Cinematic
     /// The things put up are drawn in front of the floor, or behind it where <paramref name="inFrontOfThings"/> says, as the
     /// old game's flight away draws its actors behind the gunship.
     /// </summary>
-    private void ShowFloorPicture(string name, Vector2 centre, bool repeats, bool addsOverFront = false, bool inFrontOfThings = false)
+    private void ShowFloorPicture(string picture, Vector2 centre, bool repeats, bool addsOverFront = false, bool inFrontOfThings = false)
     {
         TurningFloor floor = _floor ?? throw NotEntered();
         Node2D sprites = _sprites ?? throw NotEntered();
@@ -465,7 +467,7 @@ public partial class Ending : Cinematic
         else if (sprites.GetIndex() > floor.GetIndex())
             picture.MoveChild(sprites, floor.GetIndex());
         TakeBackFloorColours();
-        floor.Picture = Data().Text(name);
+        floor.Picture = picture;
         floor.Repeats = repeats;
         floor.AddsOverFront = addsOverFront;
         floor.Setup(Session.Content, new Vector2I(256, 224));
@@ -509,7 +511,7 @@ public partial class Ending : Cinematic
 
     private ScreenFade Fade() => _fade ?? throw NotEntered();
 
-    private DataNode Data() => _data ?? throw NotEntered();
+    private EndingData Data() => _data ?? throw NotEntered();
 
     private static InvalidOperationException NotEntered() => new("The ending has not begun.");
 

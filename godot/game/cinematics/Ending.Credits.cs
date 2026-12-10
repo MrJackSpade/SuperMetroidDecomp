@@ -102,7 +102,7 @@ public partial class Ending
             line.Visible = false;
         (_backdrop ?? throw NotEntered()).Color = Colors.Black;
         CanvasLayer picture = _picture ?? throw NotEntered();
-        _credits = new Sprite2D { Name = "Credits", Centered = false, Position = new Vector2(0, 256), Texture = Session.Content.LoadTexture(Data().Text("credits_roll")) };
+        _credits = new Sprite2D { Name = "Credits", Centered = false, Position = new Vector2(0, 256), Texture = Session.Content.LoadTexture(Data().CreditsRoll) };
         picture.AddChild(_credits);
         _scrolled = 0;
         ScreenFade fade = Fade();
@@ -122,7 +122,7 @@ public partial class Ending
                 (_credits ?? throw NotEntered()).Position = new Vector2(0, 256 - (int)_scrolled);
                 // Shoot or start held long enough ends the roll there, as its end does (#4618).
                 HoldToSkip skip = _skip ?? throw NotEntered();
-                if ((int)_scrolled < Data().Int("credits_scroll") && !skip.Step(HoldsToSkip()))
+                if ((int)_scrolled < Data().CreditsScroll && !skip.Step(HoldsToSkip()))
                     break;
                 skip.Step(false);
                 SetUpPostCredits(fade);
@@ -163,7 +163,7 @@ public partial class Ending
                 (_wavySamus ?? throw NotEntered()).Visible = false;
                 (_waitingBackdrop ?? throw NotEntered()).Visible = false;
                 StarField().Visible = false;
-                ShowPanel("result_panel", 72);
+                ShowPanel(Data().ResultPanel, 72);
                 (_phase, _wait) = (Phase.WaitingSamus, ResultUpdates);
                 break;
 
@@ -194,12 +194,12 @@ public partial class Ending
         _waitingBackdrop = new Sprite2D
         {
             Name = "WaitingBackdrop", Centered = false, Visible = false, Modulate = new Color(1, 1, 1, 0),
-            Texture = Session.Content.LoadTexture(Data().Text("waiting_backdrop")),
+            Texture = Session.Content.LoadTexture(Data().WaitingBackdrop),
         };
         picture.AddChild(_waitingBackdrop);
         var wave = new ShaderMaterial { Shader = new Shader { Code = WaveCode } };
-        wave.SetShaderParameter(PictureUniform, Session.Content.LoadPicture(Data().Text("wavy_samus")));
-        wave.SetShaderParameter(GlowsOverUniform, Session.Content.LoadPicture(Data().Text("waiting_backdrop")));
+        wave.SetShaderParameter(PictureUniform, Session.Content.LoadPicture(Data().WavySamus));
+        wave.SetShaderParameter(GlowsOverUniform, Session.Content.LoadPicture(Data().WaitingBackdrop));
         _wavySamus = new ColorRect { Name = "WavySamus", Size = new Vector2(256, 224), Visible = false, Material = wave };
         picture.AddChild(_wavySamus);
         _panel = new Sprite2D { Name = "Panel", Centered = false, Visible = false };
@@ -213,8 +213,8 @@ public partial class Ending
         {
             // A star that waits counts its wait, and one update more on which its wait runs out.
             _stars.Add((128 * 256, 128 * 256, 0, 0, 0, delay == 0 ? 0 : delay + 1));
-            DataNode offset = Data().Get("shooting_star_offset");
-            var sprite = new Sprite2D { Name = "ShootingStar", Centered = false, Offset = new Vector2(offset.Int("x"), offset.Int("y")), Visible = false };
+            PlaceData offset = Data().ShootingStarOffset;
+            var sprite = new Sprite2D { Name = "ShootingStar", Centered = false, Offset = new Vector2(offset.X, offset.Y), Visible = false };
             _starField.AddChild(sprite);
             _starSprites.Add(sprite);
         }
@@ -238,7 +238,7 @@ public partial class Ending
         panel.Visible = picture.Length > 0;
         if (!panel.Visible)
             return;
-        panel.Texture = Session.Content.LoadTexture(Data().Text(picture));
+        panel.Texture = Session.Content.LoadTexture(picture);
         panel.Position = new Vector2(0, y);
     }
 
@@ -283,7 +283,7 @@ public partial class Ending
     /// </summary>
     private void ShowRevealing(bool revealing)
     {
-        ShowPanel(revealing ? "" : "copyright_panel", 96);
+        ShowPanel(revealing ? "" : Data().CopyrightPanel, 96);
         StarField().Visible = revealing;
         foreach (Actor actor in _actors)
             actor.Sprite.Visible = revealing;
@@ -347,7 +347,7 @@ public partial class Ending
             sprite.Visible = shown >= 0;
             if (shown < 0)
                 continue;
-            sprite.Texture = Session.Content.LoadTexture(Data().List("shooting_star")[shown].AsText());
+            sprite.Texture = Session.Content.LoadTexture(Data().ShootingStar[shown]);
             sprite.Position = new Vector2(shownX, shownY);
         }
     }

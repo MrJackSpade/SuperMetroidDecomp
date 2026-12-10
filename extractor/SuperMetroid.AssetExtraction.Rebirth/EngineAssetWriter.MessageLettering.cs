@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Cartridge;
 using SuperMetroid.AssetExtraction.Hud;
 using SuperMetroid.Core.Assets;

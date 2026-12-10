@@ -127,13 +127,13 @@ public sealed partial class EngineAssetWriter
         string armKey = EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.KraidArm), footKey = EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.KraidFoot);
         var kraid = Enemy<KraidValues>("bosses/kraid.json", EnemyDefinitionId.Kraid, armKey, footKey);
         // What a shot that does it no harm leaves is its own class's, part by part.
-        kraid.Data.Remove("dud");
+        kraid.Data.Dud = null;
         // Its body and each of its parts take their own depths in its class as the fight goes; it says nothing of lying
         // in front of the room's tiles as a whole.
-        kraid.Data.Remove("in_front_of_tiles");
+        kraid.Data.InFrontOfTiles = null;
         // It leaves nothing of its own as it goes: what it scatters when it has sunk is all (#4626).
-        kraid.Data.Remove("drops");
-        kraid.Data.Remove("death");
+        kraid.Data.Drops = null;
+        kraid.Data.Death = null;
         // Its body is never solid to Samus where she can reach it. The old game marks it solid as it starts to sink,
         // but it takes no part in what her moves are tried against until it has sunk, and it lies under the floor
         // by then: it is given no solid.

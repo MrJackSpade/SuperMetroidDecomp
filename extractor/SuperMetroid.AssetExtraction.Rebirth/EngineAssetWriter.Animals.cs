@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Enemies.Animals;
@@ -38,7 +37,7 @@ public sealed partial class EngineAssetWriter
     private void WriteDachora()
     {
         var dachora = Creature<DachoraValues>("objects/dachora.json", EnemyDefinitionId.Dachora, out EngineSheetPictures pictures);
-        JsonObject Look(DachoraSegment segment) => EngineTimelines.Of(
+        TimelineData Look(DachoraSegment segment) => EngineTimelines.Of(
             DachoraAnimations.Segments, DachoraAnimations.StartingWith(segment), frame => PictureOf(pictures, frame), static (NoAnimationCue _) => null);
 
         dachora
@@ -61,16 +60,16 @@ public sealed partial class EngineAssetWriter
 
         // Its glows: each frame of its speed's and its shine's colours, as changes of the colours of its pictures.
         string sheet = _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.Dachora));
-        JsonArray Glow(DachoraColourPhase phase)
+        List<Dictionary<string, string>> Glow(DachoraColourPhase phase)
         {
-            var frames = [];
+            var frames = new List<Dictionary<string, string>>();
             for (int frame = 0; frame < DachoraColorDefinitions.AnimatedFrameCount; frame++)
                 frames.Add(EnemySheetSwaps(sheet, DachoraShades.Of(phase, frame).Key));
             return frames;
         }
 
         dachora
-            .With(v => v.GlowColours = new() { Speed = Glow(DachoraColourPhase.Speed), Shine = Glow(DachoraColourPhase.Shine) })
+            .With(v => v.GlowColours = new DachoraGlowData { Speed = Glow(DachoraColourPhase.Speed), Shine = Glow(DachoraColourPhase.Shine) })
             // The echoes it leaves as it shoots up play its shinespark's timeline: how long each lasts, and how many
             // updates apart it leaves them (it waits so many updates between one and the next).
             .With(v => v.EchoUpdates = DachoraTimingDefinitions.EchoLifetime)
@@ -88,7 +87,7 @@ public sealed partial class EngineAssetWriter
     {
         var etecoon = Creature<EtecoonValues>("objects/etecoon.json", EnemyDefinitionId.Etecoon, out EngineSheetPictures pictures);
         string Picture(EnemyFrameId frame) => PictureOf(pictures, frame);
-        JsonObject Of(Animation<EtecoonSegment> animation) =>
+        TimelineData Of(Animation<EtecoonSegment> animation) =>
             EngineTimelines.Of(EtecoonAnimations.Segments, animation, Picture, static (NoAnimationCue _) => null);
         JsonObject Look(EtecoonSegment segment) => Of(EtecoonAnimations.StartingWith(segment));
 
@@ -152,13 +151,13 @@ public sealed partial class EngineAssetWriter
         // Each slow lap's end names which lap of its side it was, counted from one.
         TimelineData lowTide = EngineTimelines.Of(EscapeDachoraAnimations.Segments, EscapeDachoraAnimations.RunningAroundLowTide, Picture, Cue);
         var ended = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var step in lowTide.Steps)
+        foreach (TimelineStepData step in lowTide.Steps)
         {
-            if (step!.Cues is not JsonArray cues)
+            if (step.Cues is not { } cues)
                 continue;
             for (int index = 0; index < cues.Count; index++)
             {
-                string cue = cues[index]!.GetValue<string>();
+                string cue = cues[index];
                 if (!cue.StartsWith("low_tide_lap_ends:", StringComparison.Ordinal))
                     continue;
                 int lap = ended.GetValueOrDefault(cue) % laps + 1;
@@ -205,7 +204,7 @@ public sealed partial class EngineAssetWriter
             EscapeEtecoonCue.Signal { Kind: EscapeEtecoonCueKind.Escapes } => "escape",
             _ => throw new InvalidDataException($"A trapped Etecoon's animation raises {cue}, which this does not know."),
         };
-        JsonObject Look(EscapeEtecoonSegment segment) => EngineTimelines.Of(
+        TimelineData Look(EscapeEtecoonSegment segment) => EngineTimelines.Of(
             EscapeEtecoonAnimations.Segments, EscapeEtecoonAnimations.StartingWith(segment), frame => PictureOf(pictures, frame), Cue);
 
         etecoon

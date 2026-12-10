@@ -186,14 +186,14 @@ internal sealed partial class EngineSheets
 
         string picture = file[..file.LastIndexOf('.')] + ".png";
         tree.WritePicture(picture, width * characters.Count, height, strip);
-        var data = new()
+        var data = new PixelFontData
         {
             Picture = picture,
-            Cell = new() { Width = width, Height = height },
+            Cell = new CellSizeData { Width = width, Height = height },
             Characters = new string([.. characters.Select(character => character.Character)]),
         };
         if (lineHeight is { } apart)
             data.LineHeight = apart;
-        tree.WriteData(file, data);
+        tree.WriteData(file, data.Serialize());
     }
 }

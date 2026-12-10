@@ -1,5 +1,4 @@
 using SuperMetroid.AssetExtraction.Frontend.Intro;
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Audio;
 using SuperMetroid.Core.Frontend.CeresCinematics;

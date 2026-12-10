@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Enemies.Artwork;
@@ -42,7 +41,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.StraighteningTurn = (int)ShaktoolOrbitDefinitions.StraighteningTurn.RawValue)
             .With(v => v.ConvergenceShares = ShaktoolOrbitDefinitions.ConvergenceShares)
             // Each part: its angle and its turn in 256ths of an angle step, what it shows and how it nods.
-            .With(v => v.Parts = EngineNames.List(ShaktoolSegmentDefinitions.Segments.Select(part => new()
+            .With(v => v.Parts = EngineNames.List(ShaktoolSegmentDefinitions.Segments.Select(part => new ShaktoolPartData
             {
                 Angle = (int)part.InitialOrbitAngle.RawValue,
                 Turn = (int)part.AngularVelocity.RawValue,
@@ -51,7 +50,7 @@ public sealed partial class EngineAssetWriter
             })))
             // How far across a part sits from the one before it, at each angle step.
             .With(v => v.Orbit = EngineNames.List(Enumerable.Range(0, RotationAngle.StepsPerTurn)
-                .Select(step => EngineNames.Number(ShaktoolOrbitDefinitions.OrbitSine.At(TrigonometryAngle.Wrapped(step))))));
+                .Select(step => EngineNames.Distance(ShaktoolOrbitDefinitions.OrbitSine.At(TrigonometryAngle.Wrapped(step))))));
 
         foreach (ShaktoolSegment segment in ShaktoolSegmentDefinitions.Segments.SelectMany(part => new[] { part.InitialAnimation, part.CollisionAnimation }).Distinct())
             shaktool.Timeline(Named(segment), ShaktoolAnimations.Segments, ShaktoolAnimations.StartingWith(segment), Cue);

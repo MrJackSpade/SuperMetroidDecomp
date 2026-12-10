@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Fx;
 using SuperMetroid.Core.Rooms.LevelData;
 using SuperMetroid.Core.Rooms.RoomObjects;
@@ -13,7 +12,7 @@ public sealed partial class EngineAssetWriter
     /// <exception cref="InvalidDataException">A plant's mouth is not the shape this knows how to say.</exception>
     private void WriteSamusEaters()
     {
-        var data = new();
+        var data = new SamusEatersData();
         foreach ((string name, SpecialAirReaction air) in new[] { ("floor", SpecialAirReaction.FloorPlant), ("ceiling", SpecialAirReaction.CeilingPlant) })
         {
             SamusEaterObjectDefinition plant = EngineLayouts.PlantOf(air) ?? throw new InvalidDataException($"The air {air} is no plant.");
@@ -29,10 +28,10 @@ public sealed partial class EngineAssetWriter
             if (waiting.Cells.Count(cell => cell.Collision == RoomCollisionType.HorizontalExtension) != reachLeft)
                 throw new InvalidDataException($"The mouth of the plant {air} reaches somewhere other than to the left of its block.");
 
-            var chew = [];
+            var chew = new List<PlantChewData>();
             foreach (SamusEaterChewFrame frame in plant.Chew)
             {
-                chew.Add(new()
+                chew.Add(new PlantChewData
                 {
                     Look = frame.Image == plant.Idle ? "" : EngineLayouts.PlantLook(frame.Image),
                     Updates = frame.Updates,
@@ -41,7 +40,7 @@ public sealed partial class EngineAssetWriter
                 });
             }
 
-            data[name] = new()
+            var kind = new PlantKindData
             {
                 Block = EngineLayouts.PlantBlockFile(air),
                 ReachLeft = reachLeft,
@@ -52,6 +51,10 @@ public sealed partial class EngineAssetWriter
                 Chews = plant.Chews,
                 Released = plant.Released == plant.Idle ? "" : EngineLayouts.PlantLook(plant.Released),
             };
+            if (name == "floor")
+                data.Floor = kind;
+            else
+                data.Ceiling = kind;
         }
 
         data.ReleaseUpdates = SamusEaterObjectDefinitions.ReleaseDuration;
@@ -59,6 +62,6 @@ public sealed partial class EngineAssetWriter
         data.ChewSound = EngineNames.Sound(SamusEaterObjectDefinitions.ChewSound);
         data.HeldInvincibleUpdates = SamusEaterObjectDefinitions.HeldInvincibilityFrames;
         data.ReleasedInvincibleUpdates = SamusEaterObjectDefinitions.ReleaseInvincibilityFrames;
-        _tree.WriteData("objects/samus_eater.json", data);
+        _tree.WriteData("objects/samus_eater.json", data.Serialize());
     }
 }

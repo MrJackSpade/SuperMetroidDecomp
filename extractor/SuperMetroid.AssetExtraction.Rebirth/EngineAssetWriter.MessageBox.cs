@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Audio;

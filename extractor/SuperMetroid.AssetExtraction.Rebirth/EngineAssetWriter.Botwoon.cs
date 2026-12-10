@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core.Animation;
@@ -58,7 +57,7 @@ public sealed partial class EngineAssetWriter
             _ => throw new InvalidDataException($"Botwoon's head raises {cue}, which this does not know."),
         };
         string HeadPicture(BotwoonHeadFrame frame) => botwoon.Picture(BotwoonVisualDefinitions.HeadFrames.Of(frame));
-        JsonObject Head(BotwoonHeadAnimationSegment segment) =>
+        TimelineData Head(BotwoonHeadAnimationSegment segment) =>
             EngineTimelines.Of(BotwoonAnimations.HeadSegments, BotwoonAnimations.HeadStartingWith(segment), HeadPicture, HeadCue);
         botwoon.Timeline("hidden", Head(BotwoonHeadAnimationSegment.Hidden));
         foreach (CompassDirection way in ways)
@@ -114,7 +113,7 @@ public sealed partial class EngineAssetWriter
             projectile.MetByShot = ProjectileMetBy.Stops;
             projectile.DeliversHit = null;
         });
-        botwoon.ProjectileData("bosses/botwoon_segment.json", "BotwoonSegment", ("dud_sound", EngineNames.Sound(SamusSound.DudShot)));
+        botwoon.ProjectileData("bosses/botwoon_segment.json", new DudShotValues { DudSound = EngineNames.Sound(SamusSound.DudShot) }.Serialize());
 
         IReadOnlyList<BotwoonHoleDefinition> holes = BotwoonNavigationDefinitions.Holes;
         int HoleNumber(BotwoonHole hole) => holes.Select((definition, index) => (definition, index)).Single(listed => listed.definition.Hole == hole).index;

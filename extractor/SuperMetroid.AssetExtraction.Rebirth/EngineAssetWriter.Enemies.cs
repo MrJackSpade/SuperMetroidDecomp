@@ -157,7 +157,7 @@ public sealed partial class EngineAssetWriter
             .Looks(MochtroidAnimations.Segments, MochtroidAnimations.StartingWith,
                 ("free", MochtroidSegment.FreeFlight), ("attached", MochtroidSegment.Attached))
             .Write();
-        var hops = new();
+        var hops = new Dictionary<string, PuyoHopData>(StringComparer.Ordinal);
         foreach ((string name, PuyoHopType type) in new[]
                  {
                      ("small", PuyoHopType.NormalSmall), ("big", PuyoHopType.NormalBig), ("long", PuyoHopType.NormalLong), ("giant", PuyoHopType.Giant),
@@ -166,14 +166,14 @@ public sealed partial class EngineAssetWriter
                  })
         {
             PuyoHopDefinition hop = PuyoHopDefinitions.Hops[type];
-            hops[name] = new()
+            hops[name] = new PuyoHopData
             {
                 Height = hop.JumpHeight,
                 Across = hop.XPixels,
                 // Both steps are in the parts of a mark the Godot game's curve counts by, which are the old game's.
                 SearchStep = hop.LaunchSearchStep.InTwoHundredFiftySixthsOfMark,
                 CurveStep = hop.CurveStep.InTwoHundredFiftySixthsOfMark,
-                DropSpeed = EngineNames.Number(hop.DropSpeed),
+                DropSpeed = EngineNames.Distance(hop.DropSpeed),
             };
         }
 
@@ -193,7 +193,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.SandLineUpdates = DeadTorizoCorpseDefinitions.RotUpdatesPerSandLine)
             .With(v => v.DustEffect = DustFile(DustExplosionAnimation.CorpseDustCloud))
             .With(v => v.DustSound = EngineNames.Sound(EnemySound.LiquidDamage))
-            .With(v => v.TouchAreas = EngineNames.List(DeadTorizoTouchDefinitions.TouchHitboxes.ToArray().Select(area => (System.Text.Json.Nodes.JsonNode)new()
+            .With(v => v.TouchAreas = EngineNames.List(DeadTorizoTouchDefinitions.TouchHitboxes.ToArray().Select(area => new DeadTorizoAreaData
             {
                 Left = area.Left, Top = area.Top, Right = area.Right, Bottom = area.Bottom,
             })))

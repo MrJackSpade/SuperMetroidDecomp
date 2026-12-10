@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core;
@@ -292,16 +291,18 @@ public sealed partial class EngineAssetWriter
             draygon.SpawnedTimeline(name, DraygonProjectileAnimations.Segments, DraygonProjectileAnimations.StartingAt[segment], GoopCue);
 
         string goop = Launched("goop", DraygonProjectileSegment.Goop);
-        draygon.ProjectileData("bosses/draygon_goop.json", "DraygonGoop",
-            ("reach_across", (int)DraygonArenaDefinitions.GoopTouchReach.X),
-            ("reach_down", (int)DraygonArenaDefinitions.GoopTouchReach.Y),
-            // One more than this would slow her past the old game's limit, and does not stick.
-            ("most_stuck", DraygonArenaDefinitions.GoopSlowdownLimit - 1),
-            ("stuck_updates", DraygonArenaDefinitions.GoopAttachedLifetime),
-            ("stack_top", DraygonArenaDefinitions.GoopStackTop),
-            ("stack_spacing", DraygonArenaDefinitions.GoopStackSpacing),
-            ("chamber_size", DraygonArenaDefinitions.ArenaSize),
-            ("stuck_timeline", Launched("goop_stuck", DraygonProjectileSegment.GoopTouch)));
+        draygon.ProjectileData("bosses/draygon_goop.json", new DraygonGoopValues
+            {
+                ReachAcross = (int)DraygonArenaDefinitions.GoopTouchReach.X,
+                ReachDown = (int)DraygonArenaDefinitions.GoopTouchReach.Y,
+                // One more than this would slow her past the old game's limit, and does not stick.
+                MostStuck = DraygonArenaDefinitions.GoopSlowdownLimit - 1,
+                StuckUpdates = DraygonArenaDefinitions.GoopAttachedLifetime,
+                StackTop = DraygonArenaDefinitions.GoopStackTop,
+                StackSpacing = DraygonArenaDefinitions.GoopStackSpacing,
+                ChamberSize = DraygonArenaDefinitions.ArenaSize,
+                StuckTimeline = Launched("goop_stuck", DraygonProjectileSegment.GoopTouch),
+            }.Serialize());
         draygon.Shot("goop", RoomEnemyProjectileKind.DraygonGoop, (_, shot, projectile) =>
             {
                 shot.Scene = DraygonGoopScene;
@@ -341,7 +342,7 @@ public sealed partial class EngineAssetWriter
                 // game names for one they meet never shows.
             },
         };
-        draygon.ProjectileData("bosses/draygon_cannon_shot.json", "DraygonCannonShot", ("chamber_size", DraygonArenaDefinitions.ArenaSize));
+        draygon.ProjectileData("bosses/draygon_cannon_shot.json", new DraygonCannonShotValues { ChamberSize = DraygonArenaDefinitions.ArenaSize }.Serialize());
         draygon.Write();
         WriteDraygonCannon(cannonShot);
         WriteDraygonCannonPatches();

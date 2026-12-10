@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Animation;
@@ -370,13 +369,15 @@ public sealed partial class EngineAssetWriter
         string final = Timeline("flame_final", RidleyFireballSegment.AfterburnFinal);
         foreach (string what in new[] { "fireball", "flare", "flame" })
         {
-            ridley.ProjectileData($"bosses/ridley_{what}.json", "RidleyFireball",
-                ("is", what),
-                ("flare_across", flareAcross),
-                ("flare_down", flareDown),
-                ("flame", flame),
-                ("final_timeline", final),
-                ("flame_speed", (int)right.X.Pixels));
+            ridley.ProjectileData($"bosses/ridley_{what}.json", new RidleyFireballValues
+                {
+                    Is = what,
+                    FlareAcross = flareAcross,
+                    FlareDown = flareDown,
+                    Flame = flame,
+                    FinalTimeline = final,
+                    FlameSpeed = (int)right.X.Pixels,
+                }.Serialize());
         }
 
         return Timeline("fireball", RidleyFireballSegment.Fireball);

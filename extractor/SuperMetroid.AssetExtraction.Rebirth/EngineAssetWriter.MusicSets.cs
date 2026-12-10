@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Audio;
 
 namespace SuperMetroid.AssetExtraction.Engine;
@@ -15,14 +14,14 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes the set loaded at power-on and every set's theme by the set's name.</summary>
     private void WriteMusicSets()
     {
-        var themes = new();
+        var themes = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (MusicDataSet set in Enum.GetValues<MusicDataSet>())
             themes[MusicSetName(set)] = MusicName(AreaThemeDefinitions.Themes[set]);
 
-        _tree.WriteData("audio/music_sets.json", new()
+        _tree.WriteData("audio/music_sets.json", new MusicSetsData
         {
             LoadedAtStart = MusicSetName(AudioQueueDefinitions.PowerOnDataSet),
             Themes = themes,
-        });
+        }.Serialize());
     }
 }

@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Areas.Ceres;
@@ -44,13 +43,13 @@ public sealed partial class EngineAssetWriter
     /// The shade changes more colours than a thing shows changed at once, or changes a colour in one region of the
     /// pictures only, which pictures cut from an enemy's sheet have no map of.
     /// </exception>
-    private JsonObject EnemySheetSwaps(string sheet, string shade)
+    private Dictionary<string, string> EnemySheetSwaps(string sheet, string shade)
     {
         static string Written(int colour) => colour.ToString("x6", System.Globalization.CultureInfo.InvariantCulture);
         IReadOnlyList<ShadeSwap> swaps = _sheets.ShadeSwaps(AssetFamilyNames.EnemySheetDirectoryName, sheet, shade);
         if (swaps.Count > MostSwapsShown)
             throw new InvalidDataException($"The shade {shade} changes {swaps.Count} colours of {sheet}; a thing shows at most {MostSwapsShown} changed at once.");
-        var written = new();
+        var written = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (ShadeSwap swap in swaps)
         {
             if (swap.Region != ShadeSwap.Everywhere)
@@ -66,24 +65,24 @@ public sealed partial class EngineAssetWriter
         frame == EnemyFrameId.PointAtOrigin ? "" : pictures.Of(EnemySheetDefinitions.FrameName(frame));
 
     /// <summary>A timeline of frames shown one after another, each for its updates, played once or over and over.</summary>
-    private static JsonObject FramesTimeline(EngineSheetPictures pictures, IEnumerable<(EnemyFrameId Frame, int Updates)> frames, bool loops)
+    private static TimelineData FramesTimeline(EngineSheetPictures pictures, IEnumerable<(EnemyFrameId Frame, int Updates)> frames, bool loops)
     {
-        var steps = [];
+        var steps = new List<TimelineStepData>();
         foreach ((EnemyFrameId frame, int updates) in frames)
-            steps.Add(new() { Picture = PictureOf(pictures, frame), Updates = updates });
-        var timeline = new() { Steps = steps };
+            steps.Add(new TimelineStepData { Picture = PictureOf(pictures, frame), Updates = updates });
+        var timeline = new TimelineData { Steps = steps };
         if (loops)
             timeline.LoopsTo = 0;
         return timeline;
     }
 
     /// <summary>A timeline that shows nothing for so many updates, and then is over.</summary>
-    private static JsonObject NothingShownFor(int updates) =>
-        new() { Steps = [new() { Picture = "", Updates = updates }] };
+    private static TimelineData NothingShownFor(int updates) =>
+        new() { Steps = [new TimelineStepData { Picture = "", Updates = updates }] };
 
     /// <summary>A timeline that shows nothing.</summary>
-    private static JsonObject NothingShown() =>
-        new() { Steps = [new() { Picture = "", Updates = 1 }], LoopsTo = 0 };
+    private static TimelineData NothingShown() =>
+        new() { Steps = [new TimelineStepData { Picture = "", Updates = 1 }], LoopsTo = 0 };
 
     /// <summary>The frames a run of beats shows, each with how long it shows.</summary>
     private static List<(EnemyFrameId Frame, int Updates)> FramesOf<TEvent>(IEnumerable<IAnimationBeat<EnemyFrameId, TEvent>> beats)
@@ -126,7 +125,7 @@ public sealed partial class EngineAssetWriter
             ?? throw new InvalidDataException($"The gunship's {segment} shows nothing.");
 
         // The dust clouds, in the order of the places they rise from.
-        var dust = [];
+        var dust = new List<string>();
         foreach (GunshipDustPlacement cloud in GunshipDustDefinitions.LiftoffClouds)
         {
             (List<IAnimationBeat<EnemyProjectileFrameId, GunshipDustCue>> lead, List<IAnimationBeat<EnemyProjectileFrameId, GunshipDustCue>>? cycle) =
@@ -137,7 +136,7 @@ public sealed partial class EngineAssetWriter
             EngineSheetPictures clouds = _sheets.CutSpawned(_tree, file[..file.LastIndexOf('.')], EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.ShipTop), frames);
             TimelineData timeline = EngineTimelines.Of(lead, cycle, frame => clouds.Of(EnemySheetDefinitions.ProjectileFrameName(frame)), static (GunshipDustCue _) => null);
             timeline.Offset = new() { X = clouds.OffsetX, Y = clouds.OffsetY };
-            _tree.WriteData(file, timeline);
+            _tree.WriteData(file, timeline.Serialize());
             dust.Add(file);
         }
 
@@ -148,30 +147,29 @@ public sealed partial class EngineAssetWriter
             _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.ShipTop)),
             _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.ShipBottomEntrance)),
         ];
-        JsonObject glowing = ColourSteps(GunshipLightDefinitions.Glow, shade => ShadeChange(
+        ColourStepsData glowing = ColourSteps(GunshipLightDefinitions.Glow, shade => ShadeChange(
             shade, AssetFamilyNames.EnemySheetDirectoryName, new Dictionary<string, IReadOnlyList<string>> { [folder] = glowSheets }));
         // Its band of lights pulses black to red, as the owner sees the cartridge's (2026-11-30): its reds lean to pink by
         // their blue, which is mostly taken out (the experiment of #3999).
-        foreach (var step in glowing.Steps)
+        foreach (ColourStepData step in glowing.Steps)
         {
-            foreach ((string _, var swaps) in step!.Colours)
+            foreach ((string _, Dictionary<string, string> changed) in step.Colours)
             {
-                JsonObject changed = swaps!.AsObject();
                 foreach (string from in changed.Select(swap => swap.Key).ToList())
                 {
-                    int colour = Convert.ToInt32(changed[from]!.GetValue<string>(), 16);
+                    int colour = Convert.ToInt32(changed[from], 16);
                     changed[from] = $"{colour >> 16 & 0xff:x2}{colour >> 8 & 0xff:x2}{(colour & 0xff) / 5:x2}";
                 }
             }
         }
 
-        _tree.WriteData(glow, glowing);
+        _tree.WriteData(glow, glowing.Serialize());
 
         new EngineObjectFile<GunshipValues>(_tree, "objects/gunship.json")
             .PictureOffset(pictures)
-            .With(v => v.Glow = glow)
-            .With(v => v.Top = PictureOf(pictures, Held(GunshipSegment.TopHull)))
-            .With(v => v.Bottom = PictureOf(pictures, Held(GunshipSegment.BottomHull)))
+            .With(v => v.GlowFile = glow)
+            .With(v => v.TopPicture = PictureOf(pictures, Held(GunshipSegment.TopHull)))
+            .With(v => v.BottomPicture = PictureOf(pictures, Held(GunshipSegment.BottomHull)))
             .With(v => v.BottomBelowTop = GunshipMotionDefinitions.TopHullAboveSamus + GunshipMotionDefinitions.BottomHullBelowSamus)
             .With(v => v.PadAboveTop = GunshipMotionDefinitions.PadAboveTopHull)
             .With(v => v.PadClosed = Pad("pad_closed", GunshipSegment.BottomEntrancePad))
@@ -208,18 +206,18 @@ public sealed partial class EngineAssetWriter
             return picture.Length == 0 ? picture : folder + LookPlaceholder + picture[firstSet.Length..];
         }
 
-        JsonObject Look(MorphBallEyeSegment segment) => EngineTimelines.Of(
+        TimelineData Look(MorphBallEyeSegment segment) => EngineTimelines.Of(
             MorphBallEyeAnimations.Segments, MorphBallEyeAnimations.StartingWith(segment), Shown, static (NoAnimationCue _) => null);
 
         // The old game's looks go round from straight up, clockwise; the Godot game's from the right.
         IReadOnlyList<EnemyFrameId> looks = MorphBallEyeAnimations.AimFrames.InTurnOrder;
         if (looks.Count % 4 != 0)
             throw new InvalidDataException("The Morph Ball eye's looks do not divide a quarter turn evenly.");
-        var aims = [];
+        var aims = new List<string>();
         for (int index = 0; index < looks.Count; index++)
             aims.Add(Shown(looks[(index + looks.Count / 4) % looks.Count]));
 
-        var mounts = new();
+        var mounts = new Dictionary<string, MorphBallEyeMountData>(StringComparer.Ordinal);
         foreach ((string side, MorphBallEyeMountSide mounted) in new[]
                  {
                      ("left", MorphBallEyeMountSide.Left), ("right", MorphBallEyeMountSide.Right),
@@ -229,14 +227,14 @@ public sealed partial class EngineAssetWriter
             MorphBallEyeMountDefinition mount = MorphBallEyeGeometry.Mount(mounted);
             EnemyFrameId socket = MorphBallEyeAnimations.Segments.Beats(mount.Animation).Select(beat => beat.ShownFrame).FirstOrDefault(frame => frame.HasValue)
                 ?? throw new InvalidDataException($"The Morph Ball eye's socket on its {side} side shows nothing.");
-            mounts[side] = new() { Picture = Shown(socket), X = mount.Offset.X, Y = mount.Offset.Y };
+            mounts[side] = new MorphBallEyeMountData { Picture = Shown(socket), X = mount.Offset.X, Y = mount.Offset.Y };
         }
 
         // Where its look shares the face blocks' colours, as the Morph Ball rooms' look does, the cartridge's eye changes
         // with their glow; here it glows by a glow of its own, counted as theirs is, for the looks whose sheets have the
         // glow's shades. Another look is named by none of its levels and shows no change.
         const string glowFamily = AssetFamilyNames.EnemySheetDirectoryName;
-        var glow = [];
+        var glow = new List<ColourChangeData>();
         foreach (FaceBlockGlowLevel level in FaceBlockGlowAnimations.Cycle)
         {
             string shade = $"face-block-glow-{level}/0";
@@ -346,10 +344,10 @@ public sealed partial class EngineAssetWriter
             ["objects/ceres_ridley_room_door"] = [_sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.CeresRidleyRoomDoor))],
             ["objects/ceres_elevator_door"] = [_sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.CeresElevatorDoor))],
         };
-        _tree.WriteData("objects/ceres_doors_escaping.json", new()
+        _tree.WriteData("objects/ceres_doors_escaping.json", new DoorColoursData
         {
             Colours = ShadeChange(SuperMetroid.Core.Areas.Ceres.Artwork.CeresDoorShades.Escaping.Key, AssetFamilyNames.EnemySheetDirectoryName, doorSheets),
-        });
+        }.Serialize());
     }
 
     /// <summary>
@@ -365,7 +363,7 @@ public sealed partial class EngineAssetWriter
                      ("up", CeresSteamWay.Up), ("down", CeresSteamWay.Down), ("left", CeresSteamWay.Left), ("right", CeresSteamWay.Right),
                  })
         {
-            var steps = [];
+            var steps = new List<TimelineStepData>();
             foreach (IAnimationBeat<EnemyFrameId, CeresSteamCueKind> beat in way.Segments.Beats(CeresSteamSegment.Puffing))
             {
                 if (beat is not AnimationBeat<EnemyFrameId, CeresSteamCueKind>.Frame frame)
@@ -376,15 +374,15 @@ public sealed partial class EngineAssetWriter
                 string reach = plume is { } covers
                     ? $"area:{covers.Left}:{covers.Top}:{covers.Right - covers.Left + 1}:{covers.Bottom - covers.Top + 1}"
                     : "safe";
-                steps.Add(new() { Picture = PictureOf(pictures, frame.Shown), Updates = frame.Duration, Cues = [reach] });
+                steps.Add(new TimelineStepData { Picture = PictureOf(pictures, frame.Shown), Updates = frame.Duration, Cues = [reach] });
             }
 
             // Between puffs it shows nothing and covers nothing.
-            steps.Add(new() { Picture = "", Updates = CeresSteamAnimations.RestUpdates, Cues = ["safe"] });
+            steps.Add(new TimelineStepData { Picture = "", Updates = CeresSteamAnimations.RestUpdates, Cues = ["safe"] });
             var steam = new EngineObjectFile<HazardValues>(_tree, $"objects/ceres_steam_{name}.json")
                 .PictureOffset(pictures)
                 .With(v => v.HitDamage = definition.Damage)
-                .Timeline("rest", new() { Steps = steps, LoopsTo = 0 });
+                .Timeline("rest", new TimelineData { Steps = steps, LoopsTo = 0 });
             if (definition.Damage == 0)
                 steam.With(v => v.HitsWithoutDamage = true);
             steam.Write();

@@ -1,5 +1,4 @@
 using SuperMetroid.AssetExtraction.Rooms;
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Compatibility;
 using SuperMetroid.Core.Rooms.Scrolling;
 
@@ -15,24 +14,24 @@ public sealed partial class EngineAssetWriter
     private void WriteScrollLayouts()
     {
         ScrollCellsPastRoomScreens<RoomScrollState> past = RoomScrollOverreadDecoding.Decode(_cartridge.Cartridge);
-        var layouts = new();
+        var layouts = new ScrollLayoutsData();
         foreach (RoomScrollDefinition.ExplicitLayout layout in RoomScrollDefinitions.Explicit)
         {
-            var cells = [];
+            var cells = new List<ScreenScroll>();
             foreach (RoomScrollState state in past.After(layout.Name))
                 cells.Add(ScrollStateName(state));
-            layouts[layout.Name] = cells;
+            layouts.Layouts[layout.Name] = cells;
         }
 
-        _tree.WriteData("rooms/scroll_layouts.json", layouts);
+        _tree.WriteData("rooms/scroll_layouts.json", layouts.Serialize());
     }
 
     /// <summary>A scroll state as the Godot game names it.</summary>
-    private static string ScrollStateName(RoomScrollState state) => state switch
+    private static ScreenScroll ScrollStateName(RoomScrollState state) => state switch
     {
-        RoomScrollState.Closed => "closed",
-        RoomScrollState.Open => "open",
-        RoomScrollState.OpenAlignedToTop => "open_aligned_to_top",
+        RoomScrollState.Closed => ScreenScroll.Closed,
+        RoomScrollState.Open => ScreenScroll.Open,
+        RoomScrollState.OpenAlignedToTop => ScreenScroll.OpenAlignedToTop,
         _ => throw new InvalidDataException($"Undefined scroll state {state}."),
     };
 }

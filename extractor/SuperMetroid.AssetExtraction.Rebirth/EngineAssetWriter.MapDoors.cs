@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Frontend.Map;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Map;
@@ -41,10 +40,10 @@ public sealed partial class EngineAssetWriter
     /// lock's colour over its blue until it is opened; a grey door shut again on each visit is drawn as the blue door
     /// it is between visits. A half is drawn only on a cell the map draws.
     /// </summary>
-    private Func<AreaId, JsonArray> DoorMarkers()
+    private Func<AreaId, List<AreaMarkerData>> DoorMarkers()
     {
         var blue = new HashSet<DoorHalfPlace>();
-        var locks = new Dictionary<(DoorHalfPlace Place, string Picture, string Unless), JsonObject>();
+        var locks = new Dictionary<(DoorHalfPlace Place, string Picture, string Unless), AreaMarkerData>();
 
         void Blue(RoomDefinition room, Position16<RoomBlocks> block, ColoredDoorOrientation way)
         {
@@ -109,15 +108,15 @@ public sealed partial class EngineAssetWriter
             }
         }
 
-        var doors = new Dictionary<AreaId, JsonArray>();
+        var doors = new Dictionary<AreaId, List<AreaMarkerData>>();
         foreach (AreaId area in AreaIds.All)
         {
             IReadOnlyDictionary<Position16<MapTiles>, VariaMapTile> shown = VariaMap.Cells(area);
             bool Drawn(DoorHalfPlace half) => half.Area == area && shown.ContainsKey(new Position16<MapTiles>(half.Column, half.Row));
-            var marked = [];
+            var marked = new List<AreaMarkerData>();
             foreach (DoorHalfPlace half in blue.Where(Drawn).OrderBy(half => half.Row).ThenBy(half => half.Column).ThenBy(half => half.Edge))
                 marked.Add(DoorHalfMarker(half, DoorHalfPicture("blue", BlueDoor, half.Edge), ""));
-            foreach (JsonObject locked in locks.Where(entry => Drawn(entry.Key.Place))
+            foreach (AreaMarkerData locked in locks.Where(entry => Drawn(entry.Key.Place))
                          .OrderBy(entry => entry.Key.Place.Row).ThenBy(entry => entry.Key.Place.Column).ThenBy(entry => entry.Key.Place.Edge).ThenBy(entry => entry.Key.Picture, StringComparer.Ordinal)
                          .Select(entry => entry.Value))
                 marked.Add(locked);
@@ -125,7 +124,13 @@ public sealed partial class EngineAssetWriter
         }
 
         // The pause map and the HUD's each lay their own copy into their own area's file.
-        return area => (JsonArray)doors[area].DeepClone();
+        // Each map that draws the doors is given markers of its own, which it may go on to change.
+        return area => [.. doors[area].Select(marker =>
+        {
+            var copy = new AreaMarkerData();
+            copy.Deserialize(marker.Serialize());
+            return copy;
+        })];
     }
 
     /// <summary>
@@ -164,7 +169,7 @@ public sealed partial class EngineAssetWriter
     private readonly HashSet<string> _doorHalvesWritten = new(StringComparer.Ordinal);
 
     /// <summary>The marker of a half of a door: its picture against its edge of its cell, shown once the cell is explored, hidden by <paramref name="unless"/> where it names a fact.</summary>
-    private static JsonObject DoorHalfMarker(DoorHalfPlace half, string picture, string unless)
+    private static AreaMarkerData DoorHalfMarker(DoorHalfPlace half, string picture, string unless)
     {
         int x = half.Column * VariaMap.TilePixels, y = half.Row * VariaMap.TilePixels;
         (int left, int top) = half.Edge switch
@@ -175,7 +180,7 @@ public sealed partial class EngineAssetWriter
             CellEdge.Bottom => (x + VariaMap.DoorHalfStart, y + VariaMap.TilePixels - VariaMap.DoorHalfDeep),
             _ => throw new ArgumentOutOfRangeException(nameof(half), half.Edge, "Undefined cell edge."),
         };
-        JsonObject marker = At(left, top);
+        var marker = new AreaMarkerData { X = left, Y = top };
         marker.Column = half.Column;
         marker.Row = half.Row;
         marker.Picture = picture;

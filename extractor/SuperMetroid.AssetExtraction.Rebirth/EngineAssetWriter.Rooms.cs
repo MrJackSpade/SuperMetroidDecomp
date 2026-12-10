@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Bosses.Phantoon;
 using SuperMetroid.Core.Rooms.Scrolling;
 using SuperMetroid.AssetExtraction.SheetFamilies;
@@ -245,7 +244,7 @@ public sealed partial class EngineAssetWriter
                 [], SuperMetroid.Core.Fx.BlockAnimationLoopDefinitions.IdleLoops[animation]
                     .Select(SuperMetroid.Core.Animation.IAnimationBeat<ArtworkFrame, SuperMetroid.Core.Animation.NoAnimationCue> (beat) => beat),
                 frame => frame.Name, _ => null).Steps;
-            List<(string Shown, int Updates)> steps = [.. played.Select(step => (step!.Picture, step.Updates))];
+            List<(string Shown, int Updates)> steps = [.. played.Select(step => (step.Picture, step.Updates))];
             if (steps.Select(step => step.Updates).Distinct().Count() != 1)
                 throw new InvalidDataException($"The animation {animation} shows its pictures for different lengths of time, which a backdrop cannot.");
             string stem = $"{backdrop[..^".png".Length]}_{EngineSheets.FileName(animation.ToString())}";

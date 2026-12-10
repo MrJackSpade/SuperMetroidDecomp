@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core;
@@ -39,9 +38,7 @@ public sealed partial class EngineAssetWriter
     private void WriteTorizos()
     {
         // What every plain thing a Torizo throws is: it has no timelines of its own to change to.
-        var plain = new();
-        EngineDefaults.Fill(plain, "CuedProjectile");
-        _tree.WriteData("bosses/torizo_shot.json", plain);
+        _tree.WriteData("bosses/torizo_shot.json", new CuedProjectileValues().Serialize());
 
         WriteTorizo("bosses/bomb_torizo.json", EnemyDefinitionId.BombTorizo, TorizoVariant.Bomb, golden: false);
         WriteTorizo("bosses/golden_torizo.json", EnemyDefinitionId.GoldenTorizo, TorizoVariant.Golden, golden: true);
@@ -60,7 +57,7 @@ public sealed partial class EngineAssetWriter
             // Its breaking is what lets the animals out: the old wall marks them escaped as its breaking ends. Every
             // shot and bomb breaks it; the grapple's touch does not (EscapeAnimalObjects). Struck, it is struck no more
             // and goes on standing: only its pictures change.
-            var rules = new()
+            var rules = new BlockTypeData
             {
                 Solid = true,
                 StaysSolid = true,
@@ -79,12 +76,12 @@ public sealed partial class EngineAssetWriter
     /// the change asks it at, with the first.
     /// </summary>
     /// <exception cref="InvalidDataException">The old change does not begin as the wall is struck, moves, lets something through or sounds later.</exception>
-    private void AddAnimalWallBreaking(JsonObject rules, RoomStateSettings state)
+    private void AddAnimalWallBreaking(BlockTypeData rules, RoomStateSettings state)
     {
         TerrainChange change = ScriptedTerrainChangeDefinitions.CritterWallBreakthrough;
         if (change.FirstFrameDelay != 1)
             throw new InvalidDataException("The animals' wall does not show its first picture of breaking on the update it is struck.");
-        var steps = [];
+        var steps = new List<TimelineStepData>();
         foreach (TerrainChangeFrame frame in change.Frames)
         {
             if (frame.MoveBefore != Offset16<RoomBlocks>.Zero)
@@ -99,7 +96,7 @@ public sealed partial class EngineAssetWriter
                 rules.BreakSound = EngineNames.Sound(sound, frame.SoundPriority);
             }
 
-            steps.Add(new()
+            steps.Add(new TimelineStepData
             {
                 Pictures = Layouts.ColumnPictures(state, AssetFamilyNames.RoomObjectRevealAndWallVisualDirectoryName,
                     RoomObjectRevealAndWallFrames.VisualId(frame.Draw), EscapeAnimalWallDefinitions.HeightInBlocks),
@@ -107,7 +104,7 @@ public sealed partial class EngineAssetWriter
             });
         }
 
-        rules.Breaking = new() { Steps = steps };
+        rules.Breaking = new TimelineData { Steps = steps };
     }
 
     /// <summary>The name the Godot Torizo plays one of the old animations by.</summary>
@@ -288,36 +285,26 @@ public sealed partial class EngineAssetWriter
         timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
         if (startsHarmless || startsPassedByShots)
         {
-            JsonObject first = timeline.Steps![0]!.AsObject();
-            var cues = [];
+            TimelineStepData first = timeline.Steps[0];
+            var cues = new List<string>();
             if (startsHarmless)
                 cues.Add("harmless");
             if (startsPassedByShots)
                 cues.Add("shots_pass");
-            foreach (var cue in first.Cues ?? [])
-                cues.Add(cue!.GetValue<string>());
+            cues.AddRange(first.Cues ?? []);
             first.Cues = cues;
         }
 
-        _tree.WriteData(file, timeline);
+        _tree.WriteData(file, timeline.Serialize());
         return file;
     }
 
-    /// <summary>The data file of a projectile that is a scene of its own: the values its type reads, and the timelines it changes to.</summary>
-    private void TorizoProjectileData(string file, string type, JsonObject timelines, params ReadOnlySpan<(string Name, JsonNode? Value)> values)
+    /// <summary>Writes the data file of a projectile that is a scene of its own: the values its type reads, and the timelines it changes to.</summary>
+    private void TorizoProjectileData(string file, CuedProjectileValues data, Dictionary<string, string> timelines)
     {
-        var data = new();
-        EngineDefaults.Fill(data, type);
-        foreach ((string name, var value) in values)
-        {
-            if (!data.ContainsKey(name))
-                throw new InvalidDataException($"The data file {file} is given the value {name}, which its type does not read by that name.");
-            data[name] = value;
-        }
-
         if (timelines.Count > 0)
             data.Timelines = timelines;
-        _tree.WriteData(file, data);
+        _tree.WriteData(file, data.Serialize());
     }
 
     /// <summary>Writes one Torizo: its values, its colours, every animation of its body as a timeline, and its shots.</summary>
@@ -387,7 +374,7 @@ public sealed partial class EngineAssetWriter
             EnemyCollisionHitbox box = boxes[0];
             bool sitting = box.Shot == TorizoReactions.StandUpSitDownShot;
             // The box is written as a shot meets it; her touch meets it a pixel down and right of that.
-            JsonObject shot = EngineEnemy.ShotRect(box);
+            Box shot = EngineEnemy.ShotRect(box);
             return $"box:{shot.Left}:{shot.Top}:{shot.Width}:{shot.Height}:{(sitting ? 1 : 0)}";
         }
 
@@ -400,12 +387,12 @@ public sealed partial class EngineAssetWriter
                 continue;
             TimelineData timeline = EngineTimelines.Of(TorizoAnimations.Segments, played, Picture, TorizoCueOf);
             string? box = null;
-            foreach (var step in timeline.Steps)
+            foreach (TimelineStepData step in timeline.Steps)
             {
                 // A step showing nothing leaves the box as it stands, as the cartridge's frames that draw nothing do (the
                 // breaking Bomb Torizo's blinking among them: a shot meets him through it, #4625). The dormant statue's
                 // steps take their frame's box, and show nothing.
-                string picture = step!.Picture;
+                string picture = step.Picture ?? "";
                 if (picture.Length == 0)
                     continue;
                 string now = Box(frameOf[picture]);
@@ -414,10 +401,7 @@ public sealed partial class EngineAssetWriter
                 if (now == box)
                     continue;
                 box = now;
-                var cues = [now];
-                foreach (var cue in step.Cues ?? [])
-                    cues.Add(cue!.GetValue<string>());
-                step.Cues = cues;
+                step.Cues = [now, .. step.Cues ?? []];
             }
 
             torizo.Timeline(TorizoTimeline(animation), timeline);
@@ -428,14 +412,14 @@ public sealed partial class EngineAssetWriter
         // colours of its belly as each colouring a fade runs toward shows them; and the steps of its belly's glow. The
         // Godot Torizo works out its fades between them itself.
         var places = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [torizo.Folder] = [sheet] };
-        JsonObject Colouring(TorizoLook look) => ShadeChange($"{TorizoShades.Shared.Key}+{TorizoShades.Body(look).Key}", family, places);
-        var colourings = new();
+        ColourChangeData Colouring(TorizoLook look) => ShadeChange($"{TorizoShades.Shared.Key}+{TorizoShades.Body(look).Key}", family, places);
+        var colourings = new Dictionary<string, ColourChangeData>(StringComparer.Ordinal);
         foreach (TorizoLookKind kind in new[] { variant.StatueColouring.Kind, TorizoLookKind.Normal, TorizoLookKind.Golden, TorizoLookKind.White, TorizoLookKind.Black })
             colourings[TorizoLookKindKeys.Written.Of(kind)] = Colouring(new TorizoLook(kind));
         torizo.With(v => v.Colourings = colourings);
         if (golden)
         {
-            torizo.With(v => v.HealthColourings = EngineNames.List(GoldenTorizoHealthBandDefinitions.HighestFirst.Select(band => new()
+            torizo.With(v => v.HealthColourings = EngineNames.List(GoldenTorizoHealthBandDefinitions.HighestFirst.Select(band => new TorizoHealthColouringData
             {
                 Health = band.MinimumHealth,
                 Colours = Colouring(TorizoLook.GoldenHealth(band)),
@@ -443,7 +427,7 @@ public sealed partial class EngineAssetWriter
         }
 
         // Only the colourings his awakenings and his death fade toward have glowing colours of their own.
-        var glowingBellies = new();
+        var glowingBellies = new Dictionary<string, ColourChangeData>(StringComparer.Ordinal);
         foreach (TorizoLookKind kind in new[] { TorizoLookKind.Normal, TorizoLookKind.Golden, TorizoLookKind.Black })
             glowingBellies[TorizoLookKindKeys.Written.Of(kind)] = ShadeChange(TorizoShades.GlowingBelly(new TorizoLook(kind)).Key, family, places);
         torizo.With(v => v.GlowingBellies = glowingBellies);
@@ -461,7 +445,7 @@ public sealed partial class EngineAssetWriter
         TorizoLaunch orb = golden ? TorizoRandomizedProjectileDefinitions.GoldenChozoOrb : TorizoRandomizedProjectileDefinitions.BombChozoOrb;
         Extent16<RoomPixels> body = variant.Start.Radius;
         TorizoDropArena arena = variant.DropArena;
-        static JsonObject Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
+        static DigitFieldData Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
         torizo
             .Collider("Body", -body.X, -body.Y, body.X * 2, body.Y * 2)
             .Collider("Solid", -body.X, -body.Y, body.X * 2, body.Y * 2)
@@ -508,7 +492,7 @@ public sealed partial class EngineAssetWriter
             TorizoShotTimeline($"{folder}/{name}.json", spawner, TorizoProjectileAnimations.StartingAt[segment], smoke, startsHarmless, startsPassedByShots);
 
         // What every one of these is: a projectile of its own class that moves itself, shown where its timeline puts it.
-        void Thrown(JsonObject shot, JsonObject projectile, string scene, string timeline)
+        void Thrown(ShotData shot, ProjectileData projectile, string scene, string timeline)
         {
             shot.Scene = TorizoScenes + scene;
             projectile.Timeline = timeline;
@@ -524,15 +508,18 @@ public sealed partial class EngineAssetWriter
         // The orbs: an orb shot down bursts and may leave something.
         RoomEnemyProjectileKind orbKind = golden ? RoomEnemyProjectileKind.GoldenTorizoChozoOrb : RoomEnemyProjectileKind.BombTorizoChozoOrb;
         string orbPrefix = golden ? "golden_torizo_" : "torizo_";
-        TorizoProjectileData($"bosses/{orbPrefix}orb.json", "TorizoOrb",
-            new()
+        TorizoProjectileData($"bosses/{orbPrefix}orb.json",
+            new TorizoOrbValues
+            {
+                Gravity = EngineNames.Number(golden ? TorizoMotionDefinitions.GoldenOrbGravity : TorizoMotionDefinitions.BombOrbGravity),
+                Bounces = golden,
+                BounceDrag = EngineNames.Number(TorizoMotionDefinitions.GoldenOrbBounceDrag),
+            },
+            new(StringComparer.Ordinal)
             {
                 ["wall_impact"] = Timeline("orb_wall_impact", TorizoProjectileSegment.ChozoOrbWallImpact),
                 ["floor_impact"] = Timeline("orb_floor_impact", TorizoProjectileSegment.ChozoOrbFloorImpact),
-            },
-            ("gravity", EngineNames.Number(golden ? TorizoMotionDefinitions.GoldenOrbGravity : TorizoMotionDefinitions.BombOrbGravity)),
-            ("bounces", golden),
-            ("bounce_drag", EngineNames.Number(TorizoMotionDefinitions.GoldenOrbBounceDrag)));
+            });
         Timeline("orb_left", TorizoProjectileSegment.ChozoOrbMovingLeft, startsHarmless: Harmless(orbKind));
         Timeline("orb_right", TorizoProjectileSegment.ChozoOrbMovingRight, startsHarmless: Harmless(orbKind));
         // Shot down, it bursts where it is: the burst is the orb still, which stops shots no longer, harms to the touch,
@@ -548,9 +535,9 @@ public sealed partial class EngineAssetWriter
 
         // The sonic booms.
         RoomEnemyProjectileKind boomKind = golden ? RoomEnemyProjectileKind.GoldenTorizoSonicBoom : RoomEnemyProjectileKind.BombTorizoSonicBoom;
-        TorizoProjectileData($"bosses/{orbPrefix}sonic_boom.json", "TorizoSonicBoom",
-            new() { ["wall_impact"] = Timeline("sonic_boom_wall_impact", TorizoProjectileSegment.SonicBoomWallImpact) },
-            ("quickening", EngineNames.Number(TorizoMotionDefinitions.SonicBoomAcceleration)));
+        TorizoProjectileData($"bosses/{orbPrefix}sonic_boom.json",
+            new TorizoSonicBoomValues { Quickening = EngineNames.Number(TorizoMotionDefinitions.SonicBoomAcceleration) },
+            new(StringComparer.Ordinal) { ["wall_impact"] = Timeline("sonic_boom_wall_impact", TorizoProjectileSegment.SonicBoomWallImpact) });
         Timeline("sonic_boom_left", TorizoProjectileSegment.SonicBoomFiredLeft, startsHarmless: Harmless(boomKind));
         Timeline("sonic_boom_right", TorizoProjectileSegment.SonicBoomFiredRight, startsHarmless: Harmless(boomKind));
         torizo.Shot("sonic_boom", boomKind, (_, shot, projectile) =>
@@ -560,15 +547,18 @@ public sealed partial class EngineAssetWriter
         });
 
         // The drops that fall from one that is hurt.
-        TorizoProjectileData($"bosses/{orbPrefix}drool.json", "TorizoDrool",
-            new()
+        TorizoProjectileData($"bosses/{orbPrefix}drool.json",
+            new TorizoDroolValues
+            {
+                Gravity = EngineNames.Number(TorizoMotionDefinitions.DroolAndMissileGravity),
+                Drag = EngineNames.Number(TorizoMotionDefinitions.DroolDrag),
+                Drift = EngineNames.Number(TorizoMotionDefinitions.DroolPastRestDrift),
+            },
+            new(StringComparer.Ordinal)
             {
                 ["wall_impact"] = Timeline("drool_wall_impact", TorizoProjectileSegment.DroolWallImpact),
                 ["floor_impact"] = Timeline("drool_floor_impact", TorizoProjectileSegment.DroolFloorImpact),
-            },
-            ("gravity", EngineNames.Number(TorizoMotionDefinitions.DroolAndMissileGravity)),
-            ("drag", EngineNames.Number(TorizoMotionDefinitions.DroolDrag)),
-            ("drift", EngineNames.Number(TorizoMotionDefinitions.DroolPastRestDrift)));
+            });
         string droolFalling = Timeline("drool", TorizoProjectileSegment.DroolNoDelay, startsHarmless: Harmless(RoomEnemyProjectileKind.TorizoInitialDrool));
         torizo.Shot("initial_drool", RoomEnemyProjectileKind.TorizoInitialDrool, (_, shot, projectile) => Thrown(shot, projectile, $"{orbPrefix}drool.tscn", droolFalling));
 
@@ -604,8 +594,14 @@ public sealed partial class EngineAssetWriter
         else
         {
             // The eggs of its chest.
-            TorizoProjectileData("bosses/torizo_egg.json", "TorizoEgg",
-                new()
+            TorizoProjectileData("bosses/torizo_egg.json",
+                new TorizoEggValues
+                {
+                    HatchUpdates = TorizoMotionDefinitions.EggHatchUpdates,
+                    Quickening = EngineNames.Number(TorizoMotionDefinitions.EggAcceleration),
+                    BounceDrag = EngineNames.Number(TorizoMotionDefinitions.EggBounceDrag),
+                },
+                new(StringComparer.Ordinal)
                 {
                     ["hatching_left"] = Timeline("egg_hatching_left", TorizoProjectileSegment.EggHatchingLeft),
                     ["hatching_right"] = Timeline("egg_hatching_right", TorizoProjectileSegment.EggHatchingRight),
@@ -613,10 +609,7 @@ public sealed partial class EngineAssetWriter
                     ["hatched_right"] = Timeline("egg_hatched_right", TorizoProjectileSegment.EggHatchedRight),
                     ["break_left"] = Timeline("egg_break_left", TorizoProjectileSegment.EggBreakLeft),
                     ["break_right"] = Timeline("egg_break_right", TorizoProjectileSegment.EggBreakRight),
-                },
-                ("hatch_updates", TorizoMotionDefinitions.EggHatchUpdates),
-                ("quickening", EngineNames.Number(TorizoMotionDefinitions.EggAcceleration)),
-                ("bounce_drag", EngineNames.Number(TorizoMotionDefinitions.EggBounceDrag)));
+                });
             // The old egg is made not stopping her shots, and its hatching has them meet it: a hatchling can be shot.
             if (EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.GoldenTorizoEgg].Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots))
                 throw new InvalidDataException("The Golden Torizo's egg stops shots from the start, which its timelines are written not to.");
@@ -634,15 +627,18 @@ public sealed partial class EngineAssetWriter
             // The super missile it catches and throws back.
             string heldRight = Timeline("super_missile_held_right", TorizoProjectileSegment.SuperMissileRight, startsHarmless: Harmless(RoomEnemyProjectileKind.GoldenTorizoSuperMissile));
             string impact = Timeline("super_missile_impact", TorizoProjectileSegment.SuperMissileImpact);
-            TorizoProjectileData("bosses/torizo_super_missile.json", "TorizoSuperMissile",
-                new()
+            TorizoProjectileData("bosses/torizo_super_missile.json",
+                new TorizoSuperMissileValues
+                {
+                    ThrowSpeed = (int)TorizoMotionDefinitions.ThrownSuperMissileSpeed.Pixels,
+                    Gravity = EngineNames.Number(TorizoMotionDefinitions.DroolAndMissileGravity),
+                },
+                new(StringComparer.Ordinal)
                 {
                     ["held_right"] = heldRight,
                     ["held_left"] = Timeline("super_missile_held_left", TorizoProjectileSegment.SuperMissileLeft, startsHarmless: Harmless(RoomEnemyProjectileKind.GoldenTorizoSuperMissile)),
                     ["impact"] = impact,
-                },
-                ("throw_speed", (int)TorizoMotionDefinitions.ThrownSuperMissileSpeed.Pixels),
-                ("gravity", EngineNames.Number(TorizoMotionDefinitions.DroolAndMissileGravity)));
+                });
             // Shot down, held or thrown, it blows up where it is as it does on meeting a wall, harming to the touch.
             torizo.Shot("super_missile", RoomEnemyProjectileKind.GoldenTorizoSuperMissile, (_, shot, projectile) =>
             {
@@ -652,8 +648,9 @@ public sealed partial class EngineAssetWriter
 
             // The beams of its eyes.
             string beam = Timeline("eye_beam", TorizoProjectileSegment.EyeBeam, startsHarmless: Harmless(RoomEnemyProjectileKind.GoldenTorizoEyeBeam));
-            TorizoProjectileData("bosses/torizo_eye_beam.json", "TorizoEyeBeam",
-                new()
+            TorizoProjectileData("bosses/torizo_eye_beam.json",
+                new CuedProjectileValues(),
+                new(StringComparer.Ordinal)
                 {
                     ["wall_impact"] = Timeline("eye_beam_wall_impact", TorizoProjectileSegment.EyeBeamWallImpact),
                     ["floor_impact"] = Timeline("eye_beam_floor_impact", TorizoProjectileSegment.EyeBeamFloorImpact),
@@ -684,7 +681,7 @@ public sealed partial class EngineAssetWriter
         TimelineData timeline = EngineTimelines.Of(lead, null, frame => pictures.Of(EnemySheetDefinitions.ProjectileFrameName(frame)),
             static (TorizoProjectileCue cue) => cue is TorizoProjectileCue.PlaySound sound ? EngineNames.SoundCue(sound.Sound, sound.Priority) : null);
         timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
-        _tree.WriteData(file, timeline);
+        _tree.WriteData(file, timeline.Serialize());
         return file;
     }
 
@@ -730,14 +727,14 @@ public sealed partial class EngineAssetWriter
 
         // Each piece it throws: where it breaks off, and the shot that is the piece.
         EnemyProjectileDefinition piece = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.BombTorizoStatueBreaking];
-        var fragments = new();
+        var fragments = new Dictionary<string, BombTorizoFragmentData>(StringComparer.Ordinal);
         foreach ((BombTorizoStatueFragment fragment, BombTorizoStatueFragmentDefinition thrown) in BombTorizoStatueFragmentDefinitions.Fragments)
         {
             string name = EngineSheets.FileName(fragment.ToString());
             string timeline = TorizoShotTimeline($"{folder}/{name}_timeline.json", EngineSheets.SharedSpawner, TorizoProjectileAnimations.StartingAt[thrown.Animation],
                 startsHarmless: piece.Properties.HasFlag(EnemyProjectilePropertyFlags.HarmlessToSamus));
             string shot = $"{folder}/{name}.json";
-            _tree.WriteData(shot, new()
+            _tree.WriteData(shot, new ShotData
             {
                 Damage = piece.Damage,
                 Scene = TorizoScenes + "torizo_fragment.tscn",
@@ -745,14 +742,14 @@ public sealed partial class EngineAssetWriter
                 {
                     Width = Math.Max(1, piece.Radius.X * 2),
                     Height = Math.Max(1, piece.Radius.Y * 2),
-                    MeetingTarget = piece.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
-                    MetByShot = piece.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? "destroyed" : "ignored",
+                    MeetingTarget = piece.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? ProjectileTarget.PassesThroughAndRehits : ProjectileTarget.Ends,
+                    MetByShot = piece.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? ProjectileMetBy.Destroyed : ProjectileMetBy.Ignored,
                     MeetingTerrain = ProjectileTerrain.PassesThrough,
                     ViewMargin = -1,
                     Timeline = timeline,
                     PictureOffset = EngineEnemy.NoOffset(),
                 },
-            });
+            }.Serialize());
             fragments[name] = new() { X = (int)thrown.Offset.X, Y = (int)thrown.Offset.Y, Shot = shot };
         }
 
@@ -763,7 +760,7 @@ public sealed partial class EngineAssetWriter
         new EngineObjectFile<BombTorizoHandValues>(_tree, file)
             .With(v => v.DebrisLook = TorizoLookName(TorizoArtworkLookKeys.Written.Of(TorizoArtworkLook.ChozoCrumbled)))
             .With(v => v.PictureOffset = new() { X = left * block, Y = top * block })
-            .With(v => v.Crumble = EngineNames.List(BombTorizoHandCrumbleDefinitions.Crumble.Select(step => new()
+            .With(v => v.Crumble = EngineNames.List(BombTorizoHandCrumbleDefinitions.Crumble.Select(step => new BombTorizoCrumbleStepData
             {
                 Picture = Picture(step.Image),
                 Updates = step.Updates,

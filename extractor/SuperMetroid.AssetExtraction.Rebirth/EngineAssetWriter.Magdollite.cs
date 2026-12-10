@@ -1,5 +1,4 @@
 using SuperMetroid.AssetExtraction.Enemies;
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Compatibility;
 using SuperMetroid.Core.Enemies;

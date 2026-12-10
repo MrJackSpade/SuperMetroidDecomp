@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Audio;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Enemies.EffectActors;
@@ -103,7 +102,7 @@ public sealed partial class EngineAssetWriter
             YappingMawCue.Signal { Kind: YappingMawCueKind.PlayBiteSound } => "bite",
             _ => throw new InvalidDataException($"A Yapping Maw's animation raises {cue}, which this does not know."),
         };
-        var heldOffsets = new();
+        var heldOffsets = new Dictionary<string, Point>(StringComparer.Ordinal);
         var maw = Enemy<YappingMawValues>("enemies/yapping_maw.json", EnemyDefinitionId.YappingMaw).BodyColliders("Hurtbox")
             .With(v => v.SafetyDistance = YappingMawAttackDefinitions.GrabSafetyDistance)
             .With(v => v.GrabCooldown = YappingMawAttackDefinitions.GrabCooldown)
@@ -115,7 +114,7 @@ public sealed partial class EngineAssetWriter
         foreach (YappingMawAim aim in Enum.GetValues<YappingMawAim>())
         {
             Offset16<RoomPixels> held = YappingMawHoldDefinitions.HeldSamusOffsets[aim];
-            heldOffsets[Way(aim)] = new() { X = held.X, Y = held.Y };
+            heldOffsets[Way(aim)] = new Point { X = held.X, Y = held.Y };
             maw.Timeline("attack_" + Way(aim), YappingMawAnimations.Segments, YappingMawAnimations.StartingWith(YappingMawAnimationDefinitions.Attacks[aim]), MawCue);
         }
 
@@ -133,7 +132,7 @@ public sealed partial class EngineAssetWriter
         // The Powamp: a body and the balloon over it. The balloon's timelines say how full it is at each step, which is
         // how high it sits.
         static string Pose(PowampBalloonPose pose) => EngineSheets.FileName(pose.ToString());
-        var balloonHeights = new();
+        var balloonHeights = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (PowampBalloonPose pose in Enum.GetValues<PowampBalloonPose>())
             balloonHeights[Pose(pose)] = PowampMotionDefinitions.BalloonHeights[pose];
         var powamp = Enemy<PowampValues>("enemies/powamp.json", EnemyDefinitionId.Powamp).BodyColliders("Body", "Hurtbox", "BalloonHurtbox")
@@ -177,9 +176,9 @@ public sealed partial class EngineAssetWriter
             TimelineData timeline = EngineTimelines.Of(lead, cycle, pose => powamp.Picture(PowampAnimations.BalloonFrames[pose]),
                 static (SuperMetroid.Core.Animation.NoAnimationCue _) => null);
             // Each step says which pose its picture is, for the balloon's height.
-            foreach (var step in timeline.Steps)
+            foreach (TimelineStepData step in timeline.Steps)
             {
-                string shown = step!.Picture;
+                string shown = step.Picture;
                 PowampBalloonPose pose = Enum.GetValues<PowampBalloonPose>().Single(posed => powamp.Picture(PowampAnimations.BalloonFrames[posed]) == shown);
                 step.Cues = ["pose:" + Pose(pose)];
             }
@@ -265,7 +264,7 @@ public sealed partial class EngineAssetWriter
         {
             [robot.Folder] = [_sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.WorkRobot))],
         };
-        var glowSteps = [];
+        var glowSteps = new List<ColourStepData>();
         foreach (WorkRobotGlowSegment segment in new[] { WorkRobotGlowSegment.Restarting, WorkRobotGlowSegment.Glowing })
         {
             foreach (SuperMetroid.Core.Animation.AnimationBeat<WorkRobotGlowPlace, SuperMetroid.Core.Animation.NoAnimationCue> beat in
@@ -273,7 +272,7 @@ public sealed partial class EngineAssetWriter
             {
                 if (beat is not SuperMetroid.Core.Animation.AnimationBeat<WorkRobotGlowPlace, SuperMetroid.Core.Animation.NoAnimationCue>.Frame shown)
                     throw new InvalidDataException($"The Work Robots' glow has a beat this does not know: {beat}.");
-                glowSteps.Add(new()
+                glowSteps.Add(new ColourStepData
                 {
                     Updates = shown.Duration,
                     Colours = ShadeChange(SuperMetroid.Core.Enemies.WorkRobots.Artwork.WorkRobotShades.Glow(shown.Shown).Key, robotFamily, robotPlaces),
@@ -281,7 +280,7 @@ public sealed partial class EngineAssetWriter
             }
         }
 
-        robot.With(v => v.Glow = new()
+        robot.With(v => v.Glow = new ColourStepsData
         {
             Steps = glowSteps,
             LoopsTo = WorkRobotGlowAnimations.Segments.Beats(WorkRobotGlowSegment.Restarting).Count,

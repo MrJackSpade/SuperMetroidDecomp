@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Audio;
@@ -23,7 +22,6 @@ public sealed partial class EngineAssetWriter
         const string directory = AssetFamilyNames.RoomObjectStationVisualDirectoryName, folder = "objects/station";
         const int block = EngineRoomObjects.Block;
         static string Frame(StationDraw draw) => EngineSheets.FileName(draw.ToString()).Replace('_', '-');
-        static JsonObject At(int x, int y) => new() { X = x, Y = y };
 
         // A station's display, placed from the station's own top-left corner. The Godot game's station stands where
         // Samus uses it from: one she runs against at the block of its left arm, in the arms' row; one she stands in
@@ -114,7 +112,7 @@ public sealed partial class EngineAssetWriter
                     StationAccessTimingDefinitions.Segments, StationAccessTimingDefinitions.Use, Pose,
                     static (StationAccessCue cue) => cue == StationAccessCue.Disengages ? EngineNames.SoundCue(EnemySound.StationDisengaged) : null);
                 timeline.Offset = At((rule.ColumnsToAccessOn(side) - rule.LeftOffset) * block, 0);
-                _tree.WriteData($"objects/{name}_arm_{EngineNames.Side(side)}.json", timeline);
+                _tree.WriteData($"objects/{name}_arm_{EngineNames.Side(side)}.json", timeline.Serialize());
             }
         }
     }

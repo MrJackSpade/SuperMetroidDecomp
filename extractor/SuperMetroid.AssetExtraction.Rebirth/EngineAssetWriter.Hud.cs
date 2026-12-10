@@ -1,6 +1,5 @@
 using SuperMetroid.AssetExtraction.Frontend.Map;
 using SuperMetroid.AssetExtraction.Hud;
-using System.Text.Json.Nodes;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Audio;
@@ -179,7 +178,7 @@ public sealed partial class EngineAssetWriter
         }
 
         // Both maps draw the doors alike (#4522).
-        Func<AreaId, JsonArray> doors = DoorMarkers();
+        Func<AreaId, List<AreaMarkerData>> doors = DoorMarkers();
         WriteAreaMaps(
             screens, folder + "/areas",
             new AreaMapLook(

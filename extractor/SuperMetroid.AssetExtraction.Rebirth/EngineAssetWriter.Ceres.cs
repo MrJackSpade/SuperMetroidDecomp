@@ -1,7 +1,6 @@
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Rooms.Backgrounds;
 using SuperMetroid.Core.Enemies.Artwork;
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Areas.Ceres;
 using SuperMetroid.Core.Areas.Ceres.Artwork;
 using SuperMetroid.Core.Assets;
@@ -165,7 +164,7 @@ public sealed partial class EngineAssetWriter
                 _tree, file[..file.LastIndexOf('.')], EngineSheets.SharedSpawner, frames, CeresElevatorShades.ConcealerCleared.Key);
             TimelineData timeline = EngineTimelines.Of(lead, cycle, pose => pictures.Of(CeresElevatorArrivalPictures.SheetName(pose)), static (NoAnimationCue _) => null);
             timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
-            _tree.WriteData(file, timeline);
+            _tree.WriteData(file, timeline.Serialize());
         }
     }
 

@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Audio;
@@ -66,7 +65,7 @@ public sealed partial class EngineAssetWriter
             _tree.WriteData(looks, EngineTimelines.Of(
                 CollectibleSequenceAnimations.Segments, CollectibleSequenceAnimations.Exposed, Look, static (CollectiblePhase _) => null).Serialize());
 
-            var type = new()
+            var type = new ItemTypeData
             {
                 Name = name,
                 Message = MessageName(item.Message),
@@ -92,7 +91,7 @@ public sealed partial class EngineAssetWriter
 
             if (grant.SwitchesOff.Length > 0)
                 type.SwitchesOff = [.. grant.SwitchesOff.Select(off => off)];
-            _tree.WriteData($"items/{name}.json", type);
+            _tree.WriteData($"items/{name}.json", type.Serialize());
         }
 
         // The shell: an orb that pulses until a shot bursts it. Nothing of it is remembered: it is whole again each
@@ -108,17 +107,17 @@ public sealed partial class EngineAssetWriter
 
         // As it bursts the shell is in the way only while it shows its burst: the frames of it that show nothing are
         // air on the cartridge, and the burst's own frame a solid block.
-        static JsonObject Bursting(JsonObject timeline)
+        static TimelineData Bursting(TimelineData timeline)
         {
-            foreach (var step in timeline.Steps)
-                step!.Cues = [step.Picture.Length == 0 ? "passable" : "blocking"];
+            foreach (TimelineStepData step in timeline.Steps)
+                step.Cues = [string.IsNullOrEmpty(step.Picture) ? "passable" : "blocking"];
             return timeline;
         }
 
         const int block = EngineRoomObjects.Block;
-        var burstBy = new();
-        foreach (var weapon in EngineLayouts.AnyWeapon())
-            burstBy[weapon!.GetValue<string>()] = 1;
+        var burstBy = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (string weapon in EngineLayouts.AnyWeapon())
+            burstBy[weapon] = 1;
         new EngineObjectFile<BarrierValues>(_tree, "objects/item_shell.json")
             .With(v => v.MaxHealth = 1)
             .With(v => v.AnyHit = 0)
@@ -129,7 +128,7 @@ public sealed partial class EngineAssetWriter
                 CollectibleSequenceAnimations.Segments, CollectibleSequenceAnimations.OrbPulsing, Orb, static (CollectiblePhase _) => null))
             .Timeline("opening", Bursting(EngineTimelines.Of(
                 CollectibleSequenceAnimations.Segments, CollectibleSequenceAnimations.OrbBurst, Orb, static (CollectiblePhase _) => null)))
-            .Timeline("open", new() { Steps = [new() { Picture = "", Updates = 1 }], LoopsTo = 0 })
+            .Timeline("open", new TimelineData { Steps = [new TimelineStepData { Picture = "", Updates = 1 }], LoopsTo = 0 })
             .Write();
     }
 }

@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Enemies;
 using SuperMetroid.Core.Enemies.Artwork;
@@ -36,13 +35,13 @@ public sealed partial class EngineAssetWriter
         _tree.WriteData(timelineFile, SharedTimeline(timelineFile, lead, cycle, EnemySheetDefinitions.ProjectileFrameName, Cue).Serialize());
 
         EnemyProjectileDefinition old = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.OldTourianEscapeShaftFakeWallExplosion];
-        var projectile = new()
+        var projectile = new ProjectileData
         {
             // Something of no size still lies somewhere: one pixel.
             Width = Math.Max(1, old.Radius.X * 2),
             Height = Math.Max(1, old.Radius.Y * 2),
-            MeetingTarget = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? "passes_through_and_rehits" : "ends",
-            MetByShot = old.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? "destroyed" : "ignored",
+            MeetingTarget = old.Properties.HasFlag(EnemyProjectilePropertyFlags.PersistsOnContact) ? ProjectileTarget.PassesThroughAndRehits : ProjectileTarget.Ends,
+            MetByShot = old.Properties.HasFlag(EnemyProjectilePropertyFlags.BlocksShots) ? ProjectileMetBy.Destroyed : ProjectileMetBy.Ignored,
             ViewMargin = -1,
             Standing = EngineEnemy.StandingOf(old),
             Timeline = timelineFile,
@@ -51,11 +50,11 @@ public sealed partial class EngineAssetWriter
         };
         if (old.Properties.HasFlag(EnemyProjectilePropertyFlags.HarmlessToSamus))
             projectile.DeliversHit = false;
-        _tree.WriteData(EscapeShaftWallBlastFile, new()
+        _tree.WriteData(EscapeShaftWallBlastFile, new ShotData
         {
             Damage = old.Damage,
             Projectile = projectile,
             Scene = "res://game/rooms/crateria/escape_shaft_wall_blast.tscn",
-        });
+        }.Serialize());
     }
 }

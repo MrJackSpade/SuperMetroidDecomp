@@ -96,11 +96,13 @@ public sealed partial class EngineAssetWriter
                     projectile.PictureOffset = EngineEnemy.NoOffset();
                     projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
                 })
-                .ProjectileData("enemies/ki_hunter_acid.json", "KiHunterAcid",
-                    ("launch_shift", KiHunterMotionDefinitions.AcidLaunchShift),
-                    ("gravity", EngineNames.Number(KiHunterMotionDefinitions.AcidGravity)),
-                    ("fastest_fall", EngineNames.Number(KiHunterMotionDefinitions.AcidFastestFall)),
-                    ("splash", AcidSplashName + ".json"))
+                .ProjectileData("enemies/ki_hunter_acid.json", new KiHunterAcidValues
+                    {
+                        LaunchShift = KiHunterMotionDefinitions.AcidLaunchShift,
+                        Gravity = EngineNames.Number(KiHunterMotionDefinitions.AcidGravity),
+                        FastestFall = EngineNames.Number(KiHunterMotionDefinitions.AcidFastestFall),
+                        Splash = AcidSplashName + ".json",
+                    }.Serialize())
                 .Looks(KiHunterAnimations.Segments, KiHunterAnimations.StartingWith,
                     static (KiHunterCue cue) => cue switch
                     {
@@ -291,19 +293,21 @@ public sealed partial class EngineAssetWriter
                     FallingSparkAnimations.StartingAt[FallingSparkSegment.Falling], EngineEnemy.EndsOnly);
                 projectile.PictureOffset = EngineEnemy.NoOffset();
                 projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
-                spark.ProjectileData("enemies/falling_spark.json", "FallingSpark",
-                    ("gravity", EngineNames.Number(FallingSparkMotionDefinitions.Gravity)),
-                    ("fall_speed_limit", FallingSparkMotionDefinitions.TerminalWholeSpeed),
-                    ("skitter_times", FallingSparkMotionDefinitions.ImpactDriftScale),
-                    ("skip_speed", EngineNames.Number(-FallingSparkMotionDefinitions.ImpactBounce)),
-                    ("skip_lift", FallingSparkMotionDefinitions.ImpactLift),
-                    // The Godot spark leaves its trail on the first update of each period.
-                    ("trail_every", FallingSparkCadenceDefinitions.SparkTrail.Phase == 0
+                spark.ProjectileData("enemies/falling_spark.json", new FallingSparkValues
+                    {
+                        Gravity = EngineNames.Number(FallingSparkMotionDefinitions.Gravity),
+                        FallSpeedLimit = FallingSparkMotionDefinitions.TerminalWholeSpeed,
+                        SkitterTimes = FallingSparkMotionDefinitions.ImpactDriftScale,
+                        SkipSpeed = EngineNames.Number(-FallingSparkMotionDefinitions.ImpactBounce),
+                        SkipLift = FallingSparkMotionDefinitions.ImpactLift,
+                        // The Godot spark leaves its trail on the first update of each period.
+                        TrailEvery = FallingSparkCadenceDefinitions.SparkTrail.Phase == 0
                         ? FallingSparkCadenceDefinitions.SparkTrail.Period
-                        : throw new InvalidDataException("A falling spark's trail falls on a place of its period other than the first.")),
-                    ("skitter_timeline", spark.SpawnedTimeline("falling_spark_skitter", FallingSparkAnimations.Segments,
-                        FallingSparkAnimations.StartingAt[FallingSparkSegment.HitFloor], EngineEnemy.EndsOnly)),
-                    ("trail_effect", spark.SpawnedEffect("falling_spark_trail", SuperMetroid.Core.Enemies.EffectActors.RoomEffectActorKind.FallingSparkTrail)));
+                        : throw new InvalidDataException("A falling spark's trail falls on a place of its period other than the first."),
+                        SkitterTimeline = spark.SpawnedTimeline("falling_spark_skitter", FallingSparkAnimations.Segments,
+                        FallingSparkAnimations.StartingAt[FallingSparkSegment.HitFloor], EngineEnemy.EndsOnly),
+                        TrailEffect = spark.SpawnedEffect("falling_spark_trail", SuperMetroid.Core.Enemies.EffectActors.RoomEffectActorKind.FallingSparkTrail),
+                    }.Serialize());
             })
             .Looks(SparkAnimations.Segments, SparkAnimations.StartingWith,
                 static (SparkCue cue) => cue.Kind == SparkCueKind.BecomeTangible ? "tangible" : "intangible",

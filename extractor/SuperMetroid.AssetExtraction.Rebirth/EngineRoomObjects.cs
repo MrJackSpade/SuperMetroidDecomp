@@ -1,5 +1,4 @@
 using SuperMetroid.Core.Rooms.LevelData;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core.Spatial;

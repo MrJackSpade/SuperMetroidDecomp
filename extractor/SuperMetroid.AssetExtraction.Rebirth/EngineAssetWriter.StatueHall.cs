@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
@@ -258,7 +257,7 @@ public sealed partial class EngineAssetWriter
                     frame => pictures.Of(EnemySheetDefinitions.ProjectileFrameName(frame)), static (TourianStatueProjectileCue _) => null);
                 timeline.Offset = new() { X = pictures.OffsetX, Y = pictures.OffsetY };
                 string file = $"{folder}/{effect}.json";
-                _tree.WriteData(file, timeline);
+                _tree.WriteData(file, timeline.Serialize());
                 data[effect] = file;
             }
 

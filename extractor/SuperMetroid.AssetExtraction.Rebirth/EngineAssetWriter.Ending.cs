@@ -1,5 +1,4 @@
 using SuperMetroid.AssetExtraction.Frontend.Ending;
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Frontend.Ending;
@@ -65,7 +64,7 @@ public sealed partial class EngineAssetWriter
             EndingSpriteSheets.Explosion, CinematicSpriteFamily.EndingExplosion, $"{folder}/explosion_afterglow", null,
             static (EndingSceneCue cue) => throw new InvalidDataException($"The afterglow raises {cue}, which the Godot ending does not know."));
         var afterglowPlaces = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
-        foreach (string picture in timelines["explosion_afterglow"]!.Steps.Select(step => step!.Picture).Where(picture => picture.Length > 0))
+        foreach (string picture in timelines["explosion_afterglow"]!.Steps.Select(step => step.Picture).Where(picture => picture.Length > 0))
             afterglowPlaces[picture] = [EngineSheets.SheetOf(EndingSpriteSheets.Explosion)];
         string afterglowDrawn = EndingShades.Drawn(EndingActorDefinitions.ExplosionAfterglow.Colouring).Effect;
         if (EndingActorDefinitions.ExplosionStarsLeft.Animation != EndingSceneAnimation.ExplosionLeftStars
@@ -144,10 +143,10 @@ public sealed partial class EngineAssetWriter
         timelines["falling"] = SpriteTimeline(
             EndingRewardAnimations.Jump.Segments, EndingRewardAnimations.Jump.StartingWith(EndingRewardAnimation.Falling), EndingSpriteSheets.FallingSamusAndLogo,
             CinematicSpriteFamily.EndingReward, folder + "/falling", falling, JumpCue);
-        JsonObject landing = SpriteTimeline(
+        TimelineData landing = SpriteTimeline(
             EndingRewardAnimations.Jump.Segments, EndingRewardAnimations.Jump.StartingWith(EndingRewardAnimation.Landing), EndingSpriteSheets.FallingSamusAndLogo,
             CinematicSpriteFamily.EndingReward, folder + "/landing", falling, JumpCue);
-        JsonObject landingFiring = SpriteTimeline(
+        TimelineData landingFiring = SpriteTimeline(
             EndingRewardAnimations.Jump.Segments, EndingRewardAnimations.Jump.StartingWith(EndingRewardAnimation.Landing), EndingSpriteSheets.FallingSamusAndLogo,
             CinematicSpriteFamily.EndingReward, folder + "/landing_firing", shooting, JumpCue);
         bool fired = false;
@@ -174,12 +173,12 @@ public sealed partial class EngineAssetWriter
         ];
         foreach ((string name, EndingLogoActorDefinition part) in parts)
         {
-            JsonObject piece = SpriteTimeline(
+            TimelineData piece = SpriteTimeline(
                 EndingLogoAnimations.Logo.Segments, EndingLogoAnimations.Logo.StartingWith(part.Animation), EndingSpriteSheets.FallingSamusAndLogo,
                 CinematicSpriteFamily.EndingLogo, $"{folder}/{name}", null,
                 static (EndingLogoCue cue) => cue == EndingLogoCue.GreyOut ? "grey_out" : throw new InvalidDataException($"The emblem raises {cue}, which this does not know."));
             // A step that shows nothing names no picture.
-            foreach (string picture in piece.Steps.Select(step => step!.Picture).Where(picture => picture.Length > 0))
+            foreach (string picture in piece.Steps.Select(step => step.Picture).Where(picture => picture.Length > 0))
                 logoPiecePlaces[picture] = [EngineSheets.SheetOf(EndingSpriteSheets.FallingSamusAndLogo)];
             timelines[name] = piece;
         }

@@ -37,10 +37,10 @@ public sealed partial class EngineAssetWriter
     /// <summary>Writes what many things share.</summary>
     private void WriteShared()
     {
-        var speeds = [];
+        var speeds = new List<Pixels>();
         foreach (QuadraticCurveSpeed mark in QuadraticSpeedCurveDefinitions.Speeds)
-            speeds.Add(EngineNames.Number(mark.Speed));
-        _tree.WriteData(SpeedCurveFile, new() { Speeds = speeds });
+            speeds.Add(EngineNames.Distance(mark.Speed));
+        _tree.WriteData(SpeedCurveFile, new SpeedCurveData { Speeds = speeds }.Serialize());
 
         foreach (RoomEffectActorKind kind in SharedEffects)
         {
@@ -139,7 +139,7 @@ public sealed partial class EngineAssetWriter
         EnemyProjectileDefinition drop = EnemyProjectileDefinitionCatalog.Definitions[RoomEnemyProjectileKind.EnemyDeathPickup];
         if (drop.Radius.X != drop.Radius.Y)
             throw new InvalidDataException("The old game's drop is not as wide as it is tall, which a pickup's one size cannot say.");
-        var data = new()
+        var data = new PickupTypeData
         {
             Name = name,
             AddsTo = addsTo,
@@ -152,7 +152,7 @@ public sealed partial class EngineAssetWriter
         };
         if (thenTo is not null)
             data.ThenTo = thenTo;
-        _tree.WriteData(file, data);
+        _tree.WriteData(file, data.Serialize());
     }
 
     /// <summary>What an enemy drops, as its data file says it; null for one that drops nothing.</summary>

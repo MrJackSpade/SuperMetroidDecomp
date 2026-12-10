@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core;
@@ -184,7 +183,7 @@ public sealed partial class EngineAssetWriter
                 : throw new InvalidDataException($"The eye door's picture {shared} is not named for its part and side.");
         }
 
-        JsonObject PartTimeline(Animation<EyeDoorPartSegment> animation) =>
+        TimelineData PartTimeline(Animation<EyeDoorPartSegment> animation) =>
             EngineTimelines.Of(EyeDoorSequenceDefinitions.PartSegments, animation, PartPicture, static (NoAnimationCue _) => null);
 
         // The middle part lies on the block above the eye and the bottom part two below it, where its scene has them:
@@ -196,7 +195,6 @@ public sealed partial class EngineAssetWriter
         DustExplosionPlacement scattered = EyeDoorEffectDefinitions.ScatteredSmokePlacement, centred = EyeDoorEffectDefinitions.CenteredSmokePlacement;
         if (centred.XScatter.Width != 0 || centred.YScatter.Width != 0)
             throw new InvalidDataException("The puff of the eye door's destruction is scattered, which the Godot eye's is not.");
-        static JsonObject At(int x, int y) => new() { X = x, Y = y };
         static JsonObject Speed(PixelVelocity<RoomPixels> speed) => new() { X = EngineNames.Number(speed.X), Y = EngineNames.Number(speed.Y) };
         static JsonObject Field(RandomSampleField field) => new() { From = field.Shift, Digits = field.Width };
         JsonObject smoke = At(EyeDoorEffectDefinitions.SmokeCentre.X + scattered.Base.X, EyeDoorEffectDefinitions.SmokeCentre.Y + scattered.Base.Y);
@@ -224,7 +222,7 @@ public sealed partial class EngineAssetWriter
         {
             (List<IAnimationBeat<EnemyProjectileFrameId, EyeDoorProjectileCue>> lead, List<IAnimationBeat<EnemyProjectileFrameId, EyeDoorProjectileCue>>? cycle) =
                 EngineTimelines.Played(segments, animation);
-            JsonObject timeline = SharedTimeline(timelineFile, lead, cycle, EnemySheetDefinitions.ProjectileFrameName, cue);
+            TimelineData timeline = SharedTimeline(timelineFile, lead, cycle, EnemySheetDefinitions.ProjectileFrameName, cue);
             timeline.Offset!.Y = timeline.Offset!.Y + rise;
             _tree.WriteData(timelineFile, timeline);
             return timelineFile;

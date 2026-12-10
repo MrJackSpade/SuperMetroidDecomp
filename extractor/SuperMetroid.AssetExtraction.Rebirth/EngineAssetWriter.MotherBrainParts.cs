@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core.Audio;
@@ -51,17 +50,19 @@ public sealed partial class EngineAssetWriter
             MotherBrainTurretCue.Delete => "end",
             _ => throw new InvalidDataException($"A turret's bullet that is shot raises {cue}, which this does not know."),
         };
-        turret.ProjectileData("bosses/mother_brain_turret_bullet.json", "MotherBrainTurretBullet",
-            ("smoke_timeline", turret.SpawnedTimeline("bullet_smoke", MotherBrainTurretAnimations.Segments,
-                MotherBrainTurretAnimations.StartingAt[MotherBrainTurretPose.BulletImpact], SmokeCue)));
-        var muzzles = [];
+        turret.ProjectileData("bosses/mother_brain_turret_bullet.json", new MotherBrainTurretBulletValues
+            {
+                SmokeTimeline = turret.SpawnedTimeline("bullet_smoke", MotherBrainTurretAnimations.Segments,
+                MotherBrainTurretAnimations.StartingAt[MotherBrainTurretPose.BulletImpact], SmokeCue),
+            }.Serialize());
+        var muzzles = new List<Point>();
         for (int way = 0; way < ways.Count; way++)
         {
             MotherBrainTurretDirection direction = ways[way];
             MotherBrainTurretDirectionDefinition launch = MotherBrainTurrets.ForDirection(direction);
             turret.SpawnedLook($"pointing_{way}", MotherBrainTurretAnimations.Segments,
                 MotherBrainTurretAnimations.StartingAt[MotherBrainTurretPose.Turret(direction)], Cue);
-            muzzles.Add(new() { X = launch.BulletOffset.X, Y = launch.BulletOffset.Y });
+            muzzles.Add(new Point { X = launch.BulletOffset.X, Y = launch.BulletOffset.Y });
             string name = $"bullet_{way}";
             turret.Shot(name, RoomEnemyProjectileKind.MotherBrainRoomTurretBullet, (owner, shot, projectile) =>
             {
@@ -69,7 +70,7 @@ public sealed partial class EngineAssetWriter
                 decimal across = Math.Abs(launch.BulletVelocity.X.Pixels), down = Math.Abs(launch.BulletVelocity.Y.Pixels);
                 if (across != 0 && down != 0 && across != down)
                     throw new InvalidDataException($"A turret's bullet flying {direction} goes at one speed across and another down.");
-                shot.Speed = Math.Max(across, down);
+                shot.Speed = Pixels.FromNumber((double)Math.Max(across, down));
                 // It moves itself and is gone silently where its middle meets a block; it stops shots every other update,
                 // and shot, or touching Samus, it becomes its smoke. It lives on after touching her, as the old one does.
                 shot.Scene = "res://game/bosses/mother_brain/mother_brain_turret_bullet.tscn";
@@ -170,21 +171,21 @@ public sealed partial class EngineAssetWriter
         // the one it stands at, and the shards it throws as it gives way. Each picture draws only the cells it covers,
         // so a cell of the glass that a later picture leaves alone is still the glass.
         var drawn = new Dictionary<Offset16<RoomBlocks>, RoomCollisionType>();
-        JsonArray GlassCells(MotherBrainGlassDraw draw)
+        List<Point> GlassCells(MotherBrainGlassDraw draw)
         {
             foreach (RoomBlockShapeCell cell in MotherBrainGlassObjectDrawDefinitions.Shapes[draw].Cells)
                 drawn[cell.Cell] = cell.Collision;
             return [.. drawn.Where(cell => cell.Value is RoomCollisionType.ShootableBlock or RoomCollisionType.VerticalExtension or RoomCollisionType.HorizontalExtension)
-                .Select(cell => new() { X = cell.Key.X, Y = cell.Key.Y })];
+                .Select(cell => new Point { X = cell.Key.X, Y = cell.Key.Y })];
         }
 
-        var stages = [];
+        var stages = new List<GlassStageData>();
         foreach (MotherBrainGlassStage stage in Stages())
         {
-            var listed = new() { Patch = GlassPatch(stage.Image), Hits = stage.BreaksAtHits, Cells = GlassCells(stage.Image) };
+            var listed = new GlassStageData { Patch = GlassPatch(stage.Image), Hits = stage.BreaksAtHits, Cells = GlassCells(stage.Image) };
             if (stage is MotherBrainGlassStage.Bursts bursts)
             {
-                static JsonArray Places(IReadOnlyList<MotherBrainGlassShard> shards) =>
+                static List<int> Places(IReadOnlyList<MotherBrainGlassShard> shards) =>
                     EngineNames.List(shards.Select(shard => MotherBrainGlassShardDefinitions.EmitterXs[shard]));
                 listed.First = Places(bursts.Burst.First);
                 listed.Second = Places(bursts.Burst.Second);
@@ -228,12 +229,14 @@ public sealed partial class EngineAssetWriter
             MotherBrainGlassAnimations.StartingAt[MotherBrainGlassSegment.Sparkle], SparkleCue);
         if (MotherBrainGlassShardDefinitions.SparkleOffset.Shift != 0)
             throw new InvalidDataException("A sparkle's place is read from digits of the number that do not start at its lowest, which its data cannot say.");
-        glass.ProjectileData("bosses/mother_brain_glass_shard.json", "MotherBrainGlassShard",
-            ("gravity", EngineNames.Number(MotherBrainGlassShardDefinitions.ShardGravity)),
-            ("bottom", MotherBrainGlassShardDefinitions.TopScreenBottomY),
-            ("sparkle_effect", sparkle),
-            ("sparkle_spread", MotherBrainGlassShardDefinitions.SparkleOffset.Outcomes),
-            ("sparkle_centre", MotherBrainGlassShardDefinitions.SparkleOffsetCentre));
+        glass.ProjectileData("bosses/mother_brain_glass_shard.json", new MotherBrainGlassShardValues
+            {
+                Gravity = EngineNames.Number(MotherBrainGlassShardDefinitions.ShardGravity),
+                Bottom = MotherBrainGlassShardDefinitions.TopScreenBottomY,
+                SparkleEffect = sparkle,
+                SparkleSpread = MotherBrainGlassShardDefinitions.SparkleOffset.Outcomes,
+                SparkleCentre = MotherBrainGlassShardDefinitions.SparkleOffsetCentre,
+            }.Serialize());
 
         glass.Collider("Hurtbox", 0, 0, RoomGridConversions.BlockPixels, RoomGridConversions.BlockPixels)
             .Collider("Solid", 0, 0, RoomGridConversions.BlockPixels, RoomGridConversions.BlockPixels)

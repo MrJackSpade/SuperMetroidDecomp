@@ -1,5 +1,4 @@
 using SuperMetroid.Core.Spatial;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Frontend.FileSelect.Artwork;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Audio;

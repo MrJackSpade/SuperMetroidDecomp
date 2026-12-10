@@ -212,7 +212,7 @@ public sealed partial class EngineAssetWriter
             return new SuperMetroid.Core.Assets.RgbColor((colour >> 16) & 0xFF, (colour >> 8) & 0xFF, colour & 0xFF);
         }
 
-        static IEnumerable<string> Keys(Dictionary<string, string>? group) => group?.Keys ?? Enumerable.Empty<string>();
+        static IEnumerable<string> Keys<T>(Dictionary<string, T>? group) => group?.Keys ?? Enumerable.Empty<string>();
 
         var partWay = new ColourChangeData(StringComparer.Ordinal);
         foreach (string place in Keys(from).Union(Keys(to)).OrderBy(place => place, StringComparer.Ordinal))

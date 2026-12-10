@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 
 namespace SuperMetroid.AssetExtraction.Engine;
 
@@ -38,10 +37,17 @@ public sealed partial class EngineAssetWriter
     {
         foreach (string language in Languages)
         {
-            var data = new();
+            // A file of words is one object of text by name, which the game reads as it is.
+            var data = new Rebirth.Json.JsonWriter();
+            data.BeginObject();
             foreach ((string name, string words) in _words)
-                data[name] = words;
-            _tree.WriteData($"text/{language}.json", data);
+            {
+                data.Name(name);
+                data.String(words);
+            }
+
+            data.EndObject();
+            _tree.WriteData($"text/{language}.json", data.ToString());
         }
     }
 }

@@ -67,14 +67,14 @@ public sealed partial class EngineAssetWriter
                 ("idle", BoyonSegment.Idle), ("bouncing", BoyonSegment.Bouncing))
             .Write();
 
-        var fallingPaths = new();
+        var fallingPaths = new Dictionary<string, ChootPathData>(StringComparer.Ordinal);
         foreach (ChootFallingPath path in Enum.GetValues<ChootFallingPath>())
         {
             ChootFallingPathDefinition fall = ChootFallingPathDefinitions.Paths[path];
-            fallingPaths[EngineSheets.FileName(path.ToString())] = new()
+            fallingPaths[EngineSheets.FileName(path.ToString())] = new ChootPathData
             {
                 LoopFall = fall.LoopYDistance,
-                Samples = EngineNames.List(fall.Samples.Select(sample => (System.Text.Json.Nodes.JsonNode)new()
+                Samples = EngineNames.List(fall.Samples.Select(sample => new ChootSampleData
                 {
                     X = sample.Offset.X, Y = sample.Offset.Y, Updates = sample.Updates,
                 })),
@@ -181,14 +181,14 @@ public sealed partial class EngineAssetWriter
                  })
         {
             // The debris it throws up: two pieces to each side, an outer and an inner, which fall through everything.
-            var pieces = [];
+            var pieces = new List<DiverDebrisData>();
             foreach (PixelVelocity<RoomPixels> thrown in new[] { MetalParticleBurstDefinitions.OuterRightVelocity, MetalParticleBurstDefinitions.InnerRightVelocity })
             {
-                pieces.Add(new()
+                pieces.Add(new DiverDebrisData
                 {
                     Side = MetalParticleBurstDefinitions.SideOffset,
-                    Across = EngineNames.Number(thrown.X),
-                    Up = EngineNames.Number(-thrown.Y),
+                    Across = EngineNames.Distance(thrown.X),
+                    Up = EngineNames.Distance(-thrown.Y),
                 });
             }
 

@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Enemies;
@@ -161,7 +160,7 @@ public sealed partial class EngineAssetWriter
                     // The dust of its landing, as its rooms draw it.
                     ninja.With(v => v.LandingDustEffect = ninja.SpawnedEffect("landing_dust", RoomEffectActorKind.RisingDustPuff));
                 })
-                .ProjectileData("enemies/pirate_claw.json", "PirateClaw")
+                .ProjectileData("enemies/pirate_claw.json", new PirateClawValues().Serialize())
                 // The gold one answers a shot by the box it lands on; every other pirate's boxes answer alike.
                 .PosedByFrame(SpacePirateCollisionDefinitions.Frames, colour == "Gold" ? GoldNinjaBox : null)
                 .With(v => v.ReflectUnhittableUpdates = SpacePirateCollisionDefinitions.ReflectInvincibility)

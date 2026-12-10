@@ -1,5 +1,4 @@
 using SuperMetroid.AssetExtraction.Bosses;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core.Audio;
@@ -34,7 +33,7 @@ public sealed partial class EngineAssetWriter
         EngineSheetPictures pictures = _sheets.CutWithBossBody(_tree, folder, "Crocomire", CrocomireShades.SkeletonArm.Key,
             _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.Crocomire)),
             _sheets.EnemySheet(EnemyDefinitionIdKeys.Written.Of(EnemyDefinitionId.CrocomireTongue)));
-        var crocomire = new EngineEnemy(_tree, _sheets, file, "Crocomire", EnemyDefinitionId.Crocomire, pictures, EngineEnemy.NoPlaces);
+        var crocomire = new EngineEnemy<CrocomireValues>(_tree, _sheets, file, EnemyDefinitionId.Crocomire, pictures, EngineEnemy.NoPlaces);
         // What a shot that does it no harm leaves is its own class's, part by part.
         crocomire.Data.Dud = null;
 
@@ -98,9 +97,9 @@ public sealed partial class EngineAssetWriter
         foreach ((CrocomireBodyAnimation animation, SuperMetroid.Core.Animation.Animation<CrocomireBodySegment> played) in CrocomireBodyAnimations.StartingAt)
         {
             JsonObject timeline = EngineEnemy.WithPoseCues(EngineTimelines.Of(CrocomireBodyAnimations.Segments, played, crocomire.Picture, BodyCue));
-            foreach (var step in timeline.Steps)
+            foreach (TimelineStepData step in timeline.Steps)
             {
-                string? pose = step!.Cues.Select(cue => cue!.GetValue<string>()).FirstOrDefault(cue => cue.StartsWith(EngineEnemy.PoseCue, StringComparison.Ordinal));
+                string? pose = step.Cues.Select(cue => cue!.GetValue<string>()).FirstOrDefault(cue => cue.StartsWith(EngineEnemy.PoseCue, StringComparison.Ordinal));
                 if (pose is not null && !poses.ContainsKey(pose[EngineEnemy.PoseCue.Length..]))
                     throw new InvalidDataException($"Crocomire's animation {animation} shows a frame the old game gives no hitboxes: {pose}.");
             }
@@ -234,7 +233,7 @@ public sealed partial class EngineAssetWriter
                     CrocomireAnimations.ProjectileStartingWith(CrocomireProjectileSegment.BridgeFragment), ShotCue);
                 projectile.PictureOffset = EngineEnemy.NoOffset();
                 projectile.Motion = ProjectileMoves.Falling;
-                projectile.Acceleration = EngineNames.Number(CrocomireBridgeFragmentDefinitions.Gravity);
+                projectile.Acceleration = EngineNames.Distance(CrocomireBridgeFragmentDefinitions.Gravity);
             })
             .Shot("spike_piece", RoomEnemyProjectileKind.CrocomireSpikeWallPieces, static (croc, shot, projectile) =>
             {
@@ -352,15 +351,15 @@ public sealed partial class EngineAssetWriter
             .With(v => v.BridgeFragments = new()
             {
                 Y = CrocomireBridgeFragmentDefinitions.Y,
-                SlowestFall = EngineNames.Number(CrocomireBridgeFragmentDefinitions.SlowestFall),
+                SlowestFall = EngineNames.Distance(CrocomireBridgeFragmentDefinitions.SlowestFall),
                 Xs = EngineNames.List(Enumerable.Range(0, CrocomireBridgeFragmentDefinitions.FragmentCount).Select(CrocomireBridgeFragmentDefinitions.XPosition)),
             })
             .With(v => v.SpikePieces = new()
             {
                 X = CrocomireSkeletonDefinitions.SpikeWallTop.X,
                 Y = CrocomireSkeletonDefinitions.SpikeWallTop.Y,
-                LaunchSpeed = EngineNames.Number(CrocomireSpikeMotionDefinitions.WallPieceLaunchSpeed),
-                Gravity = EngineNames.Number(CrocomireSpikeMotionDefinitions.PieceGravity),
+                LaunchSpeed = EngineNames.Distance(CrocomireSpikeMotionDefinitions.WallPieceLaunchSpeed),
+                Gravity = EngineNames.Distance(CrocomireSpikeMotionDefinitions.PieceGravity),
                 LandingY = CrocomireSpikeMotionDefinitions.LandingY,
                 Pieces = EngineNames.List(wallPieces.Select(piece => new()
                 {

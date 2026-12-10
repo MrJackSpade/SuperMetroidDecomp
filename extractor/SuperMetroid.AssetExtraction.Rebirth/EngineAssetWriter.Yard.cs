@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Compatibility;
@@ -58,7 +57,7 @@ public sealed partial class EngineAssetWriter
             // Its bounce joins only a queue holding at most two.
             .With(v => v.BounceSound = EngineNames.Sound(EnemySoundEffectDefinitions.YardBounceSound, SoundRequestPriority.Low))
             // The speed down a kick gives it, by the whole pixels of the camera's last measure of Samus's movement across.
-            .With(v => v.KickSpeeds = EngineNames.List(YardKickDefinitions.Kicks.Select(EngineNames.Number)));
+            .With(v => v.KickSpeeds = EngineNames.List(YardKickDefinitions.Kicks.Select(EngineNames.Distance)));
         // It is shaken off what it clings to as the shake of a super missile striking a wall begins, and at no other.
         yard.Data.FallsWithShake = Shake(SuperMissileDefinitions.WallImpactEarthquake, SuperMissileDefinitions.EarthquakeDuration);
 

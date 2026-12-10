@@ -73,9 +73,11 @@ public sealed partial class EngineAssetWriter
                     AlcoonFireballAnimations.StartingAt[AlcoonFireballSegment.Spinning], EngineEnemy.EndsOnly);
                 projectile.PictureOffset = EngineEnemy.NoOffset();
             })
-            .ProjectileData("enemies/alcoon_fireball.json", "AlcoonFireball",
-                ("slowing", EngineNames.Number(AlcoonFireballLaunchDefinitions.Deceleration)),
-                ("steady_speed", EngineNames.Number(AlcoonFireballLaunchDefinitions.TerminalSpeed)))
+            .ProjectileData("enemies/alcoon_fireball.json", new AlcoonFireballValues
+                {
+                    Slowing = EngineNames.Number(AlcoonFireballLaunchDefinitions.Deceleration),
+                    SteadySpeed = EngineNames.Number(AlcoonFireballLaunchDefinitions.TerminalSpeed),
+                }.Serialize())
             .Looks(AlcoonAnimations.Segments, AlcoonAnimations.StartingWith,
                 static (AlcoonCue cue) => cue switch
                 {
@@ -203,7 +205,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.FirstLaunchMark = EngineNames.Marks(PolypLaunchDefinitions.FirstLaunchPlace))
             .With(v => v.Reach = PolypLaunchDefinitions.LaunchReach)
             // The sixteen speeds across a rock may be lobbed with and the eight waits between rocks, each picked by a number drawn.
-            .With(v => v.RockDrifts = EngineNames.List(EngineNames.Each(PolypLaunchDefinitions.XVelocity).Select(EngineNames.Number)))
+            .With(v => v.RockDrifts = EngineNames.List(EngineNames.Each(PolypLaunchDefinitions.XVelocity).Select(EngineNames.Distance)))
             .With(v => v.Cooldowns = EngineNames.List(EngineNames.Each(PolypLaunchDefinitions.Cooldown)))
             .Shot("rock", RoomEnemyProjectileKind.PolypRock, static (polyp, shot, projectile) =>
             {
@@ -213,9 +215,11 @@ public sealed partial class EngineAssetWriter
                 projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
                 EngineEnemy.GoneOutOfView(projectile);
             })
-            .ProjectileData("enemies/polyp_rock.json", "PolypRock",
-                ("curve_marks", EngineNames.Marks(PolypLaunchDefinitions.RockFallStep)),
-                ("fastest_fall_mark", EngineNames.Marks(PolypLaunchDefinitions.RockFastestFallPlace)))
+            .ProjectileData("enemies/polyp_rock.json", new PolypRockValues
+                {
+                    CurveMarks = EngineNames.Marks(PolypLaunchDefinitions.RockFallStep),
+                    FastestFallMark = EngineNames.Marks(PolypLaunchDefinitions.RockFastestFallPlace),
+                }.Serialize())
             // It has no look: the cartridge places every Polyp hidden, and only its rocks are seen (#3709).
             .Write();
     }

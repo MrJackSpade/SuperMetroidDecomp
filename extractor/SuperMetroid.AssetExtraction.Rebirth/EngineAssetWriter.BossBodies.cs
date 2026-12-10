@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Enemies;
@@ -56,7 +55,7 @@ public sealed partial class EngineAssetWriter
     /// The timeline of one of a boss's animations whose frames are of its body. Its pictures lie where the body's list
     /// puts each, measured from <paramref name="origin"/>: the corner the boss's data gives every picture of it.
     /// </summary>
-    private static JsonObject BossBodyTimeline<TSegment, TEvent>(
+    private static TimelineData BossBodyTimeline<TSegment, TEvent>(
         BossBody body, AnimationSegments<TSegment, EnemyFrameId, TEvent> segments, Animation<TSegment> animation, (int X, int Y) origin, Func<TEvent, string?> cue)
         where TSegment : struct
         where TEvent : notnull
@@ -81,9 +80,9 @@ public sealed partial class EngineAssetWriter
         TimelineData timeline = EngineTimelines.Of(segments, animation, Picture, cue);
         // The whole timeline lies where its first picture does; a step whose picture lies elsewhere says how far off.
         (int X, int Y)? first = null;
-        foreach (var step in timeline.Steps)
+        foreach (TimelineStepData step in timeline.Steps)
         {
-            string picture = step!.Picture;
+            string picture = step.Picture ?? "";
             if (picture.Length == 0)
                 continue;
             (int X, int Y) anchor = anchors[picture];

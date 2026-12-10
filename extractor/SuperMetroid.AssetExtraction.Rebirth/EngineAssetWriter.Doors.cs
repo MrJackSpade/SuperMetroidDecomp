@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Audio;
@@ -144,7 +143,7 @@ public sealed partial class EngineAssetWriter
         EngineTimelines.Played(DoorCapSequenceDefinitions.Segments, sequence).Lead.Select(beat => beat.ShownFrame).First(shown => shown.HasValue)!.Value;
 
     /// <summary>The timeline of a cap that rests on one look.</summary>
-    private JsonObject CapHeld(string own, ColoredDoorOrientation way, DoorCapShown shown) =>
+    private TimelineData CapHeld(string own, ColoredDoorOrientation way, DoorCapShown shown) =>
         EngineTimelines.Of<DoorCapShown, SoundEffectId>([new AnimationBeat<DoorCapShown, SoundEffectId>.HeldFrame(shown)], null,
             look => CapPicture(own, way, look), static _ => null);
 
@@ -202,7 +201,7 @@ public sealed partial class EngineAssetWriter
     private JsonObject ShutWhereNoLongerCleared(JsonObject timeline, ColoredDoorOrientation way, string cue = "shut")
     {
         string cleared = CapPicture("grey", way, new DoorCapShown(DoorCapLook.Cleared, DoorCapShownPaint.Grey));
-        JsonObject shuts = timeline.Steps.Select(step => step!.AsObject()).First(step => step.Picture != cleared);
+        JsonObject shuts = timeline.Steps.Select(step => step.AsObject()).First(step => step.Picture != cleared);
         if (shuts.Cues is not JsonArray cues)
             shuts.Cues = cues = [];
         cues.Insert(0, cue);

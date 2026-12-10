@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Assets;
 using SuperMetroid.Core.Frontend.Intro;
@@ -11,7 +10,7 @@ namespace SuperMetroid.AssetExtraction.Engine;
 public sealed partial class EngineAssetWriter
 {
     /// <summary>A place on the screen or in a room, as a data file writes one.</summary>
-    private static JsonObject At(int x, int y) => new() { X = x, Y = y };
+    private static Point At(int x, int y) => new() { X = x, Y = y };
 
     /// <summary>A colour as a data file writes one.</summary>
     private static string Colour(RgbColor colour) => $"#{colour.Red:x2}{colour.Green:x2}{colour.Blue:x2}";
@@ -31,7 +30,7 @@ public sealed partial class EngineAssetWriter
     /// <param name="folder">The folder its pictures are written under.</param>
     /// <param name="shade">The shade it is drawn in, or none for the sheet's own colours.</param>
     /// <param name="cue">The cue an event becomes, or null for one the Godot game does not hear.</param>
-    private JsonObject SpriteTimeline<TSegment, TEvent, TBeat, TShown>(
+    private TimelineData SpriteTimeline<TSegment, TEvent, TBeat, TShown>(
         AnimationSegmentPlay<TSegment, CinematicSpritePose, TEvent, TBeat, TShown> segments, Animation<TSegment> animation, SpriteSheetId sheet,
         Func<CinematicSpritePose, CinematicSpriteFamily> family, string folder, PictureShade? shade, Func<TEvent, string?> cue)
         where TSegment : struct
@@ -51,7 +50,7 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>As <see cref="SpriteTimeline{TSegment, TEvent, TBeat, TShown}(AnimationSegmentPlay{TSegment, CinematicSpritePose, TEvent, TBeat, TShown}, Animation{TSegment}, SpriteSheetId, Func{CinematicSpritePose, CinematicSpriteFamily}, string, PictureShade?, Func{TEvent, string?})"/>, for a sprite all of whose poses are of one family.</summary>
-    private JsonObject SpriteTimeline<TSegment, TEvent, TBeat, TShown>(
+    private TimelineData SpriteTimeline<TSegment, TEvent, TBeat, TShown>(
         AnimationSegmentPlay<TSegment, CinematicSpritePose, TEvent, TBeat, TShown> segments, Animation<TSegment> animation, SpriteSheetId sheet,
         CinematicSpriteFamily family, string folder, PictureShade? shade, Func<TEvent, string?> cue)
         where TSegment : struct
@@ -65,7 +64,7 @@ public sealed partial class EngineAssetWriter
 
     /// <summary>The Godot game's names of the actions one of the old game's inputs holds, in the old game's order of them.</summary>
     /// <exception cref="InvalidDataException">The input holds something the Godot game has no action for.</exception>
-    private static JsonArray Actions(GameplayAction held)
+    private static List<string> Actions(GameplayAction held)
     {
         (GameplayAction Old, string Name)[] names =
         [
@@ -74,7 +73,7 @@ public sealed partial class EngineAssetWriter
             (GameplayAction.ItemSelect, "item_select"), (GameplayAction.ItemCancel, "item_cancel"), (GameplayAction.AimUp, "angle_up"),
             (GameplayAction.AimDown, "angle_down"),
         ];
-        var actions = [];
+        var actions = new List<string>();
         GameplayAction left = held;
         foreach ((GameplayAction old, string name) in names)
         {
@@ -92,9 +91,9 @@ public sealed partial class EngineAssetWriter
     /// The Godot game takes an action as pressed when it is first held; where the old recording says otherwise, the
     /// stretch says what it presses.
     /// </summary>
-    private static JsonObject Recording(DemoRecording recording, string room, string entryPoint)
+    private static DemoRecordingData Recording(DemoRecording recording, string room, string entryPoint)
     {
-        var inputs = [];
+        var inputs = new List<DemoStretchData>();
         GameplayAction before = GameplayAction.None;
         foreach (DemoInput input in recording.Inputs)
         {
@@ -102,7 +101,7 @@ public sealed partial class EngineAssetWriter
             bool pressesThroughout = input.NewlyPressed != GameplayAction.None && input.Duration > 1;
             for (int update = 0; update < (pressesThroughout ? input.Duration : 1); update++)
             {
-                var stretch = new() { Held = Actions(input.Held), Updates = pressesThroughout ? 1 : input.Duration };
+                var stretch = new DemoStretchData { Held = Actions(input.Held), Updates = pressesThroughout ? 1 : input.Duration };
                 if (input.NewlyPressed != (input.Held & ~before))
                     stretch.Pressed = Actions(input.NewlyPressed);
                 inputs.Add(stretch);
@@ -110,7 +109,7 @@ public sealed partial class EngineAssetWriter
             }
         }
 
-        var data = new() { Room = room, EntryPoint = entryPoint, Inputs = inputs };
+        var data = new DemoRecordingData { Room = room, EntryPoint = entryPoint, Inputs = inputs };
         if (recording.End is DemoRecordingEnd.HoldLastInput)
             data.Ends = "holding";
         return data;

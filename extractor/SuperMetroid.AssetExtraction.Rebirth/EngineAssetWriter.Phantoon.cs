@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.Core;
 using SuperMetroid.Core.Animation;
@@ -173,21 +172,23 @@ public sealed partial class EngineAssetWriter
         }
 
         string burning = Flame("flame_burning", PhantoonFlameSegment.Burning);
-        phantoon.ProjectileData("bosses/phantoon_flame.json", "PhantoonFlame",
-            ("gravity", EngineNames.Number(PhantoonFlameMotionDefinitions.FlameGravity)),
-            ("ring_radius", PhantoonFlameMotionDefinitions.IntroCircleRadius),
-            ("ring_hold_updates", PhantoonFlameMotionDefinitions.IntroCircleHoldUpdates),
-            ("landing_drop", PhantoonArenaDefinitions.FlameLandingDrop),
-            // The old game keeps the pause in a flame's own state, which starts it at its whole length.
-            ("landing_pause", new PhantoonCasualFlameState().LandingPause.UpdatesLeft),
-            ("leap_speed", (int)-PhantoonArenaDefinitions.CasualRiseSpeed.Pixels),
-            ("drift_speed", EngineNames.Number(PhantoonArenaDefinitions.CasualDriftSpeed)),
-            ("falling_timeline", Flame("flame_falling", PhantoonFlameSegment.CasualFallingKindling)),
-            ("landing_timeline", Landing()),
-            ("burning_timeline", burning),
-            ("resting_timeline", Flame("flame_resting", PhantoonFlameSegment.CasualResting)),
-            ("rain_impact_timeline", Flame("flame_rain_impact", PhantoonFlameSegment.RainImpact)),
-            ("rain_sound", EngineNames.Sound(PhantoonFlameMotionDefinitions.RainFallSound)));
+        phantoon.ProjectileData("bosses/phantoon_flame.json", new PhantoonFlameValues
+            {
+                Gravity = EngineNames.Number(PhantoonFlameMotionDefinitions.FlameGravity),
+                RingRadius = PhantoonFlameMotionDefinitions.IntroCircleRadius,
+                RingHoldUpdates = PhantoonFlameMotionDefinitions.IntroCircleHoldUpdates,
+                LandingDrop = PhantoonArenaDefinitions.FlameLandingDrop,
+                // The old game keeps the pause in a flame's own state, which starts it at its whole length.
+                LandingPause = new PhantoonCasualFlameState().LandingPause.UpdatesLeft,
+                LeapSpeed = (int)-PhantoonArenaDefinitions.CasualRiseSpeed.Pixels,
+                DriftSpeed = EngineNames.Number(PhantoonArenaDefinitions.CasualDriftSpeed),
+                FallingTimeline = Flame("flame_falling", PhantoonFlameSegment.CasualFallingKindling),
+                LandingTimeline = Landing(),
+                BurningTimeline = burning,
+                RestingTimeline = Flame("flame_resting", PhantoonFlameSegment.CasualResting),
+                RainImpactTimeline = Flame("flame_rain_impact", PhantoonFlameSegment.RainImpact),
+                RainSound = EngineNames.Sound(PhantoonFlameMotionDefinitions.RainFallSound),
+            }.Serialize());
         // The Godot flame leaps a pixel slower at each of its two bounces after the first.
         if (PhantoonArenaDefinitions.CasualFirstBounceSpeed != PhantoonArenaDefinitions.CasualRiseSpeed + SignedEightEight.FromPixels(1)
             || PhantoonArenaDefinitions.CasualLaterBounceSpeed != PhantoonArenaDefinitions.CasualRiseSpeed + SignedEightEight.FromPixels(2))

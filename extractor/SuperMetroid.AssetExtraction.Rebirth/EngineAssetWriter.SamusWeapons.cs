@@ -246,7 +246,7 @@ public sealed partial class EngineAssetWriter
             Segment segment = animation(direction);
             if (twin is { } other && animation(other) != segment)
                 throw new InvalidDataException($"Samus's {name} shots look one way fired straight {way} facing right and another facing left, which the Godot game cannot say.");
-            _tree.WriteData($"{folder}/{name}_{way}.json", ShotTimeline(pictures, segment, sized: true));
+            _tree.WriteData($"{folder}/{name}_{way}.json", ShotTimeline(pictures, segment, sized: true).Serialize());
         }
 
         return $"{folder}/{name}_{{direction}}.json";
@@ -883,7 +883,7 @@ public sealed partial class EngineAssetWriter
             blast.StepFrame(colours);
         }
 
-        new EngineObjectFile<PowerBombValues>(_tree, "samus/power_bomb.json")
+        _tree.WriteData("samus/power_bomb.json", new PowerBombValues()
             .With(v => v.FuseUpdates = MorphBallBombDefinitions.InitialBombTimer)
             .With(v => v.BlastReaches = [.. reaches])
             .With(v => v.FlashBlastReaches = [.. flashReaches])
@@ -894,7 +894,7 @@ public sealed partial class EngineAssetWriter
             .With(v => v.HeightParts = PowerBombExplosionDefinitions.OvalHeightParts)
             .With(v => v.WidthParts = PowerBombExplosionDefinitions.OvalWidthParts)
             .With(v => v.RehitAfter = EnemyCollisionDefinitions.PowerBombInvincibilityUpdates)
-            .Write();
+            .Serialize());
     }
 
     /// <summary>The data file of the shot of one of the special attacks' lights.</summary>

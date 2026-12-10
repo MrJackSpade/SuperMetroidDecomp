@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.Core.Audio;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Enemies;
@@ -49,7 +48,7 @@ public sealed partial class EngineAssetWriter
             projectile.MeetingTerrain = ProjectileTerrain.PassesThrough;
             projectile.MetByShot = ProjectileMetBy.Stops;
         });
-        waffle.ProjectileData("enemies/nuclear_waffle_link.json", "NuclearWaffleLink", ("dud_sound", EngineNames.Sound(SamusSound.DudShot)));
+        waffle.ProjectileData("enemies/nuclear_waffle_link.json", new DudShotValues { DudSound = EngineNames.Sound(SamusSound.DudShot) }.Serialize());
         waffle
             .With(v => v.SweepMiddle = (start + end) / 2)
             .With(v => v.SweepReach = (end - start) / 2)
@@ -120,27 +119,21 @@ public sealed partial class EngineAssetWriter
         if (Drops(kago.Definition.Drops) is { } drops)
             projectile.Drops = drops;
 
-        var data = new();
-        EngineDefaults.Fill(data, "KagoBug");
-        void Set(string name, JsonNode? value)
+        var data = new KagoBugValues
         {
-            if (!data.ContainsKey(name))
-                throw new InvalidDataException($"The Kago's bug is given the value {name}, which its type does not read by that name.");
-            data[name] = value;
-        }
-
-        Set("jump_speed", KagoDefinitions.BaseJumpSpeedPixels);
-        Set("across_speed", EngineNames.Number(KagoDefinitions.BugHorizontalSpeed));
-        Set("gravity", EngineNames.Number(KagoDefinitions.BugGravity));
-        Set("fall_start_speed", EngineNames.Number(KagoDefinitions.BugFallStartSpeed));
-        Set("shortest_wait", KagoDefinitions.ShortestGroundWait);
-        Set("homing_distance", KagoDefinitions.BugHomingDistance);
-        Set("clear_distance", KagoDefinitions.BugBlocksShotsDistance);
-        Set("sound", EngineNames.Sound(EnemySoundEffectDefinitions.KagoBugSoundEffect));
-        Set("first_sound_after", KagoDefinitions.FirstSoundPastFirstHop);
-        Set("jump_start_timeline", Look("jump_start", KagoBugProjectileSegment.JumpStart));
-        Set("falling_timeline", Look("falling", KagoBugProjectileSegment.Falling));
-        Set("landed_timeline", Look("landed", KagoBugProjectileSegment.Landed));
-        _tree.WriteData("enemies/kago_bug.json", data);
+            JumpSpeed = KagoDefinitions.BaseJumpSpeedPixels,
+            AcrossSpeed = EngineNames.Number(KagoDefinitions.BugHorizontalSpeed),
+            Gravity = EngineNames.Number(KagoDefinitions.BugGravity),
+            FallStartSpeed = EngineNames.Number(KagoDefinitions.BugFallStartSpeed),
+            ShortestWait = KagoDefinitions.ShortestGroundWait,
+            HomingDistance = KagoDefinitions.BugHomingDistance,
+            ClearDistance = KagoDefinitions.BugBlocksShotsDistance,
+            BugSound = EngineNames.Sound(EnemySoundEffectDefinitions.KagoBugSoundEffect),
+            FirstSoundAfter = KagoDefinitions.FirstSoundPastFirstHop,
+            JumpStartTimeline = Look("jump_start", KagoBugProjectileSegment.JumpStart),
+            FallingTimeline = Look("falling", KagoBugProjectileSegment.Falling),
+            LandedTimeline = Look("landed", KagoBugProjectileSegment.Landed),
+        };
+        _tree.WriteData("enemies/kago_bug.json", data.Serialize());
     });
 }

@@ -1,7 +1,6 @@
 using SuperMetroid.AssetExtraction.Frontend.CeresCinematics.Artwork;
 using SuperMetroid.AssetExtraction.Frontend.Intro.Artwork;
 using SuperMetroid.AssetExtraction.Frontend.Intro;
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.Artwork;
 using SuperMetroid.Core.Animation;
 using SuperMetroid.Core.Assets;
@@ -289,7 +288,7 @@ public sealed partial class EngineAssetWriter
     /// <exception cref="InvalidDataException">Its steps show more than one picture.</exception>
     private static string OnlyPicture(JsonNode timeline)
     {
-        string[] pictures = [.. timeline.Steps.Select(step => (string)step!.Picture!).Distinct(StringComparer.Ordinal)];
+        string[] pictures = [.. timeline.Steps.Select(step => (string)step.Picture!).Distinct(StringComparer.Ordinal)];
         if (pictures.Length != 1)
             throw new InvalidDataException($"A timeline taken for one picture shows {pictures.Length}.");
         return pictures[0];
@@ -319,7 +318,7 @@ public sealed partial class EngineAssetWriter
     {
         const string file = "cinematics/intro_egg.json", folder = "cinematics/intro_egg";
         PictureShade drawn = IntroShades.Drawn(IntroBabyActorDefinitions.Egg.Colouring);
-        JsonObject Discovery(IntroBabyAnimation animation, string name) => SpriteTimeline(
+        TimelineData Discovery(IntroBabyAnimation animation, string name) => SpriteTimeline(
             IntroBabyAnimations.Discovery.Segments, IntroBabyAnimations.Discovery.StartingWith(animation), SpriteSheetId.IntroSprites,
             CinematicSpriteFamily.IntroDiscoveryActor, $"{folder}/{name}", drawn,
             static (IntroDiscoveryCue cue) => cue switch
@@ -375,7 +374,7 @@ public sealed partial class EngineAssetWriter
     private void WriteIntroMotherBrain()
     {
         const string file = "cinematics/intro_mother_brain.json", folder = "cinematics/intro_mother_brain";
-        JsonObject pulsing = SpriteTimeline(
+        TimelineData pulsing = SpriteTimeline(
             IntroMotherBrainAnimations.MotherBrain.Segments, IntroMotherBrainAnimations.MotherBrain.StartingWith(IntroMotherBrainDefinitions.MotherBrain.Animation),
             SpriteSheetId.IntroSprites, CinematicSpriteFamily.IntroMotherBrain, folder + "/pulsing", IntroMotherBrainSpriteState.Colouring,
             static (IntroMotherBrainCue cue) => throw new InvalidDataException($"Mother Brain pulsing raises {cue}, which this does not know."));

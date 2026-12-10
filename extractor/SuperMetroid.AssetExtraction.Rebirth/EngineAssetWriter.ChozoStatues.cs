@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using SuperMetroid.AssetExtraction.SheetFamilies;
 using SuperMetroid.AssetExtraction.Rooms;
 using SuperMetroid.Core;
@@ -118,20 +117,20 @@ public sealed partial class EngineAssetWriter
             TerrainChange crumble = ChozoStatueObjectDefinitions.CrumblePlug;
             if (crumble.FirstFrameDelay != 1)
                 throw new InvalidDataException($"A Chozo statue's plug first breaks up {crumble.FirstFrameDelay} updates after it is made, where its effect shows from the update it is left.");
-            var crumbling = [];
+            var crumbling = new List<TimelineStepData>();
             for (int index = 0; index < crumble.Frames.Count; index++)
             {
                 TerrainChangeFrame frame = crumble.Frames[index];
                 if (frame.SoundBefore is not null)
                     throw new InvalidDataException("A Chozo statue's plug breaks up with a sound, which its effect does not ask for.");
                 if (Layouts.BreakupPicture(frame.Draw) is { } picture)
-                    crumbling.Add(new() { Picture = picture, Updates = frame.Updates });
+                    crumbling.Add(new TimelineStepData { Picture = picture, Updates = frame.Updates });
                 else if (index != crumble.Frames.Count - 1)
                     throw new InvalidDataException("A Chozo statue's plug is gone before its last frame of breaking up.");
             }
 
             string crumbleFile = $"{statue.Folder}/plug_crumble.json";
-            _tree.WriteData(crumbleFile, new() { Steps = crumbling });
+            _tree.WriteData(crumbleFile, new TimelineData { Steps = crumbling }.Serialize());
             statue.With(v => v.PlugCrumble = crumbleFile);
 
             IEnumerable<(RoomDefinition Room, RoomStateSettings State)> everyState = EngineLayouts.States().Where(placed => rooms.Contains(placed.Room));

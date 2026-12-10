@@ -150,8 +150,7 @@ public sealed class CombatChecks
             .With("pickups/missile.json", """{ "name": "missile", "adds_to": "missiles", "quantity": 2, "lasts_updates": 100 }""")
             .With("enemy.json", """
                 { "health": 1, "contact_damage": 0,
-                  "drops": { "skip_useless": true,
-                             "drops": [ { "pickup": "pickups/energy.json", "chance": 1 }, { "pickup": "pickups/missile.json", "chance": 1 } ] } }
+                  "drops": { "minor": [ { "pickup": "pickups/energy.json", "chance": 1 }, { "pickup": "pickups/missile.json", "chance": 1 } ] } }
                 """);
         var first = world.Place(new StandInEnemy { Name = "First", DataFile = "enemy.json" }, 200, 72);
         var second = world.Place(new StandInEnemy { Name = "Second", DataFile = "enemy.json" }, 220, 72);

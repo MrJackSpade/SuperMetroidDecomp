@@ -134,6 +134,9 @@ jobs:
           [ -s out/rebirth-android/unsigned.apk ]
           python tools/release.py sign-android out/rebirth-android/unsigned.apk out/rebirth-android/signed.apk
           python tools/release.py package-rebirth-android out/rebirth-android/signed.apk out/artifacts
+          # The compiled game's symbols, which the APK no longer carries (#4816), kept beside it as their own asset.
+          python tools/release.py package-rebirth-android-symbols \
+            godot/.godot/mono/temp/bin/ExportRelease/linux-bionic-arm64/native/Engine.so.dbg out/artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: rebirth-release
@@ -141,6 +144,7 @@ jobs:
             out/artifacts/*.zip
             out/artifacts/*.tar.gz
             out/artifacts/*.apk
+            out/artifacts/*.dbg.gz
           if-no-files-found: error
 
   publish:

@@ -16,6 +16,18 @@ Downloads are Rebirth for Windows (`SuperMetroid-Rebirth-windows-x64.zip`), for 
 for Android (`SuperMetroid-Rebirth-android-arm64.apk`), and `SHA256SUMS.txt`. None contains a ROM or extracted
 game resources. Players supply their ROM at first launch.
 
+The APK carries no debug symbols or documentation (#4816). The release keeps the compiled game's symbols as an asset
+of their own, `SuperMetroid-Rebirth-android-arm64-symbols.dbg.gz`, to name the frames of an Android crash report:
+`libEngine.so` as shipped is stripped, and a report gives only addresses.
+- **What keeps them out of the APK:** `Engine.csproj` has the Android build's publish carry no symbols
+  (`CopyOutputSymbolsToPublishDirectory`) and no documentation of the game or its references
+  (`PublishDocumentationFiles`, `AllowedReferenceRelatedFileExtensions`). The compiler still writes the symbols, as
+  `Engine.so.dbg` beside its output.
+- **What the release checks:** `release.py` refuses an APK that holds any `.dbg`, `.pdb` or `.xml` among the files
+  the game's .NET build publishes. It also refuses a symbol asset that is not a compressed ELF file.
+- **Which preset is stamped:** only the preset named `Android` gets the release's version. The movie's
+  `Android Movie` preset (#4815) is never released.
+
 Packaging checks: `python -m unittest discover -s tests -p test_release.py` checks what
 each build must carry and that no archive holds private game data or signing material.
 

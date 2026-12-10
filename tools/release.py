@@ -1,5 +1,6 @@
 """ROM-free packaging, GitHub release publication, and receipted Discord announcements."""
 import base64
+import gzip
 import hashlib
 import json
 import os
@@ -72,6 +73,11 @@ ARTIFACTS = {
     "rebirth-linux": "SuperMetroid-Rebirth-linux-x86_64.tar.gz",
     "rebirth-android": "SuperMetroid-Rebirth-android-arm64.apk",
 }
+# The Android build's debug symbols, which no APK carries (#4816): kept beside it, to name the frames of a player's
+# crash report. Gzip-compressed; the file is an ELF file of debug sections.
+ANDROID_SYMBOLS = "SuperMetroid-Rebirth-android-arm64-symbols.dbg.gz"
+# Where in an APK Godot packs the files the game's .NET build publishes, which must hold no symbols or documentation.
+ANDROID_PUBLISHED = "assets/.godot/mono/publish/"
 # recomplauncher.json tells RecompLauncher how to start Rebirth and where its saves are (#4669); the launcher reads it
 # only from the top of the release's zip, never from the repository.
 REBIRTH_WINDOWS_FILES = ("SuperMetroidRebirth.exe", "SuperMetroidRebirthAssets.exe", "REBIRTH-SETUP.md", "CREDITS.md",
@@ -120,22 +126,60 @@ def package(kind, source, output):
         (tar_folder if target.name.endswith(".tar.gz") else zip_folder)(source, target, files)
     else:
         check_archive(source)
+        check_android_carries_no_symbols(source)
         shutil.copyfile(source, target)
     check_archive(target)
     print(f"Verified game-data-free artifact: {target.name}")
 
 
+def check_android_carries_no_symbols(apk):
+    with zipfile.ZipFile(apk) as archive:
+        carried = [name for name in archive.namelist()
+                   if name.startswith(ANDROID_PUBLISHED) and name.lower().endswith((".dbg", ".pdb", ".xml"))]
+    if carried:
+        raise ValueError(f"The APK carries debug symbols or documentation: {', '.join(carried)}")
+
+
+def check_symbols(path):
+    with gzip.open(path, "rb") as symbols:
+        if symbols.read(4) != b"\x7fELF":
+            raise ValueError(f"{Path(path).name} is not a compressed ELF file of symbols.")
+        while symbols.read(1 << 20):
+            pass
+
+
+def package_android_symbols(source, output):
+    source, output = Path(source), Path(output)
+    with source.open("rb") as raw:
+        if raw.read(4) != b"\x7fELF":
+            raise ValueError(f"{source} is not an ELF file of symbols.")
+    output.mkdir(parents=True, exist_ok=True)
+    target = output / ANDROID_SYMBOLS
+    with source.open("rb") as raw, gzip.open(target, "wb", compresslevel=9) as packed:
+        shutil.copyfileobj(raw, packed)
+    check_symbols(target)
+    print(f"Verified the Android build's symbols: {target.name}")
+
+
 def stamp_android(presets, version_name, code):
-    # The Android package's version is the release's: Android takes an update only with a higher code.
+    # The Android package's version is the release's: Android takes an update only with a higher code. Only the game's
+    # own preset, "Android", is stamped: the movie's ("Android Movie", #4815) is never released.
     if not TAG.fullmatch("v" + version_name) or not re.fullmatch(r"[1-9]\d*", code):
         raise ValueError("The Android version must be the release's version and a positive whole code.")
     path = Path(presets)
     text = path.read_text(encoding="utf-8")
+    named = re.search(r'(?m)^\[preset\.(\d+)\]\n(?:(?!\[)[^\n]*\n)*?name="Android"\n', text)
+    if named is None:
+        raise ValueError('The export presets have no preset named "Android".')
+    options = re.search(rf"(?ms)^\[preset\.{named.group(1)}\.options\]\n.*?(?=^\[|\Z)", text)
+    if options is None:
+        raise ValueError('The "Android" preset has no options.')
+    section = options.group(0)
     for key, value in (("version/code", code), ("version/name", f'"{version_name}"')):
-        text, count = re.subn(rf"(?m)^{re.escape(key)}=.*$", f"{key}={value}", text)
+        section, count = re.subn(rf"(?m)^{re.escape(key)}=.*$", f"{key}={value}", section)
         if count != 1:
-            raise ValueError(f"The export presets set {key} {count} times; exactly one Android preset is expected.")
-    path.write_text(text, encoding="utf-8")
+            raise ValueError(f'The "Android" preset sets {key} {count} times; exactly once is expected.')
+    path.write_text(text[:options.start()] + section + text[options.end():], encoding="utf-8")
     print(f"Android version {version_name} ({code})")
 
 
@@ -253,6 +297,9 @@ def publish(directory):
     assets = [root / name for name in ARTIFACTS.values()]
     for asset in assets:
         check_archive(asset)
+    check_android_carries_no_symbols(root / ARTIFACTS["rebirth-android"])
+    check_symbols(root / ANDROID_SYMBOLS)
+    assets.append(root / ANDROID_SYMBOLS)
     checksums = root / "SHA256SUMS.txt"
     checksums.write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in assets), encoding="utf-8")
     assets.append(checksums)
@@ -268,7 +315,8 @@ def publish(directory):
         gh("release", "create", tag, "--verify-tag", "--draft", "--title", tag, "--generate-notes")
         release = release_info(tag)
         set_body(release, (release["body"] or "") + "\n\nDownloads: "
-                 "Rebirth for Windows x64 (ZIP), Linux x86_64 (tar.gz) and Android arm64 (APK). No game assets are "
+                 "Rebirth for Windows x64 (ZIP), Linux x86_64 (tar.gz) and Android arm64 (APK), and the Android build's debug "
+                 "symbols, which name the frames of an Android crash report. No game assets are "
                  "bundled: each is set up "
                  "from your own ROM, as the setup notes in its download say.\n")
     gh("release", "upload", tag, *(str(p) for p in assets), "--clobber")
@@ -355,6 +403,8 @@ def main():
         values = f"tag={tag}\nversion={version(tag)}\ncode={run + 1}\n"
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             output.write(values)
+    elif command == "package-rebirth-android-symbols":
+        package_android_symbols(*sys.argv[2:])
     elif command.startswith("package-"):
         package(command.removeprefix("package-"), *sys.argv[2:])
     elif command == "stamp-version":

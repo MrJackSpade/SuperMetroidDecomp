@@ -262,6 +262,15 @@ reproducing a reported bug.
   other route (`gh issue view` with its body or comments, `gh api` on an issue) and refuses the tool's output piped
   through anything that cuts it.
 
+## Release tags
+
+- The owner's rule, 2026-12-10, in the owner's words: "I want to start blocking pushing version tags to main because
+  in every instance I said to push from the branch", and "-test tags on main should still be allowed". A release tag
+  (`vX.Y.Z`) is pushed from its release branch (`release/vX.Y.Z`), never on a commit of main; a test tag
+  (`vX.Y.Z-test.N`) may be on main.
+- `.githooks/pre-push` refuses a release tag on a commit of main. The hook `tools/require-release-tag-push.py` (wired
+  in `.claude/settings.json`) refuses making a tag on GitHub without a push (`gh release create`, `gh api` on tags).
+
 ## Issue report versions
 
 - Every player bug report must record the affected game version in the GitHub

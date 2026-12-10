@@ -5,6 +5,12 @@ The workflow builds the tagged source, stages the download in a draft GitHub
 Release, and publishes it only after the build and asset checks pass. Tags with a
 suffix become prereleases. Ordinary branch pushes and pull requests do not publish.
 
+A release tag is pushed from the release's own branch (`release/vX.Y.Z`), never on a commit of main; only a test tag
+(`vX.Y.Z-test.N`) is tagged on main. `.githooks/pre-push` refuses a release tag on a commit of main, and
+`tools/require-release-tag-push.py` refuses making a tag on GitHub by any route but a push (`gh release create`,
+`gh api` on tags). The owner's rule, 2026-12-10: "I want to start blocking pushing version tags to main because in
+every instance I said to push from the branch", and "-test tags on main should still be allowed".
+
 Downloads are Rebirth for Windows (`SuperMetroid-Rebirth-windows-x64.zip`), for Linux
 (`SuperMetroid-Rebirth-linux-x86_64.tar.gz`, a tar so that its two programs keep their leave to run, #4708) and
 for Android (`SuperMetroid-Rebirth-android-arm64.apk`), and `SHA256SUMS.txt`. None contains a ROM or extracted

@@ -17,6 +17,11 @@
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/tools/require-whole-ticket.py\"",
             "statusMessage": "Requiring a ticket be read whole"
+          },
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/require-release-tag-push.py\"",
+            "statusMessage": "Requiring a release tag be pushed from its branch"
           }
         ]
       }

@@ -30,6 +30,9 @@ public partial class SwooperFlames : Enemy, IReachedByBlast
 
     private Swooper? _swooper;
 
+    /// <summary>Their data file is their swooper's, read as the swooper reads it.</summary>
+    protected override SwooperValues NewValues() => new();
+
     /// <summary>A blast reaches them while they live, whatever passes them by otherwise.</summary>
     public bool IsReachedByBlast => !IsDead;
 

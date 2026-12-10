@@ -13,7 +13,7 @@ public sealed partial class EngineAssetWriter
         ["options_redux"] = "REDUX",
         ["options_redux_physics"] = "PHYSICS",
         ["options_redux_weight"] = "WEIGHT",
-        ["options_redux_cooldown"] = "COOLDOWN",
+        ["options_redux_cooldown"] = "WEAPON COOLDOWN",
     };
 
     /// <summary>Gives the options menu's words.</summary>

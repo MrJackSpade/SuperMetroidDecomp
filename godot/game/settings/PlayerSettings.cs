@@ -204,7 +204,7 @@ public static class PlayerSettings
     public static readonly FlagSetting ReduxWeight = new("redux_weight", fallback: false);
 
     /// <summary>
-    /// Super Metroid Redux's cooldowns (#4819), the REDUX page's COOLDOWN: her beams and missiles wait between shots
+    /// Super Metroid Redux's cooldowns (#4819), the REDUX page's WEAPON COOLDOWN: her beams and missiles wait between shots
     /// as the patch has them wait (<see cref="Settings.ReduxCooldown"/>). Off by default.
     /// </summary>
     public static readonly FlagSetting ReduxCooldown = new("redux_cooldown", fallback: false);

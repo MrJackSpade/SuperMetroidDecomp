@@ -28,7 +28,7 @@ public sealed class ReduxWeightChecks
         Expect.True(samus.IsOnReduxWeight && !samus.IsOnReduxPhysics && !samus.IsOnReduxCooldown, "WEIGHT alone");
         PlayerSettings.ReduxWeight.Set(home, false);
         PlayerSettings.ReduxCooldown.Set(home, true);
-        Expect.True(samus.IsOnReduxCooldown && !samus.IsOnReduxPhysics && !samus.IsOnReduxWeight, "COOLDOWN alone");
+        Expect.True(samus.IsOnReduxCooldown && !samus.IsOnReduxPhysics && !samus.IsOnReduxWeight, "WEAPON COOLDOWN alone");
         PlayerSettings.ReduxWeight.Set(home, true);
         PlayerSettings.ReduxPhysics.Set(home, true);
         Expect.True(samus.IsOnReduxPhysics && samus.IsOnReduxWeight && samus.IsOnReduxCooldown, "all three");

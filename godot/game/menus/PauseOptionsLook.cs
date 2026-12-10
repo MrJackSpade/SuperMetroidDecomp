@@ -372,10 +372,10 @@ public sealed class PauseOptionsLook : IOptionsLook
     private int MinimumWidth(int first, int count)
     {
         IEnumerable<OptionsRow> rows = _shown.Skip(first).Take(count);
-        int names = rows.Where(row => SettingOf(row) == Setting.Slider).Select(row => WordsWidth(row.Name)).DefaultIfEmpty(0).Max();
-        return rows.Max(row => NameIndent + WordsWidth(row.Name) + SettingRoom + SettingOf(row) switch
+        int names = rows.Where(row => SettingOf(row) == Setting.Slider).Select(row => WordsWidth(row.ShownName)).DefaultIfEmpty(0).Max();
+        return rows.Max(row => NameIndent + WordsWidth(row.ShownName) + SettingRoom + SettingOf(row) switch
         {
-            Setting.Slider => names - WordsWidth(row.Name) + 2 * (Cell + SliderRoom) + SliderLeast,
+            Setting.Slider => names - WordsWidth(row.ShownName) + 2 * (Cell + SliderRoom) + SliderLeast,
             Setting.Bracketed => BracketedWidth(WordsWidth(row.Shows())),
             _ => 0,
         });
@@ -386,7 +386,7 @@ public sealed class PauseOptionsLook : IOptionsLook
     {
         int names = Enumerable.Range(0, _shown.Count)
             .Where(each => _rowBoxes[each] == _rowBoxes[row] && SettingOf(_shown[each]) == Setting.Slider)
-            .Select(each => WordsWidth(_shown[each].Name)).DefaultIfEmpty(0).Max();
+            .Select(each => WordsWidth(_shown[each].ShownName)).DefaultIfEmpty(0).Max();
         return NameIndent + names + SettingRoom;
     }
 
@@ -414,13 +414,13 @@ public sealed class PauseOptionsLook : IOptionsLook
                 Name = "Label", Color = new Color(label.Text("field")), Size = new Vector2(width, Cell), MouseFilter = Control.MouseFilterEnum.Ignore,
             });
             holder.AddChild(Bullet(label));
-            holder.AddChild(OptionsMenuLook.Lettered("Name", row.Name, new Color(label.Text("letters")), NameIndent, 0));
+            holder.AddChild(OptionsMenuLook.Lettered("Name", row.ShownName, new Color(label.Text("letters")), NameIndent, 0));
             return;
         }
 
         if (!row.Sub)
             holder.AddChild(Bullet(_pictures.Get("label").Get("lit")));
-        holder.AddChild(Words("Name", row.Name, NameIndent));
+        holder.AddChild(Words("Name", row.ShownName, NameIndent));
         if (setting == Setting.Slider)
             ShowSlider(holder, row.Level!(), sliderStart, width);
         else if (setting == Setting.Bracketed)

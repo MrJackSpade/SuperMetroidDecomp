@@ -13,7 +13,14 @@ namespace Game.Menus;
 public sealed record OptionsRow(
     string Name, Func<string> Shows, Action<int>? Changes = null, Func<bool>? Locked = null, string? Opens = null,
     Action? OnConfirm = null, GameAction? Binds = null, bool Sub = false, bool Blasts = false, Func<bool>? IsOn = null,
-    Func<float>? Level = null, string? Group = null, bool Leaves = false);
+    Func<float>? Level = null, string? Group = null, bool Leaves = false)
+{
+    /// <summary>The mark after the name of a row that opens a page of its own, so that it reads as one: a glyph the game's fonts have for it.</summary>
+    public const string OpensMark = ">";
+
+    /// <summary>The row's name as the menu shows it: with <see cref="OpensMark"/> after it where the row opens a page.</summary>
+    public string ShownName => Opens is null ? Name : $"{Name} {OpensMark}";
+}
 
 /// <summary>
 /// One page of the options menu: its heading, its rows, the page it is opened from (none for the first), where a list of

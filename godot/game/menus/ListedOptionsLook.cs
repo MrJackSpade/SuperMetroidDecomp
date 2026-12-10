@@ -88,7 +88,7 @@ public sealed class ListedOptionsLook : IOptionsLook
 
         MenuRows.Values values = page.ValuesFollowNames ? new MenuRows.AfterNames()
             : new MenuRows.Column(_previews ? PreviewValueX : page.Values ?? ValueX);
-        _rows = Add(new MenuRows([.. rows.Select(each => new MenuRows.Row(each.Name, each.Sub))], _previews ? PreviewNameX : OptionsMenuLook.NameX, values, firstRowY));
+        _rows = Add(new MenuRows([.. rows.Select(each => new MenuRows.Row(each.ShownName, each.Sub))], _previews ? PreviewNameX : OptionsMenuLook.NameX, values, firstRowY));
         ShowValues();
         Choose(row);
     }

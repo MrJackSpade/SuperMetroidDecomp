@@ -362,7 +362,7 @@ public partial class OptionsMenuMode : GameMode
                 Flag(Session.Text.Get(ReduxPhysicsWords), PlayerSettings.ReduxPhysics),
                 Flag(Session.Text.Get(ReduxWeightWords), PlayerSettings.ReduxWeight),
                 Flag(Session.Text.Get(ReduxCooldownWords), PlayerSettings.ReduxCooldown),
-            ], Within: "GAMEPLAY"),
+            ], Within: "GAMEPLAY", Values: WideValueX),
             new("FILTER",
             [
                 new("FOLDER", () => FolderShown(presets.Value), by => StepFilterFolder(presets.Value, by)),

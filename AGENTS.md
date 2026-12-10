@@ -268,7 +268,7 @@ reproducing a reported bug.
   in every instance I said to push from the branch", and "-test tags on main should still be allowed". A release tag
   (`vX.Y.Z`) is pushed from its release branch (`release/vX.Y.Z`), never on a commit of main; a test tag
   (`vX.Y.Z-test.N`) may be on main.
-- `.githooks/pre-push` refuses a release tag on a commit of main. The hook `tools/require-release-tag-push.py` (wired
+- `.githooks/pre-push` refuses a release tag on a commit of main: one made on main, on its first-parent line. A release branch's commits that its merge back into main brought in are the branch's, and are tagged on it. The hook `tools/require-release-tag-push.py` (wired
   in `.claude/settings.json`) refuses making a tag on GitHub without a push (`gh release create`, `gh api` on tags).
 
 ## Issue report versions

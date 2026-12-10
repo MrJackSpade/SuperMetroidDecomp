@@ -6,7 +6,7 @@ Release, and publishes it only after the build and asset checks pass. Tags with 
 suffix become prereleases. Ordinary branch pushes and pull requests do not publish.
 
 A release tag is pushed from the release's own branch (`release/vX.Y.Z`), never on a commit of main; only a test tag
-(`vX.Y.Z-test.N`) is tagged on main. `.githooks/pre-push` refuses a release tag on a commit of main, and
+(`vX.Y.Z-test.N`) is tagged on main. `.githooks/pre-push` refuses a release tag on a commit of main (one made on main, on its first-parent line; a release branch's commits merged back into main stay the branch's), and
 `tools/require-release-tag-push.py` refuses making a tag on GitHub by any route but a push (`gh release create`,
 `gh api` on tags). The owner's rule, 2026-12-10: "I want to start blocking pushing version tags to main because in
 every instance I said to push from the branch", and "-test tags on main should still be allowed".

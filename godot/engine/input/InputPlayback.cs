@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Engine.Input;
 
 /// <summary>
@@ -57,19 +55,20 @@ public sealed class InputPlayback : IInputSource
         string[] lines = System.IO.File.ReadAllLines(file);
         if (lines.Length == 0)
             throw new InvalidDataException($"The recording {file} is empty.");
-        JsonObject header = Line(file, lines, 0);
+        var start = new RecordingStart();
+        ReadLine(file, lines, 0, start.Deserialize);
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
-        switch (header["recording"]?.GetValue<int>())
+        switch (start.Recording)
         {
             case 1:
-                if (header["options"]?.GetValue<string>() is { } options)
+                if (start.Options is { } options)
                     files["options.json"] = options;
-                foreach ((string name, JsonNode? save) in Required(file, header, "saves").AsObject())
-                    files[$"{InputRecording.SavesFolder}/{name}"] = save!.GetValue<string>();
+                foreach ((string name, string save) in Required(file, 0, start.Saves, "saves"))
+                    files[$"{InputRecording.SavesFolder}/{name}"] = save;
                 break;
             case InputRecording.Form:
-                foreach ((string name, JsonNode? text) in Required(file, header, "files").AsObject())
-                    files[name] = text!.GetValue<string>();
+                foreach ((string name, string text) in Required(file, 0, start.Files, "files"))
+                    files[name] = text;
                 break;
             default:
                 throw new InvalidDataException($"{file} is no recording of a form this game plays: its first line is {lines[0]}.");
@@ -79,20 +78,22 @@ public sealed class InputPlayback : IInputSource
         var screens = new List<(long, int, int)>();
         for (int index = 1; index < lines.Length; index++)
         {
-            JsonObject line = Line(file, lines, index);
-            long update = Required(file, line, "update").GetValue<long>();
-            if (line["held"] is JsonArray held)
+            var line = new RecordingLine();
+            ReadLine(file, lines, index, line.Deserialize);
+            long update = line.Update;
+            if (line.Held is { } held)
             {
                 if (update != updates.Count + 1)
                     throw new InvalidDataException($"{file}, line {index + 1}: the input of update {update} follows that of update {updates.Count}.");
-                updates.Add(([.. held.Select(action => new GameAction(action!.GetValue<string>()))],
-                    [.. Required(file, line, "buttons").AsArray().Select(button => button!.GetValue<string>())]));
+                updates.Add(([.. held.Select(action => new GameAction(action))], [.. Required(file, index, line.Buttons, "buttons")]));
             }
-            else if (line["screen"] is JsonArray screen)
+            else if (line.Screen is { } screen)
             {
-                screens.Add((update, screen[0]!.GetValue<int>(), screen[1]!.GetValue<int>()));
+                if (screen.Count != 2)
+                    throw new InvalidDataException($"{file}, line {index + 1}: {lines[index]} gives a size that is not a width and a height.");
+                screens.Add((update, screen[0], screen[1]));
             }
-            else if (line["room"] is null)
+            else if (line.Room is null)
             {
                 throw new InvalidDataException($"{file}, line {index + 1}: {lines[index]} is no line a recording writes.");
             }
@@ -150,9 +151,23 @@ public sealed class InputPlayback : IInputSource
     /// <remarks>The buttons the recording has going down in the update whose actions were last given.</remarks>
     public IReadOnlyList<string> TakeButtonsPressed() => _given >= 1 && _given <= _updates.Count ? _updates[_given - 1].Buttons : [];
 
-    private static JsonObject Line(string file, string[] lines, int index) =>
-        JsonNode.Parse(lines[index]) as JsonObject ?? throw new InvalidDataException($"{file}, line {index + 1}: {lines[index]} is no object.");
+    /// <summary>Fills a line's class from line <paramref name="index"/> of the recording.</summary>
+    /// <exception cref="InvalidDataException">The line is not one a recording writes.</exception>
+    private static void ReadLine(string file, string[] lines, int index, Action<string> fill)
+    {
+        try
+        {
+            fill(lines[index]);
+        }
+        catch (Rebirth.Json.JsonReadException failure)
+        {
+            throw new InvalidDataException($"{file}, line {index + 1}: {lines[index]} is no line a recording writes: {failure.Message}", failure);
+        }
+    }
 
-    private static JsonNode Required(string file, JsonObject line, string name) =>
-        line[name] ?? throw new InvalidDataException($"{file}: {line.ToJsonString()} has no \"{name}\".");
+    /// <summary>The value <paramref name="name"/> of line <paramref name="index"/>, which that line must have.</summary>
+    /// <exception cref="InvalidDataException">The line has none.</exception>
+    private static T Required<T>(string file, int index, T? value, string name)
+        where T : class =>
+        value ?? throw new InvalidDataException($"{file}, line {index + 1} has no \"{name}\".");
 }

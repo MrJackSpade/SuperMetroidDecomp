@@ -88,7 +88,7 @@ try {
     $reports = [System.Collections.Generic.List[string]]::new()
     while ($null -ne ($line = $extractor.StandardOutput.ReadLine())) {
         $reports.Add($line)
-        $step = ($line | ConvertFrom-Json).Doing
+        $step = ($line | ConvertFrom-Json).doing
         if ($step -ne $doing) {
             Write-Output ("{0,7:0.0} s  {1}" -f $clock.Elapsed.TotalSeconds, $step)
             $doing = $step

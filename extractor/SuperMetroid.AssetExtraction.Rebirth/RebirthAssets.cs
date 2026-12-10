@@ -110,6 +110,6 @@ public static partial class RebirthAssets
             }
         }
 
-        private void Tell() => progress.Report(new RebirthAssetsProgress(_doing, _part, EngineAssetWriter.PartCount, _files));
+        private void Tell() => progress.Report(new RebirthAssetsProgress { Doing = _doing, Part = _part, Parts = EngineAssetWriter.PartCount, Files = _files });
     }
 }

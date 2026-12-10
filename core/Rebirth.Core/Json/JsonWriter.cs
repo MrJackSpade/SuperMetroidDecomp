@@ -17,6 +17,21 @@ public sealed class JsonWriter
     /// <summary>Whether a property's name has been written and its value is next.</summary>
     private bool _afterName;
 
+    /// <summary>Whether each name and value is written on a line of its own, indented, or all of it on one line.</summary>
+    private readonly bool _indented;
+
+    /// <summary>A writer that writes each name and value on a line of its own, indented by two spaces a level.</summary>
+    public JsonWriter()
+        : this(indented: true)
+    {
+    }
+
+    /// <summary>
+    /// A writer that writes each name and value on a line of its own, indented, when <paramref name="indented"/>
+    /// holds, and otherwise all of it on one line with no spaces (<see cref="JsonLineAttribute"/>).
+    /// </summary>
+    public JsonWriter(bool indented) => _indented = indented;
+
     /// <summary>Opens an object.</summary>
     public void BeginObject()
     {
@@ -46,7 +61,7 @@ public sealed class JsonWriter
             throw new InvalidOperationException($"A name, \"{name}\", is written where none belongs.");
         NextLine();
         WriteString(name);
-        _text.Append(": ");
+        _text.Append(_indented ? ": " : ":");
         _afterName = true;
     }
 
@@ -143,7 +158,8 @@ public sealed class JsonWriter
         if (count > 0)
             _text.Append(',');
         _open.Push((isObject, count + 1));
-        _text.Append('\n').Append(' ', _open.Count * 2);
+        if (_indented)
+            _text.Append('\n').Append(' ', _open.Count * 2);
     }
 
     private void End(bool isObject, char close)
@@ -151,7 +167,7 @@ public sealed class JsonWriter
         if (_open.Count == 0 || _open.Peek().IsObject != isObject || _afterName)
             throw new InvalidOperationException($"\"{close}\" is written where none belongs.");
         (_, int count) = _open.Pop();
-        if (count > 0)
+        if (count > 0 && _indented)
             _text.Append('\n').Append(' ', _open.Count * 2);
         _text.Append(close);
     }

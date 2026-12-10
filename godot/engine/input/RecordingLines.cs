@@ -1,0 +1,55 @@
+namespace Engine.Input;
+
+/// <summary>
+/// The first line of a recording (<see cref="InputRecording"/>): what the session starts from, the player's files as
+/// they stood, each as its text.
+/// </summary>
+[Rebirth.Json.JsonSerializable]
+[Rebirth.Json.JsonLine]
+public sealed partial class RecordingStart
+{
+    /// <summary>The form of the recording: 2, <see cref="InputRecording.Form"/>, or the first form, 1.</summary>
+    public int Recording { get; set; }
+
+    /// <summary>The game's version that made the recording.</summary>
+    public string? Version { get; set; }
+
+    /// <summary>When the recording started, as a round-trip date and time.</summary>
+    public string? Started { get; set; }
+
+    /// <summary>The player's files, by their path within the player's folder, each its text; in the form 2.</summary>
+    public Dictionary<string, string>? Files { get; set; }
+
+    /// <summary>The options file's text, or none; in the first form alone.</summary>
+    public string? Options { get; set; }
+
+    /// <summary>The saves, by their names, each its text; in the first form alone.</summary>
+    public Dictionary<string, string>? Saves { get; set; }
+}
+
+/// <summary>
+/// A line of a recording after its first (<see cref="InputRecording"/>), in an update: the actions held in it and the
+/// buttons that went down; the size of the picture, as it changes; or a room the player comes into, and by what.
+/// </summary>
+[Rebirth.Json.JsonSerializable]
+[Rebirth.Json.JsonLine]
+public sealed partial class RecordingLine
+{
+    /// <summary>The update, counting from 1.</summary>
+    public long Update { get; set; }
+
+    /// <summary>The names of the actions held, in order of their names.</summary>
+    public List<string>? Held { get; set; }
+
+    /// <summary>The devices' buttons that went down, in the order they went down; with <see cref="Held"/>.</summary>
+    public List<string>? Buttons { get; set; }
+
+    /// <summary>The scene of the room the player came into.</summary>
+    public string? Room { get; set; }
+
+    /// <summary>The entry the player came into <see cref="Room"/> by, "" for a place given.</summary>
+    public string? Entry { get; set; }
+
+    /// <summary>The size of the picture, in the game's pixels: its width and its height.</summary>
+    public List<int>? Screen { get; set; }
+}

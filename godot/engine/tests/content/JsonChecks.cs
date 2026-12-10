@@ -46,6 +46,17 @@ public sealed class JsonChecks
     }
 
     [Check]
+    public void AClassMarkedJsonLineIsWrittenOnOneLineAndReadsBack()
+    {
+        var line = new JsonLinePart { Name = "a b", Parts = [new JsonPart { Name = "p", Note = 2 }], ByName = new() { ["x"] = 1 } };
+        string written = line.Serialize();
+        Expect.Equal("{\"name\":\"a b\",\"parts\":[{\"name\":\"p\",\"note\":2}],\"by_name\":{\"x\":1}}", written);
+        var read = new JsonLinePart();
+        read.Deserialize(written);
+        Expect.Equal(written, read.Serialize());
+    }
+
+    [Check]
     public void AnUnknownValueFailsUnlessTheClassIsTolerant()
     {
         Expect.Equal("\"colour\" is not a value that belongs here (line 1).",
@@ -246,6 +257,15 @@ public sealed partial class JsonDerivedPart : JsonPart
 public sealed partial class JsonTolerantPart
 {
     public string Name { get; set; } = "";
+}
+
+[JsonSerializable]
+[JsonLine]
+public sealed partial class JsonLinePart
+{
+    public string Name { get; set; } = "";
+    public List<JsonPart> Parts { get; set; } = [];
+    public Dictionary<string, int> ByName { get; set; } = [];
 }
 
 [JsonSerializable]

@@ -23,6 +23,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     private const string TolerantAttribute = "Rebirth.Json.JsonTolerantAttribute";
     private const string ConverterAttribute = "Rebirth.Json.JsonConverterAttribute";
     private const string NamingAttribute = "Rebirth.Json.JsonNamingAttribute";
+    private const string LineAttribute = "Rebirth.Json.JsonLineAttribute";
 
     private static readonly DiagnosticDescriptor NotPartial = new(
         "RJ0001", "A serializable class is not partial", "{0} is marked [JsonSerializable] but it, or a type it is in, is not partial",
@@ -38,6 +39,10 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
 
     private static readonly DiagnosticDescriptor Generic = new(
         "RJ0004", "A serializable class is generic", "{0} is generic; [JsonSerializable] classes are not",
+        "Json", DiagnosticSeverity.Error, true);
+
+    private static readonly DiagnosticDescriptor DerivedLine = new(
+        "RJ0005", "A derived serializable class is marked [JsonLine]", "{0} derives the serializable {1}, and is written as {1} is; [JsonLine] goes on {1}",
         "Json", DiagnosticSeverity.Error, true);
 
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
@@ -116,6 +121,12 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
             }
         }
 
+        if (serializableBase is not null && Has(type, LineAttribute))
+        {
+            diagnostics.Add(Diagnostic.Create(DerivedLine, location, type.Name, serializableBase.Name));
+            return new Output(hint, null, diagnostics.ToImmutable());
+        }
+
         // JsonCase.Pascal is 1: names as the code declares them.
         bool pascal = type.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.ToDisplayString() == NamingAttribute)
             ?.ConstructorArguments[0].Value is 1;
@@ -147,7 +158,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         if (diagnostics.Count > 0)
             return new Output(hint, null, diagnostics.ToImmutable());
 
-        return new Output(hint, Emit(type, serializableBase is not null, Has(type, TolerantAttribute), pascal, properties), diagnostics.ToImmutable());
+        return new Output(hint, Emit(type, serializableBase is not null, Has(type, TolerantAttribute), Has(type, LineAttribute), pascal, properties), diagnostics.ToImmutable());
     }
 
     /// <summary>The settable instance properties <paramref name="type"/> declares, in the order its source declares them.</summary>
@@ -308,7 +319,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     private static string TypeName(ITypeSymbol type) => type.ToDisplayString(TypeFormat);
 
     /// <summary>Writes the generated part of <paramref name="type"/>.</summary>
-    private static string Emit(INamedTypeSymbol type, bool derived, bool tolerant, bool pascal, List<(IPropertySymbol Property, string Name, Shape Shape)> properties)
+    private static string Emit(INamedTypeSymbol type, bool derived, bool tolerant, bool line, bool pascal, List<(IPropertySymbol Property, string Name, Shape Shape)> properties)
     {
         var enums = new Dictionary<string, INamedTypeSymbol>(StringComparer.Ordinal);
         var code = new Code();
@@ -335,7 +346,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
             code.Line("/// <summary>This, written as JSON.</summary>");
             code.Line("public string Serialize()");
             code.Open();
-            code.Line("var writer = new global::Rebirth.Json.JsonWriter();");
+            code.Line(line ? "var writer = new global::Rebirth.Json.JsonWriter(indented: false);" : "var writer = new global::Rebirth.Json.JsonWriter();");
             code.Line("WriteJson(writer);");
             code.Line("return writer.ToString();");
             code.Close();

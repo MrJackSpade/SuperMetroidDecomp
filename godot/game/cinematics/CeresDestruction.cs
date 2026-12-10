@@ -536,6 +536,7 @@ public partial class CeresDestruction : Cinematic
             _sliders.Add((shown, Pixels.FromNumber(0.125), stars == "stars_lower_right"));
         }
         _title = Spawn(null, "title", Pixels.Zero, loops: false);
+        Engine.Ui.PlacedWords.Lay(_title, Data().TitleWords, Session.Content, Session.Text);
         _title.Tint(new Color(1, 1, 1, 0));
         Node floor = Floor();
         floor.GetParent().MoveChild(floor, -1);
@@ -614,6 +615,7 @@ public partial class CeresDestruction : Cinematic
                     break;
                 // It shows its first look on this update, stepped once with the title.
                 _secondTitle = Spawn(null, "second_title", Pixels.Zero, loops: false);
+                Engine.Ui.PlacedWords.Lay(_secondTitle, Data().SecondTitleWords, Session.Content, Session.Text);
                 break;
             case "fade_out":
                 (_titleFade, _titleFadesIn) = (0, false);

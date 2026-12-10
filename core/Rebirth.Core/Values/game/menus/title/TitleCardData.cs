@@ -10,6 +10,9 @@ public sealed partial class TitleCardData
     /// <summary>How long its last letter stays.</summary>
     public int HoldUpdates { get; set; }
 
-    /// <summary>Its letters.</summary>
-    public List<PlacedPictureData> Letters { get; set; } = [];
+    /// <summary>
+    /// Its words (#4829), typed a letter at a time: where the letter just typed lies, the letters typed before it a
+    /// letter further along each, as the opening's letter scroll moves them.
+    /// </summary>
+    public PlacedWordsData Words { get; set; } = new();
 }

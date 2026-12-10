@@ -208,6 +208,10 @@ public partial class FxShots : Node
         ("msgbox_t4829n_msg-map_data_access_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("msgbox_t4829n_msg-missile_recharge_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("msgbox_t4829n_ask-gunship_save_confirmation_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("titleopening_t4829t_every30", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1801),
+        ("ceresdestruction_t4829t_every100", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 1201),
+        ("ceresdestruction_t4829t_set-language=japanese_at700.800.900", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 901),
+        ("intro_t4829t_every120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3601),
         ("intro_t4829a_every120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 3601),
         ("ending_t4829a_every300", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 12001),
         ("msgbox_t4829a_msg-morph_ball_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
@@ -910,6 +914,9 @@ public partial class FxShots : Node
                 // A row "load" takes play up as a saved game is, at the entry it names: Samus appears there.
                 if (room.Name.StartsWith("load", StringComparison.Ordinal))
                     return new Game.Menus.Arrival(new PlayingMode(room.Scene, entry), Game.Menus.Arrival.OrdinaryWaits, samusAppears: true);
+                // A row "titleopening" plays the title from its opening, "title" from where it rests.
+                if (room.Name.StartsWith("titleopening", StringComparison.Ordinal))
+                    return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.Afresh);
                 if (room.Name.StartsWith("title", StringComparison.Ordinal))
                     return new Game.Menus.TitleMode(Game.Menus.TitleMode.Beginning.AtRest);
                 if (room.Name.StartsWith("fileselect", StringComparison.Ordinal))

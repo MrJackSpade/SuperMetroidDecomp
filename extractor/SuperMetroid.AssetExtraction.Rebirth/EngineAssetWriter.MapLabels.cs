@@ -79,7 +79,7 @@ public sealed partial class EngineAssetWriter
             string[] lines = ElevatorWords[sprite];
             (string picture, List<PlacedWordsData> words) = CutWords(SpriteSheetId.MapSprites, frame,
                 $"{folder}/{EngineSheets.FileName(frame)}_{Named(MapSpriteColouring.Labels)}.png",
-                [.. lines.Select((line, row) => new WordArt(0, row, width / Cell, 1, line, LetterInk.AllButDarkest, $"map_{Slug(line)}", $"map_label_{Slug(line)}"))],
+                [.. lines.Select((line, row) => new WordArt(0, row, width / Cell, 1, line, LetterInk.AllButDarkest, $"map_{Slug(line)}", $"map_label_{Slug(line)}", ClearUnder: true))],
                 MapSpriteShades.Drawn(screen, MapSpriteColouring.Labels).Key);
             Position16<MapPixels> at = places.Get(elevator.Id);
             labels.Add(new AreaLabelData { X = at.X - originX, Y = at.Y - originY, Picture = picture, Words = words, When = revealedBy });

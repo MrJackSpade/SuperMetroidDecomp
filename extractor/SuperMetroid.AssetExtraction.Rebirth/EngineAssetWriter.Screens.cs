@@ -33,9 +33,15 @@ public sealed partial class EngineAssetWriter
     /// <param name="folder">The folder its pictures are written under.</param>
     /// <param name="shade">The shade it is drawn in, or none for the sheet's own colours.</param>
     /// <param name="cue">The cue an event becomes, or null for one the Godot game does not hear.</param>
+    /// <param name="words">
+    /// The words each frame's picture spells, which are taken out of it (#4829) and given back in <paramref name="cut"/>,
+    /// each placed from the timeline's point.
+    /// </param>
+    /// <param name="cut">Where the words taken out are given back.</param>
     private TimelineData SpriteTimeline<TSegment, TEvent, TBeat, TShown>(
         AnimationSegmentPlay<TSegment, CinematicSpritePose, TEvent, TBeat, TShown> segments, Animation<TSegment> animation, SpriteSheetId sheet,
-        Func<CinematicSpritePose, CinematicSpriteFamily> family, string folder, PictureShade? shade, Func<TEvent, string?> cue)
+        Func<CinematicSpritePose, CinematicSpriteFamily> family, string folder, PictureShade? shade, Func<TEvent, string?> cue,
+        IReadOnlyList<WordArt>? words = null, List<PlacedWordsData>? cut = null)
         where TSegment : struct
         where TEvent : notnull
         where TBeat : class, IAnimationBeat<CinematicSpritePose, TEvent>
@@ -44,11 +50,20 @@ public sealed partial class EngineAssetWriter
         (List<IAnimationBeat<CinematicSpritePose, TEvent>> lead, List<IAnimationBeat<CinematicSpritePose, TEvent>>? cycle) = EngineTimelines.Played(segments, animation);
         string FrameOf(CinematicSpritePose pose) => CinematicSpriteFrames.FrameName(family(pose), pose);
         IEnumerable<string> frames = lead.Concat(cycle ?? []).Select(beat => beat.ShownFrame).Where(frame => frame.HasValue).Select(frame => FrameOf(frame!.Value));
+        // A timeline whose pictures spell words shows one picture: its words are taken out of it as it is written.
+        if (words is not null && frames.Distinct(StringComparer.Ordinal).Count() != 1)
+            throw new InvalidDataException($"The timeline of {folder} spells words over {frames.Distinct(StringComparer.Ordinal).Count()} pictures, not one.");
+        var taken = new List<PlacedWordsData>();
+        Action<string, RgbaPixel[], int, int>? beforeWriting = words is null ? null
+            : (frame, pixels, width, height) => taken.AddRange(words.SelectMany(word => CutWord(pixels, width, height, word, frame)));
         EngineSheetPictures pictures = shade is { } drawn
-            ? _sheets.CutSprites(_tree, sheet, folder, frames, drawn.Key)
-            : _sheets.CutSprites(_tree, sheet, folder, frames);
+            ? _sheets.CutSprites(_tree, sheet, folder, frames, beforeWriting, drawn.Key)
+            : _sheets.CutSprites(_tree, sheet, folder, frames, beforeWriting);
         TimelineData timeline = EngineTimelines.Of(lead, cycle, pose => pictures.Of(FrameOf(pose)), cue);
         timeline.Offset = At(pictures.OffsetX, pictures.OffsetY);
+        foreach (PlacedWordsData each in taken)
+            (each.X, each.Y) = (each.X + pictures.OffsetX, each.Y + pictures.OffsetY);
+        cut?.AddRange(taken);
         return timeline;
     }
 

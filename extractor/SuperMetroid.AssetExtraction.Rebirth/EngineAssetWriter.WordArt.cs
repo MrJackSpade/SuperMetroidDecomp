@@ -30,7 +30,12 @@ public sealed partial class EngineAssetWriter
     /// Which of the cartridge's hands the word is drawn in (its buttons', its headings'): words of one family share a
     /// lettering, in each colour they are drawn in, and other families' letters are drawn otherwise.
     /// </param>
-    private sealed record WordArt(int Column, int Row, int Columns, int Rows, string Text, LetterInk Ink, string Name, string Family, bool Cells = false);
+    /// <param name="ClearUnder">
+    /// Whether each letter's place is left clear, not filled with the colour beside it: for letters in an outline on a
+    /// clear ground, which a fade shows through, so that each pixel is drawn once as the cartridge's is.
+    /// </param>
+    private sealed record WordArt(int Column, int Row, int Columns, int Rows, string Text, LetterInk Ink, string Name, string Family, bool Cells = false,
+        bool ClearUnder = false);
 
     /// <summary>A cut lettering: its letters' pictures and widths by character, its height, and the space between its letters.</summary>
     private sealed class CutLettering(string file, int height)
@@ -247,7 +252,7 @@ public sealed partial class EngineAssetWriter
                         beside++;
                 }
 
-                pixels[y * width + x] = beside < left + across ? pixels[y * width + beside] : default;
+                pixels[y * width + x] = !word.ClearUnder && beside < left + across ? pixels[y * width + beside] : default;
             }
         }
 

@@ -507,18 +507,19 @@ public partial class TitleMode : GameMode
     private void StepCard(TitleOpeningData opening)
     {
         TitleCardData card = opening.Steps[_step].Card ?? throw new InvalidOperationException("The title plays a card on a step that is no card.");
-        List<PlacedPictureData> letters = card.Letters;
+        PlacedWordsData words = card.Words;
+        string text = Session.Text.Get(words.Words);
         int each = opening.LetterUpdates;
         int since = _age++ - card.OpeningUpdates;
         if (since < 0)
             return;
-        if (since >= (letters.Count - 1) * each + card.HoldUpdates)
+        if (since >= (text.Length - 1) * each + card.HoldUpdates)
         {
             Begin(_step + 1);
             return;
         }
 
-        int typed = Math.Min(letters.Count, since / each + 1);
+        int typed = Math.Min(text.Length, since / each + 1);
         if (typed == _typed)
             return;
         _typed = typed;
@@ -526,19 +527,13 @@ public partial class TitleMode : GameMode
         Node2D shown = _card ?? throw NotShown();
         PlaceData scroll = opening.LetterScroll;
 
-        // Each letter typed after a letter has moved it along once more.
-        for (int letter = 0; letter < typed; letter++)
+        // The letter just typed lies at the card's place, and each typed before it is moved along once more for each
+        // typed after it (#4829): the words, as far as they are typed, laid back from there.
+        shown.AddChild(new PixelText
         {
-            string picture = letters[letter].Picture;
-            if (picture.Length == 0)
-                continue;
-            int moved = typed - 1 - letter;
-            shown.AddChild(new Sprite2D
-            {
-                Texture = Session.Content.LoadTexture(picture), Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-                Position = new Vector2(letters[letter].X + scroll.X * moved, letters[letter].Y + scroll.Y * moved),
-            });
-        }
+            Name = "Words", Font = PixelFont.Read(Session.Content, words.Lettering), Text = text, VisibleCharacters = typed,
+            Position = new Vector2(words.X + scroll.X * (typed - 1), words.Y + scroll.Y * (typed - 1)),
+        });
     }
 
     /// <summary>Plays one update of a move across the floor, which ends where its step says.</summary>

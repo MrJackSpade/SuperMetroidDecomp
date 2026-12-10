@@ -28,31 +28,32 @@ public sealed partial class EngineAssetWriter
         foreach (TitleTextSequenceDefinition sequence in TitleSequenceDefinitions.TextSequences.All)
         {
             (_, TitleCardDefinition card, Offset16<ScreenPixels> origin, TitleSpriteColouring colouring) = sequence;
-            var letters = new List<PlacedPictureData>();
+            // The card's words, in a lettering of its letters as the card draws them (#4829): each letter a cell, typed
+            // where the card's corner lies. A space is a letter that shows nothing, and still takes its turn to be typed.
+            var frames = new List<string>();
+            var typed = new System.Text.StringBuilder();
+            (int x, int y) = (0, 0);
             foreach (TitleCardTyping typing in TitleCards.Typings(card))
             {
                 string frame = TitleSpriteDefinitions.LetterFrameName(typing);
-
-                // A space is a letter that shows nothing: it still takes its turn to be typed.
-                if (_sheets.SpriteIsBlank(SpriteSheetId.Title, frame))
-                {
-                    letters.Add(new PlacedPictureData { Picture = "", X = 0, Y = 0 });
+                char letter = card.Text[typing.Letters - 1];
+                if (_sheets.SpriteIsBlank(SpriteSheetId.Title, frame) != (letter == ' '))
+                    throw new InvalidDataException($"The title's card {card.Card} types \"{letter}\" as {frame}, which {(letter == ' ' ? "shows something" : "shows nothing")}.");
+                if (letter == ' ')
                     continue;
-                }
-
-                (int x, int y) = Corner(frame, origin);
-                letters.Add(new PlacedPictureData
-                {
-                    Picture = _sheets.WriteSprite(
-                        _tree, SpriteSheetId.Title, frame, $"{folder}/{Named(card.Card)}_{typing.Letters}.png", TitleShades.Drawn(colouring).Key),
-                    X = x,
-                    Y = y,
-                });
+                (x, y) = Corner(frame, origin);
+                frames.Add(frame);
+                typed.Append(letter);
             }
 
+            string lettering = CellLettering(SpriteSheetId.Title, frames, typed.ToString(), $"{folder}/{Named(card.Card)}_letters", null, TitleShades.Drawn(colouring).Key);
             steps.Add(new TitleStepData
             {
-                Card = new TitleCardData { OpeningUpdates = card.OpeningFrames, HoldUpdates = card.HoldFrames, Letters = letters },
+                Card = new TitleCardData
+                {
+                    OpeningUpdates = card.OpeningFrames, HoldUpdates = card.HoldFrames,
+                    Words = new PlacedWordsData { Words = Words($"title_{Named(card.Card)}", card.Text), Lettering = lettering, X = x, Y = y },
+                },
             });
             steps.Add(card.Ending switch
             {

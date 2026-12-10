@@ -179,10 +179,23 @@ public sealed partial class EngineAssetWriter
         _tree.WriteData("cinematics/demos/intro_discovery_look.json", Flashback(DemoInputRecordings.Of(DemoInputRecordingId.IntroBabyDiscoveryStopAndLook), IntroDiscoveryRoomScene).Serialize());
 
         string Whole(SpriteSheetId sheet, string frame, string name) => _sheets.WriteSprite(_tree, sheet, frame, $"{folder}/{name}.png");
+
+        // The first card's three lines, white letters over grey shadows a cell a letter, and the caption's Japanese
+        // wording, are written over their pictures (#4829).
+        (string firstCard, List<PlacedWordsData> firstCardWords) = CutWords(SpriteSheetId.IntroNarrationPictures, IntroNarrationPictures.FirstCard, $"{folder}/first_card.png",
+        [
+            new WordArt(5, 8, 22, 2, "THE LAST METROID IS IN", LetterInk.AllButDarkest, "intro_first_card_0", "intro_first_card", Cells: true, ClearUnder: true),
+            new WordArt(5, 11, 21, 2, "CAPTIVITY. THE GALAXY", LetterInk.AllButDarkest, "intro_first_card_1", "intro_first_card", Cells: true, ClearUnder: true),
+            new WordArt(5, 14, 14, 2, "IS AT PEACE...", LetterInk.AllButDarkest, "intro_first_card_2", "intro_first_card", Cells: true, ClearUnder: true),
+        ]);
+        (string captionSecond, List<PlacedWordsData> captionSecondWords) = CutWords(SpriteSheetId.CeresCinematicPictures, CeresCinematicPictures.JapaneseCaption,
+            $"{folder}/caption_second.png",
+            [new WordArt(0, 0, 8, 2, "\u30B9\u30DA\u30FC\u30B9\u30B3\u30ED\u30CB\u30FC", LetterInk.AllButDarkest, "intro_space_colony_japanese", "intro_caption_japanese", Cells: true, ClearUnder: true)]);
         var data = new IntroData
         {
             Backdrop = Colour(artwork.Backdrop),
-            FirstCard = Whole(SpriteSheetId.IntroNarrationPictures, IntroNarrationPictures.FirstCard, "first_card"),
+            FirstCard = firstCard,
+            FirstCardWords = firstCardWords,
             FinalLine = Whole(SpriteSheetId.IntroNarrationPictures, IntroNarrationPictures.FinalLine, "final_line"),
             Portrait = Whole(SpriteSheetId.IntroScenePictures, IntroScenePictures.Portrait, "portrait"),
             Font = folder + "/narration_font.json",
@@ -217,7 +230,8 @@ public sealed partial class EngineAssetWriter
             NavigationLights = ColourSteps(CeresFlightSceneDefinitions.NavigationLights, shade => ShadeChange(shade, SpriteFamily, litPlaces)),
             Caption = Words("intro_space_colony", colony),
             CaptionFont = folder + "/caption_font.json",
-            CaptionSecondPicture = Whole(SpriteSheetId.CeresCinematicPictures, CeresCinematicPictures.JapaneseCaption, "caption_second"),
+            CaptionSecondPicture = captionSecond,
+            CaptionSecondWords = captionSecondWords,
             Places = places,
             Timelines = timelines,
         };
@@ -295,13 +309,14 @@ public sealed partial class EngineAssetWriter
     }
 
     /// <summary>The timeline of something seen in space in the scenes about Ceres, in the colours it is drawn in.</summary>
-    private TimelineData CeresTimeline(CeresAnimation animation, CeresSpriteColouring colouring, SpriteSheetId sheet, string folder, Func<CeresCue, string?>? cue = null)
+    private TimelineData CeresTimeline(CeresAnimation animation, CeresSpriteColouring colouring, SpriteSheetId sheet, string folder, Func<CeresCue, string?>? cue = null,
+        IReadOnlyList<WordArt>? words = null, List<PlacedWordsData>? cut = null)
     {
         HashSet<CinematicSpritePose> ofDestruction = [.. CeresDestructionSpriteDefinitions.Poses];
         return SpriteTimeline(
             CeresAnimations.Scenes.Segments, CeresAnimations.Scenes.StartingWith(animation), sheet,
             pose => ofDestruction.Contains(pose) ? CinematicSpriteFamily.CeresDestruction : CinematicSpriteFamily.CeresFlight, folder, CeresShades.Drawn(colouring),
-            cue ?? (static raised => throw new InvalidDataException($"A sprite of the scenes about Ceres raises {raised}, which this does not know.")));
+            cue ?? (static raised => throw new InvalidDataException($"A sprite of the scenes about Ceres raises {raised}, which this does not know.")), words, cut);
     }
 
     /// <summary>A flashback's recording, with what Samus carries in it.</summary>

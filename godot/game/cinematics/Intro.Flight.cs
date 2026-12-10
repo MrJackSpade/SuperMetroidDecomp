@@ -100,6 +100,7 @@ public partial class Intro
         };
         layer.AddChild(_caption);
         _captionSecond = Picture("CaptionSecond", Data().CaptionSecondPicture, "caption_second");
+        PlacedWords.Lay(_captionSecond, Data().CaptionSecondWords, Session.Content, Session.Text);
         _captionSecond.Visible = false;
         layer.AddChild(_captionSecond);
         _flash = new ScreenFade { Name = "Flash", Layer = 4, Colour = Colors.White, Levels = FlashLevels };

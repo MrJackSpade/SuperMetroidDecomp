@@ -117,14 +117,19 @@ internal sealed partial class EngineSheets
     /// some of whose pixels the sheet tells apart by region has its map of regions beside it, so that a change of
     /// colours that reaches only one region of it can be shown on it.
     /// </summary>
-    internal EngineSheetPictures CutSprites(EngineAssetTree tree, SpriteSheetId sheet, string folder, IEnumerable<string> frames, params string[] shades)
+    internal EngineSheetPictures CutSprites(EngineAssetTree tree, SpriteSheetId sheet, string folder, IEnumerable<string> frames, params string[] shades) =>
+        CutSprites(tree, sheet, folder, frames, null, shades);
+
+    /// <summary>As <see cref="CutSprites(EngineAssetTree, SpriteSheetId, string, IEnumerable{string}, string[])"/>, each picture changed by <paramref name="beforeWriting"/> before it is written.</summary>
+    internal EngineSheetPictures CutSprites(
+        EngineAssetTree tree, SpriteSheetId sheet, string folder, IEnumerable<string> frames, Action<string, RgbaPixel[], int, int>? beforeWriting, params string[] shades)
     {
         string name = SheetOf(sheet);
         if (!_composed.ContainsKey((SpriteFamily, name)))
             throw new InvalidDataException($"The installation has no sheet {name} in {SpriteFamily}.");
         return CutFrames(
             tree, SpriteFamily, folder, [.. frames.Distinct(StringComparer.Ordinal).Select(frame => (frame, name))], shades.Length == 0 ? null : shades,
-            fileName: null, regionMaps: true);
+            fileName: null, regionMaps: true, beforeWriting);
     }
 
     /// <summary>

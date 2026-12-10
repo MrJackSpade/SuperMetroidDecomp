@@ -151,9 +151,9 @@ public sealed partial class EngineAssetWriter
         string labelFrame = EscapeTimerComposition.FrameName(EscapeTimerGlyph.Label);
         (string label, List<PlacedWordsData> labelWords) = CutWords(SpriteSheetId.EscapeTimer, labelFrame, $"{folder}/timer_{EngineSheets.FileName(labelFrame)}.png",
         [
-            new WordArt(0, 0, 3, 1, "TIME", LetterInk.AllButDarkest, "hud_timer_time", "hud_timer"),
-            new WordArt(2, 1, 1, 1, "\u2032", LetterInk.AllButDarkest, "hud_timer_minutes", "hud_timer"),
-            new WordArt(5, 1, 1, 1, "\u2033", LetterInk.AllButDarkest, "hud_timer_seconds", "hud_timer"),
+            new WordArt(0, 0, 3, 1, "TIME", LetterInk.AllButDarkest, "hud_timer_time", "hud_timer", ClearUnder: true),
+            new WordArt(2, 1, 1, 1, "\u2032", LetterInk.AllButDarkest, "hud_timer_minutes", "hud_timer", ClearUnder: true),
+            new WordArt(5, 1, 1, 1, "\u2033", LetterInk.AllButDarkest, "hud_timer_seconds", "hud_timer", ClearUnder: true),
         ]);
         string figures = CellLettering(SpriteSheetId.EscapeTimer, [.. Enumerable.Range(0, 10).Select(digit => EscapeTimerComposition.FrameName(EscapeTimerComposition.DigitGlyph(digit)))],
             "0123456789", $"{folder}/timer_figures", timer.DigitSpacing);

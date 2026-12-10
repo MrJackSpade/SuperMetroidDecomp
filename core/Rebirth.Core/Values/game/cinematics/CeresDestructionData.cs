@@ -54,4 +54,10 @@ public sealed partial class CeresDestructionData
 
     /// <summary>Its timelines, by name.</summary>
     public Dictionary<string, TimelineData> Timelines { get; set; } = [];
+
+    /// <summary>The words written over Zebes's name, placed from the name's point (#4829).</summary>
+    public List<PlacedWordsData> TitleWords { get; set; } = [];
+
+    /// <summary>The words written over Zebes's name in Japanese, placed from its point (#4829).</summary>
+    public List<PlacedWordsData> SecondTitleWords { get; set; } = [];
 }

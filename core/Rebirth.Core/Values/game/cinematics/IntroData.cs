@@ -87,4 +87,10 @@ public sealed partial class IntroData
 
     /// <summary>Its timelines, by name.</summary>
     public Dictionary<string, TimelineData> Timelines { get; set; } = [];
+
+    /// <summary>The words written over the first card, placed from its corner (#4829).</summary>
+    public List<PlacedWordsData> FirstCardWords { get; set; } = [];
+
+    /// <summary>The words written over the caption's second wording, placed from its corner (#4829).</summary>
+    public List<PlacedWordsData> CaptionSecondWords { get; set; } = [];
 }

@@ -46,6 +46,18 @@ public sealed partial class EngineAssetWriter
             ("stars_lower_right", ZebesRevealActorRole.StarsLowerRight), ("title", ZebesRevealActorRole.Title),
             ("second_title", ZebesRevealActorRole.JapaneseSubtitle),
         ];
+        // Zebes's name, and its name in Japanese, are white letters in a grey outline, a letter a cell: the outline is
+        // the picture, and the letters are written over it (#4829), each name in a lettering of its own.
+        var titleWords = new Dictionary<string, List<PlacedWordsData>>(StringComparer.Ordinal)
+        {
+            ["title"] = [], ["second_title"] = [],
+        };
+        var titleText = new Dictionary<string, WordArt>(StringComparer.Ordinal)
+        {
+            ["title"] = new(0, 0, 12, 2, "PLANET ZEBES", LetterInk.AllButDarkest, "ceres_destruction_planet_zebes", "ceres_title", Cells: true, ClearUnder: true),
+            ["second_title"] = new(0, 0, 6, 2, "\u60D1\u661F\u30BC\u30FC\u30D9\u30B9", LetterInk.AllButDarkest,
+                "ceres_destruction_planet_zebes_japanese", "ceres_title_japanese", Cells: true, ClearUnder: true),
+        };
         foreach ((string name, ZebesRevealActorRole role) in revealed)
         {
             CeresDestructionActorDefinition seen = CeresDestructionActors.ZebesActor(role);
@@ -56,7 +68,7 @@ public sealed partial class EngineAssetWriter
                 CeresCue.FadeOutZebesTitle => "fade_out",
                 CeresCue.StartFlyingToZebes => "fly",
                 _ => throw new InvalidDataException($"The name of Zebes raises {cue}, which this does not know."),
-            });
+            }, titleText.TryGetValue(name, out WordArt? spelt) ? [spelt] : null, titleWords.GetValueOrDefault(name));
             places[name] = Place(artwork.CeresDestruction.RevealActors[role].X, artwork.CeresDestruction.RevealActors[role].Y);
         }
 
@@ -117,6 +129,8 @@ public sealed partial class EngineAssetWriter
             BlastHeightParts = SuperMetroid.Core.Samus.Abilities.PowerBombExplosionDefinitions.OvalHeightParts,
             BlastWidthParts = SuperMetroid.Core.Samus.Abilities.PowerBombExplosionDefinitions.OvalWidthParts,
             SecondTitleLanguages = [Languages[1]],
+            TitleWords = titleWords["title"],
+            SecondTitleWords = titleWords["second_title"],
             Places = places,
             Timelines = timelines,
         }.Serialize());

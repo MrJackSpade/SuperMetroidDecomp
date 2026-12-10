@@ -182,6 +182,8 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         var pages = new ScreenLayer { Name = "Pages", Layer = 2 };
         AddChild(pages);
         _card = new Sprite2D { Name = "Card", Centered = false, Texture = Session.Content.LoadTexture(_data.FirstCard) };
+        // Its words are written over it (#4829).
+        PlacedWords.Lay(_card, _data.FirstCardWords, Session.Content, Session.Text);
         pages.AddChild(_card);
         _narration = new Node2D { Name = "Narration", Visible = false };
         pages.AddChild(_narration);

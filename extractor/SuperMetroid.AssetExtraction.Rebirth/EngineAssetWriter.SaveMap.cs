@@ -237,7 +237,7 @@ public sealed partial class EngineAssetWriter
             int rows = (height + Cell - 1) / Cell / lines.Length;
             (string picture, List<PlacedWordsData> words) = CutWords(SpriteSheetId.MapSprites, frame,
                 $"{folder}/{EngineSheets.FileName(frame)}_{Named(colouring)}.png",
-                [.. lines.Select((line, at) => new WordArt(0, at * rows, (width + Cell - 1) / Cell, rows, line, LetterInk.AllButDarkest, $"save_map_{Slug(line)}", $"save_map_label_{Slug(line)}"))],
+                [.. lines.Select((line, at) => new WordArt(0, at * rows, (width + Cell - 1) / Cell, rows, line, LetterInk.AllButDarkest, $"save_map_{Slug(line)}", $"save_map_label_{Slug(line)}", ClearUnder: true))],
                 MapSpriteShades.Drawn(MapSpriteScreen.FileSelect, colouring).Key);
             return new PlacedPictureData { X = x - originX, Y = y - originY, Picture = picture, Words = words };
         }

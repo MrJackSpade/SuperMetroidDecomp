@@ -222,9 +222,12 @@ internal sealed partial class EngineSheets
     }
 
     /// <summary>Cuts named frames, each from the sheet given for it or showing nothing where no sheet is given, onto one canvas.</summary>
+    /// <param name="beforeWriting">
+    /// What is done to a frame's picture, by the frame's name, before it is written: words taken out of it (#4829).
+    /// </param>
     private EngineSheetPictures CutFrames(
         EngineAssetTree tree, string family, string folder, IReadOnlyList<(string Name, string Sheet)> frames, IReadOnlyList<string>? shades = null,
-        Func<string, string>? fileName = null, bool regionMaps = false)
+        Func<string, string>? fileName = null, bool regionMaps = false, Action<string, RgbaPixel[], int, int>? beforeWriting = null)
     {
         ConvertedSheetFrameDocument FrameOf((string Name, string Sheet) frame) =>
             _composed[(family, frame.Sheet)].Frames.TryGetValue(frame.Name, out ConvertedSheetFrameDocument? found)
@@ -274,6 +277,7 @@ internal sealed partial class EngineSheets
             }
 
             string path = $"{folder}/{(fileName is null ? FileName(frame.Name) : fileName(frame.Name))}.png";
+            beforeWriting?.Invoke(frame.Name, canvas, width, height);
             tree.WritePicture(path, width, height, canvas);
             paths[frame.Name] = path;
             if (regionMaps && image.RecolourRegions is { } placedRegions)

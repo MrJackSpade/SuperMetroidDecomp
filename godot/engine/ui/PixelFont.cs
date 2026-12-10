@@ -25,7 +25,14 @@ public sealed class PixelFont
         Cell = cell;
         LineHeight = lineHeight;
         _cells = cells;
+        Lettering = new LabelSettings { Font = Bitmap(picture, cell, cells), FontSize = cell.Y, FontColor = Colors.White };
     }
+
+    /// <summary>
+    /// How a text node draws in this font (#4829): a bitmap font of its cells, at their size. Its glyphs are drawn as the
+    /// picture has them, colours and all, and a space is a cell's width of nothing.
+    /// </summary>
+    public LabelSettings Lettering { get; }
 
     /// <summary>The picture its characters are cells of.</summary>
     public Texture2D Picture { get; }
@@ -61,6 +68,49 @@ public sealed class PixelFont
         if (lineHeight <= 0)
             throw new ContentException(file, "gives a line height that is not a positive number of pixels.");
         return new PixelFont(file, picture, cell, lineHeight, cells);
+    }
+
+    /// <summary>
+    /// The cells as a bitmap font, built as Godot builds one from a BMFont file: each character's glyph is its cell of
+    /// the picture, the glyph's index its character, its top at the line's top and its advance a cell's width. The
+    /// picture is kept in RGBA, which the text server draws as it is, not tinted.
+    /// </summary>
+    private static FontFile Bitmap(Texture2D picture, Vector2I cell, Dictionary<char, int> cells)
+    {
+        Image image = picture.GetImage();
+        if (image.GetFormat() != Image.Format.Rgba8)
+            image.Convert(Image.Format.Rgba8);
+        var font = new FontFile
+        {
+            FixedSize = cell.Y,
+            FixedSizeScaleMode = TextServer.FixedSizeScaleMode.Disable,
+            Antialiasing = TextServer.FontAntialiasing.None,
+            Hinting = TextServer.Hinting.None,
+            SubpixelPositioning = TextServer.SubpixelPositioning.Disabled,
+            GenerateMipmaps = false,
+            MultichannelSignedDistanceField = false,
+            AllowSystemFallback = false,
+        };
+        var size = new Vector2I(cell.Y, 0);
+        font.SetTextureImage(0, size, 0, image);
+        font.SetCacheAscent(0, cell.Y, cell.Y);
+        font.SetCacheDescent(0, cell.Y, 0);
+        foreach ((char character, int index) in cells)
+        {
+            font.SetGlyphAdvance(0, cell.Y, character, new Vector2(cell.X, 0));
+            font.SetGlyphOffset(0, size, character, new Vector2(0, -cell.Y));
+            font.SetGlyphSize(0, size, character, new Vector2(cell.X, cell.Y));
+            font.SetGlyphUVRect(0, size, character, new Rect2(index * cell.X, 0, cell.X, cell.Y));
+            font.SetGlyphTextureIdx(0, size, character, 0);
+        }
+
+        if (!cells.ContainsKey(' '))
+        {
+            font.SetGlyphAdvance(0, cell.Y, ' ', new Vector2(cell.X, 0));
+            font.SetGlyphTextureIdx(0, size, ' ', -1);
+        }
+
+        return font;
     }
 
     /// <summary>Whether the font can show <paramref name="character"/>: it has a cell for it, or it is a space.</summary>

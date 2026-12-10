@@ -3,15 +3,17 @@ using Godot;
 namespace Engine.Ui;
 
 /// <summary>
-/// Words drawn in a <see cref="PixelFont"/>: each character in its own cell, line under line. It can show only the
+/// Words in a <see cref="PixelFont"/>, drawn by text nodes (#4829): a <see cref="Label"/> for each line, in the font's
+/// lettering (<see cref="PixelFont.Lettering"/>), each character in its own cell, line under line. It can show only the
 /// first so many characters, for words that are typed out. It holds no words of its own; it is given them.
 /// </summary>
 /// <remarks>
 /// A line ends at a line feed. Characters are counted as the text has them, line feeds included, so the count of
-/// those showing is an index into the text. With no font it can hold words but cannot draw them.
+/// those showing is an index into the text. With no font it can hold words but cannot show them.
 /// </remarks>
 public partial class PixelText : Control
 {
+    private readonly List<Label> _lines = [];
     private PixelFont? _font;
     private string _text = "";
     private int _visibleCharacters = -1;
@@ -47,7 +49,7 @@ public partial class PixelText : Control
         set
         {
             _visibleCharacters = value;
-            QueueRedraw();
+            ShowCharacters();
         }
     }
 
@@ -61,7 +63,7 @@ public partial class PixelText : Control
         set
         {
             _alignment = value;
-            QueueRedraw();
+            PlaceLines();
         }
     }
 
@@ -82,39 +84,77 @@ public partial class PixelText : Control
     }
 
     /// <inheritdoc/>
-    public override void _Draw()
+    public override void _Notification(int what)
     {
-        if (_text.Length == 0)
-            return;
-        PixelFont font = _font ?? throw new InvalidOperationException($"The words \"{_text}\" are to be drawn, and \"{Name}\" was given no font.");
-        int showing = _visibleCharacters < 0 ? _text.Length : Math.Min(_visibleCharacters, _text.Length);
-        int index = 0;
-        int row = 0;
-        foreach (string line in _text.Split((char)10))
+        if (what == NotificationResized)
+            PlaceLines();
+    }
+
+    /// <summary>Makes a text node for each line of the words, in the font's lettering.</summary>
+    private void Refresh()
+    {
+        foreach (Label line in _lines)
         {
+            RemoveChild(line);
+            line.QueueFree();
+        }
+
+        _lines.Clear();
+        UpdateMinimumSize();
+        if (_text.Length == 0 || _font is not { } font)
+            return;
+        foreach (char character in _text)
+        {
+            if (character != (char)10 && !font.Has(character))
+                throw new InvalidOperationException($"\"{Name}\" is to show \"{_text}\", and its font has no \"{character}\" (U+{(int)character:X4}).");
+        }
+
+        foreach (string words in _text.Split((char)10))
+        {
+            var line = new Label
+            {
+                Name = $"Line{_lines.Count}",
+                Text = words,
+                LabelSettings = font.Lettering,
+                VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsBeforeShaping,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            _lines.Add(line);
+            AddChild(line);
+        }
+
+        PlaceLines();
+        ShowCharacters();
+    }
+
+    /// <summary>Lays each line where it lies across the node's width, line under line.</summary>
+    private void PlaceLines()
+    {
+        if (_font is not { } font)
+            return;
+        for (int row = 0; row < _lines.Count; row++)
+        {
+            int length = _lines[row].Text.Length;
             float left = _alignment switch
             {
-                HorizontalAlignment.Center => ((int)Size.X / font.Cell.X - line.Length) / 2 * font.Cell.X,
-                HorizontalAlignment.Right => Size.X - line.Length * font.Cell.X,
+                HorizontalAlignment.Center => ((int)Size.X / font.Cell.X - length) / 2 * font.Cell.X,
+                HorizontalAlignment.Right => Size.X - length * font.Cell.X,
                 _ => 0,
             };
-            for (int column = 0; column < line.Length && index + column < showing; column++)
-            {
-                if (font.RegionOf(line[column]) is not { } region)
-                    continue;
-                var at = new Rect2(left + column * font.Cell.X, row * font.LineHeight, font.Cell.X, font.Cell.Y);
-                DrawTextureRectRegion(font.Picture, at, region);
-            }
-
-            // The line feed that ended the line is a character too.
-            index += line.Length + 1;
-            row++;
+            _lines[row].Position = new Vector2(left, row * font.LineHeight);
         }
     }
 
-    private void Refresh()
+    /// <summary>Shows as many of each line's characters as the count of those showing reaches.</summary>
+    private void ShowCharacters()
     {
-        UpdateMinimumSize();
-        QueueRedraw();
+        int left = _visibleCharacters < 0 ? int.MaxValue : _visibleCharacters;
+        foreach (Label line in _lines)
+        {
+            int length = line.Text.Length;
+            line.VisibleCharacters = left >= length ? -1 : Math.Max(0, left);
+            // The line feed that ended the line is a character too.
+            left = left == int.MaxValue ? left : left - length - 1;
+        }
     }
 }

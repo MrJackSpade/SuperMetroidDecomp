@@ -1,9 +1,9 @@
-using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Engine.Core;
 using Godot;
+using HttpClient = Godot.HttpClient;
 
 namespace Game.Menus;
 
@@ -17,12 +17,17 @@ namespace Game.Menus;
 /// <remarks>
 /// The answer comes while the game goes on: nothing waits for it. Where GitHub cannot be asked or its answer read
 /// (offline, no answer, an error), there is no UPDATE, and the failure is written to the log, nothing else: the owner's
-/// ruling, 2026-12-05, that being offline must never stop the game.
+/// ruling, 2026-12-05, that being offline must never stop the game. GitHub is asked through Godot's own HTTP and TLS,
+/// not .NET's: on Android the game is .NET compiled for linux-bionic, whose TLS loads OpenSSL's libssl, which Android
+/// gives no app, and it aborts the game where it finds none (#4794).
 /// </remarks>
 public sealed partial class ReleaseCheck : ISessionService
 {
+    /// <summary>GitHub's API.</summary>
+    private const string Host = "https://api.github.com";
+
     /// <summary>The project's releases, newest first, as GitHub lists them.</summary>
-    private const string Releases = "https://api.github.com/repos/MrJackSpade/SuperMetroidDecomp/releases?per_page=100";
+    private const string Releases = "/repos/MrJackSpade/SuperMetroidDecomp/releases?per_page=100";
 
     /// <summary>The project setting a release's build carries its version in, stamped by the release (tools/release.py).</summary>
     private const string VersionSetting = "application/config/version";
@@ -30,9 +35,10 @@ public sealed partial class ReleaseCheck : ISessionService
     /// <summary>The variable RecompLauncher sets to 1 for every game it starts.</summary>
     private const string LauncherSays = "RECOMPLAUNCHER";
 
-    private static readonly System.Net.Http.HttpClient Client = new() { DefaultRequestHeaders = { { "User-Agent", "SuperMetroidRebirth" }, { "Accept", "application/vnd.github+json" } } };
+    /// <summary>What the game says of itself and of the answer it wants.</summary>
+    private static readonly string[] Headers = ["User-Agent: SuperMetroidRebirth", "Accept: application/vnd.github+json"];
 
-    private volatile string? _newer;
+    private string? _newer;
 
     /// <summary>A check for the version the running game was built as; for a build with none, or a game RecompLauncher started, one that asks nothing.</summary>
     public ReleaseCheck()
@@ -42,7 +48,7 @@ public sealed partial class ReleaseCheck : ISessionService
             return;
         if (!RunningVersion().IsMatch(running))
             throw new InvalidOperationException($"The game was built as version \"{running}\", which is not X.Y.Z, with or without a test part.");
-        _ = Ask(running);
+        _ = Ask(running, Godot.Engine.GetMainLoop() as SceneTree ?? throw new InvalidOperationException("The game runs in no scene tree to ask GitHub a frame at a time in."));
     }
 
     /// <summary>The page of the newest full release newer than the running game, once GitHub has said there is one; otherwise null.</summary>
@@ -78,22 +84,70 @@ public sealed partial class ReleaseCheck : ISessionService
     }
 
     /// <summary>Asks GitHub for the releases and keeps the newer one's page; a failure is logged and leaves none.</summary>
-    private async Task Ask(string running)
+    private async Task Ask(string running, SceneTree frames)
     {
         try
         {
-            using HttpResponseMessage response = await Client.GetAsync(Releases).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-            await using Stream body = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-            using JsonDocument releases = await JsonDocument.ParseAsync(body).ConfigureAwait(false);
+            using JsonDocument releases = JsonDocument.Parse(await Fetch(frames));
             _newer = NewestNewer(running, releases.RootElement.EnumerateArray()
                 .Select(release => (Text(release, "tag_name"), Text(release, "html_url"))));
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or KeyNotFoundException or InvalidDataException)
+        catch (Exception exception) when (exception is IOException or JsonException or InvalidOperationException or KeyNotFoundException or InvalidDataException)
         {
             // The owner's ruling (#4586): no newer release is offered, and the failure goes to the log alone.
             GD.PrintErr($"The check for a newer release could not ask GitHub: {exception}");
         }
+    }
+
+    /// <summary>
+    /// GitHub's list of the releases, as it answers: asked through Godot's <see cref="HttpClient"/>, which is worked on
+    /// as each of the tree's frames is drawn, as Godot's own HTTP requests are, so nothing waits for it.
+    /// </summary>
+    /// <exception cref="IOException">GitHub could not be reached, or did not answer with the list.</exception>
+    private static async Task<byte[]> Fetch(SceneTree frames)
+    {
+        using var client = new HttpClient();
+        Expect(client.ConnectToHost(Host, tlsOptions: TlsOptions.Client()), "connect to GitHub");
+        while (client.GetStatus() is HttpClient.Status.Resolving or HttpClient.Status.Connecting)
+            await NextFrame(client, frames);
+        if (client.GetStatus() != HttpClient.Status.Connected)
+            throw new IOException($"GitHub could not be reached: {client.GetStatus()}.");
+        Expect(client.Request(HttpClient.Method.Get, Releases, Headers), "ask GitHub");
+        while (client.GetStatus() == HttpClient.Status.Requesting)
+            await NextFrame(client, frames);
+        if (!client.HasResponse())
+            throw new IOException($"GitHub gave no answer: {client.GetStatus()}.");
+        if (client.GetResponseCode() != (int)HttpClient.ResponseCode.Ok)
+            throw new IOException($"GitHub answered {client.GetResponseCode()}.");
+        using var body = new MemoryStream();
+        while (client.GetStatus() == HttpClient.Status.Body)
+        {
+            byte[] part = client.ReadResponseBodyChunk();
+            if (part.Length == 0)
+                await NextFrame(client, frames);
+            else
+                body.Write(part);
+        }
+
+        if (client.GetStatus() is not (HttpClient.Status.Connected or HttpClient.Status.Disconnected))
+            throw new IOException($"GitHub's answer was cut off: {client.GetStatus()}.");
+        return body.ToArray();
+    }
+
+    /// <summary>Waits for the tree's next frame, then works <paramref name="client"/> on.</summary>
+    /// <exception cref="IOException">The connection failed.</exception>
+    private static async Task NextFrame(HttpClient client, SceneTree frames)
+    {
+        await client.ToSignal(frames, SceneTree.SignalName.ProcessFrame);
+        Expect(client.Poll(), "hear from GitHub");
+    }
+
+    /// <summary>Throws where Godot says <paramref name="doing"/> failed.</summary>
+    /// <exception cref="IOException"><paramref name="error"/> is a failure.</exception>
+    private static void Expect(Error error, string doing)
+    {
+        if (error != Error.Ok)
+            throw new IOException($"The game could not {doing}: {error}.");
     }
 
     /// <summary>The text GitHub gives a release under <paramref name="name"/>.</summary>

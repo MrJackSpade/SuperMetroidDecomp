@@ -50,9 +50,9 @@ public partial class Hopper : Enemy
         // the original's does.
         Random.Restart(37);
         Random.Next();
-        _hop.Curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
-        _hop.AcrossSpeed = Pixels.FromWhole(AcrossSpeed);
-        _hop.FastestPlace = FastestMark * SpeedCurve.PartsPerMark;
+        _hop.Curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
+        _hop.AcrossSpeed = Pixels.FromWhole(Values.AcrossSpeed);
+        _hop.FastestPlace = Values.FastestMark * SpeedCurve.PartsPerMark;
         _hop.FromCeiling = OnCeiling;
         Play(OnCeiling ? "landed_ceiling" : "landed");
     }
@@ -75,7 +75,7 @@ public partial class Hopper : Enemy
                 _doing = Doing.Preparing;
                 return;
             case Doing.Preparing:
-                _hop.CurveStep = _big ? BigHopStep : SmallHopStep;
+                _hop.CurveStep = _big ? Values.BigHopStep : Values.SmallHopStep;
                 _doing = Doing.ChoosingDirection;
                 return;
             case Doing.ChoosingDirection:
@@ -84,7 +84,7 @@ public partial class Hopper : Enemy
                 return;
             case Doing.Starting:
                 Play(OnCeiling ? "jumping_ceiling" : "jumping", restart: true);
-                _hop.Launch(this, Pixels.FromWhole(_big ? BigHopHeight : SmallHopHeight));
+                _hop.Launch(this, Pixels.FromWhole(_big ? Values.BigHopHeight : Values.SmallHopHeight));
                 _doing = Doing.Hopping;
                 return;
             case Doing.Hopping:

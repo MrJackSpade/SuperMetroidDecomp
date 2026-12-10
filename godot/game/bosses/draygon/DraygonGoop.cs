@@ -74,30 +74,30 @@ public partial class DraygonGoop : Projectile
                 return;
             }
 
-            Position = PixelPosition.FromWhole(samus.Position.X.Whole, samus.Position.Y.Whole + _place * StackSpacing + StackTop);
+            Position = PixelPosition.FromWhole(samus.Position.X.Whole, samus.Position.Y.Whole + _place * Values.StackSpacing + Values.StackTop);
             return;
         }
 
         // One a shot has burst has no speed left and stays where it is.
         Position += Velocity.OverOneUpdate;
-        if (Math.Abs(samus.Position.X.Whole - Position.X.Whole) < ReachAcross && Math.Abs(samus.Position.Y.Whole - Position.Y.Whole) < ReachDown)
+        if (Math.Abs(samus.Position.X.Whole - Position.X.Whole) < Values.ReachAcross && Math.Abs(samus.Position.Y.Whole - Position.Y.Whole) < Values.ReachDown)
         {
-            if (samus.SpeedHalvings >= MostStuck)
+            if (samus.SpeedHalvings >= Values.MostStuck)
                 return;
             samus.SpeedHalvings++;
             _place = samus.SpeedHalvings;
-            _left = StuckUpdates;
+            _left = Values.StuckUpdates;
             _stuck = true;
 
             // Sticking ends what a hit left her of being safe from the next, as the cartridge's goop clears her hurt
             // timers: what touches her on the next update hurts her again.
             samus.BeInvincibleFor(0);
             Velocity = PixelVelocity.Zero;
-            PlayTimeline(StuckTimeline);
+            PlayTimeline(Values.StuckTimeline);
             return;
         }
 
-        if (Position.X.Whole < 0 || Position.X.Whole >= ChamberSize || Position.Y.Whole < 0 || Position.Y.Whole >= ChamberSize)
+        if (Position.X.Whole < 0 || Position.X.Whole >= Values.ChamberSize || Position.Y.Whole < 0 || Position.Y.Whole >= Values.ChamberSize)
             Leave(room);
     }
 

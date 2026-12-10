@@ -122,7 +122,7 @@ public partial class MamaTurtle : Enemy
         {
             _doing = Doing.RisingToHover;
             Velocity = Velocity.WithX(Velocity.X.WithWhole(cue == "rise:left" ? -1 : 1));
-            _wait = Countdown.Of(RiseUpdates);
+            _wait = Countdown.Of(Values.RiseUpdates);
             Play("spinning", restart: true);
         }
     }
@@ -184,7 +184,7 @@ public partial class MamaTurtle : Enemy
                 Position += PixelOffset.FromWhole(shudder, -1);
                 if (ridden)
                     ShiftPlayer(PixelOffset.FromWhole(-1, 0));
-                SetShellHeight(AwakeHalfHeight);
+                SetShellHeight(Values.AwakeHalfHeight);
                 if (Room.Mover.MoveAcross(Shell(), Pixels.FromWhole(1), MovesAcross).Blocked)
                     return;
                 Play("leave_shell_left", restart: true);
@@ -212,7 +212,7 @@ public partial class MamaTurtle : Enemy
                 if (_wait.IsRunning)
                     return;
                 // Leftward with Samus in her own pixel, as the cartridge's.
-                _quickening = Position.X.Whole < Target.X.Whole ?Pixels.FromNumber(HoverQuickening) : -Pixels.FromNumber(HoverQuickening);
+                _quickening = Position.X.Whole < Target.X.Whole ?Pixels.FromNumber(Values.HoverQuickening) : -Pixels.FromNumber(Values.HoverQuickening);
                 Velocity = Velocity.WithX(Pixels.Zero);
                 _doing = Doing.Hovering;
                 return;
@@ -230,8 +230,8 @@ public partial class MamaTurtle : Enemy
                     _quickening = Reversed(_quickening);
                     if (before.Whole == -1)
                         _quickening -= Pixels.FromWhole(1);
-                    Room.Shake(WallShakeStrength, WallShakeUpdates, ShakeWay.Across, ShakeReach.Tiles);
-                    Sound(WallSound);
+                    Room.Shake(Values.WallShakeStrength, Values.WallShakeUpdates, ShakeWay.Across, ShakeReach.Tiles);
+                    Sound(Values.WallSound);
                     return;
                 }
 
@@ -243,23 +243,23 @@ public partial class MamaTurtle : Enemy
                     ShiftPlayer(new PixelOffset(-Velocity.X, Pixels.Zero));
                 }
                 Pixels faster = Velocity.X + _quickening;
-                if (faster.Whole >= FastestHover || faster.Whole <= -FastestHover)
-                    faster = faster.WithWhole(Velocity.X.IsNegative ? -FastestHover : FastestHover);
+                if (faster.Whole >= Values.FastestHover || faster.Whole <= -Values.FastestHover)
+                    faster = faster.WithWhole(Velocity.X.IsNegative ? -Values.FastestHover : Values.FastestHover);
                 Velocity = Velocity.WithX(faster);
                 return;
 
             case Doing.RisingToPeak:
-                if (Position.Y.Whole < RiddenPeak)
+                if (Position.Y.Whole < Values.RiddenPeak)
                 {
-                    _wait = Countdown.Of(PeakPause);
+                    _wait = Countdown.Of(Values.PeakPause);
                     _doing = Doing.HoveringAtPeak;
                     Velocity = Velocity.WithY(Pixels.Zero);
                 }
                 else if (IsRiddenByPlayer(Riding.FeetAbove))
                 {
                     // She climbs through everything and alone, and Samus on her is given the climb to move by.
-                    Position += PixelOffset.FromWhole(0, -RiddenClimbSpeed);
-                    ShiftPlayer(PixelOffset.FromWhole(0, -RiddenClimbSpeed));
+                    Position += PixelOffset.FromWhole(0, -Values.RiddenClimbSpeed);
+                    ShiftPlayer(PixelOffset.FromWhole(0, -Values.RiddenClimbSpeed));
                 }
                 else
                 {
@@ -278,8 +278,8 @@ public partial class MamaTurtle : Enemy
                 return;
 
             case Doing.Falling:
-                if (Velocity.Y < Pixels.FromWhole(FastestFall))
-                    Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(FallQuickening));
+                if (Velocity.Y < Pixels.FromWhole(Values.FastestFall))
+                    Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(Values.FallQuickening));
                 // She falls by the whole pixels of her speed alone, and moves nobody with her: one standing on her is
                 // left to fall by their own weight, and one she falls onto is not pushed.
                 bool landed = Room.Mover.TryDown(Shell(), Pixels.FromWhole(Velocity.Y.Whole), MovesDown, out PixelPosition fall).Blocked;

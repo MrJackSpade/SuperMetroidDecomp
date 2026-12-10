@@ -124,7 +124,7 @@ public partial class FileSelectMode : GameMode
             Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Background),
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.BackgroundStarsWidth,
         });
-        _page = Picture("Page", _data.Pages.MainEmpty, PixelPosition.Origin);
+        _page = Picture("Page", _data.Pages["main_empty"], PixelPosition.Origin);
         layer.AddChild(_page);
         _fields = new Node2D { Name = "Fields" };
         layer.AddChild(_fields);

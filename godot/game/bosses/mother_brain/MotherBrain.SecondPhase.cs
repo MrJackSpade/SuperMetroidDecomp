@@ -200,7 +200,7 @@ public partial class MotherBrain
         if (CurrentPose != Pose.Standing)
             return;
         uint roll = Random.Last.Number & 0xFFFF;
-        if (HeadHealth >= FullStrengthHealth)
+        if (HeadHealth >= Values.FullStrengthHealth)
         {
             if (roll < 4096)
                 _fight = Fight.TryAttack;
@@ -492,8 +492,8 @@ public partial class MotherBrain
         PixelPosition at = _handBeamAt + AlongHeading(knock * 256, turn).OverOneUpdate;
         if (at.Y.Whole < 34 || at.Y.Whole >= 206 || at.X.Whole < 2 || at.X.Whole >= 238)
         {
-            Leave(BigExplosionEffect, at);
-            Sound(ExplosionSound, SoundPriority.Low);
+            Leave(Values.BigExplosionEffect, at);
+            Sound(Values.ExplosionSound, SoundPriority.Low);
             Room.Shake(2, 10, ShakeWay.Both, ShakeReach.Tiles);
             return;
         }
@@ -525,8 +525,8 @@ public partial class MotherBrain
                 break;
 
             case "big_breath":
-                if (BigBreathEffect.Length > 0)
-                    LeaveHoldingPlace(BigBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
+                if (Values.BigBreathEffect.Length > 0)
+                    LeaveHoldingPlace(Values.BigBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
                 break;
 
             case "neck":
@@ -546,7 +546,7 @@ public partial class MotherBrain
                 NeckMoves = false;
                 // A laser with no place free in the room is not fired, and not heard.
                 if (Fire("laser", HeadPosition + PixelOffset.FromWhole(16, 4), new PixelVelocity(Shot("laser").Speed, Pixels.Zero)).GetParent() == Room)
-                    Sound(LaserSound);
+                    Sound(Values.LaserSound);
                 break;
 
             case "bomb":
@@ -560,7 +560,7 @@ public partial class MotherBrain
 
             case "charge":
                 Breathes = false;
-                Sound(ChargeSound);
+                Sound(Values.ChargeSound);
                 break;
 
             case "charge_particle":

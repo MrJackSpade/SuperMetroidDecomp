@@ -138,18 +138,18 @@ public partial class Metroid : Enemy
         Play("chasing", restart: true);
         if (hit.Carries(new HitKind(HitKinds.Ice)))
         {
-            FlashFor(IceFlashUpdates);
+            FlashFor(Values.IceFlashUpdates);
             if (hit.Damage >= _iceLeft)
             {
                 _iceLeft = 0;
-                BeginStatus(Frozen, FrozenUpdates);
+                BeginStatus(Frozen, Values.FrozenUpdates);
                 return;
             }
 
             _iceLeft -= hit.Damage;
         }
 
-        Sound(RecoilSound);
+        Sound(Values.RecoilSound);
     }
 
     /// <summary>
@@ -164,7 +164,7 @@ public partial class Metroid : Enemy
     /// </summary>
     private void Drain(Samus samus)
     {
-        int taken = _drained.Take(DrainHundredths, samus.SuitDivisor, samus.Inventory.Amount(Inventory.Energy));
+        int taken = _drained.Take(Values.DrainHundredths, samus.SuitDivisor, samus.Inventory.Amount(Inventory.Energy));
         if (taken > 0)
             samus.Inventory.Lose(Inventory.Energy, taken);
     }
@@ -173,7 +173,7 @@ public partial class Metroid : Enemy
     protected override void Touch(Collider part)
     {
         Player samus = Room.Player;
-        int aimY = samus.Position.Y.Whole - AimAbove;
+        int aimY = samus.Position.Y.Whole - Values.AimAbove;
         if (samus.BodyPowers.Any(power => power.IsActive))
         {
             // Samus's body, when it is a weapon, throws it off rather than hurting it.
@@ -189,16 +189,16 @@ public partial class Metroid : Enemy
 
         if (_moving != Moving.Escaping)
         {
-            if (Room.Session.EnemyPasses % FeedingSoundEvery == FeedingSoundEvery - 1
-                && samus.Inventory.Amount(Inventory.Energy) >= FeedingSoundLeastEnergy)
-                Sound(FeedingSound);
+            if (Room.Session.EnemyPasses % Values.FeedingSoundEvery == Values.FeedingSoundEvery - 1
+                && samus.Inventory.Amount(Inventory.Energy) >= Values.FeedingSoundLeastEnergy)
+                Sound(Values.FeedingSound);
             Drain((Samus)samus);
         }
 
         if (_moving is Moving.Attached or Moving.Escaping)
             return;
         _moving = Moving.Closing;
-        if (Math.Abs(Position.X.Whole - samus.Position.X.Whole) >= LatchDistance || Math.Abs(Position.Y.Whole - aimY) >= LatchDistance)
+        if (Math.Abs(Position.X.Whole - samus.Position.X.Whole) >= Values.LatchDistance || Math.Abs(Position.Y.Whole - aimY) >= Values.LatchDistance)
             return;
         _moving = Moving.Attached;
 
@@ -210,8 +210,8 @@ public partial class Metroid : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        int aimX = Target.X.Whole, aimY = Target.Y.Whole - AimAbove;
-        Pixels fastest = Pixels.FromWhole(FastestChase);
+        int aimX = Target.X.Whole, aimY = Target.Y.Whole - Values.AimAbove;
+        Pixels fastest = Pixels.FromWhole(Values.FastestChase);
         switch (_moving)
         {
             case Moving.Homing:
@@ -261,7 +261,7 @@ public partial class Metroid : Enemy
         if (_escapeMovesLeft == 0)
             return;
         _escapeMovesLeft--;
-        FlashFor(EscapeFlashUpdates);
+        FlashFor(Values.EscapeFlashUpdates);
     }
 
     /// <inheritdoc/>
@@ -273,7 +273,7 @@ public partial class Metroid : Enemy
         // placed by a fresh random number. Killed by a power bomb's blast it leaves only its death's own.
         if (!_killedByMissile)
             return;
-        for (int drop = 0; drop < DropCount; drop++)
+        for (int drop = 0; drop < Values.DropCount; drop++)
         {
             RandomDraw draw = Random.Draw();
             Drop(Drops, PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(draw.Part(0, 5) - 16, draw.Part(8, 5) - 16));
@@ -340,7 +340,7 @@ public partial class Metroid : Enemy
         int apart = (((aim - at) % 256) + 256) % 256;
         if (apart >= 128)
             apart -= 256;
-        return Math.Clamp(32 * apart, -FastestChase, FastestChase);
+        return Math.Clamp(32 * apart, -Values.FastestChase, Values.FastestChase);
     }
 
     /// <summary>Moves one of its outer visuals on by one update.</summary>

@@ -16,7 +16,7 @@ public sealed class RunningState : PlayerState
     private bool _hadSpeed;
 
     /// <summary>Where the player aimed as this update's input was asked.</summary>
-    private Shared.Aim _aimed;
+    private Aim _aimed;
 
     /// <inheritdoc/>
     public override FormAsked? EntersIn(Player owner) => new FormAsked(Player.Standing);
@@ -27,15 +27,15 @@ public sealed class RunningState : PlayerState
         _aimed = owner.Aim;
         owner.AimFromInput();
         _hadSpeed = !owner.Velocity.X.IsZero;
-        if (owner.CanCrouch && owner.CrouchWhileRunning && owner.Input.WasPressed(GameAction.Down))
+        if (owner.Values.CanCrouch && owner.Values.CrouchWhileRunning && owner.Input.WasPressed(GameAction.Down))
             return owner.Crouch();
         if (owner.JumpPressed)
             return new JumpingState();
         if (owner.Intent == 0)
-            return owner.Aim == Shared.Aim.Forward ? null : new StandingState();
+            return owner.Aim == Aim.Forward ? null : new StandingState();
         if ((owner.Intent > 0) == (owner.Facing == Rebirth.Shared.Facing.Right))
             return this;
-        if (owner.TurnPictures.Length > 0)
+        if (owner.Values.TurnPictures.Length > 0)
             return new TurningState();
         owner.TurnAround();
         return this;

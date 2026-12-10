@@ -47,7 +47,7 @@ public partial class Hibashi : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _rest = Countdown.Of(FirstWait);
+        _rest = Countdown.Of(Values.FirstWait);
         Flame.Enabled = false;
         Visual?.SetShown(false);
     }
@@ -67,7 +67,7 @@ public partial class Hibashi : Enemy
         if (parts.Length != 3 || parts[0] != "reach")
             return;
         int rise = int.Parse(parts[1], CultureInfo.InvariantCulture), halfHeight = int.Parse(parts[2], CultureInfo.InvariantCulture);
-        Flame.Rect = new PixelRect(-HalfWidth, -rise - halfHeight, HalfWidth * 2, halfHeight * 2);
+        Flame.Rect = new PixelRect(-Values.HalfWidth, -rise - halfHeight, Values.HalfWidth * 2, halfHeight * 2);
         Flame.Enabled = true;
     }
 

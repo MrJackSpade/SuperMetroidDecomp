@@ -26,5 +26,5 @@ public sealed partial class GrappleLineData
     public int EndUpdates { get; set; }
 
     /// <summary>Where its pictures lie from its points.</summary>
-    public Point Offset { get; set; }
+    public Point Offset { get; set; } = new();
 }

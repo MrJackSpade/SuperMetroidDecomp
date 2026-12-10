@@ -191,7 +191,7 @@ public partial class MotherBrain
     private void BeginDescent()
     {
         foreach (PixelPosition dust in _sealedWallDust)
-            Leave(DustEffect, dust);
+            Leave(Values.DustEffect, dust);
         foreach (string patch in _sealedWallPatches)
             Room.Play(PatchSequence.Applying(patch));
         CurrentStage = Stage.Descent;
@@ -257,7 +257,7 @@ public partial class MotherBrain
                 // Each step of her brain's grey shows from the update it is reached on.
                 if (--_greyWait <= 0)
                 {
-                    _greyWait = FakeDeathGreyStepUpdates;
+                    _greyWait = Values.FakeDeathGreyStepUpdates;
                     Colours.ShowFakeDeathGrey(_greyStep);
                     if (++_greyStep >= Colours.FakeDeathSteps)
                         _descent = Descent.CollapseTubes;
@@ -287,8 +287,8 @@ public partial class MotherBrain
             return;
         PixelPosition at = _fakeDeathExplosions[_nextExplosion];
         _nextExplosion = (_nextExplosion + 1) % _fakeDeathExplosions.Count;
-        Leave((Random.Last.Number & 0xFFFF) < 16384 ? SmokeEffect : ExplosionEffect, at);
-        Sound(ExplosionSound);
+        Leave((Random.Last.Number & 0xFFFF) < 16384 ? Values.SmokeEffect : Values.ExplosionEffect, at);
+        Sound(Values.ExplosionSound);
     }
 
     /// <summary>The pipes of her tank let go one after another; where each stood is cleared the update after it falls.</summary>
@@ -311,7 +311,7 @@ public partial class MotherBrain
                 if (!Room.HasFreePlace)
                     return;
                 Fire(shot, from, PixelVelocity.Zero);
-                Leave(DustEffect, PixelPosition.FromWhole(drop.X, drop.Y + TopTubeDustBelow));
+                Leave(Values.DustEffect, PixelPosition.FromWhole(drop.X, drop.Y + TopTubeDustBelow));
                 return;
             }
 
@@ -377,7 +377,7 @@ public partial class MotherBrain
                     continue;
                 tube.SmokeWait = 9;
                 tube.SmokePuff = (tube.SmokePuff + 1) % TubeSmokeAcross.Length;
-                Leave(DustEffect, PixelPosition.FromWhole(tube.Sprite.Position.X.Whole + TubeSmokeAcross[tube.SmokePuff], 208));
+                Leave(Values.DustEffect, PixelPosition.FromWhole(tube.Sprite.Position.X.Whole + TubeSmokeAcross[tube.SmokePuff], 208));
                 continue;
             }
 
@@ -394,8 +394,8 @@ public partial class MotherBrain
             }
 
             // It bursts.
-            Leave(ExplosionEffect, tube.Sprite.Position);
-            Sound(ExplosionSound);
+            Leave(Values.ExplosionEffect, tube.Sprite.Position);
+            Sound(Values.ExplosionSound);
             PipePlace held = _pipePlaces.Single(place => ReferenceEquals(place.Holder, tube));
             (held.Holder, held.PartLeft) = (null, tube.Sprite.Position.Y.Fraction);
         }
@@ -462,7 +462,7 @@ public partial class MotherBrain
             case Ascent.SetUpBrain:
                 BrainOnNeck = true;
                 BodyTouches = false;
-                HeadHealth = SecondPhaseHealth;
+                HeadHealth = Values.SecondPhaseHealth;
                 (_ascent, PhaseTimer) = (Ascent.PauseForSuspense, 129);
                 goto case Ascent.PauseForSuspense;
 
@@ -509,9 +509,9 @@ public partial class MotherBrain
                     break;
                 if (_ascentDust.Count > 0)
                 {
-                    Leave(Random.Last.Part(8, 1) == 1 ? BigDustEffect : DustEffect, _ascentDust[_nextDust]);
+                    Leave(Random.Last.Part(8, 1) == 1 ? Values.BigDustEffect : Values.DustEffect, _ascentDust[_nextDust]);
                     _nextDust = (_nextDust + 1) % _ascentDust.Count;
-                    Sound(AscentDustSound);
+                    Sound(Values.AscentDustSound);
                 }
 
                 Position -= PixelOffset.FromWhole(0, 2);
@@ -537,7 +537,7 @@ public partial class MotherBrain
                     break;
                 if (_greyStep > 0)
                 {
-                    _greyWait = FromGreyStepUpdates;
+                    _greyWait = Values.FromGreyStepUpdates;
                     Colours.ShowFakeDeathReturn(Colours.FakeDeathSteps - _greyStep--);
                     break;
                 }

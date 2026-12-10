@@ -51,7 +51,7 @@ public partial class Corpse : Enemy
     protected override void OnEnterRoom()
     {
         _crumble = null;
-        Play(LiesIn);
+        Play(Values.LiesIn);
     }
 
     /// <inheritdoc/>
@@ -60,7 +60,7 @@ public partial class Corpse : Enemy
         if (_crumble is null)
         {
             if (PlayerRestsAgainstIt())
-                _crumble = new RowCrumble(Rows, DisturbedUpdates);
+                _crumble = new RowCrumble(Values.Rows, Values.DisturbedUpdates);
             return;
         }
 
@@ -78,7 +78,7 @@ public partial class Corpse : Enemy
     /// <summary>Starts it crumbling at once.</summary>
     private void Crumble()
     {
-        _crumble ??= new RowCrumble(Rows);
+        _crumble ??= new RowCrumble(Values.Rows);
         _crumble.StartNow();
     }
 
@@ -90,9 +90,9 @@ public partial class Corpse : Enemy
     {
         RandomDraw roll = Random.Last;
         int spread = roll.Part(1, 1) * 2 + roll.Part(3, 2) * 8;
-        if (DustEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, DustEffect), Position + PixelOffset.FromWhole(DustFrom.X + spread, DustFrom.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        if (Values.DustEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.DustEffect), Position + PixelOffset.FromWhole(DustFrom.X + spread, DustFrom.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Room.Session.EnemyPasses % 8 == 0)
-            Sound(DustSound);
+            Sound(Values.DustSound);
     }
 }

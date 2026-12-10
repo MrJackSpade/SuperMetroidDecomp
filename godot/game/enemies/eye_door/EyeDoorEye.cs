@@ -136,17 +136,17 @@ public partial class EyeDoorEye : Enemy
         bool super = hit.Carries(new HitKind(HitKinds.SuperMissile));
         if (!super && !hit.Carries(new HitKind(HitKinds.Missile)))
         {
-            Sound(DudSound);
+            Sound(Values.DudSound);
             return;
         }
 
-        Sound(HitSound);
+        Sound(Values.HitSound);
         LeaveSmoke();
         LeaveSmoke();
         LeaveSmoke();
         LeaveSmoke();
-        _hits = super ? HitsToDestroy : _hits + 1;
-        if (_hits < HitsToDestroy)
+        _hits = super ? Values.HitsToDestroy : _hits + 1;
+        if (_hits < Values.HitsToDestroy)
         {
             Begin(Doing.Flinching, "flinching");
             return;
@@ -196,7 +196,7 @@ public partial class EyeDoorEye : Enemy
                 break;
             case "shoot":
                 Fire("spit", Position + (Facing == Facing.Left ? _spitFromLeft : _spitFromRight), PixelVelocity.Zero);
-                Sound(SpitSound);
+                Sound(Values.SpitSound);
                 break;
             case "smoke":
                 LeaveSmoke();
@@ -288,14 +288,14 @@ public partial class EyeDoorEye : Enemy
     private void LeaveSmoke()
     {
         RandomDraw roll = Random.Last;
-        if (Leave(SmokeEffect, Position + _smokeAt + PixelOffset.FromWhole(roll.Part(_smokeAcross.From, _smokeAcross.Digits), roll.Part(_smokeDown.From, _smokeDown.Digits))))
+        if (Leave(Values.SmokeEffect, Position + _smokeAt + PixelOffset.FromWhole(roll.Part(_smokeAcross.From, _smokeAcross.Digits), roll.Part(_smokeDown.From, _smokeDown.Digits))))
             Random.Draw();
     }
 
     /// <summary>Leaves the puff of its destruction on its middle. A number is drawn for it too, if it was made, as for any smoke of its.</summary>
     private void LeavePuff()
     {
-        if (Leave(PuffEffect, Position + _puffAt))
+        if (Leave(Values.PuffEffect, Position + _puffAt))
             Random.Draw();
     }
 

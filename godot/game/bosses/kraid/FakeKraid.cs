@@ -55,7 +55,7 @@ public partial class FakeKraid : Enemy
     /// <inheritdoc/>
     protected override void OnDied()
     {
-        for (int drop = 0; drop < DeathDrops; drop++)
+        for (int drop = 0; drop < Values.DeathDrops; drop++)
         {
             RandomDraw draw = Random.Draw();
             Drop(Drops, Position + PixelOffset.FromWhole(draw.Part(0, 5) - 16, draw.Part(8, 5) - 16));
@@ -75,7 +75,7 @@ public partial class FakeKraid : Enemy
 
         // A spike with no place free in the room is not fired, and not heard.
         if (spike.GetParent() == Room && EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
-            Sound(SpikeSound);
+            Sound(Values.SpikeSound);
     }
 
     /// <inheritdoc/>
@@ -95,7 +95,7 @@ public partial class FakeKraid : Enemy
                 }
                 else
                 {
-                    reverse = Room.Mover.MoveAcross(MovingBody(), _walking.Toward(Pixels.FromWhole(StepPixels)), StridesAcross).Blocked;
+                    reverse = Room.Mover.MoveAcross(MovingBody(), _walking.Toward(Pixels.FromWhole(Values.StepPixels)), StridesAcross).Blocked;
                 }
 
                 if (reverse)
@@ -123,7 +123,7 @@ public partial class FakeKraid : Enemy
 
             case "cry":
                 if (EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
-                    Sound(CrySound);
+                    Sound(Values.CrySound);
                 break;
 
             default:

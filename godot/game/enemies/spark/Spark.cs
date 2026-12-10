@@ -25,7 +25,7 @@ public partial class Spark : Enemy, IShocksGrapple
     protected override SparkValues NewValues() => new();
 
     /// <summary>Her grapple's line touching it takes its own touch's damage from her.</summary>
-    public int GrappleShock => ContactDamage;
+    public int GrappleShock => Values.ContactDamage;
 
     /// <summary>What a spark does.</summary>
     public enum Kind
@@ -93,7 +93,7 @@ public partial class Spark : Enemy, IShocksGrapple
             if (Room.HasFreePlace)
             {
                 Pixels drift = _drifts[Random.Draw().Part(2, 3)];
-                Fire("falling_spark", Position + PixelOffset.FromWhole(0, DripBelow), new PixelVelocity(drift, Pixels.Zero));
+                Fire("falling_spark", Position + PixelOffset.FromWhole(0, Values.DripBelow), new PixelVelocity(drift, Pixels.Zero));
             }
 
             _spell = Countdown.Of(SpellUpdates);
@@ -102,6 +102,6 @@ public partial class Spark : Enemy, IShocksGrapple
 
         _on = !_on;
         Play(_on ? "flicker_on" : "flicker_out", restart: true);
-        _spell = Countdown.Of(_on ? SpellUpdates : SpellUpdates + ExtraOffUpdates);
+        _spell = Countdown.Of(_on ? SpellUpdates : SpellUpdates + Values.ExtraOffUpdates);
     }
 }

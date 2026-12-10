@@ -146,7 +146,7 @@ public sealed class SpriteSheetLayout
     }
 
     /// <summary>The space an image keeps before it (a negative spacer) or after it (a positive one), its own.</summary>
-    private int Spacer(string image) => _images[image]?["spacer"]?.GetValue<int>() ?? 0;
+    private int Spacer(string image) => Image(image).Spacer ?? 0;
 
     /// <summary>Cuts <paramref name="sheet"/> into its images, each by its name, as SpriteSomething cuts a sheet.</summary>
     public Dictionary<string, SheetPixels> Cut(SheetPixels sheet)

@@ -8,7 +8,7 @@ public sealed partial class OverlayLookData
     public TimelineData Timeline { get; set; } = new();
 
     /// <summary>How far it drifts each update.</summary>
-    public FinePoint Drift { get; set; }
+    public FinePoint Drift { get; set; } = new();
 
     /// <summary>How far it follows the room for each pixel the view moves.</summary>
     public Pixels FollowsRoom { get; set; }

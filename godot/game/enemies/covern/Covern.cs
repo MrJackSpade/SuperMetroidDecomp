@@ -82,7 +82,7 @@ public partial class Covern : Enemy
     {
         Play("floating");
         Visual?.SetShown(false);
-        _wait = Countdown.Of(ReappearanceDelay + FirstExtraDelay);
+        _wait = Countdown.Of(Values.ReappearanceDelay + Values.FirstExtraDelay);
         // It starts dark, and its first appearance brightens it from there.
         BeginFade(_brightening);
         if (Visual is { } visual)
@@ -128,8 +128,8 @@ public partial class Covern : Enemy
                 Visual?.SetShown(true);
                 _doing = Doing.Bobbing;
                 _appearedAtY = Position.Y.Whole;
-                _wait = Countdown.Of(VisibleUpdates);
-                Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromNumber(BobStartSpeed));
+                _wait = Countdown.Of(Values.VisibleUpdates);
+                Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromNumber(Values.BobStartSpeed));
                 _course = (0, 0);
                 _lastSamus = (Target.X.Whole, Target.Y.Whole);
                 _hasStillBox = false;
@@ -137,7 +137,7 @@ public partial class Covern : Enemy
 
             case Doing.Bobbing:
                 Position += new PixelOffset(Pixels.Zero, Velocity.Y);
-                Pixels pull = Pixels.FromNumber(BobQuickening);
+                Pixels pull = Pixels.FromNumber(Values.BobQuickening);
                 Velocity = Velocity.WithY(Velocity.Y + (Position.Y.Whole < _appearedAtY ? pull : -pull));
                 if (!Ends(ref _wait))
                     return;
@@ -150,7 +150,7 @@ public partial class Covern : Enemy
                     return;
                 _doing = Doing.Away;
                 Visual?.SetShown(false);
-                _wait = Countdown.Of(ReappearanceDelay);
+                _wait = Countdown.Of(Values.ReappearanceDelay);
                 return;
 
             default:
@@ -201,17 +201,17 @@ public partial class Covern : Enemy
         }
         else
         {
-            _still = Countdown.Of(StillUpdates);
+            _still = Countdown.Of(Values.StillUpdates);
             int across = Math.Sign(samus.X - _lastSamus.X), down = Math.Sign(samus.Y - _lastSamus.Y);
             if (across != _course.X)
             {
                 _course = (across, _course.Y);
-                _steady = Countdown.Of(SteadyCourseUpdates);
+                _steady = Countdown.Of(Values.SteadyCourseUpdates);
             }
             else if (down != _course.Y)
             {
                 _course = (_course.X, down);
-                _steady = Countdown.Of(SteadyCourseUpdates);
+                _steady = Countdown.Of(Values.SteadyCourseUpdates);
             }
             else if (Ends(ref _steady))
             {
@@ -231,12 +231,12 @@ public partial class Covern : Enemy
         // Only its whole pixels are put there: the part of a pixel its last bobbing left it at stays.
         int down = _course is (1, -1) ? 0 : _course.Y;
         Position = new PixelPosition(
-            Position.X.WithWhole(samus.X + _course.X * LeadDistance), Position.Y.WithWhole(samus.Y + down * LeadDistance));
+            Position.X.WithWhole(samus.X + _course.X * Values.LeadDistance), Position.Y.WithWhole(samus.Y + down * Values.LeadDistance));
         _doing = Doing.Brightening;
         _flickerWait = Countdown.Of(1);
         _flickerStep = 0;
-        _still = Countdown.Of(StillUpdates);
-        _steady = Countdown.Of(SteadyCourseUpdates);
+        _still = Countdown.Of(Values.StillUpdates);
+        _steady = Countdown.Of(Values.SteadyCourseUpdates);
     }
 
     /// <summary>Moves its flicker on by one update: at the end of a step that shows it, it is shown.</summary>

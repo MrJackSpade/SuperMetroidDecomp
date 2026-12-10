@@ -39,4 +39,7 @@ public sealed partial class SpriteSheetImageData
 
     /// <summary>How many times larger it is drawn on the sheet.</summary>
     public int? Scale { get; set; }
+
+    /// <summary>The space it keeps before it (a negative spacer) or after it (a positive one); none where it gives none.</summary>
+    public int? Spacer { get; set; }
 }

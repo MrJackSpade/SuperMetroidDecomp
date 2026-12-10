@@ -101,8 +101,8 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// </summary>
     private void LeavePuff()
     {
-        if (!_hidden && PuffEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, PuffEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        if (!_hidden && Values.PuffEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.PuffEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
     }
 
     /// <inheritdoc/>
@@ -166,7 +166,7 @@ public partial class Rinka : Enemy, IReachedByBlast
             case "fire":
                 Hide(false);
                 _inHiding = false;
-                (_doing, _aim) = (Doing.Aiming, AimUpdates);
+                (_doing, _aim) = (Doing.Aiming, Values.AimUpdates);
                 break;
             default:
                 throw new InvalidOperationException($"A Rinka's timeline gives it the cue \"{cue}\", which it does not know.");
@@ -190,7 +190,7 @@ public partial class Rinka : Enemy, IReachedByBlast
                 // 256ths of a pixel split along it with what is finer dropped.
                 int aim = CartridgeAngles.AimAngle(
                     Room.Player.Position.X.Whole - Position.X.Whole, Room.Player.Position.Y.Whole - Position.Y.Whole);
-                Pixels speed = Pixels.FromNumber(Speed);
+                Pixels speed = Pixels.FromNumber(Values.Speed);
                 int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
                 Velocity = new PixelVelocity(
                     FromTwoFiftySixths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + QuarterTurn)),
@@ -258,8 +258,8 @@ public partial class Rinka : Enemy, IReachedByBlast
         PixelRect screen = Room.Session.PlayView;
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x >= 0 && y >= 0 &&
-            x >= screen.Left - ViewMargin && x < screen.Right + ViewMargin &&
-            y >= screen.Top - ViewMargin && y < screen.Bottom + ViewMargin;
+            x >= screen.Left - Values.ViewMargin && x < screen.Right + Values.ViewMargin &&
+            y >= screen.Top - Values.ViewMargin && y < screen.Bottom + Values.ViewMargin;
     }
 
     private void Hide(bool hidden)

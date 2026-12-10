@@ -88,7 +88,7 @@ public partial class EyeDoorSpit : Projectile
     private void Burst()
     {
         _flying = false;
-        PlayTimeline(BurstTimeline);
+        PlayTimeline(Values.BurstTimeline);
     }
 
     /// <summary>So many 256ths of a pixel.</summary>

@@ -93,7 +93,7 @@ public partial class WallPirate : SpacePirate
                 _doing = Doing.Attacking;
                 break;
             case "fire":
-                PixelPosition muzzle = PixelPosition.FromWhole(Position.X.Whole + (side == Facing.Left ? -MuzzleAhead : MuzzleAhead), Position.Y.Whole - MuzzleAbove);
+                PixelPosition muzzle = PixelPosition.FromWhole(Position.X.Whole + (side == Facing.Left ? -Values.MuzzleAhead : Values.MuzzleAhead), Position.Y.Whole - Values.MuzzleAbove);
                 // A laser that takes a place asks for its sound a second time, as the cartridge's wall pirate does; one
                 // with no place free in the room is not made, and is not heard.
                 Projectile laser = Fire("laser", muzzle, new PixelVelocity(side.Toward(Pixels.FromWhole(LaserSpeed)), Pixels.Zero));
@@ -116,7 +116,7 @@ public partial class WallPirate : SpacePirate
     {
         if (_doing == Doing.Climbing)
         {
-            if (Math.Abs(Target.Y.Whole - Position.Y.Whole) < DetectionBand)
+            if (Math.Abs(Target.Y.Whole - Position.Y.Whole) < Values.DetectionBand)
                 Play(Wall == Facing.Left ? "fire_and_jump_right" : "fire_and_jump_left", restart: true);
             return;
         }
@@ -128,8 +128,8 @@ public partial class WallPirate : SpacePirate
         Position = new PixelPosition(
             Position.X.WithWhole(_arcCentre.X + CartridgeAngles.CircleSine(_arcAngle + Turns.PerTurn / 2, JumpSpan / 2).Whole),
             Position.Y.WithWhole(_arcCentre.Y - CartridgeAngles.CircleCosine(_arcAngle, JumpSpan / 4).Whole));
-        int turn = SlowJump ? SlowJumpTurn : FastJumpTurn;
-        int shortBy = SlowJump ? SlowJumpShortBy : 0;
+        int turn = SlowJump ? Values.SlowJumpTurn : Values.FastJumpTurn;
+        int shortBy = SlowJump ? Values.SlowJumpShortBy : 0;
         bool right = Wall == Facing.Right;
         _arcAngle = Turns.Wrap(_arcAngle + (right ? -turn : turn));
         if (_arcAngle != (right ? 3 * Turns.PerTurn / 4 - shortBy : Turns.PerTurn / 4 + shortBy))
@@ -148,10 +148,10 @@ public partial class WallPirate : SpacePirate
     private void SnapToWall()
     {
         int x = Position.X.Whole;
-        int within = ((x % BlockSize) + BlockSize) % BlockSize;
+        int within = ((x % Values.BlockSize) + Values.BlockSize) % Values.BlockSize;
         int start = x - within;
-        int half = BlockSize / 2;
-        Position = new PixelPosition(Position.X.WithWhole(within < BlockSize * 11 / 16 ? start + within / half * half : start + BlockSize), Position.Y);
+        int half = Values.BlockSize / 2;
+        Position = new PixelPosition(Position.X.WithWhole(within < Values.BlockSize * 11 / 16 ? start + within / half * half : start + Values.BlockSize), Position.Y);
     }
 
     /// <summary>

@@ -39,7 +39,7 @@ public partial class PipeBug : Enemy
     protected override void OnEnterRoom()
     {
         _pipe = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
-        _rest = Countdown.Of(RespawnWait);
+        _rest = Countdown.Of(Values.RespawnWait);
         Play("rising_left");
         Visual?.SetShown(false);
     }
@@ -57,10 +57,10 @@ public partial class PipeBug : Enemy
 
             case Doing.WaitingForSamus:
                 int below = Target.Y.Whole - Position.Y.Whole;
-                if (below >= 0 || below < -TriggerTop)
+                if (below >= 0 || below < -Values.TriggerTop)
                     return;
                 Facing = Target.X.Whole - Position.X.Whole < 0 ? Facing.Left : Facing.Right;
-                if (Math.Abs(Position.X.Whole - Target.X.Whole) >= TriggerWidth)
+                if (Math.Abs(Position.X.Whole - Target.X.Whole) >= Values.TriggerWidth)
                     return;
                 Now = Doing.Emerging;
                 Visual?.SetShown(true);
@@ -73,14 +73,14 @@ public partial class PipeBug : Enemy
                 Pixels y = Position.Y;
                 int fine = y.Fraction;
                 Position = new PixelPosition(Position.X, Pixels.FromParts(y.Whole - (fine == 0 ? 2 : 1), (fine + Pixels.FractionsPerPixel - 1) % Pixels.FractionsPerPixel));
-                if (_pipe.Y.Whole - EmergenceHeight < Position.Y.Whole || Position.Y.Whole >= Target.Y.Whole)
+                if (_pipe.Y.Whole - Values.EmergenceHeight < Position.Y.Whole || Position.Y.Whole >= Target.Y.Whole)
                     return;
                 Play(Facing == Facing.Left ? "shooting_left" : "shooting_right");
                 Now = Doing.Flying;
                 return;
 
             case Doing.Flying:
-                Position += PixelOffset.FromWhole(Facing == Facing.Left ? -FlightStep : FlightStep, 0);
+                Position += PixelOffset.FromWhole(Facing == Facing.Left ? -Values.FlightStep : Values.FlightStep, 0);
                 // It flies on until its middle has passed the right edge of the enemies' view, or its body has wholly
                 // passed the left, or the room's: the cartridge's square, and the display too without TAS SYNC (#4564).
                 PixelRect view = EnemyView.Of(Room);
@@ -91,7 +91,7 @@ public partial class PipeBug : Enemy
                 Position = new PixelPosition(_pipe.X, Pixels.FromParts(_pipe.Y.Whole, _pipe.Y.Whole % Pixels.FractionsPerPixel));
                 Play("rising_left");
                 Visual?.SetShown(false);
-                _rest = Countdown.Of(RespawnWait);
+                _rest = Countdown.Of(Values.RespawnWait);
                 Now = Doing.Resting;
                 return;
 

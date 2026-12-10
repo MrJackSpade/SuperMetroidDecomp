@@ -46,7 +46,7 @@ public partial class Geega : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         _pipe = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         Position = _pipe;
         Play(Flying);
@@ -62,11 +62,11 @@ public partial class Geega : Enemy
         {
             case Doing.WaitingForSamus:
                 int ahead = Target.X.Whole - Position.X.Whole;
-                bool inFront = Facing == Facing.Left ? ahead < 0 && ahead >= -TriggerDistance : ahead >= 0 && ahead < TriggerDistance;
-                if (!inFront || Math.Abs(Position.Y.Whole - Target.Y.Whole) >= TriggerHeight)
+                bool inFront = Facing == Facing.Left ? ahead < 0 && ahead >= -Values.TriggerDistance : ahead >= 0 && ahead < Values.TriggerDistance;
+                if (!inFront || Math.Abs(Position.Y.Whole - Target.Y.Whole) >= Values.TriggerHeight)
                     return;
                 Visual?.SetShown(true);
-                _delay = Countdown.Of(EmergenceDelay);
+                _delay = Countdown.Of(Values.EmergenceDelay);
                 _doing = Doing.AboutToFly;
                 return;
 
@@ -85,10 +85,10 @@ public partial class Geega : Enemy
                 if (GoneBackToPipe() || _doing == Doing.FlyingOn)
                     return;
                 int toSamus = Facing == Facing.Left ? Position.X.Whole - Target.X.Whole : Target.X.Whole - Position.X.Whole;
-                if (toSamus >= SwoopDistance)
+                if (toSamus >= Values.SwoopDistance)
                     return;
                 _doing = Doing.Dipping;
-                _place = SwoopStartMark * SpeedCurve.PartsPerMark;
+                _place = Values.SwoopStartMark * SpeedCurve.PartsPerMark;
                 Play(Facing == Facing.Left ? "arcing_left" : "arcing_right", restart: true);
                 return;
 

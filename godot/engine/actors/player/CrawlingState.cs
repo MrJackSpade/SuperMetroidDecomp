@@ -485,18 +485,18 @@ public sealed class CrawlingState : PlayerState
             return;
         }
 
-        bool bounces = owner.CrawlBounceSpeed > 0;
-        if (bounces && _bounces == 0 && owner.LandedAtLeast(owner.CrawlBounceFallSpeed))
+        bool bounces = owner.Values.CrawlBounceSpeed > 0;
+        if (bounces && _bounces == 0 && owner.LandedAtLeast(owner.Values.CrawlBounceFallSpeed))
         {
             _bounces = 1;
-            owner.Rise(Pixels.FromNumber(owner.CrawlBounceSpeed));
+            owner.Rise(Pixels.FromNumber(owner.Values.CrawlBounceSpeed));
             return;
         }
 
         if (bounces && _bounces == 1)
         {
             _bounces = 2;
-            owner.Rise(Pixels.FromNumber(owner.CrawlSecondBounceSpeed));
+            owner.Rise(Pixels.FromNumber(owner.Values.CrawlSecondBounceSpeed));
             return;
         }
 

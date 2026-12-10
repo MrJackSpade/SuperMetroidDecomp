@@ -77,7 +77,7 @@ public sealed class SpacetimeTravel : ISessionService
     private PixelPosition OpenPlace(Room room)
     {
         Player samus = room.Player;
-        var body = new PixelRect(-samus.HalfWidth, -samus.HalfHeight, samus.HalfWidth * 2, samus.HalfHeight * 2);
+        var body = new PixelRect(-samus.Values.HalfWidth, -samus.HalfHeight, samus.Values.HalfWidth * 2, samus.HalfHeight * 2);
         Terrain terrain = room.Terrain;
         int size = terrain.TileSize;
         var open = new List<PixelPosition>();

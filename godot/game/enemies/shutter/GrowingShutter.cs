@@ -76,7 +76,7 @@ public partial class GrowingShutter : Enemy
                 return;
             _growing = true;
             if (EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
-                Sound(ActivationSound);
+                Sound(Values.ActivationSound);
             return;
         }
 

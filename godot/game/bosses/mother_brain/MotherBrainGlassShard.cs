@@ -28,8 +28,8 @@ public partial class MotherBrainGlassShard : Projectile
     protected override void OnLaunched(Room room)
     {
         LoadValues(room.Content);
-        if (SparkleSpread < 2 || !BitOperations.IsPow2(SparkleSpread))
-            throw new InvalidOperationException($"A shard of Mother Brain's glass has a sparkle spread of {SparkleSpread}, which is not a power of two.");
+        if (Values.SparkleSpread < 2 || !BitOperations.IsPow2(Values.SparkleSpread))
+            throw new InvalidOperationException($"A shard of Mother Brain's glass has a sparkle spread of {Values.SparkleSpread}, which is not a power of two.");
         // It moves itself, so that it sheds its sparkles from where it has just moved to.
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -39,13 +39,13 @@ public partial class MotherBrainGlassShard : Projectile
     protected override void BeforeTravel(Room room)
     {
         Position += _speed.OverOneUpdate;
-        if (Position.Y.Whole >= Bottom)
+        if (Position.Y.Whole >= Values.Bottom)
         {
             Leave(room);
             return;
         }
 
-        _speed = _speed.WithY(_speed.Y + Pixels.FromNumber(Gravity));
+        _speed = _speed.WithY(_speed.Y + Pixels.FromNumber(Values.Gravity));
         // One update in four it sheds a sparkle: when the sixth and eleventh binary digits of a fresh number are both clear.
         GameRandom random = room.Session.Random;
         RandomDraw roll = random.Draw();
@@ -56,10 +56,10 @@ public partial class MotherBrainGlassShard : Projectile
         // drawn for where it would have lain.
         if (!room.HasFreePlace)
             return;
-        int bits = BitOperations.Log2((uint)SparkleSpread);
-        int across = random.Draw().Part(0, bits) - SparkleCentre, down = random.Draw().Part(0, bits) - SparkleCentre;
+        int bits = BitOperations.Log2((uint)Values.SparkleSpread);
+        int across = random.Draw().Part(0, bits) - Values.SparkleCentre, down = random.Draw().Part(0, bits) - Values.SparkleCentre;
         // The sparkle holds one of those places while it plays, as the cartridge's does.
-        room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, SparkleEffect), Position + PixelOffset.FromWhole(across, down), holdsPlace: true));
+        room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.SparkleEffect), Position + PixelOffset.FromWhole(across, down), holdsPlace: true));
     }
 
     /// <summary>Reads its values from its data file.</summary>

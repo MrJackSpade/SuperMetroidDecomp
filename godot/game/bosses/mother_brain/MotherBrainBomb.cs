@@ -56,8 +56,8 @@ public partial class MotherBrainBomb : Projectile
         // takes the highest free place, and is not made with none free; and what it drops comes last.
         Room room = Room;
         End(room);
-        if (DustEffect.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, DustEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        if (Values.DustEffect.Length > 0)
+            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.DustEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Settings.Drops is { } drops)
             Pickup.Dropped(room, drops, Position);
         return HitResult.Destroyed;
@@ -95,11 +95,11 @@ public partial class MotherBrainBomb : Projectile
 
         _speed = _speed.WithY(_speed.Y + pull);
         Position += _speed.OverOneUpdate;
-        if (Position.X.Whole >= RightWall)
+        if (Position.X.Whole >= Values.RightWall)
             _speed = _speed.WithX(-_speed.X);
-        if (Position.Y.Whole < Floor)
+        if (Position.Y.Whole < Values.Floor)
             return;
-        Position = new PixelPosition(Position.X, Position.Y.WithWhole(Floor));
+        Position = new PixelPosition(Position.X, Position.Y.WithWhole(Values.Floor));
         _speed = new PixelVelocity(_speed.X.IsNegative ? -BounceSpeed : BounceSpeed, BounceRise);
         _bounce++;
     }
@@ -111,17 +111,17 @@ public partial class MotherBrainBomb : Projectile
         // is one of the enemies' shots on the cartridge, and is not made with no place free. Its fire is what it goes
         // on into, playing its first update in this same turn, as the cartridge's place goes on with the fire.
         Leave(room);
-        if (Flare.Length > 0)
+        if (Values.Flare.Length > 0)
         {
-            var fire = (RidleyFireball)ShotType.Read(room.Content, Flare).Launch(Position, PixelVelocity.Zero, Side, Launcher, Hit.Source);
-            (fire.Afterburns, fire.RunsAcross, fire.FlameDamage) = (Flames, true, FlameDamage);
+            var fire = (RidleyFireball)ShotType.Read(room.Content, Values.Flare).Launch(Position, PixelVelocity.Zero, Side, Launcher, Hit.Source);
+            (fire.Afterburns, fire.RunsAcross, fire.FlameDamage) = (Flames, true, Values.FlameDamage);
             GoOnInto(room, fire);
         }
 
-        if (ExplosionEffect.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, ExplosionEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-        if (ExplosionSound.Length > 0)
-            room.Session.Sounds.Request(ExplosionSound, priority: SoundPriority.Low, from: this);
+        if (Values.ExplosionEffect.Length > 0)
+            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.ExplosionEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        if (Values.ExplosionSound.Length > 0)
+            room.Session.Sounds.Request(Values.ExplosionSound, priority: SoundPriority.Low, from: this);
     }
 
     /// <summary>Reads its values from its data file.</summary>

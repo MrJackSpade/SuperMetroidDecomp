@@ -199,7 +199,7 @@ public partial class SporeSpawn : Enemy
         if (Solid is { } inert)
             inert.Enabled = false;
         Play("awaiting_descent");
-        Position -= PixelOffset.FromWhole(0, StartRise);
+        Position -= PixelOffset.FromWhole(0, Values.StartRise);
         // Then its emitters take theirs, in order.
         for (int emitter = 0; emitter < Emitters; emitter++)
         {
@@ -247,8 +247,8 @@ public partial class SporeSpawn : Enemy
     private void ReactWhileFlashing()
     {
         _moving = Moving.Swinging;
-        if (Health.Current < FastSwingBelow)
-            _turn = _turn < 0 ? -FastSwayStep : FastSwayStep;
+        if (Health.Current < Values.FastSwingBelow)
+            _turn = _turn < 0 ? -Values.FastSwayStep : Values.FastSwayStep;
         if (_hurtThisOpening)
             return;
         // The first hurt of each opening shuts it, sends it swinging the other way and shows how hurt it now is.
@@ -340,8 +340,8 @@ public partial class SporeSpawn : Enemy
                 ShowHardening(parts[1]);
                 break;
             case "widen":
-                if (_radius < WidenedSwayLimit)
-                    _radius += SwayWidening;
+                if (_radius < Values.WidenedSwayLimit)
+                    _radius += Values.SwayWidening;
                 break;
             case "reopen":
                 _hurtThisOpening = false;
@@ -353,7 +353,7 @@ public partial class SporeSpawn : Enemy
                     shell.Enabled = true;
                 break;
             case "drops":
-                for (int drop = 0; drop < DeathDrops; drop++)
+                for (int drop = 0; drop < Values.DeathDrops; drop++)
                 {
                     RandomDraw draw = Random.Draw();
                     Drop(Drops, _centre + PixelOffset.FromWhole(draw.Part(0, 7) - 64, draw.Part(8, 6) - 96));
@@ -363,12 +363,12 @@ public partial class SporeSpawn : Enemy
             case "hardening_dust":
                 // Its dust is one of the enemies' shots on the cartridge, which holds one of the room's places; its
                 // explosions are not.
-                Scatter(DustEffect, 7, 7, 64, 64, holdsPlace: true);
-                Sound(HardeningSound);
+                Scatter(Values.DustEffect, 7, 7, 64, 64, holdsPlace: true);
+                Sound(Values.HardeningSound);
                 break;
             case "dying_explosion":
-                Scatter(ExplosionEffect, 7, 6, 64, 32);
-                Sound(ExplosionSound);
+                Scatter(Values.ExplosionEffect, 7, 6, 64, 32);
+                Sound(Values.ExplosionSound);
                 break;
             default:
                 throw new InvalidOperationException($"Spore Spawn's timeline \"{Playing}\" gives the cue \"{cue}\", which it does not know.");
@@ -419,7 +419,7 @@ public partial class SporeSpawn : Enemy
         switch (_moving)
         {
             case Moving.Descending:
-                Position += PixelOffset.FromWhole(0, DescentSpeed);
+                Position += PixelOffset.FromWhole(0, Values.DescentSpeed);
                 if (Position.Y.Whole >= _centre.Y.Whole)
                     Play("fight_started", restart: true);
                 _angle = 3 * Turns.PerTurn / 4;
@@ -430,7 +430,7 @@ public partial class SporeSpawn : Enemy
                 int behind = Turns.Wrap(_angle - Turns.PerTurn / 4);
                 Position = PixelPosition.FromWhole(
                     _centre.X.Whole + CartridgeAngles.CircleCosine(_angle, _radius).Whole,
-                    _centre.Y.Whole + CartridgeAngles.CircleSine(behind * 2 + Turns.PerTurn / 2, _radius - VerticalSwayNarrowing).Whole);
+                    _centre.Y.Whole + CartridgeAngles.CircleSine(behind * 2 + Turns.PerTurn / 2, _radius - Values.VerticalSwayNarrowing).Whole);
                 _angle = Turns.Wrap(_angle + _turn);
                 break;
 
@@ -443,10 +443,10 @@ public partial class SporeSpawn : Enemy
                 Position += new PixelOffset(Velocity.X, Velocity.Y);
                 if (Math.Abs(Position.X.Whole - _centre.X.Whole) < 8 && Math.Abs(Position.Y.Whole - _centre.Y.Whole) < 8)
                     _moving = Moving.Idle;
-                if (Room.Session.Clock.Updates % 16 == 0 && CeilingDustEffect.Length > 0)
+                if (Room.Session.Clock.Updates % 16 == 0 && Values.CeilingDustEffect.Length > 0)
                 {
                     RandomDraw draw = Random.Draw();
-                    LeaveEffect(CeilingDustEffect, _centre + PixelOffset.FromWhole(draw.Part(0, 6) - 32, draw.Part(8, 4) - 144));
+                    LeaveEffect(Values.CeilingDustEffect, _centre + PixelOffset.FromWhole(draw.Part(0, 6) - 32, draw.Part(8, 4) - 144));
                 }
 
                 break;
@@ -515,15 +515,15 @@ public partial class SporeSpawn : Enemy
     private void ShowParts()
     {
         _stalk?.Step();
-        (int X, int Y) anchor = (_centre.X.Whole, _centre.Y.Whole - StalkAnchorAbove);
-        int across = Position.X.Whole - anchor.X, down = Position.Y.Whole - StalkBodyGap - anchor.Y;
+        (int X, int Y) anchor = (_centre.X.Whole, _centre.Y.Whole - Values.StalkAnchorAbove);
+        int across = Position.X.Whole - anchor.X, down = Position.Y.Whole - Values.StalkBodyGap - anchor.Y;
         for (int link = 0; link < StalkLinks; link++)
         {
             if (_stalk is null || GetNodeOrNull<ActorVisual>($"Stalk{link + 1}") is not { } visual)
                 continue;
             (int x, int y) = link switch
             {
-                0 => (_centre.X.Whole, _centre.Y.Whole - CeilingAbove),
+                0 => (_centre.X.Whole, _centre.Y.Whole - Values.CeilingAbove),
                 1 => (anchor.X + across / 4, anchor.Y + down / 4),
                 2 => (anchor.X + across / 2, anchor.Y + down / 2),
                 _ => (anchor.X + across / 4 + across / 2, anchor.Y + down / 4 + down / 2),

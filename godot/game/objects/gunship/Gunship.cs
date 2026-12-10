@@ -177,19 +177,19 @@ public partial class Gunship : RoomObject, ITriggerTarget
     {
         _restY = Position.Y.Whole;
         (_phase, _bob, _bobWait, _hoverWait) = (Phase.Idle, 0, 1, 71);
-        GetNodeOrNull<ActorVisual>("Top")?.Show(TopPicture);
+        GetNodeOrNull<ActorVisual>("Top")?.Show(Values.TopPicture);
         if (GetNodeOrNull<ActorVisual>("Bottom") is { } bottom)
         {
-            bottom.Position = new Vector2(0, BottomBelowTop);
-            bottom.Show(BottomPicture);
+            bottom.Position = new Vector2(0, Values.BottomBelowTop);
+            bottom.Show(Values.BottomPicture);
         }
 
         if (GetNodeOrNull<ActorVisual>("Pad") is { } pad)
-            pad.Position = new Vector2(0, -PadAboveTop);
-        ShowPad(PadClosed);
+            pad.Position = new Vector2(0, -Values.PadAboveTop);
+        ShowPad(Values.PadClosed);
 
         // Its lights glow from the room's first update on, among the room's changes of colours.
-        var glow = new ColourEffect { Name = "GunshipGlow", StepsFile = GlowFile, OnTerrain = false, OnBackdrops = false };
+        var glow = new ColourEffect { Name = "GunshipGlow", StepsFile = Values.GlowFile, OnTerrain = false, OnBackdrops = false };
         Room.AddEffect(glow);
         foreach (ActorVisual piece in GetChildren().OfType<ActorVisual>())
         {
@@ -332,7 +332,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
         if (--_hoverWait <= 0)
         {
             _hoverWait = 70;
-            Sound(HoverSound);
+            Sound(Values.HoverSound);
         }
 
         if (_phase is >= Phase.WaitForLandingHatch and <= Phase.WaitForEngines)
@@ -431,7 +431,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
                 // and the answer is back before the ship's next turn.
                 if (SaveQuestion.Length > 0)
                     Room.Session.RequestQuestion(SaveQuestion, Answered, SavedMessage.Length == 0 ? null
-                        : new MessageAfterYes(SavingSound, SavingUpdates, SavedMessage, SavedMessageHoldUpdates, SavedMessageBeforeOpeningUpdates));
+                        : new MessageAfterYes(Values.SavingSound, Values.SavingUpdates, SavedMessage, Values.SavedMessageHoldUpdates, Values.SavedMessageBeforeOpeningUpdates));
                 else
                     Answered(yes: false);
                 break;
@@ -597,9 +597,9 @@ public partial class Gunship : RoomObject, ITriggerTarget
 
     private void OpenHatch()
     {
-        ShowPad(PadOpening);
+        ShowPad(Values.PadOpening);
         _timer = HatchUpdates;
-        Sound(PadOpeningSound);
+        Sound(Values.PadOpeningSound);
     }
 
     /// <summary>
@@ -608,9 +608,9 @@ public partial class Gunship : RoomObject, ITriggerTarget
     /// </summary>
     private void CloseHatch()
     {
-        ShowPad(PadClosing);
+        ShowPad(Values.PadClosing);
         _timer = HatchUpdates;
-        Sound(PadClosingSound);
+        Sound(Values.PadClosingSound);
     }
 
     private void ShowPad(string timeline)

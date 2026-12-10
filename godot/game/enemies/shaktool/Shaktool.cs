@@ -105,7 +105,7 @@ public partial class Shaktool : Enemy
         {
             _angle[part] = _startAngle[part];
             _turn[part] = _startTurn[part];
-            _health[part] = new Health(MaxHealth);
+            _health[part] = new Health(Values.MaxHealth);
             if (part > 0)
                 _at[part] = _at[part - 1] + Reach(_angle[part]);
             if (part != Head)
@@ -232,13 +232,13 @@ public partial class Shaktool : Enemy
 
     /// <summary>The room a part takes up when it is at <paramref name="at"/>.</summary>
     private PixelRect PartRect(PixelPosition at) =>
-        new(at.X.Whole - PartHalfSize, at.Y.Whole - PartHalfSize, PartHalfSize * 2, PartHalfSize * 2);
+        new(at.X.Whole - Values.PartHalfSize, at.Y.Whole - Values.PartHalfSize, Values.PartHalfSize * 2, Values.PartHalfSize * 2);
 
     /// <summary>Puts a part where its angle has it about the part before, and turns its angle on.</summary>
     private void Orbit(int part)
     {
         _at[part] = _at[part - 1] + Reach(_angle[part]);
-        int by = _straightening ? StraighteningTurn : _turn[part];
+        int by = _straightening ? Values.StraighteningTurn : _turn[part];
         _angle[part] = Wrapped(_angle[part] + (_clockwise ? by : -by));
     }
 
@@ -275,12 +275,12 @@ public partial class Shaktool : Enemy
                 _turn[part] = _startTurn[part];
             }
 
-            _curled = StraightenRestart * StepParts;
+            _curled = Values.StraightenRestart * StepParts;
             _turnsEndForEndNext = true;
         }
 
         _curled += _turn[tail];
-        if (_curled >= StraightenAt * StepParts)
+        if (_curled >= Values.StraightenAt * StepParts)
             _straightening = true;
     }
 
@@ -366,7 +366,7 @@ public partial class Shaktool : Enemy
         for (int part = Parts - 1; part >= 0; part--)
         {
             int left = Wrapped(_clockwise ? _target - _angle[part] : _angle[part] - _target);
-            _turn[part] = left / StepParts * StepParts / ConvergenceShares;
+            _turn[part] = left / StepParts * StepParts / Values.ConvergenceShares;
             if (part != Head)
                 _players[part] = new TimelinePlayer(Timelines.Get(_bob[part]));
         }
@@ -453,7 +453,7 @@ public partial class Shaktool : Enemy
                     visual.Show(player.Shown);
             }
 
-            var rect = new PixelRect(offset.X - PartHalfSize, offset.Y - PartHalfSize, PartHalfSize * 2, PartHalfSize * 2);
+            var rect = new PixelRect(offset.X - Values.PartHalfSize, offset.Y - Values.PartHalfSize, Values.PartHalfSize * 2, Values.PartHalfSize * 2);
             if (GetNodeOrNull<Collider>($"Hurtbox{part + 1}") is { } hurtbox)
                 hurtbox.Rect = rect;
             if (part is 0 or Parts - 1 && GetNodeOrNull<Collider>(part == 0 ? "Saw1" : "Saw2") is { } hitbox)

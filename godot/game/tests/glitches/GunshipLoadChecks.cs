@@ -51,15 +51,15 @@ public sealed class GunshipLoadChecks
         // The hatch's sounds only: the room's own may be heard meanwhile.
         var heard = new List<string>();
         void Listen() => heard.AddRange(play.Session.Sounds.TakeAccepted().Select(sound => sound.Sound)
-            .Where(sound => sound == ship.PadOpeningSound || sound == ship.PadClosingSound));
+            .Where(sound => sound == ship.Values.PadOpeningSound || sound == ship.Values.PadClosingSound));
         play.Step(GameAction.Down);
         Listen();
-        for (int update = 0; update < 400 && !heard.Contains(ship.PadClosingSound); update++)
+        for (int update = 0; update < 400 && !heard.Contains(ship.Values.PadClosingSound); update++)
         {
             play.Step();
             Listen();
         }
 
-        Expect.Equal($"{ship.PadOpeningSound},{ship.PadClosingSound}", string.Join(",", heard), "the sounds of her going aboard");
+        Expect.Equal($"{ship.Values.PadOpeningSound},{ship.Values.PadClosingSound}", string.Join(",", heard), "the sounds of her going aboard");
     }
 }

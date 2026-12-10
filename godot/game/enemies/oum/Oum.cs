@@ -92,10 +92,10 @@ public partial class Oum : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         Facing = Facing.Right;
-        _cooldown = Countdown.Of(AttackCooldown);
-        _bouncesLeft = SettlingBounces;
+        _cooldown = Countdown.Of(Values.AttackCooldown);
+        _bouncesLeft = Values.SettlingBounces;
         Play("idle_left");
         _showsPlacedIdle = true;
     }
@@ -185,14 +185,14 @@ public partial class Oum : Enemy
         if (PartMet(part).Touch == "hurts")
             base.Touch(part);
         if (!IsRiddenByPlayer(Riding.FeetAbove))
-            ShiftPlayer(PixelOffset.FromWhole(Target.X.Whole < Position.X.Whole ? -ShoveDistance : ShoveDistance, 0));
+            ShiftPlayer(PixelOffset.FromWhole(Target.X.Whole < Position.X.Whole ? -Values.ShoveDistance : Values.ShoveDistance, 0));
     }
 
     /// <inheritdoc/>
     protected override void Behave()
     {
         Facing samusSide = TowardPlayer;
-        bool near = Math.Abs(Target.Y.Whole - Position.Y.Whole) < PushingReachDown && Math.Abs(Target.X.Whole - Position.X.Whole) < PushingReachAcross;
+        bool near = Math.Abs(Target.Y.Whole - Position.Y.Whole) < Values.PushingReachDown && Math.Abs(Target.X.Whole - Position.X.Whole) < Values.PushingReachAcross;
         int beforeX = Position.X.Whole;
         bool wasStopped = _stopped;
         _stopped = false;
@@ -209,7 +209,7 @@ public partial class Oum : Enemy
                 if (Facing == Facing.Left)
                     _heading = Facing.Left;
                 Start(Facing == Facing.Left ? "idle_left" : "idle_right");
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= PushingReachAcross)
+                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.PushingReachAcross)
                     break;
                 StartRolling();
                 break;
@@ -224,16 +224,16 @@ public partial class Oum : Enemy
                     // The floor has gone from under it: it drops, and bounces to rest again.
                     _place = 0;
                     _rising = false;
-                    _bouncesLeft = SettlingBounces;
+                    _bouncesLeft = Values.SettlingBounces;
                 }
 
                 if (wasStopped)
                     break;
                 _cooldown = _cooldown.Stepped();
-                if (_cooldown.IsOver && Math.Abs(Target.X.Whole - Position.X.Whole) < AttackReach && _mayAttack && _bouncesLeft == 0)
+                if (_cooldown.IsOver && Math.Abs(Target.X.Whole - Position.X.Whole) < Values.AttackReach && _mayAttack && _bouncesLeft == 0)
                 {
                     _heading = samusSide;
-                    _cooldown = Countdown.Of(AttackCooldown);
+                    _cooldown = Countdown.Of(Values.AttackCooldown);
                     Facing = _heading;
                     Start(Facing == Facing.Left ? "attack_left" : "attack_right");
                     _doing = Doing.Attacking;
@@ -299,8 +299,8 @@ public partial class Oum : Enemy
     /// </summary>
     private bool Roll(Facing? pushSide)
     {
-        Pixels reach = Pixels.FromWhole(_heading == pushSide ? PushReach : 0);
-        bool blocked = Room.Mover.MoveAcross(MovingBody(), _heading.Toward(Pixels.FromWhole(RollSpeed) + reach), MovesAcross).Blocked;
+        Pixels reach = Pixels.FromWhole(_heading == pushSide ? Values.PushReach : 0);
+        bool blocked = Room.Mover.MoveAcross(MovingBody(), _heading.Toward(Pixels.FromWhole(Values.RollSpeed) + reach), MovesAcross).Blocked;
         Position -= new PixelOffset(_heading.Toward(reach), Pixels.Zero);
         return blocked;
     }
@@ -311,19 +311,19 @@ public partial class Oum : Enemy
         SpeedCurve curve = _curve ?? throw new InvalidOperationException($"The Oum \"{Name}\" is not in a room.");
         if (!_rising)
         {
-            _place = Math.Min(_place + BounceStep, FastestFallMark * SpeedCurve.PartsPerMark);
+            _place = Math.Min(_place + Values.BounceStep, Values.FastestFallMark * SpeedCurve.PartsPerMark);
             if (!MoveDownWithRider(curve.SpeedAt(_place)))
                 return;
 
             _bouncesLeft--;
-            _place -= ImpactLossMarks * SpeedCurve.PartsPerMark;
+            _place -= Values.ImpactLossMarks * SpeedCurve.PartsPerMark;
             if (_place < 0)
                 _bouncesLeft = 0;
             _rising = true;
             return;
         }
 
-        _place -= BounceStep;
+        _place -= Values.BounceStep;
         if (_place < 0)
         {
             _place = 0;

@@ -8,5 +8,5 @@ public sealed partial class StatueBaseData
     public string Picture { get; set; } = "";
 
     /// <summary>Where it lies from the statue.</summary>
-    public Point Offset { get; set; }
+    public Point Offset { get; set; } = new();
 }

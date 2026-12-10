@@ -191,8 +191,8 @@ public partial class KraidLint : Enemy
                 _harmless = false;
                 SetShown(true);
                 SetX(emerged);
-                if (++_travel >= EmergePixels)
-                    (_phase, _wait) = (Phase.Charge, ChargeUpdates);
+                if (++_travel >= Values.EmergePixels)
+                    (_phase, _wait) = (Phase.Charge, Values.ChargeUpdates);
                 break;
 
             case Phase.Charge:
@@ -202,22 +202,22 @@ public partial class KraidLint : Enemy
                 if (--_wait > 0)
                     break;
                 _phase = Phase.Fire;
-                Sound(FireSound);
+                Sound(Values.FireSound);
                 break;
 
             case Phase.Fire:
                 // It flies on through whatever is there and pushes no one ahead of it, as the cartridge's does not:
                 // only Samus standing on it once it has moved goes with it, by its own way, as far as terrain lets her.
-                var flown = new PixelOffset(-Pixels.FromNumber(FireSpeed), Pixels.Zero);
+                var flown = new PixelOffset(-Pixels.FromNumber(Values.FireSpeed), Pixels.Zero);
                 Position += flown;
                 if (IsRiddenByPlayer(Riding.FeetAbove))
                     ShiftPlayer(flown);
-                if (Position.X.Whole < HarmlessX)
+                if (Position.X.Whole < Values.HarmlessX)
                     _harmless = true;
-                if (Position.X.Whole >= ReturnX)
+                if (Position.X.Whole >= Values.ReturnX)
                     break;
                 SetShown(false);
-                (_phase, _wait, _travel) = (Phase.Align, ReloadUpdates, 0);
+                (_phase, _wait, _travel) = (Phase.Align, Values.ReloadUpdates, 0);
                 break;
 
             default:
@@ -231,12 +231,12 @@ public partial class KraidLint : Enemy
         Player samus = Room.Player;
         if (_harmless || !_shown || samus.IsInvincible)
             return;
-        int point = Position.X.Whole + PointX;
+        int point = Position.X.Whole + Values.PointX;
         PixelRect body = samus.BodyRect;
         if (body.Right < point || body.Left >= point || body.Bottom - Position.Y.Whole < -2 || body.Top - Position.Y.Whole >= 4)
             return;
         ShiftPlayer(PixelOffset.FromWhole(-(body.Width / 2 + 17), 0));
-        samus.TakeHit(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this }, samus.Hurtbox);
+        samus.TakeHit(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this }, samus.Hurtbox);
         _harmless = true;
     }
 

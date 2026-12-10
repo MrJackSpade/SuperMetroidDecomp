@@ -98,7 +98,7 @@ public partial class Gamet : Enemy
 
             case Doing.Rising:
                 Visual?.SetShown(true);
-                Position -= PixelOffset.FromWhole(0, RiseSpeed);
+                Position -= PixelOffset.FromWhole(0, Values.RiseSpeed);
                 if (Position.Y.Whole < Target.Y.Whole)
                 {
                     _doing = Doing.Spreading;
@@ -116,7 +116,7 @@ public partial class Gamet : Enemy
                     break;
                 }
 
-                Position += PixelOffset.FromWhole(0, SpreadDown < 0 ? -RiseSpeed : RiseSpeed);
+                Position += PixelOffset.FromWhole(0, SpreadDown < 0 ? -Values.RiseSpeed : Values.RiseSpeed);
                 int target = _roseTo + SpreadDown;
                 if (SpreadDown < 0 ? Position.Y.Whole < target : Position.Y.Whole >= target)
                 {

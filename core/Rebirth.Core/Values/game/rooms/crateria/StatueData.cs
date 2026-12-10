@@ -28,10 +28,10 @@ public sealed partial class StatueData
     public string Grey { get; set; } = "";
 
     /// <summary>Where its pictures lie from the statue.</summary>
-    public Point Offset { get; set; }
+    public Point Offset { get; set; } = new();
 
     /// <summary>Where its grey picture lies from the statue.</summary>
-    public Point GreyOffset { get; set; }
+    public Point GreyOffset { get; set; } = new();
 
     /// <summary>The timeline of its eyes' glow.</summary>
     public string EyeGlow { get; set; } = "";

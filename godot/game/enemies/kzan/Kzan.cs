@@ -94,13 +94,13 @@ public partial class Kzan : Enemy
                 if (fallen.Whole >= _bottom)
                 {
                     fallen = fallen.WithWhole(_bottom);
-                    _rest = Countdown.Of(RiseWait);
+                    _rest = Countdown.Of(Values.RiseWait);
                     _doing = Doing.WaitingToRise;
-                    Sound(LandingSound);
+                    Sound(Values.LandingSound);
                 }
 
                 MoveTo(fallen);
-                Pixels faster = _speed + Pixels.FromNumber(FallQuickening), fastest = Pixels.FromNumber(FastestFall);
+                Pixels faster = _speed + Pixels.FromNumber(Values.FallQuickening), fastest = Pixels.FromNumber(Values.FastestFall);
                 _speed = faster < fastest ? faster : fastest;
                 return;
 
@@ -113,7 +113,7 @@ public partial class Kzan : Enemy
                 return;
 
             case Doing.Rising:
-                Pixels risen = Position.Y - Pixels.FromNumber(RiseSpeed);
+                Pixels risen = Position.Y - Pixels.FromNumber(Values.RiseSpeed);
                 if (risen.Whole < _top)
                 {
                     risen = risen.WithWhole(_top);

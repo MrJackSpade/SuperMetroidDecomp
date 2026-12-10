@@ -466,7 +466,7 @@ public partial class SamusVisual : Node2D
         // the suit she wears (she faces out of the screen in another pose) or for being short of energy (she
         // breathes faster), which is tried first; such a one never takes the place of a more exact timeline, so
         // short of energy she still shows her aim.
-        bool suited = samus.SuitWorn != "power", low = samus.Inventory.Amount(Amounts.Energy) <= samus.LowEnergy;
+        bool suited = samus.SuitWorn != "power", low = samus.Inventory.Amount(Amounts.Energy) <= samus.Values.LowEnergy;
         foreach (string name in (string[])[$"{look}_{facing}_{aim}", $"{look}_{facing}", look])
         {
             string[] inItsStead = [name + "_suited_low", name + "_low", name + "_suited", name];

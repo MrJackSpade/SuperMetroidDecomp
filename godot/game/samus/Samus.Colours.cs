@@ -197,7 +197,7 @@ public partial class Samus
     public void BeginSparkColouring()
     {
         _shineGlowPlace = 0;
-        _sparkGlow = Countdown.Of(SparkWindupGlowUpdates);
+        _sparkGlow = Countdown.Of(Values.SparkWindupGlowUpdates);
         _sparkGlowCounts = true;
     }
 
@@ -295,7 +295,7 @@ public partial class Samus
     /// </summary>
     private string? ChargePulseShade()
     {
-        if (Grapple is { IsOut: true } || !ChargeReaches(ChargedSpinUpdates))
+        if (Grapple is { IsOut: true } || !ChargeReaches(Values.ChargedSpinUpdates))
         {
             _chargePulsePlace = 0;
             return null;
@@ -329,8 +329,8 @@ public partial class Samus
     {
         bool glows = Inventory.IsOn(Equipment.ScrewAttack) && State switch
         {
-            WallJumpingState or SpinJumpingState { IsOfWallJump: true } when _wallJumpUpdates >= 0 => _wallJumpUpdates >= WallJumpLaunchUpdates,
-            SpinJumpingState spin => _spinUpdates >= SpinStartUpdates && !spin.IsReadyForWall,
+            WallJumpingState or SpinJumpingState { IsOfWallJump: true } when _wallJumpUpdates >= 0 => _wallJumpUpdates >= Values.WallJumpLaunchUpdates,
+            SpinJumpingState spin => _spinUpdates >= Values.SpinStartUpdates && !spin.IsReadyForWall,
             _ => false,
         };
         if (glows)
@@ -401,7 +401,7 @@ public partial class Samus
     /// suit's show turn about, the hurt's on the odd counts; nothing before or after.
     /// </summary>
     private string? HurtFlashShade(int hurtCount, string suit) =>
-        hurtCount == 0 || hurtCount > HurtFlashColouredCounts ? null : hurtCount % 2 != 0 ? Colours.Hurt : suit;
+        hurtCount == 0 || hurtCount > Values.HurtFlashColouredCounts ? null : hurtCount % 2 != 0 ? Colours.Hurt : suit;
 
     /// <summary>
     /// What is looked at once she has been shown: energy found lost since the last look starts a hurt if none is

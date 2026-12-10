@@ -72,7 +72,7 @@ public partial class DeadTorizo : Enemy
         _sink = Pixels.FromNumber(1 / 32.0);
         _sandUpdates = 0;
         _restY = Position.Y.Whole;
-        Play(LiesIn);
+        Play(Values.LiesIn);
         ShowSand();
     }
 
@@ -84,7 +84,7 @@ public partial class DeadTorizo : Enemy
         if (_crumble is null)
         {
             if (PlayerRestsAgainstIt())
-                _crumble = new RowCrumble(Rows, DisturbedUpdates);
+                _crumble = new RowCrumble(Values.Rows, Values.DisturbedUpdates);
             return;
         }
 
@@ -97,7 +97,7 @@ public partial class DeadTorizo : Enemy
         // It sinks as it crumbles, and its sand gathers.
         _sink += SinkGain;
         Position += new PixelOffset(Pixels.Zero, _sink);
-        if (_sandUpdates < SandLines * SandLineUpdates)
+        if (_sandUpdates < Values.SandLines * Values.SandLineUpdates)
             _sandUpdates++;
         ShowSand();
         Visual?.ShowRows(_crumble.Rows);
@@ -108,7 +108,7 @@ public partial class DeadTorizo : Enemy
     /// <summary>Starts it crumbling at once.</summary>
     private void Crumble()
     {
-        _crumble ??= new RowCrumble(Rows);
+        _crumble ??= new RowCrumble(Values.Rows);
         _crumble.StartNow();
     }
 
@@ -118,10 +118,10 @@ public partial class DeadTorizo : Enemy
     /// </summary>
     private void LeaveDust()
     {
-        if (DustEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, DustEffect), PixelPosition.FromWhole(DustPlace.X + Random.Last.Part(0, 5), DustPlace.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        if (Values.DustEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.DustEffect), PixelPosition.FromWhole(DustPlace.X + Random.Last.Part(0, 5), DustPlace.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Room.Session.EnemyPasses % 8 == 0)
-            Sound(DustSound);
+            Sound(Values.DustSound);
     }
 
     /// <summary>Whether Samus is against any part of it; if she is, she is pushed off it.</summary>
@@ -150,8 +150,8 @@ public partial class DeadTorizo : Enemy
     {
         if (GetNodeOrNull<ActorVisual>("Sand") is not { } sand)
             return;
-        int lines = _sandUpdates / Math.Max(1, SandLineUpdates);
-        sand.ShowRows([.. Enumerable.Range(0, SandRows).Select(row => row >= SandRows - lines ? row : (int?)null)]);
+        int lines = _sandUpdates / Math.Max(1, Values.SandLineUpdates);
+        sand.ShowRows([.. Enumerable.Range(0, Values.SandRows).Select(row => row >= Values.SandRows - lines ? row : (int?)null)]);
         _sandRest ??= sand.Position.Y;
         sand.Position = new Vector2(sand.Position.X, _sandRest.Value - (Position.Y.Whole - _restY));
     }

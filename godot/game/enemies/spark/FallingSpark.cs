@@ -36,22 +36,22 @@ public partial class FallingSpark : Projectile
             // and the creep stays where nothing is. Its fall by its own speed then meets nothing.
             if (MoveAgainstTerrain(room, Pixels.FromNumber(Velocity.Y.Whole / 256.0), across: false))
             {
-                Velocity = new PixelVelocity(Velocity.X * SkitterTimes, -Pixels.FromNumber(SkipSpeed));
-                Position -= PixelOffset.FromWhole(0, SkipLift);
-                if (SkitterTimeline.Length > 0)
-                    PlayTimeline(SkitterTimeline);
+                Velocity = new PixelVelocity(Velocity.X * Values.SkitterTimes, -Pixels.FromNumber(Values.SkipSpeed));
+                Position -= PixelOffset.FromWhole(0, Values.SkipLift);
+                if (Values.SkitterTimeline.Length > 0)
+                    PlayTimeline(Values.SkitterTimeline);
                 return;
             }
 
             // At its fastest its whole speed stands and its part of a pixel still takes gravity's share.
-            Pixels faster = Velocity.Y + Pixels.FromNumber(Gravity);
-            Velocity = Velocity.WithY(faster.Whole < FallSpeedLimit ? faster : faster.WithWhole(Velocity.Y.Whole));
+            Pixels faster = Velocity.Y + Pixels.FromNumber(Values.Gravity);
+            Velocity = Velocity.WithY(faster.Whole < Values.FallSpeedLimit ? faster : faster.WithWhole(Velocity.Y.Whole));
         }
 
         // Its trail is timed by the short count, which a door's scroll starts over, as the old game's sparks are, and
         // is left where this update's move takes it.
-        if (TrailEffect.Length > 0 && room.Session.Clock.ShortUpdates % TrailEvery == 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, TrailEffect), Position + Velocity.OverOneUpdate));
+        if (Values.TrailEffect.Length > 0 && room.Session.Clock.ShortUpdates % Values.TrailEvery == 0)
+            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.TrailEffect), Position + Velocity.OverOneUpdate));
     }
 
     /// <summary>Reads its values from its data file.</summary>

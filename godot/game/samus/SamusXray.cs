@@ -160,7 +160,7 @@ public partial class SamusXray : Node2D
         IsOpen = true;
         HoldsTime = holdsTime;
         Suspends = holdsTime ? SuspendedGroups | TimeGroups : SuspendedGroups;
-        _warming = Countdown.Of(samus.XrayWarmUpUpdates);
+        _warming = Countdown.Of(samus.Values.XrayWarmUpUpdates);
         (_closing, IsStranded, IsLooking) = (null, false, false);
         _widening = Pixels.Zero;
         _opened = Pixels.Zero;
@@ -220,7 +220,7 @@ public partial class SamusXray : Node2D
 
         if (!samus.Input.IsHeld(Actions.Run))
         {
-            _closing = samus.XrayClosingUpdates;
+            _closing = samus.Values.XrayClosingUpdates;
             return;
         }
 
@@ -282,10 +282,10 @@ public partial class SamusXray : Node2D
         {
             // The cone opens faster each update; the update it passes its widest it is held there, and it swings
             // from the next.
-            _widening += Pixels.FromNumber(samus.XrayWideningStep);
+            _widening += Pixels.FromNumber(samus.Values.XrayWideningStep);
             _opened += _widening;
-            _fullyOpen = _opened.Whole > samus.XrayWidestHalfWidth;
-            _halfWidth = Math.Min(samus.XrayWidestHalfWidth, _opened.Whole);
+            _fullyOpen = _opened.Whole > samus.Values.XrayWidestHalfWidth;
+            _halfWidth = Math.Min(samus.Values.XrayWidestHalfWidth, _opened.Whole);
         }
         _facingLeft = samus.Facing == Facing.Left;
         int ahead = _facingLeft ? -EyeAhead : EyeAhead;
@@ -293,7 +293,7 @@ public partial class SamusXray : Node2D
         var eye = new PixelPosition(samus.Position.X + Pixels.FromWhole(ahead), samus.Position.Y - Pixels.FromWhole(height));
         _eye = new Vector2(ahead, -height);
 
-        int reach = samus.XrayReach;
+        int reach = samus.Values.XrayReach;
         var sweep = new PixelRect(_facingLeft ? eye.X.Whole - reach : eye.X.Whole, eye.Y.Whole - reach, reach, reach * 2);
         // In some rooms the scope shows nothing of the room's blocks: the cone still opens, and that is all.
         if (!samus.Room.ShowsBlocksToSight)

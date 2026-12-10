@@ -37,9 +37,9 @@ public partial class MotherBrainCeilingPipe : Projectile
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
-        _fall += Pixels.FromNumber(Gravity);
+        _fall += Pixels.FromNumber(Values.Gravity);
         Position += new PixelOffset(Pixels.Zero, _fall);
-        if (Position.Y.Whole >= Floor)
+        if (Position.Y.Whole >= Values.Floor)
             End(room);
     }
 

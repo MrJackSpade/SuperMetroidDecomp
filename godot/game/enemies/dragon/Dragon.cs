@@ -107,7 +107,7 @@ public partial class Dragon : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _wingHealth = MaxHealth;
+        _wingHealth = Values.MaxHealth;
         _wingClosed = false;
         Facing = Facing.Left;
         Play("idle_left");
@@ -133,7 +133,7 @@ public partial class Dragon : Enemy
                 _wait = _wait.Stepped();
                 if (_wait.IsRunning)
                     break;
-                _wait = Countdown.Of(RiseUpdates);
+                _wait = Countdown.Of(Values.RiseUpdates);
                 _doing = Doing.Rising;
                 Facing = TowardPlayer;
                 Play(Named("idle"));
@@ -146,7 +146,7 @@ public partial class Dragon : Enemy
                 _wait = _wait.Stepped();
                 if (_wait.IsOver)
                 {
-                    _shotsLeft = ShotsPerAttack;
+                    _shotsLeft = Values.ShotsPerAttack;
                     _doing = Doing.Attacking;
                 }
 
@@ -159,16 +159,16 @@ public partial class Dragon : Enemy
 
             case Doing.Spat:
                 PixelPosition muzzle = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole)
-                    + PixelOffset.FromWhole(Facing == Facing.Left ? -MuzzleAcross : MuzzleAcross, -MuzzleUp);
-                Fire("fireball", muzzle, new PixelVelocity(Facing.Toward(Shot("fireball").Speed), -Pixels.FromNumber(FireballRise)));
-                Sound(SpitSound);
+                    + PixelOffset.FromWhole(Facing == Facing.Left ? -Values.MuzzleAcross : Values.MuzzleAcross, -Values.MuzzleUp);
+                Fire("fireball", muzzle, new PixelVelocity(Facing.Toward(Shot("fireball").Speed), -Pixels.FromNumber(Values.FireballRise)));
+                Sound(Values.SpitSound);
                 if (--_shotsLeft != 0)
                 {
                     _doing = Doing.Reattacking;
                     break;
                 }
 
-                _wait = Countdown.Of(WaitBeforeSinking);
+                _wait = Countdown.Of(Values.WaitBeforeSinking);
                 _doing = Doing.WaitingToSink;
                 break;
 
@@ -181,7 +181,7 @@ public partial class Dragon : Enemy
                 _wait = _wait.Stepped();
                 if (_wait.IsRunning)
                     break;
-                _wait = Countdown.Of(RiseUpdates);
+                _wait = Countdown.Of(Values.RiseUpdates);
                 _doing = Doing.Sinking;
                 Play(Named("idle"));
                 break;
@@ -190,7 +190,7 @@ public partial class Dragon : Enemy
                 _wait = _wait.Stepped();
                 if (_wait.IsOver)
                 {
-                    _wait = Countdown.Of(WaitBeforeRising);
+                    _wait = Countdown.Of(Values.WaitBeforeRising);
                     _doing = Doing.WaitingToRise;
                 }
 

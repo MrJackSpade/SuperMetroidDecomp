@@ -238,7 +238,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         foreach (Guardian guardian in _guardians)
         {
             (guardian.Stage, guardian.Frame, guardian.Left, guardian.GreyingFor) = (Stage.Entering, -1, 0, -1);
-            StatueData pictures = Statue(guardian);
+            StatueData pictures = StatueOf(guardian);
             guardian.GreyingUpdates = [.. pictures.GreyingUpdates];
             if (guardian.GreyingUpdates.Count < 2)
                 throw new ContentException(DataFile, $"gives the statue of {guardian.Name} fewer than two steps of greying.");
@@ -247,7 +247,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
             Visual(guardian.Name + "Grey").PictureOffset = Offset(pictures.GreyOffset);
             ActorVisual grey = Visual(guardian.Name + "Grey");
             grey.Bind(room.Content);
-            grey.Show(Statue(guardian).Grey);
+            grey.Show(StatueOf(guardian).Grey);
             grey.Tint(new Color(1, 1, 1, 0));
 
             // A guardian that is part of the backdrop lies behind the room's tiles with it, so the floor hides it as it sinks.
@@ -327,13 +327,13 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
                     {
                         // It was let go before: it is grey, and has nothing more to do.
                         FinishRelease(guardian);
-                        Visual(guardian.Name).Show(Statue(guardian).Released);
+                        Visual(guardian.Name).Show(StatueOf(guardian).Released);
                         Visual(guardian.Name + "Grey").Tint(Colors.White);
                         guardian.Stage = Stage.Done;
                         return;
                     }
 
-                    Show(guardian, "bright", guardian.FirstUpdates);
+                    Show(guardian, statue => statue.Bright, guardian.FirstUpdates);
                     guardian.Frame = 0;
                     return;
                 }
@@ -414,7 +414,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
 
     private void Show(Guardian guardian, Func<StatueData, string> picture, int updates)
     {
-        Visual(guardian.Name).Show(picture(Statue(guardian)));
+        Visual(guardian.Name).Show(picture(StatueOf(guardian)));
         guardian.Left = updates;
     }
 
@@ -635,7 +635,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
 
     private Effect? Leave(Room room, Guardian guardian, Func<StatueData, string> leaves, PixelPosition at)
     {
-        string file = leaves(Statue(guardian));
+        string file = leaves(StatueOf(guardian));
         if (file.Length == 0)
             return null;
         // Each is one of the enemies' shots on the cartridge: it holds one of the room's places, and with none free it is
@@ -645,7 +645,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         return room.Spawn(effect) ? effect : null;
     }
 
-    private StatueData Statue(Guardian guardian) => Data().Statues.TryGetValue(guardian.Name.ToLowerInvariant(), out StatueData? statue)
+    private StatueData StatueOf(Guardian guardian) => Data().Statues.TryGetValue(guardian.Name.ToLowerInvariant(), out StatueData? statue)
         ? statue
         : throw new ContentException(DataFile, $"gives no statue of {guardian.Name}.");
 

@@ -39,7 +39,7 @@ public partial class Samus
     /// Her turn's pictures: under Redux her turn standing with her arm level is two updates and two of one, and every
     /// other turn three of one ($91:B3BB-$91:B47F).
     /// </summary>
-    public override int[] TurnPicturesFor(PlayerState turn) => !IsOnRedux ? TurnPictures
+    public override int[] TurnPicturesFor(PlayerState turn) => !IsOnRedux ? Values.TurnPictures
         : turn is TurningState { Crouched: false } && Aim == Aim.Forward ? ReduxPhysics.StandingTurnPictures : ReduxPhysics.OtherTurnPictures;
 
     /// <summary>Under Redux a fall off a floor keeps the speed down she had ($91:EFFA).</summary>
@@ -70,13 +70,13 @@ public partial class Samus
         : throw new InvalidOperationException($"The game has no rule \"{rule}\" for a block to hurt under.");
 
     /// <summary>How near a wall must be for her to wall jump off it now.</summary>
-    internal int WallJumpReachNow => IsOnRedux ? ReduxPhysics.WallJumpReach : WallJumpReach;
+    internal int WallJumpReachNow => IsOnRedux ? ReduxPhysics.WallJumpReach : Values.WallJumpReach;
 
     /// <summary>How long her shinespark's windup lasts now.</summary>
-    internal int ShinesparkWindupNow => IsOnRedux ? ReduxPhysics.ShinesparkWindupUpdates : ShinesparkWindupUpdates;
+    internal int ShinesparkWindupNow => IsOnRedux ? ReduxPhysics.ShinesparkWindupUpdates : Values.ShinesparkWindupUpdates;
 
     /// <summary>How long a knockback from an enemy or its shot lasts now.</summary>
-    private int HitKnockbackUpdates => IsOnRedux ? ReduxPhysics.EnemyKnockbackUpdates : KnockbackUpdates;
+    private int HitKnockbackUpdates => IsOnRedux ? ReduxPhysics.EnemyKnockbackUpdates : Values.KnockbackUpdates;
 
     /// <summary>Whether she ends her momentum turning in a spin without losing her boost: under Redux ($91:F66F).</summary>
     private bool _boostOutlastsMomentum;
@@ -171,7 +171,7 @@ public partial class Samus
         BeGivenDash(DashSpeed.WithWhole(ReduxPhysics.SparkRestartDash));
         HasMomentum = true;
         BoostFully();
-        _stridesLeft = BoostStrideCounts[FullBoostStage];
+        _stridesLeft = Values.BoostStrideCounts[FullBoostStage];
         Velocity = Velocity.WithY(Pixels.Zero);
         MoveDownBy(Pixels.FromWhole(-ReduxPhysics.SparkRestartLift));
         if (Power(HitKinds.SpeedBoost) is { } boost)

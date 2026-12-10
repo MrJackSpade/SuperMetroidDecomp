@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Engine.Actors;
 using Engine.Collision;
 using Engine.Content;
@@ -164,7 +165,7 @@ public partial class Samus : Player
     public TimelineSet Timelines { get; private set; } = TimelineSet.None;
 
     /// <summary>Whether the speed booster has brought her to full speed: she is boosting.</summary>
-    public bool IsBoosting => BoostStrideCounts.Length > 0 && _boostStage >= FullBoostStage;
+    public bool IsBoosting => Values.BoostStrideCounts.Length > 0 && _boostStage >= FullBoostStage;
 
     /// <summary>How far through the speed booster's stages she is: 0 before the first is done, up to the last when boosting.</summary>
     public int BoostStage => Math.Max(0, _boostStage);
@@ -173,7 +174,7 @@ public partial class Samus : Player
     public int StridePicture => _strideAt;
 
     /// <summary>The last stage of the boost: the one at which she is boosting.</summary>
-    private int FullBoostStage => BoostStrideCounts.Length - 1;
+    private int FullBoostStage => Values.BoostStrideCounts.Length - 1;
 
     /// <summary>Whether she has a shine stored.</summary>
     public bool HasStoredShine => _shine.IsRunning;
@@ -347,7 +348,7 @@ public partial class Samus : Player
             Room.Session.Sounds.Request(Sounds.SpeedBoosterResumed, channel: "samus");
         if (ChargeIsSounding)
             Room.Session.Sounds.Request(Sounds.ChargingResumed, channel: "weapons");
-        if (Inventory.Amount(Amounts.Energy) <= LowEnergy)
+        if (Inventory.Amount(Amounts.Energy) <= Values.LowEnergy)
             Room.Session.Sounds.Request(Sounds.LowEnergy, channel: "warning");
         if (Grapple is { IsOut: true })
             Room.Session.Sounds.Request(Sounds.GrappleLatch, channel: "weapons");
@@ -584,7 +585,7 @@ public partial class Samus : Player
     /// <inheritdoc/>
     protected override void OnReady()
     {
-        foreach (string file in WeaponFiles)
+        foreach (string file in Values.WeaponFiles)
             Weapons.Add(WeaponStats.Read(Room.Content, file));
         _woreVaria = Inventory.Owns(Equipment.VariaSuit);
         _woreGravity = Inventory.Owns(Equipment.GravitySuit);
@@ -657,7 +658,7 @@ public partial class Samus : Player
             Room.Session.Sounds.Request(screw ? Sounds.ScrewAttackStop : Sounds.SpinJumpStop, channel: "samus");
         }
 
-        bool hard = LandedAtLeast(HardLandingSpeed);
+        bool hard = LandedAtLeast(Values.HardLandingSpeed);
         if (!hard && LandingSpeed.Fraction == 0)
             return;
         base.OnLanded();
@@ -674,7 +675,7 @@ public partial class Samus : Player
     {
         // Redux's landings are held longer ($91:B22D, $91:B235).
         if (from is SpinJumpingState or WallJumpingState)
-            return IsOnRedux ? ReduxPhysics.SpinLandingPictures : SpinLandingPictures;
+            return IsOnRedux ? ReduxPhysics.SpinLandingPictures : Values.SpinLandingPictures;
         IReadOnlyList<int> landing = IsOnRedux ? ReduxPhysics.LandingPictures : base.SettlingPicturesAfter(from);
         Aim held = from switch
         {
@@ -908,7 +909,7 @@ public partial class Samus : Player
     }
 
     /// <summary>Whether a charge has been held long enough to have begun to sound.</summary>
-    public bool ChargeIsSounding => ChargeReaches(ChargeSoundUpdates);
+    public bool ChargeIsSounding => ChargeReaches(Values.ChargeSoundUpdates);
 
     /// <summary>
     /// Whether a hyper shot's count runs: from the shot until her flare has counted its fast ring of sparks back onto
@@ -1109,7 +1110,7 @@ public partial class Samus : Player
             && !up && !angleUp && !angleDown && !steering && !Input.IsHeld(GameAction.Attack);
         if (staysDown)
             return;
-        if (State is RunningState && CanCrouch && CrouchWhileRunning && Input.WasPressed(GameAction.Down))
+        if (State is RunningState && Values.CanCrouch && Values.CrouchWhileRunning && Input.WasPressed(GameAction.Down))
             // A fresh press of down crouches her out of the run with her arm level, whatever else is held, a direction
             // or none: down aims her diagonally only once it has been held into the run.
             Aim = Aim.Forward;
@@ -1231,7 +1232,7 @@ public partial class Samus : Player
             // Then she is lifted as she is, whatever is above her: a plain change of where she is, which the view
             // follows as it follows a move.
             if (_aimAtUpdateStart == Aim.Forward)
-                Position += PixelOffset.FromWhole(0, -CrouchJumpLift);
+                Position += PixelOffset.FromWhole(0, -Values.CrouchJumpLift);
         }
 
         // A crouched turn made aiming, up or on a slant, is given up on an update with nothing held: every one of
@@ -1284,8 +1285,8 @@ public partial class Samus : Player
         bool alreadyRunning = from is RunningState;
 
         // A run taken up afresh starts its stride again.
-        if (!alreadyRunning && RunStrideUpdates.Length > 0)
-            (_strideAt, _strideLeft) = (0, RunStrideUpdates[0] + PictureHold(asChangeBegins: true));
+        if (!alreadyRunning && Values.RunStrideUpdates.Length > 0)
+            (_strideAt, _strideLeft) = (0, Values.RunStrideUpdates[0] + PictureHold(asChangeBegins: true));
 
         // A run that goes on with nothing asked of it stays in the pose it has: fire held with no way held brings no
         // arm out, so that fire held with a way afterwards still does, and steps her on for it. A run taken up out of
@@ -1395,7 +1396,7 @@ public partial class Samus : Player
     /// <summary>Stores a shine, as crouching at full boost does.</summary>
     public void StoreShine()
     {
-        _shine = Countdown.Of(StoredShineUpdates);
+        _shine = Countdown.Of(Values.StoredShineUpdates);
         _crystalFlashColouring = CrystalFlashColouring.None;
         _shineGlowPlace = 0;
 
@@ -1414,7 +1415,7 @@ public partial class Samus : Player
             return;
         if (State is DrainedState { Glows: true } || _shotGlow is { EndsOnNextStep: true })
             return;
-        if (_shine.Remaining == StoredShineUpdates - StoredShineSoundUpdates)
+        if (_shine.Remaining == Values.StoredShineUpdates - Values.StoredShineSoundUpdates)
             Room.Session.Sounds.Request(Sounds.StoredShine, channel: "samus", priority: SoundPriority.High);
         _shine = _shine.Stepped();
     }
@@ -1427,7 +1428,7 @@ public partial class Samus : Player
     private int _hurt;
 
     /// <summary>A flying shinespark holds a hurt at its own count: none is heard while it flies, nor colours her.</summary>
-    public void HoldHurtForSpark() => _hurt = SparkHurtCount;
+    public void HoldHurtForSpark() => _hurt = Values.SparkHurtCount;
 
     /// <summary>A shinespark's windup and its crash end a hurt.</summary>
     public void EndHurt() => _hurt = 0;
@@ -1446,12 +1447,12 @@ public partial class Samus : Player
 
         // Pinned in a beam, thrown back, her hurt is not heard: it is still counted and colours her. Nor is it heard
         // while a scene shows her, as the opening's flashbacks do.
-        if (before == HurtSoundCount && !IsShownByScene && State is not DrainedState { Posed: DrainedState.Pose.Pinned })
+        if (before == Values.HurtSoundCount && !IsShownByScene && State is not DrainedState { Posed: DrainedState.Pose.Pinned })
             Room.Session.Sounds.Request(Sounds.SamusHurt, channel: "samus");
         int after = ++_hurt;
-        if (after == HurtRecoveryCount)
+        if (after == Values.HurtRecoveryCount)
             RecoverSoundAfterHurt();
-        if (after >= HurtEndCount)
+        if (after >= Values.HurtEndCount)
             _hurt = 0;
         return before;
     }
@@ -1668,7 +1669,7 @@ public partial class Samus : Player
                 {
                     // A jump from a run is a spin; from standing or a crouch it is a plain jump, whatever is held. A
                     // press of down in the same update crouches her instead.
-                    if (current is RunningState && !(CanCrouch && CrouchWhileRunning && input.WasPressed(GameAction.Down)))
+                    if (current is RunningState && !(Values.CanCrouch && Values.CrouchWhileRunning && input.WasPressed(GameAction.Down)))
                         return new SpinJumpingState();
                     return null;
                 }
@@ -1676,7 +1677,7 @@ public partial class Samus : Player
                 // On the update her landing's own end falls, that end outranks what the input asks of her stance: the
                 // moonwalk and the aim straight up wait an update, as a run and a turn do. A press of down crouches her
                 // before the moonwalk is tried, as the cartridge's list has it: the standing state crouches her.
-                bool crouchAsked = CanCrouch && input.WasPressed(GameAction.Down);
+                bool crouchAsked = Values.CanCrouch && input.WasPressed(GameAction.Down);
                 if (current is StandingState { LandingEndsNow: false } && !crouchAsked && PlayerSettings.Moonwalk.In(Room.Session.Settings) &&
                     input.IsHeld(GameAction.Attack) && Intent != 0 && Intent > 0 != (Facing == Facing.Right))
                 {
@@ -1922,7 +1923,7 @@ public partial class Samus : Player
         _ballCharge = Form == Crawling && (_ballCharge || (Weapons.Selected?.Name == Arsenal.Beam && ChargeReaches(1)));
 
         // A handed shot lets the charge go before a special attack is tried, as the cartridge's beam input has it.
-        if (!_shotHandedNow && weapon == Arsenal.Beam && held && Weapons.Selected?.Name == Arsenal.Beam && Weapons.ChargedFor >= SpecialAttackUpdates &&
+        if (!_shotHandedNow && weapon == Arsenal.Beam && held && Weapons.Selected?.Name == Arsenal.Beam && Weapons.ChargedFor >= Values.SpecialAttackUpdates &&
             Selected == Amounts.PowerBombs)
         {
             if (SpecialAttackBeam() is { } special)
@@ -1943,7 +1944,7 @@ public partial class Samus : Player
         {
             // Holding down winds the throw up higher, for a while; otherwise the five bombs go at once.
             Weapons.StepCooldown();
-            if (input.IsHeld(GameAction.Down) && _spreadHeld < BombSpreadWindUpUpdates)
+            if (input.IsHeld(GameAction.Down) && _spreadHeld < Values.BombSpreadWindUpUpdates)
             {
                 _spreadHeld++;
                 return;
@@ -2037,12 +2038,12 @@ public partial class Samus : Player
         // takes its place. A charge let go that fires nothing is hushed, as the cartridge hushes a release that makes
         // no shot; a charge that ends any other way, another weapon chosen or Samus caught, is not, and whatever her
         // sounds then play sounds on (the scream of Mother Brain drained by the Metroid among them).
-        if (weapon == Arsenal.Beam && Weapons.ChargedFor == ChargeSoundUpdates)
+        if (weapon == Arsenal.Beam && Weapons.ChargedFor == Values.ChargeSoundUpdates)
         {
             Room.Session.Sounds.Request(Sounds.Charging, channel: "weapons", priority: SoundPriority.High);
             _chargeSounds = true;
         }
-        else if (_chargeSounds && Weapons.ChargedFor < ChargeSoundUpdates)
+        else if (_chargeSounds && Weapons.ChargedFor < Values.ChargeSoundUpdates)
         {
             if (!fired && weapon == Arsenal.Beam && (!held || _shotHandedNow))
                 Room.Session.Sounds.Request(Sounds.SamusStop, channel: "weapons", priority: SoundPriority.Essential);
@@ -2140,13 +2141,13 @@ public partial class Samus : Player
     {
         WeaponStats bomb = Weapons.Named(Arsenal.Bomb);
         ProjectileSettings settings = bomb.ShotsFor(Inventory, charged: false)[0].Projectile;
-        if (BombSpreadFuses.Length != BombSpreadThrows.Count)
-            throw new InvalidOperationException($"A bomb spread has {BombSpreadFuses.Length} fuses and {BombSpreadThrows.Count} throws.");
-        int higher = _spreadHeld / BombSpreadUpdatesPerPixel;
+        if (Values.BombSpreadFuses.Length != BombSpreadThrows.Count)
+            throw new InvalidOperationException($"A bomb spread has {Values.BombSpreadFuses.Length} fuses and {BombSpreadThrows.Count} throws.");
+        int higher = _spreadHeld / Values.BombSpreadUpdatesPerPixel;
         var from = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
-        for (int each = 0; each < BombSpreadFuses.Length; each++)
+        for (int each = 0; each < Values.BombSpreadFuses.Length; each++)
         {
-            var thrown = Weapons.Launch(this, bomb, from, PixelVelocity.Zero, settings with { LastsUpdates = BombSpreadFuses[each] }) as Bomb
+            var thrown = Weapons.Launch(this, bomb, from, PixelVelocity.Zero, settings with { LastsUpdates = Values.BombSpreadFuses[each] }) as Bomb
                 ?? throw new InvalidOperationException("Samus's bomb is not a bomb.");
             Vector2 throws = BombSpreadThrows[each];
             thrown.Throw(new PixelVelocity(Pixels.FromNumber(throws.X), Pixels.FromNumber(throws.Y - higher)));
@@ -2307,16 +2308,16 @@ public partial class Samus : Player
     /// </summary>
     protected override void OnRoomDamage(string source)
     {
-        if (RoomDamageSound.Length > 0 && RoomDamageSoundEvery > 0 && Room.Session.Clock.Updates % RoomDamageSoundEvery == 0
-            && Inventory.Amount(Inventory.Energy) >= RoomDamageSoundLeastEnergy)
+        if (Values.RoomDamageSound.Length > 0 && Values.RoomDamageSoundEvery > 0 && Room.Session.Clock.Updates % Values.RoomDamageSoundEvery == 0
+            && Inventory.Amount(Inventory.Energy) >= Values.RoomDamageSoundLeastEnergy)
         {
-            Room.Session.Sounds.Request(RoomDamageSound, channel: "samus", priority: source == HeatName ? SoundPriority.Normal : SoundPriority.Low);
+            Room.Session.Sounds.Request(Values.RoomDamageSound, channel: "samus", priority: source == HeatName ? SoundPriority.Normal : SoundPriority.Low);
         }
     }
 
     /// <summary>What her suit divides damage by: a hit's, her ongoing damage's and a Metroid's drain.</summary>
     public int SuitDivisor =>
-        Inventory.IsOn(Equipment.GravitySuit) ? GravityDamageOver : Inventory.IsOn(Equipment.VariaSuit) ? VariaDamageOver : 1;
+        Inventory.IsOn(Equipment.GravitySuit) ? Values.GravityDamageOver : Inventory.IsOn(Equipment.VariaSuit) ? Values.VariaDamageOver : 1;
 
     /// <summary>With energy gone, reserve tanks that are switched on refill her before she can die.</summary>
     protected override bool SurvivesEmptyEnergy()
@@ -2428,8 +2429,8 @@ public partial class Samus : Player
         {
             bool spiked = hit.Carries(HitKind.Hazard);
             if (spiked)
-                BeInvincibleFor(HazardInvincibleUpdates);
-            RenewsKnockbackCarried(spiked ? HazardKnockbackUpdates : HitKnockbackUpdates);
+                BeInvincibleFor(Values.HazardInvincibleUpdates);
+            RenewsKnockbackCarried(spiked ? Values.HazardKnockbackUpdates : HitKnockbackUpdates);
             return;
         }
 
@@ -2451,11 +2452,11 @@ public partial class Samus : Player
         // A spike's hurt has its own lengths. It renews a throw under way as any other hit does: the cartridge's spike
         // sets the knockback's time, and the knockback carrying her goes on by it, as when a refill has held her
         // throw past the safety of the spike before.
-        BeInvincibleFor(HazardInvincibleUpdates);
+        BeInvincibleFor(Values.HazardInvincibleUpdates);
         if (Thrown is not null)
-            KnockBack(from, HazardKnockbackUpdates);
+            KnockBack(from, Values.HazardKnockbackUpdates);
         else if (takesKnockback)
-            KnockBack(from, HazardKnockbackUpdates);
+            KnockBack(from, Values.HazardKnockbackUpdates);
     }
 
     /// <summary>
@@ -2478,10 +2479,10 @@ public partial class Samus : Player
     /// <inheritdoc/>
     protected override void OnMomentumBegan()
     {
-        if (!Inventory.IsOn(Equipment.SpeedBooster) || BoostStrideCounts.Length == 0)
+        if (!Inventory.IsOn(Equipment.SpeedBooster) || Values.BoostStrideCounts.Length == 0)
             return;
         _boostStage = 0;
-        _stridesLeft = BoostStrideCounts[0];
+        _stridesLeft = Values.BoostStrideCounts[0];
     }
 
     /// <summary>
@@ -2611,14 +2612,14 @@ public partial class Samus : Player
     /// </summary>
     private void Breathe()
     {
-        int top = Head.Y.Whole, mouth = top - BreathMouthAboveTop;
+        int top = Head.Y.Whole, mouth = top - Values.BreathMouthAboveTop;
         bool under = Room.Liquid is { } liquid && liquid.Type.Name == WaterName ? mouth >= liquid.Surface.Whole : mouth >= -1;
-        if (!under || Room.Session.Clock.Updates % BreathBubbleEvery != 0 || _bubbleWait.IsRunning)
+        if (!under || Room.Session.Clock.Updates % Values.BreathBubbleEvery != 0 || _bubbleWait.IsRunning)
             return;
-        if (BreathBubbleEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, BreathBubbleEffect), PixelPosition.FromWhole(Position.X.Whole, top + BreathBubbleBelowTop)));
-        _bubbleWait = Countdown.Of(BreathBubbleHoldUpdates);
-        string sound = Room.Session.Random.Draw().Part(0, 1) == 1 ? BreathLowSound : BreathHighSound;
+        if (Values.BreathBubbleEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.BreathBubbleEffect), PixelPosition.FromWhole(Position.X.Whole, top + Values.BreathBubbleBelowTop)));
+        _bubbleWait = Countdown.Of(Values.BreathBubbleHoldUpdates);
+        string sound = Room.Session.Random.Draw().Part(0, 1) == 1 ? Values.BreathLowSound : Values.BreathHighSound;
         if (sound.Length > 0)
             Room.Session.Sounds.Request(sound, channel: "samus");
     }
@@ -2629,10 +2630,10 @@ public partial class Samus : Player
     /// </summary>
     private void KickUpWallJumpDust()
     {
-        if (WallJumpEffect.Length == 0 || FeetAreInLiquid)
+        if (Values.WallJumpEffect.Length == 0 || FeetAreInLiquid)
             return;
-        int x = Position.X.Whole + Facing.Opposite().Toward(Pixels.FromWhole(WallJumpEffectBehind)).Whole;
-        Effect dust = Effect.Of(FrameTimeline.Read(Room.Content, WallJumpEffect), PixelPosition.FromWhole(x, Feet.Y.Whole));
+        int x = Position.X.Whole + Facing.Opposite().Toward(Pixels.FromWhole(Values.WallJumpEffectBehind)).Whole;
+        Effect dust = Effect.Of(FrameTimeline.Read(Room.Content, Values.WallJumpEffect), PixelPosition.FromWhole(x, Feet.Y.Whole));
         dust.PictureOffset += new Vector2I(0, -WallJumpDustRaised);
         Room.Spawn(dust);
     }
@@ -2854,10 +2855,10 @@ public partial class Samus : Player
     /// </summary>
     private void StepStride()
     {
-        if (RunStrideUpdates.Length == 0 || --_strideLeft > 0)
+        if (Values.RunStrideUpdates.Length == 0 || --_strideLeft > 0)
             return;
         _strideAt++;
-        if (_strideAt < RunStrideUpdates.Length)
+        if (_strideAt < Values.RunStrideUpdates.Length)
         {
             _strideLeft = StridePictureUpdates(_strideAt);
             return;
@@ -2878,9 +2879,9 @@ public partial class Samus : Player
     {
         bool dashing = MovedWithMomentum && DashIsHeld;
         if (!dashing)
-            return RunStrideUpdates[0];
+            return Values.RunStrideUpdates[0];
         if (_boostStage < 0)
-            return DashStrideUpdates[0];
+            return Values.DashStrideUpdates[0];
 
         // A stride counted off a stage with none left takes the boost down a stage, to climb back from there.
         if (_stridesLeft > 0)
@@ -2890,7 +2891,7 @@ public partial class Samus : Player
         else
             throw new InvalidOperationException("The boost's first stage has no strides left and no stage to go down to.");
         if (_stridesLeft > 0)
-            return RunStrideUpdates[0];
+            return Values.RunStrideUpdates[0];
 
         // The stage is done. Reaching the last, she is boosting, and the stride starts again at the pace the echo's
         // request picks by how many sounds it found waiting.
@@ -2904,7 +2905,7 @@ public partial class Samus : Player
             {
                 SoundAdmission echo = Room.Session.Sounds.Request(Sounds.SpeedBooster, channel: "samus");
                 _boostSounding = true;
-                if (!redux && echo.Admitted && echo.Waiting == BoostStrideCounts.Length)
+                if (!redux && echo.Admitted && echo.Waiting == Values.BoostStrideCounts.Length)
                 {
                     // A stage past the last: no strides to count, and a first picture as long as whatever lies there.
                     _stridesLeft = 0;
@@ -2916,8 +2917,8 @@ public partial class Samus : Player
             }
         }
 
-        _stridesLeft = BoostStrideCounts[pace];
-        return BoostStrideUpdates[pace * RunStrideUpdates.Length];
+        _stridesLeft = Values.BoostStrideCounts[pace];
+        return Values.BoostStrideUpdates[pace * Values.RunStrideUpdates.Length];
     }
 
     /// <summary>
@@ -2928,10 +2929,10 @@ public partial class Samus : Player
     private int StridePictureUpdates(int picture)
     {
         if (!MovedWithMomentum)
-            return RunStrideUpdates[picture] + StrideSlowing;
+            return Values.RunStrideUpdates[picture] + StrideSlowing;
         return StrideSlowing + (Inventory.IsOn(Equipment.SpeedBooster)
-            ? BoostStrideUpdates[BoostStage * RunStrideUpdates.Length + picture]
-            : DashStrideUpdates[picture]);
+            ? Values.BoostStrideUpdates[BoostStage * Values.RunStrideUpdates.Length + picture]
+            : Values.DashStrideUpdates[picture]);
     }
 
     /// <summary>
@@ -2954,7 +2955,7 @@ public partial class Samus : Player
     /// <summary>Starts the warning as her energy falls low and stops it as her energy recovers. The warning goes on by itself in between.</summary>
     private void WarnOfLowEnergy()
     {
-        bool low = Inventory.Amount(Amounts.Energy) <= LowEnergy && State is not DyingState;
+        bool low = Inventory.Amount(Amounts.Energy) <= Values.LowEnergy && State is not DyingState;
         if (low == _warningOfLowEnergy)
             return;
         _warningOfLowEnergy = low;
@@ -2998,7 +2999,7 @@ public partial class Samus : Player
 
         // A plain fall, her arm at rest and her aim level, takes up its fast-fall pictures once it falls fast enough
         // and keeps them while it stays a plain fall, as the cartridge's fall does once its animation has got there.
-        _fallsFast = State is FallingState { Arm: AirArm.AtRest } && Aim == Aim.Forward && (_fallsFast || MovesUpOrDownAtLeast(FastFallLookSpeed));
+        _fallsFast = State is FallingState { Arm: AirArm.AtRest } && Aim == Aim.Forward && (_fallsFast || MovesUpOrDownAtLeast(Values.FastFallLookSpeed));
     }
 
     /// <summary>The name an aim has in her data file.</summary>

@@ -137,7 +137,7 @@ public partial class DraygonCannon : Enemy, ILatchable
     protected override void Behave()
     {
         if (_latched)
-            Room.Player.AddOngoingDamage("draygon_cannon", GrappleDrain);
+            Room.Player.AddOngoingDamage("draygon_cannon", Values.GrappleDrain);
     }
 
     /// <summary>Breaks it: its shield is gone for good, it spits sparks, and its blocks become spikes.</summary>

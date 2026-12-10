@@ -62,7 +62,7 @@ public partial class EvirSpit : Enemy
         switch (cue)
         {
             case "regrow_start":
-                _regrowAcross = holder.Facing == Facing.Right ? -RegrowDistance : RegrowDistance;
+                _regrowAcross = holder.Facing == Facing.Right ? -Values.RegrowDistance : Values.RegrowDistance;
                 break;
             case "regrow_step":
                 _regrowAcross += holder.Facing == Facing.Right ? 1 : -1;
@@ -81,7 +81,7 @@ public partial class EvirSpit : Enemy
         {
             case Doing.Held:
                 // It is thrown from where it was put last update, before it is put in the grip again.
-                if (Math.Abs(Target.X.Whole - holder.Position.X.Whole) >= ThrowDistance)
+                if (Math.Abs(Target.X.Whole - holder.Position.X.Whole) >= Values.ThrowDistance)
                 {
                     PutAt(holder.Grip);
                     return;
@@ -91,7 +91,7 @@ public partial class EvirSpit : Enemy
                 // along it by the short product, across by the cosine and down by the sine a half turn on.
                 int aim = CartridgeAngles.AimAngle(Target.X.Whole - Position.X.Whole, Target.Y.Whole - Position.Y.Whole);
                 Velocity = new PixelVelocity(
-                    CartridgeAngles.CircleCosine(aim, Speed), CartridgeAngles.CircleSine(aim + Turns.PerTurn / 2, Speed));
+                    CartridgeAngles.CircleCosine(aim, Values.Speed), CartridgeAngles.CircleSine(aim + Turns.PerTurn / 2, Values.Speed));
                 Play("idle");
                 _doing = Doing.Flying;
                 Position += new PixelOffset(Velocity.X, Velocity.Y);
@@ -99,7 +99,7 @@ public partial class EvirSpit : Enemy
 
             case Doing.Flying:
                 Play("idle");
-                if (!EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole, RegrowMargin) && !holder.IsFrozen)
+                if (!EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole, Values.RegrowMargin) && !holder.IsFrozen)
                 {
                     _doing = Doing.GrowingBack;
                     Play("regrowing", restart: true);

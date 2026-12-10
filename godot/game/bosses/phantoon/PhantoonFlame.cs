@@ -54,7 +54,7 @@ public partial class PhantoonFlame : Projectile
     /// <summary>Sets it in the ring about Phantoon at the start of the fight, at an angle round it.</summary>
     public void OrbitAtStart(Phantoon phantoon, int angle)
     {
-        (_phantoon, _angle, _radius, _doing) = (phantoon, angle, RingRadius, Doing.RingWaiting);
+        (_phantoon, _angle, _radius, _doing) = (phantoon, angle, Values.RingRadius, Doing.RingWaiting);
         PlaceOnRing();
     }
 
@@ -68,7 +68,7 @@ public partial class PhantoonFlame : Projectile
     public void Fall()
     {
         _doing = Doing.Falling;
-        PlayTimeline(FallingTimeline);
+        PlayTimeline(Values.FallingTimeline);
     }
 
     /// <summary>Hangs it in the air for some updates, and then lets it fall.</summary>
@@ -111,14 +111,14 @@ public partial class PhantoonFlame : Projectile
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
-        Pixels gravity = Pixels.FromNumber(Gravity);
+        Pixels gravity = Pixels.FromNumber(Values.Gravity);
         switch (_doing)
         {
             case Doing.RingWaiting:
                 if (_phantoon is { StartingFlamesClose: true })
                 {
                     _doing = Doing.RingClosing;
-                    _wait = RingHoldUpdates;
+                    _wait = Values.RingHoldUpdates;
                 }
 
                 break;
@@ -150,20 +150,20 @@ public partial class PhantoonFlame : Projectile
                 if (!MoveAgainstTerrain(room, Velocity.Y, across: false))
                     break;
                 _doing = Doing.Landed;
-                _wait = LandingPause;
+                _wait = Values.LandingPause;
                 Velocity = PixelVelocity.Zero;
-                Position += PixelOffset.FromWhole(0, LandingDrop);
-                PlayTimeline(LandingTimeline);
+                Position += PixelOffset.FromWhole(0, Values.LandingDrop);
+                PlayTimeline(Values.LandingTimeline);
                 break;
 
             case Doing.Landed:
                 if (--_wait > 0)
                     break;
                 _doing = Doing.Bouncing;
-                PlayTimeline(BurningTimeline);
-                Position -= PixelOffset.FromWhole(0, LandingDrop);
-                Pixels drift = Pixels.FromNumber(DriftSpeed);
-                Velocity = new PixelVelocity(room.Session.Clock.Updates % 2 == 1 ? -drift : drift, Pixels.FromWhole(-LeapSpeed));
+                PlayTimeline(Values.BurningTimeline);
+                Position -= PixelOffset.FromWhole(0, Values.LandingDrop);
+                Pixels drift = Pixels.FromNumber(Values.DriftSpeed);
+                Velocity = new PixelVelocity(room.Session.Clock.Updates % 2 == 1 ? -drift : drift, Pixels.FromWhole(-Values.LeapSpeed));
                 break;
 
             case Doing.Bouncing:
@@ -173,7 +173,7 @@ public partial class PhantoonFlame : Projectile
                     // Whatever stops it up or down is a bounce, and it goes no way across on that update. Each
                     // bounce is lower than the last, and after the third it burns out where it lies.
                     if (++_bounces < 3)
-                        Velocity = Velocity.WithY(Pixels.FromWhole(-(LeapSpeed - _bounces)));
+                        Velocity = Velocity.WithY(Pixels.FromWhole(-(Values.LeapSpeed - _bounces)));
                     else
                         Rest();
                 }
@@ -190,7 +190,7 @@ public partial class PhantoonFlame : Projectile
 
                 // Its hang over, it is heard and takes the first step of its fall on this same update.
                 _doing = Doing.Raining;
-                room.Session.Sounds.Request(RainSound, channel: "enemies", from: this);
+                room.Session.Sounds.Request(Values.RainSound, channel: "enemies", from: this);
                 goto case Doing.Raining;
 
             case Doing.Raining:
@@ -199,9 +199,9 @@ public partial class PhantoonFlame : Projectile
                     break;
                 _doing = Doing.Still;
                 Velocity = PixelVelocity.Zero;
-                Position += PixelOffset.FromWhole(0, LandingDrop);
-                PlayTimeline(RainImpactTimeline);
-                room.Session.Sounds.Request(RainSound, channel: "enemies", from: this);
+                Position += PixelOffset.FromWhole(0, Values.LandingDrop);
+                PlayTimeline(Values.RainImpactTimeline);
+                room.Session.Sounds.Request(Values.RainSound, channel: "enemies", from: this);
                 break;
         }
     }
@@ -211,7 +211,7 @@ public partial class PhantoonFlame : Projectile
     {
         _doing = Doing.Still;
         Velocity = PixelVelocity.Zero;
-        PlayTimeline(RestingTimeline);
+        PlayTimeline(Values.RestingTimeline);
     }
 
     /// <summary>

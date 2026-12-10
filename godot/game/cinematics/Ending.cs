@@ -457,7 +457,7 @@ public partial class Ending : Cinematic
     /// The things put up are drawn in front of the floor, or behind it where <paramref name="inFrontOfThings"/> says, as the
     /// old game's flight away draws its actors behind the gunship.
     /// </summary>
-    private void ShowFloorPicture(string picture, Vector2 centre, bool repeats, bool addsOverFront = false, bool inFrontOfThings = false)
+    private void ShowFloorPicture(string file, Vector2 centre, bool repeats, bool addsOverFront = false, bool inFrontOfThings = false)
     {
         TurningFloor floor = _floor ?? throw NotEntered();
         Node2D sprites = _sprites ?? throw NotEntered();
@@ -467,7 +467,7 @@ public partial class Ending : Cinematic
         else if (sprites.GetIndex() > floor.GetIndex())
             picture.MoveChild(sprites, floor.GetIndex());
         TakeBackFloorColours();
-        floor.Picture = picture;
+        floor.Picture = file;
         floor.Repeats = repeats;
         floor.AddsOverFront = addsOverFront;
         floor.Setup(Session.Content, new Vector2I(256, 224));

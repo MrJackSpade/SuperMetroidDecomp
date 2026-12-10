@@ -94,8 +94,8 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
         bool shot = hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
         if (!shot || box == Box.Plain || (box == Box.Vulnerable && DamageOf(ReactionTo(hit, part), hit) > 0))
             return base.TakeHit(hit, part);
-        BeUnhittableFor(ReflectUnhittableUpdates);
-        Sound(ReflectSound);
+        BeUnhittableFor(Values.ReflectUnhittableUpdates);
+        Sound(Values.ReflectSound);
         return HitResult.TurnedBack;
     }
 
@@ -118,7 +118,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     protected override void OnDied()
     {
         // Each is placed by a fresh random number, as far as sixteen pixels off either way.
-        for (int drop = 0; drop < ScatteredDrops; drop++)
+        for (int drop = 0; drop < Values.ScatteredDrops; drop++)
         {
             RandomDraw draw = Random.Draw();
             Drop(Drops, PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(draw.Part(0, 5) - 16, draw.Part(8, 5) - 16));
@@ -161,7 +161,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
         int left = StartsAtLeftPost ? Position.X.Whole : Position.X.Whole - PostDistance;
         _midpoint = left + PostDistance / 2;
         // Its posts are moved to where a somersault, gaining speed to the middle, really carries it.
-        Pixels wanted = Pixels.FromWhole(PostDistance / 2), speed = Pixels.Zero, covered = Pixels.Zero, change = Pixels.FromNumber(SpinSpeedChange);
+        Pixels wanted = Pixels.FromWhole(PostDistance / 2), speed = Pixels.Zero, covered = Pixels.Zero, change = Pixels.FromNumber(Values.SpinSpeedChange);
         do
         {
             speed += change;
@@ -205,7 +205,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 _spinSpeed = Pixels.Zero;
                 break;
             case "start_dive":
-                _diveSpeed = Pixels.FromWhole(DiveStartSpeed);
+                _diveSpeed = Pixels.FromWhole(Values.DiveStartSpeed);
                 break;
             case "shade":
                 ActorVisual visual = Visual ?? throw new InvalidOperationException($"The ninja pirate \"{Name}\" has no visual to shade.");
@@ -228,7 +228,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <inheritdoc/>
     protected override void Behave()
     {
-        Pixels spinChange = Pixels.FromNumber(SpinSpeedChange), diveChange = Pixels.FromNumber(DiveSpeedChange);
+        Pixels spinChange = Pixels.FromNumber(Values.SpinSpeedChange), diveChange = Pixels.FromNumber(Values.DiveSpeedChange);
         bool right = _heading == Facing.Right;
         switch (_doing)
         {
@@ -236,7 +236,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 return;
 
             case Doing.Awaiting:
-                if (Math.Abs(Position.X.Whole - Target.X.Whole) >= ActivationDistance)
+                if (Math.Abs(Position.X.Whole - Target.X.Whole) >= Values.ActivationDistance)
                     Flinches();
                 else
                     Play(Sided("active", FacingSamus), restart: true);
@@ -245,14 +245,14 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
             case Doing.Active:
                 if (Flinches() || Kicks())
                     return;
-                if (Math.Abs(_midpoint - Target.X.Whole) < MidpointDistance)
+                if (Math.Abs(_midpoint - Target.X.Whole) < Values.MidpointDistance)
                 {
                     Play(Position.X.Whole == _leftPost ? "spin_jump_right" : "spin_jump_left", restart: true);
                     return;
                 }
 
                 // Every so often it throws its claws, if Samus is on the side its post faces.
-                if (Updates % ClawAttackEvery != 0)
+                if (Updates % Values.ClawAttackEvery != 0)
                     return;
                 if (Position.X.Whole == _leftPost)
                 {
@@ -267,14 +267,14 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 return;
 
             case Doing.SpinRising:
-                Position += PixelOffset.FromWhole(right ? _spinSpeed.Whole : -_spinSpeed.Whole, -SpinClimbStep);
+                Position += PixelOffset.FromWhole(right ? _spinSpeed.Whole : -_spinSpeed.Whole, -Values.SpinClimbStep);
                 _spinSpeed += spinChange;
                 if (right ? Position.X.Whole >= _midpoint : Position.X.Whole < _midpoint)
                     _doing = Doing.SpinFalling;
                 return;
 
             case Doing.SpinFalling:
-                Position += PixelOffset.FromWhole(right ? _spinSpeed.Whole : -_spinSpeed.Whole, SpinClimbStep);
+                Position += PixelOffset.FromWhole(right ? _spinSpeed.Whole : -_spinSpeed.Whole, Values.SpinClimbStep);
                 _spinSpeed -= spinChange;
                 if (!_spinSpeed.IsZero)
                     return;
@@ -285,7 +285,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 return;
 
             case Doing.Ready:
-                if (Flinches() || Kicks() || Math.Abs(_midpoint - Target.X.Whole) >= MidpointDistance)
+                if (Flinches() || Kicks() || Math.Abs(_midpoint - Target.X.Whole) >= Values.MidpointDistance)
                     return;
                 // It draws until a number lets it go: one time in four it draws again.
                 while (Random.Draw().Part(0, 2) == 0)
@@ -302,11 +302,11 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                     return;
                 _doing = Doing.Dive;
                 Play(Sided("divekick_dive", _heading), restart: true);
-                _diveSpeed = Pixels.FromWhole(DiveStartSpeed);
+                _diveSpeed = Pixels.FromWhole(Values.DiveStartSpeed);
                 return;
 
             case Doing.Dive:
-                Position += PixelOffset.FromWhole(right ? DiveStep : -DiveStep, 0);
+                Position += PixelOffset.FromWhole(right ? Values.DiveStep : -Values.DiveStep, 0);
                 // The cartridge falls by the speed's whole pixels and counts its 256ths of a pixel only as 65536ths.
                 bool landed = Room.Mover.MoveDown(MovingBody(), Pixels.FromParts(_diveSpeed.Whole, _diveSpeed.Fraction / 256), Falls).Blocked;
                 if (!landed)
@@ -324,7 +324,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 return;
 
             case Doing.WalkToPost:
-                Position += PixelOffset.FromWhole(right ? ReturnStep : -ReturnStep, 0);
+                Position += PixelOffset.FromWhole(right ? Values.ReturnStep : -Values.ReturnStep, 0);
                 if (right ? Position.X.Whole < _rightPost : Position.X.Whole >= _leftPost)
                     return;
                 Position = new PixelPosition(Position.X.WithWhole(right ? _rightPost : _leftPost), Position.Y);
@@ -354,7 +354,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     private bool Flinches()
     {
         if (((Samus)Room.Player).HighestShotStands(flyingOnly: true) is not { } shot
-            || Math.Abs(shot.X.Whole - Position.X.Whole) >= FlinchDistance || Math.Abs(shot.Y.Whole - Position.Y.Whole) >= FlinchDistance)
+            || Math.Abs(shot.X.Whole - Position.X.Whole) >= Values.FlinchDistance || Math.Abs(shot.Y.Whole - Position.Y.Whole) >= Values.FlinchDistance)
         {
             return false;
         }
@@ -366,7 +366,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <summary>Kicks, facing Samus, if she is close by whole pixels; returns whether it did.</summary>
     private bool Kicks()
     {
-        if (Math.Abs(Target.X.Whole - Position.X.Whole) >= KickDistance || Math.Abs(Target.Y.Whole - Position.Y.Whole) >= KickDistance)
+        if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.KickDistance || Math.Abs(Target.Y.Whole - Position.Y.Whole) >= Values.KickDistance)
             return false;
         Play(Sided("kick", FacingSamus), restart: true);
         return true;
@@ -375,9 +375,9 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <summary>Leaves a puff of dust to either side of its feet.</summary>
     private void LeaveDust()
     {
-        if (LandingDustEffect.Length == 0)
+        if (Values.LandingDustEffect.Length == 0)
             return;
-        LeaveEffect(LandingDustEffect, PixelPosition.FromWhole(Position.X.Whole - LandingDustSpread, Position.Y.Whole + LandingDustDrop));
-        LeaveEffect(LandingDustEffect, PixelPosition.FromWhole(Position.X.Whole + LandingDustSpread, Position.Y.Whole + LandingDustDrop));
+        LeaveEffect(Values.LandingDustEffect, PixelPosition.FromWhole(Position.X.Whole - Values.LandingDustSpread, Position.Y.Whole + Values.LandingDustDrop));
+        LeaveEffect(Values.LandingDustEffect, PixelPosition.FromWhole(Position.X.Whole + Values.LandingDustSpread, Position.Y.Whole + Values.LandingDustDrop));
     }
 }

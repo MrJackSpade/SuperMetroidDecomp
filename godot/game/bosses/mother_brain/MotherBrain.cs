@@ -232,7 +232,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
         AlwaysActive = true;
         CurrentForm = Form.Glass;
         CurrentStage = Stage.Glass;
-        HeadHealth = FirstPhaseHealth;
+        HeadHealth = Values.FirstPhaseHealth;
         HeadPosition = Position;
         Visual?.SetShown(false);
         // Until her body rises nothing of it is there to stop a shot.
@@ -281,9 +281,10 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
         int damage = DamageOf(reaction, hit);
         if (damage == 0)
             return LeaveDud(hit);
-        // Only in the tank does a hit cry out; out of it her head has no cry, as the cartridge's has none.
+        // Only in the tank does a hit cry out, with the sound of an enemy hurt; out of it her head has no cry, as the
+        // cartridge's has none.
         if (CurrentForm == Form.Glass)
-            Sound(HurtSound);
+            Sound(Values.HurtSound ?? "");
         // A hit that hurts her flashes her head as long as it flashes any enemy hurt, whatever her own reaction began.
         FlashFor(HurtFlashUpdates);
         HeadHealth = Math.Max(0, HeadHealth - damage);
@@ -336,7 +337,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
             case "step":
                 Room.Shake(1, 4, ShakeWay.Down, ShakeReach.Tiles);
                 if (CurrentForm == Form.Drained)
-                    Sound(FootstepSound);
+                    Sound(Values.FootstepSound);
                 Position += PixelOffset.FromWhole(Number(parts[1]), Number(parts[2]));
                 break;
 
@@ -355,7 +356,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
                 break;
 
             case "fire_hand_beam":
-                Sound(HandBeamSound);
+                Sound(Values.HandBeamSound);
                 BeginHandBeam();
                 break;
 
@@ -495,8 +496,8 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
         // She breathes out a little, as often as not, whenever her last breath has gone; a breath the room has no
         // place for is not breathed, and she tries again.
         bool breathOut = _smallBreath is { } last && IsInstanceValid(last) && !Room.IsLeaving(last);
-        if (Breathes && !breathOut && SmallBreathEffect.Length > 0 && Random.Last.Part(15, 1) == 0)
-            _smallBreath = LeaveHoldingPlace(SmallBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
+        if (Breathes && !breathOut && Values.SmallBreathEffect.Length > 0 && Random.Last.Part(15, 1) == 0)
+            _smallBreath = LeaveHoldingPlace(Values.SmallBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
 
         TimelineStep? shown = PlayBrain(samus);
 
@@ -708,7 +709,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
             // Past the front of her body the push hurts as well, whether or not a hit a moment ago has made her safe:
             // the cartridge tests for her here itself and takes the energy without asking.
             bool hurts = Position.X.Whole + 24 < samus.Position.X.Whole;
-            var hit = new Hit(hurts ? ContactDamage : 0, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this };
+            var hit = new Hit(hurts ? Values.ContactDamage : 0, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this };
             HitResult landed = hurts ? samus.TakeHitRegardless(hit) : samus.TakeHit(hit, samus.Hurtbox);
 
             // A push she is unhittable against still knocks her back afresh and makes her unhittable again, as the

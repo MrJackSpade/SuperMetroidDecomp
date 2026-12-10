@@ -252,6 +252,6 @@ public partial class Shutter : Enemy
     private void SoundIfInView()
     {
         if (EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
-            Sound(ActivationSound);
+            Sound(Values.ActivationSound);
     }
 }

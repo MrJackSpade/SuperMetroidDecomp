@@ -102,10 +102,10 @@ public partial class Hazard : RoomObject
             return;
         // Its hit is a touch, as an enemy's is: the hurt it gives lasts as a touch's does, not as the terrain's, and
         // the player is knocked away from where it stands by where the two are in whole pixels, to the right when level.
-        if (HitDamage > 0 || HitsWithoutDamage)
+        if (Values.HitDamage > 0 || Values.HitsWithoutDamage)
         {
             var away = new PixelOffset(Pixels.FromWhole(player.Position.X.Whole >= Position.X.Whole ? 1 : -1), Pixels.Zero);
-            player.TakeHit(new Hit(HitDamage, HitSide.Neutral, HitKind.Contact) { Direction = away, Source = this }, player.Hurtbox);
+            player.TakeHit(new Hit(Values.HitDamage, HitSide.Neutral, HitKind.Contact) { Direction = away, Source = this }, player.Hurtbox);
         }
     }
 

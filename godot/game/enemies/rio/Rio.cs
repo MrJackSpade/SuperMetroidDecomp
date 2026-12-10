@@ -65,15 +65,15 @@ public partial class Rio : Enemy
         switch (_doing)
         {
             case Doing.Waiting:
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Reach)
+                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.Reach)
                     return;
-                Velocity = new PixelVelocity(TowardPlayer.Toward(Pixels.FromNumber(AcrossSpeed)), Pixels.FromNumber(DiveSpeed));
+                Velocity = new PixelVelocity(TowardPlayer.Toward(Pixels.FromNumber(Values.AcrossSpeed)), Pixels.FromNumber(Values.DiveSpeed));
                 Play("swoop_start");
                 _doing = Doing.Swooping;
 
                 // Its cry is heard only when the swoop begins inside the window in which enemies take turns.
                 if (IsWithinTurnReach)
-                    Sound(DiveSound);
+                    Sound(Values.DiveSound);
                 return;
 
             case Doing.Swooping:
@@ -91,7 +91,7 @@ public partial class Rio : Enemy
                     return;
                 }
 
-                Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Lift));
+                Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Values.Lift));
                 if (Velocity.Y.IsNegative)
                 {
                     _savedAcross = Velocity.X;
@@ -110,7 +110,7 @@ public partial class Rio : Enemy
                 // Level with Samus, it takes back the speed across it swooped with and starts its climb.
                 if (Position.Y.Whole >= Target.Y.Whole)
                 {
-                    Velocity = new PixelVelocity(_savedAcross, -Pixels.FromNumber(ReturnSpeed));
+                    Velocity = new PixelVelocity(_savedAcross, -Pixels.FromNumber(Values.ReturnSpeed));
                     _doing = Doing.Climbing;
                     return;
                 }
@@ -137,7 +137,7 @@ public partial class Rio : Enemy
                 }
                 else
                 {
-                    Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Lift));
+                    Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Values.Lift));
                 }
 
                 return;

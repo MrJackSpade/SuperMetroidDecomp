@@ -36,7 +36,7 @@ public sealed class MoonwalkingState : PlayerState, ISamusLook
 
         // A fresh press of down crouches her with her arm level, whatever angle is held, as the cartridge's moonwalk
         // takes the plain crouch before it reads an aim.
-        if (owner.CanCrouch && owner.Input.WasPressed(GameAction.Down))
+        if (owner.Values.CanCrouch && owner.Input.WasPressed(GameAction.Down))
         {
             owner.Aim = Aim.Forward;
             return owner.Crouch();

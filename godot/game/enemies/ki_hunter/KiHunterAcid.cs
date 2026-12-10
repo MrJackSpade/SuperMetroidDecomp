@@ -72,7 +72,7 @@ public partial class KiHunterAcid : Projectile
         if (_launchDue)
         {
             _launchDue = false;
-            Position += PixelOffset.FromWhole(_launch.X.IsNegative ? -LaunchShift : LaunchShift, 0);
+            Position += PixelOffset.FromWhole(_launch.X.IsNegative ? -Values.LaunchShift : Values.LaunchShift, 0);
             Velocity = _launch;
             _flying = true;
             return;
@@ -86,7 +86,7 @@ public partial class KiHunterAcid : Projectile
         {
             _splashed = true;
             Velocity = PixelVelocity.Zero;
-            PlayTimeline($"{Settings.Timeline[..Settings.Timeline.LastIndexOf('/')]}/{Splash}");
+            PlayTimeline($"{Settings.Timeline[..Settings.Timeline.LastIndexOf('/')]}/{Values.Splash}");
             return;
         }
 
@@ -98,7 +98,7 @@ public partial class KiHunterAcid : Projectile
             return;
         }
 
-        Pixels faster = Velocity.Y + Pixels.FromNumber(Gravity), fastest = Pixels.FromNumber(FastestFall);
+        Pixels faster = Velocity.Y + Pixels.FromNumber(Values.Gravity), fastest = Pixels.FromNumber(Values.FastestFall);
         Velocity = Velocity.WithY(faster >= fastest ? fastest : faster);
     }
 

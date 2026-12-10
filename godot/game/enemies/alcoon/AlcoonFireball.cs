@@ -29,7 +29,7 @@ public partial class AlcoonFireball : Projectile
     {
         if (Age == 1)
             return;
-        Pixels steady = Pixels.FromNumber(SteadySpeed), slowing = Pixels.FromNumber(Slowing);
+        Pixels steady = Pixels.FromNumber(Values.SteadySpeed), slowing = Pixels.FromNumber(Values.Slowing);
         Pixels across = Velocity.X.Abs() - slowing;
         if (across < steady)
             across = steady;

@@ -50,7 +50,7 @@ public sealed class TurningState : PlayerState
     /// <inheritdoc/>
     public override void Enter(Player owner)
     {
-        TakesJump = Crouched || _then is not null || !owner.JumplessTurnAims.Contains(owner.Aim);
+        TakesJump = Crouched || _then is not null || !owner.Values.JumplessTurnAims.Contains(owner.Aim);
         owner.TurnAround();
         _left = PictureCount.Begin(owner, owner.TurnPicturesFor(this));
     }

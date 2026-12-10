@@ -8,7 +8,7 @@ public sealed partial class ArmCannonData
     public int SteadyUpdates { get; set; }
 
     /// <summary>Where its pictures lie.</summary>
-    public Point Offset { get; set; }
+    public Point Offset { get; set; } = new();
 
     /// <summary>The weapons that open it.</summary>
     public List<string> OpenedBy { get; set; } = [];

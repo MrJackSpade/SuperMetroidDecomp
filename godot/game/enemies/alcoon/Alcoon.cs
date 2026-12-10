@@ -60,7 +60,7 @@ public partial class Alcoon : Enemy
         Play("walking_left");
 
         // Where its leap out will land is found once, by making the leap: up freely, then down until the floor.
-        Pixels speed = -Pixels.FromNumber(EmergeJumpSpeed), gravity = Pixels.FromNumber(Gravity);
+        Pixels speed = -Pixels.FromNumber(Values.EmergeJumpSpeed), gravity = Pixels.FromNumber(Values.Gravity);
         while (speed.IsNegative)
         {
             Position += new PixelOffset(Pixels.Zero, speed);
@@ -102,9 +102,9 @@ public partial class Alcoon : Enemy
                 Pixels down = cue == "fire:up" ? Pixels.FromWhole(-1) : cue == "fire:down" ? Pixels.FromWhole(1) : Pixels.Zero;
                 // A fireball leaves from whole pixels, whatever part of a pixel the Alcoon is at.
                 PixelPosition muzzle = PixelPosition.FromWhole(
-                    Position.X.Whole + (Facing == Facing.Left ? -MuzzleAcross : MuzzleAcross), Position.Y.Whole - MuzzleUp);
+                    Position.X.Whole + (Facing == Facing.Left ? -Values.MuzzleAcross : Values.MuzzleAcross), Position.Y.Whole - Values.MuzzleUp);
                 Fire("fireball", muzzle, new PixelVelocity(Facing.Toward(Shot("fireball").Speed), down));
-                Sound(FireSound);
+                Sound(Values.FireSound);
                 break;
         }
     }
@@ -112,21 +112,21 @@ public partial class Alcoon : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        Pixels gravity = Pixels.FromNumber(Gravity);
+        Pixels gravity = Pixels.FromNumber(Values.Gravity);
         switch (_doing)
         {
             case Doing.Hidden:
-                if (Math.Abs(_landsAt - Target.Y.Whole) >= EmergeDownDistance)
+                if (Math.Abs(_landsAt - Target.Y.Whole) >= Values.EmergeDownDistance)
                     return;
                 int across = Target.X.Whole - Position.X.Whole;
-                if (Math.Abs(across) >= EmergeAcrossDistance)
+                if (Math.Abs(across) >= Values.EmergeAcrossDistance)
                     return;
-                Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(EmergeJumpSpeed));
+                Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(Values.EmergeJumpSpeed));
                 Facing = TowardPlayer;
                 _walks = false;
                 Play(Facing == Facing.Left ? "leap_left" : "leap_right", restart: true);
                 _doing = Doing.LeapingOut;
-                Sound(EmergeSound);
+                Sound(Values.EmergeSound);
                 return;
 
             case Doing.LeapingOut:
@@ -154,11 +154,11 @@ public partial class Alcoon : Enemy
 
             case Doing.Pacing:
                 Drop(Pixels.FromWhole(2));
-                if (Math.Abs(_hideX - Position.X.Whole) >= HideDistance)
+                if (Math.Abs(_hideX - Position.X.Whole) >= Values.HideDistance)
                 {
                     _doing = Doing.HoppingBack;
                     _walks = false;
-                    Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(HideJumpSpeed));
+                    Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(Values.HideJumpSpeed));
                     Play(Facing == Facing.Left ? "airborne_left" : "airborne_right", restart: true);
                     return;
                 }
@@ -204,7 +204,7 @@ public partial class Alcoon : Enemy
     /// </summary>
     private void TakeStride()
     {
-        if (_walks && Room.Mover.MoveAcross(MovingBody(), Facing.Toward(Pixels.FromWhole(Stride)), StridesAcross).Blocked)
+        if (_walks && Room.Mover.MoveAcross(MovingBody(), Facing.Toward(Pixels.FromWhole(Values.Stride)), StridesAcross).Blocked)
         {
             // The other walk is taken up at its first stride, past the cue that would stride again at once.
             Facing = Facing.Opposite();

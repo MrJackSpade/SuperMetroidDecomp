@@ -273,18 +273,18 @@ public partial class Torizo : Enemy
     {
         AlwaysActive = true;
         Facing = Facing.Left;
-        _look = StartLook;
+        _look = Values.StartLook;
         _shown = "";
         SetBox(null, sitting: false);
         _bellyGlow = BellyGlow.Unlit;
-        _fadeGoal = StartColouring;
-        ShowColouring(Colouring(StartColouring));
+        _fadeGoal = Values.StartColouring;
+        ShowColouring(Colouring(Values.StartColouring));
         _motion = Motion.Still;
         Velocity = PixelVelocity.Zero;
         FallAtRest();
         if (Solid is { } solid)
             solid.Enabled = false;
-        Play(StartTimeline, restart: true);
+        Play(Values.StartTimeline, restart: true);
         // Its colours are seen from its first picture.
         ShowColours();
         if (Golden)
@@ -397,19 +397,19 @@ public partial class Torizo : Enemy
                     Room.Session.Sounds.RequestMusic(AwakeningMusic);
                 if (Solid is { } body)
                     body.Enabled = false;
-                Play(AwakeningTimeline, restart: true);
+                Play(Values.AwakeningTimeline, restart: true);
                 break;
 
             case Stage.Active:
                 MaybeDrool();
-                if (_breakage == Breakage.Whole && Health.Current < GutHealth)
+                if (_breakage == Breakage.Whole && Health.Current < Values.GutHealth)
                 {
                     _interrupted = MarkTimeline();
                     Play("bomb_torizo_gut_blowing_up", restart: true);
                     break;
                 }
 
-                if (_breakage != Breakage.GutAndFaceBlownUp && Health.Current < FaceHealth)
+                if (_breakage != Breakage.GutAndFaceBlownUp && Health.Current < Values.FaceHealth)
                 {
                     Play("bomb_torizo_face_blowing_up", restart: true);
                     break;
@@ -420,7 +420,7 @@ public partial class Torizo : Enemy
 
             case Stage.GoldenWait:
                 if (samus.Position.Y.Whole > WakeCorner.Y && samus.Position.X.Whole > WakeCorner.X)
-                    Play(AwakeningTimeline, restart: true);
+                    Play(Values.AwakeningTimeline, restart: true);
                 break;
 
             case Stage.GoldenActive:
@@ -476,7 +476,7 @@ public partial class Torizo : Enemy
                 {
                     Play(_landing, restart: true);
                     FallAtRest();
-                    Room.Shake(LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
+                    Room.Shake(Values.LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
                     break;
                 }
 
@@ -495,7 +495,7 @@ public partial class Torizo : Enemy
         {
             if (!Velocity.Y.IsNegative && !_restingFall)
             {
-                Room.Shake(LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
+                Room.Shake(Values.LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
                 FallAtRest();
             }
 
@@ -586,7 +586,7 @@ public partial class Torizo : Enemy
 
                 SettleOnSlopes();
                 if (FacesAwayFromSamus())
-                    _turnTowardSamus ??= Countdown.Of(TurnDelay);
+                    _turnTowardSamus ??= Countdown.Of(Values.TurnDelay);
                 break;
 
             case "shift":
@@ -616,7 +616,7 @@ public partial class Torizo : Enemy
                 break;
 
             case "attack":
-                bool first = samus.Inventory.Amount(Amounts.Missiles) < FirstAttackMissiles ||
+                bool first = samus.Inventory.Amount(Amounts.Missiles) < Values.FirstAttackMissiles ||
                     ((Room.Session.Clock.Updates + (samus.Position.X.Whole + 1) / 2) & 8) != 0;
                 Play(first ? parts[1] : parts[2], restart: true);
                 break;
@@ -722,7 +722,7 @@ public partial class Torizo : Enemy
                 break;
 
             case "drool":
-                if (Health.Current < GutHealth)
+                if (Health.Current < Values.GutHealth)
                     Drool();
                 break;
 
@@ -752,8 +752,8 @@ public partial class Torizo : Enemy
                 break;
 
             case "orbs":
-                for (int orb = 0; orb < OrbsPerBurst; orb++)
-                    SpewOrb("orb", PixelOffset.FromWhole(27, -40), Pixels.FromNumber(OrbSpeedAcross), Pixels.FromNumber(OrbSpeedUp));
+                for (int orb = 0; orb < Values.OrbsPerBurst; orb++)
+                    SpewOrb("orb", PixelOffset.FromWhole(27, -40), Pixels.FromNumber(Values.OrbSpeedAcross), Pixels.FromNumber(Values.OrbSpeedUp));
                 break;
 
             case "sonic_boom":
@@ -823,12 +823,12 @@ public partial class Torizo : Enemy
         switch (which)
         {
             case "jump_back" when !Golden:
-                if (distance >= CloseInFront || !FacesSamus())
+                if (distance >= Values.CloseInFront || !FacesSamus())
                     return;
                 break;
 
             case "jump_back":
-                if (_decisions < RepeatedJumpSteps && (distance >= CloseInFront || !FacesSamus()))
+                if (_decisions < Values.RepeatedJumpSteps && (distance >= Values.CloseInFront || !FacesSamus()))
                     return;
                 _decisions = 0;
                 break;
@@ -847,7 +847,7 @@ public partial class Torizo : Enemy
                     return;
                 // It leaps at a Samus who has been space jumping a long while; otherwise only, as often as not, at one
                 // who is steering.
-                if (_spaceJumping <= SpaceJumpUpdates)
+                if (_spaceJumping <= Values.SpaceJumpUpdates)
                 {
                     if (!samus.Input.IsHeld(GameAction.Left) && !samus.Input.IsHeld(GameAction.Right))
                         return;
@@ -883,12 +883,12 @@ public partial class Torizo : Enemy
         switch (which)
         {
             case "swipe":
-                if (distance >= CloseBehind || FacesAwayFromSamus())
+                if (distance >= Values.CloseBehind || FacesAwayFromSamus())
                     return;
                 break;
 
             case "stagger":
-                if (Health.Current <= StaggerHealth || !_stunned)
+                if (Health.Current <= Values.StaggerHealth || !_stunned)
                     return;
                 break;
 
@@ -901,7 +901,7 @@ public partial class Torizo : Enemy
                 break;
 
             case "eggs":
-                if (Health.Current > EggsHealth)
+                if (Health.Current > Values.EggsHealth)
                     return;
                 RandomDraw luck = Random.Draw();
                 if (luck.Part(1, 1) != 0 || luck.Part(8, 1) != 0)
@@ -946,7 +946,7 @@ public partial class Torizo : Enemy
     /// <summary>Ends its death: it scatters what it drops and is gone.</summary>
     private void FinishDeath()
     {
-        for (int drop = 0; drop < DeathDrops; drop++)
+        for (int drop = 0; drop < Values.DeathDrops; drop++)
         {
             RandomDraw draw = Random.Draw();
             Drop(_scatteredDrops, PixelPosition.FromWhole(
@@ -1115,7 +1115,7 @@ public partial class Torizo : Enemy
     /// <summary>Now and then, when its health is low, a drop falls from it.</summary>
     private void MaybeDrool()
     {
-        if (Health.Current == 0 || Health.Current >= GutHealth)
+        if (Health.Current == 0 || Health.Current >= Values.GutHealth)
             return;
         RandomDraw chance = Random.Last;
         if (chance.Part(1, 1) == 0 && chance.Part(6, 1) == 0 && chance.Part(8, 1) == 0 && chance.Part(15, 1) == 0)

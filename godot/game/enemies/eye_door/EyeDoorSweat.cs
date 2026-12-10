@@ -43,13 +43,13 @@ public partial class EyeDoorSweat : Projectile
         bool stopped = MoveDownMeetingTerrain(room, _speed.Y);
         if (stopped && !_speed.Y.IsNegative)
         {
-            if (SplashEffect.Length > 0)
-                room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, SplashEffect), Position));
+            if (Values.SplashEffect.Length > 0)
+                room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, Values.SplashEffect), Position));
             Leave(room);
             return;
         }
 
-        _speed = _speed.WithY(_speed.Y + Pixels.FromNumber(Gravity));
+        _speed = _speed.WithY(_speed.Y + Pixels.FromNumber(Values.Gravity));
     }
 
     /// <summary>Reads its values from its data file.</summary>

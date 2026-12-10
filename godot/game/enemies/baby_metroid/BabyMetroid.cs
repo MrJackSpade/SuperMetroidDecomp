@@ -153,7 +153,7 @@ public partial class BabyMetroid : Enemy
         Velocity = PixelVelocity.Zero;
         Doing first = Room.Session.Camera.View.Left < 0 ? Doing.Dormant : Doing.WaitForView;
         (_doing, _reactsToSamus, _cries, _feeding) = (first, false, false, false);
-        (_pulseWait, _pulseBeat, _criesWait, _lock, _hover) = (1, 0, BeatsACry, 0, 0);
+        (_pulseWait, _pulseBeat, _criesWait, _lock, _hover) = (1, 0, Values.BeatsACry, 0, 0);
         Play("normal");
     }
 
@@ -165,7 +165,7 @@ public partial class BabyMetroid : Enemy
         if (Random.Last.Part(15, 1) == 0)
             Play("remorse", restart: true);
         else
-            Sound(RemorseCrySound);
+            Sound(Values.RemorseCrySound);
     }
 
     /// <inheritdoc/>
@@ -202,7 +202,7 @@ public partial class BabyMetroid : Enemy
                 // The old one writes the view's left edge to its arena's edge as it wakes, keeping its fraction.
                 Room.Session.Camera.MoveLeftEdgeTo(ArenaLeft);
                 TellRoom("close");
-                Room.Terrain.ApplyPatch(WallsUpPatch);
+                Room.Terrain.ApplyPatch(Values.WallsUpPatch);
                 (_doing, _cries) = (Doing.BeginEntranceDelay, true);
                 return false;
 
@@ -263,7 +263,7 @@ public partial class BabyMetroid : Enemy
                     return false;
                 (_doing, _reactsToSamus) = (Doing.HoverNearSamus, true);
                 TellRoom("open");
-                Room.Terrain.ApplyPatch(WallsDownPatch);
+                Room.Terrain.ApplyPatch(Values.WallsDownPatch);
                 return false;
 
             case Doing.HoverNearSamus:
@@ -307,7 +307,7 @@ public partial class BabyMetroid : Enemy
                 FlyToward(PixelPosition.FromWhole(samus.Position.X.Whole, 104), 16);
                 if (--_timer > 0)
                     return false;
-                Sound(FlyAwayCrySound);
+                Sound(Values.FlyAwayCrySound);
                 (_doing, _besideLeft, _timer) = (Doing.FlyBesideSamus, true, 89);
                 Play("latched_on", restart: true);
                 return true;
@@ -329,7 +329,7 @@ public partial class BabyMetroid : Enemy
                 return false;
 
             case Doing.BeginExit:
-                Sound(RemorseCrySound);
+                Sound(Values.RemorseCrySound);
                 _doing = Doing.Exit;
                 return true;
 
@@ -449,12 +449,12 @@ public partial class BabyMetroid : Enemy
             return;
         if (--_pulseWait > 0)
             return;
-        _pulseWait = _feeding ? FeedingPulseUpdates : CalmPulseUpdates;
-        _pulseBeat = (_pulseBeat + 1) % PulseBeats;
-        if (_pulseBeat != CryBeat || !_cries || --_criesWait > 0)
+        _pulseWait = _feeding ? Values.FeedingPulseUpdates : Values.CalmPulseUpdates;
+        _pulseBeat = (_pulseBeat + 1) % Values.PulseBeats;
+        if (_pulseBeat != Values.CryBeat || !_cries || --_criesWait > 0)
             return;
-        _criesWait = BeatsACry;
-        Sound(_feeding ? FeedingCrySound : CrySound);
+        _criesWait = Values.BeatsACry;
+        Sound(_feeding ? Values.FeedingCrySound : Values.CrySound);
     }
 
     /// <summary>The Sidehopper it feeds on.</summary>

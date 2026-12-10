@@ -75,7 +75,7 @@ public partial class BombTorizoHand : RoomObject
         if (_stage == Stage.Resting && Room.Player.Inventory.Collected(Equipment.Bombs))
         {
             foreach (Torizo torizo in Room.Enemies.OfType<Torizo>())
-                torizo.ShowLook(DebrisLook);
+                torizo.ShowLook(Values.DebrisLook);
             _stage = Stage.Crumbling;
             _hold = 1;
         }

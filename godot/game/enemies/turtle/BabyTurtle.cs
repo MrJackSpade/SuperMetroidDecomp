@@ -50,7 +50,7 @@ public partial class BabyTurtle : Enemy
     {
         int halfHeight = Body is { } body ? body.Size.Y / 2 : 0;
         _placedTop = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole - halfHeight);
-        _speed = CrawlSpeed;
+        _speed = Values.CrawlSpeed;
         Play(Crawl);
     }
 
@@ -64,10 +64,10 @@ public partial class BabyTurtle : Enemy
                 break;
             case "loop":
                 int toPlace = _placedTop.X.Whole - Position.X.Whole;
-                if (Math.Abs(toPlace) >= TravelDistance)
+                if (Math.Abs(toPlace) >= Values.TravelDistance)
                 {
                     Facing = toPlace < 0 ? Facing.Left : Facing.Right;
-                    _speed = CrawlSpeed;
+                    _speed = Values.CrawlSpeed;
                 }
 
                 Play(Crawl, restart: true);
@@ -94,7 +94,7 @@ public partial class BabyTurtle : Enemy
         if (_doing == Doing.CrawlingRidden)
             return;
         Facing = Facing.Opposite();
-        _speed = CrawlSpeed;
+        _speed = Values.CrawlSpeed;
         Play(Crawl, restart: true);
         PixelRect samus = Room.Player.BodyRect;
         int halfWidth = Body is { } body ? body.Size.X / 2 : 0;
@@ -116,14 +116,14 @@ public partial class BabyTurtle : Enemy
                 if (!ridden)
                     return;
                 _doing = Doing.HidingRidden;
-                _riderGone = Countdown.Of(RiderLeftDelay);
+                _riderGone = Countdown.Of(Values.RiderLeftDelay);
                 Play(Facing == Facing.Left ? "hiding_left" : "hiding_right", restart: true);
                 return;
 
             case Doing.HidingRidden:
                 if (ridden)
                 {
-                    _riderGone = Countdown.Of(RiderLeftDelay);
+                    _riderGone = Countdown.Of(Values.RiderLeftDelay);
                     return;
                 }
 
@@ -131,7 +131,7 @@ public partial class BabyTurtle : Enemy
                 if (_riderGone.IsRunning)
                     return;
                 _doing = Doing.Hiding;
-                _wait = Countdown.Of(HideUpdates);
+                _wait = Countdown.Of(Values.HideUpdates);
                 return;
 
             case Doing.Hiding:
@@ -142,7 +142,7 @@ public partial class BabyTurtle : Enemy
                     _doing = Doing.SpinningFree;
                     Play("spinning", restart: true);
                     Facing = Room.Player.PoseFacing;
-                    _speed = SpinSpeed;
+                    _speed = Values.SpinSpeed;
                     return;
                 }
 
@@ -190,7 +190,7 @@ public partial class BabyTurtle : Enemy
             return;
         }
 
-        Drop(Pixels.FromWhole(SpinFallSpeed));
+        Drop(Pixels.FromWhole(Values.SpinFallSpeed));
     }
 
     /// <summary>

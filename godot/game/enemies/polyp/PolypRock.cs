@@ -35,14 +35,14 @@ public partial class PolypRock : Projectile
     protected override void OnLaunched(Room room)
     {
         LoadValues(room.Content);
-        _curve = SpeedCurve.Read(room.Content, SpeedCurveFile);
+        _curve = SpeedCurve.Read(room.Content, Values.SpeedCurveFile);
     }
 
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
         SpeedCurve curve = _curve ?? throw new InvalidOperationException("The Polyp rock is not in a room.");
-        int step = CurveMarks * SpeedCurve.PartsPerMark;
+        int step = Values.CurveMarks * SpeedCurve.PartsPerMark;
         // Each update it moves by two neighbouring speeds of the curve, one after the other.
         if (!_falling)
         {
@@ -68,7 +68,7 @@ public partial class PolypRock : Projectile
             _acrossHeld = false;
         }
 
-        _place = Math.Min(_place + step, FastestFallMark * SpeedCurve.PartsPerMark);
+        _place = Math.Min(_place + step, Values.FastestFallMark * SpeedCurve.PartsPerMark);
         Position += new PixelOffset(Pixels.Zero, curve.SpeedAt(_place - SpeedCurve.PartsPerMark) + curve.SpeedAt(_place));
     }
 

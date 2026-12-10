@@ -59,7 +59,7 @@ public partial class DifficultyMode : GameMode
         layer.AddChild(_rows);
 
         PlaceCursor();
-        _fade = new ScreenFade { Name = "Fade", Layer = 20, Levels = data.Int("fade_levels") };
+        _fade = new ScreenFade { Name = "Fade", Layer = 20, Levels = data.FadeLevels };
         AddChild(_fade);
         _fade.FadeIn(_fade.Levels);
     }

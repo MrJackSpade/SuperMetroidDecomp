@@ -72,12 +72,12 @@ public partial class Boulder : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         _restsAt = Position.Y.Whole;
         _lastY = Position.Y;
         // One that rolls from the start still begins a pixel above where it is placed.
         Position -= PixelOffset.FromWhole(0, DropHeight > 0 ? DropHeight : 1);
-        _reach = GroundReach;
+        _reach = Values.GroundReach;
         Play(Rolls == Facing.Right ? "right" : "left");
     }
 
@@ -85,7 +85,7 @@ public partial class Boulder : Enemy
     protected override void Behave()
     {
         SpeedCurve curve = _curve ?? throw new InvalidOperationException($"The Boulder \"{Name}\" is not in a room.");
-        int fastestBouncing = FastestBouncingMark * SpeedCurve.PartsPerMark;
+        int fastestBouncing = Values.FastestBouncingMark * SpeedCurve.PartsPerMark;
         switch (_doing)
         {
             case Doing.Waiting:
@@ -109,7 +109,7 @@ public partial class Boulder : Enemy
 
                 Position = new PixelPosition(Position.X, Position.Y.WithWhole(_restsAt));
                 _doing = Doing.Rebounding;
-                _bouncePlace = FirstReboundMark * SpeedCurve.PartsPerMark;
+                _bouncePlace = Values.FirstReboundMark * SpeedCurve.PartsPerMark;
                 return;
 
             case Doing.Rebounding:
@@ -123,13 +123,13 @@ public partial class Boulder : Enemy
 
                 _bouncePlace -= SpeedCurve.PartsPerMark;
                 Position += new PixelOffset(Rolls.Toward(curve.SpeedAt(_travelPlace)), Pixels.Zero);
-                _travelPlace = Math.Min(_travelPlace + BouncingTravelStep, fastestBouncing);
+                _travelPlace = Math.Min(_travelPlace + Values.BouncingTravelStep, fastestBouncing);
                 return;
 
             case Doing.Falling:
                 if (Room.Mover.MoveDown(MovingBody(), curve.SpeedAt(_bouncePlace), Moves).Blocked)
                 {
-                    Sound(ImpactSound);
+                    Sound(Values.ImpactSound);
                     if (BreaksOnLanding)
                     {
                         Break();
@@ -151,7 +151,7 @@ public partial class Boulder : Enemy
 
                 _bouncePlace += SpeedCurve.PartsPerMark;
                 Position += new PixelOffset(Rolls.Toward(curve.SpeedAt(_travelPlace)), Pixels.Zero);
-                _travelPlace = Math.Min(_travelPlace + BouncingTravelStep, fastestBouncing);
+                _travelPlace = Math.Min(_travelPlace + Values.BouncingTravelStep, fastestBouncing);
                 return;
 
             case Doing.Rolling:
@@ -160,12 +160,12 @@ public partial class Boulder : Enemy
                 Position -= PixelOffset.FromWhole(0, _reach);
                 if (Room.Mover.MoveAcross(MovingBody(), Rolls.Toward(curve.SpeedAt(_travelPlace)), MovesAcross).Blocked)
                 {
-                    Sound(ImpactSound);
+                    Sound(Values.ImpactSound);
                     Break();
                     return;
                 }
 
-                _travelPlace = Math.Min(_travelPlace + RollingTravelStep, FastestRollingMark * SpeedCurve.PartsPerMark);
+                _travelPlace = Math.Min(_travelPlace + Values.RollingTravelStep, Values.FastestRollingMark * SpeedCurve.PartsPerMark);
                 if (Position.Y == _lastY)
                     _reach = 0;
                 _lastY = Position.Y;
@@ -195,9 +195,9 @@ public partial class Boulder : Enemy
     /// </summary>
     private void Break()
     {
-        if (BreakEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, BreakEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-        Sound(BreakSound);
+        if (Values.BreakEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.BreakEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        Sound(Values.BreakSound);
         Vanish();
     }
 }

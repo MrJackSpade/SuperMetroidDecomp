@@ -82,9 +82,9 @@ public partial class Owtch : Enemy
             _ => throw new InvalidOperationException($"The Owtch \"{Name}\" cannot start by {StartsBy}."),
         });
         if (_doing == Doing.Underground)
-            Position += PixelOffset.FromWhole(0, BurialDepth);
+            Position += PixelOffset.FromWhole(0, Values.BurialDepth);
         else if (_doing == Doing.Sinking)
-            _burrow = Countdown.Of(BurialDepth);
+            _burrow = Countdown.Of(Values.BurialDepth);
     }
 
     /// <inheritdoc/>
@@ -141,7 +141,7 @@ public partial class Owtch : Enemy
                 if (_underground.IsRunning)
                     return;
                 _doing = Doing.Rising;
-                _burrow = Countdown.Of(BurialDepth);
+                _burrow = Countdown.Of(Values.BurialDepth);
                 return;
 
             case Doing.Sinking:
@@ -174,9 +174,9 @@ public partial class Owtch : Enemy
     /// <summary>By chance, a fresh number each update of walking, starts it burrowing.</summary>
     private void MaybeSink()
     {
-        if (((Random.Draw().Part(0, 8) + Updates) & 0xFF) >= SinkChance)
+        if (((Random.Draw().Part(0, 8) + Updates) & 0xFF) >= Values.SinkChance)
             return;
         _doing = Doing.Sinking;
-        _burrow = Countdown.Of(BurialDepth);
+        _burrow = Countdown.Of(Values.BurialDepth);
     }
 }

@@ -89,13 +89,13 @@ public partial class KiHunter : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         Play("flying_left");
         _heading = Facing.Left;
-        _acrossSpeed = PatrolSpeed;
-        _downSpeed = Pixels.FromWhole(PatrolSpeed);
-        _upperY = Position.Y.Whole - PatrolRise;
-        _lowerY = _upperY + PatrolDepth;
+        _acrossSpeed = Values.PatrolSpeed;
+        _downSpeed = Pixels.FromWhole(Values.PatrolSpeed);
+        _upperY = Position.Y.Whole - Values.PatrolRise;
+        _lowerY = _upperY + Values.PatrolDepth;
         _placedY = Position.Y.Whole;
         if (Wingless)
         {
@@ -127,10 +127,10 @@ public partial class KiHunter : Enemy
                 _doing = Doing.Thinking;
                 break;
             case "spit":
-                PixelPosition mouth = PixelPosition.FromWhole(Position.X.Whole + (_spits == Facing.Left ? -SpitReach : SpitReach), Position.Y.Whole - SpitHeight);
-                Sound(SpitSound);
+                PixelPosition mouth = PixelPosition.FromWhole(Position.X.Whole + (_spits == Facing.Left ? -Values.SpitReach : Values.SpitReach), Position.Y.Whole - Values.SpitHeight);
+                Sound(Values.SpitSound);
                 Fire("acid", mouth, new PixelVelocity(_spits.Toward(Shot("acid").Speed), Pixels.Zero));
-                _wait = Countdown.Of(SpitWait);
+                _wait = Countdown.Of(Values.SpitWait);
                 break;
         }
     }
@@ -146,7 +146,7 @@ public partial class KiHunter : Enemy
 
             case Doing.Swooping:
                 // A sixteenth of a turn into its arc, it strikes.
-                if (_heading == Facing.Left ? _swoopAngle < Turns.PerTurn - StrikeAfterSteps : _swoopAngle >= HalfTurn + StrikeAfterSteps)
+                if (_heading == Facing.Left ? _swoopAngle < Turns.PerTurn - Values.StrikeAfterSteps : _swoopAngle >= HalfTurn + Values.StrikeAfterSteps)
                 {
                     _doing = Doing.Striking;
                     Play(_heading == Facing.Left ? "swoop_left" : "swoop_right", restart: true);
@@ -175,16 +175,16 @@ public partial class KiHunter : Enemy
                 if (Drop(_downSpeed))
                     _doing = Doing.StartHop;
                 else
-                    _downSpeed += Pixels.FromNumber(Gravity);
+                    _downSpeed += Pixels.FromNumber(Values.Gravity);
                 break;
 
             case Doing.StartHop:
                 _doing = Doing.Posed;
                 // Leftward with Samus in its own pixel, as the cartridge's hops.
                 _heading = Position.X.Whole >= Target.X.Whole ? Facing.Left : Facing.Right;
-                _acrossSpeed = HopAcrossSpeed;
+                _acrossSpeed = Values.HopAcrossSpeed;
                 // The number last drawn decides whether this hop starts a pixel slower.
-                _downSpeed = Pixels.FromWhole(Random.Last.Part(0, 1) - HopUpSpeed);
+                _downSpeed = Pixels.FromWhole(Random.Last.Part(0, 1) - Values.HopUpSpeed);
                 Play(_heading == Facing.Left ? "jump_left" : "jump_right", restart: true);
                 break;
 
@@ -201,7 +201,7 @@ public partial class KiHunter : Enemy
                 _wait = _wait.Stepped();
                 if (_wait.IsRunning)
                     break;
-                _doing = Math.Abs(Position.X.Whole - Target.X.Whole) < SpitRange ? Doing.ChoosingSpit : Doing.StartHop;
+                _doing = Math.Abs(Position.X.Whole - Target.X.Whole) < Values.SpitRange ? Doing.ChoosingSpit : Doing.StartHop;
                 break;
 
             case Doing.ChoosingSpit:
@@ -258,9 +258,9 @@ public partial class KiHunter : Enemy
         if (Drop(_downSpeed))
             _downSpeed = -_downSpeed;
         else if (Position.Y.Whole < _upperY)
-            _downSpeed = Pixels.FromWhole(PatrolSpeed);
+            _downSpeed = Pixels.FromWhole(Values.PatrolSpeed);
         else if (Position.Y.Whole >= _lowerY)
-            _downSpeed = Pixels.FromWhole(-PatrolSpeed);
+            _downSpeed = Pixels.FromWhole(-Values.PatrolSpeed);
         if (Stride(_heading.Toward(Pixels.FromWhole(_acrossSpeed))))
         {
             _heading = _heading.Opposite();
@@ -272,7 +272,7 @@ public partial class KiHunter : Enemy
 
         int across = Target.X.Whole - Position.X.Whole;
         int depth = Target.Y.Whole - Position.Y.Whole;
-        if (Math.Abs(across) >= SwoopDistance || depth < SwoopLeastDepth)
+        if (Math.Abs(across) >= Values.SwoopDistance || depth < Values.SwoopLeastDepth)
             return;
         // The swoop is half an oval: from where it is, down through where Samus stands, and up the far side.
         _swoopTurn = 0;
@@ -282,7 +282,7 @@ public partial class KiHunter : Enemy
         _swoopOriginY = Position.Y.Whole;
         _doing = Doing.Swooping;
         _heading = across < 0 ? Facing.Left : Facing.Right;
-        _acrossSpeed = PatrolSpeed;
+        _acrossSpeed = Values.PatrolSpeed;
         _swoopAngle = _heading == Facing.Left ? Turns.PerTurn - 1 : HalfTurn;
         FaceAlong();
     }
@@ -291,9 +291,9 @@ public partial class KiHunter : Enemy
     private void Swoop()
     {
         // The turn is kept in 256ths of a step; only its whole steps are taken, rounded down, and only they are capped.
-        _swoopTurn += _heading == Facing.Left ? -SwoopQuickening : SwoopQuickening;
+        _swoopTurn += _heading == Facing.Left ? -Values.SwoopQuickening : Values.SwoopQuickening;
         int whole = FloorSteps(_swoopTurn);
-        int cap = _heading == Facing.Left ? -SwoopFastestTurn : SwoopFastestTurn;
+        int cap = _heading == Facing.Left ? -Values.SwoopFastestTurn : Values.SwoopFastestTurn;
         if (_heading == Facing.Left ? whole < cap : whole > cap)
         {
             _swoopTurn = cap * 256 + (_swoopTurn - whole * 256);
@@ -311,7 +311,7 @@ public partial class KiHunter : Enemy
         if (Stride(Pixels.FromWhole(x - Position.X.Whole)))
         {
             _heading = _heading.Opposite();
-            _acrossSpeed = PatrolSpeed;
+            _acrossSpeed = Values.PatrolSpeed;
             Recover();
             return;
         }
@@ -343,7 +343,7 @@ public partial class KiHunter : Enemy
 
             _downSpeed = Pixels.FromWhole(-4);
             _doing = Doing.Posed;
-            _wait = Countdown.Of(LandingWait);
+            _wait = Countdown.Of(Values.LandingWait);
             Play(_heading == Facing.Left ? "land_left" : "land_right", restart: true);
             return;
         }
@@ -355,7 +355,7 @@ public partial class KiHunter : Enemy
         }
 
         Align();
-        _downSpeed += Pixels.FromNumber(Gravity);
+        _downSpeed += Pixels.FromNumber(Values.Gravity);
     }
 
     /// <summary>
@@ -400,7 +400,7 @@ public partial class KiHunter : Enemy
     private void BeginWingCircle()
     {
         _wings = WingState.Circling;
-        _wingPlace = Curve.PlaceForClimb(Pixels.FromWhole(WingArcClimb), WingArcStep);
+        _wingPlace = Curve.PlaceForClimb(Pixels.FromWhole(Values.WingArcClimb), Values.WingArcStep);
         _wingAngle = Turns.PerTurn - Turns.PerTurn / 8;
         _wingAngleParts = 0;
         _wingCentre = _wingAt;
@@ -428,12 +428,12 @@ public partial class KiHunter : Enemy
             _wingAngleParts -= turn;
             _wingAngle = Turns.Wrap(start + FloorSteps(_wingAngleParts));
             _wingAt = (
-                _wingCentre.X + CircleAcross(_wingAngle, WingArcRadius) - CircleAcross(start, WingArcRadius),
-                _wingCentre.Y + CircleDown(_wingAngle, WingArcRadius) - CircleDown(start, WingArcRadius));
+                _wingCentre.X + CircleAcross(_wingAngle, Values.WingArcRadius) - CircleAcross(start, Values.WingArcRadius),
+                _wingCentre.Y + CircleDown(_wingAngle, Values.WingArcRadius) - CircleDown(start, Values.WingArcRadius));
             if (IsInMiddleHalfTurn(_wingAngle))
             {
                 _wings = WingState.Sinking;
-                _wingPlace = Curve.PlaceForClimb(Pixels.FromWhole(WingArcClimb), WingArcStep);
+                _wingPlace = Curve.PlaceForClimb(Pixels.FromWhole(Values.WingArcClimb), Values.WingArcStep);
                 _wingAngleParts = 0;
                 _wingCentre = _wingAt;
             }
@@ -447,8 +447,8 @@ public partial class KiHunter : Enemy
             int start = Turns.PerTurn - 3 * Turns.PerTurn / 8;
             _wingAngleParts += turn;
             _wingAngle = Turns.Wrap(start + FloorSteps(_wingAngleParts));
-            int y = _wingCentre.Y + CircleDown(_wingAngle, WingArcRadius) - CircleDown(start, WingArcRadius);
-            var body = new PixelRect(_wingAt.X - WingHalfWidth, y - WingHalfHeight, WingHalfWidth * 2, WingHalfHeight * 2);
+            int y = _wingCentre.Y + CircleDown(_wingAngle, Values.WingArcRadius) - CircleDown(start, Values.WingArcRadius);
+            var body = new PixelRect(_wingAt.X - Values.WingHalfWidth, y - Values.WingHalfHeight, Values.WingHalfWidth * 2, Values.WingHalfHeight * 2);
             if (y > _wingAt.Y && Room.Terrain.IsSolidIn(body, SlopeTreatment.Wall))
             {
                 // They have reached the ground, and are gone.
@@ -457,7 +457,7 @@ public partial class KiHunter : Enemy
                 return;
             }
 
-            _wingAt = (_wingCentre.X + CircleAcross(_wingAngle, WingArcRadius) - CircleAcross(start, WingArcRadius), y);
+            _wingAt = (_wingCentre.X + CircleAcross(_wingAngle, Values.WingArcRadius) - CircleAcross(start, Values.WingArcRadius), y);
             if (!IsInMiddleHalfTurn(_wingAngle))
                 BeginWingCircle();
             else
@@ -470,7 +470,7 @@ public partial class KiHunter : Enemy
     /// <summary>Slows its loose wings along the curve, never quite to a stop.</summary>
     private void SlowWings()
     {
-        int next = _wingPlace - WingArcStep;
+        int next = _wingPlace - Values.WingArcStep;
         _wingPlace = next < 0 ? SpeedCurve.PartsPerMark : next;
     }
 

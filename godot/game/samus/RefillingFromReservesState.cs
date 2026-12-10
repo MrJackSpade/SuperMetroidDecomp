@@ -56,7 +56,7 @@ public sealed class RefillingFromReservesState : PlayerState, IUntouchable, ISam
     {
         var samus = (Samus)owner;
         Inventory inventory = owner.Inventory;
-        int wanted = Math.Min(samus.ReserveRefillPerUpdate, inventory.Capacity(Amounts.Energy) - inventory.Amount(Amounts.Energy));
+        int wanted = Math.Min(samus.Values.ReserveRefillPerUpdate, inventory.Capacity(Amounts.Energy) - inventory.Amount(Amounts.Energy));
         int given = Math.Min(wanted, inventory.Amount(Amounts.ReserveEnergy));
         if (given <= 0)
         {

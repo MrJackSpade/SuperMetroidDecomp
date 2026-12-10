@@ -69,7 +69,7 @@ public sealed class StandingState : PlayerState
     private bool _landingEnded;
 
     /// <summary>The aim the player stood with as this update's input was asked, before it asked for another.</summary>
-    private Shared.Aim _aimAsTheyStood;
+    private Aim _aimAsTheyStood;
 
     /// <summary>
     /// The landing's own end outranks what would interrupt the player on the update it falls, as it outranks what
@@ -93,17 +93,17 @@ public sealed class StandingState : PlayerState
 
         // An aim taken up while settling ends the landing: the player stands aiming, and the landing's own end, with
         // what it gives, never comes. It ends once this update's move is made, through which they are settling still.
-        if (_settling.IsRunning && owner.Aim != Shared.Aim.Forward)
+        if (_settling.IsRunning && owner.Aim != Aim.Forward)
             _aimEndsSettling = true;
         if (owner.JumpPressed)
             return new JumpingState();
-        if (owner.CanCrouch && owner.Input.WasPressed(GameAction.Down))
+        if (owner.Values.CanCrouch && owner.Input.WasPressed(GameAction.Down))
             return owner.Crouch();
         if (owner.Intent == 0)
-            return owner.Aim == Shared.Aim.Forward ? null : this;
+            return owner.Aim == Aim.Forward ? null : this;
         if ((owner.Intent > 0) == (owner.Facing == Rebirth.Shared.Facing.Right))
             return new RunningState();
-        if (owner.TurnPictures.Length > 0)
+        if (owner.Values.TurnPictures.Length > 0)
             return new TurningState();
 
         // A player who turns at once is already running the other way.

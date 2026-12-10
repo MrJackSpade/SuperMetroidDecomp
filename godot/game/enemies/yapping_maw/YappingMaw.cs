@@ -102,9 +102,9 @@ public partial class YappingMaw : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         _origin = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
-        _drawnBack = Countdown.Of(RetractedHold);
+        _drawnBack = Countdown.Of(Values.RetractedHold);
         _link = new TimelinePlayer(Timelines.Get(Oriented("link")));
         _root = new TimelinePlayer(Timelines.Get(Oriented("root")));
 
@@ -125,7 +125,7 @@ public partial class YappingMaw : Enemy
         if (cue == "bite")
         {
             if (_inViewAsTurnBegan)
-                Sound(BiteSound);
+                Sound(Values.BiteSound);
         }
         else if (cue.StartsWith("hold:", StringComparison.Ordinal))
         {
@@ -198,15 +198,15 @@ public partial class YappingMaw : Enemy
         {
             case Doing.Watching:
                 (int distance, int bearing) = Measure();
-                if (distance < SafetyDistance)
+                if (distance < Values.SafetyDistance)
                 {
-                    _cooldown = GrabCooldown;
+                    _cooldown = Values.GrabCooldown;
                     break;
                 }
 
                 if (distance >= ActivationDistance)
                     break;
-                _reach = Math.Min(distance, LongestReach);
+                _reach = Math.Min(distance, Values.LongestReach);
                 _bearing = bearing;
                 _doing = Doing.BeginStrike;
                 break;
@@ -233,8 +233,8 @@ public partial class YappingMaw : Enemy
                 if (_drawnBack.IsRunning || Room.Player.IsDying)
                     break;
                 LetGo();
-                _cooldown = GrabCooldown;
-                _drawnBack = Countdown.Of(RetractedHold);
+                _cooldown = Values.GrabCooldown;
+                _drawnBack = Countdown.Of(Values.RetractedHold);
                 _doing = Doing.Watching;
                 break;
 
@@ -270,7 +270,7 @@ public partial class YappingMaw : Enemy
         }
 
         _doing = Doing.DrawnBack;
-        _cooldown = GrabCooldown;
+        _cooldown = Values.GrabCooldown;
         string side = _way == "right" ? "right" : _way == "left" ? "left" : "straight";
         Play(Oriented($"cooldown_{side}"), restart: true);
         // Only one that strikes downward and bit straight across brings Samus along on the update it draws back; any
@@ -402,7 +402,7 @@ public partial class YappingMaw : Enemy
         _root?.Step();
         if (_root is not null && GetNodeOrNull<ActorVisual>("Root") is { } root)
         {
-            root.Position = new Vector2(_origin.X.Whole - Position.X.Whole, _origin.Y.Whole + (StrikesDown ? -RootDistance : RootDistance) - Position.Y.Whole);
+            root.Position = new Vector2(_origin.X.Whole - Position.X.Whole, _origin.Y.Whole + (StrikesDown ? -Values.RootDistance : Values.RootDistance) - Position.Y.Whole);
             root.Show(_root.Shown);
         }
 

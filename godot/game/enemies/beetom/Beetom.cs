@@ -74,9 +74,9 @@ public partial class Beetom : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         Facing = _facingLeftToIt ?? Facing.Left;
-        _shakesLeft = ShakeOffCount;
+        _shakesLeft = Values.ShakeOffCount;
         _lastInput = Room.Player.Input;
         Random.Restart(23);
         Play(TowardPlayer == Facing.Left ? "crawling_left" : "crawling_right");
@@ -88,7 +88,7 @@ public partial class Beetom : Enemy
         switch (_doing)
         {
             case Doing.Deciding:
-                _doing = Math.Abs(Target.X.Whole - Position.X.Whole) < LungeDistance ? Doing.StartLunge : Doing.ChoosingFarAway;
+                _doing = Math.Abs(Target.X.Whole - Position.X.Whole) < Values.LungeDistance ? Doing.StartLunge : Doing.ChoosingFarAway;
                 return;
 
             case Doing.ChoosingFarAway:
@@ -96,7 +96,7 @@ public partial class Beetom : Enemy
                 return;
 
             case Doing.StartIdling:
-                _wait = Countdown.Of(IdleUpdates);
+                _wait = Countdown.Of(Values.IdleUpdates);
                 _doing = Doing.Idling;
                 return;
 
@@ -106,17 +106,17 @@ public partial class Beetom : Enemy
                 return;
 
             case Doing.StartShortHop:
-                StartLeap(Doing.ShortHopRising, ShortHopHeight, ShortHopMarks);
+                StartLeap(Doing.ShortHopRising, Values.ShortHopHeight, Values.ShortHopMarks);
                 return;
 
             case Doing.StartLongHop:
-                StartLeap(Doing.LongHopRising, LongHopHeight, LongHopMarks);
+                StartLeap(Doing.LongHopRising, Values.LongHopHeight, Values.LongHopMarks);
                 return;
 
             case Doing.StartLunge:
                 _heading = TowardPlayer;
                 Facing = _heading;
-                StartLeap(Doing.LungeRising, LungeHeight, LungeAimMarks);
+                StartLeap(Doing.LungeRising, Values.LungeHeight, Values.LungeAimMarks);
                 return;
 
             case Doing.StartClinging:
@@ -145,33 +145,33 @@ public partial class Beetom : Enemy
                 return;
 
             case Doing.ShortHopRising:
-                Rise(ShortHopMarks, Doing.ShortHopFalling);
-                LeapAcross(HopSpeed);
+                Rise(Values.ShortHopMarks, Doing.ShortHopFalling);
+                LeapAcross(Values.HopSpeed);
                 return;
 
             case Doing.ShortHopFalling:
-                Fall(ShortHopMarks);
-                LeapAcross(HopSpeed);
+                Fall(Values.ShortHopMarks);
+                LeapAcross(Values.HopSpeed);
                 return;
 
             case Doing.LongHopRising:
-                Rise(LongHopMarks, Doing.LongHopFalling);
-                LeapAcross(HopSpeed);
+                Rise(Values.LongHopMarks, Doing.LongHopFalling);
+                LeapAcross(Values.HopSpeed);
                 return;
 
             case Doing.LongHopFalling:
-                Fall(LongHopMarks);
-                LeapAcross(HopSpeed);
+                Fall(Values.LongHopMarks);
+                LeapAcross(Values.HopSpeed);
                 return;
 
             case Doing.LungeRising:
-                Rise(LungeRisingMarks, Doing.LungeFalling);
-                LeapAcross(LungeSpeed);
+                Rise(Values.LungeRisingMarks, Doing.LungeFalling);
+                LeapAcross(Values.LungeSpeed);
                 return;
 
             case Doing.LungeFalling:
-                Fall(LungeFallingMarks);
-                LeapAcross(LungeSpeed);
+                Fall(Values.LungeFallingMarks);
+                LeapAcross(Values.LungeSpeed);
                 return;
 
             case Doing.Clinging:
@@ -179,7 +179,7 @@ public partial class Beetom : Enemy
                 return;
 
             case Doing.Dropping:
-                if (!Drop(Pixels.FromNumber(DropSpeed)))
+                if (!Drop(Pixels.FromNumber(Values.DropSpeed)))
                     return;
                 _heading = Facing;
                 _doing = Doing.StartCrawling;
@@ -189,8 +189,8 @@ public partial class Beetom : Enemy
                 if (Drop(Curve.SpeedAt(_place)))
                     _doing = Doing.Deciding;
                 else
-                    SpeedUpFall(FlungMarks);
-                if (!Stride(Facing.Opposite().Toward(Pixels.FromNumber(FlungSpeed))))
+                    SpeedUpFall(Values.FlungMarks);
+                if (!Stride(Facing.Opposite().Toward(Pixels.FromNumber(Values.FlungSpeed))))
                     return;
                 Facing = Facing.Opposite();
                 _doing = Doing.StartDropping;
@@ -217,7 +217,7 @@ public partial class Beetom : Enemy
             _heading = Facing;
             _doing = Doing.StartClinging;
             _clings = true;
-            _shakesLeft = ShakeOffCount;
+            _shakesLeft = Values.ShakeOffCount;
 
             // Once it has latched on it stands in front of her, and goes on standing so after it is flung off.
             Standing = Standing.InFront;
@@ -231,11 +231,11 @@ public partial class Beetom : Enemy
             return;
         }
 
-        if (Room.Session.EnemyPasses % FeedingSoundEvery == FeedingSoundEvery - 1
-            && Room.Player.Inventory.Amount(Inventory.Energy) >= FeedingSoundLeastEnergy)
-            Sound(FeedingSound);
-        if (Updates % BiteEvery == BiteEvery - 1)
-            Room.Player.Sap(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Source = this });
+        if (Room.Session.EnemyPasses % Values.FeedingSoundEvery == Values.FeedingSoundEvery - 1
+            && Room.Player.Inventory.Amount(Inventory.Energy) >= Values.FeedingSoundLeastEnergy)
+            Sound(Values.FeedingSound);
+        if (Updates % Values.BiteEvery == Values.BiteEvery - 1)
+            Room.Player.Sap(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Source = this });
     }
 
     /// <inheritdoc/>
@@ -296,14 +296,14 @@ public partial class Beetom : Enemy
         _wait = _wait.Stepped();
         if (_wait.IsOver)
         {
-            _wait = Countdown.Of(CrawlUpdates);
+            _wait = Countdown.Of(Values.CrawlUpdates);
             _doing = Doing.Deciding;
             return;
         }
 
         // It feels for floor a little ahead of itself, by a real move down: with none there, it turns back where it
         // was. What part of a pixel the move leaves it at stays.
-        PixelOffset reach = PixelOffset.FromWhole(_heading == Facing.Left ? -LedgeReach : LedgeReach, 0);
+        PixelOffset reach = PixelOffset.FromWhole(_heading == Facing.Left ? -Values.LedgeReach : Values.LedgeReach, 0);
         Position += reach;
         bool floorAhead = Drop(Pixels.FromWhole(1));
         Position -= reach;
@@ -315,7 +315,7 @@ public partial class Beetom : Enemy
             return;
         }
 
-        if (!Stride(_heading.Toward(Pixels.FromNumber(CrawlSpeed))))
+        if (!Stride(_heading.Toward(Pixels.FromNumber(Values.CrawlSpeed))))
             return;
         _heading = _heading.Opposite();
         _doing = Doing.StartCrawling;
@@ -351,7 +351,7 @@ public partial class Beetom : Enemy
 
     /// <summary>Moves a fall on along the curve, as far as its fastest mark.</summary>
     private void SpeedUpFall(int marks) =>
-        _place = Math.Min(FastestMark * SpeedCurve.PartsPerMark, _place + marks * SpeedCurve.PartsPerMark);
+        _place = Math.Min(Values.FastestMark * SpeedCurve.PartsPerMark, _place + marks * SpeedCurve.PartsPerMark);
 
     /// <summary>Moves across one update of a leap; a wall turns it round and drops it.</summary>
     private void LeapAcross(double speed)
@@ -368,7 +368,7 @@ public partial class Beetom : Enemy
         if (_shakesLeft != 0)
         {
             // Only its whole pixels follow her: the part of a pixel it is at stays.
-            Position = new PixelPosition(Position.X.WithWhole(Target.X.Whole), Position.Y.WithWhole(Target.Y.Whole - ClingAbove));
+            Position = new PixelPosition(Position.X.WithWhole(Target.X.Whole), Position.Y.WithWhole(Target.Y.Whole - Values.ClingAbove));
             GameInput input = Room.Player.Input;
             if (!input.HoldsSameAs(_lastInput))
             {
@@ -380,10 +380,10 @@ public partial class Beetom : Enemy
         }
 
         // Thrown against a wall, it comes back off it twice as far.
-        if (Stride(_heading.Opposite().Toward(Pixels.FromWhole(ThrownDistance))))
+        if (Stride(_heading.Opposite().Toward(Pixels.FromWhole(Values.ThrownDistance))))
         {
             Facing = _heading.Opposite();
-            Stride(_heading.Toward(Pixels.FromWhole(2 * ThrownDistance)));
+            Stride(_heading.Toward(Pixels.FromWhole(2 * Values.ThrownDistance)));
         }
 
         _clings = false;

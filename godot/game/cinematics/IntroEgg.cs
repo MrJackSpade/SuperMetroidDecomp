@@ -167,8 +167,8 @@ public partial class IntroEgg : RoomObject
             _thrown.Add((shell, drift, false, 0, false));
         }
 
-        if (HatchSound.Length > 0)
-            Room.Session.Sounds.Request(HatchSound, channel: "objects");
+        if (Values.HatchSound.Length > 0)
+            Room.Session.Sounds.Request(Values.HatchSound, channel: "objects");
     }
 
     private void StepBaby(Player samus)
@@ -186,9 +186,9 @@ public partial class IntroEgg : RoomObject
                     _shedSlime = true;
                     foreach ((double drift, bool high) in SlimeDrops)
                     {
-                        if (SlimeEffect.Length == 0)
+                        if (Values.SlimeEffect.Length == 0)
                             continue;
-                        Effect drop = Effect.Of(FrameTimeline.Read(Room.Content, SlimeEffect), _babyAt);
+                        Effect drop = Effect.Of(FrameTimeline.Read(Room.Content, Values.SlimeEffect), _babyAt);
                         Room.Spawn(drop);
                         _thrown.Add((drop, drift, high, 0, true));
                     }
@@ -270,8 +270,8 @@ public partial class IntroEgg : RoomObject
                 continue;
             }
 
-            if (isSlime && SlimeSplashEffect.Length > 0)
-                Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, SlimeSplashEffect), thing.Position));
+            if (isSlime && Values.SlimeSplashEffect.Length > 0)
+                Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.SlimeSplashEffect), thing.Position));
             Room.Remove(thing);
             _thrown.RemoveAt(index);
         }
@@ -279,8 +279,8 @@ public partial class IntroEgg : RoomObject
 
     private void Cry()
     {
-        if (CrySound.Length > 0)
-            Room.Session.Sounds.Request(CrySound, channel: "objects");
+        if (Values.CrySound.Length > 0)
+            Room.Session.Sounds.Request(Values.CrySound, channel: "objects");
     }
 
     private ActorVisual Visual(string name) => GetNodeOrNull<ActorVisual>(name)

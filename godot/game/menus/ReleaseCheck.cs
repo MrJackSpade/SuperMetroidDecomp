@@ -87,7 +87,7 @@ public sealed partial class ReleaseCheck : ISessionService
     {
         try
         {
-            _newer = NewestNewer(running, Releases(System.Text.Encoding.UTF8.GetString(await Fetch(frames))));
+            _newer = NewestNewer(running, ReadReleases(System.Text.Encoding.UTF8.GetString(await Fetch(frames))));
         }
         catch (Exception exception) when (exception is IOException or Rebirth.Json.JsonReadException or InvalidOperationException or InvalidDataException)
         {
@@ -149,7 +149,7 @@ public sealed partial class ReleaseCheck : ISessionService
 
     /// <summary>Each release GitHub lists in <paramref name="json"/>, its list of them: its tag and its page.</summary>
     /// <exception cref="Rebirth.Json.JsonReadException">The list is not as GitHub writes it.</exception>
-    private static List<(string Tag, string Page)> Releases(string json)
+    private static List<(string Tag, string Page)> ReadReleases(string json)
     {
         var reader = new Rebirth.Json.JsonReader(json);
         var releases = new List<(string Tag, string Page)>();

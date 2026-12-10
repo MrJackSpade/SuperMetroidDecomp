@@ -28,10 +28,10 @@ public sealed partial class WorkRobotValues : EnemyValues
     /// <summary>How fast a slanting laser rises or falls, as a number of pixels an update.</summary>
     public double LaserSlantSpeed { get; set; } = 0.5;
 
-    /// <summary>The sound of its step, by name, heard only from where <see cref="FootstepIsHeard"/> says.</summary>
+    /// <summary>The sound of its step, by name, heard only from where its steps can be heard.</summary>
     public string FootstepSound { get; set; } = "";
 
-    /// <summary>The sound of its laser, by name, heard only from where <see cref="LaserIsHeard"/> says.</summary>
+    /// <summary>The sound of its laser, by name, heard only from where its lasers can be heard.</summary>
     public string LaserSound { get; set; } = "";
     /// <summary>The steps of its glow; none for one without power.</summary>
     public ColourStepsData? Glow { get; set; }

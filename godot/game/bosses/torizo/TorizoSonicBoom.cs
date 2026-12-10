@@ -26,7 +26,7 @@ public partial class TorizoSonicBoom : CuedProjectile
             return;
         }
 
-        Pixels gain = Pixels.FromNumber(Quickening);
+        Pixels gain = Pixels.FromNumber(Values.Quickening);
         Speed = Speed.WithX(Speed.X.IsNegative ? Speed.X - gain : Speed.X + gain);
         if (IsRunaway(Speed.X))
             Leave(room);

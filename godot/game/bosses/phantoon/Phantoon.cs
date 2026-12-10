@@ -405,19 +405,19 @@ public partial class Phantoon : Enemy
     /// <summary>His answer to a shot that meets him hurt, with the damage it did.</summary>
     private void AnswerShot(Hit hit, int damage)
     {
-        Sound(ShotCry);
+        Sound(Values.ShotCry);
         bool window = _phase is Phase.EyeTracks or Phase.TrackDuringRain;
         bool swooping = _phase == Phase.Swooping;
         if (!window && !swooping)
             return;
-        if (damage >= RoundDamage && hit.Carries(new HitKind(HitKinds.SuperMissile)))
+        if (damage >= Values.RoundDamage && hit.Carries(new HitKind(HitKinds.SuperMissile)))
         {
             CloseAfterDamage(Phase.FadeOutBeforeRage);
             return;
         }
 
         _roundDamage += damage;
-        if (_roundDamage >= RoundDamage)
+        if (_roundDamage >= Values.RoundDamage)
         {
             if (swooping)
                 _wait = 1;
@@ -439,7 +439,7 @@ public partial class Phantoon : Enemy
     /// <inheritdoc/>
     protected override bool DiesAtOnce(Hit hit)
     {
-        Sound(ShotCry);
+        Sound(Values.ShotCry);
         _dying = true;
         _phase = _phase is Phase.Swooping or Phase.FadeOutWhileSwooping ? Phase.FatalSwoop : Phase.DyingFades;
         _pathBackward = false;
@@ -469,7 +469,7 @@ public partial class Phantoon : Enemy
                 // Eight flames, one every half second, an eighth of a turn apart.
                 var first = (PhantoonFlame)Fire("starting_flame", FlameCentre, PixelVelocity.Zero);
                 first.OrbitAtStart(this, _startingFlame * (Turns.PerTurn / 8));
-                Sound(FlameSound);
+                Sound(Values.FlameSound);
                 _wait = 30;
                 if (++_startingFlame < 8)
                     break;
@@ -501,7 +501,7 @@ public partial class Phantoon : Enemy
                 break;
 
             case Phase.FadeInAtStart:
-                FadeIn(clock, FadeSteps);
+                FadeIn(clock, Values.FadeSteps);
 
                 // The wave keeps its width while it wavers, and then loses a quarter of a pixel an update: the update
                 // that ends the wavering leaves it whole, and the last but one of the settling leaves none.
@@ -545,7 +545,7 @@ public partial class Phantoon : Enemy
                 _nextIsRain = false;
                 for (int flame = 0; flame < 8; flame++)
                     ((PhantoonFlame)Fire("flame", FlameCentre, PixelVelocity.Zero)).Spiral(this, 224 - flame * (Turns.PerTurn / 8));
-                Sound(SpiralSound);
+                Sound(Values.SpiralSound);
                 break;
 
             case Phase.EyeTracks:
@@ -617,7 +617,7 @@ public partial class Phantoon : Enemy
                 break;
 
             case Phase.FadeInBeforeFigureEight:
-                if (FadeIn(clock, FadeSteps))
+                if (FadeIn(clock, Values.FadeSteps))
                     _phase = Phase.FigureEight;
                 break;
 
@@ -708,7 +708,7 @@ public partial class Phantoon : Enemy
                 break;
 
             case Phase.FadeInForRage:
-                if (FadeIn(clock, FadeSteps))
+                if (FadeIn(clock, Values.FadeSteps))
                 {
                     _phase = Phase.Enraged;
                     _wait = 4;
@@ -728,7 +728,7 @@ public partial class Phantoon : Enemy
                     ((PhantoonFlame)Fire("flame", PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole + 32), PixelVelocity.Zero)).Rage(this, angle, odd ? -2 : 2);
                 }
 
-                Sound(RageSound);
+                Sound(Values.RageSound);
                 if (++_rageWaves < 8)
                 {
                     _wait = 128;
@@ -757,7 +757,7 @@ public partial class Phantoon : Enemy
                 break;
 
             case Phase.DyingFades:
-                bool done = _fadeCycles % 2 == 1 ? FadeIn(clock, FadeSteps) : FadeOut(clock);
+                bool done = _fadeCycles % 2 == 1 ? FadeIn(clock, Values.FadeSteps) : FadeOut(clock);
                 if (!done)
                     break;
                 ResumeFade();
@@ -775,10 +775,10 @@ public partial class Phantoon : Enemy
                 _wait = next;
                 // Each explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while
                 // it plays, and is not made with none free.
-                string effect = big ? BigExplosionEffect : SmallExplosionEffect;
+                string effect = big ? Values.BigExplosionEffect : Values.SmallExplosionEffect;
                 if (effect.Length > 0)
                     Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), PixelPosition.FromWhole(Position.X.Whole + offsetX, Position.Y.Whole + offsetY), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-                Sound(big ? BigExplosionSound : SmallExplosionSound);
+                Sound(big ? Values.BigExplosionSound : Values.SmallExplosionSound);
                 if (++_explosion < DeathExplosions.Length)
                     break;
                 _explosion = 5;
@@ -799,7 +799,7 @@ public partial class Phantoon : Enemy
                 // His eye goes; his mouth and tentacles stay, and are drawn out with his body until he is gone, as
                 // the cartridge's body layer shows the whole of him.
                 PartVisual("Eye")?.SetShown(false);
-                Sound(DyingCry);
+                Sound(Values.DyingCry);
                 break;
 
             case Phase.Dissolving:
@@ -857,7 +857,7 @@ public partial class Phantoon : Enemy
                     break;
                 }
 
-                for (int drop = 0; drop < DeathDrops; drop++)
+                for (int drop = 0; drop < Values.DeathDrops; drop++)
                 {
                     RandomDraw draw = Random.Draw();
                     Drop(_scatteredDrops, PixelPosition.FromWhole(
@@ -1112,7 +1112,7 @@ public partial class Phantoon : Enemy
     private bool FadeIn(long clock, int steps) => Fade(clock, steps, appearing: true);
 
     /// <summary>Takes a step of fading out on the updates it fades on, and returns whether the fade is over.</summary>
-    private bool FadeOut(long clock) => Fade(clock, FadeSteps, appearing: false);
+    private bool FadeOut(long clock) => Fade(clock, Values.FadeSteps, appearing: false);
 
     /// <summary>
     /// Takes a step of a fade. A fade's count runs from nothing to one past its length, the first step moving nothing
@@ -1212,7 +1212,7 @@ public partial class Phantoon : Enemy
                         var falling = (PhantoonFlame)Fire("flame", PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole + 32), PixelVelocity.Zero);
                         if (falling.GetParent() == Room)
                             falling.Fall();
-                        Sound(FlameSound);
+                        Sound(Values.FlameSound);
                         break;
                     case "appear_sound":
                         Sound(_appearSounds[_appearances++ % _appearSounds.Count]);

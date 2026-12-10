@@ -75,10 +75,10 @@ public partial class NuclearWaffle : Enemy
     private int _angle;
 
     /// <summary>The angle its sweep starts from, in 256ths of a step.</summary>
-    private int StartAngle => (SweepMiddle + (Backward ? SweepReach : -SweepReach)) * 256;
+    private int StartAngle => (Values.SweepMiddle + (Backward ? Values.SweepReach : -Values.SweepReach)) * 256;
 
     /// <summary>The angle its sweep ends at.</summary>
-    private int EndAngle => (SweepMiddle + (Backward ? -SweepReach : SweepReach)) * 256;
+    private int EndAngle => (Values.SweepMiddle + (Backward ? -Values.SweepReach : Values.SweepReach)) * 256;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -133,10 +133,10 @@ public partial class NuclearWaffle : Enemy
         // The burning links follow the head, the first half a spacing behind; the others lie between them. The sweep
         // ends as the last burning link there reaches its end: never, when the room had a place for none.
         bool finished = false;
-        int angle = current + direction * (LinkSpacing / 2) * 256;
+        int angle = current + direction * (Values.LinkSpacing / 2) * 256;
         for (int link = 0; link < BurningLinks && _links[link] is not null; link++)
         {
-            angle -= direction * LinkSpacing * 256;
+            angle -= direction * Values.LinkSpacing * 256;
             Cross(ref _burning[link], angle, head + _burningAt[link]);
             (int clamped, finished) = Clamp(angle);
             _burningAt[link] = PointAt(clamped) - Position;
@@ -145,7 +145,7 @@ public partial class NuclearWaffle : Enemy
         angle = current;
         for (int link = 0; link < TrailLinks; link++)
         {
-            angle -= direction * LinkSpacing * 256;
+            angle -= direction * Values.LinkSpacing * 256;
             Cross(ref _trail[link], angle, head + _trailAt[link]);
             _trailAt[link] = PointAt(Clamp(angle).Angle) - Position;
         }
@@ -180,21 +180,21 @@ public partial class NuclearWaffle : Enemy
     /// </summary>
     private void Cross(ref Passage passage, int angle, PixelPosition at)
     {
-        int outAt = (SweepMiddle + (Backward ? SurfaceReach : -SurfaceReach)) * 256;
-        int underAt = (SweepMiddle + (Backward ? -SurfaceReach : SurfaceReach)) * 256;
+        int outAt = (Values.SweepMiddle + (Backward ? Values.SurfaceReach : -Values.SurfaceReach)) * 256;
+        int underAt = (Values.SweepMiddle + (Backward ? -Values.SurfaceReach : Values.SurfaceReach)) * 256;
         Passage now = HasReached(angle, underAt) ? Passage.BackUnder : HasReached(angle, outAt) ? Passage.Out : Passage.NotYetOut;
         if (now == passage)
             return;
         passage = now;
         // The burst is thrown the way that part of the chain is travelling across.
         bool leftward = now == Passage.Out ? Backward : now == Passage.BackUnder && !Backward;
-        if (SplashEffect.Length > 0)
-            LeaveEffect(SplashEffect, at);
-        string burst = leftward ? LeftBurstEffect : RightBurstEffect;
+        if (Values.SplashEffect.Length > 0)
+            LeaveEffect(Values.SplashEffect, at);
+        string burst = leftward ? Values.LeftBurstEffect : Values.RightBurstEffect;
         if (burst.Length > 0)
             LeaveEffect(burst, at);
         if (now != Passage.BackUnder)
-            Sound(SurfaceSound);
+            Sound(Values.SurfaceSound);
     }
 
     /// <summary>Puts every link, and its picture, where the link is.</summary>

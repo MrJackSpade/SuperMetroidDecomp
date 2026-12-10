@@ -190,7 +190,7 @@ public partial class MotherBrainBaby : Enemy
         Position = new PixelPosition(
             Pixels.FromWhole(ArrivalPlace.X), Pixels.FromParts(ArrivalPlace.Y, _mother?.PartOfAPixelLeftInFirstPlace ?? 0));
         Velocity = PixelVelocity.Zero;
-        _health = ShieldingHealth;
+        _health = Values.ShieldingHealth;
         (_phase, _timer) = (Phase.DashOntoScreen, 249);
         (_fadeStep, _fadeWait, _blastWait, _nextBlast) = (0, 1, 1, 0);
         (_fadeShown, _coloursChanged) = (null, true);
@@ -210,7 +210,7 @@ public partial class MotherBrainBaby : Enemy
         if (_pendingCries != 0 && _phase is Phase.HealSamus or Phase.ShieldSamus)
         {
             _pendingCries = 0;
-            Sound(CrySound);
+            Sound(Values.CrySound);
         }
 
         // Once it touches her it closes the last of the way and settles on her.
@@ -298,7 +298,7 @@ public partial class MotherBrainBaby : Enemy
                 if (--_timer <= 0)
                 {
                     foreach (PixelOffset dust in ReleaseDust)
-                        Leave(DustEffect, head + dust);
+                        Leave(Values.DustEffect, head + dust);
                     _phase = Phase.MoveToCeiling;
                 }
 
@@ -311,7 +311,7 @@ public partial class MotherBrainBaby : Enemy
 
             case Phase.MoveToSamus:
                 if ((Random.Last.Number & 0xFFF) >= 4000)
-                    Sound(RemorseCrySound);
+                    Sound(Values.RemorseCrySound);
                 (PixelPosition target, Pixels kick) = Route[_leg];
                 FlyToward(target, 16, kick);
                 if (!IsAt(target, 4))
@@ -329,8 +329,8 @@ public partial class MotherBrainBaby : Enemy
             case Phase.HealSamus:
                 PlaceAt(samus.Position + shake + OnSamus);
                 Inventory inventory = samus.Inventory;
-                if (inventory.Amount(Inventory.Energy) >= 81 && Room.Session.EnemyPasses % 8 == 0 && HealSound.Length > 0)
-                    Room.Session.Sounds.Request(HealSound, channel: "pickups", priority: SoundPriority.Low, from: this);
+                if (inventory.Amount(Inventory.Energy) >= 81 && Room.Session.EnemyPasses % 8 == 0 && Values.HealSound.Length > 0)
+                    Room.Session.Sounds.Request(Values.HealSound, channel: "pickups", priority: SoundPriority.Low, from: this);
                 inventory.Add(Inventory.Energy, 1);
                 if (!inventory.IsFull(Inventory.Energy))
                     return false;
@@ -395,7 +395,7 @@ public partial class MotherBrainBaby : Enemy
                 Velocity = PixelVelocity.Zero;
                 (_phase, _timer) = (Phase.TakeFinalBlow, 17);
                 _struckAt = Position;
-                Sound(DeathSound);
+                Sound(Values.DeathSound);
                 mother.PutLightsOut();
                 Room.Session.Sounds.RequestMusic("");
                 return true;
@@ -445,9 +445,9 @@ public partial class MotherBrainBaby : Enemy
                 if (--_blastWait <= 0)
                 {
                     _blastWait = 5;
-                    Leave(ExplosionEffect, Position + DeathScatter[_nextBlast]);
+                    Leave(Values.ExplosionEffect, Position + DeathScatter[_nextBlast]);
                     _nextBlast = (_nextBlast + 1) % DeathScatter.Length;
-                    Sound(ExplosionSound);
+                    Sound(Values.ExplosionSound);
                 }
 
                 Visual?.SetShown(Updates % 2 != 0);

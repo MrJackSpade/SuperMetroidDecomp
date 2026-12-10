@@ -70,8 +70,8 @@ public partial class KagoBug : Projectile
         // It comes out where its hive is. Its first wait is a few updates longer by chance, read from the number
         // last drawn rather than a fresh one.
         _hiveAt = Position;
-        _wait = Countdown.Of(ShortestWait + room.Session.Random.Last.Part(0, 3));
-        _untilSound = Countdown.Of(_wait.Remaining + FirstSoundAfter);
+        _wait = Countdown.Of(Values.ShortestWait + room.Session.Random.Last.Part(0, 3));
+        _untilSound = Countdown.Of(_wait.Remaining + Values.FirstSoundAfter);
     }
 
     /// <inheritdoc/>
@@ -84,7 +84,7 @@ public partial class KagoBug : Projectile
                 break;
             case "wait":
                 // It waits standing, as it landed, a few updates longer by the number last drawn.
-                _wait = Countdown.Of(ShortestWait + room.Session.Random.Last.Part(0, 5));
+                _wait = Countdown.Of(Values.ShortestWait + room.Session.Random.Last.Part(0, 5));
                 _doing = Doing.Waiting;
                 break;
             default:
@@ -106,7 +106,7 @@ public partial class KagoBug : Projectile
                 _wait = _wait.Stepped();
                 if (_wait.IsRunning)
                     return;
-                PlayTimeline(JumpStartTimeline);
+                PlayTimeline(Values.JumpStartTimeline);
                 _doing = Doing.Poised;
                 return;
 
@@ -118,19 +118,19 @@ public partial class KagoBug : Projectile
                 CheckClear();
                 if (MoveAgainstTerrain(room, Velocity.X, across: true))
                 {
-                    Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromNumber(FallStartSpeed));
+                    Velocity = new PixelVelocity(Pixels.Zero, Pixels.FromNumber(Values.FallStartSpeed));
                     BeginFall();
                     return;
                 }
 
                 if (MoveAgainstTerrain(room, Velocity.Y, across: false))
                 {
-                    Velocity = Velocity.WithY(Pixels.FromNumber(FallStartSpeed));
+                    Velocity = Velocity.WithY(Pixels.FromNumber(Values.FallStartSpeed));
                     BeginFall();
                     return;
                 }
 
-                Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(Gravity));
+                Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(Values.Gravity));
                 if (!Velocity.Y.IsNegative)
                     BeginFall();
                 return;
@@ -148,12 +148,12 @@ public partial class KagoBug : Projectile
                 {
                     // It keeps the speed it landed with, which is what its place is left with if it goes now; its
                     // next jump gives it another.
-                    PlayTimeline(LandedTimeline);
+                    PlayTimeline(Values.LandedTimeline);
                     _doing = Doing.Landed;
                     return;
                 }
 
-                Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(Gravity));
+                Velocity = Velocity.WithY(Velocity.Y + Pixels.FromNumber(Values.Gravity));
                 return;
 
             default:
@@ -167,8 +167,8 @@ public partial class KagoBug : Projectile
         if (_untilSound.IsOver)
             return;
         _untilSound = _untilSound.Stepped();
-        if (_untilSound.IsOver && BugSound.Length > 0)
-            room.Session.Sounds.Request(BugSound, channel: "enemies", from: this);
+        if (_untilSound.IsOver && Values.BugSound.Length > 0)
+            room.Session.Sounds.Request(Values.BugSound, channel: "enemies", from: this);
     }
 
     /// <summary>Launches a jump: a random height, and back toward the hive when it has strayed, else either way by chance.</summary>
@@ -177,10 +177,10 @@ public partial class KagoBug : Projectile
         StepSound(room);
         CheckClear();
         RandomDraw last = room.Session.Random.Last;
-        int up = JumpSpeed + last.Part(8, 2);
+        int up = Values.JumpSpeed + last.Part(8, 2);
         int toHive = _hiveAt.X.Whole - Position.X.Whole;
-        bool left = Math.Abs(toHive) >= HomingDistance ? toHive < 0 : last.Part(8, 1) == 1;
-        Pixels across = Pixels.FromNumber(AcrossSpeed);
+        bool left = Math.Abs(toHive) >= Values.HomingDistance ? toHive < 0 : last.Part(8, 1) == 1;
+        Pixels across = Pixels.FromNumber(Values.AcrossSpeed);
         Velocity = new PixelVelocity(left ? -across : across, -Pixels.FromWhole(up));
         _doing = Doing.Jumping;
     }
@@ -191,7 +191,7 @@ public partial class KagoBug : Projectile
     /// </summary>
     private void CheckClear()
     {
-        if (Math.Abs(_hiveAt.X.Whole - Position.X.Whole) >= ClearDistance)
+        if (Math.Abs(_hiveAt.X.Whole - Position.X.Whole) >= Values.ClearDistance)
             _clear = true;
     }
 
@@ -199,7 +199,7 @@ public partial class KagoBug : Projectile
     private void BeginFall()
     {
         _doing = Doing.Falling;
-        PlayTimeline(FallingTimeline);
+        PlayTimeline(Values.FallingTimeline);
     }
 
     /// <summary>Reads its values from its data file.</summary>

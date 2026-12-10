@@ -1473,7 +1473,7 @@ public sealed class MovementChecks
 
             // A run from rest to the boost's stage the counter's high byte names, then a crouch.
             int stage = counter == "0000" ? 0 : int.Parse(counter[..2], System.Globalization.NumberStyles.HexNumber);
-            Expect.Equal(4, samus.BoostStrideCounts.Length - 1);
+            Expect.Equal(4, samus.Values.BoostStrideCounts.Length - 1);
             for (int update = 0; samus.BoostStage < stage; update++)
             {
                 if (update == 1000)
@@ -2589,7 +2589,7 @@ public sealed class MovementChecks
 
                 // Her bomb, laid where the suit holds her, or to her side, so that its fuse asks for its throw on update 314.
                 ProjectileSettings fuse = bombs.ShotsFor(samus.Inventory, charged: false)[0].Projectile;
-                if (across is int offset && update == 315 - (fuse.LastsUpdates - samus.BombJumpFuseLeft))
+                if (across is int offset && update == 315 - (fuse.LastsUpdates - samus.Values.BombJumpFuseLeft))
                     samus.Weapons.Launch(samus, bombs, PixelPosition.FromWhole(120 + offset, 491), PixelVelocity.Zero, fuse);
 
                 play.Step(ActionsHeld(fields[input]));
@@ -4304,7 +4304,7 @@ public sealed class MovementChecks
                     Samus samus = play.Samus;
                     WeaponStats bomb = samus.Weapons.Named(Arsenal.Bomb);
                     ProjectileSettings settings = bomb.ShotsFor(samus.Inventory, charged: false)[0].Projectile;
-                    samus.Weapons.Launch(samus, bomb, samus.Position, PixelVelocity.Zero, settings with { LastsUpdates = samus.BombJumpFuseLeft + 1 });
+                    samus.Weapons.Launch(samus, bomb, samus.Position, PixelVelocity.Zero, settings with { LastsUpdates = samus.Values.BombJumpFuseLeft + 1 });
                 }
 
                 return recorded.Held(frame);

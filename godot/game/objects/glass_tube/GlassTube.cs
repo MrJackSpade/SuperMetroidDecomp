@@ -149,13 +149,13 @@ public partial class GlassTube : RoomObject, IHittable
         {
             // It was broken before: it is open, and the water is in.
             Water.LetIn();
-            Room.Terrain.ApplyPatch(OpenPatch);
+            Room.Terrain.ApplyPatch(Values.OpenPatch);
             Room.Remove(this);
             return;
         }
 
         _phase = Phase.Intact;
-        Show(IntactPicture);
+        Show(Values.IntactPicture);
     }
 
     /// <inheritdoc/>
@@ -171,7 +171,7 @@ public partial class GlassTube : RoomObject, IHittable
             return HitResult.Ignored;
         if (!hit.Carries(new HitKind(HitKinds.PowerBomb)))
         {
-            Sound(DudSound);
+            Sound(Values.DudSound);
             return HitResult.Absorbed;
         }
 
@@ -198,25 +198,25 @@ public partial class GlassTube : RoomObject, IHittable
                 // She is stopped as she is while it breaks, and goes on from there with the speed she had.
                 samus.HoldAsTheyAre(shownStill: true);
                 // The crack stays where it is until its own timeline has it fall.
-                Leave(CrackEffect, CrackAt, PixelVelocity.Zero);
-                Show(CrackingPicture);
+                Leave(Values.CrackEffect, CrackAt, PixelVelocity.Zero);
+                Show(Values.CrackingPicture);
                 (_phase, _timer) = (Phase.Cracking, 50);
                 break;
 
             case Phase.Cracking:
                 if (--_timer > 0)
                     break;
-                Sound(BreakSound);
+                Sound(Values.BreakSound);
                 // Its own picture is shown before its pieces are let out, whose visuals are theirs.
-                Show(ShatteredPicture);
+                Show(Values.ShatteredPicture);
                 _pieces.Clear();
                 for (int shard = 0; shard < Shards.Length; shard++)
                     LetOut(true, _shardTimelines[shard], CrackAt + Shards[shard].From, Shards[shard].Speed);
                 foreach (PixelOffset bubble in Bubbles)
-                    LetOut(false, BubbleTimeline, bubble, BubbleSpeed);
+                    LetOut(false, Values.BubbleTimeline, bubble, BubbleSpeed);
 
                 Room.Shake(1, 64, ShakeWay.Both, ShakeReach.TilesAndBackdrops);
-                Room.Terrain.ApplyPatch(OpenPatch);
+                Room.Terrain.ApplyPatch(Values.OpenPatch);
                 (_phase, _timer) = (Phase.Shattered, ShatteredUpdates);
                 break;
 

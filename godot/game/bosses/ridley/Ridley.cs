@@ -175,7 +175,7 @@ public partial class Ridley : Enemy
         _eyeColours.AddRange(colours.Eyes.Select(ColourChange.From));
         _bodyColours.Clear();
         _bodyColours.AddRange(colours.Body.Select(ColourChange.From));
-        if (_eyeColours.Count != FadeSteps || _bodyColours.Count != FadeSteps - 1)
+        if (_eyeColours.Count != Values.FadeSteps || _bodyColours.Count != Values.FadeSteps - 1)
             throw new InvalidDataException("Ridley must be given his eyes' colours for each step of their showing, and his body's for each step of its showing but the last.");
         if (OnCeres)
         {
@@ -307,7 +307,7 @@ public partial class Ridley : Enemy
     {
         AlwaysActive = true;
         Revealing = Reveal.Delay;
-        _wait = RevealDelay;
+        _wait = Values.RevealDelay;
         Play($"standing_{Side}", restart: true);
         // The map is hidden for as long as his room lasts, and nothing of it is explored there.
         Room.MapShown = false;
@@ -355,9 +355,9 @@ public partial class Ridley : Enemy
     private void OnOpeningRoar()
     {
         if (OnCeres)
-            _roarHold = RoarHoldUpdates;
+            _roarHold = Values.RoarHoldUpdates;
         else
-            _revealLeft = ArenaRevealUpdates;
+            _revealLeft = Values.ArenaRevealUpdates;
     }
 
     /// <summary>Whether it may take off yet, asked each update once its roar has begun.</summary>
@@ -392,8 +392,8 @@ public partial class Ridley : Enemy
             case Reveal.FadeInEyes:
                 // Its eyes fade in a step at a time, and then glow alone a while; the fade is over on the update
                 // after the last of those.
-                _fadeColours = _eyeColours[Math.Min(FadeSteps - 1, _fade / EyeFadeStepUpdates)];
-                if (++_fade <= FadeSteps * EyeFadeStepUpdates + EyeHoldUpdates)
+                _fadeColours = _eyeColours[Math.Min(Values.FadeSteps - 1, _fade / Values.EyeFadeStepUpdates)];
+                if (++_fade <= Values.FadeSteps * Values.EyeFadeStepUpdates + Values.EyeHoldUpdates)
                     break;
                 (Revealing, _fade) = (Reveal.FadeInBody, 0);
                 IsInMotion = true;
@@ -402,10 +402,10 @@ public partial class Ridley : Enemy
             case Reveal.FadeInBody:
                 // The rest of it fades in a step at a time; its last step is its own colours. Each step, the first
                 // too, shows on the last of its updates, as the old game's fade starts a step's length late.
-                if (++_fade % BodyFadeStepUpdates != 0)
+                if (++_fade % Values.BodyFadeStepUpdates != 0)
                     break;
-                int bodyStep = _fade / BodyFadeStepUpdates - 1;
-                if (bodyStep < FadeSteps - 1)
+                int bodyStep = _fade / Values.BodyFadeStepUpdates - 1;
+                if (bodyStep < Values.FadeSteps - 1)
                 {
                     _fadeColours = _bodyColours[bodyStep];
                     break;
@@ -416,7 +416,7 @@ public partial class Ridley : Enemy
                 OutlineCatchesLight(false);
                 IsIntangible = false;
                 Revealing = Reveal.WaitBeforeRoar;
-                _wait = BeforeRoarUpdates;
+                _wait = Values.BeforeRoarUpdates;
                 if (FightMusic.Length > 0)
                     Room.Session.Sounds.RequestMusic(FightMusic);
                 break;
@@ -457,7 +457,7 @@ public partial class Ridley : Enemy
         {
             case "roar":
                 IsRoaring = true;
-                Sound(RoarSound);
+                Sound(Values.RoarSound);
                 break;
 
             case "stop_roaring":
@@ -846,11 +846,11 @@ public partial class Ridley : Enemy
         // The tip hurts her as a thing apart from its body, whatever her body is: no attack of her body answers it,
         // as the cartridge's tail lands its touch on her directly.
         var away = PixelOffset.FromWhole(samus.Position.X.Whole >= tip.X.Whole ? 1 : -1, 0);
-        samus.TakeHit(new Hit(TailDamage, HitSide.Enemies, HitKind.Contact) { Direction = away }, samus.Hurtbox);
+        samus.TakeHit(new Hit(Values.TailDamage, HitSide.Enemies, HitKind.Contact) { Direction = away }, samus.Hurtbox);
     }
 
     /// <summary>Which of its tail tip's pictures shows, by the way the tip points.</summary>
-    private int TailTipPicture => Turns.Wrap(Tail.Tip.Pointing - TailTipArcStart) * _tailTipPictures.Count / Turns.PerTurn;
+    private int TailTipPicture => Turns.Wrap(Tail.Tip.Pointing - Values.TailTipArcStart) * _tailTipPictures.Count / Turns.PerTurn;
 
     /// <summary>Puts one of the armoured places of its tail where the tail is.</summary>
     private void PlaceArmour(string name, PixelPosition at, int reach)

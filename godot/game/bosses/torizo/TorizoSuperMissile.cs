@@ -42,7 +42,7 @@ public partial class TorizoSuperMissile : CuedProjectile
                 int aim = CartridgeAngles.AimAngle(room.Player.Position.X.Whole - Position.X.Whole, room.Player.Position.Y.Whole - Position.Y.Whole);
                 int fromUp = Turns.Wrap(Turns.PerTurn / 4 - aim) % (Turns.PerTurn / 2);
                 int kept = Turns.PerTurn / 4 - (cue[1] == "left" ? fromUp + Turns.PerTurn / 2 : fromUp);
-                int speedIn256ths = ThrowSpeed * 256;
+                int speedIn256ths = Values.ThrowSpeed * 256;
                 Speed = new PixelVelocity(
                     From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, kept + Turns.PerTurn / 4)),
                     From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, kept + Turns.PerTurn / 2)));
@@ -76,7 +76,7 @@ public partial class TorizoSuperMissile : CuedProjectile
             return;
         }
 
-        Speed = Speed.WithY(Speed.Y + Pixels.FromNumber(Gravity));
+        Speed = Speed.WithY(Speed.Y + Pixels.FromNumber(Values.Gravity));
         if (IsRunaway(Speed.Y))
             Leave(room);
     }

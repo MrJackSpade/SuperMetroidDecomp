@@ -55,7 +55,7 @@ public partial class DraygonCannonShot : Projectile
         Position += _aimed.OverOneUpdate;
         int x = Position.X.Whole, y = Position.Y.Whole;
         // A place before the room's corner counts as beyond its far side, as the old game's unsigned test has it.
-        if (x < 0 || y < 0 || x >= ChamberSize || y >= ChamberSize)
+        if (x < 0 || y < 0 || x >= Values.ChamberSize || y >= Values.ChamberSize)
             Leave(room);
     }
 

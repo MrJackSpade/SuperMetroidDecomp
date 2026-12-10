@@ -205,9 +205,9 @@ public partial class Ridley
     private bool NorfairMayTakeOff()
     {
         // A step of the room's colours shows on the first update of the hold and on every few after it.
-        int held = ArenaRevealUpdates - _revealLeft;
-        if (held % ArenaRevealStepUpdates == 0 && held / ArenaRevealStepUpdates < _arenaReveal.Count)
-            Room.Recolour(ArenaColours, _arenaReveal[held / ArenaRevealStepUpdates]);
+        int held = Values.ArenaRevealUpdates - _revealLeft;
+        if (held % Values.ArenaRevealStepUpdates == 0 && held / Values.ArenaRevealStepUpdates < _arenaReveal.Count)
+            Room.Recolour(ArenaColours, _arenaReveal[held / Values.ArenaRevealStepUpdates]);
         if (--_revealLeft > 0)
             return false;
         // The room's liquid rises as the room comes out of the dark.
@@ -274,7 +274,7 @@ public partial class Ridley
     {
         Camera camera = Room.Session.Camera;
         PixelRect window = Compatibility.EnemyView.AboutPlay(Room,
-            new PixelRect(camera.Left - TouchMarginAcross, camera.Top - TouchMarginDown, TouchWindowWidth, TouchWindowHeight));
+            new PixelRect(camera.Left - Values.TouchMarginAcross, camera.Top - Values.TouchMarginDown, Values.TouchWindowWidth, Values.TouchWindowHeight));
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x >= 0 && y >= 0 && x >= window.Left && x < window.Right && y >= window.Top && y < window.Bottom;
     }
@@ -417,9 +417,9 @@ public partial class Ridley
                 Velocity = Velocity.WithY(fall > Pixels.FromWhole(6) ? Pixels.FromWhole(6) : fall);
                 if (!TailTouchesTerrain())
                     break;
-                if (DustEffect.Length > 0)
-                    LeaveHoldingPlace(DustEffect, Tail.Tip.Position + PixelOffset.FromWhole(0, 12));
-                Sound(BounceSound);
+                if (Values.DustEffect.Length > 0)
+                    LeaveHoldingPlace(Values.DustEffect, Tail.Tip.Position + PixelOffset.FromWhole(0, 12));
+                Sound(Values.BounceSound);
                 Room.Shake(2, 4, ShakeWay.Down, ShakeReach.TilesAndBackdrops);
                 ChoosePogoWay(samus);
                 LaunchPogo();
@@ -561,7 +561,7 @@ public partial class Ridley
             case Phase.DeathFinish:
                 if (--_timer > 0)
                     break;
-                for (int drop = 0; drop < DeathDrops; drop++)
+                for (int drop = 0; drop < Values.DeathDrops; drop++)
                 {
                     RandomDraw draw = Random.Draw();
                     Drop(_scatteredDrops, PixelPosition.FromWhole(
@@ -595,7 +595,7 @@ public partial class Ridley
             _deathLungesMade++;
             _phase = Phase.GrabApproach;
         }
-        else if (Health.Current < WoundedHealth)
+        else if (Health.Current < Values.WoundedHealth)
         {
             _phase = roll < 4 ? Phase.PogoMoveToSide : Phase.SwoopSetup;
         }
@@ -849,7 +849,7 @@ public partial class Ridley
     /// <summary>A lunge that did not take hold: with its health gone and its lunges spent it dies; otherwise it hovers, or gets out of a power bomb's way.</summary>
     private void MissLunge()
     {
-        if (_deathLungesMade >= DeathLunges)
+        if (_deathLungesMade >= Values.DeathLunges)
         {
             BeginDying();
             BeginDeathRoar();
@@ -907,9 +907,9 @@ public partial class Ridley
             return;
         PixelOffset at = _deathExplosions[_nextExplosion];
         _nextExplosion = (_nextExplosion + 1) % _deathExplosions.Count;
-        if (ExplosionEffect.Length > 0)
-            LeaveHoldingPlace(ExplosionEffect, Position + at);
-        Sound(ExplosionSound);
+        if (Values.ExplosionEffect.Length > 0)
+            LeaveHoldingPlace(Values.ExplosionEffect, Position + at);
+        Sound(Values.ExplosionSound);
     }
 
     /// <summary>
@@ -968,7 +968,7 @@ public partial class Ridley
             }
 
             // It goes off as a small enemy does, and may leave something.
-            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content, PieceEndEffect), sprite.Position, _pieceDrops));
+            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content, Values.PieceEndEffect), sprite.Position, _pieceDrops));
             Room.Remove(sprite);
             _pieces.RemoveAt(index);
         }

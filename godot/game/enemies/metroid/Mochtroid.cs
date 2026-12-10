@@ -26,7 +26,7 @@ public partial class Mochtroid : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _biteIn = BiteEvery;
+        _biteIn = Values.BiteEvery;
         Standing = Standing.InFront;
         Play("free");
     }
@@ -46,13 +46,13 @@ public partial class Mochtroid : Enemy
             return;
         }
 
-        if (Room.Session.EnemyPasses % FeedingSoundEvery == FeedingSoundEvery - 1
-            && samus.Inventory.Amount(Inventory.Energy) >= FeedingSoundLeastEnergy)
-            Sound(FeedingSound);
+        if (Room.Session.EnemyPasses % Values.FeedingSoundEvery == Values.FeedingSoundEvery - 1
+            && samus.Inventory.Amount(Inventory.Energy) >= Values.FeedingSoundLeastEnergy)
+            Sound(Values.FeedingSound);
         if (_biteIn > 0)
             return;
-        _biteIn = BiteEvery;
-        samus.Sap(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Source = this });
+        _biteIn = Values.BiteEvery;
+        samus.Sap(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Source = this });
     }
 
     /// <inheritdoc/>
@@ -63,7 +63,7 @@ public partial class Mochtroid : Enemy
         _touching = false;
         if (!touching)
         {
-            Pixels fastest = Pixels.FromWhole(FastestFlight);
+            Pixels fastest = Pixels.FromWhole(Values.FastestFlight);
             Pixels down = Metroid.Limited(Velocity.Y - Metroid.Pull(Position.Y.Whole - Target.Y.Whole), fastest);
             Velocity = Velocity.WithY(Drop(down) ? Pixels.Zero : down);
             Pixels across = Metroid.Limited(Velocity.X - Metroid.Pull(Position.X.Whole - Target.X.Whole), fastest);
@@ -73,11 +73,11 @@ public partial class Mochtroid : Enemy
         }
 
         int toX = Target.X.Whole - Position.X.Whole;
-        Pixels creepAcross = Pixels.FromWhole(Math.Sign(toX) * AttachedSpeed);
+        Pixels creepAcross = Pixels.FromWhole(Math.Sign(toX) * Values.AttachedSpeed);
         Velocity = Velocity.WithX(creepAcross);
         Stride(creepAcross);
         int toY = Target.Y.Whole - Position.Y.Whole;
-        Pixels creepDown = Pixels.FromWhole(Math.Sign(toY) * AttachedSpeed);
+        Pixels creepDown = Pixels.FromWhole(Math.Sign(toY) * Values.AttachedSpeed);
         Velocity = Velocity.WithY(creepDown);
         Drop(creepDown);
     }

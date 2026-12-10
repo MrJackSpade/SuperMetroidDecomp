@@ -193,7 +193,7 @@ public partial class MorphBallEye : RoomObject
                 StepLook();
                 if (Math.Abs(to.Y.Whole) >= OpensWithin.Y || Math.Abs(to.X.Whole) >= OpensWithin.X)
                     break;
-                (_doing, _timer) = (Doing.Opening, TransitionUpdates);
+                (_doing, _timer) = (Doing.Opening, Values.TransitionUpdates);
                 Play("opening");
                 break;
 
@@ -201,7 +201,7 @@ public partial class MorphBallEye : RoomObject
                 StepLook();
                 if (--_timer > 0)
                     break;
-                Sound(ActivationSound);
+                Sound(Values.ActivationSound);
                 (_beam, _halfWidth, _widthGrowth, _shade, _light) = (Beam.Widening, 0, 0, 0, 1f);
                 _doing = Doing.Open;
                 LookAt();
@@ -210,8 +210,8 @@ public partial class MorphBallEye : RoomObject
             case Doing.Open:
                 if (Math.Abs(to.Y.Whole) >= StaysOpenWithin.Y || Math.Abs(to.X.Whole) >= StaysOpenWithin.X)
                 {
-                    Sound(BeamStopSound);
-                    (_doing, _timer) = (Doing.Closing, TransitionUpdates);
+                    Sound(Values.BeamStopSound);
+                    (_doing, _timer) = (Doing.Closing, Values.TransitionUpdates);
                     Play("closing");
                     break;
                 }
@@ -380,11 +380,11 @@ public partial class MorphBallEye : RoomObject
     private void Glow()
     {
         if (!_glowing)
-            (_glowing, _glowAt, _glowLeft) = (true, 0, GlowUpdates);
+            (_glowing, _glowAt, _glowLeft) = (true, 0, Values.GlowUpdates);
         else if (--_glowLeft > 0)
             return;
         else
-            (_glowAt, _glowLeft) = ((_glowAt + 1) % _glowLevels.Length, GlowUpdates);
+            (_glowAt, _glowLeft) = ((_glowAt + 1) % _glowLevels.Length, Values.GlowUpdates);
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
             _glowLevels[_glowAt].ShowOn(visual, GlowColours);
     }

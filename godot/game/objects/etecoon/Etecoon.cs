@@ -156,7 +156,7 @@ public partial class Etecoon : Creature
                 if (!WithinDown(samus, 128))
                     break;
                 if (CriesOnWaking)
-                    Sound(WakeSound);
+                    Sound(Values.WakeSound);
                 Play("flexing", restart: true);
                 (_doing, _timer) = (Doing.Flexing, 256);
                 break;
@@ -240,7 +240,7 @@ public partial class Etecoon : Creature
                     Head(right: !_headsRight);
                     (_doing, _timer) = (Doing.WallPause, 8);
                     if (samus.Position.X.Whole >= HeardFromSamusX)
-                        Sound(WallSound);
+                        Sound(Values.WallSound);
                     break;
                 }
 
@@ -439,7 +439,7 @@ public partial class Etecoon : Creature
     private void JumpCry(Player samus)
     {
         if (samus.Position.X.Whole >= HeardFromSamusX)
-            Sound(JumpSound);
+            Sound(Values.JumpSound);
     }
 
     /// <summary>While the room shakes it stops what it is doing for a while, holding the picture it is on.</summary>

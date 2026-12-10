@@ -25,7 +25,7 @@ public partial class TorizoOrb : CuedProjectile
     {
         if (MoveAcrossMeetingTerrain(room, Speed.X))
         {
-            if (!Bounces)
+            if (!Values.Bounces)
             {
                 Burst("wall_impact");
                 return;
@@ -35,11 +35,11 @@ public partial class TorizoOrb : CuedProjectile
         }
 
         bool landed = MoveDownMeetingTerrain(room, Speed.Y) && !Speed.Y.IsNegative;
-        if (landed && Bounces)
+        if (landed && Values.Bounces)
         {
             // Half its fall comes back as rise.
             Pixels rise = -Speed.Y.Share(1, 2);
-            Speed = new PixelVelocity(Dragged(Speed.X, Pixels.FromNumber(BounceDrag)), rise);
+            Speed = new PixelVelocity(Dragged(Speed.X, Pixels.FromNumber(Values.BounceDrag)), rise);
             landed = rise.IsNegative && rise >= Pixels.FromNumber(-0.5);
         }
 
@@ -50,8 +50,8 @@ public partial class TorizoOrb : CuedProjectile
             return;
         }
 
-        Speed = Speed.WithY(Speed.Y + Pixels.FromNumber(Gravity));
-        if (!Bounces && IsRunaway(Speed.Y))
+        Speed = Speed.WithY(Speed.Y + Pixels.FromNumber(Values.Gravity));
+        if (!Values.Bounces && IsRunaway(Speed.Y))
             Leave(room);
     }
 }

@@ -60,14 +60,14 @@ public partial class Polyp : Enemy
         {
             case Doing.WaitingForSamus:
                 // Samus near sets it to lob on its next update, wherever she is then.
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) < Reach && Math.Abs(Target.Y.Whole - Position.Y.Whole) < Reach)
+                if (Math.Abs(Target.X.Whole - Position.X.Whole) < Values.Reach && Math.Abs(Target.Y.Whole - Position.Y.Whole) < Values.Reach)
                     _doing = Doing.AboutToLob;
                 return;
 
             case Doing.AboutToLob:
                 // Three fresh numbers: the drift, the height, and the wait before the next rock.
                 Pixels drift = _drifts[Random.Draw().Part(1, 4)];
-                int launchMark = FirstLaunchMark + Random.Draw().Part(1, 4);
+                int launchMark = Values.FirstLaunchMark + Random.Draw().Part(1, 4);
                 var rock = (PolypRock)Fire("rock", Position, new PixelVelocity(drift, Pixels.Zero));
                 rock.StartAt(launchMark);
                 _cooldown = Countdown.Of(_cooldowns[Random.Draw().Part(1, 3)]);

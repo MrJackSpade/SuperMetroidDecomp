@@ -50,7 +50,7 @@ public partial class MotherBrainDrool : Projectile
         {
             case "drop":
                 _hanging = false;
-                Position += PixelOffset.FromWhole(0, ReleaseDrop);
+                Position += PixelOffset.FromWhole(0, Values.ReleaseDrop);
                 break;
             case "fall":
                 _hanging = false;
@@ -83,11 +83,11 @@ public partial class MotherBrainDrool : Projectile
             return;
         _fall += Gravity;
         Position += new PixelOffset(Pixels.Zero, _fall);
-        if (Position.Y.Whole < Floor)
+        if (Position.Y.Whole < Values.Floor)
             return;
         _falling = false;
-        Position -= PixelOffset.FromWhole(0, SplashRise);
-        PlayTimeline(SplashTimeline);
+        Position -= PixelOffset.FromWhole(0, Values.SplashRise);
+        PlayTimeline(Values.SplashTimeline);
     }
 
     /// <summary>Reads its values from its data file.</summary>

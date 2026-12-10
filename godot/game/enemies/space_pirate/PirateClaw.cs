@@ -58,7 +58,7 @@ public partial class PirateClaw : Projectile
             return;
 
         int pixels = _comingBack ? -_speed.Whole : _speed.Whole;
-        Pixels change = Pixels.FromNumber(SpeedChange);
+        Pixels change = Pixels.FromNumber(Values.SpeedChange);
         if (_comingBack)
         {
             // The cartridge counts the speed within 256 pixels an update: one past that starts again from rest.
@@ -76,7 +76,7 @@ public partial class PirateClaw : Projectile
             }
         }
 
-        Position += PixelOffset.FromWhole(_thrown == Facing.Left ? -pixels : pixels, Sink);
+        Position += PixelOffset.FromWhole(_thrown == Facing.Left ? -pixels : pixels, Values.Sink);
         if (!Compatibility.EnemyView.ContainsBeforeFarEdges(room, Position.X.Whole, Position.Y.Whole))
             Leave(room);
     }

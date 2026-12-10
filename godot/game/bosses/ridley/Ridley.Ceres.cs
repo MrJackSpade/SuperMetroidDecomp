@@ -103,7 +103,7 @@ public partial class Ridley
         if (IsTailArmour(part))
             return HitResult.Ignored;
         // Nothing harms it here; each hit only counts toward driving it off.
-        FlashFor(HitFlashUpdates);
+        FlashFor(Values.HitFlashUpdates);
         _hits++;
         // The look of its health shows at once.
         ShowCeresBand();
@@ -148,7 +148,7 @@ public partial class Ridley
     private string? CeresCutFireballingShort()
     {
         // With Samus nearly spent it stops breathing fire.
-        if (Room.Player.Inventory.Amount(Inventory.Energy) >= SamusLowEnergy)
+        if (Room.Player.Inventory.Amount(Inventory.Energy) >= Values.SamusLowEnergy)
             return null;
         _ceresTimer = 9;
         return $"fireballing_end_{Side}";
@@ -209,14 +209,14 @@ public partial class Ridley
                 break;
 
             case CeresPhase.Hovering:
-                if (_hits >= HitsToDriveOff)
+                if (_hits >= Values.HitsToDriveOff)
                 {
                     _fighting = false;
                     _ceresPhase = CeresPhase.FakeRetreatMove;
                     goto case CeresPhase.FakeRetreatMove;
                 }
 
-                if (samus.Inventory.Amount(Inventory.Energy) < SamusLowEnergy)
+                if (samus.Inventory.Amount(Inventory.Energy) < Values.SamusLowEnergy)
                 {
                     _fighting = false;
                     BeginRetreat();
@@ -449,7 +449,7 @@ public partial class Ridley
                 break;
             }
 
-            Sound(BabyCrySound);
+            Sound(Values.BabyCrySound);
         }
 
         if (GetNodeOrNull<ActorVisual>("Baby") is not { } visual)

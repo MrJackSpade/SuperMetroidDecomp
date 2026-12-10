@@ -69,7 +69,7 @@ public partial class Bull : Enemy
     protected override void OnEnterRoom()
     {
         Play("idle");
-        _wait = Countdown.Of(WaitUpdates);
+        _wait = Countdown.Of(Values.WaitUpdates);
         _interval = Countdown.Of(AccelerationInterval);
     }
 
@@ -77,14 +77,14 @@ public partial class Bull : Enemy
     protected override void Behave()
     {
         _guard = _guard.Stepped();
-        Pixels step = Pixels.FromNumber(AccelerationStep);
+        Pixels step = Pixels.FromNumber(Values.AccelerationStep);
         switch (_doing)
         {
             case Doing.Waiting:
                 _wait = _wait.Stepped();
                 if (_wait.IsRunning)
                     return;
-                _wait = Countdown.Of(WaitUpdates);
+                _wait = Countdown.Of(Values.WaitUpdates);
                 _doing = Doing.Aiming;
                 return;
 
@@ -106,7 +106,7 @@ public partial class Bull : Enemy
                 // from its heading; one behind its heading it counts as it stands, which may be the long way round.
                 int turn = AngleToSamus() - _angle;
                 int off = turn >= Turns.PerTurn / 2 ? Turns.PerTurn - turn : Math.Abs(turn);
-                if (off >= OffTargetTurn)
+                if (off >= Values.OffTargetTurn)
                 {
                     _doing = Doing.Slowing;
                     _gainStep = step;
@@ -182,10 +182,10 @@ public partial class Bull : Enemy
             _ => Turns.PerTurn * 3 / 4,
         };
         // The count between changes of speed runs on from where it stood.
-        _gain = Pixels.FromNumber(KickAcceleration);
-        _speed = Pixels.FromNumber(KickSpeed);
+        _gain = Pixels.FromNumber(Values.KickAcceleration);
+        _speed = Pixels.FromNumber(Values.KickSpeed);
         _doing = Doing.Slowing;
-        _guard = Countdown.Of(KickGuardUpdates);
+        _guard = Countdown.Of(Values.KickGuardUpdates);
         Play("shot", restart: true);
     }
 

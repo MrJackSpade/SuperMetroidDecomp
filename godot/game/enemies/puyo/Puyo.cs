@@ -81,7 +81,7 @@ public partial class Puyo : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         _rest = Countdown.Of(HopCooldown + 1);
         Facing = Facing.Right;
         Play("grounded_fast");

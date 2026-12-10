@@ -30,7 +30,7 @@ public sealed class SamusChecks
     public void TheEquipmentHerSceneNamesIsEquipmentTheGameHas()
     {
         Samus samus = MakeSamus();
-        foreach (string needed in new[] { samus.CrawlNeeds, samus.JumpWhileCrawlingNeeds })
+        foreach (string needed in new[] { samus.Values.CrawlNeeds, samus.Values.JumpWhileCrawlingNeeds })
             Expect.True(needed.Length == 0 || Equipment.All.Contains(needed), needed);
         samus.Free();
     }

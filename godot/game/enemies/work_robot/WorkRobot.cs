@@ -76,7 +76,7 @@ public partial class WorkRobot : Enemy
         bool landed = Room.Mover.MoveDown(MovingBody(), _fallSpeed, Moves).Blocked;
         HoldsTimeline = !landed;
         if (!landed)
-            _fallSpeed += Pixels.FromNumber(Gravity);
+            _fallSpeed += Pixels.FromNumber(Values.Gravity);
     }
 
     /// <summary>
@@ -84,7 +84,7 @@ public partial class WorkRobot : Enemy
     /// may leave her, it pushes her away from its middle, to the right when she stands level with it.
     /// </summary>
     protected override void Touch(Collider part) =>
-        ShiftPlayer(PixelOffset.FromWhole(Position.X.Whole < Room.Player.Position.X.Whole ? TouchPush : -TouchPush, 0));
+        ShiftPlayer(PixelOffset.FromWhole(Position.X.Whole < Room.Player.Position.X.Whole ? Values.TouchPush : -Values.TouchPush, 0));
 
     /// <inheritdoc/>
     protected override void OnHurt(Hit hit, Collider part) => Flinch();
@@ -102,7 +102,7 @@ public partial class WorkRobot : Enemy
         {
             case "footstep":
                 if (FootstepIsHeard())
-                    Sound(FootstepSound);
+                    Sound(Values.FootstepSound);
                 break;
             case "cool":
                 Cool();
@@ -118,15 +118,15 @@ public partial class WorkRobot : Enemy
                 }
 
                 // How long until the next is read from the number last drawn.
-                _cooldown = Random.Last.Part(0, 5) + LaserCooldown;
-                Pixels slant = Pixels.FromNumber(LaserSlantSpeed);
+                _cooldown = Random.Last.Part(0, 5) + Values.LaserCooldown;
+                Pixels slant = Pixels.FromNumber(Values.LaserSlantSpeed);
                 Pixels down = parts[1] == "up" ? -slant : parts[1] == "down" ? slant : Pixels.Zero;
                 string shot = parts[1] == "level" ? "laser_level" : "laser_diagonal";
-                PixelPosition muzzle = PixelPosition.FromWhole(Position.X.Whole + (Facing == Facing.Left ? -MuzzleAhead : MuzzleAhead), Position.Y.Whole - MuzzleAbove);
+                PixelPosition muzzle = PixelPosition.FromWhole(Position.X.Whole + (Facing == Facing.Left ? -Values.MuzzleAhead : Values.MuzzleAhead), Position.Y.Whole - Values.MuzzleAbove);
                 ShotType type = Shot(shot);
                 Projectile laser = type.Launch(muzzle, new PixelVelocity(Facing.Toward(type.Speed), down), HitSide.Enemies, this, this);
                 if (Room.Spawn(laser) && LaserIsHeard())
-                    Sound(LaserSound);
+                    Sound(Values.LaserSound);
                 Play(parts[2], restart: true);
                 break;
         }
@@ -176,7 +176,7 @@ public partial class WorkRobot : Enemy
         Facing = parts[2] == "left" ? Facing.Left : Facing.Right;
         if (Room.Mover.MoveAcross(MovingBody(), Pixels.FromWhole(pixels), MovesAcross).Blocked)
         {
-            _cooldown += TurnDelay;
+            _cooldown += Values.TurnDelay;
             Play(parts[3], restart: true);
             return;
         }
@@ -187,7 +187,7 @@ public partial class WorkRobot : Enemy
             ShiftPlayer(PixelOffset.FromWhole(pixels, 0));
         if (parts.Length < 7 || FeelsFloor(parts[4] == "left" ? Facing.Left : Facing.Right))
             return;
-        _cooldown += TurnDelay;
+        _cooldown += Values.TurnDelay;
         Facing = parts[6] == "left" ? Facing.Left : Facing.Right;
         Play(parts[5], restart: true);
     }
@@ -199,7 +199,7 @@ public partial class WorkRobot : Enemy
             return;
         bool ahead = Facing == Facing.Left ? Target.X.Whole < Position.X.Whole : Target.X.Whole >= Position.X.Whole;
         Play($"shot_{(Facing == Facing.Left ? "left" : "right")}_{(ahead ? "ahead" : "behind")}", restart: true);
-        _cooldown += RecoilDelay;
+        _cooldown += Values.RecoilDelay;
     }
 
     /// <summary>

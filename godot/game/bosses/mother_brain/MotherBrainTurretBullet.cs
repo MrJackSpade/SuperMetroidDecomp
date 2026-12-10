@@ -43,7 +43,7 @@ public partial class MotherBrainTurretBullet : Projectile
     public override HitResult TakeHit(Hit hit, Collider part)
     {
         _shotDown = true;
-        PlayTimeline(SmokeTimeline);
+        PlayTimeline(Values.SmokeTimeline);
         return HitResult.Destroyed;
     }
 
@@ -84,7 +84,7 @@ public partial class MotherBrainTurretBullet : Projectile
 
         // Unshot, it lives on as its smoke, which starts over each time it touches her.
         _touchedSamus = true;
-        PlayTimeline(SmokeTimeline);
+        PlayTimeline(Values.SmokeTimeline);
     }
 
     /// <inheritdoc/>

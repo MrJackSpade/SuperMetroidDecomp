@@ -85,16 +85,16 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     public int BlastShown => _blasting && !_awaiting && !_over ? _blastUpdate - 1 : -1;
 
     /// <summary>The ovals of the blast it plays, its own or a crystal flash's.</summary>
-    public IReadOnlyList<int> ShownOvals => _flash ? FlashBlastOvals : BlastOvals;
+    public IReadOnlyList<int> ShownOvals => _flash ? Values.FlashBlastOvals : Values.BlastOvals;
 
     /// <summary>The glows of the blast it plays, its own or a crystal flash's.</summary>
-    public IReadOnlyList<int> ShownGlows => _flash ? FlashBlastGlows : BlastGlows;
+    public IReadOnlyList<int> ShownGlows => _flash ? Values.FlashBlastGlows : Values.BlastGlows;
 
     /// <summary>How many updates are left of its fuse; nought once it is out.</summary>
-    public int FuseLeft => _blasting ? 0 : Math.Max(0, FuseUpdates - Age);
+    public int FuseLeft => _blasting ? 0 : Math.Max(0, Values.FuseUpdates - Age);
 
     /// <summary>How far down an oval reaches that reaches <paramref name="across"/> across.</summary>
-    public float DownOf(float across) => across * HeightParts / Math.Max(1, WidthParts);
+    public float DownOf(float across) => across * Values.HeightParts / Math.Max(1, Values.WidthParts);
 
     /// <summary>
     /// Whether the blast as it stands catches what lies at <paramref name="at"/>: nearer than its reach across, and
@@ -105,8 +105,8 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     {
         if (!IsExploding || _blastUpdate == 0 || _reach <= 0)
             return false;
-        int parts = Math.Max(1, WidthParts);
-        int down = (_reach * HeightParts + (parts - 1) / 2) / parts;
+        int parts = Math.Max(1, Values.WidthParts);
+        int down = (_reach * Values.HeightParts + (parts - 1) / 2) / parts;
         return Math.Abs(Position.X.Whole - at.X.Whole) < _reach && Math.Abs(Position.Y.Whole - at.Y.Whole) < down;
     }
 
@@ -136,8 +136,8 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
             return;
         }
 
-        Bomb.ThrowBall(this, FuseUpdates - Age);
-        if (Age < FuseUpdates)
+        Bomb.ThrowBall(this, Values.FuseUpdates - Age);
+        if (Age < Values.FuseUpdates)
             return;
 
         // The fuse is out: the bomb is gone, and its blast takes its first step as the next update opens.
@@ -157,7 +157,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
         if (!_blasting || _awaiting)
             return;
 
-        int[] reaches = _flash ? FlashBlastReaches : BlastReaches;
+        int[] reaches = _flash ? Values.FlashBlastReaches : Values.BlastReaches;
         if (_blastUpdate >= reaches.Length)
         {
             // The blast is over before anything is asked for again.
@@ -204,10 +204,10 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     /// <exception cref="InvalidOperationException">The bomb does not wait for a crystal flash, or its data gives the flash's blast no reach.</exception>
     public void BeginFlashBlast(PixelPosition at)
     {
-        if (!_awaiting || FlashBlastReaches.Length == 0)
+        if (!_awaiting || Values.FlashBlastReaches.Length == 0)
             throw new InvalidOperationException("A power bomb begins a crystal flash's blast only while it waits for one, with reaches to give it.");
         Position = at;
-        (_awaiting, _flash, _over, _reach, _blastUpdate) = (false, true, false, FlashBlastReaches[0], 1);
+        (_awaiting, _flash, _over, _reach, _blastUpdate) = (false, true, false, Values.FlashBlastReaches[0], 1);
         QueueRedraw();
     }
 
@@ -219,13 +219,13 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     {
         if (!_blasting || _awaiting || _blastUpdate == 0 || _reach <= 0)
             return;
-        int parts = Math.Max(1, WidthParts);
-        int across = _reach, down = (across * HeightParts + (parts - 1) / 2) / parts;
+        int parts = Math.Max(1, Values.WidthParts);
+        int across = _reach, down = (across * Values.HeightParts + (parts - 1) / 2) / parts;
         var blast = PixelRect.Around(Position.X.Whole, Position.Y.Whole, _reach, down);
         var lately = new HashSet<IHittable> { this };
         foreach ((IHittable reached, int at) in _reachedAt)
         {
-            if (_blastUpdate - at < RehitAfter)
+            if (_blastUpdate - at < Values.RehitAfter)
                 lately.Add(reached);
         }
 
@@ -294,7 +294,7 @@ public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
     private void StrikeBorder(Room room, int across, Hit hit)
     {
         Terrain terrain = room.Terrain;
-        int tile = terrain.TileSize, down = across * HeightParts / Math.Max(1, WidthParts);
+        int tile = terrain.TileSize, down = across * Values.HeightParts / Math.Max(1, Values.WidthParts);
         int left = Math.Max(0, Position.X.Whole - across) / tile;
         int right = Math.Min(terrain.WidthInPixels / tile - 1, (Position.X.Whole + across) / tile);
         int top = Math.Max(0, Position.Y.Whole - down) / tile;

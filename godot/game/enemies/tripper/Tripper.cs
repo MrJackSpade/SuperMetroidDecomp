@@ -40,8 +40,8 @@ public partial class Tripper : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
-        _restsAt = Position.Y.Whole + RestingDepth;
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
+        _restsAt = Position.Y.Whole + Values.RestingDepth;
         Play(Facing == Facing.Left ? "still_left" : "still_right");
     }
 

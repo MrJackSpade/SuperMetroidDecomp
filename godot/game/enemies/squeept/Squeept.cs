@@ -74,19 +74,19 @@ public partial class Squeept : Enemy
     {
         // It draws a number every update, whether or not it is used.
         RandomDraw draw = Random.Draw();
-        Pixels gravity = Pixels.FromNumber(Gravity);
+        Pixels gravity = Pixels.FromNumber(Values.Gravity);
         switch (_doing)
         {
             case Doing.BeginLeap:
                 Velocity = new PixelVelocity(Pixels.Zero, -_launchSpeeds[draw.Part(9, 2)]);
                 _doing = Doing.Rising;
                 AlwaysActive = true;
-                Sound(JumpSound);
+                Sound(Values.JumpSound);
                 break;
 
             case Doing.Rising:
                 Rise(gravity);
-                if (Velocity.Y.IsNegative && Velocity.Y >= -Pixels.FromNumber(FlipSpeed))
+                if (Velocity.Y.IsNegative && Velocity.Y >= -Pixels.FromNumber(Values.FlipSpeed))
                 {
                     Play("jump");
                     _doing = Doing.Flipping;
@@ -105,7 +105,7 @@ public partial class Squeept : Enemy
 
             case Doing.FallingBack:
                 Position += new PixelOffset(Pixels.Zero, Velocity.Y);
-                if (Position.Y.Whole % ScreenHeight >= ScreenHeight - BlockHeight)
+                if (Position.Y.Whole % Values.ScreenHeight >= Values.ScreenHeight - Values.BlockHeight)
                 {
                     // Back where it was placed, keeping where it lay within a pixel for its next leap.
                     Position = new PixelPosition(Pixels.FromParts(_placed.X.Whole, Position.X.Fraction), Pixels.FromParts(_placed.Y.Whole, Position.Y.Fraction));

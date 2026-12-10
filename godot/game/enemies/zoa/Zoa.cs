@@ -57,7 +57,7 @@ public partial class Zoa : Enemy
         switch (_doing)
         {
             case Doing.Hidden:
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Reach)
+                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.Reach)
                     return;
                 Facing = TowardPlayer;
                 Play(Facing == Facing.Left ? "rising_left" : "rising_right");
@@ -68,7 +68,7 @@ public partial class Zoa : Enemy
                 Visual?.SetShown(true);
                 if (Target.Y.Whole < Position.Y.Whole)
                 {
-                    Position -= new PixelOffset(Pixels.Zero, Pixels.FromNumber(RiseSpeed));
+                    Position -= new PixelOffset(Pixels.Zero, Pixels.FromNumber(Values.RiseSpeed));
                     return;
                 }
 

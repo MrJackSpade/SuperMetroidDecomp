@@ -375,13 +375,18 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
             code.Line("");
         }
 
+        // The hooks a class that derives from this one overrides: each is documented where it is first declared.
+        void Doc(string summary) => code.Line(derived ? "/// <inheritdoc/>" : $"/// <summary>{summary}</summary>");
+
         if (!derived || tolerant)
         {
+            Doc("Whether JSON naming a property this does not have is read, its value skipped, rather than refused.");
             code.Line($"{hook} bool JsonTolerant => {(tolerant ? "true" : "false")};");
             code.Line("");
         }
 
         // Writing.
+        Doc("Writes the properties of this, each with its name, into the object being written.");
         code.Line($"{hook} void WriteJsonProperties(global::Rebirth.Json.JsonWriter writer)");
         code.Open();
         if (derived)
@@ -410,6 +415,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         code.Line("");
 
         // Reading.
+        Doc("Reads the property named <paramref name=\"name\"/> into this, and whether this has one so named.");
         code.Line($"{hook} bool ReadJsonProperty(global::Rebirth.Json.JsonReader reader, string name, global::System.Collections.Generic.HashSet<string> seen)");
         code.Open();
         code.Line("switch (name)");
@@ -432,6 +438,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         code.Close();
         code.Line("");
 
+        Doc("Checks that the object read gave every property of this that is not nullable.");
         code.Line($"{hook} void CheckJsonProperties(global::Rebirth.Json.JsonReader reader, global::System.Collections.Generic.HashSet<string> seen)");
         code.Open();
         if (derived)

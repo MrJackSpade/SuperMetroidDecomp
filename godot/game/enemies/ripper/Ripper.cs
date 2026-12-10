@@ -34,7 +34,7 @@ public partial class Ripper : Enemy, ILatchable
     public int PatrolRight { get; set; }
 
     /// <inheritdoc/>
-    public bool CanBeLatched => Latchable && !IsDead;
+    public bool CanBeLatched => Values.Latchable && !IsDead;
 
     /// <inheritdoc/>
     public PixelPosition LatchPoint => Position;

@@ -56,14 +56,14 @@ public partial class KraidRock : Projectile
         }
 
         Pixels across = _speed.X;
-        if (Drift != 0)
+        if (Values.Drift != 0)
         {
-            across += Pixels.FromNumber(Drift);
-            if (across >= Pixels.FromNumber(DriftLimit))
-                across = -Pixels.FromNumber(DriftLimit);
+            across += Pixels.FromNumber(Values.Drift);
+            if (across >= Pixels.FromNumber(Values.DriftLimit))
+                across = -Pixels.FromNumber(Values.DriftLimit);
         }
 
-        _speed = new PixelVelocity(across, _speed.Y + Pixels.FromNumber(Gravity));
+        _speed = new PixelVelocity(across, _speed.Y + Pixels.FromNumber(Values.Gravity));
     }
 
     /// <summary>Reads its values from its data file.</summary>

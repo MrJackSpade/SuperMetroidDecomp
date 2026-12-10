@@ -50,7 +50,7 @@ public partial class Evir : Enemy
 
     /// <summary>Where it holds its spine ball.</summary>
     public PixelPosition Grip =>
-        PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(Facing == Facing.Left ? -GripAcross : GripAcross, GripDown);
+        PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(Facing == Facing.Left ? -Values.GripAcross : Values.GripAcross, Values.GripDown);
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -96,7 +96,7 @@ public partial class Evir : Enemy
         if (_arms is null || GetNodeOrNull<ActorVisual>("Arms") is not { } arms)
             return;
         _arms.Step();
-        arms.Position = new Vector2(Facing == Facing.Left ? -ArmsAcross : ArmsAcross, ArmsDown);
+        arms.Position = new Vector2(Facing == Facing.Left ? -Values.ArmsAcross : Values.ArmsAcross, Values.ArmsDown);
         arms.Show(_arms.Shown);
     }
 

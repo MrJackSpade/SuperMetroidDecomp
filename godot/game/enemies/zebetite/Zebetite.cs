@@ -76,7 +76,7 @@ public partial class Zebetite : Enemy
             // The lower stub stands under its upper one, as long as it is, with its health.
             (_standing, _partner) = (upper._standing, upper);
             Barrier barrier = _barriers[_standing];
-            Position = upper.Position + PixelOffset.FromWhole(0, PairOffset * 2);
+            Position = upper.Position + PixelOffset.FromWhole(0, Values.PairOffset * 2);
             Health.Take(Health.Current - upper.Health.Current);
             Shape(barrier.HalfHeight);
             ShowHealth();
@@ -99,7 +99,7 @@ public partial class Zebetite : Enemy
     /// <summary>A hit on one stub of a pair leaves the other at the health it left this one, and flashing as it does.</summary>
     protected override void OnHurt(Hit hit, Collider part)
     {
-        Sound(ShotSound);
+        Sound(Values.ShotSound);
         ShareHealth();
     }
 
@@ -110,7 +110,7 @@ public partial class Zebetite : Enemy
     /// </summary>
     protected override void OnAbsorbed(Hit hit, Collider part)
     {
-        Sound(ShotSound);
+        Sound(Values.ShotSound);
         ShareHealth();
     }
 
@@ -121,7 +121,7 @@ public partial class Zebetite : Enemy
     /// </remarks>
     protected override bool DiesAtOnce(Hit hit)
     {
-        Sound(ShotSound);
+        Sound(Values.ShotSound);
         ShareHealth();
         return false;
     }
@@ -187,7 +187,7 @@ public partial class Zebetite : Enemy
             return;
         }
 
-        Health.Restore(MaxHealth);
+        Health.Restore(Values.MaxHealth);
         Stand();
     }
 
@@ -204,7 +204,7 @@ public partial class Zebetite : Enemy
         }
 
         Barrier barrier = _barriers[_standing];
-        Position = PixelPosition.FromWhole(barrier.X, barrier.Pair ? barrier.Y - PairOffset : barrier.Y);
+        Position = PixelPosition.FromWhole(barrier.X, barrier.Pair ? barrier.Y - Values.PairOffset : barrier.Y);
         _makesLower = barrier.Pair;
         Shape(barrier.HalfHeight);
         ShowHealth();
@@ -243,7 +243,7 @@ public partial class Zebetite : Enemy
     /// <summary>Leaves the effect of its fall where it stood.</summary>
     private void LeaveFallEffect()
     {
-        if (FallEffect.Length > 0)
-            LeaveEffect(FallEffect, Position);
+        if (Values.FallEffect.Length > 0)
+            LeaveEffect(Values.FallEffect, Position);
     }
 }

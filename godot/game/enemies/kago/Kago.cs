@@ -76,19 +76,19 @@ public partial class Kago : Enemy
     /// </summary>
     private void Struck(bool dying)
     {
-        Room.Shake(ShakeStrength, ShakeUpdates, ShakeWayName switch
+        Room.Shake(Values.ShakeStrength, Values.ShakeUpdates, Values.ShakeWayName switch
         {
             "across" => ShakeWay.Across,
             "down" => ShakeWay.Down,
             "both" => ShakeWay.Both,
-            _ => throw new InvalidOperationException($"The Kago \"{Name}\" shakes the room \"{ShakeWayName}\", which is no way a room shakes."),
-        }, ShakeReachName switch
+            _ => throw new InvalidOperationException($"The Kago \"{Name}\" shakes the room \"{Values.ShakeWayName}\", which is no way a room shakes."),
+        }, Values.ShakeReachName switch
         {
             "tiles" => ShakeReach.Tiles,
             "tiles_and_backdrops" => ShakeReach.TilesAndBackdrops,
             "everything" => ShakeReach.Everything,
             "backdrops_and_things" => ShakeReach.BackdropsAndThings,
-            _ => throw new InvalidOperationException($"The Kago \"{Name}\" shakes \"{ShakeReachName}\" of the room, which is no reach a shake has."),
+            _ => throw new InvalidOperationException($"The Kago \"{Name}\" shakes \"{Values.ShakeReachName}\" of the room, which is no reach a shake has."),
         });
         if (_hits == 0)
             Play("fast");

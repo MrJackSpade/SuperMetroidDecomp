@@ -48,7 +48,7 @@ public partial class Fune : Enemy
     {
         if (cue == "fire")
         {
-            Fire("fireball", Position + PixelOffset.FromWhole(0, MouthDrop), new PixelVelocity(Facing.Toward(Pixels.FromNumber(LaunchSpeed)), Pixels.Zero));
+            Fire("fireball", Position + PixelOffset.FromWhole(0, Values.MouthDrop), new PixelVelocity(Facing.Toward(Pixels.FromNumber(LaunchSpeed)), Pixels.Zero));
         }
         else if (cue == "done")
         {

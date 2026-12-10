@@ -5,8 +5,8 @@ namespace Rebirth.Values;
 public sealed partial class EyeDoorSidesData
 {
     /// <summary>Where it lies facing left.</summary>
-    public Point Left { get; set; }
+    public Point Left { get; set; } = new();
 
     /// <summary>Where it lies facing right.</summary>
-    public Point Right { get; set; }
+    public Point Right { get; set; } = new();
 }

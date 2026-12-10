@@ -11,13 +11,13 @@ public sealed partial class CrocomireScreensData
     public List<Point> Arena { get; set; } = [];
 
     /// <summary>The screen of the hidden wall.</summary>
-    public Point HiddenWall { get; set; }
+    public Point HiddenWall { get; set; } = new();
 
     /// <summary>The screen left of the bridge.</summary>
-    public Point BridgeLeft { get; set; }
+    public Point BridgeLeft { get; set; } = new();
 
     /// <summary>The screen of the bridge.</summary>
-    public Point Bridge { get; set; }
+    public Point Bridge { get; set; } = new();
 
     /// <summary>Where across the screen left of the bridge is shut from.</summary>
     public int BridgeLeftShutFromX { get; set; }

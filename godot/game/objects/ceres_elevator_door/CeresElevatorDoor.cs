@@ -79,7 +79,7 @@ public partial class CeresElevatorDoor : RoomObject
     protected override void OnEnterRoom()
     {
         (_phase, _age, _glowShown) = (Phase.Intact, 0, -1);
-        Show(BlockedPicture);
+        Show(Values.BlockedPicture);
     }
 
     /// <inheritdoc/>
@@ -109,11 +109,11 @@ public partial class CeresElevatorDoor : RoomObject
                 _blast = (_blast + 1) % Blasts.Length;
                 // The blast is one of the enemies' shots on the cartridge: it holds one of the room's places while it
                 // plays, and is not made with none free, though it is heard all the same.
-                string effect = Room.Session.Random.Draw().Part(14, 2) == 0 ? SmokeEffect : ExplosionEffect;
+                string effect = Room.Session.Random.Draw().Part(14, 2) == 0 ? Values.SmokeEffect : Values.ExplosionEffect;
                 if (effect.Length > 0)
                     Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-                if (ExplosionSound.Length > 0)
-                    Room.Session.Sounds.Request(ExplosionSound, channel: "objects", from: this);
+                if (Values.ExplosionSound.Length > 0)
+                    Room.Session.Sounds.Request(Values.ExplosionSound, channel: "objects", from: this);
                 break;
 
             case Phase.Destroyed:

@@ -52,7 +52,7 @@ public partial class RidleyFireball : Projectile
         // It moves itself, and meets terrain its own way.
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
-        if (Is == "fireball")
+        if (Values.Is == "fireball")
             FlameDamage = Hit.Damage;
     }
 
@@ -71,13 +71,13 @@ public partial class RidleyFireball : Projectile
                 Leave(room);
                 break;
             case "flames":
-                Pixels speed = Pixels.FromWhole(FlameSpeed);
+                Pixels speed = Pixels.FromWhole(Values.FlameSpeed);
                 foreach (Pixels way in new[] { speed, -speed })
-                    LeaveFire(room, Flame, RunsAcross ? new PixelVelocity(way, Pixels.Zero) : new PixelVelocity(Pixels.Zero, -way), Afterburns, RunsAcross);
+                    LeaveFire(room, Values.Flame, RunsAcross ? new PixelVelocity(way, Pixels.Zero) : new PixelVelocity(Pixels.Zero, -way), Afterburns, RunsAcross);
                 break;
             case "next":
                 if (Afterburns > 0)
-                    LeaveFire(room, Flame, _speed, Afterburns - 1, RunsAcross);
+                    LeaveFire(room, Values.Flame, _speed, Afterburns - 1, RunsAcross);
                 Afterburns = Math.Max(0, Afterburns - 1);
                 break;
             default:
@@ -88,7 +88,7 @@ public partial class RidleyFireball : Projectile
     /// <inheritdoc/>
     protected override void BeforeTravel(Room room)
     {
-        if (Is == "flame")
+        if (Values.Is == "flame")
         {
             // It leaps one step along its surface as it appears, and dies there if that is inside terrain.
             if (_leapt)
@@ -96,13 +96,13 @@ public partial class RidleyFireball : Projectile
             _leapt = true;
             Position += _speed.OverOneUpdate;
             if (room.Terrain.IsSolidIn(Area, Engine.Collision.SlopeTreatment.Wall))
-                PlayTimeline(FinalTimeline);
+                PlayTimeline(Values.FinalTimeline);
             return;
         }
 
         if (_stopped)
             return;
-        switch (Is)
+        switch (Values.Is)
         {
             case "fireball":
                 bool struckWall = MoveAcrossMeetingTerrain(room, _speed.X);
@@ -116,7 +116,7 @@ public partial class RidleyFireball : Projectile
                 // has its first turn on the update it appears.
                 if (Afterburns > 0)
                 {
-                    RidleyFireball flare = Fire(room, struckWall ? FlareDown : FlareAcross, PixelVelocity.Zero, Afterburns, !struckWall, null);
+                    RidleyFireball flare = Fire(room, struckWall ? Values.FlareDown : Values.FlareAcross, PixelVelocity.Zero, Afterburns, !struckWall, null);
                     room.SpawnInPlaceOf(this, flare);
                     Leave(room);
                     flare.Step();
@@ -130,7 +130,7 @@ public partial class RidleyFireball : Projectile
                 break;
 
             default:
-                throw new InvalidOperationException($"Ridley's fire is a \"{Is}\", which is none of the things it can be.");
+                throw new InvalidOperationException($"Ridley's fire is a \"{Values.Is}\", which is none of the things it can be.");
         }
     }
 

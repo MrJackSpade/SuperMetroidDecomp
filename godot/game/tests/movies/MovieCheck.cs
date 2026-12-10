@@ -232,7 +232,7 @@ public sealed class MovieCheck
     /// <summary>A speed as its size in pixels and parts of a pixel, with its sign before it.</summary>
     private static string Speed(Pixels speed)
     {
-        Engine.Shared.Pixels size = speed.Abs();
+        Pixels size = speed.Abs();
         return $"{(speed.IsNegative ? "-" : "")}{size.Whole}.{size.Fraction:X4}";
     }
 

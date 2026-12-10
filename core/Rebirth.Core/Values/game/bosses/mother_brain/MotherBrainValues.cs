@@ -16,11 +16,6 @@ public sealed partial class MotherBrainValues : EnemyValues
     /// <summary>At or above this health, with her body, she mostly walks and only now and then attacks.</summary>
     public int FullStrengthHealth { get; set; } = 4500;
 
-    /// <summary>
-    /// The sound of a missile that hurts her in the tank, by name: out of it a hit makes no sound of hers.
-    /// </summary>
-    public string HurtSound { get; set; } = "";
-
     /// <summary>The sound of one of her blasts, by name.</summary>
     public string ExplosionSound { get; set; } = "";
 

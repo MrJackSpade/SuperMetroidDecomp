@@ -192,7 +192,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _health = MaxHealth;
+        _health = Values.MaxHealth;
         IsOpen = false;
         _plain = false;
         (_showing, _showingName, _opening, _appearing, _toldWhileHeld, _lastHit, _unshown, _settling) = (null, "", false, false, null, null, false, false);
@@ -252,7 +252,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         }
 
         // One that shows itself on its first turn stands aside, unseen, until then.
-        if (!IsOpen && ShownOnFirstTurn)
+        if (!IsOpen && Values.ShownOnFirstTurn)
         {
             _unshown = true;
             SetSolid(false);
@@ -302,7 +302,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
             return HitResult.Absorbed;
         if (IsSealed)
         {
-            Sound(SealedSound);
+            Sound(Values.SealedSound);
             return HitResult.Absorbed;
         }
 
@@ -314,7 +314,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         _lastHit = damage;
         if (damage <= 0)
         {
-            Sound(RefusedSound);
+            Sound(Values.RefusedSound);
             return HitResult.Absorbed;
         }
 
@@ -341,7 +341,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         _health -= damage;
         if (_health > 0)
         {
-            Sound(HurtSound);
+            Sound(Values.HurtSound);
             Show("hurt");
             return;
         }
@@ -368,8 +368,8 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         if (ComesBack == ComesBackWhen.AtOnce)
         {
             // A switch only tells, and is ready to be hit again.
-            _health = MaxHealth;
-            Sound(OpenSound);
+            _health = Values.MaxHealth;
+            Sound(Values.OpenSound);
             Tell();
             return;
         }
@@ -378,7 +378,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
         _playerWasInside = false;
         Room.MarkGone(Name);
         Remember();
-        Sound(OpenSound);
+        Sound(Values.OpenSound);
         // One that shows itself opening goes on blocking until it has.
         _opening = _timelines.Has("opening");
         if (_opening)
@@ -417,10 +417,10 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
     {
         IsOpen = false;
         _opening = false;
-        _health = _plain ? 1 : MaxHealth;
+        _health = _plain ? 1 : Values.MaxHealth;
         SetSolid(true);
         if (heard)
-            Sound(CloseSound);
+            Sound(Values.CloseSound);
     }
 
     /// <inheritdoc/>
@@ -451,7 +451,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
             SetSolid(false);
         StepLook();
 
-        if (OpensAroundPlayer && !IsOpen && _showingName == "closed" && EntityNode.ColliderOf(this, ColliderRole.Solid) is { } around
+        if (Values.OpensAroundPlayer && !IsOpen && _showingName == "closed" && EntityNode.ColliderOf(this, ColliderRole.Solid) is { } around
             && around.RoomRect.Contains(Room.Player.Position.X.Whole, Room.Player.Position.Y.Whole))
         {
             Open();
@@ -489,7 +489,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
             case "closed" when PlayerIsNear && !IsSealed:
                 // It opens for now, not for good: nothing is remembered and nothing is told.
                 IsOpen = true;
-                Sound(OpenSound);
+                Sound(Values.OpenSound);
                 _opening = _timelines.Has("opening");
                 if (_opening)
                     Take("opening");
@@ -613,7 +613,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
             most = Math.Max(most, amount);
         }
 
-        return listed ? most : AnyHit;
+        return listed ? most : Values.AnyHit;
     }
 
     /// <summary>
@@ -742,7 +742,7 @@ public partial class Barrier : RoomObject, IHittable, ITriggerTarget, Engine.Act
 
             if (cue == "close_sound")
             {
-                Sound(CloseSound);
+                Sound(Values.CloseSound);
                 continue;
             }
 

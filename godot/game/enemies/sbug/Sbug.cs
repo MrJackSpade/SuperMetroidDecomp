@@ -78,7 +78,7 @@ public partial class Sbug : Enemy
                 return;
 
             case Doing.SetOff:
-                _dash = Countdown.Of(DashUpdates);
+                _dash = Countdown.Of(Values.DashUpdates);
                 _doing = Doing.Running;
                 return;
 
@@ -86,7 +86,7 @@ public partial class Sbug : Enemy
                 int heading = Heading;
                 if (Runs == Run.ZigZag)
                 {
-                    heading += (Updates / ZigZagLegUpdates) % 2 == 1 ? Turns.PerTurn / 8 : -Turns.PerTurn / 8;
+                    heading += (Updates / Values.ZigZagLegUpdates) % 2 == 1 ? Turns.PerTurn / 8 : -Turns.PerTurn / 8;
                     Play(FacingOf(heading));
                 }
                 else if (Runs == Run.Dash)

@@ -165,7 +165,7 @@ public partial class MotherBrainGlass : Enemy
             if (++_stage < _stages.Count)
                 return;
             _stage = _stages.Count - 1;
-            (_shattering, _hold) = (true, ShatterUpdates);
+            (_shattering, _hold) = (true, Values.ShatterUpdates);
             return;
         }
 
@@ -181,14 +181,14 @@ public partial class MotherBrainGlass : Enemy
         // block it is goes with it, as the cartridge draws its shattered rim over that block: nothing stands or is
         // struck there from then on.
         Throw(stage.First);
-        (_bursting, _hold) = (true, BurstUpdates);
+        (_bursting, _hold) = (true, Values.BurstUpdates);
         if (_stage + 1 < _stages.Count)
         {
             Show(_stages[_stage + 1]);
         }
         else
         {
-            Room.Terrain.ApplyPatch(ShatteredPatch);
+            Room.Terrain.ApplyPatch(Values.ShatteredPatch);
             StandOver([]);
         }
     }
@@ -196,7 +196,7 @@ public partial class MotherBrainGlass : Enemy
     /// <summary>Throws shards from the places given, each a chance way: mostly up or down, a little across.</summary>
     private void Throw(IReadOnlyList<int> places)
     {
-        Sound(ShatterSound);
+        Sound(Values.ShatterSound);
         foreach (int across in places)
         {
             // A shard with no place free in the room is lost, and no number is drawn for it.
@@ -209,7 +209,7 @@ public partial class MotherBrainGlass : Enemy
                 From256ths(CartridgeAngles.SpeedAlong(256, angle)),
                 From256ths(CartridgeAngles.SpeedAlong(4 * 256, angle - Turns.PerTurn / 4)));
             int right = Random.Draw().Part(0, 4) - 8, down = Random.Draw().Part(0, 4) - 8;
-            Fire($"shard_{angle * ShardArcs / Turns.PerTurn}", Position + PixelOffset.FromWhole(across + right, ShardDrop + down), velocity);
+            Fire($"shard_{angle * Values.ShardArcs / Turns.PerTurn}", Position + PixelOffset.FromWhole(across + right, Values.ShardDrop + down), velocity);
         }
     }
 

@@ -141,11 +141,11 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
         if (Visual is not { } visual)
             return;
         if (!_glowing)
-            (_glowing, _glowAt, _glowLeft) = (true, 0, GlowUpdates);
+            (_glowing, _glowAt, _glowLeft) = (true, 0, Values.GlowUpdates);
         else if (--_glowLeft > 0)
             return;
         else
-            (_glowAt, _glowLeft) = ((_glowAt + 1) % _glowLevels.Length, GlowUpdates);
+            (_glowAt, _glowLeft) = ((_glowAt + 1) % _glowLevels.Length, Values.GlowUpdates);
         _glowLevels[_glowAt].ShowOn(visual, GlowColours);
     }
 
@@ -254,5 +254,5 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     }
 
     /// <summary>Whether the world has given Samus what wakes it.</summary>
-    private bool IsAwake => Room.Player.Inventory.Collected(WakesWith);
+    private bool IsAwake => Room.Player.Inventory.Collected(Values.WakesWith);
 }

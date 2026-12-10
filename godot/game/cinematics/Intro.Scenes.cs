@@ -53,11 +53,11 @@ public partial class Intro
 
             case "delivery":
                 // The picture starts a little to one side and slides across as it comes in; the larva slides with it.
-                BeginLaboratory("delivery_picture", "delivered_baby", new Vector2(-32, -8));
+                BeginLaboratory(Data().DeliveryPicture, "delivered_baby", new Vector2(-32, -8));
                 break;
 
             case "examination":
-                BeginLaboratory("examination_picture", "examined_baby", new Vector2(0, 24));
+                BeginLaboratory(Data().ExaminationPicture, "examined_baby", new Vector2(0, 24));
                 break;
 
             default:
@@ -247,7 +247,7 @@ public partial class Intro
         Node2D root = (_sceneRoot ?? throw NotEntered()).Stage;
         _laboratory = new Sprite2D
         {
-            Name = "Laboratory", Centered = false, Position = startsAt, Texture = Session.Content.LoadTexture(Data().Text(picture)),
+            Name = "Laboratory", Centered = false, Position = startsAt, Texture = Session.Content.LoadTexture(picture),
         };
         root.AddChild(_laboratory);
         _larva = Sprite(larva, larva);

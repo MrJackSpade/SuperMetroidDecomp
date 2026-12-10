@@ -232,7 +232,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, M
         room.Content.ReadData(DataFile, values.Deserialize);
         _values = values;
         ContentLibrary.Made(DataFile, ReadValues);
-        _health = new Health(MaxHealth);
+        _health = new Health(Values.MaxHealth);
         Body = EntityNode.ColliderOf(this, ColliderRole.Body);
         Solid = EntityNode.ColliderOf(this, ColliderRole.Solid);
         _solidWhenNotFrozen = Solid is { Enabled: true };
@@ -1511,13 +1511,13 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, M
     /// </summary>
     protected virtual void Touch(Collider part)
     {
-        if (ContactDamage <= 0 && !TouchesWithoutDamage)
+        if (Values.ContactDamage <= 0 && !TouchesWithoutDamage)
             return;
         // The player is knocked away from the enemy by where the two stand in whole pixels, to the right when level.
         var direction = new PixelOffset(Pixels.FromWhole(Room.Player.Position.X.Whole >= Position.X.Whole ? 1 : -1), Pixels.Zero);
         Collider hurtbox = Room.Player.Hurtbox;
         HitResult result = Room.Player.TakeHit(
-            new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = direction, Source = this }, hurtbox);
+            new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = direction, Source = this }, hurtbox);
         if (result is HitResult.Hurt or HitResult.Destroyed)
             OnTouchedPlayer();
     }

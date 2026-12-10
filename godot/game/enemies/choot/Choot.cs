@@ -72,14 +72,14 @@ public partial class Choot : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        SpeedCurve curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
+        SpeedCurve curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         _curve = curve;
         _home = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         // Where on the curve its spring starts: the first place from which the speeds passed through carry it as
         // high as it will float down from.
         int height = PatternLoops * ThePath.LoopFall;
         Pixels risen = Pixels.Zero;
-        for (_launchPlace = AscentStep; ; _launchPlace += AscentStep)
+        for (_launchPlace = Values.AscentStep; ; _launchPlace += Values.AscentStep)
         {
             risen += curve.SpeedAt(_launchPlace);
             if (risen.Whole >= height)
@@ -96,7 +96,7 @@ public partial class Choot : Enemy
         switch (_doing)
         {
             case Doing.Resting:
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Reach)
+                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.Reach)
                     return;
                 _wait = Countdown.Of(JumpDelay + 1);
                 _doing = Doing.Poised;
@@ -112,7 +112,7 @@ public partial class Choot : Enemy
 
             case Doing.Springing:
                 Position -= new PixelOffset(Pixels.Zero, (_curve ?? throw NotInRoom()).SpeedAt(_place));
-                _place -= AscentStep;
+                _place -= Values.AscentStep;
                 if (_place >= 0)
                     return;
                 _swingFrom = _home - PixelOffset.FromWhole(0, PatternLoops * ThePath.LoopFall);

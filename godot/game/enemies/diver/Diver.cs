@@ -68,12 +68,12 @@ public partial class Diver : Enemy
         switch (_doing)
         {
             case Doing.Hanging:
-                if ((Target.X.Whole - Position.X.Whole) is var across && Math.Abs(across) >= Reach)
+                if ((Target.X.Whole - Position.X.Whole) is var across && Math.Abs(across) >= Values.Reach)
                     return;
                 // How fast it will dive is settled as it starts to wind up, from how far below it Samus is then. The
                 // cartridge counts that distance within 65536 and never asks which is lower, so a Samus above it reads
                 // as far below, and its first step of the dive would pass the room's bottom.
-                _diveStep = DistancePerSpeed > 0 ? ((Target.Y.Whole - Position.Y.Whole) & 0xFFFF) / DistancePerSpeed + DiveSpeed : DiveSpeed;
+                _diveStep = Values.DistancePerSpeed > 0 ? ((Target.Y.Whole - Position.Y.Whole) & 0xFFFF) / Values.DistancePerSpeed + Values.DiveSpeed : Values.DiveSpeed;
                 _ready = false;
                 Play("windup");
                 _doing = Doing.WindingUp;
@@ -83,7 +83,7 @@ public partial class Diver : Enemy
                 if (!_ready)
                     return;
                 Play("dive");
-                Sound(DiveSound);
+                Sound(Values.DiveSound);
                 AlwaysActive = true;
                 _doing = Doing.Diving;
                 return;
@@ -100,7 +100,7 @@ public partial class Diver : Enemy
                     return;
                 }
 
-                if (_burrowing.Remaining == DebrisAt)
+                if (_burrowing.Remaining == Values.DebrisAt)
                     ThrowDebris();
                 Position += PixelOffset.FromWhole(0, 1);
                 return;
@@ -137,14 +137,14 @@ public partial class Diver : Enemy
         // Only the room itself is ground to it: its terrain, and what stands as terrain. Another enemy, frozen or not, is none.
         if (!Room.Mover.IsFree(bottomEdge, this, MoveOptions.Plain with { Slopes = SlopeTreatment.Ignore, StoppedBySolids = false }))
         {
-            _burrowing = Countdown.Of(BurrowUpdates);
+            _burrowing = Countdown.Of(Values.BurrowUpdates);
             _doing = Doing.Burrowing;
-            Sound(BurrowSound);
+            Sound(Values.BurrowSound);
             return;
         }
 
         // Leftward with Samus in its own pixel, as the cartridge's drifts.
-        int toward = Position.X.Whole < Target.X.Whole ? Drift : -Drift;
+        int toward = Position.X.Whole < Target.X.Whole ? Values.Drift : -Values.Drift;
         Position += PixelOffset.FromWhole(toward, _diveStep);
     }
 

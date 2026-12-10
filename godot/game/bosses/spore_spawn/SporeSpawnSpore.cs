@@ -55,7 +55,7 @@ public partial class SporeSpawnSpore : Projectile
     {
         // A shot stops on it and sets off its burst, which plays where it was shot: a shot spore drifts no further.
         _bursting = true;
-        PlayTimeline(BurstTimeline);
+        PlayTimeline(Values.BurstTimeline);
         return HitResult.Destroyed;
     }
 
@@ -103,7 +103,7 @@ public partial class SporeSpawnSpore : Projectile
         PixelOffset step = _drift[_step];
         Position += _driftsLeft ? new PixelOffset(-step.X, step.Y) : step;
         _step = (_step + 1) % _drift.Count;
-        if (Position.Y.Whole >= _startY + FallDistance)
+        if (Position.Y.Whole >= _startY + Values.FallDistance)
         {
             Leave(room);
             return;

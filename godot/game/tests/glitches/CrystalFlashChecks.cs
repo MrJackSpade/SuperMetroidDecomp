@@ -422,7 +422,7 @@ public sealed class CrystalFlashChecks
     {
         // A bomb of hers, where she is or thirteen pixels to her side, laid so that its fuse throws her on update 162,
         // as the probe's bomb, built at the light's end, did.
-        int laid = 163 - (fuse.LastsUpdates - samus.BombJumpFuseLeft);
+        int laid = 163 - (fuse.LastsUpdates - samus.Values.BombJumpFuseLeft);
         return update =>
         {
             if (bomb != 0 && update == laid)

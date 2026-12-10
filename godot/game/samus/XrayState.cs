@@ -157,7 +157,7 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
         if (!samus.Input.IsHeld(samus.Facing == Facing.Right ? GameAction.Left : GameAction.Right))
             return;
         samus.Facing = samus.Facing.Opposite();
-        _turn = PictureCount.Begin(samus, samus.TurnPictures).Stepped(samus);
+        _turn = PictureCount.Begin(samus, samus.Values.TurnPictures).Stepped(samus);
         Look = _stance == "xray_crouching" ? "crouching" : "turning";
     }
 
@@ -187,7 +187,7 @@ public sealed class XrayState : PlayerState, IUntouchable, ISamusLook
     private string LookAt(Samus samus, int swing)
     {
         int fromUp = 64 + swing;
-        int band = samus.XrayAimBands.Count(from => fromUp >= from);
+        int band = samus.Values.XrayAimBands.Count(from => fromUp >= from);
         if (band >= Bands.Length)
             throw new InvalidOperationException("Samus's data gives the X-ray scope more angles at which her look changes than she has looks.");
         return $"{_stance}_{Bands[band]}";

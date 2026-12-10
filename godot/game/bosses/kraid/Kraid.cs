@@ -461,9 +461,9 @@ public partial class Kraid : Enemy
         if (part.Name == "Mouth")
         {
             // A shot in its mouth that does no harm leaves the dud's own effect, not its body's explosion.
-            if (MouthDudEffect.Length > 0 && hit.At is { } dudAt)
-                LeaveEffect(MouthDudEffect, dudAt);
-            Sound(DudSound, SoundPriority.Low);
+            if (Values.MouthDudEffect.Length > 0 && hit.At is { } dudAt)
+                LeaveEffect(Values.MouthDudEffect, dudAt);
+            Sound(Values.DudSound, SoundPriority.Low);
             MarkMouthHit();
             return;
         }
@@ -472,10 +472,10 @@ public partial class Kraid : Enemy
         // and its mouth open, and a charged one, three times over.
         // The explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays,
         // and is not made with none free.
-        string dud = hit.CarriesAny([new HitKind(HitKinds.SuperMissile), new HitKind(HitKinds.PowerBomb)]) ? BigDudEffect : DudEffect;
+        string dud = hit.CarriesAny([new HitKind(HitKinds.SuperMissile), new HitKind(HitKinds.PowerBomb)]) ? Values.BigDudEffect : Values.DudEffect;
         if (dud.Length > 0 && hit.At is { } shotAt)
             Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, dud), shotAt, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-        Sound(DudSound);
+        Sound(Values.DudSound);
         if (IsArmShield(part) || _stage != Stage.Fighting || _fight != Fight.FirstThinking)
             return;
         _fight = Fight.BeginEyeGlow;
@@ -550,12 +550,12 @@ public partial class Kraid : Enemy
         }
 
         // Its fight keeps Samus where a boss's does in the view, from its setup until it has sunk.
-        Room.KeepPlayerInViewAt(SamusInViewFacingRight, SamusInViewFacingLeft);
+        Room.KeepPlayerInViewAt(Values.SamusInViewFacingRight, Values.SamusInViewFacingLeft);
         _initialHealth = Health.Current;
         Position = PixelPosition.FromWhole(RiseStart.X, RiseStart.Y);
         _stage = Stage.Rising;
         _rise = Rise.Wait;
-        _wait = RiseWaitUpdates;
+        _wait = Values.RiseWaitUpdates;
 
         // Its setup only gives the room the look of its rise's shake; the rise runs it later, with whatever look the
         // room's shake has by then: a super missile against a wall in between changes how the rise shakes.
@@ -687,7 +687,7 @@ public partial class Kraid : Enemy
                 ShowMouth(_mouth, _openLeft);
                 BeginFirstThinking();
                 _foot = FootDoing.FirstThinking;
-                _footWait = LungeDelayUpdates;
+                _footWait = Values.LungeDelayUpdates;
                 PlayPart("Arm", "arm_normal");
                 break;
 
@@ -735,10 +735,10 @@ public partial class Kraid : Enemy
                 // While its mouth is wide open a rock comes out every so many updates, from the update it opens. How
                 // fast it flies across is read from the second through fourth digits of the number last drawn. It is heard
                 // even when no place is free in the room for the rock, as the cartridge's is.
-                if (_mouth == "open" && _openLeft > 0 && _openLeft-- % SpitCadenceUpdates == 0)
+                if (_mouth == "open" && _openLeft > 0 && _openLeft-- % Values.SpitCadenceUpdates == 0)
                 {
                     Fire("spit_rock", Position + _spitFrom, new PixelVelocity(_spitSpeeds[Random.Last.Part(1, 3)], _spitRise));
-                    Sound(RockSound);
+                    Sound(Values.RockSound);
                 }
 
                 break;
@@ -892,7 +892,7 @@ public partial class Kraid : Enemy
                 StepHead();
                 if (--_sinkSound <= 0)
                 {
-                    Sound(RockSound);
+                    Sound(Values.RockSound);
                     _sinkSound = 30;
                 }
 
@@ -907,7 +907,7 @@ public partial class Kraid : Enemy
                     break;
                 // Sunk, it gives the room back its own place for Samus in the view, before its drops.
                 Room.KeepPlayerInViewAt(Room.PlayerInView.X, Room.PlayerInView.Y);
-                for (int drop = 0; drop < DeathDrops; drop++)
+                for (int drop = 0; drop < Values.DeathDrops; drop++)
                 {
                     RandomDraw draw = Random.Draw();
                     Drop(_scatteredDrops, PixelPosition.FromWhole(128 + draw.Part(0, 8), 352 + draw.Part(8, 6)));
@@ -947,7 +947,7 @@ public partial class Kraid : Enemy
             case Sinking.FadeIn:
                 // What is left of it in a room it was beaten in takes the count's steps alone: the room has the
                 // fade's last colours already.
-                if (!(Sunk ? FadeCount.TakeStep(BackdropFadeSteps - 1) : StepBackdropFade(_sunkBackdrop)))
+                if (!(Sunk ? FadeCount.TakeStep(Values.BackdropFadeSteps - 1) : StepBackdropFade(_sunkBackdrop)))
                     break;
                 if (VictoryMusic.Length > 0)
                     Room.Session.Sounds.RequestMusic(VictoryMusic);
@@ -974,7 +974,7 @@ public partial class Kraid : Enemy
     /// </summary>
     private bool StepBackdropFade(List<ColourChange> fade)
     {
-        if (FadeCount.TakeStep(BackdropFadeSteps - 1))
+        if (FadeCount.TakeStep(Values.BackdropFadeSteps - 1))
         {
             Room.Recolour(BackdropColours, fade[^1]);
             _backdropStep = 0;
@@ -1046,7 +1046,7 @@ public partial class Kraid : Enemy
                 {
                     PlayPart("Arm", "arm_normal", restart: true);
                     PlayPart("Foot", "foot_neutral", restart: true);
-                    (_foot, _footWait) = (FootDoing.FirstThinking, LungeDelayUpdates);
+                    (_foot, _footWait) = (FootDoing.FirstThinking, Values.LungeDelayUpdates);
                 }
                 else
                 {
@@ -1179,7 +1179,7 @@ public partial class Kraid : Enemy
     private int ThinkingUpdates()
     {
         int steps = Random.Last.Part(0, 3);
-        return (steps == 0 ? 2 : steps) * ThinkingStepUpdates;
+        return (steps == 0 ? 2 : steps) * Values.ThinkingStepUpdates;
     }
 
     /// <summary>Closes its mouth. If it has openings yet to come and was hit in the mouth, its eye soon glows again.</summary>
@@ -1205,7 +1205,7 @@ public partial class Kraid : Enemy
         samus.Position = PixelPosition.FromWhole(x, Math.Max(samus.Position.Y.Whole - 8, EjectionLimitY));
         ShiftPlayer(PixelOffset.FromWhole(4, -8));
         if (!samus.IsInvincible)
-            samus.TakeHit(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this }, samus.Hurtbox);
+            samus.TakeHit(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this }, samus.Hurtbox);
     }
 
     /// <summary>Throws a rock up out of the floor near it.</summary>
@@ -1222,7 +1222,7 @@ public partial class Kraid : Enemy
 
         // A rock with no place free in the room is not thrown, and not heard.
         if (rock.GetParent() == Room)
-            Sound(RockSound);
+            Sound(Values.RockSound);
     }
 
     /// <summary>Lets a rock fall from the ceiling.</summary>

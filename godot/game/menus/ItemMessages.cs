@@ -68,7 +68,7 @@ public static class ItemMessages
     private static bool FirstOfItsKind(GameSession session, string typeFile)
     {
         ItemType type = ItemType.Read(session.Content, typeFile);
-        int starting = type.Expands == Engine.Actors.Inventory.Energy ? session.Player.StartingEnergy : 0;
+        int starting = type.Expands == Engine.Actors.Inventory.Energy ? session.Player.Values.StartingEnergy : 0;
         return session.Player.Inventory.Capacity(type.Expands) <= starting + type.ExpandsBy;
     }
 

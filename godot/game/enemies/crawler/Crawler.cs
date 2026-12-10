@@ -66,7 +66,7 @@ public partial class Crawler : Enemy
     {
         _fallsForGood = false;
         _crawl.Speed = Pixels.FromNumber(CrawlSpeed);
-        _crawl.SpeedOnLanding = CrawlSpeed == 0 ? Pixels.FromNumber(LandingSpeed) : null;
+        _crawl.SpeedOnLanding = CrawlSpeed == 0 ? Pixels.FromNumber(Values.LandingSpeed) : null;
         CrawlFrom(StartsOn, PressesLeft, PressesUp, settled: false);
     }
 
@@ -93,7 +93,7 @@ public partial class Crawler : Enemy
         }
 
         bool wasFalling = _crawl.IsFalling;
-        MoveReport report = _crawl.Step(this, Pursues ? Target : null);
+        MoveReport report = _crawl.Step(this, Values.Pursues ? Target : null);
 
         // The shake it answers lets go of a crawler on its surface as it begins, as the cartridge sets it falling
         // before it crawls that update: it still crawls, and falls from the next. A corner turned in that move takes it

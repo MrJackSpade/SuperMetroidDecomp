@@ -45,8 +45,8 @@ public partial class TorizoDrool : CuedProjectile
             return;
         }
 
-        Pixels dragged = Dragged(Speed.X, Pixels.FromNumber(Drag));
-        Speed = Speed.WithX(dragged.IsNegative == Speed.X.IsNegative ? dragged : Pixels.FromNumber(Drift));
+        Pixels dragged = Dragged(Speed.X, Pixels.FromNumber(Values.Drag));
+        Speed = Speed.WithX(dragged.IsNegative == Speed.X.IsNegative ? dragged : Pixels.FromNumber(Values.Drift));
         if (MoveDownMeetingTerrain(room, Speed.Y) && !Speed.Y.IsNegative)
         {
             Moving = false;
@@ -55,7 +55,7 @@ public partial class TorizoDrool : CuedProjectile
             return;
         }
 
-        Speed = Speed.WithY(Speed.Y + Pixels.FromNumber(Gravity));
+        Speed = Speed.WithY(Speed.Y + Pixels.FromNumber(Values.Gravity));
         if (IsRunaway(Speed.Y))
             Leave(room);
     }

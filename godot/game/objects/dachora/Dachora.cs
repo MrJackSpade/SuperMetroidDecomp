@@ -154,7 +154,7 @@ public partial class Dachora : Creature
                     break;
                 Play($"blink_{Side}", restart: true);
                 (_doing, _timer) = (Doing.Blinking, 120);
-                Sound(ActivationSound);
+                Sound(Values.ActivationSound);
                 break;
 
             case Doing.Blinking:
@@ -173,7 +173,7 @@ public partial class Dachora : Creature
                 Play($"shinespark_{Side}", restart: true);
                 (_doing, _speed, _lift) = (Doing.Shinesparking, Pixels.Zero, Pixels.Zero);
                 Position -= PixelOffset.FromWhole(0, 8);
-                Sound(LaunchSound);
+                Sound(Values.LaunchSound);
                 // Its trail begins again: every echo gone, and all of them playing the timeline afresh.
                 (_echoWait, _echoAnimation) = (0, new TimelinePlayer(Timelines.Get($"shinespark_{Side}")));
                 Array.Clear(_echoLives);
@@ -193,7 +193,7 @@ public partial class Dachora : Creature
                 Play($"falling_{Side}", restart: true);
                 (_doing, _speed) = (Doing.Falling, Pixels.Zero);
                 ShowColours([]);
-                Sound(CeilingSound);
+                Sound(Values.CeilingSound);
                 break;
 
             case Doing.Falling:
@@ -223,11 +223,11 @@ public partial class Dachora : Creature
             return;
         }
 
-        _echoWait = EchoSpacing - 1;
+        _echoWait = Values.EchoSpacing - 1;
         int place = Array.IndexOf(_echoLives, 0);
         if (place < 0)
             return;
-        (_echoPlaces[place], _echoLives[place]) = (Position, EchoUpdates);
+        (_echoPlaces[place], _echoLives[place]) = (Position, Values.EchoUpdates);
     }
 
     /// <summary>
@@ -273,7 +273,7 @@ public partial class Dachora : Creature
         {
             int update = ++_glowing;
             if (update == 1)
-                Sound(SpeedSound);
+                Sound(Values.SpeedSound);
             ShowColours(_speedGlow[Math.Min((update - 1) / SpeedGlowFrameUpdates, _speedGlow.Length - 1)]);
         }
 
@@ -293,7 +293,7 @@ public partial class Dachora : Creature
         {
             if (hitWall)
             {
-                Sound(SpeedStopSound);
+                Sound(Values.SpeedStopSound);
                 Facing = Facing.Left;
                 BeginRun(afterStop: true);
                 return;
@@ -304,7 +304,7 @@ public partial class Dachora : Creature
             Play($"charge_{Side}", restart: true);
             (_doing, _timer, _speed, _glowing) = (Doing.Charging, 60, Pixels.Zero, 0);
             Position += PixelOffset.FromWhole(0, 8);
-            Sound(ChargeSound);
+            Sound(Values.ChargeSound);
             return;
         }
 

@@ -63,7 +63,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     /// The pictures of the player's settling after landing on their feet out of <paramref name="from"/>, by how many
     /// updates each is held: those of their landings. A game whose landings differ by what they end says so here.
     /// </summary>
-    public virtual IReadOnlyList<int> SettlingPicturesAfter(PlayerState from) => LandingPictures;
+    public virtual IReadOnlyList<int> SettlingPicturesAfter(PlayerState from) => Values.LandingPictures;
 
     /// <summary>
     /// Whether a landing with speed across out of <paramref name="from"/> keeps that speed, running on at it in place
@@ -82,7 +82,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     /// How many updates each picture of <paramref name="turn"/> is held: the player's turn pictures
     /// (<see cref="TurnPictures"/>), unless the game's rules of movement in force say otherwise.
     /// </summary>
-    public virtual int[] TurnPicturesFor(PlayerState turn) => TurnPictures;
+    public virtual int[] TurnPicturesFor(PlayerState turn) => Values.TurnPictures;
 
     /// <summary>
     /// Whether a player who walks or rolls off a floor keeps the speed up or down they had, in place of falling from
@@ -122,25 +122,25 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     public virtual bool AttackEndsSafety => true;
 
     /// <summary>Whether the player may take the low form now.</summary>
-    public bool MayCrawl => CanCrawl && HasWhatItNeeds(CrawlNeeds);
+    public bool MayCrawl => Values.CanCrawl && HasWhatItNeeds(Values.CrawlNeeds);
 
     /// <summary>Whether the player may jump while in the low form now.</summary>
-    public bool MayJumpWhileCrawling => CanJumpWhileCrawling && HasWhatItNeeds(JumpWhileCrawlingNeeds);
+    public bool MayJumpWhileCrawling => Values.CanJumpWhileCrawling && HasWhatItNeeds(Values.JumpWhileCrawlingNeeds);
 
     /// <summary>Whether the player's jumps start with their boosted speeds now.</summary>
-    public bool JumpsAreBoosted => JumpBoostNeeds.Length > 0 && Inventory.IsOn(JumpBoostNeeds);
+    public bool JumpsAreBoosted => Values.JumpBoostNeeds.Length > 0 && Inventory.IsOn(Values.JumpBoostNeeds);
 
     /// <summary>The state that crouches the player down: the crouch, by way of the change into it where that takes time.</summary>
-    public PlayerState Crouch() => Changing(Crouching, new CrouchingState(), CrouchPictures, fallsInAir: false, attacks: true);
+    public PlayerState Crouch() => Changing(Crouching, new CrouchingState(), Values.CrouchPictures, fallsInAir: false, attacks: true);
 
     /// <summary>The state that stands the player up from a crouch.</summary>
-    public PlayerState StandUp() => Changing(Standing, new StandingState(), StandPictures, fallsInAir: false, attacks: true);
+    public PlayerState StandUp() => Changing(Standing, new StandingState(), Values.StandPictures, fallsInAir: false, attacks: true);
 
     /// <summary>The state that puts the player into the low form.</summary>
-    public PlayerState TakeLowForm() => Changing(Crawling, new CrawlingState(), CrawlEnterPictures, fallsInAir: true, attacks: false);
+    public PlayerState TakeLowForm() => Changing(Crawling, new CrawlingState(), Values.CrawlEnterPictures, fallsInAir: true, attacks: false);
 
     /// <summary>The state that brings the player out of the low form, into a crouch.</summary>
-    public PlayerState LeaveLowForm() => Changing(Crouching, new CrouchingState(), CrawlLeavePictures, fallsInAir: true, attacks: false);
+    public PlayerState LeaveLowForm() => Changing(Crouching, new CrouchingState(), Values.CrawlLeavePictures, fallsInAir: true, attacks: false);
 
     /// <summary>
     /// How many updates longer each picture of the player's timed changes is held where they are now: as many as the
@@ -492,7 +492,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     /// </summary>
     public MoveOptions BodyMoves =>
         Room.Session.Definition.BodyMoves(
-            Room.Session, MoveOptions.Plain with { Slopes = SlopeTreatment.ClimbUnderMiddle, ClimbPerPixel = ClimbPerPixel });
+            Room.Session, MoveOptions.Plain with { Slopes = SlopeTreatment.ClimbUnderMiddle, ClimbPerPixel = Values.ClimbPerPixel });
 
     /// <summary>
     /// The stretches of the room that moves of the player's body reached on this update, made or only tried: for each
@@ -800,7 +800,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
         {
             (int across, int down) = AimDirection;
             int y = down < 0 ? -HalfHeight : down > 0 ? HalfHeight : -(HalfHeight / 3);
-            return Position + PixelOffset.FromWhole(across * HalfWidth, y);
+            return Position + PixelOffset.FromWhole(across * Values.HalfWidth, y);
         }
     }
 
@@ -841,7 +841,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
                 throw new InvalidOperationException("The player has no medium named \"air\".");
             if (Inventory.Capacity(Inventory.Energy) == 0)
             {
-                Inventory.SetCapacity(Inventory.Energy, StartingEnergy);
+                Inventory.SetCapacity(Inventory.Energy, Values.StartingEnergy);
                 Inventory.Fill(Inventory.Energy);
             }
 
@@ -1161,8 +1161,8 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     /// </summary>
     protected virtual void OnLanded()
     {
-        if (LandEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, LandEffect), Feet));
+        if (Values.LandEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.LandEffect), Feet));
     }
 
     /// <summary>
@@ -1630,7 +1630,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
         // A hit that takes the last of the player's energy is a hit like any other: what follows from having none is
         // settled once, as the update ends (SettleEmptyEnergy).
         Inventory.Lose(Inventory.Energy, DamageFrom(hit));
-        _invincible = Countdown.Of(InvincibleUpdates);
+        _invincible = Countdown.Of(Values.InvincibleUpdates);
         OnHurt(hit, SideOf(hit));
         return HitResult.Hurt;
     }
@@ -2034,7 +2034,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     {
         // A dash that becomes momentum on this update does so before anything else of the step, and what the step does
         // more (OnDashStepped) goes by it: the cartridge's run starts its boost's count afresh before it reads it.
-        bool builds = building && DashAction.Length > 0;
+        bool builds = building && Values.DashAction.Length > 0;
         if (builds && !HasMomentum)
         {
             HasMomentum = true;
@@ -2049,12 +2049,12 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
             return;
         }
 
-        Pixels cap = Pixels.FromNumber(DashBoostNeeds.Length > 0 && Inventory.IsOn(DashBoostNeeds) ? BoostedDashCap : DashCap);
-        DashSpeed = Readings.IsAtCap(DashSpeed, cap) ? cap : DashSpeed + Pixels.FromNumber(DashAcceleration);
+        Pixels cap = Pixels.FromNumber(Values.DashBoostNeeds.Length > 0 && Inventory.IsOn(Values.DashBoostNeeds) ? Values.BoostedDashCap : Values.DashCap);
+        DashSpeed = Readings.IsAtCap(DashSpeed, cap) ? cap : DashSpeed + Pixels.FromNumber(Values.DashAcceleration);
     }
 
     /// <summary>Whether the dash action is held; a game may hold it for the player.</summary>
-    public virtual bool DashIsHeld => DashAction.Length > 0 && _input.IsHeld(new GameAction(DashAction));
+    public virtual bool DashIsHeld => Values.DashAction.Length > 0 && _input.IsHeld(new GameAction(Values.DashAction));
 
     /// <summary>
     /// Leaves the player a dash's speed outright, their momentum as it was: for something of a game's that carries
@@ -2217,7 +2217,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
         Pixels carried = _blockMove.X;
         _blockMove = _blockMove with { X = Pixels.Zero };
         Pixels distance = OverSlopes(reach) + carried;
-        distance = distance.WithWhole(Math.Clamp(distance.Whole, -MostWholeAcross, MostWholeAcross));
+        distance = distance.WithWhole(Math.Clamp(distance.Whole, -Values.MostWholeAcross, Values.MostWholeAcross));
 
         // The slopes take their share of how far the player goes, not of how far ahead the move is tried. A move of
         // nothing is tried the way their speed would carry them; and solids are felt for that way however far what
@@ -2481,7 +2481,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
             return distance;
         PixelRect body = BodyRect;
         int target = (Position.X + distance).Whole;
-        int leading = distance.IsNegative ? target - HalfWidth : target + HalfWidth - 1;
+        int leading = distance.IsNegative ? target - Values.HalfWidth : target + Values.HalfWidth - 1;
         foreach (int share in Room.Terrain.GroundSharesIn(leading, body.Top, body.Bottom))
         {
             long parts = ((long)distance.Whole * 256 + distance.Fraction / 256) * share;
@@ -2580,7 +2580,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
         bool armed = _jumpBufferArmed || _landingArmsJump;
         if (armed)
             UnlockInputToState();
-        _jumpBuffered = armed && _jumpHeldFor != 0 && _jumpHeldFor < JumpBufferUpdates;
+        _jumpBuffered = armed && _jumpHeldFor != 0 && _jumpHeldFor < Values.JumpBufferUpdates;
         (_jumpBufferArmed, _landingArmsJump) = (false, false);
         if (_jumpBuffered)
             _jumpHeldFor = 0;
@@ -2679,7 +2679,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
         Values.Forms.TryGetValue(form, out int halfHeight) ? halfHeight : throw new InvalidOperationException($"The player has no form named \"{form}\".");
 
     /// <summary>The body's rectangle in a form, from the player's place at its middle.</summary>
-    private PixelRect BodyRectFor(string form) => new(-HalfWidth, -HalfHeightOf(form), HalfWidth * 2, HalfHeightOf(form) * 2);
+    private PixelRect BodyRectFor(string form) => new(-Values.HalfWidth, -HalfHeightOf(form), Values.HalfWidth * 2, HalfHeightOf(form) * 2);
 
     /// <summary>
     /// Takes a form. The body and the hurtbox keep the shape they had for the rest of the update: the form's own

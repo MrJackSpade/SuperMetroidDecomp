@@ -27,7 +27,7 @@ public sealed partial class PowerBombValues
 
     /// <summary>
     /// How many updates after the blast's hit has landed on something that is not an enemy it can land on it again. An
-    /// enemy it is the enemy's own wait after the hit that keeps it off (<see cref="Enemy.IsSafeFromHits"/>).
+    /// enemy it is the enemy's own wait after the hit that keeps it off.
     /// </summary>
     public int RehitAfter { get; set; } = 48;
 

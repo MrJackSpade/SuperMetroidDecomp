@@ -25,9 +25,7 @@ public sealed class ObjectsChecks
     public void ABarrierIsWornDownOnlyByTheDamageItAccepts()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
-        Barrier door = PlaceBarrier(world, "Door", 96, 40);
-        door.MaxHealth = 5;
-        door.DamagedBy = new Godot.Collections.Dictionary<string, int> { ["missile"] = 1, ["super missile"] = 5 };
+        Barrier door = PlaceBarrier(world, "Door", 96, 40, new BarrierValues { MaxHealth = 5, DamagedBy = new() { ["missile"] = 1, ["super missile"] = 5 } });
         world.Setup();
         Collider part = EntityNode.ColliderOf(door, ColliderRole.Hurtbox) ?? throw new CheckFailedException("no hurtbox");
 
@@ -47,8 +45,7 @@ public sealed class ObjectsChecks
     public void AClosedBarrierBlocksThePlayerAndAnOpenOneDoesNot()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
-        Barrier door = PlaceBarrier(world, "Door", 96, 40);
-        door.AnyHit = 1;
+        Barrier door = PlaceBarrier(world, "Door", 96, 40, new BarrierValues { AnyHit = 1 });
         world.Setup();
 
         world.Step(60, GameAction.Right);
@@ -64,8 +61,7 @@ public sealed class ObjectsChecks
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
         var enemy = world.Place(new StandInEnemy { Name = "Guard" }, 200, 40);
-        Barrier door = PlaceBarrier(world, "Door", 96, 40);
-        door.AnyHit = 1;
+        Barrier door = PlaceBarrier(world, "Door", 96, 40, new BarrierValues { AnyHit = 1 });
         door.HeldShutBy = new Condition { Kind = ConditionKind.RoomHasNoEnemies };
         world.Setup();
         Collider part = EntityNode.ColliderOf(door, ColliderRole.Hurtbox) ?? throw new CheckFailedException("no hurtbox");
@@ -83,9 +79,7 @@ public sealed class ObjectsChecks
     {
         void Arrange(StandInWorld world, out Barrier door)
         {
-            door = PlaceBarrier(world, "Door", 96, 40);
-            door.MaxHealth = 5;
-            door.DamagedBy = new Godot.Collections.Dictionary<string, int> { ["missile"] = 1 };
+            door = PlaceBarrier(world, "Door", 96, 40, new BarrierValues { MaxHealth = 5, DamagedBy = new() { ["missile"] = 1 } });
             door.RememberedAs = "red door opened";
             door.Remembered = Barrier.RememberedAsWhat.Plain;
         }
@@ -116,7 +110,7 @@ public sealed class ObjectsChecks
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
         world.Session.Progress.Record("grey door opened");
-        Barrier door = PlaceBarrier(world, "Door", 96, 40);
+        Barrier door = PlaceBarrier(world, "Door", 96, 40, new BarrierValues());
         door.HeldShutBy = new Condition { Kind = ConditionKind.FactRecorded, About = "boss beaten" };
         door.RememberedAs = "grey door opened";
         door.Remembered = Barrier.RememberedAsWhat.Plain;
@@ -131,7 +125,7 @@ public sealed class ObjectsChecks
     public void ABarrierToldToOpenAndCloseDoesSo()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
-        Barrier gate = PlaceBarrier(world, "Gate", 96, 40);
+        Barrier gate = PlaceBarrier(world, "Gate", 96, 40, new BarrierValues());
         world.Setup();
         gate.Triggered("open");
         Expect.True(gate.IsOpen);
@@ -244,7 +238,8 @@ public sealed class ObjectsChecks
     public void AHazardHurtsThePlayerWhoTouchesIt()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
-        world.Place(new Hazard { Name = "Spikes", Size = new Vector2I(16, 16), HitDamage = 20 }, 70, 64);
+        world.Assets.With("objects/spikes.json", new HazardValues { HitDamage = 20 }.Serialize());
+        world.Place(new Hazard { Name = "Spikes", Size = new Vector2I(16, 16), DataFile = "objects/spikes.json" }, 70, 64);
         world.Setup();
         world.Step(30, GameAction.Right);
         Expect.Equal(79, world.Player.Inventory.Amount(Inventory.Energy));
@@ -255,8 +250,7 @@ public sealed class ObjectsChecks
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
         var boss = world.Place(new StandInEnemy { Name = "Boss" }, 220, 40);
-        var door = PlaceBarrier(world, "Exit", 16, 40);
-        door.AnyHit = 1;
+        var door = PlaceBarrier(world, "Exit", 16, 40, new BarrierValues { AnyHit = 1 });
         door.HeldShutBy = new Condition { Kind = ConditionKind.FactRecorded, About = "boss beaten" };
         var encounter = world.Place(new BossEncounter
         {
@@ -281,9 +275,12 @@ public sealed class ObjectsChecks
     }
 
     /// <summary>Places a barrier 16 pixels wide and 40 high with its top-left at the given pixel.</summary>
-    private static Barrier PlaceBarrier(StandInWorld world, string name, int x, int y)
+    /// <summary>Places a barrier named <paramref name="name"/> whose data file, written now, gives it <paramref name="values"/>.</summary>
+    private static Barrier PlaceBarrier(StandInWorld world, string name, int x, int y, BarrierValues values)
     {
-        var barrier = new Barrier { Name = name };
+        string file = $"objects/{name.ToLowerInvariant()}.json";
+        world.Assets.With(file, values.Serialize());
+        var barrier = new Barrier { Name = name, DataFile = file };
         StandInWorld.AddCollider(barrier, ColliderRole.Solid, new PixelRect(0, 0, 16, 40));
         StandInWorld.AddCollider(barrier, ColliderRole.Hurtbox, new PixelRect(0, 0, 16, 40));
         return world.Place(barrier, x, y);

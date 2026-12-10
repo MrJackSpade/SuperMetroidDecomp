@@ -81,7 +81,7 @@ public partial class Samus
         {
             if (Inventory.IsOn(Equipment.ScrewAttack) && Power(HitKinds.ScrewAttack) is { } screwing)
                 screwing.IsActive = true;
-            else if (!Inventory.IsOn(Equipment.ScrewAttack) && ChargeReaches(ChargedSpinUpdates) && Power(HitKinds.ChargedSpin) is { } spinning)
+            else if (!Inventory.IsOn(Equipment.ScrewAttack) && ChargeReaches(Values.ChargedSpinUpdates) && Power(HitKinds.ChargedSpin) is { } spinning)
                 spinning.IsActive = true;
             return;
         }
@@ -90,7 +90,7 @@ public partial class Samus
             return;
         if (_wallJumpSpin == WallJumpSpin.Screw && Power(HitKinds.ScrewAttack) is { } screw)
             screw.IsActive = true;
-        else if (_wallJumpSpin != WallJumpSpin.Screw && ChargeReaches(ChargedSpinUpdates) && Power(HitKinds.ChargedSpin) is { } charged)
+        else if (_wallJumpSpin != WallJumpSpin.Screw && ChargeReaches(Values.ChargedSpinUpdates) && Power(HitKinds.ChargedSpin) is { } charged)
             charged.IsActive = true;
     }
 
@@ -125,7 +125,7 @@ public partial class Samus
                 (_wallJumpUpdates, _wallJumpSpin) = (-1, WallJumpSpin.None);
         }
 
-        if (_wallJumpUpdates >= WallJumpLaunchUpdates && _wallJumpSpin == WallJumpSpin.None)
+        if (_wallJumpUpdates >= Values.WallJumpLaunchUpdates && _wallJumpSpin == WallJumpSpin.None)
         {
             _wallJumpSpin = !Inventory.IsOn(Equipment.GravitySuit) && IsWhollyInLiquid ? WallJumpSpin.Plain
                 : Inventory.IsOn(Equipment.ScrewAttack) ? WallJumpSpin.Screw

@@ -84,7 +84,7 @@ public partial class KraidNail : Enemy
         Room.Enemies.OfType<Kraid>().FirstOrDefault()?.ShowPartColoursOn(this);
         // Its wait to set off starts as it is placed, whether or not Kraid has grown: as in the old game, it may fly
         // while Kraid is still rising, out of the view.
-        (_phase, _wait) = (Phase.WaitBeforeLaunch, LaunchDelay);
+        (_phase, _wait) = (Phase.WaitBeforeLaunch, Values.LaunchDelay);
     }
 
     /// <inheritdoc/>
@@ -117,7 +117,7 @@ public partial class KraidNail : Enemy
         if (_killedByHerBody && RespawnsWhenKilled)
         {
             Sound(SoundOfDeath);
-            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content, SecondDeathEffect), PixelPosition.Origin, DropTable.Nothing));
+            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content, Values.SecondDeathEffect), PixelPosition.Origin, DropTable.Nothing));
         }
     }
 
@@ -214,8 +214,8 @@ public partial class KraidNail : Enemy
         {
             // It starts beside Kraid's body, on a block's edge, below the arm.
             StartedFarLeft = false;
-            int y = kraid.ArmPosition.Y.Whole + BelowArm;
-            int x = (kraid.Position.X.Whole - LaunchReach) / 16 * 16;
+            int y = kraid.ArmPosition.Y.Whole + Values.BelowArm;
+            int x = (kraid.Position.X.Whole - Values.LaunchReach) / 16 * 16;
             Position = PixelPosition.FromWhole(x, y);
             return;
         }
@@ -236,7 +236,7 @@ public partial class KraidNail : Enemy
                 return left;
         }
 
-        return PastLedgesLeft;
+        return Values.PastLedgesLeft;
     }
 
     /// <summary>Puts it out of play, unseen and untouchable, or brings it back.</summary>

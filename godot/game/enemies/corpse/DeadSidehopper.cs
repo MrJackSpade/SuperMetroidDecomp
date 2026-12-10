@@ -186,7 +186,7 @@ public partial class DeadSidehopper : Enemy
         _huskHalfHeight = -MovingBody().Rect.Top;
         StandTall(LivingHalfHeight);
         _speed = new PixelVelocity(Pixels.FromNumber(0.375), Pixels.FromWhole(1));
-        _timer = DrainStepUpdates;
+        _timer = Values.DrainStepUpdates;
         Play("idle");
     }
 
@@ -219,13 +219,13 @@ public partial class DeadSidehopper : Enemy
                 break;
 
             case Doing.BeginPause:
-                (_doing, _timer) = (Doing.Pause, PauseUpdates);
+                (_doing, _timer) = (Doing.Pause, Values.PauseUpdates);
                 break;
 
             case Doing.Pause:
                 if (--_timer > 0)
                     break;
-                _timer = DrainStepUpdates;
+                _timer = Values.DrainStepUpdates;
                 if (_stage > 0)
                 {
                     _doing = Doing.Draining;
@@ -240,7 +240,7 @@ public partial class DeadSidehopper : Enemy
             case Doing.Draining:
                 if (--_timer > 0)
                     break;
-                _timer = DrainStepUpdates;
+                _timer = Values.DrainStepUpdates;
                 _stage++;
                 // Latched on, it keeps the room's colours; each stage after shows its step of the drain's.
                 if (_stage > LatchedOn)
@@ -305,7 +305,7 @@ public partial class DeadSidehopper : Enemy
         if (_crumble is null)
         {
             if (PlayerRestsAgainstIt())
-                _crumble = new RowCrumble(Rows, DisturbedUpdates);
+                _crumble = new RowCrumble(Values.Rows, Values.DisturbedUpdates);
             return;
         }
 
@@ -322,7 +322,7 @@ public partial class DeadSidehopper : Enemy
     /// <summary>Starts the husk crumbling at once.</summary>
     private void Crumble()
     {
-        _crumble ??= new RowCrumble(Rows);
+        _crumble ??= new RowCrumble(Values.Rows);
         _crumble.StartNow();
     }
 
@@ -337,9 +337,9 @@ public partial class DeadSidehopper : Enemy
     {
         RandomDraw roll = Random.Last;
         int spread = roll.Part(1, 1) * 2 + roll.Part(3, 2) * 8;
-        if (DustEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, DustEffect), Position + PixelOffset.FromWhole(DustFrom.X + spread, DustFrom.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        if (Values.DustEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.DustEffect), Position + PixelOffset.FromWhole(DustFrom.X + spread, DustFrom.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Room.Session.EnemyPasses % 8 == 0)
-            Sound(DustSound);
+            Sound(Values.DustSound);
     }
 }

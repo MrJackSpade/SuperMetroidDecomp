@@ -57,11 +57,11 @@ public partial class TorizoEgg : CuedProjectile
     /// <inheritdoc/>
     protected override void Move(Room room)
     {
-        Pixels gain = Pixels.FromNumber(Quickening);
+        Pixels gain = Pixels.FromNumber(Values.Quickening);
         switch (_doing)
         {
             case Doing.Bouncing:
-                if (++_age == HatchUpdates)
+                if (++_age == Values.HatchUpdates)
                 {
                     ShowTimeline(_laid == Facing.Right ? "hatching_right" : "hatching_left");
                     Speed = Speed.WithX(_facing.Toward(Pixels.FromWhole(1)));
@@ -75,7 +75,7 @@ public partial class TorizoEgg : CuedProjectile
                 }
 
                 if (MoveDownMeetingTerrain(room, Speed.Y) && !Speed.Y.IsNegative)
-                    Speed = new PixelVelocity(Dragged(Speed.X, Pixels.FromNumber(BounceDrag)), -Speed.Y);
+                    Speed = new PixelVelocity(Dragged(Speed.X, Pixels.FromNumber(Values.BounceDrag)), -Speed.Y);
                 Speed = Speed.WithY(Speed.Y + gain);
                 if (IsRunaway(Speed.Y))
                     Leave(room);

@@ -207,10 +207,10 @@ public partial class Botwoon : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         _ripple = new TimelinePlayer(Timelines.Get("body_right"));
-        _wait = Countdown.Of(OpeningDelay);
-        _startingHealth = MaxHealth;
+        _wait = Countdown.Of(Values.OpeningDelay);
+        _startingHealth = Values.MaxHealth;
         AlwaysActive = true;
         Play("hidden");
         (int X, int Y) here = (Position.X.Whole, Position.Y.Whole);
@@ -284,7 +284,7 @@ public partial class Botwoon : Enemy
         {
             _death = Death.Dying;
             _phase = Phase.DeathDelay;
-            _wait = Countdown.Of(PreFallWait);
+            _wait = Countdown.Of(Values.PreFallWait);
             _tailExited = false;
             // How long each segment waits before it falls goes by the place it holds, not by where it is in the body.
             for (int segment = 0; segment < Segments; segment++)
@@ -346,13 +346,13 @@ public partial class Botwoon : Enemy
 
             case Phase.HeadFalling:
                 Position += new PixelOffset(Pixels.Zero, Curve.SpeedAt(_headFallPlace));
-                if (Position.Y.Whole < FloorY)
+                if (Position.Y.Whole < Values.FloorY)
                 {
                     _headFallPlace += FallStep;
                     break;
                 }
 
-                Position = new PixelPosition(Position.X, Position.Y.WithWhole(FloorY));
+                Position = new PixelPosition(Position.X, Position.Y.WithWhole(Values.FloorY));
                 _phase = Phase.WaitingForBody;
                 Explode(Position);
                 _headTangible = false;
@@ -610,19 +610,19 @@ public partial class Botwoon : Enemy
             Pixels down = Pixels.FromParts(y, _segmentFallPart[segment]) + Curve.SpeedAt(_segmentFallPlace[segment]);
             (y, _segmentFallPart[segment]) = (down.Whole, down.Fraction);
             _segmentFallPlace[segment] += FallStep;
-            if (y >= FloorY)
+            if (y >= Values.FloorY)
             {
-                y = FloorY;
+                y = Values.FloorY;
                 _segmentLanded[segment] = true;
                 _segmentHidden[segment] = true;
                 _segments[segment] = null;
 
                 // The segment becomes its explosion, which holds its place until it has played.
-                if (ExplosionEffect.Length > 0)
-                    Room.SpawnInPlaceOf(held, Effect.Of(FrameTimeline.Read(Room.Content, ExplosionEffect), PixelPosition.FromWhole(x, y), holdsPlace: true));
+                if (Values.ExplosionEffect.Length > 0)
+                    Room.SpawnInPlaceOf(held, Effect.Of(FrameTimeline.Read(Room.Content, Values.ExplosionEffect), PixelPosition.FromWhole(x, y), holdsPlace: true));
                 else
                     Room.Remove(held);
-                Sound(ExplosionSound);
+                Sound(Values.ExplosionSound);
             }
 
             _segmentAt[segment] = (x, y);
@@ -634,9 +634,9 @@ public partial class Botwoon : Enemy
     {
         // The explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays,
         // and is not made with none free.
-        if (ExplosionEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, ExplosionEffect), PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-        Sound(ExplosionSound);
+        if (Values.ExplosionEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.ExplosionEffect), PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        Sound(Values.ExplosionSound);
     }
 
     /// <summary>Starts the wall coming down: its crumble is set off, and what it held scatters out.</summary>
@@ -647,7 +647,7 @@ public partial class Botwoon : Enemy
             Room.Play(crumble.FromStart());
         (_wallHeldFor, _wallOpen) = (_wallCrumbleHold, false);
         HoldWall();
-        for (int drop = 0; drop < WallDrops; drop++)
+        for (int drop = 0; drop < Values.WallDrops; drop++)
         {
             RandomDraw draw = Random.Draw();
             Drop(Drops, PixelPosition.FromWhole(draw.Part(0, 7) + 64, draw.Part(8, 6) + 128));
@@ -672,7 +672,7 @@ public partial class Botwoon : Enemy
     private void WallFall()
     {
         HoldWall();
-        if (_wallAge >= WallUpdates)
+        if (_wallAge >= Values.WallUpdates)
         {
             if (VictoryMusic.Length > 0)
                 Room.Session.Sounds.RequestMusic(VictoryMusic);
@@ -690,17 +690,17 @@ public partial class Botwoon : Enemy
             if (--_largeIn <= 0)
             {
                 _largeIn = 13;
-                PixelPosition burst = PixelPosition.FromWhole(WallX + Random.Draw().Part(0, 5), top + Random.Draw().Part(0, 5));
-                if (WallExplosionEffect.Length > 0)
-                    LeaveEffect(WallExplosionEffect, burst);
-                Sound(ExplosionSound);
+                PixelPosition burst = PixelPosition.FromWhole(Values.WallX + Random.Draw().Part(0, 5), top + Random.Draw().Part(0, 5));
+                if (Values.WallExplosionEffect.Length > 0)
+                    LeaveEffect(Values.WallExplosionEffect, burst);
+                Sound(Values.ExplosionSound);
             }
 
             if (--_smallIn <= 0)
             {
                 _smallIn = 5;
-                for (int puff = 0; puff < 2 && SmokeEffect.Length > 0; puff++)
-                    LeaveEffect(SmokeEffect, PixelPosition.FromWhole(WallX - 8 + Random.Draw().Part(0, 6), top + Random.Draw().Part(0, 5)));
+                for (int puff = 0; puff < 2 && Values.SmokeEffect.Length > 0; puff++)
+                    LeaveEffect(Values.SmokeEffect, PixelPosition.FromWhole(Values.WallX - 8 + Random.Draw().Part(0, 6), top + Random.Draw().Part(0, 5)));
             }
         }
 

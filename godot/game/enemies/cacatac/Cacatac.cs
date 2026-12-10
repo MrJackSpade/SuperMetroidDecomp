@@ -62,7 +62,7 @@ public partial class Cacatac : Enemy
 
         if (!cue.StartsWith("spike:", StringComparison.Ordinal))
             return;
-        Pixels straight = Pixels.FromNumber(SpikeSpeed), diagonal = Pixels.FromNumber(DiagonalSpikeSpeed);
+        Pixels straight = Pixels.FromNumber(Values.SpikeSpeed), diagonal = Pixels.FromNumber(Values.DiagonalSpikeSpeed);
         Pixels none = Pixels.Zero;
         PixelVelocity velocity = cue["spike:".Length..] switch
         {
@@ -92,7 +92,7 @@ public partial class Cacatac : Enemy
             Facing = Facing.Opposite();
 
         // One number is drawn every update of its shuffle, and with how long it has lived settles whether it attacks.
-        if (((Random.Draw().Part(0, 8) + Updates) & 255) >= AttackChances)
+        if (((Random.Draw().Part(0, 8) + Updates) & 255) >= Values.AttackChances)
             return;
         _stopped = true;
         Play(OnCeiling ? "attack_ceiling" : "attack", restart: true);

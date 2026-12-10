@@ -22,7 +22,6 @@ public partial class EdgeLight : Node2D
     private static readonly StringName CellInsetUniform = "cell_inset";
     private static readonly StringName PastEdgeCoveredUniform = "past_edge_covered";
     private static readonly StringName PictureSizeUniform = "picture_size";
-    private static readonly StringName ReachUniform = "reach";
     private static readonly StringName OwnColoursUniform = "own_colours";
 
     /// <summary>
@@ -34,14 +33,18 @@ public partial class EdgeLight : Node2D
     /// <summary>Lit as what stands in front is (<see cref="FrontLit"/>) unless it is told otherwise.</summary>
     public EdgeLight() => LightMask = FrontLit;
 
-    private const string Code = """
+    private static readonly string Code = $$"""
         shader_type canvas_item;
         render_mode blend_add;
         // Whether its picture goes on past its edge, read round from its other side, as a tile's goes on into the next
         // (a sheet of falling sand, dithered, whose holes go on past every tile's edge: taken for covered there, every
         // edge of every tile showed darker, a grid), or past its edge is clear.
         uniform bool past_edge_covered = false;
-        uniform float reach = 8.0;
+        // How far light reaches into a thing from its outline, in pixels (TerrainShadows.Reach): a constant, and the
+        // outline is looked for with a whole-number count up to it. A count of fractions up to a uniform hung the
+        // Retroid Pocket Classic's Adreno GPU once a light reached the thing, and the driver then dropped the game's
+        // GL context (#4796).
+        const int reach = {{TerrainShadows.Reach}};
         global uniform float light_given;
         // Where its pictures lie in its texture: each in a cell of this many pixels square from the texture's corner,
         // this many in from the cell's edge and this many across; the whole texture is one picture for no cells.
@@ -73,14 +76,15 @@ public partial class EdgeLight : Node2D
             }
             // How near the outline, and which way it lies: the nearest clear pixel among those about it, eight ways, out
             // to how far light reaches, and the ways the clear pixels lie, the nearer the more.
-            float nearest = reach;
+            float nearest = float(reach);
             vec2 outward = vec2(0.0);
             for (int way = 0; way < 8; way++) {
                 float turn = float(way) * 0.7853982;
                 vec2 along = vec2(cos(turn), sin(turn));
                 // The size of the picture's pixels from the picture itself: a light function on the handheld has no other.
                 vec2 step = along / size;
-                for (float apart = 1.0; apart <= reach; apart += 1.0) {
+                for (int steps = 1; steps <= reach; steps++) {
+                    float apart = float(steps);
                     vec2 at = UV + step * apart;
                     vec2 pixel = at * size;
                     bool beyond = pixel.x < low.x || pixel.y < low.y || pixel.x > high.x || pixel.y > high.y;
@@ -93,12 +97,12 @@ public partial class EdgeLight : Node2D
                     bool clear = beyond && !past_edge_covered ? true : textureLod(TEXTURE, at, 0.0).a < 0.5;
                     if (clear) {
                         nearest = min(nearest, apart);
-                        outward += along * (reach + 1.0 - apart);
+                        outward += along * (float(reach) + 1.0 - apart);
                         break;
                     }
                 }
             }
-            float left = 1.0 - clamp((nearest - 0.5) / reach, 0.0, 1.0);
+            float left = 1.0 - clamp((nearest - 0.5) / float(reach), 0.0, 1.0);
             // As much as every light is given (WorldLight.Given, #4673).
             takes = catches * left * left * light_given;
             edge_outward = outward;
@@ -173,7 +177,6 @@ public partial class EdgeLight : Node2D
     {
         var look = new ShaderMaterial { Shader = Look };
         look.SetShaderParameter(PastEdgeCoveredUniform, PastEdgeCovered);
-        look.SetShaderParameter(ReachUniform, (float)TerrainShadows.Reach);
         look.SetShaderParameter(OwnColoursUniform, _ownColours);
         ShowCells(look);
         Material = look;

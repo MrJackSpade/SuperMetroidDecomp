@@ -29,7 +29,7 @@ public sealed class MoviePlay : IRecordedPlay
     public MoviePlay(Node host, ISoundOutput sound, string folder, int until, RecordedLook look)
     {
         ArgumentNullException.ThrowIfNull(sound);
-        _movie = new MoviePlayback(host, folder, session => new AudioDirector(session, sound), loop => loop.FitToWindow(), look);
+        _movie = new MoviePlayback(host, folder, MovieFolders.OfProject(), session => new AudioDirector(session, sound), loop => loop.FitToWindow(), look);
         _steps = _movie.Play().GetEnumerator();
         _until = until;
     }

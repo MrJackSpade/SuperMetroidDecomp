@@ -38,6 +38,12 @@
     <!-- The checks and the tools are run on a computer, never on the handheld; nothing the game runs uses them. -->
     <Compile Remove="engine/tests/**;game/tests/**;game/tools/**" />
   </ItemGroup>
+  <!-- The movie's own Android package (godot/android-movie.ps1, #4815), built with RebirthMovieBuild=true, carries what
+       plays a recorded movie on the device: the movie's code, the game definition it is begun from, and the look it is
+       drawn in. The game's own package never does. -->
+  <ItemGroup Condition=" '$(GodotTargetPlatform)' == 'android' and '$(RebirthMovieBuild)' == 'true' ">
+    <Compile Include="game/tests/movies/**/*.cs;game/tests/ProjectDefinition.cs;game/tools/recorder/RecordedLook.cs" />
+  </ItemGroup>
   <ItemGroup>
     <!-- The files the game reads and writes are JSON, written and read by the shared core's generated code (#4793). -->
     <ProjectReference Include="../core/Rebirth.Core/Rebirth.Core.csproj" />

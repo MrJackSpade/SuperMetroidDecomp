@@ -39,27 +39,27 @@ public sealed class MoviePlayback : IDisposable
     private int[]? _soundStates;
 
     /// <summary>
-    /// Opens the movie whose trace is the folder <paramref name="folder"/> and begins its game under
-    /// <paramref name="host"/>: <paramref name="directorOf"/> makes the host of a game's sounds, and
-    /// <paramref name="begun"/> is told of each game begun, the first and any begun again by a reset; each is drawn in
-    /// <paramref name="look"/>.
+    /// Opens the movie whose trace is the folder <paramref name="folder"/>, played from <paramref name="folders"/>, and
+    /// begins its game under <paramref name="host"/>: <paramref name="directorOf"/> makes the host of a game's sounds,
+    /// and <paramref name="begun"/> is told of each game begun, the first and any begun again by a reset; each is drawn
+    /// in <paramref name="look"/>.
     /// </summary>
-    public MoviePlayback(Node host, string folder, Func<GameSession, AudioDirector> directorOf, Action<GameLoop> begun, Game.Tools.RecordedLook look)
+    public MoviePlayback(Node host, string folder, MovieFolders folders, Func<GameSession, AudioDirector> directorOf, Action<GameLoop> begun, Game.Tools.RecordedLook look)
     {
         ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(folders);
         ArgumentNullException.ThrowIfNull(directorOf);
         ArgumentNullException.ThrowIfNull(begun);
         ArgumentNullException.ThrowIfNull(look);
         (_host, _directorOf, _begun, _look) = (host, directorOf, begun, look);
         Trace = MovieTrace.Open(folder);
         Check = new MovieCheck(Trace);
-        string repository = Path.GetFullPath(Path.Combine(ProjectSettings.GlobalizePath("res://"), ".."));
-        _file = MovieFile.Of(Trace, repository);
+        _file = MovieFile.Of(Trace, folders.Repository);
         Console.WriteLine($"MOVIE {Trace.Name}: {Trace.Updates.Count} updates, {Trace.RecordCount} records, layout {Trace.Layout}, " +
             (Trace.StartsFromReset ? "from switching on" : "from a snapshot"));
 
         _definition = MovieGame.Of(ProjectDefinition.Loaded);
-        _saves = Path.Combine(Path.GetTempPath(), "movie-" + Guid.NewGuid().ToString("N"));
+        _saves = Path.Combine(folders.Scratch, "movie-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_saves);
         if (Trace.StartsFromReset)
         {

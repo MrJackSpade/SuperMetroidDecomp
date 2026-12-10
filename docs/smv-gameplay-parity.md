@@ -139,8 +139,25 @@ instead, and a trace that needs refreshing is regenerated from its movie and the
 | Green Brinstar floor clip | `csharp/test-fixtures/replay-traces/green-brinstar-floor-clip` |
 | Ridley showcase | `csharp/test-fixtures/replay-traces/ridley` |
 
-`pwsh -File godot/movie.ps1 NAME` plays one through the game. Produce or refresh a trace with
-one command:
+`pwsh -File godot/movie.ps1 NAME` plays one through the game.
+
+`pwsh -File godot/android-movie.ps1 NAME -Device SERIAL` plays one on an Android device, on its own GPU
+and runtime, as the game's Android package runs (#4815).
+- **The package.** It builds the movie's own package from the `Android Movie` export preset, which is
+  the `Android` preset but for its name, its package and a feature that starts it in the movie
+  (`game/tests/movies/AndroidMovie.cs`). It is built with `RebirthMovieBuild=true`, which has
+  `Engine.csproj` carry the movie's code. The command refuses to build if the two presets differ in
+  anything else.
+- **On the device.** The package installs beside the game, never over it. It is given the ROM, the
+  trace and the movie's file, makes its assets as the game does, and plays the movie drawn, one update
+  a frame.
+- **Following it.** The command follows the device's log to the movie's end. It ends with the codes
+  `movie.ps1` gives, or 2 on a crash, with the crash report's frames in the game's code named from the
+  build's symbols.
+- **What it keeps.** Everything goes in `godot/.godot/android-movie`. Neither the game's package nor
+  the release workflow uses any of it.
+
+Produce or refresh a trace with one command:
 
 ```text
 pwsh -File tools/regenerate-replay-trace.ps1 -Movie MOVIE -Rom ROM -Name NAME -Capture CAPTURE_EXE

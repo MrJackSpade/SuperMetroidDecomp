@@ -19,49 +19,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Alcoon : Enemy
 {
-    /// <summary>How near Samus's height must be to where it lands, in pixels, for it to come out.</summary>
-    [Export, DataValue("emerge_down_distance")]
-    public int EmergeDownDistance { get; set; } = 32;
+    /// <inheritdoc/>
+    public override AlcoonValues Values => (AlcoonValues)base.Values;
 
-    /// <summary>How near across Samus must be, in pixels, for it to come out.</summary>
-    [Export, DataValue("emerge_across_distance")]
-    public int EmergeAcrossDistance { get; set; } = 80;
-
-    /// <summary>How far across from its hiding place it paces, in pixels, before it hides again.</summary>
-    [Export, DataValue("hide_distance")]
-    public int HideDistance { get; set; } = 112;
-
-    /// <summary>The upward speed its leap out starts with, as a number of pixels.</summary>
-    [Export, DataValue("emerge_jump_speed")]
-    public double EmergeJumpSpeed { get; set; } = 12;
-
-    /// <summary>The upward speed its hop back into hiding starts with.</summary>
-    [Export, DataValue("hide_jump_speed")]
-    public double HideJumpSpeed { get; set; } = 4;
-
-    /// <summary>The downward speed it gains each update in the air.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.5;
-
-    /// <summary>How far one stride carries it, in pixels.</summary>
-    [Export, DataValue("stride")]
-    public int Stride { get; set; } = 2;
-
-    /// <summary>Where a fireball leaves from when it faces right, across and down from its middle, in pixels.</summary>
-    [Export, DataValue("muzzle_across")]
-    public int MuzzleAcross { get; set; } = 16;
-
-    /// <summary>How far above its middle a fireball leaves from, in pixels.</summary>
-    [Export, DataValue("muzzle_up")]
-    public int MuzzleUp { get; set; } = 12;
-
-    /// <summary>The sound of it leaping out, by name.</summary>
-    [Export, DataValue("emerge_sound")]
-    public string EmergeSound { get; set; } = "";
-
-    /// <summary>The sound of each fireball it breathes, by name: heard though the room has no place for the fireball.</summary>
-    [Export, DataValue("fire_sound")]
-    public string FireSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override AlcoonValues NewValues() => new();
 
     /// <summary>
     /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
@@ -98,7 +60,7 @@ public partial class Alcoon : Enemy
         Play("walking_left");
 
         // Where its leap out will land is found once, by making the leap: up freely, then down until the floor.
-        Pixels speed = -Pixels.FromNumber(EmergeJumpSpeed), gravity = Pixels.FromNumber(Gravity);
+        Pixels speed = -Pixels.FromNumber(Values.EmergeJumpSpeed), gravity = Pixels.FromNumber(Values.Gravity);
         while (speed.IsNegative)
         {
             Position += new PixelOffset(Pixels.Zero, speed);
@@ -140,9 +102,9 @@ public partial class Alcoon : Enemy
                 Pixels down = cue == "fire:up" ? Pixels.FromWhole(-1) : cue == "fire:down" ? Pixels.FromWhole(1) : Pixels.Zero;
                 // A fireball leaves from whole pixels, whatever part of a pixel the Alcoon is at.
                 PixelPosition muzzle = PixelPosition.FromWhole(
-                    Position.X.Whole + (Facing == Facing.Left ? -MuzzleAcross : MuzzleAcross), Position.Y.Whole - MuzzleUp);
+                    Position.X.Whole + (Facing == Facing.Left ? -Values.MuzzleAcross : Values.MuzzleAcross), Position.Y.Whole - Values.MuzzleUp);
                 Fire("fireball", muzzle, new PixelVelocity(Facing.Toward(Shot("fireball").Speed), down));
-                Sound(FireSound);
+                Sound(Values.FireSound);
                 break;
         }
     }
@@ -150,21 +112,21 @@ public partial class Alcoon : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        Pixels gravity = Pixels.FromNumber(Gravity);
+        Pixels gravity = Pixels.FromNumber(Values.Gravity);
         switch (_doing)
         {
             case Doing.Hidden:
-                if (Math.Abs(_landsAt - Target.Y.Whole) >= EmergeDownDistance)
+                if (Math.Abs(_landsAt - Target.Y.Whole) >= Values.EmergeDownDistance)
                     return;
                 int across = Target.X.Whole - Position.X.Whole;
-                if (Math.Abs(across) >= EmergeAcrossDistance)
+                if (Math.Abs(across) >= Values.EmergeAcrossDistance)
                     return;
-                Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(EmergeJumpSpeed));
+                Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(Values.EmergeJumpSpeed));
                 Facing = TowardPlayer;
                 _walks = false;
                 Play(Facing == Facing.Left ? "leap_left" : "leap_right", restart: true);
                 _doing = Doing.LeapingOut;
-                Sound(EmergeSound);
+                Sound(Values.EmergeSound);
                 return;
 
             case Doing.LeapingOut:
@@ -192,11 +154,11 @@ public partial class Alcoon : Enemy
 
             case Doing.Pacing:
                 Drop(Pixels.FromWhole(2));
-                if (Math.Abs(_hideX - Position.X.Whole) >= HideDistance)
+                if (Math.Abs(_hideX - Position.X.Whole) >= Values.HideDistance)
                 {
                     _doing = Doing.HoppingBack;
                     _walks = false;
-                    Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(HideJumpSpeed));
+                    Velocity = new PixelVelocity(Pixels.Zero, -Pixels.FromNumber(Values.HideJumpSpeed));
                     Play(Facing == Facing.Left ? "airborne_left" : "airborne_right", restart: true);
                     return;
                 }
@@ -242,7 +204,7 @@ public partial class Alcoon : Enemy
     /// </summary>
     private void TakeStride()
     {
-        if (_walks && Room.Mover.MoveAcross(MovingBody(), Facing.Toward(Pixels.FromWhole(Stride)), StridesAcross).Blocked)
+        if (_walks && Room.Mover.MoveAcross(MovingBody(), Facing.Toward(Pixels.FromWhole(Values.Stride)), StridesAcross).Blocked)
         {
             // The other walk is taken up at its first stride, past the cue that would stride again at once.
             Facing = Facing.Opposite();

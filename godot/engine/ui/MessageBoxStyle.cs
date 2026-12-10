@@ -75,28 +75,40 @@ public sealed class MessageBoxStyle
 
     /// <summary>Reads a style from its data file.</summary>
     /// <exception cref="ContentException">A value is missing or cannot be what it must be.</exception>
-    public static MessageBoxStyle Read(DataNode data)
+    /// <summary>The style of message box the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
+    public static MessageBoxStyle Read(ContentLibrary content, string path)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new MessageBoxStyleData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
+    }
+
+    /// <summary>The style of message box <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">Its window does not open in whole steps, or nothing follows its closing.</exception>
+    public static MessageBoxStyle From(MessageBoxStyleData data)
     {
         ArgumentNullException.ThrowIfNull(data);
         var style = new MessageBoxStyle
         {
-            PictureFolder = data.Text("pictures"),
-            CentreY = data.Int("centre_y"),
-            FullRadius = data.Int("full_radius"),
-            RadiusStep = data.Int("radius_step"),
-            BeforeOpening = [.. data.List("before_opening").Select(MessagePauseUpdate.Read)],
-            AfterClosing = [.. data.List("after_closing").Select(MessagePauseUpdate.Read)],
-            SilencesSounds = data.Flag("silences_sounds"),
-            FirstReadUpdates = data.Int("first_read_updates"),
-            UpdatesBetweenReads = data.Int("updates_between_reads"),
-            MoveActions = [.. data.List("move_actions").Select(action => new GameAction(action.AsText()))],
-            MoveSound = data.Text("move_sound"),
-            Lettering = MessageLettering.Read(data.Get("written")),
+            PictureFolder = data.Pictures,
+            CentreY = data.CentreY,
+            FullRadius = data.FullRadius,
+            RadiusStep = data.RadiusStep,
+            BeforeOpening = [.. data.BeforeOpening.Select(MessagePauseUpdate.From)],
+            AfterClosing = [.. data.AfterClosing.Select(MessagePauseUpdate.From)],
+            SilencesSounds = data.SilencesSounds,
+            FirstReadUpdates = data.FirstReadUpdates,
+            UpdatesBetweenReads = data.UpdatesBetweenReads,
+            MoveActions = [.. data.MoveActions.Select(action => new GameAction(action))],
+            MoveSound = data.MoveSound,
+            Lettering = MessageLettering.From(data.Written),
         };
         if (style.FullRadius <= 0 || style.RadiusStep <= 0 || style.FullRadius % style.RadiusStep != 0)
-            throw data.Problem("has a window that does not open to its full height in whole steps");
+            throw new InvalidDataException("A message box has a window that does not open to its full height in whole steps.");
         if (style.AfterClosing.Count == 0)
-            throw data.Problem("has no update after its window has closed for play to go on after");
+            throw new InvalidDataException("A message box has no update after its window has closed for play to go on after.");
         return style;
     }
 

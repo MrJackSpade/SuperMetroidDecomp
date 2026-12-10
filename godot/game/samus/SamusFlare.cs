@@ -142,37 +142,37 @@ public partial class SamusFlare : Node2D
     private readonly Dictionary<string, (string Folder, Vector2I Offset)> _pictures = new(StringComparer.Ordinal);
 
     /// <summary>Reads the flare's data, and makes its pictures: the glow in front of the slow ring, in front of the fast one.</summary>
-    public void ReadValues(Engine.Content.DataNode data)
+    public void ReadValues(ChargeFlareData data)
     {
         ArgumentNullException.ThrowIfNull(data);
         _bound = false;
-        (_showsFrom, _sparksFrom) = (data.Int("shows_from"), data.Int("sparks_from"));
-        (_backStepUpdates, _backFirstStepUpdates) = (data.Int("hyper_picture_updates"), data.Int("hyper_first_picture_updates"));
+        (_showsFrom, _sparksFrom) = (data.ShowsFrom, data.SparksFrom);
+        (_backStepUpdates, _backFirstStepUpdates) = (data.HyperPictureUpdates, data.HyperFirstPictureUpdates);
         if (_backStepUpdates < 1 || _backFirstStepUpdates < 1)
-            throw data.Problem("gives a step of the hyper beam's count back fewer than one update");
+            throw new InvalidDataException("Samus's charge flare gives a step of the hyper beam's count back fewer than one update.");
         _pictures.Clear();
-        foreach ((string beams, Engine.Content.DataNode pictures) in data.Get("pictures").Entries())
-            _pictures[beams] = (pictures.Text("folder"), new Vector2I(pictures.Int("x"), pictures.Int("y")));
+        foreach ((string beams, FlarePicturesData pictures) in data.Pictures)
+            _pictures[beams] = (pictures.Folder, new Vector2I(pictures.X, pictures.Y));
         foreach (Node old in GetChildren())
         {
             RemoveChild(old);
             old.QueueFree();
         }
 
-        Part Made(string name, string timeline, bool mirroredFacingLeft)
+        Part Made(string name, TimelineData timeline, bool mirroredFacingLeft)
         {
             var picture = new ActorVisual { Name = name, Visible = false };
             AddChild(picture);
-            return new Part(picture, FrameTimeline.Read(data.Get(timeline)), mirroredFacingLeft);
+            return new Part(picture, FrameTimeline.From(timeline), mirroredFacingLeft);
         }
 
         // What is added later is drawn in front.
-        _fast = Made("FastSparks", "fast_right", mirroredFacingLeft: true);
-        _slow = Made("SlowSparks", "slow_right", mirroredFacingLeft: true);
-        _main = Made("Glow", "main", mirroredFacingLeft: false);
-        _grapple = Made("GrappleGlow", "main", mirroredFacingLeft: false);
-        _grappleFrom = FrameTimeline.Read(data.Get("main")).LoopsTo
-            ?? throw data.Problem("gives \"main\" no step it loops to, which is where the grapple's glow takes it up");
+        _fast = Made("FastSparks", data.FastRight, mirroredFacingLeft: true);
+        _slow = Made("SlowSparks", data.SlowRight, mirroredFacingLeft: true);
+        _main = Made("Glow", data.Main, mirroredFacingLeft: false);
+        _grapple = Made("GrappleGlow", data.Main, mirroredFacingLeft: false);
+        _grappleFrom = FrameTimeline.From(data.Main).LoopsTo
+            ?? throw new InvalidDataException("Samus's charge flare gives \"main\" no step it loops to, which is where the grapple's glow takes it up.");
     }
 
     /// <summary>A hyper shot: every part of the flare counts back from its last step.</summary>

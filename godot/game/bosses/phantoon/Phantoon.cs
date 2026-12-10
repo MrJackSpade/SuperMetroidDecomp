@@ -35,6 +35,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Phantoon : Enemy
 {
+    /// <inheritdoc/>
+    public override PhantoonValues Values => (PhantoonValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override PhantoonValues NewValues() => new();
+
     /// <summary>The music of the fight, by name.</summary>
     [Export]
     public string FightMusic { get; set; } = "";
@@ -59,54 +65,6 @@ public partial class Phantoon : Enemy
 
     /// <summary>The door's changes, each played by the room as its objects take their turn: drawn for the fight, and as it was again.</summary>
     private PatchSequence? _doorCloses, _doorOpens;
-
-    /// <summary>How many steps a fade in or out takes; it takes one every other update.</summary>
-    [Export, DataValue("fade_steps")]
-    public int FadeSteps { get; set; } = 12;
-
-    /// <summary>The harm, in one opening of its eye, that makes it shut and go.</summary>
-    [Export, DataValue("round_damage")]
-    public int RoundDamage { get; set; } = 300;
-
-    /// <summary>How many things it drops when it dies.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 16;
-
-    /// <summary>The effect of a big explosion, by the data file of its timeline.</summary>
-    [Export, DataValue("big_explosion_effect")]
-    public string BigExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of a small explosion.</summary>
-    [Export, DataValue("small_explosion_effect")]
-    public string SmallExplosionEffect { get; set; } = "";
-
-    /// <summary>The sound of a flame, by name.</summary>
-    [Export, DataValue("flame_sound")]
-    public string FlameSound { get; set; } = "";
-
-    /// <summary>The sound of the spiral of eight flames it throws out as its eye opens, by name.</summary>
-    [Export, DataValue("spiral_sound")]
-    public string SpiralSound { get; set; } = "";
-
-    /// <summary>Its cry when shot, by name.</summary>
-    [Export, DataValue("shot_cry")]
-    public string ShotCry { get; set; } = "";
-
-    /// <summary>Its cry as it dies.</summary>
-    [Export, DataValue("dying_cry")]
-    public string DyingCry { get; set; } = "";
-
-    /// <summary>The sound of a wave of its rage.</summary>
-    [Export, DataValue("rage_sound")]
-    public string RageSound { get; set; } = "";
-
-    /// <summary>The sound of a big explosion on it as it dies.</summary>
-    [Export, DataValue("big_explosion_sound")]
-    public string BigExplosionSound { get; set; } = "";
-
-    /// <summary>The sound of a small explosion on it as it dies.</summary>
-    [Export, DataValue("small_explosion_sound")]
-    public string SmallExplosionSound { get; set; } = "";
 
     private const int Screen = 256;
     /// <summary>How many steps it takes to come back into view over its rain of flames.</summary>
@@ -308,44 +266,43 @@ public partial class Phantoon : Enemy
         _phase is (Phase.EyeTracks or Phase.BecomeSolidAndSwoop or Phase.Swooping or Phase.TrackDuringRain) && base.IsHitBy(side);
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _path.Clear();
-        foreach (char step in data.Text("path"))
+        foreach (char step in Values.Path)
         {
             _path.Add(step switch
             {
                 '1' => (-1, 1), '2' => (0, 1), '3' => (1, 1), '4' => (-1, 0), '6' => (1, 0), '7' => (-1, -1), '8' => (0, -1), '9' => (1, -1),
-                _ => throw data.Problem($"has a path step '{step}' that no way on a number pad stands for"),
+                _ => throw new InvalidDataException($"Phantoon's path has a step '{step}' that no way on a number pad stands for."),
             });
         }
 
-        DataNode cleared = data.Get("cleared_place");
-        _clearedPlace = new Vector2I(cleared.Int("x"), cleared.Int("y"));
-        DataNode door = data.Get("fight_door");
-        _doorHeldPatch = door.Text("held");
-        (_doorCloses, _doorOpens) = (PatchSequence.Read(door.Get("closes")), PatchSequence.Read(door.Get("opens")));
+        _clearedPlace = new Vector2I(Values.ClearedPlace.X, Values.ClearedPlace.Y);
+        PhantoonDoorData door = Values.FightDoor;
+        _doorHeldPatch = door.Held;
+        (_doorCloses, _doorOpens) = (PatchSequence.From(door.Closes), PatchSequence.From(door.Opens));
         _rainPatterns.Clear();
-        _rainPatterns.AddRange(data.List("rain_patterns").Select(pattern => (pattern.Int("path_place"), pattern.Int("x"), pattern.Int("y"))));
+        _rainPatterns.AddRange(Values.RainPatterns.Select(pattern => (pattern.PathPlace, pattern.X, pattern.Y)));
         if (_path.Count == 0 || _rainPatterns.Count != 8)
-            throw data.Problem("must give a path and eight rain patterns");
-        static (int From, int Digits) Field(DataNode field) => (field.Int("from"), field.Int("digits"));
+            throw new InvalidDataException("Phantoon must be given a path and eight rain patterns.");
+        static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
         _appearSounds.Clear();
-        _appearSounds.AddRange(data.List("appear_sounds").Select(sound => sound.AsText()));
+        _appearSounds.AddRange(Values.AppearSounds);
         _healthBands.Clear();
-        _healthBands.AddRange(data.List("health_bands").Select(band => band.AsInt()));
+        _healthBands.AddRange(Values.HealthBands);
         if (_appearSounds.Count == 0 || _healthBands.Count == 0)
-            throw data.Problem("must give at least one sound of its appearing and one band of its health");
-        _scatteredDrops = DropTable.Read(data.Get("scattered_drops"));
-        DataNode scatter = data.Get("drop_scatter");
-        _dropCorner = new Vector2I(scatter.Int("x"), scatter.Int("y"));
-        _dropAcross = Field(scatter.Get("across"));
-        _dropDown = Field(scatter.Get("down"));
+            throw new InvalidDataException("Phantoon must be given at least one sound of its appearing and one band of its health.");
+        _scatteredDrops = DropTable.From(Values.ScatteredDrops);
+        ScatterData scatter = Values.DropScatter;
+        _dropCorner = new Vector2I(scatter.X, scatter.Y);
+        _dropAcross = Field(scatter.Across);
+        _dropDown = Field(scatter.Down);
         _powerOn.Clear();
-        _powerOn.AddRange(data.List("power_on").Select(Engine.Ui.ColourChange.Read));
+        _powerOn.AddRange(Values.PowerOn.Select(Engine.Ui.ColourChange.From));
         if (_powerOn.Count == 0)
-            throw data.Problem("must give at least one step of the ship's power coming back");
+            throw new InvalidDataException("Phantoon must be given at least one step of the ship's power coming back.");
     }
 
     /// <summary>Which band of its health it is in, from nothing up: it changes colour as it is worn down.</summary>
@@ -448,19 +405,19 @@ public partial class Phantoon : Enemy
     /// <summary>His answer to a shot that meets him hurt, with the damage it did.</summary>
     private void AnswerShot(Hit hit, int damage)
     {
-        Sound(ShotCry);
+        Sound(Values.ShotCry);
         bool window = _phase is Phase.EyeTracks or Phase.TrackDuringRain;
         bool swooping = _phase == Phase.Swooping;
         if (!window && !swooping)
             return;
-        if (damage >= RoundDamage && hit.Carries(new HitKind(HitKinds.SuperMissile)))
+        if (damage >= Values.RoundDamage && hit.Carries(new HitKind(HitKinds.SuperMissile)))
         {
             CloseAfterDamage(Phase.FadeOutBeforeRage);
             return;
         }
 
         _roundDamage += damage;
-        if (_roundDamage >= RoundDamage)
+        if (_roundDamage >= Values.RoundDamage)
         {
             if (swooping)
                 _wait = 1;
@@ -482,7 +439,7 @@ public partial class Phantoon : Enemy
     /// <inheritdoc/>
     protected override bool DiesAtOnce(Hit hit)
     {
-        Sound(ShotCry);
+        Sound(Values.ShotCry);
         _dying = true;
         _phase = _phase is Phase.Swooping or Phase.FadeOutWhileSwooping ? Phase.FatalSwoop : Phase.DyingFades;
         _pathBackward = false;
@@ -512,7 +469,7 @@ public partial class Phantoon : Enemy
                 // Eight flames, one every half second, an eighth of a turn apart.
                 var first = (PhantoonFlame)Fire("starting_flame", FlameCentre, PixelVelocity.Zero);
                 first.OrbitAtStart(this, _startingFlame * (Turns.PerTurn / 8));
-                Sound(FlameSound);
+                Sound(Values.FlameSound);
                 _wait = 30;
                 if (++_startingFlame < 8)
                     break;
@@ -544,7 +501,7 @@ public partial class Phantoon : Enemy
                 break;
 
             case Phase.FadeInAtStart:
-                FadeIn(clock, FadeSteps);
+                FadeIn(clock, Values.FadeSteps);
 
                 // The wave keeps its width while it wavers, and then loses a quarter of a pixel an update: the update
                 // that ends the wavering leaves it whole, and the last but one of the settling leaves none.
@@ -588,7 +545,7 @@ public partial class Phantoon : Enemy
                 _nextIsRain = false;
                 for (int flame = 0; flame < 8; flame++)
                     ((PhantoonFlame)Fire("flame", FlameCentre, PixelVelocity.Zero)).Spiral(this, 224 - flame * (Turns.PerTurn / 8));
-                Sound(SpiralSound);
+                Sound(Values.SpiralSound);
                 break;
 
             case Phase.EyeTracks:
@@ -660,7 +617,7 @@ public partial class Phantoon : Enemy
                 break;
 
             case Phase.FadeInBeforeFigureEight:
-                if (FadeIn(clock, FadeSteps))
+                if (FadeIn(clock, Values.FadeSteps))
                     _phase = Phase.FigureEight;
                 break;
 
@@ -751,7 +708,7 @@ public partial class Phantoon : Enemy
                 break;
 
             case Phase.FadeInForRage:
-                if (FadeIn(clock, FadeSteps))
+                if (FadeIn(clock, Values.FadeSteps))
                 {
                     _phase = Phase.Enraged;
                     _wait = 4;
@@ -771,7 +728,7 @@ public partial class Phantoon : Enemy
                     ((PhantoonFlame)Fire("flame", PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole + 32), PixelVelocity.Zero)).Rage(this, angle, odd ? -2 : 2);
                 }
 
-                Sound(RageSound);
+                Sound(Values.RageSound);
                 if (++_rageWaves < 8)
                 {
                     _wait = 128;
@@ -800,7 +757,7 @@ public partial class Phantoon : Enemy
                 break;
 
             case Phase.DyingFades:
-                bool done = _fadeCycles % 2 == 1 ? FadeIn(clock, FadeSteps) : FadeOut(clock);
+                bool done = _fadeCycles % 2 == 1 ? FadeIn(clock, Values.FadeSteps) : FadeOut(clock);
                 if (!done)
                     break;
                 ResumeFade();
@@ -818,10 +775,10 @@ public partial class Phantoon : Enemy
                 _wait = next;
                 // Each explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while
                 // it plays, and is not made with none free.
-                string effect = big ? BigExplosionEffect : SmallExplosionEffect;
+                string effect = big ? Values.BigExplosionEffect : Values.SmallExplosionEffect;
                 if (effect.Length > 0)
-                    Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), PixelPosition.FromWhole(Position.X.Whole + offsetX, Position.Y.Whole + offsetY), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-                Sound(big ? BigExplosionSound : SmallExplosionSound);
+                    Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), PixelPosition.FromWhole(Position.X.Whole + offsetX, Position.Y.Whole + offsetY), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+                Sound(big ? Values.BigExplosionSound : Values.SmallExplosionSound);
                 if (++_explosion < DeathExplosions.Length)
                     break;
                 _explosion = 5;
@@ -842,7 +799,7 @@ public partial class Phantoon : Enemy
                 // His eye goes; his mouth and tentacles stay, and are drawn out with his body until he is gone, as
                 // the cartridge's body layer shows the whole of him.
                 PartVisual("Eye")?.SetShown(false);
-                Sound(DyingCry);
+                Sound(Values.DyingCry);
                 break;
 
             case Phase.Dissolving:
@@ -900,7 +857,7 @@ public partial class Phantoon : Enemy
                     break;
                 }
 
-                for (int drop = 0; drop < DeathDrops; drop++)
+                for (int drop = 0; drop < Values.DeathDrops; drop++)
                 {
                     RandomDraw draw = Random.Draw();
                     Drop(_scatteredDrops, PixelPosition.FromWhole(
@@ -1155,7 +1112,7 @@ public partial class Phantoon : Enemy
     private bool FadeIn(long clock, int steps) => Fade(clock, steps, appearing: true);
 
     /// <summary>Takes a step of fading out on the updates it fades on, and returns whether the fade is over.</summary>
-    private bool FadeOut(long clock) => Fade(clock, FadeSteps, appearing: false);
+    private bool FadeOut(long clock) => Fade(clock, Values.FadeSteps, appearing: false);
 
     /// <summary>
     /// Takes a step of a fade. A fade's count runs from nothing to one past its length, the first step moving nothing
@@ -1255,7 +1212,7 @@ public partial class Phantoon : Enemy
                         var falling = (PhantoonFlame)Fire("flame", PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole + 32), PixelVelocity.Zero);
                         if (falling.GetParent() == Room)
                             falling.Fall();
-                        Sound(FlameSound);
+                        Sound(Values.FlameSound);
                         break;
                     case "appear_sound":
                         Sound(_appearSounds[_appearances++ % _appearSounds.Count]);

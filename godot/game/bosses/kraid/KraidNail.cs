@@ -17,25 +17,15 @@ namespace Game.Enemies;
 /// <remarks>It plays "spinning". Its data gives "ledges": the left edge of Kraid's body it turns back from, for each height below "top".</remarks>
 public partial class KraidNail : Enemy
 {
+    /// <inheritdoc/>
+    public override KraidNailValues Values => (KraidNailValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override KraidNailValues NewValues() => new();
+
     /// <summary>How many updates after Kraid has grown it sets off again.</summary>
     [Export]
     public int FirstLaunchDelay { get; set; } = 64;
-
-    /// <summary>How many updates one that follows another waits before it sets off.</summary>
-    [Export, DataValue("launch_delay")]
-    public int LaunchDelay { get; set; } = 64;
-
-    /// <summary>How far below Kraid's arm it sets off from, in pixels.</summary>
-    [Export, DataValue("below_arm")]
-    public int BelowArm { get; set; } = 128;
-
-    /// <summary>How far left of Kraid's place it sets off from beside the body, in pixels, before it is put on a block's edge.</summary>
-    [Export, DataValue("launch_reach")]
-    public int LaunchReach { get; set; } = 64;
-
-    /// <summary>The left edge of Kraid's body that turns back one above every ledge, from Kraid's place, in pixels.</summary>
-    [Export, DataValue("past_ledges_left")]
-    public int PastLedgesLeft { get; set; }
 
     /// <summary>Where one that starts from the far left waits, in the room's pixels.</summary>
     [Export]
@@ -66,13 +56,13 @@ public partial class KraidNail : Enemy
     public PixelVelocity Flight { get; private set; }
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _ledges.Clear();
-        _ledges.AddRange(data.List("ledges").Select(ledge => (ledge.Int("top"), ledge.Int("left"))));
+        _ledges.AddRange(Values.Ledges.Select(ledge => (ledge.Top, ledge.Left)));
         if (_ledges.Count == 0)
-            throw data.Problem("must give at least one ledge of Kraid's body");
+            throw new InvalidDataException("A nail of Kraid's must be given at least one ledge of his body.");
     }
 
     /// <summary>
@@ -94,7 +84,7 @@ public partial class KraidNail : Enemy
         Room.Enemies.OfType<Kraid>().FirstOrDefault()?.ShowPartColoursOn(this);
         // Its wait to set off starts as it is placed, whether or not Kraid has grown: as in the old game, it may fly
         // while Kraid is still rising, out of the view.
-        (_phase, _wait) = (Phase.WaitBeforeLaunch, LaunchDelay);
+        (_phase, _wait) = (Phase.WaitBeforeLaunch, Values.LaunchDelay);
     }
 
     /// <inheritdoc/>
@@ -106,10 +96,6 @@ public partial class KraidNail : Enemy
 
     /// <inheritdoc/>
     protected override void OnTouchedPlayer() => Die();
-
-    /// <summary>The effect of the second death the cartridge gives one a blow of Samus's own body has killed while another is to follow it.</summary>
-    [Export, DataValue("second_death_effect")]
-    public string SecondDeathEffect { get; set; } = "";
 
     private bool _killedByHerBody;
 
@@ -131,7 +117,7 @@ public partial class KraidNail : Enemy
         if (_killedByHerBody && RespawnsWhenKilled)
         {
             Sound(SoundOfDeath);
-            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content.ReadData(SecondDeathEffect)), PixelPosition.Origin, DropTable.Nothing));
+            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content, Values.SecondDeathEffect), PixelPosition.Origin, DropTable.Nothing));
         }
     }
 
@@ -228,8 +214,8 @@ public partial class KraidNail : Enemy
         {
             // It starts beside Kraid's body, on a block's edge, below the arm.
             StartedFarLeft = false;
-            int y = kraid.ArmPosition.Y.Whole + BelowArm;
-            int x = (kraid.Position.X.Whole - LaunchReach) / 16 * 16;
+            int y = kraid.ArmPosition.Y.Whole + Values.BelowArm;
+            int x = (kraid.Position.X.Whole - Values.LaunchReach) / 16 * 16;
             Position = PixelPosition.FromWhole(x, y);
             return;
         }
@@ -250,7 +236,7 @@ public partial class KraidNail : Enemy
                 return left;
         }
 
-        return PastLedgesLeft;
+        return Values.PastLedgesLeft;
     }
 
     /// <summary>Puts it out of play, unseen and untouchable, or brings it back.</summary>

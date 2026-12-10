@@ -60,10 +60,10 @@ public sealed class KeptScrollCells : IScrollCells
             _cells[cell] = screens[cell];
 
         // Only an explicit table writes past the room's own screens: every cell to the fiftieth.
-        DataNode layouts = content.ReadData(LayoutsFile);
-        if (layout.Length == 0 || !layouts.Has(layout))
+        var layouts = new ScrollLayoutsData();
+        content.ReadData(LayoutsFile, layouts.Deserialize);
+        if (layout.Length == 0 || !layouts.Layouts.TryGetValue(layout, out List<ScreenScroll>? past))
             return;
-        List<ScreenScroll> past = [.. layouts.List(layout).Select(state => state.AsEnum<ScreenScroll>())];
         if (screens.Count + past.Count != Count)
             throw new InvalidDataException($"The scroll layout \"{layout}\" gives {past.Count} cells after a room of {screens.Count} screens; together they must be {Count}.");
         for (int cell = 0; cell < past.Count; cell++)

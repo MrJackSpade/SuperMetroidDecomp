@@ -37,19 +37,30 @@ public sealed class DemoRecording
     public bool HoldsLast { get; private init; }
 
     /// <summary>Reads a demo from its data file.</summary>
-    public static DemoRecording Read(DataNode data)
+    /// <summary>The recorded demo the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
+    public static DemoRecording Read(ContentLibrary content, string path)
     {
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new DemoRecordingData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
+    }
+
+    /// <summary>The recorded demo <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">A stretch lasts no updates, or it ends holding a last stretch it does not have.</exception>
+    public static DemoRecording From(DemoRecordingData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
         var updates = new List<IReadOnlyList<GameAction>>();
         var pressed = new List<IReadOnlyList<GameAction>?>();
-        foreach (DataNode stretch in data.List("inputs"))
+        foreach (DemoStretchData stretch in data.Inputs)
         {
-            IReadOnlyList<GameAction> held = stretch.List("held").Select(action => new GameAction(action.AsText())).ToList();
-            IReadOnlyList<GameAction>? first = stretch.Has("pressed")
-                ? stretch.List("pressed").Select(action => new GameAction(action.AsText())).ToList()
-                : null;
-            int count = stretch.Int("updates");
+            IReadOnlyList<GameAction> held = stretch.Held.Select(action => new GameAction(action)).ToList();
+            IReadOnlyList<GameAction>? first = stretch.Pressed?.Select(action => new GameAction(action)).ToList();
+            int count = stretch.Updates;
             if (count <= 0)
-                throw stretch.Get("updates").Problem("must be a positive number of updates");
+                throw new InvalidDataException($"A stretch of the demo in {data.Room} lasts {count} updates, where it must last a positive number.");
             for (int update = 0; update < count; update++)
             {
                 updates.Add(held);
@@ -58,22 +69,17 @@ public sealed class DemoRecording
             }
         }
 
-        bool holdsLast = false;
-        if (data.Has("ends"))
+        bool holdsLast = (data.Ends ?? "stopping") switch
         {
-            holdsLast = data.Text("ends") switch
-            {
-                "holding" => true,
-                "stopping" => false,
-                _ => throw data.Get("ends").Problem("must be \"holding\" or \"stopping\""),
-            };
-        }
-
+            "holding" => true,
+            "stopping" => false,
+            string ends => throw new InvalidDataException($"The demo in {data.Room} ends \"{ends}\", where it must end \"holding\" or \"stopping\"."),
+        };
         if (holdsLast && updates.Count == 0)
-            throw data.Problem("ends holding its last stretch, and has none");
+            throw new InvalidDataException($"The demo in {data.Room} ends holding its last stretch, and has none.");
         return new DemoRecording
         {
-            Room = data.Text("room"), EntryPoint = data.Text("entry_point"), Updates = updates, Pressed = pressed, HoldsLast = holdsLast,
+            Room = data.Room, EntryPoint = data.EntryPoint, Updates = updates, Pressed = pressed, HoldsLast = holdsLast,
         };
     }
 }

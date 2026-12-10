@@ -26,13 +26,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class NinjaPirate : SpacePirate, ITurnsShots
 {
-    /// <summary>How many updates it cannot be hit after it has turned a shot away.</summary>
-    [Export, DataValue("reflect_unhittable_updates")]
-    public int ReflectUnhittableUpdates { get; set; } = 10;
+    /// <inheritdoc/>
+    public override NinjaPirateValues Values => (NinjaPirateValues)base.Values;
 
-    /// <summary>The sound of a shot it turns away.</summary>
-    [Export, DataValue("reflect_sound")]
-    public string ReflectSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override NinjaPirateValues NewValues() => new();
 
     /// <summary>What a box of the gold one's picture does with a beam or a missile.</summary>
     private enum Box
@@ -60,23 +58,21 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     private const string GoldColours = "Gold";
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _gold = Engine.Ui.ColourChange.Read(data.Get("gold_colours"));
+        base.ReadValues();
+        _gold = Engine.Ui.ColourChange.From(Values.GoldColours);
         _boxes.Clear();
-        foreach ((string name, DataNode pose) in data.Get("poses").Entries())
+        foreach ((string name, PiratePoseData pose) in Values.Poses)
         {
-            if (!pose.Has("shots"))
-                continue;
-            foreach ((string part, DataNode answer) in pose.Get("shots").Entries())
+            foreach ((string part, string answer) in pose.Shots ?? [])
             {
-                _boxes[(name, part)] = answer.AsText() switch
+                _boxes[(name, part)] = answer switch
                 {
                     "plain" => Box.Plain,
                     "vulnerable" => Box.Vulnerable,
                     "armour" => Box.Armour,
-                    string other => throw answer.Problem($"is \"{other}\", which is not \"plain\", \"vulnerable\" or \"armour\""),
+                    string other => throw new InvalidDataException($"The part \"{part}\" of the pose \"{name}\" answers shots as \"{other}\", which is not \"plain\", \"vulnerable\" or \"armour\"."),
                 };
             }
         }
@@ -98,8 +94,8 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
         bool shot = hit.CarriesAny([new HitKind(HitKinds.Beam), new HitKind(HitKinds.Missile), new HitKind(HitKinds.SuperMissile)]);
         if (!shot || box == Box.Plain || (box == Box.Vulnerable && DamageOf(ReactionTo(hit, part), hit) > 0))
             return base.TakeHit(hit, part);
-        BeUnhittableFor(ReflectUnhittableUpdates);
-        Sound(ReflectSound);
+        BeUnhittableFor(Values.ReflectUnhittableUpdates);
+        Sound(Values.ReflectSound);
         return HitResult.TurnedBack;
     }
 
@@ -118,71 +114,11 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     [Export]
     public int PostDistance { get; set; } = 128;
 
-    /// <summary>How near across Samus must come, in pixels, to rouse it.</summary>
-    [Export, DataValue("activation_distance")]
-    public int ActivationDistance { get; set; } = 128;
-
-    /// <summary>How near a shot must come, in pixels across and down, to make it flinch.</summary>
-    [Export, DataValue("flinch_distance")]
-    public int FlinchDistance { get; set; } = 32;
-
-    /// <summary>How near the middle between its posts Samus must be, in pixels, for it to somersault or dive.</summary>
-    [Export, DataValue("midpoint_distance")]
-    public int MidpointDistance { get; set; } = 32;
-
-    /// <summary>How near Samus must be, in pixels across and down, for it to kick.</summary>
-    [Export, DataValue("kick_distance")]
-    public int KickDistance { get; set; } = 40;
-
-    /// <summary>The speed across its somersault gains, then loses, each update, as a number of pixels.</summary>
-    [Export, DataValue("spin_speed_change")]
-    public double SpinSpeedChange { get; set; } = 0.125;
-
-    /// <summary>How far its somersault climbs, then falls, each update, in pixels.</summary>
-    [Export, DataValue("spin_climb_step")]
-    public int SpinClimbStep { get; set; } = 2;
-
-    /// <summary>The speed its leap into a dive starts with, and the dive itself, in pixels an update.</summary>
-    [Export, DataValue("dive_start_speed")]
-    public int DiveStartSpeed { get; set; } = 6;
-
-    /// <summary>The speed its leap, and its dive, lose each update, as a number of pixels.</summary>
-    [Export, DataValue("dive_speed_change")]
-    public double DiveSpeedChange { get; set; } = 0.25;
-
-    /// <summary>How far across its dive carries it each update, in pixels.</summary>
-    [Export, DataValue("dive_step")]
-    public int DiveStep { get; set; } = 5;
-
-    /// <summary>How far it runs each update on its way back to a post, in pixels.</summary>
-    [Export, DataValue("return_step")]
-    public int ReturnStep { get; set; } = 2;
-
-    /// <summary>How many updates pass between its chances to throw its claws.</summary>
-    [Export, DataValue("claw_attack_every")]
-    public int ClawAttackEvery { get; set; } = 64;
-
-    /// <summary>The effect of the dust it kicks up landing, by the data file of its timeline.</summary>
-    [Export, DataValue("landing_dust_effect")]
-    public string LandingDustEffect { get; set; } = "";
-
-    /// <summary>How far to either side of it the dust rises, in pixels.</summary>
-    [Export, DataValue("landing_dust_spread")]
-    public int LandingDustSpread { get; set; } = 8;
-
-    /// <summary>How far below its middle the dust rises from, in pixels.</summary>
-    [Export, DataValue("landing_dust_drop")]
-    public int LandingDustDrop { get; set; } = 28;
-
-    /// <summary>How many more drops it scatters about itself as it is destroyed, beside its own; the gold one scatters them.</summary>
-    [Export, DataValue("scattered_drops")]
-    public int ScatteredDrops { get; set; }
-
     /// <inheritdoc/>
     protected override void OnDied()
     {
         // Each is placed by a fresh random number, as far as sixteen pixels off either way.
-        for (int drop = 0; drop < ScatteredDrops; drop++)
+        for (int drop = 0; drop < Values.ScatteredDrops; drop++)
         {
             RandomDraw draw = Random.Draw();
             Drop(Drops, PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(draw.Part(0, 5) - 16, draw.Part(8, 5) - 16));
@@ -225,7 +161,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
         int left = StartsAtLeftPost ? Position.X.Whole : Position.X.Whole - PostDistance;
         _midpoint = left + PostDistance / 2;
         // Its posts are moved to where a somersault, gaining speed to the middle, really carries it.
-        Pixels wanted = Pixels.FromWhole(PostDistance / 2), speed = Pixels.Zero, covered = Pixels.Zero, change = Pixels.FromNumber(SpinSpeedChange);
+        Pixels wanted = Pixels.FromWhole(PostDistance / 2), speed = Pixels.Zero, covered = Pixels.Zero, change = Pixels.FromNumber(Values.SpinSpeedChange);
         do
         {
             speed += change;
@@ -269,7 +205,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 _spinSpeed = Pixels.Zero;
                 break;
             case "start_dive":
-                _diveSpeed = Pixels.FromWhole(DiveStartSpeed);
+                _diveSpeed = Pixels.FromWhole(Values.DiveStartSpeed);
                 break;
             case "shade":
                 ActorVisual visual = Visual ?? throw new InvalidOperationException($"The ninja pirate \"{Name}\" has no visual to shade.");
@@ -292,7 +228,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <inheritdoc/>
     protected override void Behave()
     {
-        Pixels spinChange = Pixels.FromNumber(SpinSpeedChange), diveChange = Pixels.FromNumber(DiveSpeedChange);
+        Pixels spinChange = Pixels.FromNumber(Values.SpinSpeedChange), diveChange = Pixels.FromNumber(Values.DiveSpeedChange);
         bool right = _heading == Facing.Right;
         switch (_doing)
         {
@@ -300,7 +236,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 return;
 
             case Doing.Awaiting:
-                if (Math.Abs(Position.X.Whole - Target.X.Whole) >= ActivationDistance)
+                if (Math.Abs(Position.X.Whole - Target.X.Whole) >= Values.ActivationDistance)
                     Flinches();
                 else
                     Play(Sided("active", FacingSamus), restart: true);
@@ -309,14 +245,14 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
             case Doing.Active:
                 if (Flinches() || Kicks())
                     return;
-                if (Math.Abs(_midpoint - Target.X.Whole) < MidpointDistance)
+                if (Math.Abs(_midpoint - Target.X.Whole) < Values.MidpointDistance)
                 {
                     Play(Position.X.Whole == _leftPost ? "spin_jump_right" : "spin_jump_left", restart: true);
                     return;
                 }
 
                 // Every so often it throws its claws, if Samus is on the side its post faces.
-                if (Updates % ClawAttackEvery != 0)
+                if (Updates % Values.ClawAttackEvery != 0)
                     return;
                 if (Position.X.Whole == _leftPost)
                 {
@@ -331,14 +267,14 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 return;
 
             case Doing.SpinRising:
-                Position += PixelOffset.FromWhole(right ? _spinSpeed.Whole : -_spinSpeed.Whole, -SpinClimbStep);
+                Position += PixelOffset.FromWhole(right ? _spinSpeed.Whole : -_spinSpeed.Whole, -Values.SpinClimbStep);
                 _spinSpeed += spinChange;
                 if (right ? Position.X.Whole >= _midpoint : Position.X.Whole < _midpoint)
                     _doing = Doing.SpinFalling;
                 return;
 
             case Doing.SpinFalling:
-                Position += PixelOffset.FromWhole(right ? _spinSpeed.Whole : -_spinSpeed.Whole, SpinClimbStep);
+                Position += PixelOffset.FromWhole(right ? _spinSpeed.Whole : -_spinSpeed.Whole, Values.SpinClimbStep);
                 _spinSpeed -= spinChange;
                 if (!_spinSpeed.IsZero)
                     return;
@@ -349,7 +285,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 return;
 
             case Doing.Ready:
-                if (Flinches() || Kicks() || Math.Abs(_midpoint - Target.X.Whole) >= MidpointDistance)
+                if (Flinches() || Kicks() || Math.Abs(_midpoint - Target.X.Whole) >= Values.MidpointDistance)
                     return;
                 // It draws until a number lets it go: one time in four it draws again.
                 while (Random.Draw().Part(0, 2) == 0)
@@ -366,11 +302,11 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                     return;
                 _doing = Doing.Dive;
                 Play(Sided("divekick_dive", _heading), restart: true);
-                _diveSpeed = Pixels.FromWhole(DiveStartSpeed);
+                _diveSpeed = Pixels.FromWhole(Values.DiveStartSpeed);
                 return;
 
             case Doing.Dive:
-                Position += PixelOffset.FromWhole(right ? DiveStep : -DiveStep, 0);
+                Position += PixelOffset.FromWhole(right ? Values.DiveStep : -Values.DiveStep, 0);
                 // The cartridge falls by the speed's whole pixels and counts its 256ths of a pixel only as 65536ths.
                 bool landed = Room.Mover.MoveDown(MovingBody(), Pixels.FromParts(_diveSpeed.Whole, _diveSpeed.Fraction / 256), Falls).Blocked;
                 if (!landed)
@@ -388,7 +324,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
                 return;
 
             case Doing.WalkToPost:
-                Position += PixelOffset.FromWhole(right ? ReturnStep : -ReturnStep, 0);
+                Position += PixelOffset.FromWhole(right ? Values.ReturnStep : -Values.ReturnStep, 0);
                 if (right ? Position.X.Whole < _rightPost : Position.X.Whole >= _leftPost)
                     return;
                 Position = new PixelPosition(Position.X.WithWhole(right ? _rightPost : _leftPost), Position.Y);
@@ -418,7 +354,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     private bool Flinches()
     {
         if (((Samus)Room.Player).HighestShotStands(flyingOnly: true) is not { } shot
-            || Math.Abs(shot.X.Whole - Position.X.Whole) >= FlinchDistance || Math.Abs(shot.Y.Whole - Position.Y.Whole) >= FlinchDistance)
+            || Math.Abs(shot.X.Whole - Position.X.Whole) >= Values.FlinchDistance || Math.Abs(shot.Y.Whole - Position.Y.Whole) >= Values.FlinchDistance)
         {
             return false;
         }
@@ -430,7 +366,7 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <summary>Kicks, facing Samus, if she is close by whole pixels; returns whether it did.</summary>
     private bool Kicks()
     {
-        if (Math.Abs(Target.X.Whole - Position.X.Whole) >= KickDistance || Math.Abs(Target.Y.Whole - Position.Y.Whole) >= KickDistance)
+        if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.KickDistance || Math.Abs(Target.Y.Whole - Position.Y.Whole) >= Values.KickDistance)
             return false;
         Play(Sided("kick", FacingSamus), restart: true);
         return true;
@@ -439,9 +375,9 @@ public partial class NinjaPirate : SpacePirate, ITurnsShots
     /// <summary>Leaves a puff of dust to either side of its feet.</summary>
     private void LeaveDust()
     {
-        if (LandingDustEffect.Length == 0)
+        if (Values.LandingDustEffect.Length == 0)
             return;
-        LeaveEffect(LandingDustEffect, PixelPosition.FromWhole(Position.X.Whole - LandingDustSpread, Position.Y.Whole + LandingDustDrop));
-        LeaveEffect(LandingDustEffect, PixelPosition.FromWhole(Position.X.Whole + LandingDustSpread, Position.Y.Whole + LandingDustDrop));
+        LeaveEffect(Values.LandingDustEffect, PixelPosition.FromWhole(Position.X.Whole - Values.LandingDustSpread, Position.Y.Whole + Values.LandingDustDrop));
+        LeaveEffect(Values.LandingDustEffect, PixelPosition.FromWhole(Position.X.Whole + Values.LandingDustSpread, Position.Y.Whole + Values.LandingDustDrop));
     }
 }

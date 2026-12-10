@@ -19,47 +19,21 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class DeadTorizo : Enemy
 {
+    /// <inheritdoc/>
+    public override DeadTorizoValues Values => (DeadTorizoValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override DeadTorizoValues NewValues() => new();
+
     /// <summary>
     /// A drained husk that crumbles to dust gives off no light, the faint glow of every enemy included (the owner's,
     /// 2026-12-03, #4437: "the "dusted" enemies that crumble when you touch them should not emit light").
     /// </summary>
     protected override bool GlowsFaintly => false;
 
-    /// <summary>The timeline it lies in.</summary>
-    [Export, DataValue("look")]
-    public string LiesIn { get; set; } = "corpse";
-
-    /// <summary>How many rows of it there are to crumble: the height of its picture.</summary>
-    [Export, DataValue("rows")]
-    public int Rows { get; set; } = 96;
-
-    /// <summary>How many updates after Samus comes to rest against it that it starts to crumble.</summary>
-    [Export, DataValue("disturbed_updates")]
-    public int DisturbedUpdates { get; set; } = 16;
-
-    /// <summary>The effect of the dust it crumbles into, by the data file of its timeline.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The sound of it crumbling, by name.</summary>
-    [Export, DataValue("dust_sound")]
-    public string DustSound { get; set; } = "";
-
     /// <summary>Where its dust rises from, in the room's pixels; each puff a little further along.</summary>
     [Export]
     public Vector2I DustPlace { get; set; } = new(272, 188);
-
-    /// <summary>How many rows the heap of sand has.</summary>
-    [Export, DataValue("sand_rows")]
-    public int SandRows { get; set; } = 16;
-
-    /// <summary>How many of them gather.</summary>
-    [Export, DataValue("sand_lines")]
-    public int SandLines { get; set; } = 15;
-
-    /// <summary>How many updates each takes to gather.</summary>
-    [Export, DataValue("sand_line_updates")]
-    public int SandLineUpdates { get; set; } = 15;
 
     private sealed record Area(int Left, int Top, int Right, int Bottom);
 
@@ -73,11 +47,11 @@ public partial class DeadTorizo : Enemy
     private int _restY;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _touchAreas.Clear();
-        _touchAreas.AddRange(data.List("touch_areas").Select(area => new Area(area.Int("left"), area.Int("top"), area.Int("right"), area.Int("bottom"))));
+        _touchAreas.AddRange(Values.TouchAreas.Select(area => new Area(area.Left, area.Top, area.Right, area.Bottom)));
     }
 
     /// <inheritdoc/>
@@ -98,7 +72,7 @@ public partial class DeadTorizo : Enemy
         _sink = Pixels.FromNumber(1 / 32.0);
         _sandUpdates = 0;
         _restY = Position.Y.Whole;
-        Play(LiesIn);
+        Play(Values.LiesIn);
         ShowSand();
     }
 
@@ -110,7 +84,7 @@ public partial class DeadTorizo : Enemy
         if (_crumble is null)
         {
             if (PlayerRestsAgainstIt())
-                _crumble = new RowCrumble(Rows, DisturbedUpdates);
+                _crumble = new RowCrumble(Values.Rows, Values.DisturbedUpdates);
             return;
         }
 
@@ -123,7 +97,7 @@ public partial class DeadTorizo : Enemy
         // It sinks as it crumbles, and its sand gathers.
         _sink += SinkGain;
         Position += new PixelOffset(Pixels.Zero, _sink);
-        if (_sandUpdates < SandLines * SandLineUpdates)
+        if (_sandUpdates < Values.SandLines * Values.SandLineUpdates)
             _sandUpdates++;
         ShowSand();
         Visual?.ShowRows(_crumble.Rows);
@@ -134,7 +108,7 @@ public partial class DeadTorizo : Enemy
     /// <summary>Starts it crumbling at once.</summary>
     private void Crumble()
     {
-        _crumble ??= new RowCrumble(Rows);
+        _crumble ??= new RowCrumble(Values.Rows);
         _crumble.StartNow();
     }
 
@@ -144,10 +118,10 @@ public partial class DeadTorizo : Enemy
     /// </summary>
     private void LeaveDust()
     {
-        if (DustEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(DustEffect)), PixelPosition.FromWhole(DustPlace.X + Random.Last.Part(0, 5), DustPlace.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        if (Values.DustEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.DustEffect), PixelPosition.FromWhole(DustPlace.X + Random.Last.Part(0, 5), DustPlace.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Room.Session.EnemyPasses % 8 == 0)
-            Sound(DustSound);
+            Sound(Values.DustSound);
     }
 
     /// <summary>Whether Samus is against any part of it; if she is, she is pushed off it.</summary>
@@ -176,8 +150,8 @@ public partial class DeadTorizo : Enemy
     {
         if (GetNodeOrNull<ActorVisual>("Sand") is not { } sand)
             return;
-        int lines = _sandUpdates / Math.Max(1, SandLineUpdates);
-        sand.ShowRows([.. Enumerable.Range(0, SandRows).Select(row => row >= SandRows - lines ? row : (int?)null)]);
+        int lines = _sandUpdates / Math.Max(1, Values.SandLineUpdates);
+        sand.ShowRows([.. Enumerable.Range(0, Values.SandRows).Select(row => row >= Values.SandRows - lines ? row : (int?)null)]);
         _sandRest ??= sand.Position.Y;
         sand.Position = new Vector2(sand.Position.X, _sandRest.Value - (Position.Y.Whole - _restY));
     }

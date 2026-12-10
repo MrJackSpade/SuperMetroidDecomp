@@ -67,9 +67,9 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
         Inventory inventory = samus.Inventory;
         return samus.Input.HoldsSameAs(Chord) &&
             samus.Velocity.Y.IsZero &&
-            inventory.Amount(Amounts.Energy) < samus.CrystalFlashEnergyBelow &&
+            inventory.Amount(Amounts.Energy) < samus.Values.CrystalFlashEnergyBelow &&
             inventory.Amount(Amounts.ReserveEnergy) == 0 &&
-            Ammunition.All(kind => inventory.Amount(kind) >= samus.CrystalFlashAmmunition);
+            Ammunition.All(kind => inventory.Amount(kind) >= samus.Values.CrystalFlashAmmunition);
     }
 
     /// <inheritdoc/>
@@ -120,7 +120,7 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
         owner.LockInputFromState();
 
         // The drains of each kind of her ammunition are counted down on the word a grip counts her struggles on.
-        Compatibility.EscapeAndDrainCount.Of(owner.Room.Session).StartDrainCountdown(samus.CrystalFlashAmmunition);
+        Compatibility.EscapeAndDrainCount.Of(owner.Room.Session).StartDrainCountdown(samus.Values.CrystalFlashAmmunition);
     }
 
     /// <summary>A flash taken from her before its rise is done lets the bomb kept for its blast go.</summary>
@@ -183,13 +183,13 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
         owner.BeInvincibleFor(0);
 
         // Her ammunition is taken on the clock's cadence: the flash keeps no count of its own.
-        if (samus.CrystalFlashDrainEvery > 0 && owner.Room.Session.Clock.Updates % samus.CrystalFlashDrainEvery != 0)
+        if (samus.Values.CrystalFlashDrainEvery > 0 && owner.Room.Session.Clock.Updates % samus.Values.CrystalFlashDrainEvery != 0)
             return null;
 
         // One is taken whatever is left: a count it takes past nought runs on below it, as the cartridge's word does.
         owner.Inventory.TakeOneRunningBelowZero(Ammunition[_kind]);
         // What her energy has no room for goes to her reserves, as her ship's refill does.
-        EnergyRestore.Give(owner.Inventory, samus.CrystalFlashEnergyEach);
+        EnergyRestore.Give(owner.Inventory, samus.Values.CrystalFlashEnergyEach);
 
         // The kind is done once its countdown runs out, which a grip's struggles counted on the same word hold off:
         // a flash in Draygon's grip goes on taking the kind it is on.
@@ -202,7 +202,7 @@ public sealed class CrystalFlashState : PlayerState, ISamusLook
         if (_kind == Ammunition.Length)
             _finishing = FinishUpdates;
         else
-            count.StartDrainCountdown(samus.CrystalFlashAmmunition);
+            count.StartDrainCountdown(samus.Values.CrystalFlashAmmunition);
         return null;
     }
 }

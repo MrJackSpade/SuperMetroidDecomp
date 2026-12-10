@@ -108,7 +108,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// <summary>How long the page must wait, once the second press has come, before it may be turned.</summary>
     private const int SecondPressHoldUpdates = 60;
 
-    private DataNode? _data;
+    private IntroData? _data;
     private TimelineSet _timelines = TimelineSet.None;
     private Phase _phase;
     private int _wait;
@@ -158,8 +158,10 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// <inheritdoc/>
     protected override void Enter()
     {
-        _data = Session.Content.ReadData(DataFile);
-        _timelines = TimelineSet.ReadFrom(_data);
+        _data = new IntroData();
+        Session.Content.ReadData(DataFile, _data.Deserialize);
+        IntroData read = _data;
+        _timelines = ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, read.Timelines));
 
         // A flashback is framed as the cartridge frames it, while it is up; the rest of the opening fills the display.
         _flashbackFrame = new ScreenFrame { Name = "FlashbackFrame", Visible = false };
@@ -170,7 +172,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         // layer would hide them.
         var behind = new ScreenLayer { Name = "Backdrop", Layer = 0 };
         AddChild(behind);
-        var black = new ScreenCover { Name = "Black", Color = new Color(_data.Text("backdrop")) };
+        var black = new ScreenCover { Name = "Black", Color = new Color(_data.Backdrop) };
         behind.AddChild(black);
         var scenes = new ScreenLayer { Name = "Scenes", Layer = 1 };
         AddChild(scenes);
@@ -179,7 +181,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
 
         var pages = new ScreenLayer { Name = "Pages", Layer = 2 };
         AddChild(pages);
-        _card = new Sprite2D { Name = "Card", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("first_card")) };
+        _card = new Sprite2D { Name = "Card", Centered = false, Texture = Session.Content.LoadTexture(_data.FirstCard) };
         pages.AddChild(_card);
         _narration = new Node2D { Name = "Narration", Visible = false };
         pages.AddChild(_narration);
@@ -192,18 +194,18 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
             CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest, RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
         };
         AddChild(_reflection);
-        _reflection.AddChild(Picture("Portrait", "portrait", "portrait"));
+        _reflection.AddChild(Picture("Portrait", _data.Portrait, "portrait"));
         _eye = Sprite("eye", "eye");
         _reflection.AddChild(_eye);
-        _narration.AddChild(Picture("FinalLine", "final_line", "final_line"));
-        PixelFont font = PixelFont.Read(Session.Content, _data.Text("font"));
-        DataNode wordsAt = _data.Get("places").Get("words");
-        (_wordsAt, _cell) = (PixelPosition.FromWhole(wordsAt.Int("x"), wordsAt.Int("y")), font.Cell.X);
-        _words = new PixelText { Name = "Words", Font = font, Position = new Vector2(wordsAt.Int("x"), wordsAt.Int("y")), VisibleCharacters = 0 };
+        _narration.AddChild(Picture("FinalLine", _data.FinalLine, "final_line"));
+        PixelFont font = PixelFont.Read(Session.Content, _data.Font);
+        PlaceData wordsAt = Place("words");
+        (_wordsAt, _cell) = (PixelPosition.FromWhole(wordsAt.X, wordsAt.Y), font.Cell.X);
+        _words = new PixelText { Name = "Words", Font = font, Position = new Vector2(wordsAt.X, wordsAt.Y), VisibleCharacters = 0 };
         _narration.AddChild(_words);
         _glowFonts.Clear();
-        _glowFonts.AddRange(_data.List("glow_fonts").Select(glow => PixelFont.Read(Session.Content, glow.AsText())));
-        _glowStepUpdates = _data.Int("glow_step_updates");
+        _glowFonts.AddRange(_data.GlowFonts.Select(glow => PixelFont.Read(Session.Content, glow)));
+        _glowStepUpdates = _data.GlowStepUpdates;
         _caret = CinematicSprite.Of(Session.Content, _timelines.Get("caret"), _wordsAt);
         _caret.Name = "Caret";
         _narration.AddChild(_caret);
@@ -435,9 +437,9 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// <summary>Starts a page: its words begin to be typed from the top.</summary>
     private void StartPage(int page, bool restoresCaret)
     {
-        DataNode entry = Data().List("pages")[page];
+        IntroPageData entry = Data().Pages[page];
         _page = page;
-        _text = Session.Text.Get(entry.Text("text"));
+        _text = Session.Text.Get(entry.Text);
         (_typed, _letterWait, _pageFinished, _finalHold, _awaitingSecondSubtitle, _subtitleHold) = (0, 2, false, 0, false, 0);
         ClearGlows();
         PixelText words = _words ?? throw NotEntered();
@@ -544,7 +546,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         caret.ShowPlace();
         _click = !_click;
         if (!char.IsWhiteSpace(letter) && _click)
-            Session.Sounds.Request(Data().Text("typing_sound"), channel: "text");
+            Session.Sounds.Request(Data().TypingSound, channel: "text");
     }
 
     /// <summary>What follows the last letter of a page: the last page is held a while; any other shows it may be turned.</summary>
@@ -564,11 +566,10 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         caret.Play(_timelines.Get("caret_blinking"));
         if (IsSubtitled)
         {
-            DataNode at = Data().Get("places").Get("next_page_arrow");
-            _arrow = CinematicSprite.Of(Session.Content, _timelines.Get("next_page_arrow"), PixelPosition.FromWhole(at.Int("x"), at.Int("y")));
+            PlaceData at = Place("next_page_arrow");
+            _arrow = CinematicSprite.Of(Session.Content, _timelines.Get("next_page_arrow"), PixelPosition.FromWhole(at.X, at.Y));
             (_narration ?? throw NotEntered()).AddChild(_arrow);
-            DataNode page = Data().List("pages")[_page];
-            _awaitingSecondSubtitle = page.Has("awaits_second_press") && page.Flag("awaits_second_press");
+            _awaitingSecondSubtitle = Data().Pages[_page].AwaitsSecondPress ?? false;
         }
     }
 
@@ -577,8 +578,7 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     {
         _arrow?.QueueFree();
         _arrow = null;
-        DataNode page = Data().List("pages")[_page];
-        string scene = page.Has("scene") ? page.Text("scene") : "";
+        string scene = Data().Pages[_page].Scene ?? "";
         if (scene.Length == 0)
         {
             // With subtitles the last page starts on the update after the press; without, on the same update.
@@ -645,16 +645,15 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
         return PixelPosition.FromWhole(_wordsAt.X.Whole + column * _cell, _wordsAt.Y.Whole + row * _cell);
     }
 
-    private int LastPage => Data().List("pages").Count - 1;
+    private int LastPage => Data().Pages.Count - 1;
 
-    private bool IsSubtitled =>
-        Data().Has("subtitled_languages") && Data().List("subtitled_languages").Any(language => language.AsText() == PlayerSettings.Language.In(Session.Settings));
+    private bool IsSubtitled => Data().SubtitledLanguages?.Contains(PlayerSettings.Language.In(Session.Settings)) ?? false;
 
     /// <summary>A sprite playing one of the opening's timelines at the place the data gives a name.</summary>
     private CinematicSprite Sprite(string timeline, string place)
     {
-        DataNode at = Data().Get("places").Get(place);
-        CinematicSprite sprite = CinematicSprite.Of(Session.Content, _timelines.Get(timeline), PixelPosition.FromWhole(at.Int("x"), at.Int("y")));
+        PlaceData at = Place(place);
+        CinematicSprite sprite = CinematicSprite.Of(Session.Content, _timelines.Get(timeline), PixelPosition.FromWhole(at.X, at.Y));
         sprite.Name = place;
         return sprite;
     }
@@ -662,14 +661,19 @@ public partial class Intro : Cinematic, Filters.IShownOnCrt
     /// <summary>One of the opening's still pictures, with its corner at the place the data gives a name.</summary>
     private Sprite2D Picture(string name, string picture, string place)
     {
-        DataNode at = Data().Get("places").Get(place);
+        PlaceData at = Place(place);
         return new Sprite2D
         {
-            Name = name, Centered = false, Position = new Vector2(at.Int("x"), at.Int("y")), Texture = Session.Content.LoadTexture(Data().Text(picture)),
+            Name = name, Centered = false, Position = new Vector2(at.X, at.Y), Texture = Session.Content.LoadTexture(picture),
         };
     }
 
-    private DataNode Data() => _data ?? throw NotEntered();
+    /// <summary>The place the opening's data gives the name <paramref name="name"/>.</summary>
+    /// <exception cref="ContentException">The data gives no place that name.</exception>
+    private PlaceData Place(string name) =>
+        Data().Places.TryGetValue(name, out PlaceData? at) ? at : throw new ContentException(DataFile, $"gives no place \"{name}\".");
+
+    private IntroData Data() => _data ?? throw NotEntered();
 
     private static InvalidOperationException NotEntered() => new("The opening has not begun.");
 }

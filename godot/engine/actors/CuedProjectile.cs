@@ -20,11 +20,22 @@ namespace Engine.Actors;
 /// middle lies each way, "sometimes:" with a timeline it turns to one time in four, and "sound:" with a sound's
 /// name.
 /// </remarks>
-public partial class CuedProjectile : Projectile, IHasValues
+public partial class CuedProjectile : Projectile
 {
-    /// <inheritdoc/>
+    /// <summary>
+    /// The data file its values are read from (<see cref="Values"/>); none for a shot that takes nothing from one, as
+    /// Bomb Torizo's fragments: it keeps its kind's own values and reads nothing.
+    /// </summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
+
+    private CuedProjectileValues? _values;
+
+    /// <summary>The values its data file gives it, of the class its own kind reads (<see cref="NewValues"/>).</summary>
+    public virtual CuedProjectileValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
+    /// <summary>A set of values of the class its kind reads its data file as: a kind with values of its own makes its own.</summary>
+    protected virtual CuedProjectileValues NewValues() => new();
 
     private readonly Dictionary<string, string> _timelines = new(StringComparer.Ordinal);
     private bool _harmless;
@@ -38,18 +49,13 @@ public partial class CuedProjectile : Projectile, IHasValues
     /// <summary>Where it began, or last came to rest.</summary>
     protected PixelPosition Origin { get; set; }
 
-    /// <inheritdoc/>
-    public virtual void ReadValues(DataNode data)
+    /// <summary>Takes from its values, once they are read, the timelines it changes to.</summary>
+    private void ReadValues()
     {
         _timelines.Clear();
-        if (!data.Has("timelines"))
-            return;
-        foreach ((string name, DataNode file) in data.Get("timelines").Entries())
-            _timelines[name] = file.AsText();
+        foreach ((string name, string file) in Values.Timelines ?? [])
+            _timelines[name] = file;
     }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 
     /// <inheritdoc/>
     protected override bool DeliversHitNow => !_harmless && base.DeliversHitNow;
@@ -63,7 +69,14 @@ public partial class CuedProjectile : Projectile, IHasValues
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        CuedProjectileValues values = NewValues();
+        _values = values;
+        if (DataFile.Length > 0)
+        {
+            room.Content.ReadData(DataFile, values.Deserialize);
+            ReadValues();
+        }
+
         // The engine does not travel it: it keeps its speed to itself.
         Speed = Velocity;
         Velocity = PixelVelocity.Zero;

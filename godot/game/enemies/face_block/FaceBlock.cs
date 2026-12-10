@@ -32,20 +32,18 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class FaceBlock : Enemy, Engine.World.ISetInRock
 {
+    /// <inheritdoc/>
+    public override FaceBlockValues Values => (FaceBlockValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override FaceBlockValues NewValues() => new();
+
     /// <summary>It is the room's rock, and glows no more than the rock does (the owner's, 2026-12-03, #4402).</summary>
     protected override bool GlowsFaintly => false;
 
     /// <summary>How near Samus must come, in pixels across and down, for it to look at her.</summary>
     [Export]
     public int TriggerDistance { get; set; } = 64;
-
-    /// <summary>The equipment the world must have given Samus for it to wake: not what she carried over from another.</summary>
-    [Export, DataValue("wakes_with")]
-    public string WakesWith { get; set; } = "";
-
-    /// <summary>How many updates each level of its glow lasts.</summary>
-    [Export, DataValue("glow_updates")]
-    public int GlowUpdates { get; set; } = 16;
 
     /// <summary>The name its glow's colours are asked under on its visual.</summary>
     private const string GlowColours = "face_block_glow";
@@ -87,12 +85,12 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     private static readonly PerPicture<ImageTexture> GlowMasks = new();
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _glowLevels = [.. data.List("glow").Select(ColourChange.Read)];
+        base.ReadValues();
+        _glowLevels = [.. Values.Glow.Select(ColourChange.From)];
         if (_glowLevels.Length == 0)
-            throw data.Problem("must give at least one level of its glow");
+            throw new InvalidDataException("A face block must be given at least one level of its glow.");
     }
 
     /// <summary>Set up, it glows from its first level if Samus already has what wakes it.</summary>
@@ -143,11 +141,11 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
         if (Visual is not { } visual)
             return;
         if (!_glowing)
-            (_glowing, _glowAt, _glowLeft) = (true, 0, GlowUpdates);
+            (_glowing, _glowAt, _glowLeft) = (true, 0, Values.GlowUpdates);
         else if (--_glowLeft > 0)
             return;
         else
-            (_glowAt, _glowLeft) = ((_glowAt + 1) % _glowLevels.Length, GlowUpdates);
+            (_glowAt, _glowLeft) = ((_glowAt + 1) % _glowLevels.Length, Values.GlowUpdates);
         _glowLevels[_glowAt].ShowOn(visual, GlowColours);
     }
 
@@ -256,5 +254,5 @@ public partial class FaceBlock : Enemy, Engine.World.ISetInRock
     }
 
     /// <summary>Whether the world has given Samus what wakes it.</summary>
-    private bool IsAwake => Room.Player.Inventory.Collected(WakesWith);
+    private bool IsAwake => Room.Player.Inventory.Collected(Values.WakesWith);
 }

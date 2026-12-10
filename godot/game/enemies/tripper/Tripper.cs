@@ -17,6 +17,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Tripper : Enemy
 {
+    /// <inheritdoc/>
+    public override TripperValues Values => (TripperValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override TripperValues NewValues() => new();
+
     /// <summary>How far it glides each update, as a number of pixels.</summary>
     [Export]
     public double Speed { get; set; } = 0.5;
@@ -24,14 +30,6 @@ public partial class Tripper : Enemy
     /// <summary>The mark of the speed curve its sinking and rising speed up to and stay at.</summary>
     [Export]
     public int FastestMark { get; set; } = 16;
-
-    /// <summary>How far below where it is placed it rides, in pixels.</summary>
-    [Export, DataValue("resting_depth")]
-    public int RestingDepth { get; set; } = 1;
-
-    /// <summary>The data file of the speed curve its sinking and rising follow.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
 
     private SpeedCurve? _curve;
     private int _restsAt;
@@ -42,8 +40,8 @@ public partial class Tripper : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
-        _restsAt = Position.Y.Whole + RestingDepth;
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
+        _restsAt = Position.Y.Whole + Values.RestingDepth;
         Play(Facing == Facing.Left ? "still_left" : "still_right");
     }
 

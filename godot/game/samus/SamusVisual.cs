@@ -74,26 +74,30 @@ public partial class SamusVisual : Node2D
     /// where the step shows no cover, and otherwise its "x" and "y" from her place, its "aim" and whether it lies
     /// "in_front" of her body.
     /// </summary>
-    public void ReadArmCannon(DataNode data)
+    public void ReadArmCannon(ArmCannonData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        _coverSteadyUpdates = data.Int("steady_updates");
-        _coverOffset = new Vector2I(data.Get("offset").Int("x"), data.Get("offset").Int("y"));
+        _coverSteadyUpdates = data.SteadyUpdates;
+        _coverOffset = new Vector2I(data.Offset.X, data.Offset.Y);
         _coverOpenedBy.Clear();
-        foreach (DataNode item in data.List("opened_by"))
-            _coverOpenedBy.Add(item.AsText());
+        foreach (string item in data.OpenedBy)
+            _coverOpenedBy.Add(item);
         _coverPictures.Clear();
-        foreach ((string aim, DataNode pictures) in data.Get("pictures").Entries())
-            _coverPictures[aim] = [.. pictures.Items().Select(picture => picture.AsText())];
+        foreach ((string aim, List<string> pictures) in data.Pictures)
+            _coverPictures[aim] = [.. pictures];
         if (_coverPictures.Values.Select(pictures => pictures.Length).Distinct().Count() != 1)
-            throw data.Problem("gives the cover's aims different numbers of pictures, or none");
+            throw new InvalidDataException("Samus's arm cannon gives the cover's aims different numbers of pictures, or none.");
         _coverPlaces.Clear();
-        foreach ((string timeline, DataNode steps) in data.Get("places").Entries())
+        foreach ((string timeline, List<ArmCannonPlaceData> steps) in data.Places)
         {
-            _coverPlaces[timeline] = [.. steps.Items().Select(step => step.Has("aim")
-                ? new CoverPlace(new Vector2I(step.Int("x"), step.Int("y")), step.Text("aim"), step.Flag("in_front"))
+            _coverPlaces[timeline] = [.. steps.Select(step => step.Aim is { } aim
+                ? new CoverPlace(
+                    new Vector2I(step.X ?? throw NoPlace(timeline), step.Y ?? throw NoPlace(timeline)), aim, step.InFront ?? throw NoPlace(timeline))
                 : (CoverPlace?)null)];
         }
+
+        static InvalidDataException NoPlace(string timeline) =>
+            new($"A step of the arm cannon's places in \"{timeline}\" gives an aim and not its x, y and whether it is in front.");
 
         (_coverSelected, _coverUnsteady, _coverPicture, _coverMoving) = ("", _coverSteadyUpdates, -1, 0);
         if (_cover is null)
@@ -112,13 +116,13 @@ public partial class SamusVisual : Node2D
     /// whole turn, clockwise, over its steps, so the step shown is how far the ball's rim has rolled, a step for each
     /// share of its round.
     /// </summary>
-    public void ReadBallRoll(DataNode data)
+    public void ReadBallRoll(BallRollData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        _rollLook = data.Text("look");
-        _rollRadius = data.Int("radius");
+        _rollLook = data.Look;
+        _rollRadius = data.Radius;
         if (_rollRadius <= 0)
-            throw data.Problem("gives the ball no radius");
+            throw new InvalidDataException("Samus's ball roll gives the ball no radius.");
     }
 
     /// <summary>Shows <paramref name="samus"/> as she is at the end of this update.</summary>
@@ -462,7 +466,7 @@ public partial class SamusVisual : Node2D
         // the suit she wears (she faces out of the screen in another pose) or for being short of energy (she
         // breathes faster), which is tried first; such a one never takes the place of a more exact timeline, so
         // short of energy she still shows her aim.
-        bool suited = samus.SuitWorn != "power", low = samus.Inventory.Amount(Amounts.Energy) <= samus.LowEnergy;
+        bool suited = samus.SuitWorn != "power", low = samus.Inventory.Amount(Amounts.Energy) <= samus.Values.LowEnergy;
         foreach (string name in (string[])[$"{look}_{facing}_{aim}", $"{look}_{facing}", look])
         {
             string[] inItsStead = [name + "_suited_low", name + "_low", name + "_suited", name];

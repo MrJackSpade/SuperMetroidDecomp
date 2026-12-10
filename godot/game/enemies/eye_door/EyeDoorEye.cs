@@ -34,33 +34,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class EyeDoorEye : Enemy
 {
+    /// <inheritdoc/>
+    public override EyeDoorEyeValues Values => (EyeDoorEyeValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override EyeDoorEyeValues NewValues() => new();
+
     /// <summary>The fact recorded once it is destroyed; it is placed only while that is not recorded.</summary>
     [Export]
     public string DestroyedFact { get; set; } = "";
-
-    /// <summary>How many missiles destroy it.</summary>
-    [Export, DataValue("hits_to_destroy")]
-    public int HitsToDestroy { get; set; } = 3;
-
-    /// <summary>The sound of a missile hurting it.</summary>
-    [Export, DataValue("hit_sound")]
-    public string HitSound { get; set; } = "";
-
-    /// <summary>The sound of a shot that does nothing to it.</summary>
-    [Export, DataValue("dud_sound")]
-    public string DudSound { get; set; } = "";
-
-    /// <summary>The sound of it spitting.</summary>
-    [Export, DataValue("spit_sound")]
-    public string SpitSound { get; set; } = "";
-
-    /// <summary>The effect of the smoke a hit knocks out of it.</summary>
-    [Export, DataValue("smoke_effect")]
-    public string SmokeEffect { get; set; } = "";
-
-    /// <summary>The effect of the puff of smoke of its destruction.</summary>
-    [Export, DataValue("puff_effect")]
-    public string PuffEffect { get; set; } = "";
 
     private enum Doing
     {
@@ -92,26 +74,26 @@ public partial class EyeDoorEye : Enemy
     private string Side => Facing == Facing.Left ? "left" : "right";
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        static Vector2I Blocks(DataNode at) => new(at.Int("x"), at.Int("y"));
-        static PixelOffset Offset(DataNode at) => PixelOffset.FromWhole(at.Int("x"), at.Int("y"));
-        static PixelVelocity Speed(DataNode at) => new(at.Distance("x"), at.Distance("y"));
-        static (int From, int Digits) Field(DataNode field) => (field.Int("from"), field.Int("digits"));
-        _wakeReach = Blocks(data.Get("wake_reach"));
-        _inFrontReach = Blocks(data.Get("in_front_reach"));
-        _pulseReach = Blocks(data.Get("pulse_reach"));
-        _spitFromLeft = Offset(data.Get("spit_from").Get("left"));
-        _spitFromRight = Offset(data.Get("spit_from").Get("right"));
-        _sweatFrom = Offset(data.Get("sweat_from"));
-        _sweatLeft = Speed(data.Get("sweat_launch").Get("left"));
-        _sweatRight = Speed(data.Get("sweat_launch").Get("right"));
-        DataNode smoke = data.Get("smoke");
-        _smokeAt = Offset(smoke);
-        _smokeAcross = Field(smoke.Get("across"));
-        _smokeDown = Field(smoke.Get("down"));
-        _puffAt = Offset(data.Get("puff_at"));
+        base.ReadValues();
+        static Vector2I Blocks(Point at) => new(at.X, at.Y);
+        static PixelOffset Offset(Point at) => PixelOffset.FromWhole(at.X, at.Y);
+        static PixelVelocity Speed(FinePoint at) => new(at.X, at.Y);
+        static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
+        _wakeReach = Blocks(Values.WakeReach);
+        _inFrontReach = Blocks(Values.InFrontReach);
+        _pulseReach = Blocks(Values.PulseReach);
+        _spitFromLeft = Offset(Values.SpitFrom.Left);
+        _spitFromRight = Offset(Values.SpitFrom.Right);
+        _sweatFrom = Offset(Values.SweatFrom);
+        _sweatLeft = Speed(Values.SweatLaunch.Left);
+        _sweatRight = Speed(Values.SweatLaunch.Right);
+        ScatterData smoke = Values.Smoke;
+        _smokeAt = PixelOffset.FromWhole(smoke.X, smoke.Y);
+        _smokeAcross = Field(smoke.Across);
+        _smokeDown = Field(smoke.Down);
+        _puffAt = Offset(Values.PuffAt);
     }
 
     /// <summary>It is a fitting of its room, as the cartridge's is: its turn comes with the room's objects.</summary>
@@ -154,17 +136,17 @@ public partial class EyeDoorEye : Enemy
         bool super = hit.Carries(new HitKind(HitKinds.SuperMissile));
         if (!super && !hit.Carries(new HitKind(HitKinds.Missile)))
         {
-            Sound(DudSound);
+            Sound(Values.DudSound);
             return;
         }
 
-        Sound(HitSound);
+        Sound(Values.HitSound);
         LeaveSmoke();
         LeaveSmoke();
         LeaveSmoke();
         LeaveSmoke();
-        _hits = super ? HitsToDestroy : _hits + 1;
-        if (_hits < HitsToDestroy)
+        _hits = super ? Values.HitsToDestroy : _hits + 1;
+        if (_hits < Values.HitsToDestroy)
         {
             Begin(Doing.Flinching, "flinching");
             return;
@@ -214,7 +196,7 @@ public partial class EyeDoorEye : Enemy
                 break;
             case "shoot":
                 Fire("spit", Position + (Facing == Facing.Left ? _spitFromLeft : _spitFromRight), PixelVelocity.Zero);
-                Sound(SpitSound);
+                Sound(Values.SpitSound);
                 break;
             case "smoke":
                 LeaveSmoke();
@@ -306,14 +288,14 @@ public partial class EyeDoorEye : Enemy
     private void LeaveSmoke()
     {
         RandomDraw roll = Random.Last;
-        if (Leave(SmokeEffect, Position + _smokeAt + PixelOffset.FromWhole(roll.Part(_smokeAcross.From, _smokeAcross.Digits), roll.Part(_smokeDown.From, _smokeDown.Digits))))
+        if (Leave(Values.SmokeEffect, Position + _smokeAt + PixelOffset.FromWhole(roll.Part(_smokeAcross.From, _smokeAcross.Digits), roll.Part(_smokeDown.From, _smokeDown.Digits))))
             Random.Draw();
     }
 
     /// <summary>Leaves the puff of its destruction on its middle. A number is drawn for it too, if it was made, as for any smoke of its.</summary>
     private void LeavePuff()
     {
-        if (Leave(PuffEffect, Position + _puffAt))
+        if (Leave(Values.PuffEffect, Position + _puffAt))
             Random.Draw();
     }
 
@@ -323,7 +305,7 @@ public partial class EyeDoorEye : Enemy
     /// shots, and with none free it is not made. Returns whether it was.
     /// </summary>
     private bool Leave(string effect, PixelPosition at) =>
-        effect.Length > 0 && Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, standing: Standing.Hindmost));
+        effect.Length > 0 && Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, standing: Standing.Hindmost));
 
     /// <summary>Whether Samus is within so many blocks of it, across and down.</summary>
     private bool IsSamusWithin(Vector2I blocks)

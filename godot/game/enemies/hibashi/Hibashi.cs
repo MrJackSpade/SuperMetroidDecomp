@@ -18,17 +18,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Hibashi : Enemy
 {
+    /// <inheritdoc/>
+    public override HibashiValues Values => (HibashiValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override HibashiValues NewValues() => new();
+
     /// <summary>How many updates it rests between bursts.</summary>
     [Export]
     public int RestUpdates { get; set; } = 64;
-
-    /// <summary>How many updates it waits before its first burst.</summary>
-    [Export, DataValue("first_wait")]
-    public int FirstWait { get; set; } = 1;
-
-    /// <summary>Half the width of the part of the flame that hurts, in pixels.</summary>
-    [Export, DataValue("half_width")]
-    public int HalfWidth { get; set; } = 8;
 
     private enum Doing
     {
@@ -49,7 +47,7 @@ public partial class Hibashi : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _rest = Countdown.Of(FirstWait);
+        _rest = Countdown.Of(Values.FirstWait);
         Flame.Enabled = false;
         Visual?.SetShown(false);
     }
@@ -69,7 +67,7 @@ public partial class Hibashi : Enemy
         if (parts.Length != 3 || parts[0] != "reach")
             return;
         int rise = int.Parse(parts[1], CultureInfo.InvariantCulture), halfHeight = int.Parse(parts[2], CultureInfo.InvariantCulture);
-        Flame.Rect = new PixelRect(-HalfWidth, -rise - halfHeight, HalfWidth * 2, halfHeight * 2);
+        Flame.Rect = new PixelRect(-Values.HalfWidth, -rise - halfHeight, Values.HalfWidth * 2, halfHeight * 2);
         Flame.Enabled = true;
     }
 

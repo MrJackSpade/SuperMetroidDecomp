@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Game.Sprites;
 
 /// <summary>
@@ -17,26 +15,25 @@ public sealed class SpriteSheetLayout
     /// <summary>The image the sheet's colours are drawn in, a block of each, row by row.</summary>
     public const string PaletteBlock = "palette_block";
 
-    private readonly JsonObject _images;
+    private readonly Dictionary<string, SpriteSheetImageData> _images;
     private readonly int _border;
     private readonly string[][] _rows;
 
     /// <summary>Every image's name by the pose, written as the layout writes it ("0x01"), and the animation frame that draw it.</summary>
     private readonly Dictionary<(string Pose, int Frame), List<string>> _drawing = [];
 
-    private SpriteSheetLayout(JsonObject layout)
+    private SpriteSheetLayout(SpriteSheetLayoutData layout)
     {
-        _images = layout["images"]?.AsObject() ?? throw new InvalidDataException("The sprite sheet layout has no images.");
-        _border = layout["border_size"]?.GetValue<int>() ?? throw new InvalidDataException("The sprite sheet layout has no border size.");
-        _rows = [.. (layout["layout"]?.AsArray() ?? throw new InvalidDataException("The sprite sheet layout has no rows."))
-            .Select(row => row!.AsArray().Select(name => name!.GetValue<string>()).ToArray())];
-        foreach ((string name, JsonNode? image) in _images)
+        _images = layout.Images;
+        _border = layout.BorderSize;
+        _rows = [.. layout.Layout.Select(row => row.ToArray())];
+        foreach ((string name, SpriteSheetImageData image) in _images)
         {
-            if (image!["used by"] is not JsonArray users)
+            if (image.UsedBy is not { } users)
                 continue;
-            foreach (JsonNode? user in users)
+            foreach (PoseFrame user in users)
             {
-                (string Pose, int Frame) key = (user![0]!.GetValue<string>(), user[1]!.GetValue<int>());
+                (string Pose, int Frame) key = (user.Pose, user.Frame);
                 if (!_drawing.TryGetValue(key, out List<string>? names))
                     _drawing[key] = names = [];
                 names.Add(name);
@@ -50,7 +47,17 @@ public sealed class SpriteSheetLayout
         string text = Godot.FileAccess.GetFileAsString(File);
         if (text.Length == 0)
             throw new IOException($"The sprite sheet layout {File} could not be read: {Godot.FileAccess.GetOpenError()}.");
-        return new SpriteSheetLayout(JsonNode.Parse(text)?.AsObject() ?? throw new InvalidDataException($"{File} is not a layout."));
+        var layout = new SpriteSheetLayoutData();
+        try
+        {
+            layout.Deserialize(text);
+        }
+        catch (Rebirth.Json.JsonReadException exception)
+        {
+            throw new InvalidDataException($"The sprite sheet layout {File} cannot be read: {exception.Message}", exception);
+        }
+
+        return new SpriteSheetLayout(layout);
     }
 
     /// <summary>
@@ -62,25 +69,45 @@ public sealed class SpriteSheetLayout
         _drawing.TryGetValue(($"0x{pose:X2}", frame), out List<string>? names) ? [.. names.Order(StringComparer.Ordinal)] : [];
 
     /// <summary>A property of an image, its own or the one it is made from's; null where neither has it.</summary>
-    private JsonNode? Property(string image, string key)
+    private T? Property<T>(string image, Func<SpriteSheetImageData, T?> property)
+        where T : class
     {
         for (string? name = image; name is not null;)
         {
-            JsonObject entry = _images[name]?.AsObject() ?? throw new InvalidDataException($"The sprite sheet layout has no image {name}.");
-            if (entry[key] is { } found)
+            SpriteSheetImageData entry = Image(name);
+            if (property(entry) is { } found)
                 return found;
-            name = entry["parent"]?.GetValue<string>();
+            name = entry.Parent;
         }
 
         return null;
     }
 
-    private static Box BoxOf(JsonNode node) => new(node[0]!.GetValue<int>(), node[1]!.GetValue<int>(), node[2]!.GetValue<int>(), node[3]!.GetValue<int>());
+    /// <inheritdoc cref="Property{T}(string, Func{SpriteSheetImageData, T})"/>
+    private T? Value<T>(string image, Func<SpriteSheetImageData, T?> property)
+        where T : struct
+    {
+        for (string? name = image; name is not null;)
+        {
+            SpriteSheetImageData entry = Image(name);
+            if (property(entry) is { } found)
+                return found;
+            name = entry.Parent;
+        }
+
+        return null;
+    }
+
+    private SpriteSheetImageData Image(string name) => _images.TryGetValue(name, out SpriteSheetImageData? entry)
+        ? entry
+        : throw new InvalidDataException($"The sprite sheet layout has no image {name}.");
+
+    private static Box BoxOf(List<int> box) => new(box[0], box[1], box[2], box[3]);
 
     /// <summary>The boxes an image is laid in, relative to Samus's middle: its dimensions, then its extra areas.</summary>
     public IReadOnlyList<Box> Boxes(string image) =>
-        [BoxOf(Property(image, "dimensions") ?? throw new InvalidDataException($"The sprite sheet layout's image {image} has no dimensions.")),
-            .. (Property(image, "extra area")?.AsArray() ?? []).Select(area => BoxOf(area!))];
+        [BoxOf(Property(image, entry => entry.Dimensions) ?? throw new InvalidDataException($"The sprite sheet layout's image {image} has no dimensions.")),
+            .. (Property(image, entry => entry.ExtraArea) ?? []).Select(BoxOf)];
 
     /// <summary>The top-left corner of all an image's boxes, where its cut picture lies relative to Samus's middle.</summary>
     public (int X, int Y) Corner(string image)
@@ -90,22 +117,22 @@ public sealed class SpriteSheetLayout
     }
 
     /// <summary>Whether the image is drawn under the images drawn with it: the cartridge's lower half of Samus.</summary>
-    public bool IsLower(string image) => Property(image, "force")?.GetValue<string>().Equals("lower", StringComparison.OrdinalIgnoreCase) == true;
+    public bool IsLower(string image) => Property(image, entry => entry.Force)?.Equals("lower", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>The cartridge's palette row the image is drawn in: the palette of the sprite's attributes.</summary>
     public int PaletteRow(string image)
     {
-        int attributes = Property(image, "palette") is { } palette ? Convert.ToInt32(palette.GetValue<string>()[2..], 16) : 0x28;
+        int attributes = Property(image, entry => entry.Palette) is { } palette ? Convert.ToInt32(palette[2..], 16) : 0x28;
         return (attributes >> 1) & 7;
     }
 
     /// <summary>The colours of the sheet's palette block the image is drawn in: the first, and the one past the last.</summary>
     public (int From, int To) Colours(string image) =>
-        Property(image, "import palette interval") is JsonArray interval ? (interval[0]!.GetValue<int>(), interval[1]!.GetValue<int>()) : (0, 15);
+        Property(image, entry => entry.ImportPaletteInterval) is { } interval ? (interval[0], interval[1]) : (0, 15);
 
-    private int Scale(string image) => Property(image, "scale")?.GetValue<int>() ?? 0;
+    private int Scale(string image) => Value(image, entry => entry.Scale) ?? 0;
 
-    private (int X, int Y) Shift(string image) => Property(image, "shift") is JsonArray shift ? (shift[0]!.GetValue<int>(), shift[1]!.GetValue<int>()) : (0, 0);
+    private (int X, int Y) Shift(string image) => Property(image, entry => entry.Shift) is { } shift ? (shift[0], shift[1]) : (0, 0);
 
     /// <summary>An image's box on the sheet: its boxes together, scaled and shifted.</summary>
     private Box Bounds(string image)
@@ -119,7 +146,7 @@ public sealed class SpriteSheetLayout
     }
 
     /// <summary>The space an image keeps before it (a negative spacer) or after it (a positive one), its own.</summary>
-    private int Spacer(string image) => _images[image]?["spacer"]?.GetValue<int>() ?? 0;
+    private int Spacer(string image) => Image(image).Spacer ?? 0;
 
     /// <summary>Cuts <paramref name="sheet"/> into its images, each by its name, as SpriteSomething cuts a sheet.</summary>
     public Dictionary<string, SheetPixels> Cut(SheetPixels sheet)

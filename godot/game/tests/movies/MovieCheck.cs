@@ -227,12 +227,12 @@ public sealed class MovieCheck
     }
 
     /// <summary>A place as the cartridge writes one: whole pixels, a point, and the part of a pixel in four hexadecimal digits.</summary>
-    private static string Place(Engine.Shared.Pixels place) => $"{place.Whole & 0xffff}.{place.Fraction:X4}";
+    private static string Place(Pixels place) => $"{place.Whole & 0xffff}.{place.Fraction:X4}";
 
     /// <summary>A speed as its size in pixels and parts of a pixel, with its sign before it.</summary>
-    private static string Speed(Engine.Shared.Pixels speed)
+    private static string Speed(Pixels speed)
     {
-        Engine.Shared.Pixels size = speed.Abs();
+        Pixels size = speed.Abs();
         return $"{(speed.IsNegative ? "-" : "")}{size.Whole}.{size.Fraction:X4}";
     }
 

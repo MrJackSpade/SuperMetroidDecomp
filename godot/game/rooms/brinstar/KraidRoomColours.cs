@@ -21,11 +21,12 @@ public partial class KraidRoomColours : RoomSequence
     /// <inheritdoc/>
     protected override void OnStarted()
     {
-        DataNode fades = Room.Content.ReadData(DataFile).Get("backdrop_fades");
-        IReadOnlyList<DataNode> sunk = fades.List("sunk");
+        var kraid = new KraidValues();
+        Room.Content.ReadData(DataFile, kraid.Deserialize);
+        List<ColourChangeData> sunk = kraid.BackdropFades.Sunk;
         if (sunk.Count == 0)
-            throw fades.Problem("must give at least one step of its backdrop's fade \"sunk\"");
-        Room.Recolour(Name, ColourChange.Read(sunk[^1]));
+            throw new ContentException(DataFile, "must give at least one step of its backdrop's fade \"sunk\".");
+        Room.Recolour(Name, ColourChange.From(sunk[^1]));
     }
 
     /// <summary>There is nothing to play: the colours were shown as it started.</summary>

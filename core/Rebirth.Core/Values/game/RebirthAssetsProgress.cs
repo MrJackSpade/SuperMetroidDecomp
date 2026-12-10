@@ -1,0 +1,22 @@
+namespace Rebirth.Values;
+
+/// <summary>
+/// How far the making of the game's assets has come: the assets are written from the ROM in a fixed number of parts,
+/// and file by file. The extractor's program prints one a line, and the game reads them as it shows its progress.
+/// </summary>
+[Rebirth.Json.JsonSerializable]
+[Rebirth.Json.JsonLine]
+public sealed partial class RebirthAssetsProgress
+{
+    /// <summary>What is being done, in words to show.</summary>
+    public string Doing { get; set; } = "";
+
+    /// <summary>How many parts of the writing have started.</summary>
+    public int Part { get; set; }
+
+    /// <summary>How many parts the writing has.</summary>
+    public int Parts { get; set; }
+
+    /// <summary>How many files have been written.</summary>
+    public int Files { get; set; }
+}

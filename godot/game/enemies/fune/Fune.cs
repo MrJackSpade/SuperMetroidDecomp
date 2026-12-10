@@ -15,6 +15,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Fune : Enemy
 {
+    /// <inheritdoc/>
+    public override FuneValues Values => (FuneValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override FuneValues NewValues() => new();
+
     /// <summary>How many updates pass between its spits. None, and it waits for Samus to come level instead.</summary>
     [Export]
     public int CooldownUpdates { get; set; }
@@ -26,10 +32,6 @@ public partial class Fune : Enemy
     /// <summary>How fast its fireball flies, as a number of pixels an update.</summary>
     [Export]
     public double LaunchSpeed { get; set; } = 2;
-
-    /// <summary>How far below its middle its mouth is, in pixels.</summary>
-    [Export, DataValue("mouth_drop")]
-    public int MouthDrop { get; set; }
 
     private Countdown _cooldown;
     private bool _spitting;
@@ -46,7 +48,7 @@ public partial class Fune : Enemy
     {
         if (cue == "fire")
         {
-            Fire("fireball", Position + PixelOffset.FromWhole(0, MouthDrop), new PixelVelocity(Facing.Toward(Pixels.FromNumber(LaunchSpeed)), Pixels.Zero));
+            Fire("fireball", Position + PixelOffset.FromWhole(0, Values.MouthDrop), new PixelVelocity(Facing.Toward(Pixels.FromNumber(LaunchSpeed)), Pixels.Zero));
         }
         else if (cue == "done")
         {

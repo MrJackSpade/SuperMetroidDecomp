@@ -32,7 +32,7 @@ public partial class GameOverMode : GameMode
 
     private const string SoundCue = "sound:";
 
-    private DataNode? _data;
+    private GameOverData? _data;
     private CinematicSprite? _baby;
     private CinematicSprite? _egg;
     private CinematicSprite? _cursor;
@@ -51,15 +51,17 @@ public partial class GameOverMode : GameMode
     /// <inheritdoc/>
     protected override void Enter()
     {
-        _data = Session.Content.ReadData(DataFile);
-        TimelineSet timelines = TimelineSet.ReadFrom(_data);
+        _data = new GameOverData();
+        Session.Content.ReadData(DataFile, _data.Deserialize);
+        GameOverData read = _data;
+        TimelineSet timelines = ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, read.Timelines));
         var layer = new ScreenLayer { Name = "Screen" };
         AddChild(layer);
-        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Backdrop) };
         layer.AddChild(backdrop);
         layer.AddChild(new Sprite2D
         {
-            Name = "Page", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("page")), TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            Name = "Page", Centered = false, Texture = Session.Content.LoadTexture(_data.Page), TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
         });
         _baby = CinematicSprite.Of(Session.Content, timelines.Get("baby"), Place("baby"));
         _egg = CinematicSprite.Of(Session.Content, timelines.Get("egg"), Place("baby"));
@@ -70,7 +72,7 @@ public partial class GameOverMode : GameMode
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
         // Its fades go a level of brightness an update, by the engine's own stepped fade.
-        _levels = _data.Int("fade_levels");
+        _levels = _data.FadeLevels;
         _fade.Levels = _levels;
         _fade.FadeIn(_levels);
     }
@@ -90,7 +92,7 @@ public partial class GameOverMode : GameMode
             Session.OpenUpdate();
         _closing = WaitsOutDisplayFrame ? ClosingSoundWork.None : ClosingSoundWork.Usual;
         ScreenFade fade = _fade ?? throw NotShown();
-        if (_blackUpdates < Data().Int("entry_black_updates"))
+        if (_blackUpdates < Data().EntryBlackUpdates)
         {
             // Every sound stops on its first update.
             if (_blackUpdates++ == 0)
@@ -122,7 +124,7 @@ public partial class GameOverMode : GameMode
             if (Session.Sounds.HasQueuedMusic)
                 return this;
             _musicAsked = true;
-            Session.Sounds.RequestMusic(Data().Text("music"));
+            Session.Sounds.RequestMusic(Data().Music);
             return this;
         }
 
@@ -152,7 +154,7 @@ public partial class GameOverMode : GameMode
             CinematicSprite cursor = _cursor ?? throw NotShown();
             cursor.Place = Place(_yes ? "cursor_yes" : "cursor_no");
             cursor.ShowPlace();
-            Session.Sounds.Request(Data().Text("move_sound"), channel: "menu");
+            Session.Sounds.Request(Data().MoveSound, channel: "menu");
         }
         else if (input.WasPressed(GameAction.Confirm))
         {
@@ -167,7 +169,7 @@ public partial class GameOverMode : GameMode
 
             _continues = _yes;
             fade.FadeOut(_levels);
-            _holdLeft = Data().Int("answer_hold_updates");
+            _holdLeft = Data().AnswerHoldUpdates;
         }
 
         return this;
@@ -177,7 +179,7 @@ public partial class GameOverMode : GameMode
     /// Whether the update finishes a wait for a frame of the display: in the old game the last of the black updates
     /// (after the sounds are stopped) and the one after the set-up.
     /// </summary>
-    private bool WaitsOutDisplayFrame => _blackUpdates == Data().Int("entry_black_updates") - 1 || (_setUp && !_setUpWaitedOut);
+    private bool WaitsOutDisplayFrame => _blackUpdates == Data().EntryBlackUpdates - 1 || (_setUp && !_setUpWaitedOut);
 
     /// <summary>Plays one update of the larva, its egg and the cursor.</summary>
     private void StepSprites()
@@ -203,11 +205,11 @@ public partial class GameOverMode : GameMode
 
     private PixelPosition Place(string name)
     {
-        DataNode at = Data().Get("places").Get(name);
-        return PixelPosition.FromWhole(at.Int("x"), at.Int("y"));
+        PlaceData at = Data().Places[name];
+        return PixelPosition.FromWhole(at.X, at.Y);
     }
 
-    private DataNode Data() => _data ?? throw NotShown();
+    private GameOverData Data() => _data ?? throw NotShown();
 
     private static InvalidOperationException NotShown() => new("The game over screen has not been shown.");
 }

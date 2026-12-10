@@ -29,53 +29,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Oum : Enemy
 {
-    /// <summary>How near across Samus must be, in pixels, to set it rolling, and to push or be pushed by it.</summary>
-    [Export, DataValue("pushing_reach_across")]
-    public int PushingReachAcross { get; set; } = 24;
+    /// <inheritdoc/>
+    public override OumValues Values => (OumValues)base.Values;
 
-    /// <summary>How near Samus's height must be to its own, in pixels, to push or be pushed by it.</summary>
-    [Export, DataValue("pushing_reach_down")]
-    public int PushingReachDown { get; set; } = 32;
-
-    /// <summary>How near across Samus must be, in pixels, for it to lunge.</summary>
-    [Export, DataValue("attack_reach")]
-    public int AttackReach { get; set; } = 32;
-
-    /// <summary>How many updates pass between its lunges at least.</summary>
-    [Export, DataValue("attack_cooldown")]
-    public int AttackCooldown { get; set; } = 129;
-
-    /// <summary>How many times it bounces before it lies still.</summary>
-    [Export, DataValue("settling_bounces")]
-    public int SettlingBounces { get; set; } = 3;
-
-    /// <summary>How far along the curve a bounce moves each update, in 256ths of a mark.</summary>
-    [Export, DataValue("bounce_step")]
-    public int BounceStep { get; set; } = 384;
-
-    /// <summary>The mark of the curve its fall speeds up to and stays at.</summary>
-    [Export, DataValue("fastest_fall_mark")]
-    public int FastestFallMark { get; set; } = 64;
-
-    /// <summary>How many marks of the curve each landing takes off its bounce.</summary>
-    [Export, DataValue("impact_loss_marks")]
-    public int ImpactLossMarks { get; set; } = 16;
-
-    /// <summary>How far it rolls each update, in pixels.</summary>
-    [Export, DataValue("roll_speed")]
-    public int RollSpeed { get; set; } = 1;
-
-    /// <summary>How much further ahead, in pixels, it feels for a wall while it rolls toward Samus near it.</summary>
-    [Export, DataValue("push_reach")]
-    public int PushReach { get; set; } = 16;
-
-    /// <summary>How far its touch shoves Samus aside, in pixels.</summary>
-    [Export, DataValue("shove_distance")]
-    public int ShoveDistance { get; set; } = 4;
-
-    /// <summary>The data file of the speed curve its bounces follow.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
+    /// <inheritdoc/>
+    protected override OumValues NewValues() => new();
 
     private enum Doing
     {
@@ -108,24 +66,25 @@ public partial class Oum : Enemy
     private readonly Dictionary<(string Pose, string Part), (string Shot, string Touch)> _parts = [];
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _poses = ColliderPoses.Read(data.Get("poses"), this);
+        base.ReadValues();
+        _poses = ColliderPoses.From(Values.Poses, this);
         _parts.Clear();
-        foreach ((string name, DataNode pose) in data.Get("poses").Entries())
+        foreach ((string name, OumPoseData pose) in Values.Poses)
         {
             // A picture the cartridge gives no boxes is a pose with no parts, and says nothing of them.
-            if (!pose.Has("shots"))
+            if (pose.Shots is not { } shots)
                 continue;
-            foreach ((string part, DataNode shot) in pose.Get("shots").Entries())
+            foreach ((string part, string shot) in shots)
             {
-                string touch = pose.Get("touches").Text(part);
-                if (shot.AsText() is not ("shell" or "soft"))
-                    throw shot.Problem($"is \"{shot.AsText()}\", which is not \"shell\" or \"soft\"");
+                if (pose.Touches is not { } touches || !touches.TryGetValue(part, out string? touch))
+                    throw new InvalidDataException($"The pose \"{name}\" says nothing of how its part \"{part}\" answers a touch.");
+                if (shot is not ("shell" or "soft"))
+                    throw new InvalidDataException($"The part \"{part}\" of the pose \"{name}\" answers shots as \"{shot}\", which is not \"shell\" or \"soft\".");
                 if (touch is not ("hurts" or "shoves"))
-                    throw pose.Get("touches").Get(part).Problem($"is \"{touch}\", which is not \"hurts\" or \"shoves\"");
-                _parts[(name, part)] = (shot.AsText(), touch);
+                    throw new InvalidDataException($"The part \"{part}\" of the pose \"{name}\" answers touches as \"{touch}\", which is not \"hurts\" or \"shoves\".");
+                _parts[(name, part)] = (shot, touch);
             }
         }
     }
@@ -133,10 +92,10 @@ public partial class Oum : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         Facing = Facing.Right;
-        _cooldown = Countdown.Of(AttackCooldown);
-        _bouncesLeft = SettlingBounces;
+        _cooldown = Countdown.Of(Values.AttackCooldown);
+        _bouncesLeft = Values.SettlingBounces;
         Play("idle_left");
         _showsPlacedIdle = true;
     }
@@ -226,14 +185,14 @@ public partial class Oum : Enemy
         if (PartMet(part).Touch == "hurts")
             base.Touch(part);
         if (!IsRiddenByPlayer(Riding.FeetAbove))
-            ShiftPlayer(PixelOffset.FromWhole(Target.X.Whole < Position.X.Whole ? -ShoveDistance : ShoveDistance, 0));
+            ShiftPlayer(PixelOffset.FromWhole(Target.X.Whole < Position.X.Whole ? -Values.ShoveDistance : Values.ShoveDistance, 0));
     }
 
     /// <inheritdoc/>
     protected override void Behave()
     {
         Facing samusSide = TowardPlayer;
-        bool near = Math.Abs(Target.Y.Whole - Position.Y.Whole) < PushingReachDown && Math.Abs(Target.X.Whole - Position.X.Whole) < PushingReachAcross;
+        bool near = Math.Abs(Target.Y.Whole - Position.Y.Whole) < Values.PushingReachDown && Math.Abs(Target.X.Whole - Position.X.Whole) < Values.PushingReachAcross;
         int beforeX = Position.X.Whole;
         bool wasStopped = _stopped;
         _stopped = false;
@@ -250,7 +209,7 @@ public partial class Oum : Enemy
                 if (Facing == Facing.Left)
                     _heading = Facing.Left;
                 Start(Facing == Facing.Left ? "idle_left" : "idle_right");
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= PushingReachAcross)
+                if (Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.PushingReachAcross)
                     break;
                 StartRolling();
                 break;
@@ -265,16 +224,16 @@ public partial class Oum : Enemy
                     // The floor has gone from under it: it drops, and bounces to rest again.
                     _place = 0;
                     _rising = false;
-                    _bouncesLeft = SettlingBounces;
+                    _bouncesLeft = Values.SettlingBounces;
                 }
 
                 if (wasStopped)
                     break;
                 _cooldown = _cooldown.Stepped();
-                if (_cooldown.IsOver && Math.Abs(Target.X.Whole - Position.X.Whole) < AttackReach && _mayAttack && _bouncesLeft == 0)
+                if (_cooldown.IsOver && Math.Abs(Target.X.Whole - Position.X.Whole) < Values.AttackReach && _mayAttack && _bouncesLeft == 0)
                 {
                     _heading = samusSide;
-                    _cooldown = Countdown.Of(AttackCooldown);
+                    _cooldown = Countdown.Of(Values.AttackCooldown);
                     Facing = _heading;
                     Start(Facing == Facing.Left ? "attack_left" : "attack_right");
                     _doing = Doing.Attacking;
@@ -340,8 +299,8 @@ public partial class Oum : Enemy
     /// </summary>
     private bool Roll(Facing? pushSide)
     {
-        Pixels reach = Pixels.FromWhole(_heading == pushSide ? PushReach : 0);
-        bool blocked = Room.Mover.MoveAcross(MovingBody(), _heading.Toward(Pixels.FromWhole(RollSpeed) + reach), MovesAcross).Blocked;
+        Pixels reach = Pixels.FromWhole(_heading == pushSide ? Values.PushReach : 0);
+        bool blocked = Room.Mover.MoveAcross(MovingBody(), _heading.Toward(Pixels.FromWhole(Values.RollSpeed) + reach), MovesAcross).Blocked;
         Position -= new PixelOffset(_heading.Toward(reach), Pixels.Zero);
         return blocked;
     }
@@ -352,19 +311,19 @@ public partial class Oum : Enemy
         SpeedCurve curve = _curve ?? throw new InvalidOperationException($"The Oum \"{Name}\" is not in a room.");
         if (!_rising)
         {
-            _place = Math.Min(_place + BounceStep, FastestFallMark * SpeedCurve.PartsPerMark);
+            _place = Math.Min(_place + Values.BounceStep, Values.FastestFallMark * SpeedCurve.PartsPerMark);
             if (!MoveDownWithRider(curve.SpeedAt(_place)))
                 return;
 
             _bouncesLeft--;
-            _place -= ImpactLossMarks * SpeedCurve.PartsPerMark;
+            _place -= Values.ImpactLossMarks * SpeedCurve.PartsPerMark;
             if (_place < 0)
                 _bouncesLeft = 0;
             _rising = true;
             return;
         }
 
-        _place -= BounceStep;
+        _place -= Values.BounceStep;
         if (_place < 0)
         {
             _place = 0;

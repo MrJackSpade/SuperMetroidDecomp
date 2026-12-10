@@ -22,6 +22,12 @@ namespace Game.Objects;
 /// </remarks>
 public partial class Etecoon : Creature
 {
+    /// <inheritdoc/>
+    public override EtecoonValues Values => (EtecoonValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override EtecoonValues NewValues() => new();
+
     /// <summary>What an Etecoon does once it has climbed the shaft.</summary>
     public enum Routes
     {
@@ -72,18 +78,6 @@ public partial class Etecoon : Creature
     /// <summary>How fast things fall here, in pixels an update each update.</summary>
     [Export]
     public double Gravity { get; set; } = 0.109375;
-
-    /// <summary>Its cry as it wakes, by name.</summary>
-    [Export, DataValue("wake_sound")]
-    public string WakeSound { get; set; } = "";
-
-    /// <summary>The sound of it hopping.</summary>
-    [Export, DataValue("jump_sound")]
-    public string JumpSound { get; set; } = "";
-
-    /// <summary>The sound of it kicking off a wall.</summary>
-    [Export, DataValue("wall_sound")]
-    public string WallSound { get; set; } = "";
 
     private enum Doing
     {
@@ -162,7 +156,7 @@ public partial class Etecoon : Creature
                 if (!WithinDown(samus, 128))
                     break;
                 if (CriesOnWaking)
-                    Sound(WakeSound);
+                    Sound(Values.WakeSound);
                 Play("flexing", restart: true);
                 (_doing, _timer) = (Doing.Flexing, 256);
                 break;
@@ -246,7 +240,7 @@ public partial class Etecoon : Creature
                     Head(right: !_headsRight);
                     (_doing, _timer) = (Doing.WallPause, 8);
                     if (samus.Position.X.Whole >= HeardFromSamusX)
-                        Sound(WallSound);
+                        Sound(Values.WallSound);
                     break;
                 }
 
@@ -445,7 +439,7 @@ public partial class Etecoon : Creature
     private void JumpCry(Player samus)
     {
         if (samus.Position.X.Whole >= HeardFromSamusX)
-            Sound(JumpSound);
+            Sound(Values.JumpSound);
     }
 
     /// <summary>While the room shakes it stops what it is doing for a while, holding the picture it is on.</summary>

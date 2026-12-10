@@ -60,40 +60,43 @@ public sealed class SamusColours
     /// <summary>How many times the colouring she shows has changed.</summary>
     private int _change;
 
-    private SamusColours(DataNode data)
+    private SamusColours(SamusColoursData data, string file)
     {
-        _file = data.File;
-        foreach ((string name, DataNode places) in data.Get("shades").Entries())
-            _shades[name] = [.. places.Entries().Select(place => (place.Key, ColourChange.ReadSwaps(place.Value)))];
-        foreach ((string name, DataNode glow) in data.Get("glows").Entries())
+        _file = file;
+        foreach ((string name, ColourChangeData places) in data.Shades)
+            _shades[name] = [.. places.Select(place => (place.Key, ColourChange.SwapsFrom(place.Value)))];
+        foreach ((string name, SamusGlowData glow) in data.Glows)
         {
-            SamusGlow read = SamusGlow.Read(glow);
+            SamusGlow read = SamusGlow.From(glow);
             foreach (SamusGlowStep step in read.Steps)
                 Known(step.Shade);
             _glows[name] = read;
         }
 
-        foreach ((string suit, DataNode shade) in data.Get("suits").Entries())
-            _suits[suit] = Known(shade.AsText());
-        foreach ((string suit, DataNode shade) in data.Get("drain_flash").Entries())
-            _drainFlash[suit] = Known(shade.AsText());
-        foreach ((string beams, DataNode shade) in data.Get("beams").Entries())
-            _beams[beams] = Known(shade.AsText());
-        DataNode death = data.Get("death");
-        foreach ((string suit, DataNode steps) in death.Get("suits").Entries())
-            _deathSuits[suit] = [.. steps.Items().Select(shade => Known(shade.AsText()))];
-        _deathSuitless = [.. death.List("suitless").Select(shade => Known(shade.AsText()))];
-        _deathWhiteout = [.. death.List("whiteout").Select(shade => Known(shade.AsText()))];
-        Hurt = Known(data.Text("hurt"));
-        Suit = Known(data.Text("starting"));
-        Beams = Known(data.Text("starting_beams"));
+        foreach ((string suit, string shade) in data.Suits)
+            _suits[suit] = Known(shade);
+        foreach ((string suit, string shade) in data.DrainFlash)
+            _drainFlash[suit] = Known(shade);
+        foreach ((string beams, string shade) in data.Beams)
+            _beams[beams] = Known(shade);
+        SamusDeathColoursData death = data.Death;
+        foreach ((string suit, List<string> steps) in death.Suits)
+            _deathSuits[suit] = [.. steps.Select(Known)];
+        _deathSuitless = [.. death.Suitless.Select(Known)];
+        _deathWhiteout = [.. death.Whiteout.Select(Known)];
+        Hurt = Known(data.Hurt);
+        Suit = Known(data.Starting);
+        Beams = Known(data.StartingBeams);
     }
 
-    /// <summary>Reads her colours from their data file.</summary>
-    public static SamusColours Read(DataNode data)
+    /// <summary>Reads her colours from their data file, <paramref name="path"/>.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or names a colouring it does not give.</exception>
+    public static SamusColours Read(ContentLibrary content, string path)
     {
-        ArgumentNullException.ThrowIfNull(data);
-        return new SamusColours(data);
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new SamusColoursData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => new SamusColours(data, path));
     }
 
     /// <summary>The colouring her suit shows now, by name.</summary>

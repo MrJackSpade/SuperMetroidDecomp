@@ -41,6 +41,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Ridley : Enemy
 {
+    /// <inheritdoc/>
+    public override RidleyValues Values => (RidleyValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override RidleyValues NewValues() => new();
+
     /// <summary>
     /// A plasma beam stops on it in Norfair, as the cartridge's does there: it is one of the few a beam does not pass
     /// through. Aboard Ceres the cartridge's own answer to its shots lets a plasma beam fly on.
@@ -57,42 +63,6 @@ public partial class Ridley : Enemy
 
     /// <summary>The least and greatest places its middle may be, in the room's pixels.</summary>
     private Rect2I FlightBounds { get; set; }
-
-    /// <summary>How many updates pass, once Samus is in the room, before its eyes show.</summary>
-    [Export, DataValue("reveal_delay")]
-    public int RevealDelay { get; set; } = 171;
-
-    /// <summary>How many steps its eyes, and then its body, take to come out of the dark.</summary>
-    [Export, DataValue("fade_steps")]
-    public int FadeSteps { get; set; } = 16;
-
-    /// <summary>How many updates each step of its eyes' showing lasts.</summary>
-    [Export, DataValue("eye_fade_step_updates")]
-    public int EyeFadeStepUpdates { get; set; } = 1;
-
-    /// <summary>How many updates its eyes glow alone before the rest of it begins to show.</summary>
-    [Export, DataValue("eye_hold_updates")]
-    public int EyeHoldUpdates { get; set; } = 48;
-
-    /// <summary>How many updates each step of its body's showing lasts.</summary>
-    [Export, DataValue("body_fade_step_updates")]
-    public int BodyFadeStepUpdates { get; set; } = 2;
-
-    /// <summary>The angle the first of its tail tip's pictures begins at, in 256ths of a turn from straight down toward the right.</summary>
-    [Export, DataValue("tail_tip_arc_start")]
-    public int TailTipArcStart { get; set; } = -8;
-
-    /// <summary>How many updates pass between its body showing and its roar.</summary>
-    [Export, DataValue("before_roar_updates")]
-    public int BeforeRoarUpdates { get; set; } = 5;
-
-    /// <summary>The harm its tail's tip does.</summary>
-    [Export, DataValue("tail_damage")]
-    public int TailDamage { get; set; } = 120;
-
-    /// <summary>Its roar, by name.</summary>
-    [Export, DataValue("roar_sound")]
-    public string RoarSound { get; set; } = "";
 
     /// <summary>The steps of its showing itself.</summary>
     private enum Reveal
@@ -183,38 +153,38 @@ public partial class Ridley : Enemy
         ClawHeight switch { Claws.Standing => 35, Claws.Half => 46, _ => 56 });
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        foreach ((List<string> pictures, string name) in new[] { (_wingPictures, "wing_pictures"), (_tailPictures, "tail_pictures"), (_tailTipPictures, "tail_tip_pictures") })
+        base.ReadValues();
+        foreach ((List<string> pictures, List<string> given) in new[] { (_wingPictures, Values.WingPictures), (_tailPictures, Values.TailPictures), (_tailTipPictures, Values.TailTipPictures) })
         {
             pictures.Clear();
-            pictures.AddRange(data.List(name).Select(picture => picture.AsText()));
+            pictures.AddRange(given);
         }
 
         if (_wingPictures.Count == 0 || _tailPictures.Count != Tail.Links.Count - 1 || _tailTipPictures.Count == 0)
-            throw data.Problem("must list its wing pictures, a picture for each link of its tail but the tip, and the tip's pictures");
+            throw new InvalidDataException("Ridley must be given his wing pictures, a picture for each link of his tail but the tip, and the tip's pictures.");
         _poseBoxes.Clear();
-        foreach ((string picture, DataNode boxes) in data.Get("pose_boxes").Entries())
-            _poseBoxes[picture] = [.. boxes.Items().Select(box => new PixelRect(box.Int("left"), box.Int("top"), box.Int("width"), box.Int("height")))];
-        DataNode bounds = data.Get("flight_bounds");
-        FlightBounds = new Rect2I(bounds.Int("left"), bounds.Int("top"), bounds.Int("right") - bounds.Int("left"), bounds.Int("bottom") - bounds.Int("top"));
-        DataNode colours = data.Get("colours");
-        _hiddenColours = ColourChange.Read(colours.Get("hidden"));
+        foreach ((string picture, List<Box> boxes) in Values.PoseBoxes)
+            _poseBoxes[picture] = [.. boxes.Select(box => new PixelRect(box.Left, box.Top, box.Width, box.Height))];
+        EdgesData bounds = Values.FlightBounds;
+        FlightBounds = new Rect2I(bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top);
+        RidleyColoursData colours = Values.Colours;
+        _hiddenColours = ColourChange.From(colours.Hidden);
         _eyeColours.Clear();
-        _eyeColours.AddRange(colours.List("eyes").Select(ColourChange.Read));
+        _eyeColours.AddRange(colours.Eyes.Select(ColourChange.From));
         _bodyColours.Clear();
-        _bodyColours.AddRange(colours.List("body").Select(ColourChange.Read));
-        if (_eyeColours.Count != FadeSteps || _bodyColours.Count != FadeSteps - 1)
-            throw colours.Problem("must give its eyes' colours for each step of their showing, and its body's for each step of its showing but the last");
+        _bodyColours.AddRange(colours.Body.Select(ColourChange.From));
+        if (_eyeColours.Count != Values.FadeSteps || _bodyColours.Count != Values.FadeSteps - 1)
+            throw new InvalidDataException("Ridley must be given his eyes' colours for each step of their showing, and his body's for each step of its showing but the last.");
         if (OnCeres)
         {
-            _ownColours = ColourChange.Read(colours.Get("own"));
-            ReadCeresBands(data);
+            _ownColours = ColourChange.From(colours.Own ?? throw new InvalidDataException("Ridley aboard Ceres must be given his own colours."));
+            ReadCeresBands();
         }
         else
         {
-            ReadNorfairValues(data);
+            ReadNorfairValues();
         }
     }
 
@@ -337,7 +307,7 @@ public partial class Ridley : Enemy
     {
         AlwaysActive = true;
         Revealing = Reveal.Delay;
-        _wait = RevealDelay;
+        _wait = Values.RevealDelay;
         Play($"standing_{Side}", restart: true);
         // The map is hidden for as long as his room lasts, and nothing of it is explored there.
         Room.MapShown = false;
@@ -385,9 +355,9 @@ public partial class Ridley : Enemy
     private void OnOpeningRoar()
     {
         if (OnCeres)
-            _roarHold = RoarHoldUpdates;
+            _roarHold = Values.RoarHoldUpdates;
         else
-            _revealLeft = ArenaRevealUpdates;
+            _revealLeft = Values.ArenaRevealUpdates;
     }
 
     /// <summary>Whether it may take off yet, asked each update once its roar has begun.</summary>
@@ -422,8 +392,8 @@ public partial class Ridley : Enemy
             case Reveal.FadeInEyes:
                 // Its eyes fade in a step at a time, and then glow alone a while; the fade is over on the update
                 // after the last of those.
-                _fadeColours = _eyeColours[Math.Min(FadeSteps - 1, _fade / EyeFadeStepUpdates)];
-                if (++_fade <= FadeSteps * EyeFadeStepUpdates + EyeHoldUpdates)
+                _fadeColours = _eyeColours[Math.Min(Values.FadeSteps - 1, _fade / Values.EyeFadeStepUpdates)];
+                if (++_fade <= Values.FadeSteps * Values.EyeFadeStepUpdates + Values.EyeHoldUpdates)
                     break;
                 (Revealing, _fade) = (Reveal.FadeInBody, 0);
                 IsInMotion = true;
@@ -432,10 +402,10 @@ public partial class Ridley : Enemy
             case Reveal.FadeInBody:
                 // The rest of it fades in a step at a time; its last step is its own colours. Each step, the first
                 // too, shows on the last of its updates, as the old game's fade starts a step's length late.
-                if (++_fade % BodyFadeStepUpdates != 0)
+                if (++_fade % Values.BodyFadeStepUpdates != 0)
                     break;
-                int bodyStep = _fade / BodyFadeStepUpdates - 1;
-                if (bodyStep < FadeSteps - 1)
+                int bodyStep = _fade / Values.BodyFadeStepUpdates - 1;
+                if (bodyStep < Values.FadeSteps - 1)
                 {
                     _fadeColours = _bodyColours[bodyStep];
                     break;
@@ -446,7 +416,7 @@ public partial class Ridley : Enemy
                 OutlineCatchesLight(false);
                 IsIntangible = false;
                 Revealing = Reveal.WaitBeforeRoar;
-                _wait = BeforeRoarUpdates;
+                _wait = Values.BeforeRoarUpdates;
                 if (FightMusic.Length > 0)
                     Room.Session.Sounds.RequestMusic(FightMusic);
                 break;
@@ -487,7 +457,7 @@ public partial class Ridley : Enemy
         {
             case "roar":
                 IsRoaring = true;
-                Sound(RoarSound);
+                Sound(Values.RoarSound);
                 break;
 
             case "stop_roaring":
@@ -876,11 +846,11 @@ public partial class Ridley : Enemy
         // The tip hurts her as a thing apart from its body, whatever her body is: no attack of her body answers it,
         // as the cartridge's tail lands its touch on her directly.
         var away = PixelOffset.FromWhole(samus.Position.X.Whole >= tip.X.Whole ? 1 : -1, 0);
-        samus.TakeHit(new Hit(TailDamage, HitSide.Enemies, HitKind.Contact) { Direction = away }, samus.Hurtbox);
+        samus.TakeHit(new Hit(Values.TailDamage, HitSide.Enemies, HitKind.Contact) { Direction = away }, samus.Hurtbox);
     }
 
     /// <summary>Which of its tail tip's pictures shows, by the way the tip points.</summary>
-    private int TailTipPicture => Turns.Wrap(Tail.Tip.Pointing - TailTipArcStart) * _tailTipPictures.Count / Turns.PerTurn;
+    private int TailTipPicture => Turns.Wrap(Tail.Tip.Pointing - Values.TailTipArcStart) * _tailTipPictures.Count / Turns.PerTurn;
 
     /// <summary>Puts one of the armoured places of its tail where the tail is.</summary>
     private void PlaceArmour(string name, PixelPosition at, int reach)

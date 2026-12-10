@@ -129,10 +129,12 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     private const int EyeGlowUpdates = 111, Sparks = 4;
 
     /// <summary>The eyes' pictures while they glow, and for how long each.</summary>
-    private static readonly (string Picture, int Updates)[] Glow = [("dim", 12), ("dark", 12), ("dim", 12), ("bright", 16)];
+    private static readonly (Func<StatueData, string> Picture, int Updates)[] Glow =
+        [(statue => statue.Dim, 12), (statue => statue.Dark, 12), (statue => statue.Dim, 12), (statue => statue.Bright, 16)];
 
     /// <summary>The eyes' pictures while a guardian is let go.</summary>
-    private static readonly (string Picture, int Updates)[] Release = [("dim", 16), ("dark", 16), ("released", 192), ("released", 128)];
+    private static readonly (Func<StatueData, string> Picture, int Updates)[] Release =
+        [(statue => statue.Dim, 16), (statue => statue.Dark, 16), (statue => statue.Released, 192), (statue => statue.Released, 128)];
 
     private readonly Guardian[] _guardians =
     [
@@ -166,7 +168,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     /// </summary>
     private readonly List<Effect> _dustHolds = [];
     private readonly List<(Effect Soul, Pixels Speed)> _souls = [];
-    private DataNode? _data;
+    private StatueHallData? _data;
     private Vector2 _statueHome;
     private Releases _releases;
     private Descent _descent;
@@ -216,14 +218,15 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     private void Begin(Room room)
     {
         _begun = true;
-        _data = room.Content.ReadData(DataFile);
+        _data = new StatueHallData();
+        room.Content.ReadData(DataFile, _data.Deserialize);
         _statueHome = StatueNode().Position;
-        _floorCrumble = PatchSequence.Read(Data().Get("floor_crumble"));
+        _floorCrumble = ContentLibrary.Made(DataFile, () => PatchSequence.From(Data().FloorCrumble));
         (_dustRoundsLeft, _dustWait) = (0, 0);
         ActorVisual footing = Visual("Base");
         footing.Bind(room.Content);
-        footing.PictureOffset = Offset(Data().Get("base").Get("offset"));
-        footing.Show(Data().Get("base").Text("picture"));
+        footing.PictureOffset = Offset(Data().Base.Offset);
+        footing.Show(Data().Base.Picture);
         (_releases, _settled, _sunk) = (Releases.None, false, Pixels.Zero);
         _rumble.StartOver();
         _firstGlow.Clear();
@@ -235,20 +238,20 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         foreach (Guardian guardian in _guardians)
         {
             (guardian.Stage, guardian.Frame, guardian.Left, guardian.GreyingFor) = (Stage.Entering, -1, 0, -1);
-            DataNode pictures = Data().Get("statues").Get(guardian.Name.ToLowerInvariant());
-            guardian.GreyingUpdates = [.. pictures.List("greying_updates").Select(updates => updates.AsInt())];
+            StatueData pictures = StatueOf(guardian);
+            guardian.GreyingUpdates = [.. pictures.GreyingUpdates];
             if (guardian.GreyingUpdates.Count < 2)
-                throw pictures.Problem("gives fewer than two steps of greying");
+                throw new ContentException(DataFile, $"gives the statue of {guardian.Name} fewer than two steps of greying.");
             Visual(guardian.Name).Bind(room.Content);
-            Visual(guardian.Name).PictureOffset = Offset(pictures.Get("offset"));
-            Visual(guardian.Name + "Grey").PictureOffset = Offset(pictures.Get("grey_offset"));
+            Visual(guardian.Name).PictureOffset = Offset(pictures.Offset);
+            Visual(guardian.Name + "Grey").PictureOffset = Offset(pictures.GreyOffset);
             ActorVisual grey = Visual(guardian.Name + "Grey");
             grey.Bind(room.Content);
-            grey.Show(Picture(guardian, "grey"));
+            grey.Show(StatueOf(guardian).Grey);
             grey.Tint(new Color(1, 1, 1, 0));
 
             // A guardian that is part of the backdrop lies behind the room's tiles with it, so the floor hides it as it sinks.
-            if (!pictures.Flag("in_room"))
+            if (!pictures.InRoom)
             {
                 foreach (ActorVisual visual in new[] { Visual(guardian.Name), grey })
                     (visual.ZAsRelative, visual.ZIndex) = (false, RoomDepth.BehindRoom);
@@ -324,13 +327,13 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
                     {
                         // It was let go before: it is grey, and has nothing more to do.
                         FinishRelease(guardian);
-                        Visual(guardian.Name).Show(Picture(guardian, "released"));
+                        Visual(guardian.Name).Show(StatueOf(guardian).Released);
                         Visual(guardian.Name + "Grey").Tint(Colors.White);
                         guardian.Stage = Stage.Done;
                         return;
                     }
 
-                    Show(guardian, "bright", guardian.FirstUpdates);
+                    Show(guardian, statue => statue.Bright, guardian.FirstUpdates);
                     guardian.Frame = 0;
                     return;
                 }
@@ -373,12 +376,12 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
                     case 2:
                         // A light gathers at its eyes; it is the light that bursts, so one the room has no place
                         // for bursts into nothing.
-                        if (Leave(room, guardian, "eye_glow", eye) is not null)
+                        if (Leave(room, guardian, statue => statue.EyeGlow, eye) is not null)
                             _glows.Add((eye, EyeGlowUpdates, guardian));
                         break;
                     case 3:
                         // Its spirit leaves it, and it begins to turn grey.
-                        if (Leave(room, guardian, "soul", eye) is { } soul)
+                        if (Leave(room, guardian, statue => statue.Soul, eye) is { } soul)
                             _souls.Add((soul, Pixels.FromWhole(-4)));
                         guardian.GreyingFor = 0;
                         break;
@@ -409,9 +412,9 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         _firstGlow.Remove(guardian);
     }
 
-    private void Show(Guardian guardian, string picture, int updates)
+    private void Show(Guardian guardian, Func<StatueData, string> picture, int updates)
     {
-        Visual(guardian.Name).Show(Picture(guardian, picture));
+        Visual(guardian.Name).Show(picture(StatueOf(guardian)));
         guardian.Left = updates;
     }
 
@@ -429,12 +432,12 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
 
             // The light bursts: the room shakes, and its sparks fly up and out.
             _glows.RemoveAt(index);
-            room.Session.Sounds.Request(Data().Text("release_sound"), channel: "room");
+            room.Session.Sounds.Request(Data().ReleaseSound, channel: "room");
             room.SustainShake(1, ShakeUpdates, ShakeWay.Down, ShakeReach.Tiles);
             for (int spark = 0; spark < Sparks; spark++)
             {
                 // A spark the room has no place for is not made, and draws no number for its way.
-                if (Leave(room, of, "particle", at) is not { } made)
+                if (Leave(room, of, statue => statue.Particle, at) is not { } made)
                     continue;
                 // Across a pixel and up four at the peak, each by the cartridge's sine in 256ths with nothing dropped.
                 int angle = room.Session.Random.Draw().Part(0, 6) - 32;
@@ -452,10 +455,10 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
             spark.Position += speed.OverOneUpdate;
             bool isUnder = surface is { } after && spark.Position.Y >= after;
             if (wasUnder != isUnder && surface is { } line)
-                Leave(room, from, "splash", new PixelPosition(spark.Position.X, line - Pixels.FromWhole(4)));
+                Leave(room, from, statue => statue.Splash, new PixelPosition(spark.Position.X, line - Pixels.FromWhole(4)));
 
             // Every twelfth update, half-way through its turn, a spark leaves a tail behind it.
-            if (age % 12 == 6 && Leave(room, from, "tail", spark.Position) is { } tail)
+            if (age % 12 == 6 && Leave(room, from, statue => statue.Tail, spark.Position) is { } tail)
                 _tails.Add((tail, 0));
             if (spark.Position.Y.Whole >= 256)
             {
@@ -518,16 +521,16 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         }
 
         room.SustainShake(2, ShakeUpdates, ShakeWay.Down, ShakeReach.TilesAndBackdrops);
-        _rumble.Step(room, Data().Text("quake_sound"), chanceAt: 0);
+        _rumble.Step(room, Data().QuakeSound, chanceAt: 0);
 
         if (_descent == Descent.Holding)
         {
             if (--_wait > 0)
                 return;
-            (_dustRoundsLeft, _dustWait) = (Data().Int("dust_rounds"), 0);
+            (_dustRoundsLeft, _dustWait) = (Data().DustRounds, 0);
 
             // The puffs of dust take their places once, for every round they are raised.
-            for (int puff = 0; puff < Data().Int("dust_puffs"); puff++)
+            for (int puff = 0; puff < Data().DustPuffs; puff++)
             {
                 Effect hold = Effect.HoldingPlace(DustAt);
                 if (room.Spawn(hold))
@@ -611,12 +614,12 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         }
 
         _dustRoundsLeft--;
-        _dustWait = Data().Int("dust_updates");
-        DataNode scatter = Data().Get("dust_scatter");
-        FrameTimeline dust = FrameTimeline.Read(room.Content.ReadData(Data().Text("dust")));
+        _dustWait = Data().DustUpdates;
+        DustScatterData scatter = Data().DustScatter;
+        FrameTimeline dust = FrameTimeline.Read(room.Content, Data().Dust);
         for (int puff = 0; puff < _dustHolds.Count; puff++)
         {
-            PixelOffset thrown = room.Session.Random.Scatter(scatter.Int("width"), scatter.Int("height"), scatter.Int("middle_x"), scatter.Int("middle_y"));
+            PixelOffset thrown = room.Session.Random.Scatter(scatter.Width, scatter.Height, scatter.MiddleX, scatter.MiddleY);
             room.Spawn(Effect.Of(dust, DustAt + thrown));
         }
     }
@@ -625,27 +628,28 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
     private static PixelPosition DustAt => PixelPosition.FromWhole(128, 188);
 
     /// <summary>A place from the statue, as its data gives one.</summary>
-    private static Vector2I Offset(DataNode offset) => new(offset.Int("x"), offset.Int("y"));
+    private static Vector2I Offset(Point offset) => new(offset.X, offset.Y);
 
     /// <summary>So many 256ths of a pixel.</summary>
     private static Pixels TwoFiftySixths(int count) => Pixels.FromParts(count >> 8, (count & 255) * 256);
 
-    private Effect? Leave(Room room, Guardian guardian, string name, PixelPosition at)
+    private Effect? Leave(Room room, Guardian guardian, Func<StatueData, string> leaves, PixelPosition at)
     {
-        string file = Data().Get("statues").Get(guardian.Name.ToLowerInvariant()).Text(name);
+        string file = leaves(StatueOf(guardian));
         if (file.Length == 0)
             return null;
         // Each is one of the enemies' shots on the cartridge: it holds one of the room's places, and with none free it is
         // not made.
-        Effect effect = Effect.Of(FrameTimeline.Read(room.Content.ReadData(file)), at, holdsPlace: true);
+        Effect effect = Effect.Of(FrameTimeline.Read(room.Content, file), at, holdsPlace: true);
         // It is cut in its own guardian's light.
         return room.Spawn(effect) ? effect : null;
     }
 
-    private string Picture(Guardian guardian, string which) =>
-        Data().Get("statues").Get(guardian.Name.ToLowerInvariant()).Text(which);
+    private StatueData StatueOf(Guardian guardian) => Data().Statues.TryGetValue(guardian.Name.ToLowerInvariant(), out StatueData? statue)
+        ? statue
+        : throw new ContentException(DataFile, $"gives no statue of {guardian.Name}.");
 
-    private DataNode Data() => _data ?? throw new InvalidOperationException("The statue hall has not begun.");
+    private StatueHallData Data() => _data ?? throw new InvalidOperationException("The statue hall has not begun.");
 
     private Node2D StatueNode() => GetNode(Statue) as Node2D
         ?? throw new InvalidOperationException($"The statue hall \"{Name}\" is given \"{Statue}\" as its statue, which is nothing that can be moved.");

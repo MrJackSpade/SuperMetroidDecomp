@@ -20,6 +20,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Puyo : Enemy
 {
+    /// <inheritdoc/>
+    public override PuyoValues Values => (PuyoValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override PuyoValues NewValues() => new();
+
     /// <summary>How many updates it rests between hops.</summary>
     [Export]
     public int HopCooldown { get; set; } = 32;
@@ -27,10 +33,6 @@ public partial class Puyo : Enemy
     /// <summary>How near across Samus must be, in pixels, for its ordinary hop to be the big one.</summary>
     [Export]
     public int BigHopDistance { get; set; } = 96;
-
-    /// <summary>The data file of the speed curve its hops follow.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
 
     private const string Small = "small", Big = "big", Long = "long", Giant = "giant",
         DroppedSmall = "dropped_small", DroppedBig = "dropped_big";
@@ -68,21 +70,18 @@ public partial class Puyo : Enemy
     private bool _dropping;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _hops.Clear();
-        foreach ((string name, DataNode hop) in data.Get("hops").Entries())
-        {
-            _hops[name] = new HopValues(
-                hop.Int("height"), hop.Int("across"), hop.Int("search_step"), hop.Int("curve_step"), hop.Distance("drop_speed"));
-        }
+        foreach ((string name, PuyoHopData hop) in Values.Hops)
+            _hops[name] = new HopValues(hop.Height, hop.Across, hop.SearchStep, hop.CurveStep, hop.DropSpeed);
     }
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         _rest = Countdown.Of(HopCooldown + 1);
         Facing = Facing.Right;
         Play("grounded_fast");

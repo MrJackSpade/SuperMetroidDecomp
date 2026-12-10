@@ -14,9 +14,16 @@ public partial class StandInEnemy : Enemy
     /// <summary>How many updates the enemy has behaved for.</summary>
     public int UpdatesBehaved { get; private set; }
 
-    /// <summary>A stand-in enemy with its colliders.</summary>
+    /// <summary>
+    /// The data file a stand-in enemy reads its values from unless a check names another, which every check's assets
+    /// folder holds: the engine's own values for an enemy.
+    /// </summary>
+    public const string ValuesFile = "stand_in_enemy.json";
+
+    /// <summary>A stand-in enemy with its colliders, reading its values from <see cref="ValuesFile"/>.</summary>
     public StandInEnemy()
     {
+        DataFile = ValuesFile;
         var shape = new PixelRect(-8, -8, 16, 16);
         StandInWorld.AddCollider(this, ColliderRole.Body, shape);
         StandInWorld.AddCollider(this, ColliderRole.Hurtbox, shape);

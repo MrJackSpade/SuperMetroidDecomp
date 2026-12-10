@@ -606,10 +606,10 @@ class Generator:
         # For each enemy population, the look each of its enemies is drawn in that the cartridge draws in colours of
         # the room's own, as the asset extractor wrote it.
         with open(os.path.join(GODOT, 'assets', 'enemies', 'looks_by_room.json'), encoding='utf-8') as source:
-            self.room_looks = json.load(source)
+            self.room_looks = json.load(source)['populations']
         # Each layout's blue door caps, as the asset extractor wrote them: a cap is placed at every one (#4507).
         with open(os.path.join(GODOT, 'assets', 'rooms', 'blue_caps.json'), encoding='utf-8') as source:
-            self.blue_caps = json.load(source)
+            self.blue_caps = json.load(source)['layouts']
         self.by_name = {room.name: key for key, room in self.rooms.items()}
         # Each room's doors: the name of each, with the rectangle its blocks cover, in pixels.
         self.room_doors: dict[str, dict[str, tuple[int, int, int, int]]] = {}

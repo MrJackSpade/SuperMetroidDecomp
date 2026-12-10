@@ -106,19 +106,17 @@ public partial class DrippingWater : Node2D
         Room found = _room ?? throw new InvalidOperationException($"The dripping water \"{Name}\" is in no room.");
         if (DripsFile.Length == 0)
             throw new InvalidOperationException($"The dripping water \"{Name}\" is given no file of where its drips hang.");
-        DataNode drips = found.Content.ReadData(DripsFile);
-        foreach (DataNode block in drips.List("blocks"))
-        {
-            IReadOnlyList<DataNode> part = block.Items();
-            _blocks.Add((new Vector2(part[0].AsInt(), part[1].AsInt()), found.Content.LoadTexture(part[2].AsText())));
-        }
+        var drips = new DripsData();
+        found.Content.ReadData(DripsFile, drips.Deserialize);
+        foreach (DripBlockData block in drips.Blocks)
+            _blocks.Add((new Vector2(block.X, block.Y), found.Content.LoadTexture(block.Picture)));
 
-        IReadOnlyList<DataNode> places = drips.List("drips");
+        List<List<int>> places = drips.Drips;
         for (int index = 0; index < places.Count; index += 2)
         {
-            IReadOnlyList<DataNode> place = places[index].Items();
+            List<int> place = places[index];
             float swellsFor = Between(SwellLeast, SwellMost);
-            _drips.Add(new Drip { From = new Vector2(place[0].AsInt(), place[1].AsInt()), SwellsFor = swellsFor, Swelling = Between(0, swellsFor) });
+            _drips.Add(new Drip { From = new Vector2(place[0], place[1]), SwellsFor = swellsFor, Swelling = Between(0, swellsFor) });
         }
     }
 

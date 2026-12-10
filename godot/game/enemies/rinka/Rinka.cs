@@ -16,6 +16,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Rinka : Enemy, IReachedByBlast
 {
+    /// <inheritdoc/>
+    public override RinkaValues Values => (RinkaValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override RinkaValues NewValues() => new();
+
     private const int QuarterTurn = 64, HalfTurn = 128;
 
     /// <summary>The source that made it, as those in Mother Brain's room are made; none for one placed in its room.</summary>
@@ -35,22 +41,6 @@ public partial class Rinka : Enemy, IReachedByBlast
 
     /// <summary>What is left of its wait to form again, killed.</summary>
     private int _respawnIn;
-
-    /// <summary>How many updates it hangs before it flies.</summary>
-    [Export, DataValue("aim_updates")]
-    public int AimUpdates { get; set; } = 27;
-
-    /// <summary>How fast it flies, as a number of pixels an update.</summary>
-    [Export, DataValue("speed")]
-    public double Speed { get; set; } = 1.125;
-
-    /// <summary>How far past the edge of the view it may go before it is gone, in pixels.</summary>
-    [Export, DataValue("view_margin")]
-    public int ViewMargin { get; set; } = 16;
-
-    /// <summary>The effect of a quiet one going out, by the data file of its timeline.</summary>
-    [Export, DataValue("puff_effect")]
-    public string PuffEffect { get; set; } = "";
 
     private enum Doing
     {
@@ -111,8 +101,8 @@ public partial class Rinka : Enemy, IReachedByBlast
     /// </summary>
     private void LeavePuff()
     {
-        if (!_hidden && PuffEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(PuffEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        if (!_hidden && Values.PuffEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.PuffEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
     }
 
     /// <inheritdoc/>
@@ -176,7 +166,7 @@ public partial class Rinka : Enemy, IReachedByBlast
             case "fire":
                 Hide(false);
                 _inHiding = false;
-                (_doing, _aim) = (Doing.Aiming, AimUpdates);
+                (_doing, _aim) = (Doing.Aiming, Values.AimUpdates);
                 break;
             default:
                 throw new InvalidOperationException($"A Rinka's timeline gives it the cue \"{cue}\", which it does not know.");
@@ -200,7 +190,7 @@ public partial class Rinka : Enemy, IReachedByBlast
                 // 256ths of a pixel split along it with what is finer dropped.
                 int aim = CartridgeAngles.AimAngle(
                     Room.Player.Position.X.Whole - Position.X.Whole, Room.Player.Position.Y.Whole - Position.Y.Whole);
-                Pixels speed = Pixels.FromNumber(Speed);
+                Pixels speed = Pixels.FromNumber(Values.Speed);
                 int speedIn256ths = speed.Whole * 256 + speed.Fraction / 256;
                 Velocity = new PixelVelocity(
                     FromTwoFiftySixths(CartridgeAngles.SpeedAlong(speedIn256ths, aim + QuarterTurn)),
@@ -268,8 +258,8 @@ public partial class Rinka : Enemy, IReachedByBlast
         PixelRect screen = Room.Session.PlayView;
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x >= 0 && y >= 0 &&
-            x >= screen.Left - ViewMargin && x < screen.Right + ViewMargin &&
-            y >= screen.Top - ViewMargin && y < screen.Bottom + ViewMargin;
+            x >= screen.Left - Values.ViewMargin && x < screen.Right + Values.ViewMargin &&
+            y >= screen.Top - Values.ViewMargin && y < screen.Bottom + Values.ViewMargin;
     }
 
     private void Hide(bool hidden)

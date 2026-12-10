@@ -27,32 +27,32 @@ public sealed class ColliderPoses
     /// <summary>The pose taken last; empty before any.</summary>
     public string Current { get; private set; } = "";
 
-    /// <summary>Reads the poses in a data file's group, for the colliders under <paramref name="owner"/>.</summary>
-    /// <exception cref="ContentException">A pose names a collider the owner does not have.</exception>
-    public static ColliderPoses Read(DataNode group, Node owner)
+    /// <summary>The poses <paramref name="poses"/> writes, each by its name, of the colliders of <paramref name="owner"/>.</summary>
+    /// <exception cref="InvalidDataException">A pose names a collider the scene does not have, or gives one a negative size.</exception>
+    public static ColliderPoses From<TPose>(IReadOnlyDictionary<string, TPose> poses, Node owner)
+        where TPose : ColliderPoseData
     {
-        ArgumentNullException.ThrowIfNull(group);
+        ArgumentNullException.ThrowIfNull(poses);
         ArgumentNullException.ThrowIfNull(owner);
         var byName = World.EntityNode.CollidersOf(owner).ToDictionary(collider => collider.Name.ToString(), StringComparer.Ordinal);
-        var poses = new ColliderPoses(owner.Name);
-        foreach ((string name, DataNode pose) in group.Entries())
+        var made = new ColliderPoses(owner.Name);
+        foreach ((string name, TPose pose) in poses)
         {
             var rects = new Dictionary<string, PixelRect>(StringComparer.Ordinal);
-            foreach ((string part, DataNode rect) in pose.Get("colliders").Entries())
+            foreach ((string part, Box box) in pose.Colliders)
             {
                 if (!byName.TryGetValue(part, out Collider? collider))
-                    throw rect.Problem($"names a collider the scene does not have; it has: {string.Join(", ", byName.Keys)}");
-                int width = rect.Int("width"), height = rect.Int("height");
-                if (width < 0 || height < 0)
-                    throw rect.Problem("has a negative size");
-                rects[part] = new PixelRect(rect.Int("left"), rect.Int("top"), width, height);
-                poses._posed[part] = collider;
+                    throw new InvalidDataException($"The pose \"{name}\" names the collider \"{part}\", which the scene does not have; it has: {string.Join(", ", byName.Keys)}.");
+                if (box.Width < 0 || box.Height < 0)
+                    throw new InvalidDataException($"The pose \"{name}\" gives the collider \"{part}\" a negative size.");
+                rects[part] = new PixelRect(box.Left, box.Top, box.Width, box.Height);
+                made._posed[part] = collider;
             }
 
-            poses._poses[name] = rects;
+            made._poses[name] = rects;
         }
 
-        return poses;
+        return made;
     }
 
     /// <summary>Switches off every collider any pose names: the thing has no pose yet, or is in none.</summary>

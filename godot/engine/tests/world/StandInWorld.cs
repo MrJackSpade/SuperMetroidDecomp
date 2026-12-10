@@ -9,6 +9,7 @@ using Engine.Tests.Core;
 using Engine.Tests.Input;
 using Engine.World;
 using Godot;
+using Rebirth.Values;
 
 namespace Engine.Tests.World;
 
@@ -63,7 +64,11 @@ public sealed class StandInWorld : IDisposable
             old.Free();
         }
 
-        Room.AddChild(new Marker2D { Name = "Start", Position = new Vector2(x, feetY - Player.HalfHeightOf(Player.Standing)) });
+        // The player reads their values as they enter the room, after this: their standing height is read here from
+        // the file they will read.
+        var values = new PlayerValues();
+        Session.Content.ReadData(Player.DataFile, values.Deserialize);
+        Room.AddChild(new Marker2D { Name = "Start", Position = new Vector2(x, feetY - values.Forms[Player.Standing]) });
         return this;
     }
 

@@ -18,40 +18,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Diver : Enemy
 {
-    /// <summary>How near across Samus must come, in pixels, to set it off.</summary>
-    [Export, DataValue("reach")]
-    public int Reach { get; set; } = 48;
+    /// <inheritdoc/>
+    public override DiverValues Values => (DiverValues)base.Values;
 
-    /// <summary>How far it dives each update, in pixels.</summary>
-    [Export, DataValue("dive_speed")]
-    public int DiveSpeed { get; set; } = 6;
-
-    /// <summary>
-    /// For a diver that dives faster the further below it Samus is: how many pixels of that distance add one pixel to
-    /// its dive speed. Zero for one that always dives at the same speed.
-    /// </summary>
-    [Export, DataValue("distance_per_speed")]
-    public int DistancePerSpeed { get; set; }
-
-    /// <summary>How far it drifts toward Samus each update of the dive, in pixels.</summary>
-    [Export, DataValue("drift")]
-    public int Drift { get; set; } = 1;
-
-    /// <summary>How many updates it burrows for before it is gone.</summary>
-    [Export, DataValue("burrow_updates")]
-    public int BurrowUpdates { get; set; } = 21;
-
-    /// <summary>How many updates before the end of its burrowing the debris is thrown up.</summary>
-    [Export, DataValue("debris_at")]
-    public int DebrisAt { get; set; } = 8;
-
-    /// <summary>The sound of the dive beginning, by name.</summary>
-    [Export, DataValue("dive_sound")]
-    public string DiveSound { get; set; } = "";
-
-    /// <summary>The sound of it meeting the ground, by name.</summary>
-    [Export, DataValue("burrow_sound")]
-    public string BurrowSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override DiverValues NewValues() => new();
 
     private enum Doing
     {
@@ -73,14 +44,12 @@ public partial class Diver : Enemy
     private bool _ready;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _debris.Clear();
-        if (!data.Has("debris"))
-            return;
-        foreach (DataNode piece in data.List("debris"))
-            _debris.Add((piece.Int("side"), piece.Distance("across"), piece.Distance("up")));
+        foreach (DiverDebrisData piece in Values.Debris ?? [])
+            _debris.Add((piece.Side, piece.Across, piece.Up));
     }
 
     /// <inheritdoc/>
@@ -99,12 +68,12 @@ public partial class Diver : Enemy
         switch (_doing)
         {
             case Doing.Hanging:
-                if ((Target.X.Whole - Position.X.Whole) is var across && Math.Abs(across) >= Reach)
+                if ((Target.X.Whole - Position.X.Whole) is var across && Math.Abs(across) >= Values.Reach)
                     return;
                 // How fast it will dive is settled as it starts to wind up, from how far below it Samus is then. The
                 // cartridge counts that distance within 65536 and never asks which is lower, so a Samus above it reads
                 // as far below, and its first step of the dive would pass the room's bottom.
-                _diveStep = DistancePerSpeed > 0 ? ((Target.Y.Whole - Position.Y.Whole) & 0xFFFF) / DistancePerSpeed + DiveSpeed : DiveSpeed;
+                _diveStep = Values.DistancePerSpeed > 0 ? ((Target.Y.Whole - Position.Y.Whole) & 0xFFFF) / Values.DistancePerSpeed + Values.DiveSpeed : Values.DiveSpeed;
                 _ready = false;
                 Play("windup");
                 _doing = Doing.WindingUp;
@@ -114,7 +83,7 @@ public partial class Diver : Enemy
                 if (!_ready)
                     return;
                 Play("dive");
-                Sound(DiveSound);
+                Sound(Values.DiveSound);
                 AlwaysActive = true;
                 _doing = Doing.Diving;
                 return;
@@ -131,7 +100,7 @@ public partial class Diver : Enemy
                     return;
                 }
 
-                if (_burrowing.Remaining == DebrisAt)
+                if (_burrowing.Remaining == Values.DebrisAt)
                     ThrowDebris();
                 Position += PixelOffset.FromWhole(0, 1);
                 return;
@@ -168,14 +137,14 @@ public partial class Diver : Enemy
         // Only the room itself is ground to it: its terrain, and what stands as terrain. Another enemy, frozen or not, is none.
         if (!Room.Mover.IsFree(bottomEdge, this, MoveOptions.Plain with { Slopes = SlopeTreatment.Ignore, StoppedBySolids = false }))
         {
-            _burrowing = Countdown.Of(BurrowUpdates);
+            _burrowing = Countdown.Of(Values.BurrowUpdates);
             _doing = Doing.Burrowing;
-            Sound(BurrowSound);
+            Sound(Values.BurrowSound);
             return;
         }
 
         // Leftward with Samus in its own pixel, as the cartridge's drifts.
-        int toward = Position.X.Whole < Target.X.Whole ? Drift : -Drift;
+        int toward = Position.X.Whole < Target.X.Whole ? Values.Drift : -Values.Drift;
         Position += PixelOffset.FromWhole(toward, _diveStep);
     }
 

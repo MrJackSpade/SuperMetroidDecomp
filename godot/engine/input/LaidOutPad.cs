@@ -1,4 +1,5 @@
 using Engine.Core;
+using Rebirth.Json;
 
 namespace Engine.Input;
 
@@ -6,7 +7,28 @@ namespace Engine.Input;
 /// What gives one control of a laid-out controller (#4753): a button of the controller as Godot gives it
 /// (<c>pad:10</c>), or one of its axes pushed one way (<c>axis:5+</c>) from where it rests.
 /// </summary>
-public sealed record PadSource(string Input, float Rest = 0);
+[JsonSerializable]
+[JsonNaming(JsonCase.Pascal)]
+public sealed partial record PadSource
+{
+    /// <summary>A source read from a file, filled by <c>Deserialize</c>.</summary>
+    public PadSource()
+    {
+    }
+
+    /// <summary>The source <paramref name="input"/>, at rest at <paramref name="rest"/>.</summary>
+    public PadSource(string input, float rest = 0)
+    {
+        Input = input;
+        Rest = rest;
+    }
+
+    /// <summary>The controller's input read, as a binding writes it, such as "pad:3" or "axis:2+".</summary>
+    public string Input { get; set; } = "";
+
+    /// <summary>Where the input rests, as the controller reports it untouched.</summary>
+    public float Rest { get; set; }
+}
 
 /// <summary>
 /// A controller read through the layout the player made for it (#4753): the translation between what Godot gives

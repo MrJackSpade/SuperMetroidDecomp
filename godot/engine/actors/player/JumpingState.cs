@@ -119,7 +119,7 @@ public sealed class JumpingState : PlayerState
         _stance = new AirStance(owner.Aim);
         _stanceAsked = Stance;
         owner.Rise(owner.LaunchSpeed(offWall: false, AirStance.FormFor(owner, Player.Jumping)));
-        _gathering = PictureCount.Begin(owner, owner.JumpStartPictures);
+        _gathering = PictureCount.Begin(owner, owner.Values.JumpStartPictures);
     }
 
     /// <inheritdoc/>
@@ -359,7 +359,7 @@ public sealed class JumpingState : PlayerState
             return;
         if (owner.TurnAtTop() || owner.Input.IsHeld(GameAction.Jump))
             return;
-        Pixels cut = -Pixels.FromNumber(owner.JumpCutSpeed);
+        Pixels cut = -Pixels.FromNumber(owner.Values.JumpCutSpeed);
         if (cut.IsZero)
             owner.FallFromRest();
         else if (owner.Velocity.Y < cut)

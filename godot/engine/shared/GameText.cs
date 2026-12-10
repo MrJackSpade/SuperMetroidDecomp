@@ -19,8 +19,24 @@ public sealed class GameText
     }
 
     /// <summary>Reads the words in a language's data file.</summary>
-    public static GameText Read(DataNode data) =>
-        new(data.File, data.Entries().ToDictionary(entry => entry.Key, entry => entry.Value.AsText(), StringComparer.Ordinal));
+    public static GameText Read(ContentLibrary content, string path)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var texts = new Dictionary<string, string>(StringComparer.Ordinal);
+        content.ReadData(path, json =>
+        {
+            var reader = new Rebirth.Json.JsonReader(json);
+            reader.BeginObject();
+            while (reader.NextProperty(out string name))
+            {
+                if (!texts.TryAdd(name, reader.ReadString()))
+                    throw reader.Twice();
+            }
+
+            reader.End();
+        });
+        return new(path, texts);
+    }
 
     /// <summary>Whether there are words under <paramref name="name"/>.</summary>
     public bool Has(string name) => _texts.ContainsKey(name);

@@ -27,6 +27,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Yard : Enemy
 {
+    /// <inheritdoc/>
+    public override YardValues Values => (YardValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override YardValues NewValues() => new();
+
     /// <summary>The surface it starts on.</summary>
     [Export]
     public SurfaceCrawl.Clings StartsOn { get; set; } = SurfaceCrawl.Clings.Below;
@@ -38,53 +44,6 @@ public partial class Yard : Enemy
     /// <summary>How far it crawls each update, as a number of pixels.</summary>
     [Export]
     public double CrawlSpeed { get; set; } = 0.5;
-
-    /// <summary>How far it crawls each update once it has been kicked, until it has touched Samus.</summary>
-    [Export, DataValue("aggressive_crawl_speed")]
-    public double AggressiveCrawlSpeed { get; set; } = 2.25;
-
-    /// <summary>How far above it Samus may be, in pixels, and still make it hide by looking at it.</summary>
-    [Export, DataValue("hiding_reach_above")]
-    public int HidingReachAbove { get; set; } = 96;
-
-    /// <summary>How far beyond a crawling step it feels for what it clings to while it hides, in pixels; finding nothing, it falls.</summary>
-    [Export, DataValue("hiding_probe_reach")]
-    public int HidingProbeReach { get; set; } = 7;
-
-    /// <summary>How far ahead of itself it feels for a corner, in pixels.</summary>
-    [Export, DataValue("turn_lookahead")]
-    public int TurnLookahead { get; set; } = 7;
-
-    /// <summary>
-    /// How many updates of plain crawling follow a turn before it feels ahead along a floor or ceiling again; until
-    /// then it goes round a corner there without stopping.
-    /// </summary>
-    [Export, DataValue("turn_rest_updates")]
-    public int TurnRestUpdates { get; set; } = 16;
-
-    /// <summary>The fastest it can be falling, in whole pixels an update, and still come to rest rather than bounce.</summary>
-    [Export, DataValue("landing_speed_limit")]
-    public int LandingSpeedLimit { get; set; } = 3;
-
-    /// <summary>The downward speed it gains each update in the air, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.125;
-
-    /// <summary>The whole pixels an update its fall never reaches.</summary>
-    [Export, DataValue("fall_speed_limit")]
-    public int FallSpeedLimit { get; set; } = 4;
-
-    /// <summary>The speed across it loses each update in the air.</summary>
-    [Export, DataValue("air_drag")]
-    public double AirDrag { get; set; } = 0.0625;
-
-    /// <summary>The speed, across and upward, a shot knocks it into the air with, in whole pixels an update.</summary>
-    [Export, DataValue("shot_launch_speed")]
-    public int ShotLaunchSpeed { get; set; } = 1;
-
-    /// <summary>The sound of it being kicked or bouncing, by name.</summary>
-    [Export, DataValue("bounce_sound")]
-    public string BounceSound { get; set; } = "";
 
     private enum Mood
     {
@@ -152,15 +111,15 @@ public partial class Yard : Enemy
     private RoomShake? _fallsWith;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _fallsWith = RoomShake.Read(data.Get("falls_with_shake"));
+        base.ReadValues();
+        _fallsWith = RoomShake.From(Values.FallsWithShake);
         // The speed down a kick gives it, which is upward and so below nought, by the whole pixels of the camera's last measure of Samus's movement across.
         _kicks.Clear();
-        _kicks.AddRange(data.List("kick_speeds").Select(speed => speed.AsPixels()));
+        _kicks.AddRange(Values.KickSpeeds);
         if (_kicks.Count == 0)
-            throw data.Problem("must list at least one kick speed");
+            throw new InvalidDataException("A Yard must be given at least one kick speed.");
     }
 
     /// <inheritdoc/>
@@ -273,7 +232,7 @@ public partial class Yard : Enemy
             Pixels across = Room.Session.Camera.Speed.X;
             // It flies the way her pose faces, as the cartridge reads it: a moonwalk's is the side she walks to.
             _flight = new PixelVelocity(samus.PoseFacing == Facing.Left ? Reversed(across) : across, _kicks[Math.Min(across.Whole, _kicks.Count - 1)]);
-            Sound(BounceSound);
+            Sound(Values.BounceSound);
             return;
         }
 
@@ -327,7 +286,7 @@ public partial class Yard : Enemy
     {
         bool alongWall = _crawl.Side is SurfaceCrawl.Clings.Left or SurfaceCrawl.Clings.Right;
         bool stopsToTurn = alongWall || _turnRest.IsOver;
-        _crawl.Lookahead = stopsToTurn ? TurnLookahead : 0;
+        _crawl.Lookahead = stopsToTurn ? Values.TurnLookahead : 0;
         string before = Way;
         MoveReport report = _crawl.Step(this);
         if (_crawl.IsFalling)
@@ -339,7 +298,7 @@ public partial class Yard : Enemy
         if (!report.ReachedEdge)
         {
             // An update that sloped ground moved it on starts the rest over; any other is one update of it.
-            _turnRest = report.MovedBySlope ? Countdown.Of(TurnRestUpdates) : _turnRest.Stepped();
+            _turnRest = report.MovedBySlope ? Countdown.Of(Values.TurnRestUpdates) : _turnRest.Stepped();
             return;
         }
 
@@ -349,7 +308,7 @@ public partial class Yard : Enemy
         // Something in its way is an inside corner; its surface ending is an outside one.
         bool inside = report.HitWall || report.HitFloor || report.HitCeiling;
         Play(stopsToTurn ? $"{(inside ? "inside" : "outside")}_turn_{before}" : $"crawl_{Way}", restart: true);
-        _turnRest = Countdown.Of(TurnRestUpdates);
+        _turnRest = Countdown.Of(Values.TurnRestUpdates);
     }
 
     /// <summary>
@@ -358,7 +317,7 @@ public partial class Yard : Enemy
     /// </summary>
     private bool StillClings()
     {
-        Pixels reach = _crawl.Speed + Pixels.FromWhole(HidingProbeReach);
+        Pixels reach = _crawl.Speed + Pixels.FromWhole(Values.HidingProbeReach);
         return _feelsAcross
             ? Room.Mover.TryAcross(MovingBody(), reach * _crawl.PressesAcross, Feels, out _).Blocked
             : Room.Mover.TryDown(MovingBody(), reach * _crawl.PressesDown, Feels, out _).Blocked;
@@ -372,7 +331,7 @@ public partial class Yard : Enemy
     {
         if (_mood is not (Mood.Calm or Mood.Hiding))
             return;
-        bool level = Position.Y.Whole - samus.Position.Y.Whole >= -HidingReachAbove;
+        bool level = Position.Y.Whole - samus.Position.Y.Whole >= -Values.HidingReachAbove;
         Facing faces = samus.PoseFacing;
         bool watched = Position.X.Whole < samus.Position.X.Whole ? faces == Facing.Left : faces == Facing.Right;
         if (level && watched)
@@ -410,7 +369,7 @@ public partial class Yard : Enemy
         _crawledClockwise = clockwise;
         _hide = $"hide_{way}";
         _doing = Doing.Crawling;
-        _turnRest = Countdown.Of(TurnRestUpdates);
+        _turnRest = Countdown.Of(Values.TurnRestUpdates);
         PlayAfterStep($"crawl_{way}");
         if (BegunAs(side, clockwise) is { } other)
         {
@@ -453,11 +412,11 @@ public partial class Yard : Enemy
             TakeOff();
             // Only the whole pixels of its speed are set; what fraction it had it keeps.
             _flight = new PixelVelocity(
-                _flight.X.WithWhole(Room.Player.PoseFacing == Facing.Left ? -ShotLaunchSpeed : ShotLaunchSpeed),
-                _flight.Y.WithWhole(-ShotLaunchSpeed));
+                _flight.X.WithWhole(Room.Player.PoseFacing == Facing.Left ? -Values.ShotLaunchSpeed : Values.ShotLaunchSpeed),
+                _flight.Y.WithWhole(-Values.ShotLaunchSpeed));
         }
 
-        Sound(BounceSound);
+        Sound(Values.BounceSound);
     }
 
     /// <summary>A speed turned back, as the original turns it: its whole pixels and its fraction each negated on their own.</summary>
@@ -470,7 +429,7 @@ public partial class Yard : Enemy
     /// </summary>
     private Pixels Slowed(Pixels speed)
     {
-        Pixels drag = Pixels.FromNumber(AirDrag);
+        Pixels drag = Pixels.FromNumber(Values.AirDrag);
         Pixels slowed = speed.IsNegative ? speed + drag : speed - drag;
         return slowed.Whole != 0 ? slowed : speed.WithFraction(slowed.Fraction);
     }
@@ -481,8 +440,8 @@ public partial class Yard : Enemy
     /// </summary>
     private Pixels Fallen(Pixels speed)
     {
-        Pixels faster = speed + Pixels.FromNumber(Gravity);
-        return faster.Whole < FallSpeedLimit ? faster : speed.WithFraction(faster.Fraction);
+        Pixels faster = speed + Pixels.FromNumber(Values.Gravity);
+        return faster.Whole < Values.FallSpeedLimit ? faster : speed.WithFraction(faster.Fraction);
     }
 
     /// <summary>Moves it one update through the air: bouncing off walls, and off the floor until it lands gently enough.</summary>
@@ -493,7 +452,7 @@ public partial class Yard : Enemy
             if (Room.Mover.MoveAcross(MovingBody(), _flight.X, FliesAcross).Blocked)
             {
                 _flight = _flight.WithX(Reversed(_flight.X));
-                Sound(BounceSound);
+                Sound(Values.BounceSound);
             }
             else
             {
@@ -508,7 +467,7 @@ public partial class Yard : Enemy
         }
 
         int falling = _flight.Y.Whole;
-        if (falling < 0 || falling >= LandingSpeedLimit)
+        if (falling < 0 || falling >= Values.LandingSpeedLimit)
         {
             _flight = _flight.WithY(Reversed(_flight.Y));
             return;
@@ -524,7 +483,7 @@ public partial class Yard : Enemy
     private void Land()
     {
         _flight = PixelVelocity.Zero;
-        _turnRest = Countdown.Of(TurnRestUpdates);
+        _turnRest = Countdown.Of(Values.TurnRestUpdates);
         if (_mood == Mood.Dropped)
         {
             _mood = Mood.Calm;
@@ -532,7 +491,7 @@ public partial class Yard : Enemy
         else
         {
             _mood = Mood.Angry;
-            _speed = Pixels.FromNumber(AggressiveCrawlSpeed);
+            _speed = Pixels.FromNumber(Values.AggressiveCrawlSpeed);
             // It turns to face her as the cartridge's does: by crawling the other way round from the crawl it last had
             // (_crawledClockwise), and facing as that turned crawl does. So one that flew the other way from that
             // crawl still faces the way it flew.

@@ -21,6 +21,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class WalkingPirate : SpacePirate
 {
+    /// <inheritdoc/>
+    public override WalkingPirateValues Values => (WalkingPirateValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override WalkingPirateValues NewValues() => new();
+
     /// <summary>How far to either side of where it is placed its beat reaches, in pixels.</summary>
     [Export]
     public int PatrolReach { get; set; } = 64;
@@ -32,34 +38,6 @@ public partial class WalkingPirate : SpacePirate
     /// <summary>Whether it flinches when one of Samus's shots comes near.</summary>
     [Export]
     public bool FlinchesFromShots { get; set; }
-
-    /// <summary>How far it walks each update to the left, as a number of pixels.</summary>
-    [Export, DataValue("walk_speed_left")]
-    public double WalkSpeedLeft { get; set; } = 0.2187652587890625;
-
-    /// <summary>How far it walks each update to the right, as a number of pixels.</summary>
-    [Export, DataValue("walk_speed_right")]
-    public double WalkSpeedRight { get; set; } = 0.21875;
-
-    /// <summary>How near Samus's height must be to its own, in pixels, for it to fire.</summary>
-    [Export, DataValue("firing_band")]
-    public int FiringBand { get; set; } = 16;
-
-    /// <summary>How near a shot must come, in pixels across and down, to make it flinch.</summary>
-    [Export, DataValue("flinch_reach")]
-    public int FlinchReach { get; set; } = 32;
-
-    /// <summary>How far ahead of itself it feels for floor walking left, in pixels.</summary>
-    [Export, DataValue("ledge_reach_left")]
-    public int LedgeReachLeft { get; set; } = 17;
-
-    /// <summary>How far ahead of itself it feels for floor walking right, in pixels.</summary>
-    [Export, DataValue("ledge_reach_right")]
-    public int LedgeReachRight { get; set; } = 16;
-
-    /// <summary>How far in front of its middle its lasers leave from, in pixels.</summary>
-    [Export, DataValue("muzzle_ahead")]
-    public int MuzzleAhead { get; set; } = 24;
 
     private bool _walking;
     private int _leftPost;
@@ -91,7 +69,7 @@ public partial class WalkingPirate : SpacePirate
             case "fire":
                 Facing way = parts[1] == "left" ? Facing.Left : Facing.Right;
                 int height = int.Parse(parts[2], CultureInfo.InvariantCulture);
-                PixelPosition muzzle = PixelPosition.FromWhole(Position.X.Whole + (way == Facing.Left ? -MuzzleAhead : MuzzleAhead), Position.Y.Whole - height);
+                PixelPosition muzzle = PixelPosition.FromWhole(Position.X.Whole + (way == Facing.Left ? -Values.MuzzleAhead : Values.MuzzleAhead), Position.Y.Whole - height);
                 Fire("laser", muzzle, new PixelVelocity(way.Toward(Pixels.FromWhole(LaserSpeed)), Pixels.Zero));
                 break;
             case "choose":
@@ -114,7 +92,7 @@ public partial class WalkingPirate : SpacePirate
         // It watches one thing: what holds the highest of her shots' places that holds anything, a shot or what a
         // shot left, and nothing else when that is far off.
         if (((Samus)Room.Player).HighestShotStands(flyingOnly: false) is not { } shot
-            || Math.Abs(shot.X.Whole - Position.X.Whole) >= FlinchReach || Math.Abs(shot.Y.Whole - Position.Y.Whole) >= FlinchReach)
+            || Math.Abs(shot.X.Whole - Position.X.Whole) >= Values.FlinchReach || Math.Abs(shot.Y.Whole - Position.Y.Whole) >= Values.FlinchReach)
         {
             return;
         }
@@ -124,7 +102,7 @@ public partial class WalkingPirate : SpacePirate
     }
 
     /// <summary>Whether Samus is near enough its own height to be fired on.</summary>
-    private bool IsLevelWithSamus => Math.Abs(Target.Y.Whole - Position.Y.Whole) < FiringBand;
+    private bool IsLevelWithSamus => Math.Abs(Target.Y.Whole - Position.Y.Whole) < Values.FiringBand;
 
     /// <summary>Walks one update the way it faces; it stops to fire, and stops to look about where its beat ends.</summary>
     private void Walk()
@@ -144,10 +122,10 @@ public partial class WalkingPirate : SpacePirate
         // there, it keeps that pixel, as on the cartridge.
         bool left = Facing == Facing.Left;
         Pixels here = Position.X;
-        Position = new PixelPosition(here + Pixels.FromWhole(left ? -LedgeReachLeft : LedgeReachRight), Position.Y);
+        Position = new PixelPosition(here + Pixels.FromWhole(left ? -Values.LedgeReachLeft : Values.LedgeReachRight), Position.Y);
         bool floorAhead = Drop(Pixels.FromWhole(1));
         Position = new PixelPosition(here, Position.Y);
-        if (floorAhead && !Stride(left ? -Pixels.FromNumber(WalkSpeedLeft) : Pixels.FromNumber(WalkSpeedRight)))
+        if (floorAhead && !Stride(left ? -Pixels.FromNumber(Values.WalkSpeedLeft) : Pixels.FromNumber(Values.WalkSpeedRight)))
         {
             bool withinBeat = left ? Position.X.Whole >= _leftPost : Position.X.Whole < _rightPost;
             if (withinBeat)

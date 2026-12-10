@@ -34,16 +34,17 @@ public partial class BandedBackdrop : Backdrop
         base.Setup(content, roomSize);
         if (BandsFile.Length == 0)
             throw new InvalidOperationException($"The banded backdrop \"{Name}\" names no file of bands.");
-        DataNode data = content.ReadData(BandsFile);
-        IReadOnlyList<DataNode> listed = data.List("bands");
-        int end = data.Int("to");
+        var data = new BackdropBandsData();
+        content.ReadData(BandsFile, data.Deserialize);
+        List<BackdropBandData> listed = data.Bands;
+        int end = data.To;
         var bands = new (int, int, Pixels, Pixels)[listed.Count];
         for (int index = 0; index < listed.Count; index++)
         {
-            int from = listed[index].Int("from"), to = index + 1 < listed.Count ? listed[index + 1].Int("from") : end;
+            int from = listed[index].From, to = index + 1 < listed.Count ? listed[index + 1].From : end;
             if (to <= from)
-                throw listed[index].Problem($"begins at row {from}, at or past where it ends, {to}");
-            bands[index] = (from, to, listed[index].Distance("drift"), Pixels.Zero);
+                throw new ContentException(BandsFile, $"has a band that begins at row {from}, at or past where it ends, {to}.");
+            bands[index] = (from, to, listed[index].Drift, Pixels.Zero);
         }
 
         _bands = bands;

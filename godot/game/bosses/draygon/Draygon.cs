@@ -47,89 +47,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Draygon : Enemy
 {
+    /// <inheritdoc/>
+    public override DraygonValues Values => (DraygonValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override DraygonValues NewValues() => new();
+
     /// <summary>The music that plays once it lies still, by name.</summary>
     [Export]
     public string VictoryMusic { get; set; } = "";
-
-    /// <summary>How far down the room the line it swims along is, in pixels.</summary>
-    [Export, DataValue("swim_line_y")]
-    public int SwimLineY { get; set; } = 384;
-
-    /// <summary>How far across the room it turns back on the right, in pixels; a goop pass leaves the room there.</summary>
-    [Export, DataValue("right_side_distance")]
-    public int RightSideDistance { get; set; } = 672;
-
-    /// <summary>How many updates pass before its brood begins to dance.</summary>
-    [Export, DataValue("intro_updates")]
-    public int IntroUpdates { get; set; } = 256;
-
-    /// <summary>How many updates its brood dances for before it first comes at Samus.</summary>
-    [Export, DataValue("intro_dance_updates")]
-    public int IntroDanceUpdates { get; set; } = 1232;
-
-    /// <summary>The speed its swoop gains each update to start with, as a number of pixels.</summary>
-    [Export, DataValue("swoop_quickening")]
-    public double SwoopQuickening { get; set; } = 0.09375;
-
-    /// <summary>How much more its swoop gains each update for every hit it takes.</summary>
-    [Export, DataValue("swoop_quickening_per_hit")]
-    public double SwoopQuickeningPerHit { get; set; } = 0.03125;
-
-    /// <summary>What its swoop's gain each update must stay under.</summary>
-    [Export, DataValue("swoop_quickening_limit")]
-    public double SwoopQuickeningLimit { get; set; } = 0.625;
-
-    /// <summary>How near across Samus must be, in pixels, for it to start spitting goop.</summary>
-    [Export, DataValue("goop_range")]
-    public int GoopRange { get; set; } = 208;
-
-    /// <summary>How many goops it spits in one pass at most.</summary>
-    [Export, DataValue("goops_per_pass")]
-    public int GoopsPerPass { get; set; } = 16;
-
-    /// <summary>How fast it chases a slowed Samus, and carries her, in pixels an update.</summary>
-    [Export, DataValue("chase_speed")]
-    public int ChaseSpeed { get; set; } = 2;
-
-    /// <summary>How many times Samus must press a new way on the pad to struggle free.</summary>
-    [Export, DataValue("escape_presses")]
-    public int EscapePresses { get; set; } = 60;
-
-    /// <summary>The harm the current does it each time it runs through, while Samus holds a broken cannon.</summary>
-    [Export, DataValue("grapple_shock_damage")]
-    public int GrappleShockDamage { get; set; } = 256;
-
-    /// <summary>How hard the room shakes when its tail lands.</summary>
-    [Export, DataValue("whip_shake_strength")]
-    public int WhipShakeStrength { get; set; } = 3;
-
-    /// <summary>How many things it drops when it has sunk away.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 16;
-
-    /// <summary>The effect that shows one of its brood dancing, by the data file of its timeline.</summary>
-    [Export, DataValue("dancer_effect")]
-    public string DancerEffect { get; set; } = "";
-
-    /// <summary>The effect of the foam at its mouth.</summary>
-    [Export, DataValue("foam_effect")]
-    public string FoamEffect { get; set; } = "";
-
-    /// <summary>The effect of its breath bubbling up.</summary>
-    [Export, DataValue("bubble_effect")]
-    public string BubbleEffect { get; set; } = "";
-
-    /// <summary>The effect of the bubbles that rise from by its eye.</summary>
-    [Export, DataValue("eye_bubble_effect")]
-    public string EyeBubbleEffect { get; set; } = "";
-
-    /// <summary>The effect of dust where its tail strikes.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The effect of the smoke over where it lies.</summary>
-    [Export, DataValue("smoke_effect")]
-    public string SmokeEffect { get; set; } = "";
 
     private enum Phase
     {
@@ -213,39 +139,39 @@ public partial class Draygon : Enemy
     private Facing? _eyeFollows;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _dance.Clear();
-        _dance.AddRange(data.List("intro_dance").Select(step => PixelOffset.FromWhole(step.Int("x"), step.Int("y"))));
+        _dance.AddRange(Values.IntroDance.Select(step => PixelOffset.FromWhole(step.X, step.Y)));
         _dancerDelays.Clear();
-        _dancerDelays.AddRange(data.List("intro_dancer_delays").Select(delay => delay.AsInt()));
+        _dancerDelays.AddRange(Values.IntroDancerDelays);
         _buriers.Clear();
-        _buriers.AddRange(data.List("burial_brood").Select(one => new Burier(one.Int("x"), one.Int("y"), one.Int("heading"), one.Text("effect"))));
-        static (int From, int Digits) Field(DataNode field) => (field.Int("from"), field.Int("digits"));
-        static (Vector2I Corner, (int From, int Digits) Across, (int From, int Digits) Down) Scatter(DataNode scatter) =>
-            (new Vector2I(scatter.Int("x"), scatter.Int("y")), Field(scatter.Get("across")), Field(scatter.Get("down")));
+        _buriers.AddRange(Values.BurialBrood.Select(one => new Burier(one.X, one.Y, one.Heading, one.Effect)));
+        static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
+        static (Vector2I Corner, (int From, int Digits) Across, (int From, int Digits) Down) Scatter(ScatterData scatter) =>
+            (new Vector2I(scatter.X, scatter.Y), Field(scatter.Across), Field(scatter.Down));
         _boxes.Clear();
-        foreach ((Facing way, string name) in new[] { (Facing.Left, "left"), (Facing.Right, "right") })
+        foreach ((Facing way, Dictionary<string, Box> boxes) in new[] { (Facing.Left, Values.FacingColliders.Left), (Facing.Right, Values.FacingColliders.Right) })
         {
-            _boxes[way] = data.Get("facing_colliders").Get(name).Entries().ToDictionary(
+            _boxes[way] = boxes.ToDictionary(
                 box => box.Key,
-                box => new PixelRect(box.Value.Int("left"), box.Value.Int("top"), box.Value.Int("width"), box.Value.Int("height")),
+                box => new PixelRect(box.Value.Left, box.Value.Top, box.Value.Width, box.Value.Height),
                 StringComparer.Ordinal);
         }
 
         _healthBands.Clear();
-        _healthBands.AddRange(data.List("health_bands").Select(band => band.AsInt()));
+        _healthBands.AddRange(Values.HealthBands);
         if (_healthBands.Count == 0)
-            throw data.Problem("must give at least one band of its health");
-        _cannonChoice = Field(data.Get("cannon_choice"));
+            throw new InvalidDataException("Draygon must be given at least one band of its health.");
+        _cannonChoice = Field(Values.CannonChoice);
         _cannonTurns.Clear();
-        _cannonTurns.AddRange(data.List("cannon_turns").Select(turn => (turn.Text("cannon"), PixelPosition.FromWhole(turn.Int("x"), turn.Int("y")))));
+        _cannonTurns.AddRange(Values.CannonTurns.Select(turn => (turn.Cannon, PixelPosition.FromWhole(turn.X, turn.Y))));
         if (_cannonTurns.Count != 1 << _cannonChoice.Digits)
-            throw data.Problem("must give a cannon's turn for every number its choice of cannon can draw");
-        _scatteredDrops = DropTable.Read(data.Get("scattered_drops"));
-        _dropScatter = Scatter(data.Get("drop_scatter"));
-        _dyingScatter = Scatter(data.Get("dying_scatter"));
+            throw new InvalidDataException("Draygon must be given a cannon's turn for every number its choice of cannon can draw.");
+        _scatteredDrops = DropTable.From(Values.ScatteredDrops);
+        _dropScatter = Scatter(Values.DropScatter);
+        _dyingScatter = Scatter(Values.DyingScatter);
     }
 
     /// <summary>Which band of its health it is in, from nothing up; its belly reddens from each to the next.</summary>
@@ -295,9 +221,9 @@ public partial class Draygon : Enemy
     protected override void OnEnterRoom()
     {
         AlwaysActive = true;
-        _wait = IntroUpdates;
+        _wait = Values.IntroUpdates;
         _leftStart = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
-        _quickening = Pixels.FromNumber(SwoopQuickening);
+        _quickening = Pixels.FromNumber(Values.SwoopQuickening);
         _eyeAim = Turns.PerTurn / 4;
         _eyeFollows = null;
         // It faces left until its first pass turns it, and its tail opens with a feint before it swings idly.
@@ -324,8 +250,8 @@ public partial class Draygon : Enemy
         // else strikes it, Samus's body as an attack, a power bomb, the grapple's shock through a cannon, leaves them.
         if (part.Name == "Belly" && !IsSafeFromHits && hit.CarriesAny(Steepening))
         {
-            Pixels steeper = _quickening + Pixels.FromNumber(SwoopQuickeningPerHit);
-            if (steeper < Pixels.FromNumber(SwoopQuickeningLimit))
+            Pixels steeper = _quickening + Pixels.FromNumber(Values.SwoopQuickeningPerHit);
+            if (steeper < Pixels.FromNumber(Values.SwoopQuickeningLimit))
                 _quickening = steeper;
         }
 
@@ -425,19 +351,19 @@ public partial class Draygon : Enemy
                 Room.Enemies.OfType<DraygonCannon>().FirstOrDefault(cannon => cannon.Which == turn)?.FireAtSamusFrom(from);
         }
 
-        if (Breathes && Updates % 128 == 0 && BubbleEffect.Length > 0)
-            LeaveEffect(BubbleEffect, Position + PixelOffset.FromWhole(-16, -16));
+        if (Breathes && Updates % 128 == 0 && Values.BubbleEffect.Length > 0)
+            LeaveEffect(Values.BubbleEffect, Position + PixelOffset.FromWhole(-16, -16));
 
         switch (_phase)
         {
             case Phase.IntroDelay:
-                if (_wait == IntroUpdates)
+                if (_wait == Values.IntroUpdates)
                 {
                     // Its brood waits at the left of the swim line until each sets off. They are creatures, and glow
                     // faintly as every enemy does (#4601).
                     foreach (int delay in _dancerDelays)
                     {
-                        Effect dancer = LeaveEffect(DancerEffect, PixelPosition.FromWhole(16, SwimLineY));
+                        Effect dancer = LeaveEffect(Values.DancerEffect, PixelPosition.FromWhole(16, Values.SwimLineY));
                         dancer.GlowFaintly(SurfaceEmission.CreatureGlow);
                         _dancers.Add((dancer, delay, 0));
                     }
@@ -455,7 +381,7 @@ public partial class Draygon : Enemy
                 break;
 
             case Phase.IntroDance:
-                if (_danced >= IntroDanceUpdates)
+                if (_danced >= Values.IntroDanceUpdates)
                 {
                     _phase = Phase.SwoopSetupRight;
                     _pass = Facing.Right;
@@ -475,7 +401,7 @@ public partial class Draygon : Enemy
                 break;
 
             case Phase.SwoopSetupLeft:
-                SetSwoopSpeed(Math.Abs(_leftStart.X.Whole + RightSideDistance - samus.Position.X.Whole), Facing.Left);
+                SetSwoopSpeed(Math.Abs(_leftStart.X.Whole + Values.RightSideDistance - samus.Position.X.Whole), Facing.Left);
                 _swoopLeft = _swoopHeights.Count;
                 _phase = Phase.SwoopDown;
                 Face(Facing.Left);
@@ -492,7 +418,7 @@ public partial class Draygon : Enemy
                 break;
 
             case Phase.SwoopApex:
-                SetSwoopSpeed(_pass == Facing.Right ? RightSideDistance - Position.X.Whole : Math.Abs(Position.X.Whole - _leftStart.X.Whole), _pass);
+                SetSwoopSpeed(_pass == Facing.Right ? Values.RightSideDistance - Position.X.Whole : Math.Abs(Position.X.Whole - _leftStart.X.Whole), _pass);
                 _swoopLeft = 0;
                 _phase = Phase.SwoopUp;
                 break;
@@ -526,7 +452,7 @@ public partial class Draygon : Enemy
                 break;
 
             case Phase.GoopSetup:
-                PutAt(_pass == Facing.Right ? -80 : _leftStart.X.Whole + RightSideDistance, SwimLineY);
+                PutAt(_pass == Facing.Right ? -80 : _leftStart.X.Whole + Values.RightSideDistance, Values.SwimLineY);
                 _acrossSpeed = _pass.Toward(Pixels.FromWhole(1));
                 _goopAngle = 0;
                 _phase = Phase.GoopApproach;
@@ -534,10 +460,10 @@ public partial class Draygon : Enemy
                 break;
 
             case Phase.GoopApproach:
-                if (Math.Abs(Position.X.Whole - samus.Position.X.Whole) < GoopRange)
+                if (Math.Abs(Position.X.Whole - samus.Position.X.Whole) < Values.GoopRange)
                 {
                     _phase = Phase.GoopSpit;
-                    _goopsLeft = GoopsPerPass;
+                    _goopsLeft = Values.GoopsPerPass;
                     break;
                 }
 
@@ -593,7 +519,7 @@ public partial class Draygon : Enemy
                 int claw = Position.X.Whole + (Facing == Facing.Right ? 8 : -8);
                 if (Math.Abs(claw - samus.Position.X.Whole) >= 8 || Math.Abs(Position.Y.Whole - samus.Position.Y.Whole) >= 8)
                 {
-                    MoveToward(samus.Position, ChaseSpeed);
+                    MoveToward(samus.Position, Values.ChaseSpeed);
                     break;
                 }
 
@@ -606,7 +532,7 @@ public partial class Draygon : Enemy
                 }
 
                 samus.Facing = Facing;
-                _grip = new Grip(EscapePresses);
+                _grip = new Grip(Values.EscapePresses);
                 ((Samus)samus).Seize(_grip);
                 _holds = true;
                 // A grab sets the whole pixels of the height its spiral winds about and leaves the part of a pixel the
@@ -633,7 +559,7 @@ public partial class Draygon : Enemy
                     break;
                 }
 
-                MoveToward(PixelPosition.FromWhole(256, 384), ChaseSpeed);
+                MoveToward(PixelPosition.FromWhole(256, 384), Values.ChaseSpeed);
                 CarrySamus(samus);
                 break;
 
@@ -650,8 +576,8 @@ public partial class Draygon : Enemy
                 PutAt(
                     256 + CartridgeAngles.CircleCosine(_spiralAngle, _spiralRadius.Whole).Whole,
                     _spiralY.Whole + CartridgeAngles.CircleSine(_spiralAngle + Turns.PerTurn / 2, _spiralRadius.Whole / 4).Whole);
-                if (Updates % 8 == 0 && FoamEffect.Length > 0)
-                    LeaveEffect(FoamEffect, Mouth);
+                if (Updates % 8 == 0 && Values.FoamEffect.Length > 0)
+                    LeaveEffect(Values.FoamEffect, Mouth);
                 _spiralRadius += Pixels.FromNumber(0.125);
                 if (_spiralRadius.Whole >= 160)
                 {
@@ -711,8 +637,8 @@ public partial class Draygon : Enemy
                 break;
 
             case Phase.Dying:
-                if (Updates % 16 == 0 && FoamEffect.Length > 0)
-                    LeaveEffect(FoamEffect, Mouth);
+                if (Updates % 16 == 0 && Values.FoamEffect.Length > 0)
+                    LeaveEffect(Values.FoamEffect, Mouth);
                 // It drifts toward where it will lie, aiming by quarters of a block.
                 Drift(CartridgeAngles.AimAngle(256 / 4 - Position.X.Whole / 4, 480 / 4 - Position.Y.Whole / 4), 1);
                 if (Math.Abs(Position.X.Whole - 256) >= 4 || Math.Abs(Position.Y.Whole - 480) >= 4)
@@ -753,7 +679,7 @@ public partial class Draygon : Enemy
                 Position += PixelOffset.FromWhole(0, 1);
                 if (Position.Y.Whole < 576)
                     break;
-                for (int drop = 0; drop < DeathDrops; drop++)
+                for (int drop = 0; drop < Values.DeathDrops; drop++)
                     Drop(_scatteredDrops, PixelPosition.Origin + Scattered(_dropScatter));
 
                 foreach ((Effect sprite, _) in _burying)
@@ -806,7 +732,7 @@ public partial class Draygon : Enemy
     {
         _swoopHeights.Clear();
         _swoopStartY = Position.Y.Whole;
-        int y = SwimLineY;
+        int y = Values.SwimLineY;
         Pixels speed = Pixels.Zero;
         while (true)
         {
@@ -837,7 +763,7 @@ public partial class Draygon : Enemy
     {
         Position = new PixelPosition(
             Position.X + _acrossSpeed,
-            Position.Y.WithWhole(SwimLineY + CartridgeAngles.CircleCosine(_goopAngle, 32).Whole));
+            Position.Y.WithWhole(Values.SwimLineY + CartridgeAngles.CircleCosine(_goopAngle, 32).Whole));
         _goopAngle = Turns.Wrap(_goopAngle + 1);
     }
 
@@ -849,7 +775,7 @@ public partial class Draygon : Enemy
     }
 
     /// <summary>Whether its pass has carried it out of the chamber.</summary>
-    private bool HasLeftArena() => _pass == Facing.Right ? Position.X.Whole >= RightSideDistance : Position.X.Whole < -80;
+    private bool HasLeftArena() => _pass == Facing.Right ? Position.X.Whole >= Values.RightSideDistance : Position.X.Whole < -80;
 
     /// <summary>
     /// Puts it at a place by whole pixels, as the cartridge writes its place. The part of a pixel it lay at, across
@@ -937,7 +863,7 @@ public partial class Draygon : Enemy
     {
         if (Room.Player is not Samus { Grapple.IsLatched: true } || Updates % 8 != 0)
             return;
-        Health.Take(Math.Min(GrappleShockDamage, Health.Current));
+        Health.Take(Math.Min(Values.GrappleShockDamage, Health.Current));
         if (Health.IsEmpty)
             BeginDeath();
     }
@@ -987,10 +913,10 @@ public partial class Draygon : Enemy
     /// <summary>Leaves smoke over where it lies, at random places, every eighth update.</summary>
     private void Smoke(long clock)
     {
-        if (clock % 8 != 0 || SmokeEffect.Length == 0)
+        if (clock % 8 != 0 || Values.SmokeEffect.Length == 0)
             return;
         RandomDraw draw = Random.Draw();
-        LeaveEffect(SmokeEffect, PixelPosition.FromWhole(192 + draw.Part(0, 7), 400 + draw.Part(8, 6)));
+        LeaveEffect(Values.SmokeEffect, PixelPosition.FromWhole(192 + draw.Part(0, 7), 400 + draw.Part(8, 6)));
     }
 
     /// <summary>
@@ -1006,10 +932,10 @@ public partial class Draygon : Enemy
         // holds one of the room's places while it rises and is not made with none free. It is of the cartridge's kind
         // for dust and explosions, which is gone as soon as it lies outside the view its enemies count: one breathed
         // while the eye is off the screen's edge holds its place for no time at all.
-        if (Updates % 128 == 0 && EyeBubbleEffect.Length > 0)
+        if (Updates % 128 == 0 && Values.EyeBubbleEffect.Length > 0)
         {
             Room.Spawn(Effect.Of(
-                FrameTimeline.Read(Room.Content.ReadData(EyeBubbleEffect)), gaze, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+                FrameTimeline.Read(Room.Content, Values.EyeBubbleEffect), gaze, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         }
         int aim = CartridgeAngles.AimAngle(samus.Position.X.Whole - gaze.X.Whole, samus.Position.Y.Whole - gaze.Y.Whole);
         if (aim == _eyeAim)
@@ -1089,11 +1015,11 @@ public partial class Draygon : Enemy
                 if (cue == "whip_hit")
                 {
                     // Its tail lands: Samus is hurt where she hangs, the room shakes, and its swoops lose their edge.
-                    _quickening = Pixels.FromNumber(SwoopQuickening);
-                    Room.Player.Sap(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Source = this });
-                    Room.Shake(WhipShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
-                    if (DustEffect.Length > 0)
-                        LeaveEffect(DustEffect, Room.Player.Position + PixelOffset.FromWhole(0, 16));
+                    _quickening = Pixels.FromNumber(Values.SwoopQuickening);
+                    Room.Player.Sap(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Source = this });
+                    Room.Shake(Values.WhipShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
+                    if (Values.DustEffect.Length > 0)
+                        LeaveEffect(Values.DustEffect, Room.Player.Position + PixelOffset.FromWhole(0, 16));
                 }
                 else if (cue == "release")
                 {

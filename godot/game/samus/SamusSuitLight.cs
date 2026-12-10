@@ -73,20 +73,18 @@ public partial class SamusSuitLight : Node2D
     private Vector2 _screenCorner;
 
     /// <summary>Reads the light's values from her data.</summary>
-    public void ReadValues(DataNode data)
+    public void ReadValues(SuitLightData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        (_wait, _lines, _appearingLines, _narrow, _evenUntil) =
-            (data.Int("wait"), data.Int("lines"), data.Int("appearing_lines"), data.Int("narrow"), data.Int("even_until"));
-        (_curveLeft, _curveRight, _curveWidth) = (data.Get("curve_from").Int("left"), data.Get("curve_from").Int("right"), data.Int("curve_width"));
-        (_thinningLeft, _thinningRight, _thinningStep, _thinnedAt) =
-            (data.Get("thinning_from").Int("left"), data.Get("thinning_from").Int("right"), data.Int("thinning_step"), data.Int("thinned_at"));
-        (_startSpeed, _speedGain, _speedLoss, _leastSpeed) = (data.Int("speed"), data.Int("speed_gain"), data.Int("speed_loss"), data.Int("least_speed"));
-        (_whitening, _settling, _fullLevel) = (data.Int("whitening"), data.Int("settling"), data.Int("full_level"));
-        _white = Levels(data.Get("white"));
+        (_wait, _lines, _appearingLines, _narrow, _evenUntil) = (data.Wait, data.Lines, data.AppearingLines, data.Narrow, data.EvenUntil);
+        (_curveLeft, _curveRight, _curveWidth) = (data.CurveFrom.Left, data.CurveFrom.Right, data.CurveWidth);
+        (_thinningLeft, _thinningRight, _thinningStep, _thinnedAt) = (data.ThinningFrom.Left, data.ThinningFrom.Right, data.ThinningStep, data.ThinnedAt);
+        (_startSpeed, _speedGain, _speedLoss, _leastSpeed) = (data.Speed, data.SpeedGain, data.SpeedLoss, data.LeastSpeed);
+        (_whitening, _settling, _fullLevel) = (data.Whitening, data.Settling, data.FullLevel);
+        _white = Levels(data.White);
         _suits.Clear();
-        foreach ((string suit, DataNode colours) in data.Get("suits").Entries())
-            _suits[suit] = (Levels(colours.Get("starts")), Levels(colours.Get("settles")));
+        foreach ((string suit, SuitLevelsData colours) in data.Suits)
+            _suits[suit] = (Levels(colours.Starts), Levels(colours.Settles));
         Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
         ZIndex = RoomDepth.Overlay;
         ZAsRelative = false;
@@ -287,9 +285,9 @@ public partial class SamusSuitLight : Node2D
 
     private static int InRow(int column) => ((column % RowColumns) + RowColumns) % RowColumns;
 
-    private int[] Levels(DataNode colour)
+    private static int[] Levels(List<int> colour)
     {
-        int[] levels = [.. colour.Items().Select(level => level.AsInt())];
-        return levels.Length == 3 ? levels : throw colour.Problem("is not three levels, of red, green and blue");
+        int[] levels = [.. colour];
+        return levels.Length == 3 ? levels : throw new InvalidDataException("A colour of Samus's suit light is not three levels, of red, green and blue.");
     }
 }

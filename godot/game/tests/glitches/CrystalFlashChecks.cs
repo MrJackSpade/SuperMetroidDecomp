@@ -422,7 +422,7 @@ public sealed class CrystalFlashChecks
     {
         // A bomb of hers, where she is or thirteen pixels to her side, laid so that its fuse throws her on update 162,
         // as the probe's bomb, built at the light's end, did.
-        int laid = 163 - (fuse.LastsUpdates - samus.BombJumpFuseLeft);
+        int laid = 163 - (fuse.LastsUpdates - samus.Values.BombJumpFuseLeft);
         return update =>
         {
             if (bomb != 0 && update == laid)
@@ -616,7 +616,7 @@ public sealed class CrystalFlashChecks
                 play.Step();
             samus.Select(Amounts.PowerBombs);
             PixelPosition lies = samus.Position;
-            void Drop(int across) => play.Room.Spawn(Pickup.Of(PickupType.Read(play.Room.Content.ReadData("pickups/power_bomb.json")),
+            void Drop(int across) => play.Room.Spawn(Pickup.Of(PickupType.Read(play.Room.Content, "pickups/power_bomb.json"),
                 PixelPosition.FromWhole(lies.X.Whole + across, lies.Y.Whole)));
             var seen = new List<string>();
             void Note() => seen.Add(string.Join(",", Hex(samus.Inventory.Amount(Amounts.PowerBombs)), Hex(samus.Inventory.Amount(Amounts.Missiles)),

@@ -72,35 +72,47 @@ public sealed class Area
     public IReadOnlyList<AreaLabel> Labels { get; private init; } = [];
 
     /// <summary>Reads an area from its data file.</summary>
-    public static Area Read(DataNode data)
+    /// <summary>The area the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
+    public static Area Read(ContentLibrary content, string path)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new AreaData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
+    }
+
+    /// <summary>The area <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">The map cannot be made of it.</exception>
+    public static Area From(AreaData data)
     {
         var area = new Area
         {
-            Name = data.Text("name"),
-            RevealedBy = data.Has("revealed_by") ? data.Text("revealed_by") : "",
-            Sheet = data.Text("sheet"),
-            UnexploredSheet = data.Has("unexplored_sheet") ? data.Text("unexplored_sheet") : "",
-            HereSheet = data.Has("here_sheet") ? data.Text("here_sheet") : "",
-            FillSheet = data.Text("fill_sheet"),
-            TileSize = data.Int("tile_size"),
-            Cells = data.List("cells").Select(ReadCell).ToList(),
-            Markers = data.Has("markers") ? data.List("markers").Select(ReadMarker).ToList() : [],
-            Labels = data.Has("labels") ? data.List("labels").Select(ReadLabel).ToList() : [],
+            Name = data.Name,
+            RevealedBy = data.RevealedBy ?? "",
+            Sheet = data.Sheet,
+            UnexploredSheet = data.UnexploredSheet ?? "",
+            HereSheet = data.HereSheet ?? "",
+            FillSheet = data.FillSheet,
+            TileSize = data.TileSize,
+            Cells = data.Cells.Select(ReadCell).ToList(),
+            Markers = (data.Markers ?? []).Select(ReadMarker).ToList(),
+            Labels = (data.Labels ?? []).Select(ReadLabel).ToList(),
         };
         if (area.TileSize <= 0)
-            throw data.Get("tile_size").Problem("must be a positive number of pixels");
-        foreach ((string name, DataNode tile) in data.Get("tiles").Entries())
-            area._tiles[name] = new Vector2I(tile.Int("column"), tile.Int("row"));
+            throw new InvalidDataException($"The area {data.Name} gives its tile size as {data.TileSize}, where it must be a positive number of pixels.");
+        foreach ((string name, TilePlaceData tile) in data.Tiles)
+            area._tiles[name] = new Vector2I(tile.Column, tile.Row);
         foreach (AreaCell cell in area.Cells)
         {
             if (!area._cells.TryAdd(cell.Place, cell))
-                throw data.Get("cells").Problem($"gives the cell at column {cell.Place.X}, row {cell.Place.Y} twice");
+                throw new InvalidDataException($"The area {data.Name} gives the cell at column {cell.Place.X}, row {cell.Place.Y} twice.");
         }
 
         foreach (string shows in area.Cells.Select(cell => cell.Shows).Concat(area.Markers.Where(marker => marker.Picture.Length == 0).Select(marker => marker.Shows)))
         {
             if (!area._tiles.ContainsKey(shows))
-                throw data.Get("tiles").Problem($"has no picture named \"{shows}\"");
+                throw new InvalidDataException($"The tiles of the area {data.Name} have no picture named \"{shows}\".");
         }
 
         return area;
@@ -117,30 +129,32 @@ public sealed class Area
     }
 
     /// <summary>Reads one marker: one that shows a small picture of the sheet, or one with a picture of its own and its place.</summary>
-    private static AreaMarker ReadMarker(DataNode data)
+    private static AreaMarker ReadMarker(AreaMarkerData data)
     {
-        var place = new Vector2I(data.Int("column"), data.Int("row"));
-        AreaMarkerShows when = data.Has("when") ? data.Get("when").AsEnum<AreaMarkerShows>() : AreaMarkerShows.WithCell;
-        if (data.Has("picture") == data.Has("shows"))
-            throw data.Problem("is a marker that must give either the small picture it \"shows\" or a \"picture\" of its own");
-        if (data.Has("facts") != data.Has("changed_picture"))
-            throw data.Problem("is a marker that changes its picture, which must give both the \"facts\" that change it and the \"changed_picture\"");
-        if (data.Has("facts") && !data.Has("picture"))
-            throw data.Problem("is a marker that changes its picture, which must have a \"picture\" of its own to change");
-        IReadOnlyList<string> facts = data.Has("facts") ? [.. data.List("facts").Select(fact => fact.AsText())] : [];
-        string unless = data.Has("unless") ? data.Text("unless") : "";
-        return data.Has("picture")
-            ? new AreaMarker(place, "", data.Text("picture"), new Vector2I(data.Int("x"), data.Int("y")), when, facts, data.Has("changed_picture") ? data.Text("changed_picture") : "", unless)
-            : new AreaMarker(place, data.Text("shows"), "", Vector2I.Zero, when, [], "", unless);
+        var place = new Vector2I(data.Column, data.Row);
+        AreaMarkerShows when = data.When ?? AreaMarkerShows.WithCell;
+        if ((data.Picture is null) == (data.Shows is null))
+            throw new InvalidDataException($"The marker at column {data.Column}, row {data.Row} must give either the small picture it \"shows\" or a \"picture\" of its own.");
+        if ((data.Facts is null) != (data.ChangedPicture is null))
+            throw new InvalidDataException($"The marker at column {data.Column}, row {data.Row} changes its picture, and must give both the \"facts\" that change it and the \"changed_picture\".");
+        if (data.Facts is not null && data.Picture is null)
+            throw new InvalidDataException($"The marker at column {data.Column}, row {data.Row} changes its picture, and must have a \"picture\" of its own to change.");
+        IReadOnlyList<string> facts = data.Facts ?? [];
+        string unless = data.Unless ?? "";
+        return data.Picture is { } picture
+            ? new AreaMarker(place, "", picture, new Vector2I(data.X ?? throw NoPlace(data), data.Y ?? throw NoPlace(data)), when, facts, data.ChangedPicture ?? "", unless)
+            : new AreaMarker(place, data.Shows ?? "", "", Vector2I.Zero, when, [], "", unless);
+
+        static InvalidDataException NoPlace(AreaMarkerData data) =>
+            new($"The marker at column {data.Column}, row {data.Row} has a picture of its own and does not say where it lies.");
     }
 
     /// <summary>Reads one label.</summary>
-    private static AreaLabel ReadLabel(DataNode data) => new(
-        new Vector2I(data.Int("x"), data.Int("y")), data.Text("picture"), data.Has("when") ? data.Text("when") : "",
-        data.Has("unless") ? data.Text("unless") : "");
+    private static AreaLabel ReadLabel(AreaLabelData data) => new(
+        new Vector2I(data.X, data.Y), data.Picture, data.When ?? "", data.Unless ?? "");
 
     /// <summary>Reads one cell.</summary>
-    private static AreaCell ReadCell(DataNode data) =>
-        new(new Vector2I(data.Int("column"), data.Int("row")), data.Text("shows"), data.Has("secret") && data.Flag("secret"),
-            data.Has("explores_above") && data.Flag("explores_above"), data.Has("fill") ? data.Colour("fill") : null);
+    private static AreaCell ReadCell(AreaCellData data) =>
+        new(new Vector2I(data.Column, data.Row), data.Shows, data.Secret ?? false,
+            data.ExploresAbove ?? false, data.Fill is { } fill ? Ui.ColourChange.ReadColour(fill) : null);
 }

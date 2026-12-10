@@ -21,6 +21,12 @@ namespace Game.Objects;
 /// </remarks>
 public partial class CeresElevatorDoor : RoomObject
 {
+    /// <inheritdoc/>
+    public override CeresElevatorDoorValues Values => (CeresElevatorDoorValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override CeresElevatorDoorValues NewValues() => new();
+
     /// <summary>The shaft's picture, whose platform and glow it keeps flickering.</summary>
     [Export]
     public NodePath Floor { get; set; } = new();
@@ -28,22 +34,6 @@ public partial class CeresElevatorDoor : RoomObject
     /// <summary>The platform's two pictures.</summary>
     [Export]
     public Godot.Collections.Array<string> PlatformPictures { get; set; } = [];
-
-    /// <summary>The picture of it shut.</summary>
-    [Export, DataValue("blocked")]
-    public string BlockedPicture { get; set; } = "";
-
-    /// <summary>The effect of a blast, by the data file of its timeline.</summary>
-    [Export, DataValue("explosion")]
-    public string ExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of a burst of smoke.</summary>
-    [Export, DataValue("smoke")]
-    public string SmokeEffect { get; set; } = "";
-
-    /// <summary>The sound of a blast, by name.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
 
     private enum Phase
     {
@@ -77,19 +67,19 @@ public partial class CeresElevatorDoor : RoomObject
     private int _blast;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _glow = [.. data.List("glow").Select(ColourChange.Read)];
+        base.ReadValues();
+        _glow = [.. Values.Glow.Select(ColourChange.From)];
         if (_glow.Length == 0)
-            throw data.Get("glow").Problem("must give at least one step of the room's glow");
+            throw new InvalidDataException("The Ceres elevator door must be given at least one step of the room's glow.");
     }
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
         (_phase, _age, _glowShown) = (Phase.Intact, 0, -1);
-        Show(BlockedPicture);
+        Show(Values.BlockedPicture);
     }
 
     /// <inheritdoc/>
@@ -119,11 +109,11 @@ public partial class CeresElevatorDoor : RoomObject
                 _blast = (_blast + 1) % Blasts.Length;
                 // The blast is one of the enemies' shots on the cartridge: it holds one of the room's places while it
                 // plays, and is not made with none free, though it is heard all the same.
-                string effect = Room.Session.Random.Draw().Part(14, 2) == 0 ? SmokeEffect : ExplosionEffect;
+                string effect = Room.Session.Random.Draw().Part(14, 2) == 0 ? Values.SmokeEffect : Values.ExplosionEffect;
                 if (effect.Length > 0)
-                    Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-                if (ExplosionSound.Length > 0)
-                    Room.Session.Sounds.Request(ExplosionSound, channel: "objects", from: this);
+                    Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+                if (Values.ExplosionSound.Length > 0)
+                    Room.Session.Sounds.Request(Values.ExplosionSound, channel: "objects", from: this);
                 break;
 
             case Phase.Destroyed:

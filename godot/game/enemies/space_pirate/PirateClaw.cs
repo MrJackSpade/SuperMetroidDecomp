@@ -13,19 +13,16 @@ namespace Game.Enemies;
 /// leaves it outside the enemies' view, which only its flight asks, so one thrown from outside the view lasts the turn
 /// after it is thrown.
 /// </summary>
-public partial class PirateClaw : Projectile, IHasValues
+public partial class PirateClaw : Projectile
 {
+    private PirateClawValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public PirateClawValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>The speed it loses each update going out, and gains coming back, as a number of pixels.</summary>
-    [Export, DataValue("speed_change")]
-    public double SpeedChange { get; set; } = 0.125;
-
-    /// <summary>How far it sinks each update, in pixels.</summary>
-    [Export, DataValue("sink")]
-    public int Sink { get; set; } = 1;
 
     /// <summary>The speeds a returning claw counts through before it starts again from rest.</summary>
     private static readonly Pixels SpeedSpan = Pixels.FromWhole(256);
@@ -38,17 +35,9 @@ public partial class PirateClaw : Projectile, IHasValues
     private bool _flying;
 
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         _thrown = Velocity.X.IsNegative ? Facing.Left : Facing.Right;
         _speed = Velocity.X.Abs();
         // It moves itself, by whole pixels; its settings' own travel has nothing to add.
@@ -69,7 +58,7 @@ public partial class PirateClaw : Projectile, IHasValues
             return;
 
         int pixels = _comingBack ? -_speed.Whole : _speed.Whole;
-        Pixels change = Pixels.FromNumber(SpeedChange);
+        Pixels change = Pixels.FromNumber(Values.SpeedChange);
         if (_comingBack)
         {
             // The cartridge counts the speed within 256 pixels an update: one past that starts again from rest.
@@ -87,8 +76,16 @@ public partial class PirateClaw : Projectile, IHasValues
             }
         }
 
-        Position += PixelOffset.FromWhole(_thrown == Facing.Left ? -pixels : pixels, Sink);
+        Position += PixelOffset.FromWhole(_thrown == Facing.Left ? -pixels : pixels, Values.Sink);
         if (!Compatibility.EnemyView.ContainsBeforeFarEdges(room, Position.X.Whole, Position.Y.Whole))
             Leave(room);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new PirateClawValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

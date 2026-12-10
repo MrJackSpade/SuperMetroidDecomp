@@ -79,27 +79,27 @@ public partial class Intro
     {
         var layer = new ScreenLayer { Name = "Flight", Layer = 3 };
         AddChild(layer);
-        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(Data().Text("flight_backdrop")) };
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(Data().FlightBackdrop) };
         layer.AddChild(backdrop);
         _flightSprites = new Node2D { Name = "Sprites" };
         layer.AddChild(_flightSprites);
         // Beyond the standard screen's sides space shows stars, behind everything, moving as the stars in it do (#4435).
-        _spaceBeyond = new SpaceBeyond { Name = "SpaceBeyond", Picture = Session.Content.LoadTexture(Data().Text("space_beyond")) };
+        _spaceBeyond = new SpaceBeyond { Name = "SpaceBeyond", Picture = Session.Content.LoadTexture(Data().SpaceBeyond) };
         _flightSprites.AddChild(_spaceBeyond);
         _stars = Sprite("stars", "stars");
         _flightSprites.AddChild(_stars);
         FollowInSpace(_stars);
-        _gunship = new TurningFloor { Name = "Gunship", Repeats = false, Picture = Data().Text("front_floor") };
+        _gunship = new TurningFloor { Name = "Gunship", Repeats = false, Picture = Data().FrontFloor };
         layer.AddChild(_gunship);
         _gunship.Setup(Session.Content, new Vector2I(256, 224));
-        DataNode captionAt = Data().Get("places").Get("caption");
+        PlaceData captionAt = Place("caption");
         _caption = new PixelText
         {
-            Name = "Caption", Font = PixelFont.Read(Session.Content, Data().Text("caption_font")), Position = new Vector2(captionAt.Int("x"), captionAt.Int("y")),
-            Text = Session.Text.Get(Data().Text("caption")), VisibleCharacters = 0, Visible = false,
+            Name = "Caption", Font = PixelFont.Read(Session.Content, Data().CaptionFont), Position = new Vector2(captionAt.X, captionAt.Y),
+            Text = Session.Text.Get(Data().Caption), VisibleCharacters = 0, Visible = false,
         };
         layer.AddChild(_caption);
-        _captionSecond = Picture("CaptionSecond", "caption_second_picture", "caption_second");
+        _captionSecond = Picture("CaptionSecond", Data().CaptionSecondPicture, "caption_second");
         _captionSecond.Visible = false;
         layer.AddChild(_captionSecond);
         _flash = new ScreenFade { Name = "Flash", Layer = 4, Colour = Colors.White, Levels = FlashLevels };
@@ -227,27 +227,27 @@ public partial class Intro
         (_flightScrollX, _flightScrollY, _flightAngle) = (-32, -128, 32);
         (_stars ?? throw NotEntered()).Visible = false;
         TurningFloor gunship = _gunship ?? throw NotEntered();
-        gunship.Picture = Data().Text("rear_floor");
+        gunship.Picture = Data().RearFloor;
         gunship.Setup(Session.Content, new Vector2I(256, 224));
         Node2D sprites = _flightSprites ?? throw NotEntered();
 
         // The gunship's engine flickers on its picture, and the station's lights blink on what the data says is lit.
-        _engineFlicker = new ColourSteps(Data().Get("engine_flicker"), "EngineFlicker");
+        _engineFlicker = ContentLibrary.Made(DataFile, () => new ColourSteps(Data().EngineFlicker, "EngineFlicker"));
         _engineFlicker.ShowOn(gunship);
-        _navigationLights = new ColourSteps(Data().Get("navigation_lights"), "NavigationLights");
+        _navigationLights = ContentLibrary.Made(DataFile, () => new ColourSteps(Data().NavigationLights, "NavigationLights"));
 
         // The data lists what is seen from the nearest to the farthest; the farthest is laid down first.
-        foreach (DataNode thing in Data().List("rear_view").Reverse())
+        foreach (RearViewData thing in Enumerable.Reverse(Data().RearView))
         {
-            string name = thing.Text("name");
+            string name = thing.Name;
             CinematicSprite seen = Sprite(name, name);
-            seen.Velocity = new PixelVelocity(thing.Distance("drift"), Pixels.Zero);
-            seen.LoopWidth = thing.Flag("loops") ? DriftLoopWidth : 0;
+            seen.Velocity = new PixelVelocity(thing.Drift, Pixels.Zero);
+            seen.LoopWidth = thing.Loops ? DriftLoopWidth : 0;
             sprites.AddChild(seen);
             if (name == RearStars)
                 FollowInSpace(seen);
             _rearView.Add(seen);
-            if (!thing.Flag("lit"))
+            if (!thing.Lit)
                 continue;
             foreach (IRecoloured visual in seen.FindChildren("*", owned: false).OfType<IRecoloured>())
                 _navigationLights.ShowOn(visual);

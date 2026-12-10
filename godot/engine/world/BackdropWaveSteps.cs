@@ -23,15 +23,26 @@ namespace Engine.World;
 public sealed record BackdropWaveSteps(IReadOnlyList<int> Offsets, int Updates, bool Down, bool BelowSurface, bool MovesDown, int ShownAtStart)
 {
     /// <summary>Reads a wave from its data file.</summary>
-    public static BackdropWaveSteps Read(DataNode data)
+    /// <summary>The wave the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
+    public static BackdropWaveSteps Read(ContentLibrary content, string path)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new BackdropWaveStepsData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
+    }
+
+    /// <summary>The wave <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">Its table is empty or too long, or a step lasts no update.</exception>
+    public static BackdropWaveSteps From(BackdropWaveStepsData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        int[] offsets = [.. data.List("offsets").Select(offset => offset.AsInt())];
+        int[] offsets = [.. data.Offsets];
         if (offsets.Length < 1 || offsets.Length > Ui.Recolouring.MostWaveEntries)
-            throw data.Get("offsets").Problem($"lists {offsets.Length} entries; a wave's table has 1 to {Ui.Recolouring.MostWaveEntries}");
-        int updates = data.Int("updates");
-        if (updates < 1)
-            throw data.Get("updates").Problem("must be at least 1");
-        return new BackdropWaveSteps(offsets, updates, data.Flag("down"), data.Flag("below_surface"), data.Flag("moves_down"), data.Int("shown_at_start"));
+            throw new InvalidDataException($"A wave lists {offsets.Length} entries; a wave's table has 1 to {Ui.Recolouring.MostWaveEntries}.");
+        if (data.Updates < 1)
+            throw new InvalidDataException($"A wave's steps last {data.Updates} updates, where they must last at least 1.");
+        return new BackdropWaveSteps(offsets, data.Updates, data.Down, data.BelowSurface, data.MovesDown, data.ShownAtStart);
     }
 }

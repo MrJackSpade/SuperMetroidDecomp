@@ -23,44 +23,18 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrainBaby : Enemy
 {
+    /// <inheritdoc/>
+    public override MotherBrainBabyValues Values => (MotherBrainBabyValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MotherBrainBabyValues NewValues() => new();
+
     /// <summary>A plasma beam stops on it, as the cartridge's does: it is one of the few a beam does not pass through.</summary>
     public override bool Stops(Hit hit, Collider part) => hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
-
-    /// <summary>Its cry.</summary>
-    [Export, DataValue("cry_sound")]
-    public string CrySound { get; set; } = "";
-
-    /// <summary>The cry it gives now and then as it comes to Samus.</summary>
-    [Export, DataValue("remorse_cry_sound")]
-    public string RemorseCrySound { get; set; } = "";
-
-    /// <summary>The sound of its death.</summary>
-    [Export, DataValue("death_sound")]
-    public string DeathSound { get; set; } = "";
-
-    /// <summary>The sound of the energy it gives Samus.</summary>
-    [Export, DataValue("heal_sound")]
-    public string HealSound { get; set; } = "";
-
-    /// <summary>The sound of the blasts of its death.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
-
-    /// <summary>The effect of the dust it leaves as it lets go of Mother Brain.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The effect of the blasts of its death.</summary>
-    [Export, DataValue("explosion_effect")]
-    public string ExplosionEffect { get; set; } = "";
 
     /// <summary>The music that plays once it is dead, by name.</summary>
     [Export]
     public string SamusThemeMusic { get; set; } = "";
-
-    /// <summary>How much of Mother Brain's rings it can take while it shields Samus.</summary>
-    [Export, DataValue("shielding_health")]
-    public int ShieldingHealth { get; set; } = 3200;
 
     /// <summary>Where it comes in, in the room's pixels.</summary>
     [Export]
@@ -165,13 +139,12 @@ public partial class MotherBrainBaby : Enemy
     public bool IsSpent => _health == 0;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        DataNode colours = data.Get("colours");
-        _arrived = Engine.Ui.ColourChange.Read(colours.Get("arrived"));
+        base.ReadValues();
+        _arrived = Engine.Ui.ColourChange.From(Values.Colours.Arrived);
         _fade.Clear();
-        _fade.AddRange(colours.List("fade").Select(Engine.Ui.ColourChange.Read));
+        _fade.AddRange(Values.Colours.Fade.Select(Engine.Ui.ColourChange.From));
     }
 
     /// <summary>Says whose fight it has come to.</summary>
@@ -217,7 +190,7 @@ public partial class MotherBrainBaby : Enemy
         Position = new PixelPosition(
             Pixels.FromWhole(ArrivalPlace.X), Pixels.FromParts(ArrivalPlace.Y, _mother?.PartOfAPixelLeftInFirstPlace ?? 0));
         Velocity = PixelVelocity.Zero;
-        _health = ShieldingHealth;
+        _health = Values.ShieldingHealth;
         (_phase, _timer) = (Phase.DashOntoScreen, 249);
         (_fadeStep, _fadeWait, _blastWait, _nextBlast) = (0, 1, 1, 0);
         (_fadeShown, _coloursChanged) = (null, true);
@@ -237,7 +210,7 @@ public partial class MotherBrainBaby : Enemy
         if (_pendingCries != 0 && _phase is Phase.HealSamus or Phase.ShieldSamus)
         {
             _pendingCries = 0;
-            Sound(CrySound);
+            Sound(Values.CrySound);
         }
 
         // Once it touches her it closes the last of the way and settles on her.
@@ -325,7 +298,7 @@ public partial class MotherBrainBaby : Enemy
                 if (--_timer <= 0)
                 {
                     foreach (PixelOffset dust in ReleaseDust)
-                        Leave(DustEffect, head + dust);
+                        Leave(Values.DustEffect, head + dust);
                     _phase = Phase.MoveToCeiling;
                 }
 
@@ -338,7 +311,7 @@ public partial class MotherBrainBaby : Enemy
 
             case Phase.MoveToSamus:
                 if ((Random.Last.Number & 0xFFF) >= 4000)
-                    Sound(RemorseCrySound);
+                    Sound(Values.RemorseCrySound);
                 (PixelPosition target, Pixels kick) = Route[_leg];
                 FlyToward(target, 16, kick);
                 if (!IsAt(target, 4))
@@ -356,8 +329,8 @@ public partial class MotherBrainBaby : Enemy
             case Phase.HealSamus:
                 PlaceAt(samus.Position + shake + OnSamus);
                 Inventory inventory = samus.Inventory;
-                if (inventory.Amount(Inventory.Energy) >= 81 && Room.Session.EnemyPasses % 8 == 0 && HealSound.Length > 0)
-                    Room.Session.Sounds.Request(HealSound, channel: "pickups", priority: SoundPriority.Low, from: this);
+                if (inventory.Amount(Inventory.Energy) >= 81 && Room.Session.EnemyPasses % 8 == 0 && Values.HealSound.Length > 0)
+                    Room.Session.Sounds.Request(Values.HealSound, channel: "pickups", priority: SoundPriority.Low, from: this);
                 inventory.Add(Inventory.Energy, 1);
                 if (!inventory.IsFull(Inventory.Energy))
                     return false;
@@ -422,7 +395,7 @@ public partial class MotherBrainBaby : Enemy
                 Velocity = PixelVelocity.Zero;
                 (_phase, _timer) = (Phase.TakeFinalBlow, 17);
                 _struckAt = Position;
-                Sound(DeathSound);
+                Sound(Values.DeathSound);
                 mother.PutLightsOut();
                 Room.Session.Sounds.RequestMusic("");
                 return true;
@@ -472,9 +445,9 @@ public partial class MotherBrainBaby : Enemy
                 if (--_blastWait <= 0)
                 {
                     _blastWait = 5;
-                    Leave(ExplosionEffect, Position + DeathScatter[_nextBlast]);
+                    Leave(Values.ExplosionEffect, Position + DeathScatter[_nextBlast]);
                     _nextBlast = (_nextBlast + 1) % DeathScatter.Length;
-                    Sound(ExplosionSound);
+                    Sound(Values.ExplosionSound);
                 }
 
                 Visual?.SetShown(Updates % 2 != 0);
@@ -686,6 +659,6 @@ public partial class MotherBrainBaby : Enemy
     private void Leave(string effect, PixelPosition at)
     {
         if (effect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
     }
 }

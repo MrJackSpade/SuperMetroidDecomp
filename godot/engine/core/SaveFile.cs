@@ -1,4 +1,4 @@
-using System.Text.Json;
+using Rebirth.Json;
 
 namespace Engine.Core;
 
@@ -29,7 +29,7 @@ public sealed class SaveFile
     public void Write(int slot, SaveData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        Keep(FileOf(slot), JsonSerializer.Serialize(data, SaveDataJson.Default.SaveData));
+        Keep(FileOf(slot), data.Serialize());
     }
 
     /// <summary>Reads the saved game a slot holds.</summary>
@@ -42,10 +42,11 @@ public sealed class SaveFile
             throw new InvalidOperationException($"Save slot {slot} is empty.");
         try
         {
-            return JsonSerializer.Deserialize(File.ReadAllText(file), SaveDataJson.Default.SaveData)
-                ?? throw new InvalidDataException($"Save slot {slot} holds nothing that can be read.");
+            var data = new SaveData();
+            data.Deserialize(File.ReadAllText(file));
+            return data;
         }
-        catch (JsonException exception)
+        catch (JsonReadException exception)
         {
             throw new InvalidDataException($"Save slot {slot} cannot be read: {exception.Message}", exception);
         }
@@ -151,11 +152,3 @@ public sealed class SaveFile
         return Path.Combine(_folder, $"slot{slot}.json");
     }
 }
-
-/// <summary>
-/// The JSON of a save slot, generated when the game is built rather than found by reflection as it runs: the Android
-/// game is compiled ahead of time (#4778).
-/// </summary>
-[System.Text.Json.Serialization.JsonSourceGenerationOptions(WriteIndented = true)]
-[System.Text.Json.Serialization.JsonSerializable(typeof(SaveData))]
-internal sealed partial class SaveDataJson : System.Text.Json.Serialization.JsonSerializerContext;

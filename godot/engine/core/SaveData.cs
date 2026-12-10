@@ -1,4 +1,5 @@
 using Engine.Actors;
+using Rebirth.Json;
 
 namespace Engine.Core;
 
@@ -6,7 +7,15 @@ namespace Engine.Core;
 /// The saved form of a game: what has happened, what the player carries, and where they resume. It is what a save
 /// slot holds; it does not exist as live state during play.
 /// </summary>
-public sealed class SaveData
+/// <remarks>
+/// It is written as it was before the game wrote its own JSON (#4793), with names as the code declares them, so that the
+/// saves players hold read as they did. A value an older save lacks is nullable and read as missing; a value an older
+/// save holds that the game no longer has is passed over.
+/// </remarks>
+[JsonSerializable]
+[JsonNaming(JsonCase.Pascal)]
+[JsonTolerant]
+public sealed partial class SaveData
 {
     /// <summary>The facts recorded in progress.</summary>
     public List<string> Facts { get; set; } = [];
@@ -18,7 +27,7 @@ public sealed class SaveData
     public long PlayUpdates { get; set; }
 
     /// <summary>How many updates the game has been under way (<see cref="Progress.GameUpdates"/>).</summary>
-    public long GameUpdates { get; set; }
+    public long? GameUpdates { get; set; }
 
     /// <summary>The equipment the player owns.</summary>
     public List<string> Owned { get; set; } = [];
@@ -36,10 +45,10 @@ public sealed class SaveData
     /// The equipment owned that was carried over from another world (<see cref="Inventory.CarryOver"/>) and that this
     /// one has not given; empty in a save made before this was kept.
     /// </summary>
-    public List<string> CarriedOver { get; set; } = [];
+    public List<string>? CarriedOver { get; set; }
 
     /// <summary>How much of the most of each amount was carried over from another world and not given by this one, by name.</summary>
-    public Dictionary<string, int> CarriedCapacities { get; set; } = [];
+    public Dictionary<string, int>? CarriedCapacities { get; set; }
 
     /// <summary>The scene of the room the player resumes in.</summary>
     public string Room { get; set; } = "";
@@ -57,7 +66,16 @@ public sealed class SaveData
     /// The game's layer of the game's own settings (<see cref="GameSession.GameLayer"/>): those set while this game was
     /// played, each overriding the home layer for this game alone.
     /// </summary>
-    public Dictionary<string, string> Settings { get; set; } = [];
+    [JsonIgnore]
+    public Dictionary<string, string> Settings
+    {
+        get => KeptSettings ??= [];
+        set => KeptSettings = value;
+    }
+
+    /// <summary>The game's layer as the save keeps it: missing from a save older than v1.2.0.</summary>
+    [JsonName("Settings")]
+    private Dictionary<string, string>? KeptSettings { get; set; }
 
     /// <summary>The saved form of <paramref name="session"/>'s game, to resume in <paramref name="room"/> at <paramref name="entryPoint"/>.</summary>
     public static SaveData Capture(GameSession session, string room, string entryPoint)
@@ -107,7 +125,7 @@ public sealed class SaveData
         }
 
         progress.RestorePlayUpdates(PlayUpdates);
-        progress.RestoreGameUpdates(GameUpdates);
+        progress.RestoreGameUpdates(GameUpdates ?? 0);
     }
 
     /// <summary>Puts this saved game into <paramref name="session"/>: its progress and its player's inventory.</summary>
@@ -125,6 +143,6 @@ public sealed class SaveData
             inventory.SetCapacity(amount, capacity);
         foreach ((string amount, int quantity) in Amounts)
             inventory.Restore(amount, quantity);
-        inventory.RestoreCarriedOver(CarriedOver, CarriedCapacities);
+        inventory.RestoreCarriedOver(CarriedOver ?? [], CarriedCapacities ?? []);
     }
 }

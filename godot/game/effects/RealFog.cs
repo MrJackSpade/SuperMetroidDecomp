@@ -37,7 +37,7 @@ public partial class RealFog : OverlayEffect
     protected override void OnSetup(Room room)
     {
         _room = room;
-        DataNode look = room.Content.ReadData(LookFile);
+        OverlayLookData look = ReadLook(room.Content, LookFile);
         _look = Low ? HazeLook.LowHaze(look, GroundOf(room.Terrain), room.Terrain.TileSize) : HazeLook.Fog(look);
         // It takes no light of the room's (its own light mask is none): a light's shadows fall on all it lights, so a
         // closed door's would show in it as a dark box.

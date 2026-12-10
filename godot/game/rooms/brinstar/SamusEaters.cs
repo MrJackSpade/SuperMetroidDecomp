@@ -41,9 +41,9 @@ public partial class SamusEaters : RoomSequence
     }
 
     /// <summary>One plant of the room: where its block is, what kind it is, and what it is doing.</summary>
-    private sealed class Plant(DataNode kind, bool inCeiling, int column, int row)
+    private sealed class Plant(PlantKindData kind, bool inCeiling, int column, int row)
     {
-        public DataNode Kind { get; } = kind;
+        public PlantKindData Kind { get; } = kind;
 
         public bool InCeiling { get; } = inCeiling;
 
@@ -66,7 +66,7 @@ public partial class SamusEaters : RoomSequence
     }
 
     private readonly List<Plant> _plants = [];
-    private DataNode? _data;
+    private SamusEatersData? _data;
 
     /// <summary>The plants play before the view follows her, as the cartridge's play before it scrolls: the view follows her where she is held.</summary>
     public override bool PlaysBeforeView => true;
@@ -84,32 +84,32 @@ public partial class SamusEaters : RoomSequence
     /// <summary>Finds the room's plants: every block of the terrain that is of a plant's type.</summary>
     private void Find(Room room)
     {
-        _data = room.Content.ReadData(DataFile);
+        _data = new SamusEatersData();
+        room.Content.ReadData(DataFile, _data.Deserialize);
         _plants.Clear();
         int size = room.Terrain.TileSize;
-        foreach ((string name, bool inCeiling) in new[] { ("floor", false), ("ceiling", true) })
+        foreach ((PlantKindData kind, bool inCeiling) in new[] { (_data.Floor, false), (_data.Ceiling, true) })
         {
-            DataNode kind = _data.Get(name);
-            string file = kind.Text("block");
+            string file = kind.Block;
             foreach (Block block in room.Terrain.Blocks.Where(block => block.Type.File == file))
                 _plants.Add(new Plant(kind, inCeiling, block.Rect.Left / size, block.Rect.Top / size));
         }
     }
 
-    private DataNode Data() => _data ?? throw new InvalidOperationException($"The plants \"{Name}\" have not begun.");
+    private SamusEatersData Data() => _data ?? throw new InvalidOperationException($"The plants \"{Name}\" have not begun.");
 
     /// <summary>Plays one update of one plant.</summary>
     private void Step(Room room, Plant plant)
     {
         Player samus = room.Player;
-        IReadOnlyList<DataNode> chew = plant.Kind.List("chew");
+        List<PlantChewData> chew = plant.Kind.Chew;
         switch (plant.Doing)
         {
             case Stage.Waiting:
                 if (!Seizes(room, plant))
                     return;
-                plant.Held = (samus.Position.X.Whole, samus.Position.Y.Whole + plant.Kind.Int("held_offset"));
-                (plant.Doing, plant.Look, plant.ChewsLeft) = (Stage.Chewing, 0, plant.Kind.Int("chews"));
+                plant.Held = (samus.Position.X.Whole, samus.Position.Y.Whole + plant.Kind.HeldOffset);
+                (plant.Doing, plant.Look, plant.ChewsLeft) = (Stage.Chewing, 0, plant.Kind.Chews);
                 Take(room, plant, chew[0]);
                 return;
 
@@ -117,7 +117,7 @@ public partial class SamusEaters : RoomSequence
                 // She moves as she would and is then put back at the pixel she is held at, with the part of a pixel
                 // her move left her, and nothing else hurts her meanwhile.
                 samus.Position = new PixelPosition(samus.Position.X.WithWhole(plant.Held.X), samus.Position.Y.WithWhole(plant.Held.Y));
-                samus.BeInvincibleFor(Data().Int("held_invincible_updates"));
+                samus.BeInvincibleFor(Data().HeldInvincibleUpdates);
                 if (--plant.UpdatesLeft > 0)
                     return;
                 if (++plant.Look == chew.Count)
@@ -125,9 +125,9 @@ public partial class SamusEaters : RoomSequence
                     plant.Look = 0;
                     if (--plant.ChewsLeft == 0)
                     {
-                        samus.BeInvincibleFor(Data().Int("released_invincible_updates"));
-                        (plant.Doing, plant.UpdatesLeft) = (Stage.Shut, Data().Int("release_updates"));
-                        Show(room, plant, plant.Kind.Text("released"));
+                        samus.BeInvincibleFor(Data().ReleasedInvincibleUpdates);
+                        (plant.Doing, plant.UpdatesLeft) = (Stage.Shut, Data().ReleaseUpdates);
+                        Show(room, plant, plant.Kind.Released);
                         return;
                     }
                 }
@@ -148,14 +148,14 @@ public partial class SamusEaters : RoomSequence
     }
 
     /// <summary>Takes up one look of a plant's chewing: it shows, and bites and is heard if the look says so.</summary>
-    private void Take(Room room, Plant plant, DataNode look)
+    private void Take(Room room, Plant plant, PlantChewData look)
     {
-        plant.UpdatesLeft = look.Int("updates");
-        Show(room, plant, look.Text("look"));
-        if (look.Flag("sound"))
-            room.Session.Sounds.Request(Data().Text("chew_sound"), channel: "room");
-        if (look.Flag("bites"))
-            room.Player.AddOngoingDamage(DamageSource, Data().Int("damage_hundredths"));
+        plant.UpdatesLeft = look.Updates;
+        Show(room, plant, look.Look);
+        if (look.Sound)
+            room.Session.Sounds.Request(Data().ChewSound, channel: "room");
+        if (look.Bites)
+            room.Player.AddOngoingDamage(DamageSource, Data().DamageHundredths);
     }
 
     /// <summary>
@@ -167,7 +167,7 @@ public partial class SamusEaters : RoomSequence
     {
         int size = room.Terrain.TileSize;
         PixelRect body = room.Player.BodyRect;
-        int reach = plant.Kind.Int("reach_left");
+        int reach = plant.Kind.ReachLeft;
         var mouth = new PixelRect((plant.Column - reach) * size, plant.Row * size, (reach + 1) * size, size);
         bool level = plant.InCeiling ? body.Top % size == 0 : body.Bottom % size == 0;
         if (!level)

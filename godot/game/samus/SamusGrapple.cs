@@ -228,28 +228,30 @@ public partial class SamusGrapple : Node2D
     /// <summary>Ends the line's swing, as a stop that holds her in place does: the line holds her there and swings her no more.</summary>
     internal void EndSwing() => Swinging = null;
 
-    /// <summary>Reads the grapple's values from the group of Samus's data file that gives them.</summary>
-    public void ReadValues(DataNode data)
+    /// <summary>Takes its values from Samus's data.</summary>
+    /// <exception cref="InvalidDataException">The values cannot be used.</exception>
+    public void ReadValues(SamusGrappleData data)
     {
-        ExtendSpeed = data.Distance("extend_speed").ToNumber();
-        DiagonalExtendSpeed = data.Distance("extend_diagonal_speed").ToNumber();
-        LengthEachUpdate = data.Int("length_each_update");
-        Substeps = data.Int("substeps");
-        PickupReach = data.Int("pickup_reach");
-        PickupDelay = data.Int("pickup_delay");
-        ShockInvincibleUpdates = data.Int("shock_invincible_updates");
-        ShockKnockbackUpdates = data.Int("shock_knockback_updates");
-        Reach = data.Int("reach");
-        Damage = data.Int("damage");
-        FiringBeams = data.Text("firing_beams");
-        _swing = GrappleSwingRules.Read(data.Get("swing"));
-        DataNode line = data.Get("line");
+        ArgumentNullException.ThrowIfNull(data);
+        ExtendSpeed = data.ExtendSpeed.ToNumber();
+        DiagonalExtendSpeed = data.ExtendDiagonalSpeed.ToNumber();
+        LengthEachUpdate = data.LengthEachUpdate;
+        Substeps = data.Substeps;
+        PickupReach = data.PickupReach;
+        PickupDelay = data.PickupDelay;
+        ShockInvincibleUpdates = data.ShockInvincibleUpdates;
+        ShockKnockbackUpdates = data.ShockKnockbackUpdates;
+        Reach = data.Reach;
+        Damage = data.Damage;
+        FiringBeams = data.FiringBeams;
+        _swing = GrappleSwingRules.From(data.Swing);
+        GrappleLineData line = data.Line;
         _line = new LinePictures(
-            line.Int("spacing"), line.Int("picture_updates"), line.Int("first_picture_updates"),
-            [.. line.List("rope").Select(set => (IReadOnlyList<string>)[.. set.Items().Select(picture => picture.AsText())])],
-            [.. line.List("rope_of_angle").Select(set => set.AsInt())],
-            [.. line.List("end").Select(picture => picture.AsText())], line.Int("end_updates"),
-            new Vector2I(line.Get("offset").Int("x"), line.Get("offset").Int("y")));
+            line.Spacing, line.PictureUpdates, line.FirstPictureUpdates,
+            [.. line.Rope.Select(set => (IReadOnlyList<string>)[.. set])],
+            [.. line.RopeOfAngle],
+            [.. line.End], line.EndUpdates,
+            new Vector2I(line.Offset.X, line.Offset.Y));
     }
 
     /// <summary>

@@ -21,6 +21,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Powamp : Enemy, ILatchable
 {
+    /// <inheritdoc/>
+    public override PowampValues Values => (PowampValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override PowampValues NewValues() => new();
+
     /// <summary>How far above where it rests it climbs while the grapple beam holds it, in pixels.</summary>
     [Export]
     public int GrappleTravelDistance { get; set; } = 64;
@@ -28,53 +34,6 @@ public partial class Powamp : Enemy, ILatchable
     /// <summary>Whether nothing can touch it: neither Samus nor her shots.</summary>
     [Export]
     public bool Untouchable { get; set; }
-
-    /// <summary>How far above where it rests it climbs by itself, in pixels.</summary>
-    [Export, DataValue("rise_distance")]
-    public int RiseDistance { get; set; } = 64;
-
-    /// <summary>How many updates it rests between climbs.</summary>
-    [Export, DataValue("rest_updates")]
-    public int RestUpdates { get; set; } = 60;
-
-    /// <summary>How many updates its balloon takes to fill, and to empty.</summary>
-    [Export, DataValue("inflation_updates")]
-    public int InflationUpdates { get; set; } = 10;
-
-    /// <summary>How many updates pass between a fatal hit and its bursting.</summary>
-    [Export, DataValue("death_delay")]
-    public int DeathDelay { get; set; } = 32;
-
-    /// <summary>How many updates each step of its wobble lasts.</summary>
-    [Export, DataValue("wiggle_step_updates")]
-    public int WiggleStepUpdates { get; set; } = 5;
-
-    /// <summary>How far it climbs each update, as a number of pixels.</summary>
-    [Export, DataValue("rise_speed")]
-    public double RiseSpeed { get; set; } = 0.5;
-
-    /// <summary>How far it sinks each update, as a number of pixels.</summary>
-    [Export, DataValue("sink_speed")]
-    public double SinkSpeed { get; set; } = 1;
-
-    /// <summary>The speed each spike gains each update along each way it flies, as a number of pixels.</summary>
-    [Export, DataValue("spike_quickening")]
-    public double SpikeQuickening { get; set; } = 0.125;
-
-    /// <summary>
-    /// The death it dies in once it has burst, by the data file of its timeline: the one named when its burst's last
-    /// spike took the first of the room's places for what the enemies launch, or any place after the third, or none.
-    /// </summary>
-    [Export(PropertyHint.File), DataValue("burst_death")]
-    public string BurstDeath { get; set; } = "";
-
-    /// <summary>The death it dies in when its burst's last spike took the second of the room's places.</summary>
-    [Export(PropertyHint.File), DataValue("burst_death_second_place")]
-    public string BurstDeathSecondPlace { get; set; } = "";
-
-    /// <summary>The death it dies in when its burst's last spike took the third of the room's places.</summary>
-    [Export(PropertyHint.File), DataValue("burst_death_third_place")]
-    public string BurstDeathThirdPlace { get; set; } = "";
 
     private enum Doing
     {
@@ -132,23 +91,23 @@ public partial class Powamp : Enemy, ILatchable
         Untouchable || IsDying ? HitResult.Ignored : base.TakeHit(hit, part);
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _balloonHeights.Clear();
-        foreach ((string pose, DataNode height) in data.Get("balloon_heights").Entries())
-            _balloonHeights[pose] = height.AsInt();
+        foreach ((string pose, int height) in Values.BalloonHeights)
+            _balloonHeights[pose] = height;
         _wiggle.Clear();
-        _wiggle.AddRange(data.List("wiggle").Select(offset => offset.AsInt()));
+        _wiggle.AddRange(Values.Wiggle);
         if (_wiggle.Count == 0)
-            throw data.Problem("must list at least one wiggle offset");
+            throw new InvalidDataException("A Powamp must be given at least one wiggle offset.");
     }
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
         _rest = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
-        _wait = Countdown.Of(RestUpdates);
+        _wait = Countdown.Of(Values.RestUpdates);
         Play("body_slow");
         StartBalloon("deflated", sinking: true, pose: "halfway");
         ShowBalloon();
@@ -213,7 +172,7 @@ public partial class Powamp : Enemy, ILatchable
                 {
                     StartBalloon("inflating", sinking: false, pose: "deflated");
                     _doing = Doing.Inflating;
-                    _wait = Countdown.Of(InflationUpdates);
+                    _wait = Countdown.Of(Values.InflationUpdates);
                 }
 
                 break;
@@ -222,7 +181,7 @@ public partial class Powamp : Enemy, ILatchable
                 if (Tick())
                 {
                     _doing = Doing.Rising;
-                    _downSpeed = -Pixels.FromNumber(RiseSpeed);
+                    _downSpeed = -Pixels.FromNumber(Values.RiseSpeed);
                     Play("body_fast", restart: true);
                 }
 
@@ -268,7 +227,7 @@ public partial class Powamp : Enemy, ILatchable
                 if (Tick())
                 {
                     _doing = Doing.Sinking;
-                    _downSpeed = Pixels.FromNumber(SinkSpeed);
+                    _downSpeed = Pixels.FromNumber(Values.SinkSpeed);
                 }
 
                 break;
@@ -279,7 +238,7 @@ public partial class Powamp : Enemy, ILatchable
                 {
                     Position = new PixelPosition(Position.X, Position.Y.WithWhole(_rest.Y.Whole));
                     _doing = Doing.Resting;
-                    _wait = Countdown.Of(RestUpdates);
+                    _wait = Countdown.Of(Values.RestUpdates);
                     Play("body_slow", restart: true);
                 }
 
@@ -292,7 +251,7 @@ public partial class Powamp : Enemy, ILatchable
                 else if (_balloonSinking && _pose == "deflated")
                     StartBalloon("inflating", sinking: false, pose: "deflated");
                 _doing = Doing.Dying;
-                _wait = Countdown.Of(DeathDelay);
+                _wait = Countdown.Of(Values.DeathDelay);
                 break;
 
             case Doing.Dying:
@@ -303,9 +262,9 @@ public partial class Powamp : Enemy, ILatchable
                     // and every other place, or a last spike the room had no place for, the first.
                     Die(Burst() switch
                     {
-                        1 => BurstDeathSecondPlace,
-                        2 => BurstDeathThirdPlace,
-                        _ => BurstDeath,
+                        1 => Values.BurstDeathSecondPlace,
+                        2 => Values.BurstDeathThirdPlace,
+                        _ => Values.BurstDeath,
                     });
                     return;
                 }
@@ -336,7 +295,7 @@ public partial class Powamp : Enemy, ILatchable
     {
         Wiggle(stopWhenCentred: false);
         bool stopped = Drop(_downSpeed);
-        bool highEnough = _rest.Y.Whole - (held ? GrappleTravelDistance : RiseDistance) >= Position.Y.Whole;
+        bool highEnough = _rest.Y.Whole - (held ? GrappleTravelDistance : Values.RiseDistance) >= Position.Y.Whole;
         if (!stopped && !highEnough)
             return;
         if (_wiggle[_wiggleStep] != 0)
@@ -369,7 +328,7 @@ public partial class Powamp : Enemy, ILatchable
         _wiggleWait = _wiggleWait.Stepped();
         if (_wiggleWait.IsRunning)
             return false;
-        _wiggleWait = Countdown.Of(WiggleStepUpdates);
+        _wiggleWait = Countdown.Of(Values.WiggleStepUpdates);
         Position = new PixelPosition(Position.X.WithWhole(_rest.X.Whole + _wiggle[_wiggleStep]), Position.Y);
         if (stopWhenCentred && _wiggle[_wiggleStep] == 0)
             return true;
@@ -381,7 +340,7 @@ public partial class Powamp : Enemy, ILatchable
     private void StartDeflating()
     {
         _doing = Doing.Deflating;
-        _wait = Countdown.Of(InflationUpdates);
+        _wait = Countdown.Of(Values.InflationUpdates);
         StartBalloon("sinking", sinking: true, pose: "full");
     }
 
@@ -425,7 +384,7 @@ public partial class Powamp : Enemy, ILatchable
     private int? Burst()
     {
         GetNodeOrNull<ActorVisual>("Balloon")?.SetShown(false);
-        Pixels push = Pixels.FromNumber(SpikeQuickening);
+        Pixels push = Pixels.FromNumber(Values.SpikeQuickening);
         (int Across, int Down)[] ways = [(-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1)];
         PixelPosition from = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         int? last = null;

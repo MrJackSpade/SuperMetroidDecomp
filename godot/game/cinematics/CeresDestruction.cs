@@ -107,7 +107,7 @@ public partial class CeresDestruction : Cinematic
     private CinematicSprite? _title;
     private CinematicSprite? _secondTitle;
     private TimelineSet _timelines = TimelineSet.None;
-    private DataNode? _data;
+    private CeresDestructionData? _data;
     private Phase _phase;
     private int _wait;
     private int _counter;
@@ -133,18 +133,20 @@ public partial class CeresDestruction : Cinematic
     /// <inheritdoc/>
     protected override void Enter()
     {
-        _data = Session.Content.ReadData(DataFile);
-        _timelines = TimelineSet.ReadFrom(_data);
+        _data = new CeresDestructionData();
+        Session.Content.ReadData(DataFile, _data.Deserialize);
+        CeresDestructionData read = _data;
+        _timelines = ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, read.Timelines));
         var layer = new ScreenLayer { Name = "Picture", Layer = 1 };
         AddChild(layer);
-        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Backdrop) };
         layer.AddChild(backdrop);
         _zebes = new MosaicPicture
         {
-            Name = "Zebes", Centered = false, Visible = false, Texture = Session.Content.LoadTexture(_data.Text("zebes")),
+            Name = "Zebes", Centered = false, Visible = false, Texture = Session.Content.LoadTexture(_data.Zebes),
             // Space about Zebes reaches on across the wide screen, the stars beside the planet repeated beyond the
             // standard one, the planet not, as it comes clear (#4435, #4518, #4551).
-            RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.Int("zebes_stars_width"),
+            RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.ZebesStarsWidth,
         };
         layer.AddChild(_zebes);
         _floor = new TurningFloor { Name = "Floor", Repeats = false, Visible = false };
@@ -153,7 +155,7 @@ public partial class CeresDestruction : Cinematic
         layer.AddChild(_sprites);
         // The great blast adds its colour to everything inside its oval.
         var oval = new Vector2[BlastOvalPoints];
-        float down = (float)_data.Int("blast_height_parts") / _data.Int("blast_width_parts");
+        float down = (float)_data.BlastHeightParts / _data.BlastWidthParts;
         for (int point = 0; point < oval.Length; point++)
         {
             float angle = Mathf.Tau * point / oval.Length;
@@ -222,8 +224,8 @@ public partial class CeresDestruction : Cinematic
 
     private void SetUpStation()
     {
-        ShowFloorPicture("station_floor");
-        _navigationLights = new ColourSteps((_data ?? throw NotEntered()).Get("navigation_lights"), "NavigationLights");
+        ShowFloorPicture(Data().StationFloor);
+        _navigationLights = ContentLibrary.Made(DataFile, () => new ColourSteps(Data().NavigationLights, "NavigationLights"));
         _navigationLights.ShowOn(Floor());
         Spawn(_spaceThings, "large_asteroids", Pixels.FromNumber(0.25), loops: true);
         CinematicSprite far = Spawn(_spaceThings, "small_asteroids", Pixels.FromNumber(0.03125), loops: true);
@@ -235,7 +237,7 @@ public partial class CeresDestruction : Cinematic
         Sprites().MoveChild(far, 1);
         // Beyond the standard screen's sides space shows its stars alone, behind everything: the vortex turned over
         // there showed its nebula again beside the screen (#4435).
-        _spaceBeyond = new SpaceBeyond { Name = "SpaceBeyond", Picture = Session.Content.LoadTexture((_data ?? throw NotEntered()).Text("space_beyond")) };
+        _spaceBeyond = new SpaceBeyond { Name = "SpaceBeyond", Picture = Session.Content.LoadTexture(Data().SpaceBeyond) };
         Sprites().AddChild(_spaceBeyond);
         Sprites().MoveChild(_spaceBeyond, 0);
         Session.Sounds.RequestMusic("");
@@ -453,11 +455,11 @@ public partial class CeresDestruction : Cinematic
         SpawnBlast("station_blast", 0, 0, 1);
         (_blasting, _blastUpdate) = (true, 0);
         Glow().Position = new Vector2(CeresCentre.X - (float)Math.Floor(_scrollX), CeresCentre.Y - (float)Math.Floor(_scrollY));
-        Session.Sounds.Request(Data().Text("blast_sound"), channel: "explosions", priority: SoundPriority.Essential);
+        Session.Sounds.Request(Data().BlastSound, channel: "explosions", priority: SoundPriority.Essential);
         if (SamusAboard)
             Floor().Visible = false;
         else
-            ShowFloorPicture("explosion_floor");
+            ShowFloorPicture(Data().ExplosionFloor);
     }
 
     /// <summary>Shows the great blast as it stands on this update, before anything else of the update; done when its glow has faded.</summary>
@@ -466,14 +468,14 @@ public partial class CeresDestruction : Cinematic
         if (!_blasting)
             return;
         Polygon2D glow = Glow();
-        IReadOnlyList<DataNode> ovals = Data().List("blast_ovals"), glows = Data().List("blast_glows");
+        List<int> ovals = Data().BlastOvals, glows = Data().BlastGlows;
         if (_blastUpdate >= ovals.Count)
         {
             (_blasting, glow.Visible) = (false, false);
             return;
         }
 
-        int across = ovals[_blastUpdate].AsInt(), colour = glows[_blastUpdate].AsInt();
+        int across = ovals[_blastUpdate], colour = glows[_blastUpdate];
         _blastUpdate++;
         glow.Visible = across > 0;
         glow.Scale = new Vector2(across, across);
@@ -494,7 +496,7 @@ public partial class CeresDestruction : Cinematic
         // The station's lights end here, and the gunship's engine begins to flicker; it is seen on the approach's floor.
         _navigationLights?.Stop();
         _navigationLights = null;
-        _engineFlicker = new ColourSteps((_data ?? throw NotEntered()).Get("engine_flicker"), "EngineFlicker");
+        _engineFlicker = ContentLibrary.Made(DataFile, () => new ColourSteps(Data().EngineFlicker, "EngineFlicker"));
         MosaicPicture zebes = _zebes ?? throw NotEntered();
         zebes.Visible = true;
         _blockWidth = 9;
@@ -519,7 +521,7 @@ public partial class CeresDestruction : Cinematic
         _scrollX = 128 + (_scrollX - Math.Floor(_scrollX));
         _scrollY = -104 + (_scrollY - Math.Floor(_scrollY));
         (_angle, _size) = (32, 256);
-        ShowFloorPicture("approach_floor");
+        ShowFloorPicture(Data().ApproachFloor);
 
         // The gunship waits past the standard screen's left edge until it flies, which a wider display would show.
         Floor().Visible = false;
@@ -608,7 +610,7 @@ public partial class CeresDestruction : Cinematic
                 (_titleFade, _titleFadesIn) = (0, true);
                 break;
             case "second_title":
-                if (!Data().List("second_title_languages").Any(language => language.AsText() == PlayerSettings.Language.In(Session.Settings)))
+                if (!Data().SecondTitleLanguages.Contains(PlayerSettings.Language.In(Session.Settings)))
                     break;
                 // It shows its first look on this update, stepped once with the title.
                 _secondTitle = Spawn(null, "second_title", Pixels.Zero, loops: false);
@@ -632,9 +634,8 @@ public partial class CeresDestruction : Cinematic
     /// <summary>Puts up something the data names, at the place the data gives it.</summary>
     private CinematicSprite Spawn(List<CinematicSprite>? into, string name, Pixels drift, bool loops)
     {
-        DataNode place = (_data ?? throw NotEntered()).Get("places").Get(name);
-        CinematicSprite sprite = CinematicSprite.Of(
-            Session.Content, _timelines.Get(name), PixelPosition.FromWhole(place.Int("x"), place.Int("y")));
+        PlaceData place = Data().Places.TryGetValue(name, out PlaceData? at) ? at : throw new ContentException(DataFile, $"gives no place \"{name}\".");
+        CinematicSprite sprite = CinematicSprite.Of(Session.Content, _timelines.Get(name), PixelPosition.FromWhole(place.X, place.Y));
         sprite.Name = name;
         sprite.Velocity = new PixelVelocity(drift, Pixels.Zero);
         sprite.LoopWidth = loops ? 512 : 0;
@@ -643,10 +644,10 @@ public partial class CeresDestruction : Cinematic
         return sprite;
     }
 
-    private void ShowFloorPicture(string name)
+    private void ShowFloorPicture(string picture)
     {
         TurningFloor floor = Floor();
-        floor.Picture = (_data ?? throw NotEntered()).Text(name);
+        floor.Picture = picture;
         floor.Setup(Session.Content, new Vector2I(256, 224));
         floor.Visible = true;
     }
@@ -662,7 +663,7 @@ public partial class CeresDestruction : Cinematic
             new Vector2((float)Math.Floor(_scrollX), (float)Math.Floor(_scrollY)));
     }
 
-    private DataNode Data() => _data ?? throw NotEntered();
+    private CeresDestructionData Data() => _data ?? throw NotEntered();
 
     private ScreenFade Fade() => _fade ?? throw NotEntered();
 

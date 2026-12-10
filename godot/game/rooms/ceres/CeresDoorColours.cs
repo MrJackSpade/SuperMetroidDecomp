@@ -29,7 +29,9 @@ public partial class CeresDoorColours : RoomSequence
     /// <inheritdoc/>
     protected override void OnStarted()
     {
-        _colours = ColourChange.Read(Room.Content.ReadData(ColoursFile).Get("colours"));
+        var colours = new DoorColoursData();
+        Room.Content.ReadData(ColoursFile, colours.Deserialize);
+        _colours = ColourChange.From(colours.Colours);
         _waiting.Clear();
         foreach (NodePath path in Doors)
         {

@@ -15,6 +15,12 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "rising_left", "rising_right", "flying_left" and "flying_right".</remarks>
 public partial class Gamet : Enemy
 {
+    /// <inheritdoc/>
+    public override GametValues Values => (GametValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override GametValues NewValues() => new();
+
     /// <summary>The one that leads its five; empty for the leader itself.</summary>
     [Export]
     public NodePath Leader { get; set; } = new();
@@ -34,10 +40,6 @@ public partial class Gamet : Enemy
     /// <summary>How many updates after it stops rising it flies off.</summary>
     [Export]
     public int DepartureWait { get; set; } = 104;
-
-    /// <summary>How far it rises, and spreads, each update, in pixels.</summary>
-    [Export, DataValue("rise_speed")]
-    public int RiseSpeed { get; set; } = 1;
 
     /// <summary>How many come out together, the leader with them.</summary>
     private const int FormationSize = 5;
@@ -96,7 +98,7 @@ public partial class Gamet : Enemy
 
             case Doing.Rising:
                 Visual?.SetShown(true);
-                Position -= PixelOffset.FromWhole(0, RiseSpeed);
+                Position -= PixelOffset.FromWhole(0, Values.RiseSpeed);
                 if (Position.Y.Whole < Target.Y.Whole)
                 {
                     _doing = Doing.Spreading;
@@ -114,7 +116,7 @@ public partial class Gamet : Enemy
                     break;
                 }
 
-                Position += PixelOffset.FromWhole(0, SpreadDown < 0 ? -RiseSpeed : RiseSpeed);
+                Position += PixelOffset.FromWhole(0, SpreadDown < 0 ? -Values.RiseSpeed : Values.RiseSpeed);
                 int target = _roseTo + SpreadDown;
                 if (SpreadDown < 0 ? Position.Y.Whole < target : Position.Y.Whole >= target)
                 {

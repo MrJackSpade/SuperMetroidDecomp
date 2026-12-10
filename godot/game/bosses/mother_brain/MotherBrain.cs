@@ -40,6 +40,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components.IDarkened
 {
+    /// <inheritdoc/>
+    public override MotherBrainValues Values => (MotherBrainValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MotherBrainValues NewValues() => new();
+
     /// <summary>A plasma beam stops on it, as the cartridge's does: it is one of the few a beam does not pass through.</summary>
     public override bool Stops(Hit hit, Collider part) => hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
 
@@ -55,22 +61,6 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     [Export]
     public string FightMusic { get; set; } = "";
 
-    /// <summary>Her health in the tank.</summary>
-    [Export, DataValue("first_phase_health")]
-    public int FirstPhaseHealth { get; set; } = 3000;
-
-    /// <summary>Her health once she has her body.</summary>
-    [Export, DataValue("second_phase_health")]
-    public int SecondPhaseHealth { get; set; } = 18000;
-
-    /// <summary>Her health once she has come back to life.</summary>
-    [Export, DataValue("third_phase_health")]
-    public int ThirdPhaseHealth { get; set; } = 36000;
-
-    /// <summary>At or above this health, with her body, she mostly walks and only now and then attacks.</summary>
-    [Export, DataValue("full_strength_health")]
-    public int FullStrengthHealth { get; set; } = 4500;
-
     /// <summary>Where her body stands once it has risen, in the room's pixels, before it rises.</summary>
     [Export]
     public Vector2I StandingPlace { get; set; } = new(59, 279);
@@ -78,34 +68,6 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// <summary>How far down the room her body has risen to.</summary>
     [Export]
     public int RisenY { get; set; } = 188;
-
-    /// <summary>The sound of a missile that hurts her in the tank, by name: out of it a hit makes no sound of hers.</summary>
-    [Export, DataValue("hurt_sound")]
-    public string HurtSound { get; set; } = "";
-
-    /// <summary>The sound of one of her blasts, by name.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
-
-    /// <summary>The effects she leaves, by the data files of their timelines: small dust, a small blast, smoke, a big blast.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The effect of a small blast.</summary>
-    [Export, DataValue("explosion_effect")]
-    public string ExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of smoke.</summary>
-    [Export, DataValue("smoke_effect")]
-    public string SmokeEffect { get; set; } = "";
-
-    /// <summary>The effect of a big blast.</summary>
-    [Export, DataValue("big_explosion_effect")]
-    public string BigExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of the bigger dust her rising throws up as often as not.</summary>
-    [Export, DataValue("big_dust_effect")]
-    public string BigDustEffect { get; set; } = "";
 
     /// <summary>The forms she takes in turn.</summary>
     internal enum Form
@@ -237,24 +199,24 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     public PixelPosition HeadPosition { get; internal set; }
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _contacts.Clear();
-        foreach ((string part, DataNode rects) in data.Get("contacts").Entries())
-            _contacts[part] = [.. rects.Items().Select(rect => new Contact(rect.Int("left"), rect.Int("top"), rect.Int("right"), rect.Int("bottom")))];
-        _shapes = ColliderPoses.Read(data.Get("shapes"), this);
-        _headFlash = Engine.Ui.ColourChange.Read(data.Get("hurt_colours"));
-        _colours = new MotherBrainColours(data.Get("colours"));
+        foreach ((string part, List<EdgesData> rects) in Values.Contacts)
+            _contacts[part] = [.. rects.Select(rect => new Contact(rect.Left, rect.Top, rect.Right, rect.Bottom))];
+        _shapes = ColliderPoses.From(Values.Shapes, this);
+        _headFlash = Engine.Ui.ColourChange.From(Values.HurtColours ?? throw new InvalidDataException("Mother Brain must be given her hurt colours."));
+        _colours = new MotherBrainColours(Values.Colours);
         // Her brain's hurtbox goes where her head goes, keeping where it lies from it.
         _brainRect = GetNode<Collider>("Brain").Rect;
-        ReadFakeDeathValues(data);
-        DataNode lights = data.Get("room_lights");
-        _lightsOut = Engine.Ui.ColourChange.Read(lights.Get("out"));
+        ReadFakeDeathValues();
+        MotherBrainLightsData lights = Values.RoomLights;
+        _lightsOut = Engine.Ui.ColourChange.From(lights.Out);
         _lightsBack.Clear();
-        _lightsBack.AddRange(lights.List("back").Select(Engine.Ui.ColourChange.Read));
-        static (int, double, int) Motion(DataNode motion) => (motion.Int("height"), motion.Distance("speed").ToNumber(), motion.Int("delay"));
-        (_liquidRise, _liquidDrain) = (Motion(data.Get("liquid").Get("rise")), Motion(data.Get("liquid").Get("drain")));
+        _lightsBack.AddRange(lights.Back.Select(Engine.Ui.ColourChange.From));
+        static (int, double, int) Motion(LiquidMotionData motion) => (motion.Height, motion.Speed.ToNumber(), motion.Delay);
+        (_liquidRise, _liquidDrain) = (Motion(Values.Liquid.Rise), Motion(Values.Liquid.Drain));
     }
 
     /// <summary>
@@ -270,7 +232,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
         AlwaysActive = true;
         CurrentForm = Form.Glass;
         CurrentStage = Stage.Glass;
-        HeadHealth = FirstPhaseHealth;
+        HeadHealth = Values.FirstPhaseHealth;
         HeadPosition = Position;
         Visual?.SetShown(false);
         // Until her body rises nothing of it is there to stop a shot.
@@ -319,9 +281,10 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
         int damage = DamageOf(reaction, hit);
         if (damage == 0)
             return LeaveDud(hit);
-        // Only in the tank does a hit cry out; out of it her head has no cry, as the cartridge's has none.
+        // Only in the tank does a hit cry out, with the sound of an enemy hurt; out of it her head has no cry, as the
+        // cartridge's has none.
         if (CurrentForm == Form.Glass)
-            Sound(HurtSound);
+            Sound(Values.HurtSound ?? "");
         // A hit that hurts her flashes her head as long as it flashes any enemy hurt, whatever her own reaction began.
         FlashFor(HurtFlashUpdates);
         HeadHealth = Math.Max(0, HeadHealth - damage);
@@ -374,7 +337,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
             case "step":
                 Room.Shake(1, 4, ShakeWay.Down, ShakeReach.Tiles);
                 if (CurrentForm == Form.Drained)
-                    Sound(FootstepSound);
+                    Sound(Values.FootstepSound);
                 Position += PixelOffset.FromWhole(Number(parts[1]), Number(parts[2]));
                 break;
 
@@ -393,7 +356,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
                 break;
 
             case "fire_hand_beam":
-                Sound(HandBeamSound);
+                Sound(Values.HandBeamSound);
                 BeginHandBeam();
                 break;
 
@@ -533,8 +496,8 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
         // She breathes out a little, as often as not, whenever her last breath has gone; a breath the room has no
         // place for is not breathed, and she tries again.
         bool breathOut = _smallBreath is { } last && IsInstanceValid(last) && !Room.IsLeaving(last);
-        if (Breathes && !breathOut && SmallBreathEffect.Length > 0 && Random.Last.Part(15, 1) == 0)
-            _smallBreath = LeaveHoldingPlace(SmallBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
+        if (Breathes && !breathOut && Values.SmallBreathEffect.Length > 0 && Random.Last.Part(15, 1) == 0)
+            _smallBreath = LeaveHoldingPlace(Values.SmallBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
 
         TimelineStep? shown = PlayBrain(samus);
 
@@ -746,7 +709,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
             // Past the front of her body the push hurts as well, whether or not a hit a moment ago has made her safe:
             // the cartridge tests for her here itself and takes the energy without asking.
             bool hurts = Position.X.Whole + 24 < samus.Position.X.Whole;
-            var hit = new Hit(hurts ? ContactDamage : 0, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this };
+            var hit = new Hit(hurts ? Values.ContactDamage : 0, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(1, 0), Source = this };
             HitResult landed = hurts ? samus.TakeHitRegardless(hit) : samus.TakeHit(hit, samus.Hurtbox);
 
             // A push she is unhittable against still knocks her back afresh and makes her unhittable again, as the
@@ -787,7 +750,7 @@ public partial class MotherBrain : Enemy, IClosingStep, Engine.Actors.Components
     /// <param name="staysWithin">The side of the square of the view it must lie in to go on (<see cref="Effect.StaysWithin"/>); null for none.</param>
     private Effect? LeaveHoldingPlace(string effect, PixelPosition at, Standing? standing = null, int? staysWithin = null)
     {
-        Effect made = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, standing: standing, staysWithin: staysWithin);
+        Effect made = Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, standing: standing, staysWithin: staysWithin);
         return Room.Spawn(made) ? made : null;
     }
 

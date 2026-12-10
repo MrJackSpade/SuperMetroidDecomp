@@ -25,6 +25,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class BabyMetroid : Enemy
 {
+    /// <inheritdoc/>
+    public override BabyMetroidValues Values => (BabyMetroidValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BabyMetroidValues NewValues() => new();
+
     /// <summary>A plasma beam stops on it, as the cartridge's does: it is one of the few a beam does not pass through.</summary>
     public override bool Stops(Hit hit, Collider part) => hit.Carries(new HitKind(Game.Data.HitKinds.Beam));
 
@@ -50,50 +56,6 @@ public partial class BabyMetroid : Enemy
     /// </summary>
     [Export]
     public int ArenaLeft { get; set; } = 512;
-
-    /// <summary>The terrain patch that walls its arena in.</summary>
-    [Export, DataValue("walls_up_patch")]
-    public string WallsUpPatch { get; set; } = "";
-
-    /// <summary>The terrain patch that opens its arena again.</summary>
-    [Export, DataValue("walls_down_patch")]
-    public string WallsDownPatch { get; set; } = "";
-
-    /// <summary>Its cry while it is calm.</summary>
-    [Export, DataValue("cry_sound")]
-    public string CrySound { get; set; } = "";
-
-    /// <summary>Its cry while it feeds.</summary>
-    [Export, DataValue("feeding_cry_sound")]
-    public string FeedingCrySound { get; set; } = "";
-
-    /// <summary>Its cry as it flies from Samus's back.</summary>
-    [Export, DataValue("fly_away_cry_sound")]
-    public string FlyAwayCrySound { get; set; } = "";
-
-    /// <summary>Its cry of remorse.</summary>
-    [Export, DataValue("remorse_cry_sound")]
-    public string RemorseCrySound { get; set; } = "";
-
-    /// <summary>How many updates each beat of its membrane lasts while it is calm.</summary>
-    [Export, DataValue("calm_pulse_updates")]
-    public int CalmPulseUpdates { get; set; } = 11;
-
-    /// <summary>How many updates each beat of its membrane lasts while it feeds.</summary>
-    [Export, DataValue("feeding_pulse_updates")]
-    public int FeedingPulseUpdates { get; set; } = 2;
-
-    /// <summary>How many beats its membrane goes round.</summary>
-    [Export, DataValue("pulse_beats")]
-    public int PulseBeats { get; set; } = 8;
-
-    /// <summary>The beat, counted from nought, on which it may cry.</summary>
-    [Export, DataValue("cry_beat")]
-    public int CryBeat { get; set; } = 5;
-
-    /// <summary>How many times its membrane comes to that beat for each cry.</summary>
-    [Export, DataValue("beats_a_cry")]
-    public int BeatsACry { get; set; } = 4;
 
     private enum Doing
     {
@@ -191,7 +153,7 @@ public partial class BabyMetroid : Enemy
         Velocity = PixelVelocity.Zero;
         Doing first = Room.Session.Camera.View.Left < 0 ? Doing.Dormant : Doing.WaitForView;
         (_doing, _reactsToSamus, _cries, _feeding) = (first, false, false, false);
-        (_pulseWait, _pulseBeat, _criesWait, _lock, _hover) = (1, 0, BeatsACry, 0, 0);
+        (_pulseWait, _pulseBeat, _criesWait, _lock, _hover) = (1, 0, Values.BeatsACry, 0, 0);
         Play("normal");
     }
 
@@ -203,7 +165,7 @@ public partial class BabyMetroid : Enemy
         if (Random.Last.Part(15, 1) == 0)
             Play("remorse", restart: true);
         else
-            Sound(RemorseCrySound);
+            Sound(Values.RemorseCrySound);
     }
 
     /// <inheritdoc/>
@@ -240,7 +202,7 @@ public partial class BabyMetroid : Enemy
                 // The old one writes the view's left edge to its arena's edge as it wakes, keeping its fraction.
                 Room.Session.Camera.MoveLeftEdgeTo(ArenaLeft);
                 TellRoom("close");
-                Room.Terrain.ApplyPatch(WallsUpPatch);
+                Room.Terrain.ApplyPatch(Values.WallsUpPatch);
                 (_doing, _cries) = (Doing.BeginEntranceDelay, true);
                 return false;
 
@@ -301,7 +263,7 @@ public partial class BabyMetroid : Enemy
                     return false;
                 (_doing, _reactsToSamus) = (Doing.HoverNearSamus, true);
                 TellRoom("open");
-                Room.Terrain.ApplyPatch(WallsDownPatch);
+                Room.Terrain.ApplyPatch(Values.WallsDownPatch);
                 return false;
 
             case Doing.HoverNearSamus:
@@ -345,7 +307,7 @@ public partial class BabyMetroid : Enemy
                 FlyToward(PixelPosition.FromWhole(samus.Position.X.Whole, 104), 16);
                 if (--_timer > 0)
                     return false;
-                Sound(FlyAwayCrySound);
+                Sound(Values.FlyAwayCrySound);
                 (_doing, _besideLeft, _timer) = (Doing.FlyBesideSamus, true, 89);
                 Play("latched_on", restart: true);
                 return true;
@@ -367,7 +329,7 @@ public partial class BabyMetroid : Enemy
                 return false;
 
             case Doing.BeginExit:
-                Sound(RemorseCrySound);
+                Sound(Values.RemorseCrySound);
                 _doing = Doing.Exit;
                 return true;
 
@@ -487,12 +449,12 @@ public partial class BabyMetroid : Enemy
             return;
         if (--_pulseWait > 0)
             return;
-        _pulseWait = _feeding ? FeedingPulseUpdates : CalmPulseUpdates;
-        _pulseBeat = (_pulseBeat + 1) % PulseBeats;
-        if (_pulseBeat != CryBeat || !_cries || --_criesWait > 0)
+        _pulseWait = _feeding ? Values.FeedingPulseUpdates : Values.CalmPulseUpdates;
+        _pulseBeat = (_pulseBeat + 1) % Values.PulseBeats;
+        if (_pulseBeat != Values.CryBeat || !_cries || --_criesWait > 0)
             return;
-        _criesWait = BeatsACry;
-        Sound(_feeding ? FeedingCrySound : CrySound);
+        _criesWait = Values.BeatsACry;
+        Sound(_feeding ? Values.FeedingCrySound : Values.CrySound);
     }
 
     /// <summary>The Sidehopper it feeds on.</summary>

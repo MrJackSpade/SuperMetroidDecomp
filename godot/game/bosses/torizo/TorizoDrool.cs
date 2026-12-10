@@ -13,17 +13,11 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "wall_impact" and "floor_impact".</remarks>
 public partial class TorizoDrool : CuedProjectile
 {
-    /// <summary>The downward speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.0625;
+    /// <inheritdoc/>
+    public override TorizoDroolValues Values => (TorizoDroolValues)base.Values;
 
-    /// <summary>The speed across it loses each update.</summary>
-    [Export, DataValue("drag")]
-    public double Drag { get; set; } = 0.015625;
-
-    /// <summary>The speed across it is left with once the drag has carried it past rest.</summary>
-    [Export, DataValue("drift")]
-    public double Drift { get; set; } = 0.01171875;
+    /// <inheritdoc/>
+    protected override TorizoDroolValues NewValues() => new();
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
@@ -51,8 +45,8 @@ public partial class TorizoDrool : CuedProjectile
             return;
         }
 
-        Pixels dragged = Dragged(Speed.X, Pixels.FromNumber(Drag));
-        Speed = Speed.WithX(dragged.IsNegative == Speed.X.IsNegative ? dragged : Pixels.FromNumber(Drift));
+        Pixels dragged = Dragged(Speed.X, Pixels.FromNumber(Values.Drag));
+        Speed = Speed.WithX(dragged.IsNegative == Speed.X.IsNegative ? dragged : Pixels.FromNumber(Values.Drift));
         if (MoveDownMeetingTerrain(room, Speed.Y) && !Speed.Y.IsNegative)
         {
             Moving = false;
@@ -61,7 +55,7 @@ public partial class TorizoDrool : CuedProjectile
             return;
         }
 
-        Speed = Speed.WithY(Speed.Y + Pixels.FromNumber(Gravity));
+        Speed = Speed.WithY(Speed.Y + Pixels.FromNumber(Values.Gravity));
         if (IsRunaway(Speed.Y))
             Leave(room);
     }

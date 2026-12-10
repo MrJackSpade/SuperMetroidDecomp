@@ -31,6 +31,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Botwoon : Enemy
 {
+    /// <inheritdoc/>
+    public override BotwoonValues Values => (BotwoonValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BotwoonValues NewValues() => new();
+
     /// <summary>The things told as the first row of its wall crumbles, so that the view may go on past it.</summary>
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenWallFalls { get; set; } = [];
@@ -42,50 +48,6 @@ public partial class Botwoon : Enemy
     /// <summary>The music that plays once it is dead, by name.</summary>
     [Export]
     public string VictoryMusic { get; set; } = "";
-
-    /// <summary>How many updates pass before it first moves.</summary>
-    [Export, DataValue("opening_delay")]
-    public int OpeningDelay { get; set; } = 256;
-
-    /// <summary>How far down the room its floor is, in pixels: where its pieces land.</summary>
-    [Export, DataValue("floor_y")]
-    public int FloorY { get; set; } = 200;
-
-    /// <summary>How many updates pass between its death and its head falling.</summary>
-    [Export, DataValue("pre_fall_wait")]
-    public int PreFallWait { get; set; } = 16;
-
-    /// <summary>How many updates the wall takes to come down.</summary>
-    [Export, DataValue("wall_updates")]
-    public int WallUpdates { get; set; } = 192;
-
-    /// <summary>How many things it drops as the wall comes down.</summary>
-    [Export, DataValue("wall_drops")]
-    public int WallDrops { get; set; } = 16;
-
-    /// <summary>How far across the room the wall is, in pixels: where its explosions are.</summary>
-    [Export, DataValue("wall_x")]
-    public int WallX { get; set; } = 232;
-
-    /// <summary>The effect of an explosion, by the data file of its timeline.</summary>
-    [Export, DataValue("explosion_effect")]
-    public string ExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of an explosion on its wall as it falls.</summary>
-    [Export, DataValue("wall_explosion_effect")]
-    public string WallExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of a puff of smoke.</summary>
-    [Export, DataValue("smoke_effect")]
-    public string SmokeEffect { get; set; } = "";
-
-    /// <summary>The sound of an explosion, by name.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
-
-    /// <summary>The data file of the speed curve its falls follow.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
 
     private const int Segments = 13;
     private const int Trail = 256;
@@ -206,27 +168,26 @@ public partial class Botwoon : Enemy
     private void ShowHeadTangible() => GetNode<Collider>("Hurtbox").Enabled = HeadIsTangible;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _holes.Clear();
-        _holes.AddRange(data.List("holes").Select(hole => (hole.Int("x"), hole.Int("y"))));
+        _holes.AddRange(Values.Holes.Select(hole => (hole.X, hole.Y)));
         if (_holes.Count != 4)
-            throw data.Problem("must list four holes: left, bottom, top, right");
+            throw new InvalidDataException("Botwoon must be given four holes: left, bottom, top, right.");
         _paths.Clear();
-        foreach (DataNode path in data.List("paths"))
+        foreach (BotwoonPathData path in Values.Paths)
         {
-            int[] steps = [.. path.Text("steps").Select(step => step - '0')];
+            int[] steps = [.. path.Steps.Select(step => step - '0')];
             if (steps.Any(step => step is < 0 or > 7))
-                throw path.Problem("has a step that is not one of the eight ways, 0 through 7");
-            _paths.Add(new Path(path.Int("from"), path.Int("to"), path.Flag("inside_wall"), steps));
+                throw new InvalidDataException($"Botwoon's path from {path.From} to {path.To} has a step that is not one of the eight ways, 0 through 7.");
+            _paths.Add(new Path(path.From, path.To, path.InsideWall, steps));
         }
 
         _healthShades.Clear();
-        _healthShades.AddRange(data.List("health_shades").Select(band => (band.Int("below"), band.Text("shade"))));
-        DataNode crumble = data.Get("wall_crumble");
-        _wallCrumble = Engine.World.PatchSequence.Read(crumble);
-        _wallCrumbleHold = crumble.Has("delay") ? crumble.Int("delay") : 0;
+        _healthShades.AddRange(Values.HealthShades.Select(band => (band.Below, band.Shade)));
+        _wallCrumble = Engine.World.PatchSequence.From(Values.WallCrumble);
+        _wallCrumbleHold = Values.WallCrumble.Delay ?? 0;
     }
 
     /// <inheritdoc/>
@@ -246,10 +207,10 @@ public partial class Botwoon : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         _ripple = new TimelinePlayer(Timelines.Get("body_right"));
-        _wait = Countdown.Of(OpeningDelay);
-        _startingHealth = MaxHealth;
+        _wait = Countdown.Of(Values.OpeningDelay);
+        _startingHealth = Values.MaxHealth;
         AlwaysActive = true;
         Play("hidden");
         (int X, int Y) here = (Position.X.Whole, Position.Y.Whole);
@@ -323,7 +284,7 @@ public partial class Botwoon : Enemy
         {
             _death = Death.Dying;
             _phase = Phase.DeathDelay;
-            _wait = Countdown.Of(PreFallWait);
+            _wait = Countdown.Of(Values.PreFallWait);
             _tailExited = false;
             // How long each segment waits before it falls goes by the place it holds, not by where it is in the body.
             for (int segment = 0; segment < Segments; segment++)
@@ -385,13 +346,13 @@ public partial class Botwoon : Enemy
 
             case Phase.HeadFalling:
                 Position += new PixelOffset(Pixels.Zero, Curve.SpeedAt(_headFallPlace));
-                if (Position.Y.Whole < FloorY)
+                if (Position.Y.Whole < Values.FloorY)
                 {
                     _headFallPlace += FallStep;
                     break;
                 }
 
-                Position = new PixelPosition(Position.X, Position.Y.WithWhole(FloorY));
+                Position = new PixelPosition(Position.X, Position.Y.WithWhole(Values.FloorY));
                 _phase = Phase.WaitingForBody;
                 Explode(Position);
                 _headTangible = false;
@@ -649,19 +610,19 @@ public partial class Botwoon : Enemy
             Pixels down = Pixels.FromParts(y, _segmentFallPart[segment]) + Curve.SpeedAt(_segmentFallPlace[segment]);
             (y, _segmentFallPart[segment]) = (down.Whole, down.Fraction);
             _segmentFallPlace[segment] += FallStep;
-            if (y >= FloorY)
+            if (y >= Values.FloorY)
             {
-                y = FloorY;
+                y = Values.FloorY;
                 _segmentLanded[segment] = true;
                 _segmentHidden[segment] = true;
                 _segments[segment] = null;
 
                 // The segment becomes its explosion, which holds its place until it has played.
-                if (ExplosionEffect.Length > 0)
-                    Room.SpawnInPlaceOf(held, Effect.Of(FrameTimeline.Read(Room.Content.ReadData(ExplosionEffect)), PixelPosition.FromWhole(x, y), holdsPlace: true));
+                if (Values.ExplosionEffect.Length > 0)
+                    Room.SpawnInPlaceOf(held, Effect.Of(FrameTimeline.Read(Room.Content, Values.ExplosionEffect), PixelPosition.FromWhole(x, y), holdsPlace: true));
                 else
                     Room.Remove(held);
-                Sound(ExplosionSound);
+                Sound(Values.ExplosionSound);
             }
 
             _segmentAt[segment] = (x, y);
@@ -673,9 +634,9 @@ public partial class Botwoon : Enemy
     {
         // The explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays,
         // and is not made with none free.
-        if (ExplosionEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(ExplosionEffect)), PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-        Sound(ExplosionSound);
+        if (Values.ExplosionEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.ExplosionEffect), PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        Sound(Values.ExplosionSound);
     }
 
     /// <summary>Starts the wall coming down: its crumble is set off, and what it held scatters out.</summary>
@@ -686,7 +647,7 @@ public partial class Botwoon : Enemy
             Room.Play(crumble.FromStart());
         (_wallHeldFor, _wallOpen) = (_wallCrumbleHold, false);
         HoldWall();
-        for (int drop = 0; drop < WallDrops; drop++)
+        for (int drop = 0; drop < Values.WallDrops; drop++)
         {
             RandomDraw draw = Random.Draw();
             Drop(Drops, PixelPosition.FromWhole(draw.Part(0, 7) + 64, draw.Part(8, 6) + 128));
@@ -711,7 +672,7 @@ public partial class Botwoon : Enemy
     private void WallFall()
     {
         HoldWall();
-        if (_wallAge >= WallUpdates)
+        if (_wallAge >= Values.WallUpdates)
         {
             if (VictoryMusic.Length > 0)
                 Room.Session.Sounds.RequestMusic(VictoryMusic);
@@ -729,17 +690,17 @@ public partial class Botwoon : Enemy
             if (--_largeIn <= 0)
             {
                 _largeIn = 13;
-                PixelPosition burst = PixelPosition.FromWhole(WallX + Random.Draw().Part(0, 5), top + Random.Draw().Part(0, 5));
-                if (WallExplosionEffect.Length > 0)
-                    LeaveEffect(WallExplosionEffect, burst);
-                Sound(ExplosionSound);
+                PixelPosition burst = PixelPosition.FromWhole(Values.WallX + Random.Draw().Part(0, 5), top + Random.Draw().Part(0, 5));
+                if (Values.WallExplosionEffect.Length > 0)
+                    LeaveEffect(Values.WallExplosionEffect, burst);
+                Sound(Values.ExplosionSound);
             }
 
             if (--_smallIn <= 0)
             {
                 _smallIn = 5;
-                for (int puff = 0; puff < 2 && SmokeEffect.Length > 0; puff++)
-                    LeaveEffect(SmokeEffect, PixelPosition.FromWhole(WallX - 8 + Random.Draw().Part(0, 6), top + Random.Draw().Part(0, 5)));
+                for (int puff = 0; puff < 2 && Values.SmokeEffect.Length > 0; puff++)
+                    LeaveEffect(Values.SmokeEffect, PixelPosition.FromWhole(Values.WallX - 8 + Random.Draw().Part(0, 6), top + Random.Draw().Part(0, 5)));
             }
         }
 

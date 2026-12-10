@@ -39,28 +39,29 @@ public sealed record WeaponVariant(
     int? ChargedDamage = null)
 {
     /// <summary>Reads a variant from a weapon's data file. A shot that gives no projectile uses <paramref name="weaponProjectile"/>.</summary>
-    public static WeaponVariant Read(DataNode data, ProjectileSettings weaponProjectile)
+    public static WeaponVariant From(WeaponVariantData data, ProjectileSettings weaponProjectile)
     {
-        IReadOnlyList<WeaponShot> Shots(string name) => data.List(name).Select(shot => new WeaponShot(
-            shot.Has("side") ? shot.Int("side") : 0,
-            shot.Has("projectile") ? ProjectileSettings.Read(shot.Get("projectile")) : weaponProjectile,
-            shot.Has("scene") ? shot.Text("scene") : "")).ToList();
+        ArgumentNullException.ThrowIfNull(data);
+        IReadOnlyList<WeaponShot> Shots(List<WeaponShotData> given) => given.Select(shot => new WeaponShot(
+            shot.Side ?? 0,
+            shot.Projectile is { } projectile ? ProjectileSettings.From(projectile) : weaponProjectile,
+            shot.Scene ?? "")).ToList();
 
-        IReadOnlyList<WeaponShot> shots = data.Has("shots") ? Shots("shots") : [new WeaponShot(0, weaponProjectile)];
+        IReadOnlyList<WeaponShot> shots = data.Shots is { } plain ? Shots(plain) : [new WeaponShot(0, weaponProjectile)];
         var variant = new WeaponVariant(
-            data.List("when").Select(equipment => equipment.AsText()).ToList(),
-            data.Int("damage"),
-            data.List("kinds").Select(kind => new HitKind(kind.AsText())).ToList(),
-            data.Has("cooldown") ? data.Int("cooldown") : null,
+            data.When,
+            data.Damage,
+            data.Kinds.Select(kind => new HitKind(kind)).ToList(),
+            data.Cooldown,
             shots,
-            data.Has("charged_shots") ? Shots("charged_shots") : shots,
-            data.Has("held_cooldown") ? data.Int("held_cooldown") : null,
-            data.Has("sound") ? data.Text("sound") : "",
-            data.Has("charged_sound") ? data.Text("charged_sound") : "",
-            !data.Has("charges") || data.Flag("charges"),
-            data.Has("charged_damage") ? data.Int("charged_damage") : null);
+            data.ChargedShots is { } charged ? Shots(charged) : shots,
+            data.HeldCooldown,
+            data.Sound ?? "",
+            data.ChargedSound ?? "",
+            data.Charges ?? true,
+            data.ChargedDamage);
         if (variant.Damage < 0 || variant.ChargedDamage < 0 || variant.Kinds.Count == 0 || variant.Shots.Count == 0 || variant.ChargedShots.Count == 0)
-            throw data.Problem("gives a negative damage, a hit that carries no kind, or no projectile to launch");
+            throw new InvalidDataException($"A variant of a weapon, made by {string.Join(", ", data.When)}, gives a negative damage, a hit that carries no kind, or no projectile to launch.");
         return variant;
     }
 }

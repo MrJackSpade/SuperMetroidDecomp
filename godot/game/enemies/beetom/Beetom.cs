@@ -20,113 +20,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Beetom : Enemy
 {
-    /// <summary>How near across Samus must be, in pixels, for it to lunge at her.</summary>
-    [Export, DataValue("lunge_distance")]
-    public int LungeDistance { get; set; } = 96;
+    /// <inheritdoc/>
+    public override BeetomValues Values => (BeetomValues)base.Values;
 
-    /// <summary>How many times Samus must change what she holds down to shake it off.</summary>
-    [Export, DataValue("shake_off_count")]
-    public int ShakeOffCount { get; set; } = 64;
-
-    /// <summary>How many updates it idles for.</summary>
-    [Export, DataValue("idle_updates")]
-    public int IdleUpdates { get; set; } = 33;
-
-    /// <summary>How many updates one spell of crawling lasts.</summary>
-    [Export, DataValue("crawl_updates")]
-    public int CrawlUpdates { get; set; } = 65;
-
-    /// <summary>How far ahead of itself it feels for floor while crawling, in pixels.</summary>
-    [Export, DataValue("ledge_reach")]
-    public int LedgeReach { get; set; } = 8;
-
-    /// <summary>How far it travels across each update of crawling, as a number of pixels.</summary>
-    [Export, DataValue("crawl_speed")]
-    public double CrawlSpeed { get; set; } = 0.25;
-
-    /// <summary>How far it travels across each update of a hop.</summary>
-    [Export, DataValue("hop_speed")]
-    public double HopSpeed { get; set; } = 0.25;
-
-    /// <summary>How far it travels across each update of a lunge.</summary>
-    [Export, DataValue("lunge_speed")]
-    public double LungeSpeed { get; set; } = 3;
-
-    /// <summary>How high a short hop carries it, in pixels.</summary>
-    [Export, DataValue("short_hop_height")]
-    public int ShortHopHeight { get; set; } = 48;
-
-    /// <summary>How high a long hop carries it, in pixels.</summary>
-    [Export, DataValue("long_hop_height")]
-    public int LongHopHeight { get; set; } = 64;
-
-    /// <summary>How high a lunge carries it, in pixels.</summary>
-    [Export, DataValue("lunge_height")]
-    public int LungeHeight { get; set; } = 48;
-
-    /// <summary>How many marks of the curve a short hop moves along each update, rising and falling.</summary>
-    [Export, DataValue("short_hop_marks")]
-    public int ShortHopMarks { get; set; } = 4;
-
-    /// <summary>How many marks of the curve a long hop moves along each update, rising and falling.</summary>
-    [Export, DataValue("long_hop_marks")]
-    public int LongHopMarks { get; set; } = 5;
-
-    /// <summary>How many marks of the curve its lunge is aimed with.</summary>
-    [Export, DataValue("lunge_aim_marks")]
-    public int LungeAimMarks { get; set; } = 3;
-
-    /// <summary>How many marks of the curve a lunge moves along each update while rising.</summary>
-    [Export, DataValue("lunge_rising_marks")]
-    public int LungeRisingMarks { get; set; } = 5;
-
-    /// <summary>How many marks of the curve a lunge moves along each update while falling.</summary>
-    [Export, DataValue("lunge_falling_marks")]
-    public int LungeFallingMarks { get; set; } = 3;
-
-    /// <summary>How many marks of the curve it moves along each update once shaken off.</summary>
-    [Export, DataValue("flung_marks")]
-    public int FlungMarks { get; set; } = 1;
-
-    /// <summary>The mark of the curve its falls speed up to and stay at.</summary>
-    [Export, DataValue("fastest_mark")]
-    public int FastestMark { get; set; } = 64;
-
-    /// <summary>How far above Samus's middle it rides while it clings, in pixels.</summary>
-    [Export, DataValue("cling_above")]
-    public int ClingAbove { get; set; } = 4;
-
-    /// <summary>How far across it is thrown the moment it is shaken off, in pixels.</summary>
-    [Export, DataValue("thrown_distance")]
-    public int ThrownDistance { get; set; } = 16;
-
-    /// <summary>How far across it travels each update after being shaken off, as a number of pixels.</summary>
-    [Export, DataValue("flung_speed")]
-    public double FlungSpeed { get; set; } = 2;
-
-    /// <summary>How far it falls each update when something has stopped a leap, as a number of pixels.</summary>
-    [Export, DataValue("drop_speed")]
-    public double DropSpeed { get; set; } = 3;
-
-    /// <summary>How many updates pass between the bites that take Samus's energy.</summary>
-    [Export, DataValue("bite_every")]
-    public int BiteEvery { get; set; } = 64;
-
-    /// <summary>How many updates pass between the sounds of it feeding.</summary>
-    [Export, DataValue("feeding_sound_every")]
-    public int FeedingSoundEvery { get; set; } = 8;
-
-    /// <summary>The least energy Samus must have for its feeding to be heard.</summary>
-    [Export, DataValue("feeding_sound_least_energy")]
-    public int FeedingSoundLeastEnergy { get; set; } = 30;
-
-    /// <summary>The sound of it feeding, by name.</summary>
-    [Export, DataValue("feeding_sound")]
-    public string FeedingSound { get; set; } = "";
-
-    /// <summary>The data file of the speed curve its leaps follow.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
+    /// <inheritdoc/>
+    protected override BeetomValues NewValues() => new();
 
     // The stages whose names begin with "Start" each take an update of their own, as the cartridge's do.
     private enum Doing
@@ -176,9 +74,9 @@ public partial class Beetom : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         Facing = _facingLeftToIt ?? Facing.Left;
-        _shakesLeft = ShakeOffCount;
+        _shakesLeft = Values.ShakeOffCount;
         _lastInput = Room.Player.Input;
         Random.Restart(23);
         Play(TowardPlayer == Facing.Left ? "crawling_left" : "crawling_right");
@@ -190,7 +88,7 @@ public partial class Beetom : Enemy
         switch (_doing)
         {
             case Doing.Deciding:
-                _doing = Math.Abs(Target.X.Whole - Position.X.Whole) < LungeDistance ? Doing.StartLunge : Doing.ChoosingFarAway;
+                _doing = Math.Abs(Target.X.Whole - Position.X.Whole) < Values.LungeDistance ? Doing.StartLunge : Doing.ChoosingFarAway;
                 return;
 
             case Doing.ChoosingFarAway:
@@ -198,7 +96,7 @@ public partial class Beetom : Enemy
                 return;
 
             case Doing.StartIdling:
-                _wait = Countdown.Of(IdleUpdates);
+                _wait = Countdown.Of(Values.IdleUpdates);
                 _doing = Doing.Idling;
                 return;
 
@@ -208,17 +106,17 @@ public partial class Beetom : Enemy
                 return;
 
             case Doing.StartShortHop:
-                StartLeap(Doing.ShortHopRising, ShortHopHeight, ShortHopMarks);
+                StartLeap(Doing.ShortHopRising, Values.ShortHopHeight, Values.ShortHopMarks);
                 return;
 
             case Doing.StartLongHop:
-                StartLeap(Doing.LongHopRising, LongHopHeight, LongHopMarks);
+                StartLeap(Doing.LongHopRising, Values.LongHopHeight, Values.LongHopMarks);
                 return;
 
             case Doing.StartLunge:
                 _heading = TowardPlayer;
                 Facing = _heading;
-                StartLeap(Doing.LungeRising, LungeHeight, LungeAimMarks);
+                StartLeap(Doing.LungeRising, Values.LungeHeight, Values.LungeAimMarks);
                 return;
 
             case Doing.StartClinging:
@@ -247,33 +145,33 @@ public partial class Beetom : Enemy
                 return;
 
             case Doing.ShortHopRising:
-                Rise(ShortHopMarks, Doing.ShortHopFalling);
-                LeapAcross(HopSpeed);
+                Rise(Values.ShortHopMarks, Doing.ShortHopFalling);
+                LeapAcross(Values.HopSpeed);
                 return;
 
             case Doing.ShortHopFalling:
-                Fall(ShortHopMarks);
-                LeapAcross(HopSpeed);
+                Fall(Values.ShortHopMarks);
+                LeapAcross(Values.HopSpeed);
                 return;
 
             case Doing.LongHopRising:
-                Rise(LongHopMarks, Doing.LongHopFalling);
-                LeapAcross(HopSpeed);
+                Rise(Values.LongHopMarks, Doing.LongHopFalling);
+                LeapAcross(Values.HopSpeed);
                 return;
 
             case Doing.LongHopFalling:
-                Fall(LongHopMarks);
-                LeapAcross(HopSpeed);
+                Fall(Values.LongHopMarks);
+                LeapAcross(Values.HopSpeed);
                 return;
 
             case Doing.LungeRising:
-                Rise(LungeRisingMarks, Doing.LungeFalling);
-                LeapAcross(LungeSpeed);
+                Rise(Values.LungeRisingMarks, Doing.LungeFalling);
+                LeapAcross(Values.LungeSpeed);
                 return;
 
             case Doing.LungeFalling:
-                Fall(LungeFallingMarks);
-                LeapAcross(LungeSpeed);
+                Fall(Values.LungeFallingMarks);
+                LeapAcross(Values.LungeSpeed);
                 return;
 
             case Doing.Clinging:
@@ -281,7 +179,7 @@ public partial class Beetom : Enemy
                 return;
 
             case Doing.Dropping:
-                if (!Drop(Pixels.FromNumber(DropSpeed)))
+                if (!Drop(Pixels.FromNumber(Values.DropSpeed)))
                     return;
                 _heading = Facing;
                 _doing = Doing.StartCrawling;
@@ -291,8 +189,8 @@ public partial class Beetom : Enemy
                 if (Drop(Curve.SpeedAt(_place)))
                     _doing = Doing.Deciding;
                 else
-                    SpeedUpFall(FlungMarks);
-                if (!Stride(Facing.Opposite().Toward(Pixels.FromNumber(FlungSpeed))))
+                    SpeedUpFall(Values.FlungMarks);
+                if (!Stride(Facing.Opposite().Toward(Pixels.FromNumber(Values.FlungSpeed))))
                     return;
                 Facing = Facing.Opposite();
                 _doing = Doing.StartDropping;
@@ -319,7 +217,7 @@ public partial class Beetom : Enemy
             _heading = Facing;
             _doing = Doing.StartClinging;
             _clings = true;
-            _shakesLeft = ShakeOffCount;
+            _shakesLeft = Values.ShakeOffCount;
 
             // Once it has latched on it stands in front of her, and goes on standing so after it is flung off.
             Standing = Standing.InFront;
@@ -333,11 +231,11 @@ public partial class Beetom : Enemy
             return;
         }
 
-        if (Room.Session.EnemyPasses % FeedingSoundEvery == FeedingSoundEvery - 1
-            && Room.Player.Inventory.Amount(Inventory.Energy) >= FeedingSoundLeastEnergy)
-            Sound(FeedingSound);
-        if (Updates % BiteEvery == BiteEvery - 1)
-            Room.Player.Sap(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Source = this });
+        if (Room.Session.EnemyPasses % Values.FeedingSoundEvery == Values.FeedingSoundEvery - 1
+            && Room.Player.Inventory.Amount(Inventory.Energy) >= Values.FeedingSoundLeastEnergy)
+            Sound(Values.FeedingSound);
+        if (Updates % Values.BiteEvery == Values.BiteEvery - 1)
+            Room.Player.Sap(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Source = this });
     }
 
     /// <inheritdoc/>
@@ -398,14 +296,14 @@ public partial class Beetom : Enemy
         _wait = _wait.Stepped();
         if (_wait.IsOver)
         {
-            _wait = Countdown.Of(CrawlUpdates);
+            _wait = Countdown.Of(Values.CrawlUpdates);
             _doing = Doing.Deciding;
             return;
         }
 
         // It feels for floor a little ahead of itself, by a real move down: with none there, it turns back where it
         // was. What part of a pixel the move leaves it at stays.
-        PixelOffset reach = PixelOffset.FromWhole(_heading == Facing.Left ? -LedgeReach : LedgeReach, 0);
+        PixelOffset reach = PixelOffset.FromWhole(_heading == Facing.Left ? -Values.LedgeReach : Values.LedgeReach, 0);
         Position += reach;
         bool floorAhead = Drop(Pixels.FromWhole(1));
         Position -= reach;
@@ -417,7 +315,7 @@ public partial class Beetom : Enemy
             return;
         }
 
-        if (!Stride(_heading.Toward(Pixels.FromNumber(CrawlSpeed))))
+        if (!Stride(_heading.Toward(Pixels.FromNumber(Values.CrawlSpeed))))
             return;
         _heading = _heading.Opposite();
         _doing = Doing.StartCrawling;
@@ -453,7 +351,7 @@ public partial class Beetom : Enemy
 
     /// <summary>Moves a fall on along the curve, as far as its fastest mark.</summary>
     private void SpeedUpFall(int marks) =>
-        _place = Math.Min(FastestMark * SpeedCurve.PartsPerMark, _place + marks * SpeedCurve.PartsPerMark);
+        _place = Math.Min(Values.FastestMark * SpeedCurve.PartsPerMark, _place + marks * SpeedCurve.PartsPerMark);
 
     /// <summary>Moves across one update of a leap; a wall turns it round and drops it.</summary>
     private void LeapAcross(double speed)
@@ -470,7 +368,7 @@ public partial class Beetom : Enemy
         if (_shakesLeft != 0)
         {
             // Only its whole pixels follow her: the part of a pixel it is at stays.
-            Position = new PixelPosition(Position.X.WithWhole(Target.X.Whole), Position.Y.WithWhole(Target.Y.Whole - ClingAbove));
+            Position = new PixelPosition(Position.X.WithWhole(Target.X.Whole), Position.Y.WithWhole(Target.Y.Whole - Values.ClingAbove));
             GameInput input = Room.Player.Input;
             if (!input.HoldsSameAs(_lastInput))
             {
@@ -482,10 +380,10 @@ public partial class Beetom : Enemy
         }
 
         // Thrown against a wall, it comes back off it twice as far.
-        if (Stride(_heading.Opposite().Toward(Pixels.FromWhole(ThrownDistance))))
+        if (Stride(_heading.Opposite().Toward(Pixels.FromWhole(Values.ThrownDistance))))
         {
             Facing = _heading.Opposite();
-            Stride(_heading.Toward(Pixels.FromWhole(2 * ThrownDistance)));
+            Stride(_heading.Toward(Pixels.FromWhole(2 * Values.ThrownDistance)));
         }
 
         _clings = false;

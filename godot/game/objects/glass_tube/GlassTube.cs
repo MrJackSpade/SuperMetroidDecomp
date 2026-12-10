@@ -30,37 +30,11 @@ namespace Game.Objects;
 /// </remarks>
 public partial class GlassTube : RoomObject, IHittable
 {
-    /// <summary>The picture of it whole.</summary>
-    [Export, DataValue("intact")]
-    public string IntactPicture { get; set; } = "";
+    /// <inheritdoc/>
+    public override GlassTubeValues Values => (GlassTubeValues)base.Values;
 
-    /// <summary>The picture of it cracking.</summary>
-    [Export, DataValue("cracking")]
-    public string CrackingPicture { get; set; } = "";
-
-    /// <summary>The picture of it burst.</summary>
-    [Export, DataValue("shattered")]
-    public string ShatteredPicture { get; set; } = "";
-
-    /// <summary>The effect of the crack, by the data file of its timeline.</summary>
-    [Export, DataValue("crack")]
-    public string CrackEffect { get; set; } = "";
-
-    /// <summary>The timeline of a bubble of the air let out, by its data file.</summary>
-    [Export, DataValue("bubble")]
-    public string BubbleTimeline { get; set; } = "";
-
-    /// <summary>The terrain patch that opens it.</summary>
-    [Export, DataValue("open_patch")]
-    public string OpenPatch { get; set; } = "";
-
-    /// <summary>The sound of it bursting, by name.</summary>
-    [Export, DataValue("break_sound")]
-    public string BreakSound { get; set; } = "";
-
-    /// <summary>The sound of a shot that does nothing to it.</summary>
-    [Export, DataValue("dud_sound")]
-    public string DudSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override GlassTubeValues NewValues() => new();
 
     private enum Phase
     {
@@ -152,16 +126,16 @@ public partial class GlassTube : RoomObject, IHittable
     private int _timer;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _shardTimelines.Clear();
-        _shardTimelines.AddRange(data.List("shards").Select(shard => shard.AsText()));
+        _shardTimelines.AddRange(Values.Shards);
         if (_shardTimelines.Count != Shards.Length)
-            throw data.Problem($"must name {Shards.Length} shards");
+            throw new InvalidDataException($"The glass tube must name {Shards.Length} shards.");
         _mirrors.Clear();
-        foreach ((string picture, DataNode mirrored) in data.Get("mirrors").Entries())
-            _mirrors[picture] = mirrored.AsText();
+        foreach ((string picture, string mirrored) in Values.Mirrors)
+            _mirrors[picture] = mirrored;
     }
 
     /// <summary>The water the tube holds back.</summary>
@@ -175,13 +149,13 @@ public partial class GlassTube : RoomObject, IHittable
         {
             // It was broken before: it is open, and the water is in.
             Water.LetIn();
-            Room.Terrain.ApplyPatch(OpenPatch);
+            Room.Terrain.ApplyPatch(Values.OpenPatch);
             Room.Remove(this);
             return;
         }
 
         _phase = Phase.Intact;
-        Show(IntactPicture);
+        Show(Values.IntactPicture);
     }
 
     /// <inheritdoc/>
@@ -197,7 +171,7 @@ public partial class GlassTube : RoomObject, IHittable
             return HitResult.Ignored;
         if (!hit.Carries(new HitKind(HitKinds.PowerBomb)))
         {
-            Sound(DudSound);
+            Sound(Values.DudSound);
             return HitResult.Absorbed;
         }
 
@@ -224,25 +198,25 @@ public partial class GlassTube : RoomObject, IHittable
                 // She is stopped as she is while it breaks, and goes on from there with the speed she had.
                 samus.HoldAsTheyAre(shownStill: true);
                 // The crack stays where it is until its own timeline has it fall.
-                Leave(CrackEffect, CrackAt, PixelVelocity.Zero);
-                Show(CrackingPicture);
+                Leave(Values.CrackEffect, CrackAt, PixelVelocity.Zero);
+                Show(Values.CrackingPicture);
                 (_phase, _timer) = (Phase.Cracking, 50);
                 break;
 
             case Phase.Cracking:
                 if (--_timer > 0)
                     break;
-                Sound(BreakSound);
+                Sound(Values.BreakSound);
                 // Its own picture is shown before its pieces are let out, whose visuals are theirs.
-                Show(ShatteredPicture);
+                Show(Values.ShatteredPicture);
                 _pieces.Clear();
                 for (int shard = 0; shard < Shards.Length; shard++)
                     LetOut(true, _shardTimelines[shard], CrackAt + Shards[shard].From, Shards[shard].Speed);
                 foreach (PixelOffset bubble in Bubbles)
-                    LetOut(false, BubbleTimeline, bubble, BubbleSpeed);
+                    LetOut(false, Values.BubbleTimeline, bubble, BubbleSpeed);
 
                 Room.Shake(1, 64, ShakeWay.Both, ShakeReach.TilesAndBackdrops);
-                Room.Terrain.ApplyPatch(OpenPatch);
+                Room.Terrain.ApplyPatch(Values.OpenPatch);
                 (_phase, _timer) = (Phase.Shattered, ShatteredUpdates);
                 break;
 
@@ -279,7 +253,7 @@ public partial class GlassTube : RoomObject, IHittable
     /// </summary>
     private void LetOut(bool isShard, string timelineFile, PixelOffset from, PixelVelocity speed)
     {
-        FrameTimeline timeline = FrameTimeline.Read(Room.Content.ReadData(timelineFile));
+        FrameTimeline timeline = FrameTimeline.Read(Room.Content, timelineFile);
         TimelineStep first = timeline.Steps[0];
         ActorVisual Visual(string name)
         {
@@ -411,7 +385,7 @@ public partial class GlassTube : RoomObject, IHittable
     {
         if (effect.Length == 0)
             return;
-        Effect left = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), Position + from);
+        Effect left = Effect.Of(FrameTimeline.Read(Room.Content, effect), Position + from);
         left.Velocity = speed;
         Room.Spawn(left);
     }

@@ -19,6 +19,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrainTurret : Enemy
 {
+    /// <inheritdoc/>
+    public override MotherBrainTurretValues Values => (MotherBrainTurretValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MotherBrainTurretValues NewValues() => new();
+
     /// <summary>The way it points to begin with.</summary>
     [Export]
     public int StartsPointing { get; set; } = 2;
@@ -26,34 +32,6 @@ public partial class MotherBrainTurret : Enemy
     /// <summary>The first and last of the ways it may point; it turns between them through the ways from the first round to the last.</summary>
     [Export]
     public Vector2I Sweep { get; set; } = new(1, 3);
-
-    /// <summary>The least number of updates between one turn and the next; chance may make it up to 255.</summary>
-    [Export, DataValue("least_turn_wait")]
-    public int LeastTurnWait { get; set; } = 32;
-
-    /// <summary>The least number of updates between one shot and the next; chance may make it up to 255.</summary>
-    [Export, DataValue("least_fire_wait")]
-    public int LeastFireWait { get; set; } = 128;
-
-    /// <summary>The effect it leaves when it is put out, by the data file of its timeline.</summary>
-    [Export, DataValue("smoke_effect")]
-    public string SmokeEffect { get; set; } = "";
-
-    /// <summary>How far right of its place the point lies that must be in view for it to turn and fire.</summary>
-    [Export, DataValue("view_across")]
-    public int ViewAcross { get; set; } = 4;
-
-    /// <summary>How far below its place that point lies.</summary>
-    [Export, DataValue("view_down")]
-    public int ViewDown { get; set; } = 16;
-
-    /// <summary>How far from the view's left edge that point may lie.</summary>
-    [Export, DataValue("view_width")]
-    public int ViewWidth { get; set; } = 264;
-
-    /// <summary>How far from the view's top that point may lie.</summary>
-    [Export, DataValue("view_height")]
-    public int ViewHeight { get; set; } = 256;
 
     private readonly List<PixelOffset> _muzzles = [];
     private int _pointing;
@@ -97,19 +75,19 @@ public partial class MotherBrainTurret : Enemy
         if (_place is { } place)
             Room.Remove(place);
         _place = null;
-        if (withSmoke && SmokeEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(SmokeEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        if (withSmoke && Values.SmokeEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.SmokeEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         Vanish();
     }
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _muzzles.Clear();
-        _muzzles.AddRange(data.List("muzzles").Select(muzzle => PixelOffset.FromWhole(muzzle.Int("x"), muzzle.Int("y"))));
+        _muzzles.AddRange(Values.Muzzles.Select(muzzle => PixelOffset.FromWhole(muzzle.X, muzzle.Y)));
         if (_muzzles.Count != 8)
-            throw data.Problem("must give a muzzle for each of the eight ways it can point");
+            throw new InvalidDataException("A turret of Mother Brain's must be given a muzzle for each of the eight ways it can point.");
     }
 
     /// <inheritdoc/>
@@ -126,8 +104,8 @@ public partial class MotherBrainTurret : Enemy
         _place = place;
         AlwaysActive = true;
         _pointing = StartsPointing;
-        _turnWait = Math.Max(Random.Draw().Part(0, 8), LeastTurnWait);
-        _fireWait = Math.Max(Random.Draw().Part(0, 8), LeastFireWait);
+        _turnWait = Math.Max(Random.Draw().Part(0, 8), Values.LeastTurnWait);
+        _fireWait = Math.Max(Random.Draw().Part(0, 8), Values.LeastFireWait);
         Play($"pointing_{_pointing}", restart: true);
     }
 
@@ -143,7 +121,7 @@ public partial class MotherBrainTurret : Enemy
             return;
         if (--_turnWait <= 0)
         {
-            _turnWait = Math.Max(Random.Draw().Part(0, 8), LeastTurnWait);
+            _turnWait = Math.Max(Random.Draw().Part(0, 8), Values.LeastTurnWait);
             // It turns on round; at the end of its sweep it turns back.
             int next = (_pointing + _turning + 8) % 8;
             if (!IsAllowed(next))
@@ -158,7 +136,7 @@ public partial class MotherBrainTurret : Enemy
 
         if (--_fireWait > 0)
             return;
-        _fireWait = Math.Max(Random.Draw().Part(0, 8), LeastFireWait);
+        _fireWait = Math.Max(Random.Draw().Part(0, 8), Values.LeastFireWait);
         string shot = $"bullet_{_pointing}";
         Pixels speed = Shot(shot).Speed;
         (int across, int down) = _pointing switch
@@ -182,7 +160,7 @@ public partial class MotherBrainTurret : Enemy
     private bool IsWatched()
     {
         PixelRect view = Room.Session.Camera.View;
-        PixelRect window = Compatibility.EnemyView.AboutPlay(Room, new PixelRect(view.Left - ViewAcross, view.Top - ViewDown, ViewWidth, ViewHeight));
+        PixelRect window = Compatibility.EnemyView.AboutPlay(Room, new PixelRect(view.Left - Values.ViewAcross, view.Top - Values.ViewDown, Values.ViewWidth, Values.ViewHeight));
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x >= window.Left && x < window.Right && y >= window.Top && y < window.Bottom;
     }

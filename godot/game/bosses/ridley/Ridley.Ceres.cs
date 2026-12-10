@@ -34,22 +34,6 @@ public partial class Ridley
     [Export]
     public string GoneMessage { get; set; } = "start";
 
-    /// <summary>How many hits drive it off.</summary>
-    [Export, DataValue("hits_to_drive_off")]
-    public int HitsToDriveOff { get; set; } = 100;
-
-    /// <summary>Below this energy of Samus's it stops fighting and goes.</summary>
-    [Export, DataValue("samus_low_energy")]
-    public int SamusLowEnergy { get; set; } = 30;
-
-    /// <summary>How many updates its opening roar holds it on the ground.</summary>
-    [Export, DataValue("roar_hold_updates")]
-    public int RoarHoldUpdates { get; set; } = 253;
-
-    /// <summary>How many updates each hit makes it flash.</summary>
-    [Export, DataValue("hit_flash_updates")]
-    public int HitFlashUpdates { get; set; } = 13;
-
     /// <summary>Its own colours, once it has shown itself.</summary>
     private ColourChange _ownColours = ColourChange.None;
 
@@ -60,10 +44,6 @@ public partial class Ridley
     private ColourChange? _ceresBandColours;
 
     private sealed record CeresBand(int Hits, ColourChange Colours);
-
-    /// <summary>The capsule's cry, by name.</summary>
-    [Export, DataValue("baby_cry_sound")]
-    public string BabyCrySound { get; set; } = "";
 
     private enum CeresPhase
     {
@@ -123,7 +103,7 @@ public partial class Ridley
         if (IsTailArmour(part))
             return HitResult.Ignored;
         // Nothing harms it here; each hit only counts toward driving it off.
-        FlashFor(HitFlashUpdates);
+        FlashFor(Values.HitFlashUpdates);
         _hits++;
         // The look of its health shows at once.
         ShowCeresBand();
@@ -131,13 +111,15 @@ public partial class Ridley
         return HitResult.Hurt;
     }
 
-    /// <summary>Reads the bands of hits taken that show a look of its health.</summary>
-    private void ReadCeresBands(DataNode data)
+    /// <summary>Reads the bands of the hits he takes aboard Ceres.</summary>
+    private void ReadCeresBands()
     {
         _ceresBands.Clear();
-        _ceresBands.AddRange(data.List("health_bands").Select(band => new CeresBand(band.Int("hits"), ColourChange.Read(band.Get("colours")))).OrderByDescending(band => band.Hits));
+        _ceresBands.AddRange(Values.HealthBands.Select(band => new CeresBand(
+            band.Hits ?? throw new InvalidDataException("A band of Ridley's aboard Ceres must give the hits it holds from."),
+            ColourChange.From(band.Colours))).OrderByDescending(band => band.Hits));
         if (_ceresBands.Count == 0)
-            throw data.Problem("must list the bands of hits taken that show a look of its health");
+            throw new InvalidDataException("Ridley must be given the bands of hits taken that show a look of his health.");
     }
 
     /// <summary>While it fights, takes the colours of the band its hits have reached; before the first its own stay.</summary>
@@ -166,7 +148,7 @@ public partial class Ridley
     private string? CeresCutFireballingShort()
     {
         // With Samus nearly spent it stops breathing fire.
-        if (Room.Player.Inventory.Amount(Inventory.Energy) >= SamusLowEnergy)
+        if (Room.Player.Inventory.Amount(Inventory.Energy) >= Values.SamusLowEnergy)
             return null;
         _ceresTimer = 9;
         return $"fireballing_end_{Side}";
@@ -227,14 +209,14 @@ public partial class Ridley
                 break;
 
             case CeresPhase.Hovering:
-                if (_hits >= HitsToDriveOff)
+                if (_hits >= Values.HitsToDriveOff)
                 {
                     _fighting = false;
                     _ceresPhase = CeresPhase.FakeRetreatMove;
                     goto case CeresPhase.FakeRetreatMove;
                 }
 
-                if (samus.Inventory.Amount(Inventory.Energy) < SamusLowEnergy)
+                if (samus.Inventory.Amount(Inventory.Energy) < Values.SamusLowEnergy)
                 {
                     _fighting = false;
                     BeginRetreat();
@@ -467,7 +449,7 @@ public partial class Ridley
                 break;
             }
 
-            Sound(BabyCrySound);
+            Sound(Values.BabyCrySound);
         }
 
         if (GetNodeOrNull<ActorVisual>("Baby") is not { } visual)

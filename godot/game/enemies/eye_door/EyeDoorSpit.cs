@@ -17,32 +17,25 @@ namespace Game.Enemies;
 /// Its timeline gives the cue "aim" to take aim, "fly" to set off, "stop" to come to rest, and "end" to take it
 /// away. Its data names its "burst_timeline".
 /// </remarks>
-public partial class EyeDoorSpit : Projectile, IHasValues
+public partial class EyeDoorSpit : Projectile
 {
+    private EyeDoorSpitValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public EyeDoorSpitValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>The timeline of its burst, by its data file.</summary>
-    [Export, DataValue("burst_timeline")]
-    public string BurstTimeline { get; set; } = "";
 
     private PixelVelocity _speed;
     private PixelVelocity _gain;
     private bool _flying;
 
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         Velocity = PixelVelocity.Zero;
     }
 
@@ -95,9 +88,17 @@ public partial class EyeDoorSpit : Projectile, IHasValues
     private void Burst()
     {
         _flying = false;
-        PlayTimeline(BurstTimeline);
+        PlayTimeline(Values.BurstTimeline);
     }
 
     /// <summary>So many 256ths of a pixel.</summary>
     private static Pixels TwoFiftySixths(int count) => Pixels.FromWhole(count).Share(1, 256);
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new EyeDoorSpitValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
+    }
 }

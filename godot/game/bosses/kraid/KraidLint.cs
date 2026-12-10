@@ -18,6 +18,12 @@ namespace Game.Enemies;
 /// the colours of its hurt flash ("hurt_colours") in place of Kraid's.</remarks>
 public partial class KraidLint : Enemy
 {
+    /// <inheritdoc/>
+    public override KraidLintValues Values => (KraidLintValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override KraidLintValues NewValues() => new();
+
     /// <summary>How far below Kraid's place it sits, in pixels; above, when less than nothing.</summary>
     [Export]
     public int Height { get; set; }
@@ -33,38 +39,6 @@ public partial class KraidLint : Enemy
     /// <summary>Whether it is the one a touch of Kraid's arm sets off.</summary>
     [Export]
     public bool FiresWhenArmTouched { get; set; }
-
-    /// <summary>How far it pushes out of the belly before it gathers, in pixels.</summary>
-    [Export, DataValue("emerge_pixels")]
-    public int EmergePixels { get; set; } = 32;
-
-    /// <summary>How many updates it gathers for.</summary>
-    [Export, DataValue("charge_updates")]
-    public int ChargeUpdates { get; set; } = 30;
-
-    /// <summary>How fast it flies, as a number of pixels an update.</summary>
-    [Export, DataValue("fire_speed")]
-    public double FireSpeed { get; set; } = 3.5;
-
-    /// <summary>Left of here, in the room's pixels, it can no longer hurt.</summary>
-    [Export, DataValue("harmless_x")]
-    public int HarmlessX { get; set; } = 56;
-
-    /// <summary>Left of here it is gone, to be loaded again.</summary>
-    [Export, DataValue("return_x")]
-    public int ReturnX { get; set; } = 32;
-
-    /// <summary>How many updates pass before a fired one comes out again.</summary>
-    [Export, DataValue("reload_updates")]
-    public int ReloadUpdates { get; set; } = 300;
-
-    /// <summary>The sound of its firing, by name.</summary>
-    [Export, DataValue("fire_sound")]
-    public string FireSound { get; set; } = "";
-
-    /// <summary>How far its point lies from its place, in pixels; left, when less than nothing.</summary>
-    [Export, DataValue("point_x")]
-    public int PointX { get; set; } = -26;
 
     private enum Phase
     {
@@ -105,10 +79,10 @@ public partial class KraidLint : Enemy
     public override bool IsHitBy(HitSide side) => !_harmless && base.IsHitBy(side);
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _flashColours = ColourChange.Read(data.Get("hurt_colours"));
+        base.ReadValues();
+        _flashColours = ColourChange.From(Values.HurtColours ?? throw new InvalidDataException("Kraid's lint must be given its hurt colours."));
     }
 
     /// <inheritdoc/>
@@ -217,8 +191,8 @@ public partial class KraidLint : Enemy
                 _harmless = false;
                 SetShown(true);
                 SetX(emerged);
-                if (++_travel >= EmergePixels)
-                    (_phase, _wait) = (Phase.Charge, ChargeUpdates);
+                if (++_travel >= Values.EmergePixels)
+                    (_phase, _wait) = (Phase.Charge, Values.ChargeUpdates);
                 break;
 
             case Phase.Charge:
@@ -228,22 +202,22 @@ public partial class KraidLint : Enemy
                 if (--_wait > 0)
                     break;
                 _phase = Phase.Fire;
-                Sound(FireSound);
+                Sound(Values.FireSound);
                 break;
 
             case Phase.Fire:
                 // It flies on through whatever is there and pushes no one ahead of it, as the cartridge's does not:
                 // only Samus standing on it once it has moved goes with it, by its own way, as far as terrain lets her.
-                var flown = new PixelOffset(-Pixels.FromNumber(FireSpeed), Pixels.Zero);
+                var flown = new PixelOffset(-Pixels.FromNumber(Values.FireSpeed), Pixels.Zero);
                 Position += flown;
                 if (IsRiddenByPlayer(Riding.FeetAbove))
                     ShiftPlayer(flown);
-                if (Position.X.Whole < HarmlessX)
+                if (Position.X.Whole < Values.HarmlessX)
                     _harmless = true;
-                if (Position.X.Whole >= ReturnX)
+                if (Position.X.Whole >= Values.ReturnX)
                     break;
                 SetShown(false);
-                (_phase, _wait, _travel) = (Phase.Align, ReloadUpdates, 0);
+                (_phase, _wait, _travel) = (Phase.Align, Values.ReloadUpdates, 0);
                 break;
 
             default:
@@ -257,12 +231,12 @@ public partial class KraidLint : Enemy
         Player samus = Room.Player;
         if (_harmless || !_shown || samus.IsInvincible)
             return;
-        int point = Position.X.Whole + PointX;
+        int point = Position.X.Whole + Values.PointX;
         PixelRect body = samus.BodyRect;
         if (body.Right < point || body.Left >= point || body.Bottom - Position.Y.Whole < -2 || body.Top - Position.Y.Whole >= 4)
             return;
         ShiftPlayer(PixelOffset.FromWhole(-(body.Width / 2 + 17), 0));
-        samus.TakeHit(new Hit(ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this }, samus.Hurtbox);
+        samus.TakeHit(new Hit(Values.ContactDamage, HitSide.Enemies, HitKind.Contact) { Direction = PixelOffset.FromWhole(-1, 0), Source = this }, samus.Hurtbox);
         _harmless = true;
     }
 

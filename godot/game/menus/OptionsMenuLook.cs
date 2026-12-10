@@ -105,12 +105,12 @@ public static class OptionsMenuLook
     /// options' data) drawn as wide as the words need, at the screen's top and in the middle of the stretch
     /// <paramref name="width"/> wide from <paramref name="left"/>, on the grid of the characters.
     /// </summary>
-    public static Control Heading(GameSession session, DataNode data, string words, int left, int width)
+    public static Control Heading(GameSession session, OptionsMenuData data, string words, int left, int width)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(words);
-        Texture2D frame = session.Content.LoadTexture(data.Text("heading_frame"));
+        Texture2D frame = session.Content.LoadTexture(data.HeadingFrame);
         int frameWidth = words.Length * CellWidth + 2 * HeadingPadding;
         var heading = new Control
         {
@@ -139,7 +139,7 @@ public static class OptionsMenuLook
     /// options' backdrop and background, within a backing that can be hidden as a whole, and their cursor, which it
     /// gives back with the layer and the backing.
     /// </summary>
-    public static (ScreenLayer Layer, CinematicSprite Cursor, Node2D Backing) Lay(Node owner, GameSession session, DataNode data, int depth)
+    public static (ScreenLayer Layer, CinematicSprite Cursor, Node2D Backing) Lay(Node owner, GameSession session, OptionsMenuData data, int depth)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(session);
@@ -148,14 +148,14 @@ public static class OptionsMenuLook
         owner.AddChild(layer);
         var backing = new Node2D { Name = "Backing" };
         layer.AddChild(backing);
-        backing.AddChild(new ScreenCover { Name = "Backdrop", Color = new Color(data.Text("backdrop")) });
+        backing.AddChild(new ScreenCover { Name = "Backdrop", Color = new Color(data.Backdrop) });
         backing.AddChild(new WidePicture
         {
-            Name = "Background", Centered = false, Texture = session.Content.LoadTexture(data.Text("background")),
+            Name = "Background", Centered = false, Texture = session.Content.LoadTexture(data.Background),
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right,
-            RepeatedWidth = data.Int("background_stars_width"),
+            RepeatedWidth = data.BackgroundStarsWidth,
         });
-        CinematicSprite cursor = CinematicSprite.Of(session.Content, TimelineSet.ReadFrom(data).Get("cursor"), PixelPosition.Origin);
+        CinematicSprite cursor = CinematicSprite.Of(session.Content, ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, data.Timelines)).Get("cursor"), PixelPosition.Origin);
         cursor.Name = "Cursor";
         layer.AddChild(cursor);
         return (layer, cursor, backing);

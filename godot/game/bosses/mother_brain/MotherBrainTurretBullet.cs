@@ -15,28 +15,21 @@ namespace Game.Enemies;
 /// she can be hurt, starting its smoke over each time, and stops shots or not as it did on its last move.
 /// </summary>
 /// <remarks>Its data names "smoke_timeline", whose cue "end" takes it away.</remarks>
-public partial class MotherBrainTurretBullet : Projectile, IHasValues
+public partial class MotherBrainTurretBullet : Projectile
 {
+    private MotherBrainTurretBulletValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public MotherBrainTurretBulletValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>The timeline of the smoke it becomes when it is shot or touches Samus.</summary>
-    [Export, DataValue("smoke_timeline")]
-    public string SmokeTimeline { get; set; } = "";
 
     private PixelVelocity _speed;
     private bool _shotDown;
     private bool _touchedSamus;
     private int? _lastMovedAt;
-
-    /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 
     /// <inheritdoc/>
     /// <remarks>
@@ -50,14 +43,14 @@ public partial class MotherBrainTurretBullet : Projectile, IHasValues
     public override HitResult TakeHit(Hit hit, Collider part)
     {
         _shotDown = true;
-        PlayTimeline(SmokeTimeline);
+        PlayTimeline(Values.SmokeTimeline);
         return HitResult.Destroyed;
     }
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         // It moves itself, so that it meets a block by its middle alone.
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -91,7 +84,7 @@ public partial class MotherBrainTurretBullet : Projectile, IHasValues
 
         // Unshot, it lives on as its smoke, which starts over each time it touches her.
         _touchedSamus = true;
-        PlayTimeline(SmokeTimeline);
+        PlayTimeline(Values.SmokeTimeline);
     }
 
     /// <inheritdoc/>
@@ -100,5 +93,13 @@ public partial class MotherBrainTurretBullet : Projectile, IHasValues
         if (cue != "end")
             throw new InvalidOperationException($"A turret's bullet does not know the cue \"{cue}\".");
         Leave(room);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new MotherBrainTurretBulletValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

@@ -251,8 +251,53 @@ public sealed class ContentLibrary
     /// <summary>The text of the file at <paramref name="path"/>.</summary>
     public string ReadText(string path) => File.ReadAllText(RequireFile(path));
 
-    /// <summary>The data file at <paramref name="path"/>.</summary>
-    public DataNode ReadData(string path) => DataNode.Parse(path, ReadText(path));
+    /// <summary>
+    /// Reads the data file at <paramref name="path"/> through <paramref name="deserialize"/>, the <c>Deserialize</c> of
+    /// the class it is written as.
+    /// </summary>
+    /// <exception cref="ContentException">The file is not that class written as JSON.</exception>
+    public void ReadData(string path, Action<string> deserialize)
+    {
+        ArgumentNullException.ThrowIfNull(deserialize);
+        string text = ReadText(path);
+        try
+        {
+            deserialize(text);
+        }
+        catch (Rebirth.Json.JsonReadException exception)
+        {
+            throw new ContentException(path, exception.Message, exception);
+        }
+    }
+
+    /// <summary>
+    /// Makes what <paramref name="make"/> makes from the values of the data file at <paramref name="path"/>, naming the
+    /// file in a failure of the values to make it.
+    /// </summary>
+    /// <exception cref="ContentException">The values cannot make it.</exception>
+    public static void Made(string path, Action make)
+    {
+        ArgumentNullException.ThrowIfNull(make);
+        Made(path, () =>
+        {
+            make();
+            return true;
+        });
+    }
+
+    /// <inheritdoc cref="Made(string, Action)"/>
+    public static T Made<T>(string path, Func<T> make)
+    {
+        ArgumentNullException.ThrowIfNull(make);
+        try
+        {
+            return make();
+        }
+        catch (InvalidDataException exception)
+        {
+            throw new ContentException(path, exception.Message, exception);
+        }
+    }
 
     /// <summary>What a picture's map of regions is named: the picture's own name with this in place of its ending.</summary>
     public const string RegionMapEnding = ".regions.png";
@@ -673,10 +718,11 @@ public sealed class ContentLibrary
         {
             if (Has(path))
                 throw new ContentException(path, $"is both a sound and the list of layers {list}; a sound is one or the other.");
-            IReadOnlyList<DataNode> listed = ReadData(list).List("layers");
-            if (listed.Count == 0)
+            var layers = new SoundLayersData();
+            ReadData(list, layers.Deserialize);
+            if (layers.Layers.Count == 0)
                 throw new ContentException(list, "lists no layers.");
-            return [.. listed.Select(file => file.AsText())];
+            return layers.Layers;
         }
 
         var files = new List<string> { path };

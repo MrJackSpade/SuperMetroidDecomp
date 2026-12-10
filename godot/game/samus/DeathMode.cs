@@ -74,7 +74,7 @@ public partial class DeathMode : GameMode
     }
 
     private readonly PlayingMode _playing;
-    private DataNode? _data;
+    private DeathData? _data;
     private ScreenFade? _cover;
     private ActorVisual? _figure;
     private Stage _stage = Stage.LastPass;
@@ -116,7 +116,8 @@ public partial class DeathMode : GameMode
     /// <inheritdoc/>
     protected override void Enter()
     {
-        _data = Session.Content.ReadData(DataFile);
+        _data = new DeathData();
+        Session.Content.ReadData(DataFile, _data.Deserialize);
         _cover = new ScreenFade { Name = "Cover", Layer = CoverLayer };
         AddChild(_cover);
         var above = new ScreenLayer { Name = "Samus", Layer = CoverLayer + 1 };
@@ -130,7 +131,7 @@ public partial class DeathMode : GameMode
     public override GameMode Step(GameInput input)
     {
         var samus = (Samus)Session.Player;
-        DataNode data = _data ?? throw NotEntered();
+        DeathData data = _data ?? throw NotEntered();
         ScreenFade cover = _cover ?? throw NotEntered();
         switch (_stage)
         {
@@ -140,7 +141,7 @@ public partial class DeathMode : GameMode
                     return elsewhere;
 
                 // The black-out begins, changing nothing yet, and she is made ready.
-                cover.Cover(0, data.Int("fade_parts"));
+                cover.Cover(0, data.FadeParts);
                 samus.SettleForDeath();
                 _stage = Stage.BlackingOut;
                 return this;
@@ -150,7 +151,7 @@ public partial class DeathMode : GameMode
             {
                 if (_playing.PlayBeneath(input, TimeStandingStill) is { } elsewhere)
                     return elsewhere;
-                int parts = data.Int("fade_parts");
+                int parts = data.FadeParts;
                 if (!Session.Service<Compatibility.SharedFadeCount>().TakeStep(parts))
                 {
                     // The first step shows everything as it was, and each after it a part darker, to black. When the
@@ -166,8 +167,8 @@ public partial class DeathMode : GameMode
                     // waiting turns away, and the death's music is asked for behind the stop and its set.
                     Session.Sounds.StopAll(SoundPriority.Essential);
                     Session.Sounds.RequestMusic("");
-                    Compatibility.CartridgeSounds.Of(Session).AskMusicSet(data.Text("music_set"));
-                    Session.Sounds.RequestMusic(data.Text("music"), data.Int("music_wait"));
+                    Compatibility.CartridgeSounds.Of(Session).AskMusicSet(data.MusicSet);
+                    Session.Sounds.RequestMusic(data.Music, data.MusicWait);
                     _stage = Stage.WaitingForMusic;
                 }
 
@@ -192,7 +193,7 @@ public partial class DeathMode : GameMode
                     _poseLeft = pose.Steps[++_poseStep].Updates;
                 Show(samus, pose.Steps[_poseStep], shows: true);
                 if (--_left == 0)
-                    (_stage, _left) = (Stage.Flashing, data.Int("flash_updates"));
+                    (_stage, _left) = (Stage.Flashing, data.FlashUpdates);
                 return this;
             }
 
@@ -203,7 +204,7 @@ public partial class DeathMode : GameMode
                     // The flash's last update shows its last colouring, and her suit begins to break up: its first
                     // picture is shown on this update, which counts as the first of that picture's.
                     FrameTimeline breaking = _breaking ?? throw NotEntered();
-                    samus.ShowDeathColours(data.Int("flash_last_shade"));
+                    samus.ShowDeathColours(data.FlashLastShade);
                     (_breakStep, _breakLeft, _whitens, _whiteout) = (0, breaking.Steps[0].Updates, false, 0);
                     _stage = Stage.BreakingUp;
                     return StepBreakingUp(samus, data);
@@ -211,10 +212,10 @@ public partial class DeathMode : GameMode
 
                 if (--_flashLeft == 0)
                 {
-                    IReadOnlyList<DataNode> flash = data.List("flash");
+                    List<DeathFlashStepData> flash = data.Flash;
                     _flashStep = (_flashStep + 1) % flash.Count;
-                    _flashLeft = flash[_flashStep].Int("updates");
-                    samus.ShowDeathColours(flash[_flashStep].Int("shade"));
+                    _flashLeft = flash[_flashStep].Updates;
+                    samus.ShowDeathColours(flash[_flashStep].Shade);
                 }
 
                 Show(samus, null, shows: true);
@@ -227,7 +228,7 @@ public partial class DeathMode : GameMode
                 if (_whitens)
                 {
                     ShowWhiteout(samus, data, _whiteout);
-                    _whiteout = Math.Min(_whiteout + 1, data.Int("whiteout_resting"));
+                    _whiteout = Math.Min(_whiteout + 1, data.WhiteoutResting);
                 }
 
                 return StepBreakingUp(samus, data);
@@ -249,16 +250,16 @@ public partial class DeathMode : GameMode
     /// Her death begins: she takes up its pose, on the picture a ball begins it on or else its upright one, and the
     /// wait before the flash and the flash's own first wait begin.
     /// </summary>
-    private void BeginDying(Samus samus, DataNode data)
+    private void BeginDying(Samus samus, DeathData data)
     {
         samus.BeginDeathPose();
         string side = samus.Facing == Facing.Right ? "right" : "left";
         _pose = samus.Timelines.Get($"dying_{side}");
         _breaking = samus.Timelines.Get($"death_explosion_{side}");
         _poseStep = samus.Form == Player.Crawling ? 0 : _pose.Steps.Count - 1;
-        _poseLeft = data.Int("pose_first_updates");
-        _left = data.Int("before_flash_updates");
-        (_flashStep, _flashLeft) = (-1, data.Int("flash_first_wait"));
+        _poseLeft = data.PoseFirstUpdates;
+        _left = data.BeforeFlashUpdates;
+        (_flashStep, _flashLeft) = (-1, data.FlashFirstWait);
         _stage = Stage.BeforeFlash;
     }
 
@@ -267,16 +268,16 @@ public partial class DeathMode : GameMode
     /// step names, and the whitening begins from the update after the second picture first shows. The update after
     /// the last picture shows the whiteout's last colour and nothing of her, and the last black-out begins.
     /// </summary>
-    private GameMode StepBreakingUp(Samus samus, DataNode data)
+    private GameMode StepBreakingUp(Samus samus, DeathData data)
     {
         FrameTimeline breaking = _breaking ?? throw NotEntered();
         if (--_breakLeft == 0)
         {
             if (++_breakStep == breaking.Steps.Count)
             {
-                ShowWhiteout(samus, data, data.Int("whiteout_last"));
+                ShowWhiteout(samus, data, data.WhiteoutLast);
                 Show(samus, null, shows: false);
-                Session.Darkness.Restart(0, data.Int("final_fade_wait"));
+                Session.Darkness.Restart(0, data.FinalFadeWait);
                 _stage = Stage.FinalBlackOut;
                 return this;
             }
@@ -300,10 +301,10 @@ public partial class DeathMode : GameMode
     }
 
     /// <summary>Everything but her shows a colour of the whiteout, and her beams' colours whiten with it.</summary>
-    private void ShowWhiteout(Samus samus, DataNode data, int step)
+    private void ShowWhiteout(Samus samus, DeathData data, int step)
     {
         ScreenFade cover = _cover ?? throw NotEntered();
-        cover.Colour = new Color(data.List("whiteout")[step].AsText());
+        cover.Colour = new Color(data.Whiteout[step]);
         cover.Cover(1, 1);
         samus.ShowDeathWhiteout(step);
     }

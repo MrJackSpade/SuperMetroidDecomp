@@ -47,7 +47,7 @@ public interface IPageRing
     /// field joins a row to its sub-items, and its bullet starts any other row), the brackets about a setting, a slider's
     /// knob, and the selector.
     /// </summary>
-    DataNode OptionsPictures { get; }
+    OptionsPageData OptionsPictures { get; }
 
     /// <summary>The colour behind this screen's pages.</summary>
     Color Backdrop { get; }

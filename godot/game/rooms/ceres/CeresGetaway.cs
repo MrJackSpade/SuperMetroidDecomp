@@ -226,7 +226,7 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         (_capsule, _wings, _alarm, _typedFor) = (0, 0, -1, 0);
         _wingStrideUpdates = WingLeftoversFile.Length == 0
             ? []
-            : [.. room.Content.ReadData(WingLeftoversFile).List("stride_updates").Select(wing => wing.Items().Select(updates => updates.AsInt()).ToArray())];
+            : [.. ReadWingLeftovers(room.Content).StrideUpdates.Select(wing => wing.ToArray())];
         if (_wingStrideUpdates.Count != 0 && _wingStrideUpdates.Count != WingPictures.Count)
             throw new InvalidOperationException($"Ridley's getaway \"{Name}\" has {WingPictures.Count} wing pictures but what {_wingStrideUpdates.Count} of them leave behind.");
         TurningFloor floor = FloorOf();
@@ -328,14 +328,23 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
         Warning().AddChild(heading);
     }
 
+    private WingLeftoversData ReadWingLeftovers(ContentLibrary content)
+    {
+        var leftovers = new WingLeftoversData();
+        content.ReadData(WingLeftoversFile, leftovers.Deserialize);
+        return leftovers;
+    }
+
     private void BeginTyping(Room room)
     {
-        DataNode layout = room.Session.Content.ReadData($"{LayoutFolder}/{Message}.json");
+        var layout = new TypedWarningData();
+        string layoutFile = $"{LayoutFolder}/{Message}.json";
+        room.Session.Content.ReadData(layoutFile, layout.Deserialize);
         _words = new TypedText
         {
-            Name = "Words", Font = PixelFont.Read(room.Session.Content, layout.Text("font")), UpdatesPerCharacter = layout.Int("updates_per_letter"),
-            UndelayedCharacters = layout.Int("undelayed_letters"), Sound = layout.Text("letter_sound"), LettersPerSound = layout.Int("letters_per_sound"),
-            Position = new Vector2(layout.Int("x"), layout.Int("y")),
+            Name = "Words", Font = PixelFont.Read(room.Session.Content, layout.Font), UpdatesPerCharacter = layout.UpdatesPerLetter,
+            UndelayedCharacters = layout.UndelayedLetters, Sound = layout.LetterSound, LettersPerSound = layout.LettersPerSound,
+            Position = new Vector2(layout.X, layout.Y),
         };
         Warning().AddChild(_words);
         _words.Type(room.Session.Text.Get(Message));
@@ -344,15 +353,16 @@ public partial class CeresGetaway : RoomSequence, IOpeningStep
             return;
 
         // The second wording is pictures, shown only in the languages that have one.
-        DataNode second = layout.Get("second_wordings").Get(Subtitle);
-        if (!second.List("languages").Any(language => language.AsText() == PlayerSettings.Language.In(room.Session.Settings)))
+        if (layout.SecondWordings is not { } wordings || !wordings.TryGetValue(Subtitle, out SecondWordingData? second))
+            throw new ContentException(layoutFile, $"gives no second wording \"{Subtitle}\".");
+        if (!second.Languages.Contains(PlayerSettings.Language.In(room.Session.Settings)))
             return;
         _subtitle = new Node2D { Name = "Subtitle", Visible = false };
-        foreach (DataNode line in second.List("pictures"))
+        foreach (PlacedPictureData line in second.Pictures)
         {
             _subtitle.AddChild(new Sprite2D
             {
-                Texture = room.Content.LoadTexture(line.Text("picture")), Centered = false, Position = new Vector2(line.Int("x"), line.Int("y")),
+                Texture = room.Content.LoadTexture(line.Picture), Centered = false, Position = new Vector2(line.X, line.Y),
             });
         }
 

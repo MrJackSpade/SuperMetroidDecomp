@@ -17,37 +17,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Hopper : Enemy
 {
+    /// <inheritdoc/>
+    public override HopperValues Values => (HopperValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override HopperValues NewValues() => new();
+
     /// <summary>Whether it hangs from a ceiling and hops downward.</summary>
     [Export]
     public bool OnCeiling { get; set; }
-
-    /// <summary>The data file of the speed curve its hops follow.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
-
-    /// <summary>How far it travels across each update of a hop, in pixels.</summary>
-    [Export, DataValue("across_speed")]
-    public int AcrossSpeed { get; set; } = 3;
-
-    /// <summary>How far from its surface a small hop carries it, in pixels.</summary>
-    [Export, DataValue("small_hop_height")]
-    public int SmallHopHeight { get; set; } = 16;
-
-    /// <summary>How far along the curve a small hop moves each update, in 256ths of a mark.</summary>
-    [Export, DataValue("small_hop_step")]
-    public int SmallHopStep { get; set; } = 768;
-
-    /// <summary>How far from its surface a big hop carries it, in pixels.</summary>
-    [Export, DataValue("big_hop_height")]
-    public int BigHopHeight { get; set; } = 48;
-
-    /// <summary>How far along the curve a big hop moves each update, in 256ths of a mark.</summary>
-    [Export, DataValue("big_hop_step")]
-    public int BigHopStep { get; set; } = 1024;
-
-    /// <summary>The furthest place along the curve its fall back reaches, in marks.</summary>
-    [Export, DataValue("fastest_mark")]
-    public int FastestMark { get; set; } = 64;
 
     private enum Doing
     {
@@ -72,9 +50,9 @@ public partial class Hopper : Enemy
         // the original's does.
         Random.Restart(37);
         Random.Next();
-        _hop.Curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
-        _hop.AcrossSpeed = Pixels.FromWhole(AcrossSpeed);
-        _hop.FastestPlace = FastestMark * SpeedCurve.PartsPerMark;
+        _hop.Curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
+        _hop.AcrossSpeed = Pixels.FromWhole(Values.AcrossSpeed);
+        _hop.FastestPlace = Values.FastestMark * SpeedCurve.PartsPerMark;
         _hop.FromCeiling = OnCeiling;
         Play(OnCeiling ? "landed_ceiling" : "landed");
     }
@@ -97,7 +75,7 @@ public partial class Hopper : Enemy
                 _doing = Doing.Preparing;
                 return;
             case Doing.Preparing:
-                _hop.CurveStep = _big ? BigHopStep : SmallHopStep;
+                _hop.CurveStep = _big ? Values.BigHopStep : Values.SmallHopStep;
                 _doing = Doing.ChoosingDirection;
                 return;
             case Doing.ChoosingDirection:
@@ -106,7 +84,7 @@ public partial class Hopper : Enemy
                 return;
             case Doing.Starting:
                 Play(OnCeiling ? "jumping_ceiling" : "jumping", restart: true);
-                _hop.Launch(this, Pixels.FromWhole(_big ? BigHopHeight : SmallHopHeight));
+                _hop.Launch(this, Pixels.FromWhole(_big ? Values.BigHopHeight : Values.SmallHopHeight));
                 _doing = Doing.Hopping;
                 return;
             case Doing.Hopping:

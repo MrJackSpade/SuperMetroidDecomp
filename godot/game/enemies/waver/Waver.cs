@@ -14,21 +14,11 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "steady_left", "steady_right", "spin_left" and "spin_right".</remarks>
 public partial class Waver : Enemy
 {
-    /// <summary>How far it flies across each update, as a number of pixels.</summary>
-    [Export, DataValue("speed")]
-    public double Speed { get; set; } = 1.5;
+    /// <inheritdoc/>
+    public override WaverValues Values => (WaverValues)base.Values;
 
-    /// <summary>The most it rises or falls in one update, in pixels.</summary>
-    [Export, DataValue("wave_height")]
-    public int WaveHeight { get; set; } = 4;
-
-    /// <summary>How many angle steps, of 256 to a full wave, the wave advances each update.</summary>
-    [Export, DataValue("wave_step")]
-    public int WaveStep { get; set; } = 2;
-
-    /// <summary>The place within each half wave, in angle steps, at which it rolls over.</summary>
-    [Export, DataValue("spins_at")]
-    public int SpinsAt { get; set; } = 56;
+    /// <inheritdoc/>
+    protected override WaverValues NewValues() => new();
 
     private int _angle;
 
@@ -40,7 +30,7 @@ public partial class Waver : Enemy
     {
         // A roll that has played through gives way to level flight at the end of this update, whatever the flight does.
         bool rolled = Playing.StartsWith("spin", StringComparison.Ordinal) && AnimationIsOver;
-        if (Room.Mover.MoveAcross(MovingBody(), Facing.Toward(Pixels.FromNumber(Speed)), MovesAcross).Blocked)
+        if (Room.Mover.MoveAcross(MovingBody(), Facing.Toward(Pixels.FromNumber(Values.Speed)), MovesAcross).Blocked)
         {
             Facing = Facing.Opposite();
             Play(Steady);
@@ -49,12 +39,12 @@ public partial class Waver : Enemy
         {
             // The wave is in whole pixels a step, as the original's is: the whole pixels of the cartridge's short
             // product a half turn on.
-            int down = CartridgeAngles.CircleSine(_angle + Turns.PerTurn / 2, WaveHeight).Whole;
+            int down = CartridgeAngles.CircleSine(_angle + Turns.PerTurn / 2, Values.WaveHeight).Whole;
             bool met = Room.Mover.MoveDown(MovingBody(), Pixels.FromWhole(down), Moves).Blocked;
-            _angle = Turns.Wrap(met ? _angle + Turns.PerTurn / 2 : _angle + WaveStep);
+            _angle = Turns.Wrap(met ? _angle + Turns.PerTurn / 2 : _angle + Values.WaveStep);
         }
 
-        if (_angle % (Turns.PerTurn / 2) == SpinsAt)
+        if (_angle % (Turns.PerTurn / 2) == Values.SpinsAt)
             Play(Facing == Facing.Left ? "spin_left" : "spin_right");
         if (rolled)
             Play(Steady);

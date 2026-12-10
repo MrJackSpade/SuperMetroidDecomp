@@ -16,20 +16,15 @@ namespace Engine.World.Objects;
 /// </remarks>
 public partial class Hazard : RoomObject
 {
+    /// <inheritdoc/>
+    public override HazardValues Values => (HazardValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override HazardValues NewValues() => new();
+
     /// <summary>The hazard's width and height, in pixels; its top-left is where it stands.</summary>
     [Export]
     public Vector2I Size { get; set; } = new(16, 16);
-
-    /// <summary>The damage of the hit it delivers on contact; zero for none.</summary>
-    [Export, DataValue("hit_damage")]
-    public int HitDamage { get; set; }
-
-    /// <summary>
-    /// Whether its contact is a hit even when the hit does no damage: the player is knocked back, and safe for a
-    /// moment, all the same.
-    /// </summary>
-    [Export, DataValue("hits_without_damage")]
-    public bool HitsWithoutDamage { get; set; }
 
     /// <summary>
     /// The most updates it stays out of sight, covering nothing, once the room is entered: it draws a number from 1
@@ -56,10 +51,10 @@ public partial class Hazard : RoomObject
             : new PixelRect(Position.X.Whole, Position.Y.Whole, Size.X, Size.Y);
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _timelines = TimelineSet.ReadFrom(data);
+        base.ReadValues();
+        _timelines = TimelineSet.From(DataFile, Values.Timelines);
     }
 
     /// <inheritdoc/>
@@ -107,10 +102,10 @@ public partial class Hazard : RoomObject
             return;
         // Its hit is a touch, as an enemy's is: the hurt it gives lasts as a touch's does, not as the terrain's, and
         // the player is knocked away from where it stands by where the two are in whole pixels, to the right when level.
-        if (HitDamage > 0 || HitsWithoutDamage)
+        if (Values.HitDamage > 0 || Values.HitsWithoutDamage)
         {
             var away = new PixelOffset(Pixels.FromWhole(player.Position.X.Whole >= Position.X.Whole ? 1 : -1), Pixels.Zero);
-            player.TakeHit(new Hit(HitDamage, HitSide.Neutral, HitKind.Contact) { Direction = away, Source = this }, player.Hurtbox);
+            player.TakeHit(new Hit(Values.HitDamage, HitSide.Neutral, HitKind.Contact) { Direction = away, Source = this }, player.Hurtbox);
         }
     }
 

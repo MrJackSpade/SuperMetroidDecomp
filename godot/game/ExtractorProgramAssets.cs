@@ -1,6 +1,6 @@
 #if !GODOT_ANDROID
 using System.Diagnostics;
-using System.Text.Json;
+using Rebirth.Json;
 using Engine.Content;
 using Godot;
 
@@ -45,8 +45,16 @@ public sealed class ExtractorProgramAssets : ExtractorAssets
         System.Threading.Tasks.Task<string> errors = program.StandardError.ReadToEndAsync();
         while (program.StandardOutput.ReadLine() is { } line)
         {
-            Report report = JsonSerializer.Deserialize<Report>(line)
-                ?? throw new InvalidDataException($"The asset program printed a line that is no report: {line}");
+            var report = new RebirthAssetsProgress();
+            try
+            {
+                report.Deserialize(line);
+            }
+            catch (JsonReadException failure)
+            {
+                throw new InvalidDataException($"The asset program printed a line that is no report: {line}", failure);
+            }
+
             bar.Report(report.Doing, report.Part, report.Parts, report.Files);
         }
 
@@ -87,8 +95,5 @@ public sealed class ExtractorProgramAssets : ExtractorAssets
             start.ArgumentList.Add(argument);
         return Process.Start(start) ?? throw new InvalidOperationException($"The asset program could not be started: {start.FileName}");
     }
-
-    /// <summary>One of the program's reports, as it prints them: one a line.</summary>
-    private sealed record Report(string Doing, int Part, int Parts, int Files);
 }
 #endif

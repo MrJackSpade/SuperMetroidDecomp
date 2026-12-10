@@ -207,13 +207,13 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         // have stood where it leaves her: it is not a rise of hers for the view to follow.
         if (_lifted)
         {
-            owner.Position += PixelOffset.FromWhole(0, -samus.ShinesparkLift);
+            owner.Position += PixelOffset.FromWhole(0, -samus.Values.ShinesparkLift);
             owner.Room.Session.Camera.TakePlayerToHaveStoodAtY(owner.Position.Y.Whole);
         }
 
         // The spark's speed across is her dash from the windup's first update, as the cartridge's windup sets her run
         // speed: what ends her dash, lava or quicksand, ends it too, before she is launched or in flight.
-        owner.BeGivenDash(Pixels.FromNumber(samus.ShinesparkSpeed));
+        owner.BeGivenDash(Pixels.FromNumber(samus.Values.ShinesparkSpeed));
         samus.BoostFully();
         samus.BeginSparkColouring();
         samus.EndHurt();
@@ -222,7 +222,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
 
         // The gain the flight rises by is set as the windup begins, as the cartridge's windup sets the words it keeps
         // it in; a suit's light laid over the windup left them at nought.
-        _riseGain = _gainLost ? Pixels.Zero : Pixels.FromNumber(samus.ShinesparkRiseGain);
+        _riseGain = _gainLost ? Pixels.Zero : Pixels.FromNumber(samus.Values.ShinesparkRiseGain);
         if (_launched is { } way)
             Launch(samus, way.Across, way.Down);
     }
@@ -244,7 +244,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
             case Stage.Crashed:
                 // Its glow is kept going through the crash, and outlasts its end by a moment.
                 bool over = StepCrash(samus);
-                samus.KeepSparkGlow(over ? samus.SparkFinishedGlowUpdates : samus.SparkGlowUpdates);
+                samus.KeepSparkGlow(over ? samus.Values.SparkFinishedGlowUpdates : samus.Values.SparkGlowUpdates);
                 if (!over)
                 {
                     if (_fallsDrainedIn is int left && (_fallsDrainedIn = left - 1) == 0)
@@ -374,7 +374,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
 
         // While it flies no hurt colours her or is heard, and its glow is kept going.
         samus.HoldHurtForSpark();
-        samus.KeepSparkGlow(samus.SparkGlowUpdates);
+        samus.KeepSparkGlow(samus.Values.SparkGlowUpdates);
         FlownFrom = samus.Position;
         Pixels gravity = Pixels.FromNumber(samus.Medium.Gravity);
         bool stoppedAcross = false, stoppedDown = false;
@@ -382,7 +382,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         {
             // Across, it gains the pull of gravity each update, up to its top speed, and then moves.
             Pixels faster = samus.DashSpeed + gravity;
-            Pixels top = Pixels.FromNumber(samus.ShinesparkTopSpeed);
+            Pixels top = Pixels.FromNumber(samus.Values.ShinesparkTopSpeed);
             samus.BeGivenDash(faster >= top ? top : faster);
 
             // She moves as she always moves across: slowed by what clings to her, over slopes, and through what her
@@ -412,7 +412,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
             // limit does, limits the spark's.
             _riseGain += samus.GravityNow;
             Pixels speed = (_fliesFalling ? samus.Velocity.Y : samus.Velocity.Y * _down) + _riseGain;
-            Pixels rise = speed.Whole > samus.ShinesparkMostRise ? speed.WithWhole(samus.ShinesparkMostRise) : speed;
+            Pixels rise = speed.Whole > samus.Values.ShinesparkMostRise ? speed.WithWhole(samus.Values.ShinesparkMostRise) : speed;
 
             // The speed it has gathered is her speed up or down, which a move across reads on the next update: a
             // rise's, or a fall's of that size where she flies as one falling.
@@ -437,7 +437,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         // down to one.
         bool cannotDie = Assists.TesterAssists.Of(samus.Room.Session).Now(samus.Room.Session).Invincible;
         int energy = samus.Inventory.Amount(Amounts.Energy);
-        bool spent = !cannotDie && energy < samus.ShinesparkLeastEnergy;
+        bool spent = !cannotDie && energy < samus.Values.ShinesparkLeastEnergy;
         if (!samus.IsOnRedux && (cannotDie ? energy > 1 : !spent))
             samus.Inventory.Lose(Amounts.Energy, 1);
         if (!stopped && !spent)
@@ -456,9 +456,9 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         (_firstAngle, _secondAngle) = samus.Facing == Facing.Left ? (32, 160) : (224, 96);
         samus.Room.Session.Sounds.Request(Sounds.SamusHurt, channel: "samus");
         samus.Room.Session.Sounds.Request(Sounds.ShinesparkEnd, channel: "samus");
-        if (samus.ShinesparkEchoShot.Length == 0)
+        if (samus.Values.ShinesparkEchoShot.Length == 0)
             return null;
-        ShotType shot = ShotType.Read(samus.Room.Content.ReadData(samus.ShinesparkEchoShot), samus.Room.Content);
+        ShotType shot = ShotType.Read(samus.Room.Content, samus.Values.ShinesparkEchoShot);
         _firstEcho = Echo(samus, shot, _firstAngle);
         _secondEcho = Echo(samus, shot, _secondAngle);
         return null;
@@ -498,12 +498,12 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
             return;
         // Each let go takes the cartridge's own place, over whatever shot holds it: the first the place before her
         // last, the second her last.
-        int places = samus.Weapons.PlacesIn(samus.ShinesparkEchoPool);
+        int places = samus.Weapons.PlacesIn(samus.Values.ShinesparkEchoPool);
         // What is free goes by the count of her shots, as the cartridge's crash goes by its count and not by its slots.
-        int free = places - samus.Weapons.PlacesCounted(samus.ShinesparkEchoPool);
+        int free = places - samus.Weapons.PlacesCounted(samus.Values.ShinesparkEchoPool);
         if (free >= 2)
         {
-            samus.Weapons.TakePlace(samus.ShinesparkEchoPool, places - 2, first, samus.Room);
+            samus.Weapons.TakePlace(samus.Values.ShinesparkEchoPool, places - 2, first, samus.Room);
             first.Fly(firstAngle, samus.OrbitTravel);
             samus.OrbitTravel.LeaveHeight(samus.Position.Y.Whole);
         }
@@ -514,7 +514,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
 
         if (free >= 1)
         {
-            samus.Weapons.TakePlace(samus.ShinesparkEchoPool, places - 1, second, samus.Room);
+            samus.Weapons.TakePlace(samus.Values.ShinesparkEchoPool, places - 1, second, samus.Room);
             second.Fly(secondAngle, null);
         }
         else
@@ -529,7 +529,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
     private static ShinesparkEcho Echo(Samus samus, ShotType shot, int angle)
     {
         var echo = shot.Launch(samus.Position, PixelVelocity.Zero, HitSide.Player, samus, samus) as ShinesparkEcho
-            ?? throw new InvalidOperationException($"The shot \"{samus.ShinesparkEchoShot}\" is not a shinespark echo's.");
+            ?? throw new InvalidOperationException($"The shot \"{samus.Values.ShinesparkEchoShot}\" is not a shinespark echo's.");
         echo.Circle(samus, angle, 0);
         samus.Room.Spawn(echo);
         return echo;
@@ -569,7 +569,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
                 if (_crashRadius <= 0)
                 {
                     (_crash, _crashRadius) = (Crash.Holding, 0);
-                    _left = Countdown.Of(samus.ShinesparkCrashUpdates);
+                    _left = Countdown.Of(samus.Values.ShinesparkCrashUpdates);
                 }
 
                 break;

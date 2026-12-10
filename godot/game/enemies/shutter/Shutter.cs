@@ -19,6 +19,12 @@ namespace Game.Enemies;
 /// <remarks>Its timeline is "idle".</remarks>
 public partial class Shutter : Enemy
 {
+    /// <inheritdoc/>
+    public override ShutterValues Values => (ShutterValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override ShutterValues NewValues() => new();
+
     /// <summary>What sets a shutter moving.</summary>
     public enum Triggers
     {
@@ -65,10 +71,6 @@ public partial class Shutter : Enemy
     /// <summary>How many updates it rests after moving down before going back; negative to stay.</summary>
     [Export]
     public int RestAfterDown { get; set; } = -1;
-
-    /// <summary>The sound of it setting off, by name.</summary>
-    [Export, DataValue("activation_sound")]
-    public string ActivationSound { get; set; } = "";
 
     private enum Doing
     {
@@ -250,6 +252,6 @@ public partial class Shutter : Enemy
     private void SoundIfInView()
     {
         if (EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
-            Sound(ActivationSound);
+            Sound(Values.ActivationSound);
     }
 }

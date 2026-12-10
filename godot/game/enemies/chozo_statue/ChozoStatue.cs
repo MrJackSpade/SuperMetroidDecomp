@@ -30,6 +30,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class ChozoStatue : Enemy, IClosingStep
 {
+    /// <inheritdoc/>
+    public override ChozoStatueValues Values => (ChozoStatueValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override ChozoStatueValues NewValues() => new();
+
     /// <summary>What must be true for it to wake when Samus drops into its hand; null when nothing need be.</summary>
     [Export]
     public Condition? WakesWhen { get; set; }
@@ -58,42 +64,6 @@ public partial class ChozoStatue : Enemy, IClosingStep
     [Export]
     public Godot.Collections.Array<NodePath> OpenedToTopAsItFreesHer { get; set; } = [];
 
-    /// <summary>The terrain patch that clears its hand as it wakes; empty for none.</summary>
-    [Export, DataValue("hand_patch")]
-    public string HandPatch { get; set; } = "";
-
-    /// <summary>The terrain patch that opens its way as it wakes; it is taken back when it sets Samus down. Empty for none.</summary>
-    [Export, DataValue("way_patch")]
-    public string WayPatch { get; set; } = "";
-
-    /// <summary>The terrain patch that shuts its way as its room is set up, where the room's layout leaves it part open. Empty for none.</summary>
-    [Export, DataValue("shut_patch")]
-    public string ShutPatch { get; set; } = "";
-
-    /// <summary>
-    /// The terrain patches of what its feet break through, one for each block that can be: this name, "_", the
-    /// block's column, "_" and its row. A foot that comes down in a block with no such patch breaks nothing. Empty
-    /// for none.
-    /// </summary>
-    [Export, DataValue("plug_patches")]
-    public string PlugPatches { get; set; } = "";
-
-    /// <summary>How far below its middle its feet come down, in pixels.</summary>
-    [Export, DataValue("footstep_depth")]
-    public int FootstepDepth { get; set; } = 28;
-
-    /// <summary>The effect of a foot breaking through, by the data file of its timeline.</summary>
-    [Export, DataValue("footstep_effect")]
-    public string FootstepEffect { get; set; } = "";
-
-    /// <summary>The effect of a plug breaking up where it was, by the data file of its timeline.</summary>
-    [Export, DataValue("plug_crumble")]
-    public string PlugCrumble { get; set; } = "";
-
-    /// <summary>How many updates after it is told to that the liquid starts to go down.</summary>
-    [Export, DataValue("lowering_delay")]
-    public int LoweringDelay { get; set; } = 32;
-
     private bool _ready;
     private bool _handTaken;
 
@@ -110,15 +80,14 @@ public partial class ChozoStatue : Enemy, IClosingStep
     private Collider? _hand;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _handPlug = data.Has("hand_plug") ? PixelPosition.FromWhole(data.Get("hand_plug").Int("x"), data.Get("hand_plug").Int("y")) : null;
+        base.ReadValues();
+        _handPlug = Values.HandPlug is { } plug ? PixelPosition.FromWhole(plug.X, plug.Y) : null;
         // Only a statue that walks throws up dust.
-        if (!data.Has("footstep_scatter"))
+        if (Values.FootstepScatter is not { } scatter)
             return;
-        DataNode scatter = data.Get("footstep_scatter");
-        _footstepScatter = (scatter.Int("width"), scatter.Int("height"), scatter.Int("middle_x"), scatter.Int("middle_y"));
+        _footstepScatter = (scatter.Width, scatter.Height, scatter.MiddleX, scatter.MiddleY);
     }
 
     /// <inheritdoc/>
@@ -136,14 +105,14 @@ public partial class ChozoStatue : Enemy, IClosingStep
         (_ready, _handTaken, _handPressed, _awake, _carrying, _lowerIn) = (false, false, false, false, false, 0);
         _hand = GetNode<Collider>("Hand");
         _hand.Enabled = false;
-        if (ShutPatch.Length > 0)
-            Room.Terrain.ApplyPatch(ShutPatch);
+        if (Values.ShutPatch.Length > 0)
+            Room.Terrain.ApplyPatch(Values.ShutPatch);
         if (RecordsFact.Length > 0 && Room.Session.Progress.Has(RecordsFact))
         {
             // Its work was done before.
             _awake = true;
-            if (HandPatch.Length > 0)
-                Room.Terrain.ApplyPatch(HandPatch);
+            if (Values.HandPatch.Length > 0)
+                Room.Terrain.ApplyPatch(Values.HandPatch);
             Play("lowered");
             return;
         }
@@ -175,7 +144,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
                 break;
 
             case "lower_liquid":
-                _lowerIn = LoweringDelay;
+                _lowerIn = Values.LoweringDelay;
                 break;
 
             case "unlock":
@@ -194,8 +163,8 @@ public partial class ChozoStatue : Enemy, IClosingStep
                 LetGo(samus);
                 Tell(ShutAsItFreesHer, "close");
                 Tell(OpenedToTopAsItFreesHer, "open_to_top");
-                if (WayPatch.Length > 0)
-                    Room.Terrain.RevertPatch(WayPatch);
+                if (Values.WayPatch.Length > 0)
+                    Room.Terrain.RevertPatch(Values.WayPatch);
                 break;
 
             default:
@@ -280,15 +249,15 @@ public partial class ChozoStatue : Enemy, IClosingStep
         samus.HoldAsTheyAre(shownStill: true);
         if (RecordsFact.Length > 0)
             Room.Session.Progress.Record(RecordsFact);
-        if (HandPatch.Length > 0)
+        if (Values.HandPatch.Length > 0)
         {
             // The plug its hand pulls breaks up where it was.
-            Room.Terrain.ApplyPatch(HandPatch);
+            Room.Terrain.ApplyPatch(Values.HandPatch);
             Crumble(_handPlug ?? throw new InvalidOperationException($"The Chozo statue \"{Name}\" pulls a plug from its hand and its data says not where."));
         }
 
-        if (WayPatch.Length > 0)
-            Room.Terrain.ApplyPatch(WayPatch);
+        if (Values.WayPatch.Length > 0)
+            Room.Terrain.ApplyPatch(Values.WayPatch);
         Tell(OpenedAsItTakesHer, "open_fully");
         Tell(OpenedToTopAsItTakesHer, "open_to_top");
     }
@@ -342,12 +311,12 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// </summary>
     private void Tread(int across)
     {
-        if (PlugPatches.Length == 0)
+        if (Values.PlugPatches.Length == 0)
             return;
-        int x = Position.X.Whole + across, y = Position.Y.Whole + FootstepDepth;
+        int x = Position.X.Whole + across, y = Position.Y.Whole + Values.FootstepDepth;
         int size = Room.Terrain.TileSize;
         int column = Math.DivRem(x, size).Quotient, row = Math.DivRem(y, size).Quotient;
-        string plug = $"{PlugPatches}_{column}_{row}";
+        string plug = $"{Values.PlugPatches}_{column}_{row}";
         if (x < 0 || y < 0 || !Room.Terrain.HasPatch(plug))
             return;
         Room.Terrain.ApplyPatch(plug);
@@ -355,9 +324,9 @@ public partial class ChozoStatue : Enemy, IClosingStep
 
         // The dust is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays, and
         // with none free it is not made and draws no number for where it is thrown.
-        if (FootstepEffect.Length == 0)
+        if (Values.FootstepEffect.Length == 0)
             return;
-        Effect dust = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(FootstepEffect)), PixelPosition.FromWhole(x, y), holdsPlace: true);
+        Effect dust = Effect.Of(FrameTimeline.Read(Room.Content, Values.FootstepEffect), PixelPosition.FromWhole(x, y), holdsPlace: true);
         if (Room.Spawn(dust))
             dust.Position += Random.Scatter(_footstepScatter.Width, _footstepScatter.Height, _footstepScatter.MiddleX, _footstepScatter.MiddleY);
     }
@@ -366,7 +335,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
     /// A plug breaks up over the block at <paramref name="corner"/>, its top-left, which is already empty: drawn as the
     /// room's own tiles are, behind everything standing in the room.
     /// </summary>
-    private void Crumble(PixelPosition corner) => LeaveEffect(PlugCrumble, corner, Standing.Hindmost);
+    private void Crumble(PixelPosition corner) => LeaveEffect(Values.PlugCrumble, corner, Standing.Hindmost);
 
     private void LetGo(Player samus)
     {

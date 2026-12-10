@@ -19,33 +19,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class BabyTurtle : Enemy
 {
+    /// <inheritdoc/>
+    public override BabyTurtleValues Values => (BabyTurtleValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BabyTurtleValues NewValues() => new();
+
     /// <summary>Its mother.</summary>
     [Export]
     public NodePath Mother { get; set; } = new();
-
-    /// <summary>How far it crawls each step, in pixels.</summary>
-    [Export, DataValue("crawl_speed")]
-    public int CrawlSpeed { get; set; } = 1;
-
-    /// <summary>How far to either side of where it was placed it crawls, in pixels.</summary>
-    [Export, DataValue("travel_distance")]
-    public int TravelDistance { get; set; } = 48;
-
-    /// <summary>How many updates after Samus steps off it stays hidden before it counts her gone.</summary>
-    [Export, DataValue("rider_left_delay")]
-    public int RiderLeftDelay { get; set; } = 4;
-
-    /// <summary>How many updates it stays hidden once she is gone.</summary>
-    [Export, DataValue("hide_updates")]
-    public int HideUpdates { get; set; } = 60;
-
-    /// <summary>How far it spins across each update, in pixels.</summary>
-    [Export, DataValue("spin_speed")]
-    public int SpinSpeed { get; set; } = 3;
-
-    /// <summary>How far it sinks each update while spinning, in pixels.</summary>
-    [Export, DataValue("spin_fall_speed")]
-    public int SpinFallSpeed { get; set; } = 1;
 
     private enum Doing
     {
@@ -68,7 +50,7 @@ public partial class BabyTurtle : Enemy
     {
         int halfHeight = Body is { } body ? body.Size.Y / 2 : 0;
         _placedTop = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole - halfHeight);
-        _speed = CrawlSpeed;
+        _speed = Values.CrawlSpeed;
         Play(Crawl);
     }
 
@@ -82,10 +64,10 @@ public partial class BabyTurtle : Enemy
                 break;
             case "loop":
                 int toPlace = _placedTop.X.Whole - Position.X.Whole;
-                if (Math.Abs(toPlace) >= TravelDistance)
+                if (Math.Abs(toPlace) >= Values.TravelDistance)
                 {
                     Facing = toPlace < 0 ? Facing.Left : Facing.Right;
-                    _speed = CrawlSpeed;
+                    _speed = Values.CrawlSpeed;
                 }
 
                 Play(Crawl, restart: true);
@@ -112,7 +94,7 @@ public partial class BabyTurtle : Enemy
         if (_doing == Doing.CrawlingRidden)
             return;
         Facing = Facing.Opposite();
-        _speed = CrawlSpeed;
+        _speed = Values.CrawlSpeed;
         Play(Crawl, restart: true);
         PixelRect samus = Room.Player.BodyRect;
         int halfWidth = Body is { } body ? body.Size.X / 2 : 0;
@@ -134,14 +116,14 @@ public partial class BabyTurtle : Enemy
                 if (!ridden)
                     return;
                 _doing = Doing.HidingRidden;
-                _riderGone = Countdown.Of(RiderLeftDelay);
+                _riderGone = Countdown.Of(Values.RiderLeftDelay);
                 Play(Facing == Facing.Left ? "hiding_left" : "hiding_right", restart: true);
                 return;
 
             case Doing.HidingRidden:
                 if (ridden)
                 {
-                    _riderGone = Countdown.Of(RiderLeftDelay);
+                    _riderGone = Countdown.Of(Values.RiderLeftDelay);
                     return;
                 }
 
@@ -149,7 +131,7 @@ public partial class BabyTurtle : Enemy
                 if (_riderGone.IsRunning)
                     return;
                 _doing = Doing.Hiding;
-                _wait = Countdown.Of(HideUpdates);
+                _wait = Countdown.Of(Values.HideUpdates);
                 return;
 
             case Doing.Hiding:
@@ -160,7 +142,7 @@ public partial class BabyTurtle : Enemy
                     _doing = Doing.SpinningFree;
                     Play("spinning", restart: true);
                     Facing = Room.Player.PoseFacing;
-                    _speed = SpinSpeed;
+                    _speed = Values.SpinSpeed;
                     return;
                 }
 
@@ -208,7 +190,7 @@ public partial class BabyTurtle : Enemy
             return;
         }
 
-        Drop(Pixels.FromWhole(SpinFallSpeed));
+        Drop(Pixels.FromWhole(Values.SpinFallSpeed));
     }
 
     /// <summary>

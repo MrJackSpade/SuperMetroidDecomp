@@ -30,11 +30,11 @@ public partial class TitleHaze : Node2D
     /// The haze over the floors in <paramref name="haze"/>, the title's haze data, drifting as the look it names in
     /// <paramref name="content"/> does.
     /// </summary>
-    public static TitleHaze Over(ContentLibrary content, DataNode haze)
+    public static TitleHaze Over(ContentLibrary content, TitleHazeData haze)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(haze);
-        (int Left, int Right, int Y)[] floors = [.. haze.List("floors").Select(floor => (floor.Int("left"), floor.Int("right"), floor.Int("y")))];
+        (int Left, int Right, int Y)[] floors = [.. haze.Floors.Select(floor => (floor.Left, floor.Right, floor.Y))];
         if (floors.Length == 0)
             throw new InvalidOperationException("The title's haze names no floor to lie over.");
         int left = floors.Min(floor => floor.Left) - Beyond, right = floors.Max(floor => floor.Right) + Beyond;
@@ -63,7 +63,7 @@ public partial class TitleHaze : Node2D
             Name = "Haze",
             Position = new Vector2(left, top),
             _size = new Vector2(columns, rows) * ColumnSize,
-            Material = HazeLook.LowHaze(content.ReadData(haze.Text("look")), ImageTexture.CreateFromImage(ground), ColumnSize),
+            Material = HazeLook.LowHaze(Engine.World.OverlayEffect.ReadLook(content, haze.Look), ImageTexture.CreateFromImage(ground), ColumnSize),
         };
     }
 

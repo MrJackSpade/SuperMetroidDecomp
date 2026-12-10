@@ -1,5 +1,3 @@
-using Engine.Content;
-
 namespace Engine.Ui;
 
 /// <summary>
@@ -29,24 +27,23 @@ public sealed class ColourSteps
     private int _left;
 
     /// <summary>Reads the steps from <paramref name="data"/>; its changes are kept under <paramref name="source"/> on what it is shown on.</summary>
-    public ColourSteps(DataNode data, string source)
+    public ColourSteps(ColourStepsData data, string source)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentException.ThrowIfNullOrEmpty(source);
         _source = source;
-        foreach (DataNode step in data.List("steps"))
+        foreach (ColourStepData step in data.Steps)
         {
-            int updates = step.Int("updates");
-            if (updates < 1)
-                throw step.Get("updates").Problem("must be at least 1");
-            _steps.Add((updates, ColourChange.Read(step.Get("colours")), step.Has("sound") ? step.Text("sound") : ""));
+            if (step.Updates < 1)
+                throw new InvalidDataException($"A step of the colours of {source} lasts {step.Updates} updates, where it must last at least 1.");
+            _steps.Add((step.Updates, ColourChange.From(step.Colours), step.Sound ?? ""));
         }
 
         if (_steps.Count == 0)
-            throw data.Get("steps").Problem("lists no step");
-        _loopsTo = data.Has("loops_to") ? data.Int("loops_to") : null;
+            throw new InvalidDataException($"The colours of {source} list no step.");
+        _loopsTo = data.LoopsTo;
         if (_loopsTo is { } loop && (loop < 0 || loop >= _steps.Count))
-            throw data.Get("loops_to").Problem("names no step of the effect");
+            throw new InvalidDataException($"The colours of {source} loop to {loop}, which names no step of them.");
     }
 
     /// <summary>Whether its first step has been shown since it was made or last stopped.</summary>

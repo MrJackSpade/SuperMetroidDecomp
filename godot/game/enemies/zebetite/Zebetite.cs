@@ -24,21 +24,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Zebetite : Enemy
 {
+    /// <inheritdoc/>
+    public override ZebetiteValues Values => (ZebetiteValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override ZebetiteValues NewValues() => new();
+
     /// <summary>The fact recorded for each one that has fallen, with its number after it.</summary>
     [Export]
     public string FallenFact { get; set; } = "zebetite_destroyed_";
-
-    /// <summary>How far above and below the middle the stubs of a pair sit, in pixels.</summary>
-    [Export, DataValue("pair_offset")]
-    public int PairOffset { get; set; } = 40;
-
-    /// <summary>The effect of one falling, by the data file of its timeline.</summary>
-    [Export, DataValue("fall_effect")]
-    public string FallEffect { get; set; } = "";
-
-    /// <summary>The sound of a shot striking it, by name.</summary>
-    [Export, DataValue("shot_sound")]
-    public string ShotSound { get; set; } = "";
 
     private sealed record Barrier(int X, int Y, int HalfHeight, bool Pair);
 
@@ -57,17 +51,20 @@ public partial class Zebetite : Enemy
     private bool _makesLower;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _barriers.Clear();
-        _barriers.AddRange(data.List("barriers").Select(barrier => new Barrier(barrier.Int("x"), barrier.Int("y"), barrier.Int("half_height"), barrier.Flag("pair"))));
-        foreach ((List<(int, string)> pictures, string name) in new[] { (_pictures, "health_pictures"), (_pairPictures, "pair_health_pictures") })
+        _barriers.AddRange(Values.Barriers.Select(barrier => new Barrier(barrier.X, barrier.Y, barrier.HalfHeight, barrier.Pair)));
+        foreach ((List<(int, string)> pictures, List<ZebetitePictureData> given, string name) in new[]
+        {
+            (_pictures, Values.HealthPictures, "health pictures"), (_pairPictures, Values.PairHealthPictures, "pair health pictures"),
+        })
         {
             pictures.Clear();
-            pictures.AddRange(data.List(name).Select(picture => (picture.Int("health"), picture.Text("picture"))));
+            pictures.AddRange(given.Select(picture => (picture.Health, picture.Picture)));
             if (pictures.Count == 0)
-                throw data.Problem($"must list at least one of its {name}");
+                throw new InvalidDataException($"A Zebetite must be given at least one of its {name}.");
         }
     }
 
@@ -79,7 +76,7 @@ public partial class Zebetite : Enemy
             // The lower stub stands under its upper one, as long as it is, with its health.
             (_standing, _partner) = (upper._standing, upper);
             Barrier barrier = _barriers[_standing];
-            Position = upper.Position + PixelOffset.FromWhole(0, PairOffset * 2);
+            Position = upper.Position + PixelOffset.FromWhole(0, Values.PairOffset * 2);
             Health.Take(Health.Current - upper.Health.Current);
             Shape(barrier.HalfHeight);
             ShowHealth();
@@ -102,7 +99,7 @@ public partial class Zebetite : Enemy
     /// <summary>A hit on one stub of a pair leaves the other at the health it left this one, and flashing as it does.</summary>
     protected override void OnHurt(Hit hit, Collider part)
     {
-        Sound(ShotSound);
+        Sound(Values.ShotSound);
         ShareHealth();
     }
 
@@ -113,7 +110,7 @@ public partial class Zebetite : Enemy
     /// </summary>
     protected override void OnAbsorbed(Hit hit, Collider part)
     {
-        Sound(ShotSound);
+        Sound(Values.ShotSound);
         ShareHealth();
     }
 
@@ -124,7 +121,7 @@ public partial class Zebetite : Enemy
     /// </remarks>
     protected override bool DiesAtOnce(Hit hit)
     {
-        Sound(ShotSound);
+        Sound(Values.ShotSound);
         ShareHealth();
         return false;
     }
@@ -190,7 +187,7 @@ public partial class Zebetite : Enemy
             return;
         }
 
-        Health.Restore(MaxHealth);
+        Health.Restore(Values.MaxHealth);
         Stand();
     }
 
@@ -207,7 +204,7 @@ public partial class Zebetite : Enemy
         }
 
         Barrier barrier = _barriers[_standing];
-        Position = PixelPosition.FromWhole(barrier.X, barrier.Pair ? barrier.Y - PairOffset : barrier.Y);
+        Position = PixelPosition.FromWhole(barrier.X, barrier.Pair ? barrier.Y - Values.PairOffset : barrier.Y);
         _makesLower = barrier.Pair;
         Shape(barrier.HalfHeight);
         ShowHealth();
@@ -246,7 +243,7 @@ public partial class Zebetite : Enemy
     /// <summary>Leaves the effect of its fall where it stood.</summary>
     private void LeaveFallEffect()
     {
-        if (FallEffect.Length > 0)
-            LeaveEffect(FallEffect, Position);
+        if (Values.FallEffect.Length > 0)
+            LeaveEffect(Values.FallEffect, Position);
     }
 }

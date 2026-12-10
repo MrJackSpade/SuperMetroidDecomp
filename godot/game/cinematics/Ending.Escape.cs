@@ -67,8 +67,8 @@ public partial class Ending
                 if (Session.Sounds.HasQueuedMusic)
                     break;
                 // The lava and the crust play over the side clouds' floor from their fade-in (#4296).
-                StartScreenColours("cloud_lava", _floor ?? throw NotEntered());
-                StartScreenColours("cloud_crust", _floor ?? throw NotEntered());
+                StartScreenColours(Data().CloudLava, _floor ?? throw NotEntered());
+                StartScreenColours(Data().CloudCrust, _floor ?? throw NotEntered());
                 fade.FadeIn(FadeUpdates);
                 _phase = Phase.FadingInSideClouds;
                 break;
@@ -249,7 +249,7 @@ public partial class Ending
                 // The planet goes: its blast fills the screen, and the stars are seen past it.
                 (_backdrop ?? throw NotEntered()).Color = Colors.Black;
                 (_floor ?? throw NotEntered()).Visible = false;
-                ShowExplosion("planet_explosion", "burst_glow", glowsOverAll: false);
+                ShowExplosion(Data().PlanetExplosion, Data().BurstGlow, glowsOverAll: false);
                 Spawn("explosion_stars_right", "explosion_stars", 128, 128, Motion.FlyawayStars);
                 Spawn("explosion_stars_left", "stars", -128, 128, Motion.FlyawayStars).Released = true;
                 // The old game places its sprites round a loop 512 pixels wide, so the left stars are shown again to the
@@ -257,15 +257,15 @@ public partial class Ending
                 Spawn("explosion_stars_left", "stars", -128 + SpriteLoopWidth, 128, Motion.FlyawayStars).Released = true;
                 // The burst's colours play over the blast's pictures (#4296): the planet blowing wide and the space
                 // behind it whitening out.
-                StartScreenColours("blast_supernova", BlastPictures());
-                StartScreenColours("blast_wide", BlastPictures());
-                _blastSpace = StartScreenColours("blast_space", BlastPictures());
+                StartScreenColours(Data().BlastSupernova, BlastPictures());
+                StartScreenColours(Data().BlastWide, BlastPictures());
+                _blastSpace = StartScreenColours(Data().BlastSpace, BlastPictures());
                 ShowSpace();
                 break;
 
             case "finale":
-                ShowExplosion("finale_explosion", "finale_glow", glowsOverAll: true);
-                StartScreenColours("blast_finale", BlastPictures());
+                ShowExplosion(Data().FinaleExplosion, Data().FinaleGlow, glowsOverAll: true);
+                StartScreenColours(Data().BlastFinale, BlastPictures());
                 // From the finale the old game adds its sprites over all beneath them ($8B:F2FA), so the stars whiten
                 // with the space behind them, and are lost in it once it is white (#4302).
                 foreach (Actor stars in _actors.Where(actor => actor.Motion == Motion.FlyawayStars))
@@ -275,7 +275,7 @@ public partial class Ending
                 Actor afterglow = Spawn("explosion_afterglow", "explosion_afterglow", 128, 128, Motion.FinaleExit);
                 // The finale's sprites glow, added over the blast (#4296).
                 afterglow.Sprite.DrawAdding();
-                afterglow.LoadedColours = (ColourChange.Read(Data().Get("explosion_afterglow_colours")), AfterglowColoursSource);
+                afterglow.LoadedColours = (ContentLibrary.Made(DataFile, () => ColourChange.From(Data().ExplosionAfterglowColours)), AfterglowColoursSource);
                 _actors.Remove(afterglow);
                 _actors.Insert(_actors.FindIndex(actor => actor.Motion == Motion.FlyawayStars), afterglow);
                 // Played ahead of them, it is drawn in front of them, glowing over the stars behind it.
@@ -310,8 +310,8 @@ public partial class Ending
         Spawn("side_cloud", "left_side_cloud", -64, -192, Motion.SideCloudFromLeft, shownBeyond: SidesBeyond.Left, turnsOverBeyond: true);
         // From the clouds until the planet has gone, the floor repeats beyond its edges.
         // Over the clouds the floor adds its own colour over itself and the clouds (#4296).
-        ShowFloorPicture("cloud_floor", AtmosphereCentre, repeats: true, addsOverFront: true);
-        ShowFloorColours("cloud_floor_colours");
+        ShowFloorPicture(Data().CloudFloor, AtmosphereCentre, repeats: true, addsOverFront: true);
+        ShowFloorColours(Data().CloudFloorColours);
         SetFloor(0, 0, 64, 32);
     }
 
@@ -326,9 +326,9 @@ public partial class Ending
         Spawn("cloud", "top_cloud_edge", 128, -32, Motion.CloudDown, shownBeyond: Across, turnsOverBeyond: true);
         Spawn("cloud", "bottom_cloud_edge", 128, 288, Motion.CloudUp, shownBeyond: Across, turnsOverBeyond: true);
         Spawn("cloud", "bottom_cloud_pattern", 128, 352, Motion.CloudUp, shownBeyond: Across, turnsOverBeyond: true);
-        ShowFloorPicture("top_and_bottom_cloud_floor", AtmosphereCentre, repeats: true, addsOverFront: true);
-        ShowFloorColours("top_and_bottom_cloud_floor_colours");
-        StartScreenColours("grey_clouds", _floor ?? throw NotEntered());
+        ShowFloorPicture(Data().TopAndBottomCloudFloor, AtmosphereCentre, repeats: true, addsOverFront: true);
+        ShowFloorColours(Data().TopAndBottomCloudFloorColours);
+        StartScreenColours(Data().GreyClouds, _floor ?? throw NotEntered());
         SetFloor(0, 0, 64, 32);
     }
 
@@ -342,7 +342,7 @@ public partial class Ending
         Spawn("explosion_glow", "explosion_glow", 128, 128, Motion.ExplosionLayer);
         // The stars about the planet reach on across the wide screen, mirrored either side, as the clouds do (#4342).
         Spawn("explosion_stars", "stars", 128, 128, Motion.ExplosionLayer, shownBeyond: SidesBeyond.Left | SidesBeyond.Right);
-        ShowFloorPicture("planet_floor", AtmosphereCentre, repeats: true);
+        ShowFloorPicture(Data().PlanetFloor, AtmosphereCentre, repeats: true);
         SetFloor(0, 0, 64, 0);
         _crossfade = 0;
         ShowPlanetFade();
@@ -374,8 +374,8 @@ public partial class Ending
     private void ShowExplosion(string picture, string glow, bool glowsOverAll)
     {
         ActorVisual shown = _explosionPicture ?? throw NotEntered(), glowing = _explosionGlow ?? throw NotEntered();
-        shown.Show(Data().Text(picture));
-        glowing.Show(Data().Text(glow));
+        shown.Show(picture);
+        glowing.Show(glow);
         shown.ClipChildren = glowsOverAll ? CanvasItem.ClipChildrenMode.Disabled : CanvasItem.ClipChildrenMode.AndDraw;
         (shown.Visible, glowing.Visible) = (true, true);
     }
@@ -400,9 +400,10 @@ public partial class Ending
     /// first step now; a later step of any goes before what was shown earlier where both change a colour, as the later
     /// writes of the old game's colours do.
     /// </summary>
-    private ColourSteps StartScreenColours(string effect, params IRecoloured[] on)
+    private ColourSteps StartScreenColours(ColourStepsData effect, params IRecoloured[] on)
     {
-        var steps = new ColourSteps(Data().Get(effect), $"{ScreenColoursSource}{_screenColoursBegun++}");
+        string source = $"{ScreenColoursSource}{_screenColoursBegun++}";
+        ColourSteps steps = ContentLibrary.Made(DataFile, () => new ColourSteps(effect, source));
         foreach (IRecoloured target in on)
             steps.ShowOn(target);
         steps.Step();
@@ -423,15 +424,14 @@ public partial class Ending
     private const string FloorColoursSource = "FloorColours";
 
     /// <summary>Shows on the floor the colours of the ending's data <paramref name="colours"/> its picture is loaded with.</summary>
-    private void ShowFloorColours(string colours) =>
-        ColourChange.Read(Data().Get(colours)).ShowOn(_floor ?? throw NotEntered(), FloorColoursSource);
+    private void ShowFloorColours(ColourChangeData colours) =>
+        ContentLibrary.Made(DataFile, () => ColourChange.From(colours)).ShowOn(_floor ?? throw NotEntered(), FloorColoursSource);
 
     /// <summary>Shows behind everything the colour of space at the step its whitening out has reached.</summary>
     private void ShowSpace()
     {
         ColourSteps space = _blastSpace ?? throw NotEntered();
-        IReadOnlyList<DataNode> colours = Data().List("blast_space_backdrops");
-        (_backdrop ?? throw NotEntered()).Color = Color.FromHtml(colours[space.At].AsText());
+        (_backdrop ?? throw NotEntered()).Color = Color.FromHtml(Data().BlastSpaceBackdrops[space.At]);
     }
 
     /// <summary>
@@ -459,17 +459,17 @@ public partial class Ending
         (_backdrop ?? throw NotEntered()).Color = Colors.Black;
         // From the gunship's flight away on, nothing is shown beyond the floor's edges.
         // The afterglow and the stars pass behind the gunship.
-        ShowFloorPicture("gunship_floor", GunshipCentre, repeats: false, inFrontOfThings: true);
+        ShowFloorPicture(Data().GunshipFloor, GunshipCentre, repeats: false, inFrontOfThings: true);
         TurningFloor gunship = _floor ?? throw NotEntered();
         gunship.Modulate = Colors.White;
 
         // It takes the colours of its flight out of the blast, step for step, from now on (#4281).
-        _gunshipEmergence = new ColourSteps(Data().Get("gunship_emergence"), GunshipEmergenceSource);
+        _gunshipEmergence = ContentLibrary.Made(DataFile, () => new ColourSteps(Data().GunshipEmergence, GunshipEmergenceSource));
         _gunshipEmergence.ShowOn(gunship);
         _gunshipEmergence.Step();
         // The afterglow pulses from now on (#4304), its first step shown now.
         Actor afterglow = _actors.Single(actor => actor.Role == "explosion_afterglow");
-        afterglow.Colours = new ColourSteps(Data().Get("explosion_afterglow_pulse"), AfterglowPulseSource);
+        afterglow.Colours = ContentLibrary.Made(DataFile, () => new ColourSteps(Data().ExplosionAfterglowPulse, AfterglowPulseSource));
         afterglow.Colours.ShowOn(afterglow.Sprite);
         afterglow.Colours.Step();
         SetFloor(-72, -104, 3072, -112);
@@ -499,7 +499,7 @@ public partial class Ending
     {
         (_gunshipEmergence ?? throw NotEntered()).Stop();
         _gunshipEmergence = null;
-        ColourChange.Read(Data().Get("gunship_colours")).ShowOn(_floor ?? throw NotEntered(), GunshipColoursSource);
+        ContentLibrary.Made(DataFile, () => ColourChange.From(Data().GunshipColours)).ShowOn(_floor ?? throw NotEntered(), GunshipColoursSource);
     }
 
     /// <summary>Takes back from the floor the colours shown on its picture, for another picture shown on it after.</summary>

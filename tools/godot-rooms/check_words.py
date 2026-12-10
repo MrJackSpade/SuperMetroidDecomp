@@ -14,8 +14,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GODOT = os.path.join(ROOT, 'godot')
-ENGINE = os.path.join(ROOT, 'csharp', 'src', 'SuperMetroid.AssetExtraction.Rebirth')
-CORE = os.path.join(ROOT, 'csharp', 'src', 'SuperMetroid.Core')
+ENGINE = os.path.join(ROOT, 'extractor', 'SuperMetroid.AssetExtraction.Rebirth')
+CORE = os.path.join(ROOT, 'extractor', 'SuperMetroid.Core')
 
 
 def read(path: str) -> str:

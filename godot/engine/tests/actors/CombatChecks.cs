@@ -150,8 +150,7 @@ public sealed class CombatChecks
             .With("pickups/missile.json", """{ "name": "missile", "adds_to": "missiles", "quantity": 2, "lasts_updates": 100 }""")
             .With("enemy.json", """
                 { "health": 1, "contact_damage": 0,
-                  "drops": { "skip_useless": true,
-                             "drops": [ { "pickup": "pickups/energy.json", "chance": 1 }, { "pickup": "pickups/missile.json", "chance": 1 } ] } }
+                  "drops": { "minor": [ { "pickup": "pickups/energy.json", "chance": 1 }, { "pickup": "pickups/missile.json", "chance": 1 } ] } }
                 """);
         var first = world.Place(new StandInEnemy { Name = "First", DataFile = "enemy.json" }, 200, 72);
         var second = world.Place(new StandInEnemy { Name = "Second", DataFile = "enemy.json" }, 220, 72);
@@ -176,7 +175,7 @@ public sealed class CombatChecks
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80).Setup();
         world.Assets.With("pickups/missile.json", """{ "name": "missile", "adds_to": "missiles", "quantity": 2, "lasts_updates": 5 }""");
         world.Player.Inventory.SetCapacity("missiles", 10);
-        PickupType type = PickupType.Read(world.Assets.Library.ReadData("pickups/missile.json"));
+        PickupType type = PickupType.Read(world.Assets.Library, "pickups/missile.json");
 
         world.Room.Spawn(Pickup.Of(type, PixelPosition.FromWhole(42, 70)));
         world.Step(1);
@@ -214,7 +213,7 @@ public sealed class CombatChecks
         var first = world.Place(new StandInEnemy { Name = "First", DataFile = "enemy.json" }, 120, 72);
         var second = world.Place(new StandInEnemy { Name = "Second", DataFile = "enemy.json" }, 180, 72);
         world.Setup();
-        var settings = new ProjectileSettings { MeetingTarget = ProjectileSettings.Target.PassesThrough };
+        var settings = new ProjectileSettings { MeetingTarget = ProjectileTarget.PassesThrough };
         world.Room.Spawn(Projectile.Of(
             new Hit(30, HitSide.Player, new HitKind("bomb")), PixelPosition.FromWhole(60, 72),
             new PixelVelocity(Pixels.FromWhole(2), Pixels.Zero), settings, world.Player));
@@ -249,7 +248,7 @@ public sealed class CombatChecks
         Collider part = EntityNode.ColliderOf(struck, ColliderRole.Hurtbox) ?? throw new CheckFailedException("no hurtbox");
         Expect.Equal(HitResult.Touched, struck.TakeHit(new Hit(30, HitSide.Player, new HitKind("bomb")), part));
 
-        var piercing = new ProjectileSettings { MeetingTarget = ProjectileSettings.Target.PassesThrough };
+        var piercing = new ProjectileSettings { MeetingTarget = ProjectileTarget.PassesThrough };
         world.Room.Spawn(Projectile.Of(
             new Hit(30, HitSide.Player, new HitKind("bomb")), PixelPosition.FromWhole(60, 72),
             new PixelVelocity(Pixels.FromWhole(2), Pixels.Zero), piercing, world.Player));
@@ -285,7 +284,7 @@ public sealed class CombatChecks
         using var passes = new StandInWorld(walled).StartAt(24, 80).Setup();
         var through = Projectile.Of(new Hit(1, HitSide.Player, Beam), PixelPosition.FromWhole(60, 72),
             new PixelVelocity(Pixels.FromWhole(4), Pixels.Zero),
-            new ProjectileSettings { MeetingTerrain = ProjectileSettings.Terrain.PassesThrough, ViewMargin = -1 }, passes.Player);
+            new ProjectileSettings { MeetingTerrain = ProjectileTerrain.PassesThrough, ViewMargin = -1 }, passes.Player);
         passes.Room.Spawn(through);
         passes.Step(30);
         Expect.False(through.HasEnded);
@@ -300,7 +299,7 @@ public sealed class CombatChecks
             .StartAt(24, 80).Setup();
         world.Room.Spawn(Projectile.Of(new Hit(1, HitSide.Player, new HitKind("shot")), PixelPosition.FromWhole(60, 72),
             new PixelVelocity(Pixels.FromWhole(4), Pixels.Zero),
-            new ProjectileSettings { MeetingTerrain = ProjectileSettings.Terrain.EndsAndHits }, world.Player));
+            new ProjectileSettings { MeetingTerrain = ProjectileTerrain.EndsAndHits }, world.Player));
         world.Step(30);
         Expect.True(world.Room.Terrain.Blocks[0].Broken);
     }
@@ -327,7 +326,7 @@ public sealed class CombatChecks
               "costs": "missiles", "cost": 1,
               "projectile": { "width": 8, "height": 8, "view_margin": -1, "meeting_terrain": "passes_through" } }
             """);
-        world.Player.Weapons.Add(WeaponStats.Read(world.Assets.Library.ReadData("weapons/launcher.json")));
+        world.Player.Weapons.Add(WeaponStats.Read(world.Assets.Library, "weapons/launcher.json"));
         world.Player.Inventory.SetCapacity("missiles", 5);
         world.Player.Inventory.Add("missiles", 5);
 
@@ -360,7 +359,7 @@ public sealed class CombatChecks
               "properties": [ { "equipment": "ice beam", "kinds": ["ice"], "damage": 10 },
                               { "equipment": "plasma beam", "kinds": ["plasma"], "damage": 100 } ] }
             """);
-        WeaponStats beam = WeaponStats.Read(assets.Library.ReadData("beam.json"));
+        WeaponStats beam = WeaponStats.Read(assets.Library, "beam.json");
         var inventory = new Inventory();
         inventory.Grant("ice beam");
 

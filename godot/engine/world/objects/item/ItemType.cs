@@ -61,31 +61,44 @@ public sealed class ItemType
     public IReadOnlyList<HitKind> StruckBy { get; private init; } = [];
 
     /// <summary>Reads an item type from its data file.</summary>
-    public static ItemType Read(DataNode data)
+    /// <summary>The kind of item the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
+    public static ItemType Read(ContentLibrary content, string path)
     {
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new ItemTypeData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
+    }
+
+    /// <summary>The kind of item <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">It grants nothing, or gives less than nothing or more than the capacity it raises.</exception>
+    public static ItemType From(ItemTypeData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
         var type = new ItemType
         {
-            Name = data.Text("name"),
-            GrantsEquipment = data.Has("grants_equipment") ? data.Text("grants_equipment") : "",
-            Expands = data.Has("expands") ? data.Text("expands") : "",
-            ExpandsBy = data.Has("expands_by") ? data.Int("expands_by") : 0,
-            Adds = data.Has("adds") ? data.Int("adds") : data.Has("expands_by") ? data.Int("expands_by") : 0,
-            Fills = data.Has("fills") && data.Flag("fills"),
-            SwitchesOff = data.Has("switches_off") ? [.. data.List("switches_off").Select(equipment => equipment.AsText())] : [],
-            Message = data.Has("message") ? data.Text("message") : "",
-            Picture = data.Has("picture") ? data.Text("picture") : "",
-            Timeline = data.Has("timeline") ? data.Text("timeline") : "",
-            Fanfare = data.Has("fanfare") ? data.Text("fanfare") : "",
-            MessageHoldUpdates = data.Has("message_hold_updates") ? data.Int("message_hold_updates") : 0,
-            Sound = data.Has("sound") ? data.Text("sound") : "",
-            StruckBy = data.Has("struck_by") ? [.. data.List("struck_by").Select(kind => new HitKind(kind.AsText()))] : [],
+            Name = data.Name,
+            GrantsEquipment = data.GrantsEquipment ?? "",
+            Expands = data.Expands ?? "",
+            ExpandsBy = data.ExpandsBy ?? 0,
+            Adds = data.Adds ?? data.ExpandsBy ?? 0,
+            Fills = data.Fills ?? false,
+            SwitchesOff = data.SwitchesOff ?? [],
+            Message = data.Message ?? "",
+            Picture = data.Picture ?? "",
+            Timeline = data.Timeline ?? "",
+            Fanfare = data.Fanfare ?? "",
+            MessageHoldUpdates = data.MessageHoldUpdates ?? 0,
+            Sound = data.Sound ?? "",
+            StruckBy = [.. (data.StruckBy ?? []).Select(kind => new HitKind(kind))],
         };
         if (type.GrantsEquipment.Length == 0 && type.Expands.Length == 0)
-            throw data.Problem("is an item that grants nothing");
+            throw new InvalidDataException($"The item {data.Name} grants nothing.");
         if (type.ExpandsBy < 0)
-            throw data.Get("expands_by").Problem("is negative");
+            throw new InvalidDataException($"The item {data.Name} expands by a negative amount.");
         if (type.Adds < 0 || type.Adds > type.ExpandsBy)
-            throw data.Problem("is an item that gives less than nothing, or more than the capacity it raises");
+            throw new InvalidDataException($"The item {data.Name} gives less than nothing, or more than the capacity it raises.");
         return type;
     }
 }

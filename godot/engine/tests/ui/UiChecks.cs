@@ -77,7 +77,7 @@ public sealed class UiChecks
     public void TheMapShowsWhatIsExploredAndWhatIsRevealedButNeverASecretCellUnexplored()
     {
         using var assets = MapAssets();
-        Area area = Area.Read(assets.Library.ReadData("areas/caves.json"));
+        Area area = Area.Read(assets.Library, "areas/caves.json");
         var progress = new Progress();
         var map = new MapView();
         map.Present(area, progress, assets.Library);
@@ -110,7 +110,7 @@ public sealed class UiChecks
                              "facts": [ "first taken", "second taken" ], "changed_picture": "maps/other.png" } ] }
             """);
         assets.WithBytes("maps/other.png", Image.CreateEmpty(8, 8, false, Image.Format.Rgba8).SavePngToBuffer());
-        Area area = Area.Read(assets.Library.ReadData("areas/vault.json"));
+        Area area = Area.Read(assets.Library, "areas/vault.json");
         var progress = new Progress();
         var map = new MapView();
         map.Present(area, progress, assets.Library);
@@ -135,7 +135,7 @@ public sealed class UiChecks
               "cells": [ { "column": 1, "row": 1, "shows": "corridor" } ],
               "markers": [ { "column": 1, "row": 1, "x": 7, "y": 7, "picture": "maps/tiles.png", "when": "explored", "unless": "door opened" } ] }
             """);
-        Area area = Area.Read(assets.Library.ReadData("areas/hall.json"));
+        Area area = Area.Read(assets.Library, "areas/hall.json");
         var progress = new Progress();
         var map = new MapView();
         map.Present(area, progress, assets.Library);
@@ -154,7 +154,7 @@ public sealed class UiChecks
     public void TheMapDrawsOnlyTheCellsInsideItsWindow()
     {
         using var assets = MapAssets();
-        Area area = Area.Read(assets.Library.ReadData("areas/caves.json"));
+        Area area = Area.Read(assets.Library, "areas/caves.json");
         var progress = new Progress();
         progress.Record("caves map seen");
         var map = new MapView { Window = new Vector2I(3, 3), Centre = new Vector2I(2, 2) };
@@ -171,7 +171,7 @@ public sealed class UiChecks
     public void AnAreaKnowsWhereOnItsSheetEachPictureIs()
     {
         using var assets = MapAssets();
-        Area area = Area.Read(assets.Library.ReadData("areas/caves.json"));
+        Area area = Area.Read(assets.Library, "areas/caves.json");
         Expect.Equal(new Rect2I(8, 0, 8, 8), area.PictureOf("save"));
         Expect.True(area.CellAt(9, 9) is null);
         Expect.True(area.CellAt(5, 2)!.Secret);
@@ -185,7 +185,7 @@ public sealed class UiChecks
             { "name": "caves", "sheet": "maps/tiles.png", "fill_sheet": "maps/tiles.png", "tile_size": 8, "tiles": {},
               "cells": [ { "column": 0, "row": 0, "shows": "corridor" } ] }
             """);
-        Expect.Throws<ContentException>(() => Area.Read(assets.Library.ReadData("area.json")));
+        Expect.Throws<ContentException>(() => Area.Read(assets.Library, "area.json"));
     }
 
     [Check]

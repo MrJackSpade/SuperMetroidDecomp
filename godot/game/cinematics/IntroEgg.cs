@@ -21,21 +21,11 @@ namespace Game.Cinematics;
 /// </remarks>
 public partial class IntroEgg : RoomObject
 {
-    /// <summary>The sound of it hatching, by name.</summary>
-    [Export, DataValue("hatch_sound")]
-    public string HatchSound { get; set; } = "";
+    /// <inheritdoc/>
+    public override IntroEggValues Values => (IntroEggValues)base.Values;
 
-    /// <summary>The larva's cry.</summary>
-    [Export, DataValue("cry_sound")]
-    public string CrySound { get; set; } = "";
-
-    /// <summary>The effect of a drop of slime, by the data file of its timeline.</summary>
-    [Export, DataValue("slime")]
-    public string SlimeEffect { get; set; } = "";
-
-    /// <summary>The effect of a drop of slime landing.</summary>
-    [Export, DataValue("slime_splash")]
-    public string SlimeSplashEffect { get; set; } = "";
+    /// <inheritdoc/>
+    protected override IntroEggValues NewValues() => new();
 
     private enum Baby
     {
@@ -100,16 +90,16 @@ public partial class IntroEgg : RoomObject
     public bool BabyIsInFront { get; private set; }
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        _timelines = TimelineSet.ReadFrom(data);
+        base.ReadValues();
+        _timelines = TimelineSet.From(DataFile, Values.Timelines);
         _shellPictures.Clear();
-        _shellPictures.AddRange(data.List("shell").Select(piece => piece.AsText()));
+        _shellPictures.AddRange(Values.Shell);
         if (_shellPictures.Count != ShellPieces.Length)
-            throw data.Problem($"must name {ShellPieces.Length} pieces of shell");
-        _shellOffset = (data.Get("shell_offset").Int("x"), data.Get("shell_offset").Int("y"));
-        _shellCurveUpdates = data.Int("shell_curve_updates");
+            throw new InvalidDataException($"The egg must name {ShellPieces.Length} pieces of shell.");
+        _shellOffset = (Values.ShellOffset.X, Values.ShellOffset.Y);
+        _shellCurveUpdates = Values.ShellCurveUpdates;
     }
 
     /// <inheritdoc/>
@@ -177,8 +167,8 @@ public partial class IntroEgg : RoomObject
             _thrown.Add((shell, drift, false, 0, false));
         }
 
-        if (HatchSound.Length > 0)
-            Room.Session.Sounds.Request(HatchSound, channel: "objects");
+        if (Values.HatchSound.Length > 0)
+            Room.Session.Sounds.Request(Values.HatchSound, channel: "objects");
     }
 
     private void StepBaby(Player samus)
@@ -196,9 +186,9 @@ public partial class IntroEgg : RoomObject
                     _shedSlime = true;
                     foreach ((double drift, bool high) in SlimeDrops)
                     {
-                        if (SlimeEffect.Length == 0)
+                        if (Values.SlimeEffect.Length == 0)
                             continue;
-                        Effect drop = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(SlimeEffect)), _babyAt);
+                        Effect drop = Effect.Of(FrameTimeline.Read(Room.Content, Values.SlimeEffect), _babyAt);
                         Room.Spawn(drop);
                         _thrown.Add((drop, drift, high, 0, true));
                     }
@@ -280,8 +270,8 @@ public partial class IntroEgg : RoomObject
                 continue;
             }
 
-            if (isSlime && SlimeSplashEffect.Length > 0)
-                Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(SlimeSplashEffect)), thing.Position));
+            if (isSlime && Values.SlimeSplashEffect.Length > 0)
+                Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.SlimeSplashEffect), thing.Position));
             Room.Remove(thing);
             _thrown.RemoveAt(index);
         }
@@ -289,8 +279,8 @@ public partial class IntroEgg : RoomObject
 
     private void Cry()
     {
-        if (CrySound.Length > 0)
-            Room.Session.Sounds.Request(CrySound, channel: "objects");
+        if (Values.CrySound.Length > 0)
+            Room.Session.Sounds.Request(Values.CrySound, channel: "objects");
     }
 
     private ActorVisual Visual(string name) => GetNodeOrNull<ActorVisual>(name)

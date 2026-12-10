@@ -32,57 +32,19 @@ namespace Game;
 /// bomb's too, from where she has risen to, by "flash_blast_reaches", the first of which it reaches on the update it
 /// begins. It strikes no terrain and offers no flash.
 /// </remarks>
-public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingStep
+public partial class PowerBomb : Projectile, IOpeningStep, IClosingStep
 {
+    private PowerBombValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public PowerBombValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
     /// <summary>A power bomb is not tried against the enemies' shots as her shots are.</summary>
     protected override bool MeetsShots => false;
-
-    /// <summary>How many updates the bomb lies there before its blast begins.</summary>
-    [Export, DataValue("fuse_updates")]
-    public int FuseUpdates { get; set; } = 60;
-
-    /// <summary>How far the blast reaches across on each of its updates, in pixels.</summary>
-    [Export, DataValue("blast_reaches")]
-    public int[] BlastReaches { get; set; } = [];
-
-    /// <summary>How far the blast a crystal flash starts reaches across on each of its updates, in pixels, from the update it begins.</summary>
-    [Export, DataValue("flash_blast_reaches")]
-    public int[] FlashBlastReaches { get; set; } = [];
-
-    /// <summary>The blast reaches this many parts up and down…</summary>
-    [Export, DataValue("height_parts")]
-    public int HeightParts { get; set; } = 3;
-
-    /// <summary>…for every this many parts it reaches across: to the nearest pixel for what it hits, rounded down for the terrain.</summary>
-    [Export, DataValue("width_parts")]
-    public int WidthParts { get; set; } = 4;
-
-    /// <summary>
-    /// How many updates after the blast's hit has landed on something that is not an enemy it can land on it again. An
-    /// enemy it is the enemy's own wait after the hit that keeps it off (<see cref="Enemy.IsSafeFromHits"/>).
-    /// </summary>
-    [Export, DataValue("rehit_after")]
-    public int RehitAfter { get; set; } = 48;
-
-    /// <summary>How far across the oval shown on each update of the blast is, in pixels; nought shows none.</summary>
-    [Export, DataValue("blast_ovals")]
-    public int[] BlastOvals { get; set; } = [];
-
-    /// <summary>The colour the blast adds inside its oval on each of its updates: red, green and blue in one number.</summary>
-    [Export, DataValue("blast_glows")]
-    public int[] BlastGlows { get; set; } = [];
-
-    /// <summary>How far across the oval shown on each update of a crystal flash's blast is.</summary>
-    [Export, DataValue("flash_blast_ovals")]
-    public int[] FlashBlastOvals { get; set; } = [];
-
-    /// <summary>The colour a crystal flash's blast adds inside its oval on each of its updates.</summary>
-    [Export, DataValue("flash_blast_glows")]
-    public int[] FlashBlastGlows { get; set; } = [];
 
     /// <summary>How many points the oval's outline is drawn with.</summary>
     private const int OvalPoints = 128;
@@ -123,16 +85,16 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     public int BlastShown => _blasting && !_awaiting && !_over ? _blastUpdate - 1 : -1;
 
     /// <summary>The ovals of the blast it plays, its own or a crystal flash's.</summary>
-    public IReadOnlyList<int> ShownOvals => _flash ? FlashBlastOvals : BlastOvals;
+    public IReadOnlyList<int> ShownOvals => _flash ? Values.FlashBlastOvals : Values.BlastOvals;
 
     /// <summary>The glows of the blast it plays, its own or a crystal flash's.</summary>
-    public IReadOnlyList<int> ShownGlows => _flash ? FlashBlastGlows : BlastGlows;
+    public IReadOnlyList<int> ShownGlows => _flash ? Values.FlashBlastGlows : Values.BlastGlows;
 
     /// <summary>How many updates are left of its fuse; nought once it is out.</summary>
-    public int FuseLeft => _blasting ? 0 : Math.Max(0, FuseUpdates - Age);
+    public int FuseLeft => _blasting ? 0 : Math.Max(0, Values.FuseUpdates - Age);
 
     /// <summary>How far down an oval reaches that reaches <paramref name="across"/> across.</summary>
-    public float DownOf(float across) => across * HeightParts / Math.Max(1, WidthParts);
+    public float DownOf(float across) => across * Values.HeightParts / Math.Max(1, Values.WidthParts);
 
     /// <summary>
     /// Whether the blast as it stands catches what lies at <paramref name="at"/>: nearer than its reach across, and
@@ -143,18 +105,10 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     {
         if (!IsExploding || _blastUpdate == 0 || _reach <= 0)
             return false;
-        int parts = Math.Max(1, WidthParts);
-        int down = (_reach * HeightParts + (parts - 1) / 2) / parts;
+        int parts = Math.Max(1, Values.WidthParts);
+        int down = (_reach * Values.HeightParts + (parts - 1) / 2) / parts;
         return Math.Abs(Position.X.Whole - at.X.Whole) < _reach && Math.Abs(Position.Y.Whole - at.Y.Whole) < down;
     }
-
-    /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
 
     /// <inheritdoc/>
     protected override void OnLaunched(Room room)
@@ -162,7 +116,7 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
         // Its purple glows as it pulses, lighting nothing (the experiment of #3999): the extractor's map of its pictures
         // holds that purple alone, as pictured. Presentation alone.
         AddChild(new Engine.Actors.Components.SurfaceEmission { Name = "Glow", GlowsByMap = true, FollowsColours = true, Strength = 0 });
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
 
         // The blast's oval adds its colour to what lies beneath it, over everything of the room; or its explosion is
         // drawn anew, with effects in depth.
@@ -182,8 +136,8 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
             return;
         }
 
-        Bomb.ThrowBall(this, FuseUpdates - Age);
-        if (Age < FuseUpdates)
+        Bomb.ThrowBall(this, Values.FuseUpdates - Age);
+        if (Age < Values.FuseUpdates)
             return;
 
         // The fuse is out: the bomb is gone, and its blast takes its first step as the next update opens.
@@ -203,7 +157,7 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
         if (!_blasting || _awaiting)
             return;
 
-        int[] reaches = _flash ? FlashBlastReaches : BlastReaches;
+        int[] reaches = _flash ? Values.FlashBlastReaches : Values.BlastReaches;
         if (_blastUpdate >= reaches.Length)
         {
             // The blast is over before anything is asked for again.
@@ -250,10 +204,10 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     /// <exception cref="InvalidOperationException">The bomb does not wait for a crystal flash, or its data gives the flash's blast no reach.</exception>
     public void BeginFlashBlast(PixelPosition at)
     {
-        if (!_awaiting || FlashBlastReaches.Length == 0)
+        if (!_awaiting || Values.FlashBlastReaches.Length == 0)
             throw new InvalidOperationException("A power bomb begins a crystal flash's blast only while it waits for one, with reaches to give it.");
         Position = at;
-        (_awaiting, _flash, _over, _reach, _blastUpdate) = (false, true, false, FlashBlastReaches[0], 1);
+        (_awaiting, _flash, _over, _reach, _blastUpdate) = (false, true, false, Values.FlashBlastReaches[0], 1);
         QueueRedraw();
     }
 
@@ -265,13 +219,13 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     {
         if (!_blasting || _awaiting || _blastUpdate == 0 || _reach <= 0)
             return;
-        int parts = Math.Max(1, WidthParts);
-        int across = _reach, down = (across * HeightParts + (parts - 1) / 2) / parts;
+        int parts = Math.Max(1, Values.WidthParts);
+        int across = _reach, down = (across * Values.HeightParts + (parts - 1) / 2) / parts;
         var blast = PixelRect.Around(Position.X.Whole, Position.Y.Whole, _reach, down);
         var lately = new HashSet<IHittable> { this };
         foreach ((IHittable reached, int at) in _reachedAt)
         {
-            if (_blastUpdate - at < RehitAfter)
+            if (_blastUpdate - at < Values.RehitAfter)
                 lately.Add(reached);
         }
 
@@ -340,7 +294,7 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
     private void StrikeBorder(Room room, int across, Hit hit)
     {
         Terrain terrain = room.Terrain;
-        int tile = terrain.TileSize, down = across * HeightParts / Math.Max(1, WidthParts);
+        int tile = terrain.TileSize, down = across * Values.HeightParts / Math.Max(1, Values.WidthParts);
         int left = Math.Max(0, Position.X.Whole - across) / tile;
         int right = Math.Min(terrain.WidthInPixels / tile - 1, (Position.X.Whole + across) / tile);
         int top = Math.Max(0, Position.Y.Whole - down) / tile;
@@ -389,5 +343,13 @@ public partial class PowerBomb : Projectile, IHasValues, IOpeningStep, IClosingS
         }
 
         DrawColoredPolygon(points, colour);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new PowerBombValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

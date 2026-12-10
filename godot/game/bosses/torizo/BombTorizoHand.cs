@@ -23,9 +23,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class BombTorizoHand : RoomObject
 {
-    /// <summary>The look Bomb Torizo's body takes on as the hand begins to crumble.</summary>
-    [Export, DataValue("debris_look")]
-    public string DebrisLook { get; set; } = "";
+    /// <inheritdoc/>
+    public override BombTorizoHandValues Values => (BombTorizoHandValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BombTorizoHandValues NewValues() => new();
 
     private enum Stage
     {
@@ -46,16 +48,16 @@ public partial class BombTorizoHand : RoomObject
     private int _hold;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _crumble.Clear();
-        _crumble.AddRange(data.List("crumble").Select(step => new CrumbleStep(step.Text("picture"), step.Int("updates"), step.Text("fragment"))));
+        _crumble.AddRange(Values.Crumble.Select(step => new CrumbleStep(step.Picture, step.Updates, step.Fragment)));
         if (_crumble.Count == 0)
-            throw data.Problem("must list at least one step of its crumbling");
+            throw new InvalidDataException("The Bomb Torizo's hand must be given at least one step of its crumbling.");
         _fragments.Clear();
-        foreach ((string name, DataNode fragment) in data.Get("fragments").Entries())
-            _fragments[name] = new Fragment(fragment.Int("x"), fragment.Int("y"), fragment.Text("shot"));
+        foreach ((string name, BombTorizoFragmentData fragment) in Values.Fragments)
+            _fragments[name] = new Fragment(fragment.X, fragment.Y, fragment.Shot);
     }
 
     /// <inheritdoc/>
@@ -73,7 +75,7 @@ public partial class BombTorizoHand : RoomObject
         if (_stage == Stage.Resting && Room.Player.Inventory.Collected(Equipment.Bombs))
         {
             foreach (Torizo torizo in Room.Enemies.OfType<Torizo>())
-                torizo.ShowLook(DebrisLook);
+                torizo.ShowLook(Values.DebrisLook);
             _stage = Stage.Crumbling;
             _hold = 1;
         }
@@ -130,7 +132,7 @@ public partial class BombTorizoHand : RoomObject
     {
         if (!_fragments.TryGetValue(name, out Fragment? fragment))
             throw new InvalidOperationException($"The Torizo's hand has no fragment named \"{name}\".");
-        ShotType shot = ShotType.Read(Room.Content.ReadData(fragment.Shot), Room.Content);
+        ShotType shot = ShotType.Read(Room.Content, fragment.Shot);
         PixelPosition at = Position + PixelOffset.FromWhole(fragment.X, fragment.Y);
         Room.Spawn(shot.Launch(at, new PixelVelocity(Pixels.Zero, Pixels.FromWhole(1)), HitSide.Enemies, this, this));
     }

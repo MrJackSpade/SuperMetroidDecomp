@@ -17,13 +17,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Polyp : Enemy
 {
-    /// <summary>How near Samus must be, in pixels across and down, for it to lob rocks.</summary>
-    [Export, DataValue("reach")]
-    public int Reach { get; set; } = 64;
+    /// <inheritdoc/>
+    public override PolypValues Values => (PolypValues)base.Values;
 
-    /// <summary>The mark of the speed curve its lowest lob starts from; a higher lob starts up to fifteen marks further on.</summary>
-    [Export, DataValue("first_launch_mark")]
-    public int FirstLaunchMark { get; set; } = 28;
+    /// <inheritdoc/>
+    protected override PolypValues NewValues() => new();
 
     private enum Doing
     {
@@ -38,15 +36,15 @@ public partial class Polyp : Enemy
     private Doing _doing;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _drifts.Clear();
-        _drifts.AddRange(data.List("rock_drifts").Select(drift => drift.AsPixels()));
+        _drifts.AddRange(Values.RockDrifts);
         _cooldowns.Clear();
-        _cooldowns.AddRange(data.List("cooldowns").Select(wait => wait.AsInt()));
+        _cooldowns.AddRange(Values.Cooldowns);
         if (_drifts.Count != 16 || _cooldowns.Count != 8)
-            throw data.Problem("must list sixteen rock drifts and eight cooldowns");
+            throw new InvalidDataException("A Polyp must be given sixteen rock drifts and eight cooldowns.");
     }
 
     /// <inheritdoc/>
@@ -62,14 +60,14 @@ public partial class Polyp : Enemy
         {
             case Doing.WaitingForSamus:
                 // Samus near sets it to lob on its next update, wherever she is then.
-                if (Math.Abs(Target.X.Whole - Position.X.Whole) < Reach && Math.Abs(Target.Y.Whole - Position.Y.Whole) < Reach)
+                if (Math.Abs(Target.X.Whole - Position.X.Whole) < Values.Reach && Math.Abs(Target.Y.Whole - Position.Y.Whole) < Values.Reach)
                     _doing = Doing.AboutToLob;
                 return;
 
             case Doing.AboutToLob:
                 // Three fresh numbers: the drift, the height, and the wait before the next rock.
                 Pixels drift = _drifts[Random.Draw().Part(1, 4)];
-                int launchMark = FirstLaunchMark + Random.Draw().Part(1, 4);
+                int launchMark = Values.FirstLaunchMark + Random.Draw().Part(1, 4);
                 var rock = (PolypRock)Fire("rock", Position, new PixelVelocity(drift, Pixels.Zero));
                 rock.StartAt(launchMark);
                 _cooldown = Countdown.Of(_cooldowns[Random.Draw().Part(1, 3)]);

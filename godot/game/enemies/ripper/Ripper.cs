@@ -15,6 +15,12 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "left" and "right", and "frozen_left" and "frozen_right" where it has them.</remarks>
 public partial class Ripper : Enemy, ILatchable
 {
+    /// <inheritdoc/>
+    public override RipperValues Values => (RipperValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override RipperValues NewValues() => new();
+
     /// <summary>How far it flies each update, as a number of pixels.</summary>
     [Export]
     public double Speed { get; set; } = 0.5;
@@ -27,12 +33,8 @@ public partial class Ripper : Enemy, ILatchable
     [Export]
     public int PatrolRight { get; set; }
 
-    /// <summary>Whether the grapple beam can latch onto it.</summary>
-    [Export, DataValue("can_be_latched")]
-    public bool Latchable { get; set; }
-
     /// <inheritdoc/>
-    public bool CanBeLatched => Latchable && !IsDead;
+    public bool CanBeLatched => Values.Latchable && !IsDead;
 
     /// <inheritdoc/>
     public PixelPosition LatchPoint => Position;

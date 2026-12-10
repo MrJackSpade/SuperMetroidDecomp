@@ -42,22 +42,22 @@ public partial class Intro
         switch (scene)
         {
             case "mother_brain":
-                BeginFlashback(Data().Text("mother_brain_demo"), keepsFraction: false);
+                BeginFlashback(Data().MotherBrainDemo, keepsFraction: false);
                 break;
 
             case "discovery":
                 // She comes to the discovery with the parts of a pixel the fight left her.
-                BeginFlashback(Data().Text("discovery_run_demo"), keepsFraction: true);
+                BeginFlashback(Data().DiscoveryRunDemo, keepsFraction: true);
                 _looking = false;
                 break;
 
             case "delivery":
                 // The picture starts a little to one side and slides across as it comes in; the larva slides with it.
-                BeginLaboratory("delivery_picture", "delivered_baby", new Vector2(-32, -8));
+                BeginLaboratory(Data().DeliveryPicture, "delivered_baby", new Vector2(-32, -8));
                 break;
 
             case "examination":
-                BeginLaboratory("examination_picture", "examined_baby", new Vector2(0, 24));
+                BeginLaboratory(Data().ExaminationPicture, "examined_baby", new Vector2(0, 24));
                 break;
 
             default:
@@ -79,7 +79,7 @@ public partial class Intro
                 if (!_looking && Session.Player.Position.X.Whole < DiscoveryStopX)
                 {
                     _looking = true;
-                    Record(DemoRecording.Read(Session.Content.ReadData(Data().Text("discovery_look_demo"))));
+                    Record(ReadFlashback(Data().DiscoveryLookDemo).Recording);
                 }
 
                 StepFlashback();
@@ -182,6 +182,15 @@ public partial class Intro
     /// Sets up the room a recording is played in, with Samus carrying what the recording says. Where she keeps the
     /// parts of a pixel she had, only the whole pixels of her place are those of the recording's way in, a marker.
     /// </summary>
+    /// <summary>The flashback in the file at <paramref name="file"/>: its recording, and what Samus has as it plays.</summary>
+    /// <exception cref="ContentException">The file is not a usable flashback.</exception>
+    private (DemoRecording Recording, FlashbackDemoData Data) ReadFlashback(string file)
+    {
+        var data = new FlashbackDemoData();
+        Session.Content.ReadData(file, data.Deserialize);
+        return (ContentLibrary.Made(file, () => DemoRecording.From(data)), data);
+    }
+
     private void BeginFlashback(string file, bool keepsFraction)
     {
         (_flashbackFrame ?? throw NotEntered()).Visible = true;
@@ -189,8 +198,7 @@ public partial class Intro
         // A flashback is the cartridge's own pictures and lighting alone: nothing of the looks laid over the cartridge's,
         // no lights, glows or what is drawn in depth (#4545). Its room comes up so, and is let go as the scene ends.
         Session.Light.ShowsCartridgeOnly = true;
-        DataNode data = Session.Content.ReadData(file);
-        DemoRecording recording = DemoRecording.Read(data);
+        (DemoRecording recording, FlashbackDemoData data) = ReadFlashback(file);
         Room room = Session.Definition.CreateRoom(recording.Room, Session.Content);
         (_sceneRoot ?? throw NotEntered()).Stage.AddChild(room);
         Player samus = Session.Player;
@@ -203,27 +211,20 @@ public partial class Intro
 
         room.Setup(Session, samus, entry);
         _room = room;
-        if (data.Has("equipment"))
+        foreach (string equipment in data.Equipment ?? [])
+            samus.Inventory.Grant(equipment);
+        foreach ((string amount, int quantity) in data.Amounts ?? [])
         {
-            foreach (DataNode equipment in data.List("equipment"))
-                samus.Inventory.Grant(equipment.AsText());
+            samus.Inventory.SetCapacity(amount, Math.Max(samus.Inventory.Capacity(amount), quantity));
+            samus.Inventory.Restore(amount, quantity);
         }
 
-        if (data.Has("amounts"))
-        {
-            foreach ((string amount, DataNode quantity) in data.Get("amounts").Entries())
-            {
-                samus.Inventory.SetCapacity(amount, Math.Max(samus.Inventory.Capacity(amount), quantity.AsInt()));
-                samus.Inventory.Restore(amount, quantity.AsInt());
-            }
-        }
-
-        ((Samus)samus).Select(data.Has("selected") ? data.Text("selected") : "");
+        ((Samus)samus).Select(data.Selected ?? "");
 
         // A flashback is seen through the opening's own colours, all of it alike: the room, Samus, her shots and
         // what she meets there are each shown as they are anywhere, and the scene's view is graded as one.
         ((Samus)samus).IsShownByScene = true;
-        (_sceneRoot ?? throw NotEntered()).Grade([.. Data().List("flashback_ramp").Select(colour => new Color(colour.AsText()))]);
+        (_sceneRoot ?? throw NotEntered()).Grade([.. Data().FlashbackRamp.Select(colour => new Color(colour))]);
         Record(recording);
     }
 
@@ -246,7 +247,7 @@ public partial class Intro
         Node2D root = (_sceneRoot ?? throw NotEntered()).Stage;
         _laboratory = new Sprite2D
         {
-            Name = "Laboratory", Centered = false, Position = startsAt, Texture = Session.Content.LoadTexture(Data().Text(picture)),
+            Name = "Laboratory", Centered = false, Position = startsAt, Texture = Session.Content.LoadTexture(picture),
         };
         root.AddChild(_laboratory);
         _larva = Sprite(larva, larva);

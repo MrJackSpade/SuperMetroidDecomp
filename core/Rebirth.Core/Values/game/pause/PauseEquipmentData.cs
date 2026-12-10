@@ -1,0 +1,30 @@
+namespace Rebirth.Values;
+
+/// <summary>The pause screen's equipment page.</summary>
+[Rebirth.Json.JsonSerializable]
+public sealed partial class PauseEquipmentData
+{
+    /// <summary>Its base.</summary>
+    public PlacedPictureData Base { get; set; } = new();
+
+    /// <summary>The hyper beam, in the place of the beams.</summary>
+    public PlacedPictureData Hyper { get; set; } = new();
+
+    /// <summary>The side of the page the beams the hyper beam closes lie on.</summary>
+    public string HyperSide { get; set; } = "";
+
+    /// <summary>The equipment the selector enters on moving right from the beams.</summary>
+    public string BeamsRightEnters { get; set; } = "";
+
+    /// <summary>Its controls.</summary>
+    public List<EquipmentControlData> Controls { get; set; } = [];
+
+    /// <summary>Its selector.</summary>
+    public EquipmentSelectorData Selector { get; set; } = new();
+
+    /// <summary>Samus's wireframe for each set of what she wears, by its name.</summary>
+    public Dictionary<string, PlacedPictureData> Wireframes { get; set; } = [];
+
+    /// <summary>How it shows her reserves.</summary>
+    public ReserveData Reserve { get; set; } = new();
+}

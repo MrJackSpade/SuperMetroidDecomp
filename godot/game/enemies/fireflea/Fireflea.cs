@@ -17,6 +17,12 @@ namespace Game.Enemies;
 /// as it dies. Presentation alone: nothing of play reads them.</remarks>
 public partial class Fireflea : Enemy
 {
+    /// <inheritdoc/>
+    public override FirefleaValues Values => (FirefleaValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override FirefleaValues NewValues() => new();
+
     /// <summary>Whether it circles; one that does not bobs up and down.</summary>
     [Export]
     public bool Circles { get; set; }
@@ -40,10 +46,6 @@ public partial class Fireflea : Enemy
     /// <summary>The room effect that is told to "darken" as it dies.</summary>
     [Export]
     public NodePath Darkens { get; set; } = new();
-
-    /// <summary>The effect of the second death the cartridge gives one a blow of Samus's own body has killed.</summary>
-    [Export, DataValue("second_death_effect")]
-    public string SecondDeathEffect { get; set; } = "";
 
     private PixelPosition _middle;
     private bool _goingUp;
@@ -101,7 +103,7 @@ public partial class Fireflea : Enemy
         if (_killedByHerBody)
         {
             Sound(SoundOfDeath);
-            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content.ReadData(SecondDeathEffect)), PixelPosition.Origin, DropTable.Nothing));
+            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content, Values.SecondDeathEffect), PixelPosition.Origin, DropTable.Nothing));
         }
     }
 

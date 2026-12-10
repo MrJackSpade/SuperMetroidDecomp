@@ -153,7 +153,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         ArgumentNullException.ThrowIfNull(content);
         if (LayoutFile.Length == 0)
             throw new InvalidOperationException($"The terrain \"{Name}\" names no layout file.");
-        _layout = TerrainLayout.Read(content.ReadData(LayoutFile));
+        _layout = TerrainLayout.Read(content, LayoutFile);
         // A picture of rock is one the room shows mostly on its solid tiles: a false wall is a few open tiles showing
         // the walls' pictures. A picture the room shows mostly in the open is the open's (the plain black every tile of
         // Ceres Ridley's room shows, the room itself drawn by its floor and backdrop), not rock, wherever it lies.
@@ -810,7 +810,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
         if (!Layout.Halfway.TryGetValue((column, row), out string? file))
             return;
         if (!_blockTypes.TryGetValue(file, out BlockType? type))
-            _blockTypes[file] = type = BlockType.Read(content.ReadData(file));
+            _blockTypes[file] = type = BlockType.Read(content, file);
         if (!hit.CarriesAny(type.BrokenBy))
             return;
         var reaction = new Block(type, new PixelRect(column * TileSize, row * TileSize, TileSize, TileSize));
@@ -1089,7 +1089,7 @@ public partial class Terrain : Node2D, ITerrainShape, Ui.IRecoloured
                 if (tile.Kind != TileKind.Block || _blockAt[row][column] is not null)
                     continue;
                 if (!_blockTypes.TryGetValue(tile.Block, out BlockType? type))
-                    _blockTypes[tile.Block] = type = BlockType.Read(content.ReadData(tile.Block));
+                    _blockTypes[tile.Block] = type = BlockType.Read(content, tile.Block);
                 if (row + tile.BlockHeight > _tiles.Length || column + tile.BlockWidth > _tiles[row].Length)
                     throw new ContentException(LayoutFile, $"the block at column {column}, row {row} runs off the layout.");
 

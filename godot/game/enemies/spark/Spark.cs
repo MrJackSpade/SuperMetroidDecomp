@@ -18,8 +18,14 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Spark : Enemy, IShocksGrapple
 {
+    /// <inheritdoc/>
+    public override SparkValues Values => (SparkValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override SparkValues NewValues() => new();
+
     /// <summary>Her grapple's line touching it takes its own touch's damage from her.</summary>
-    public int GrappleShock => ContactDamage;
+    public int GrappleShock => Values.ContactDamage;
 
     /// <summary>What a spark does.</summary>
     public enum Kind
@@ -42,25 +48,16 @@ public partial class Spark : Enemy, IShocksGrapple
     [Export]
     public int SpellUpdates { get; set; } = 64;
 
-    /// <summary>How many more updates a spell of being off lasts than one of being on.</summary>
-    [Export, DataValue("extra_off_updates")]
-    public int ExtraOffUpdates { get; set; } = 8;
-
-    /// <summary>How far below itself it lets a falling spark go, in pixels.</summary>
-    [Export, DataValue("drip_below")]
-    public int DripBelow { get; set; } = 8;
-
     private readonly List<Pixels> _drifts = [];
     private Countdown _spell;
     private bool _on = true;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _drifts.Clear();
-        if (data.Has("spark_drifts"))
-            _drifts.AddRange(data.List("spark_drifts").Select(drift => drift.AsPixels()));
+        _drifts.AddRange(Values.SparkDrifts ?? []);
     }
 
     /// <inheritdoc/>
@@ -96,7 +93,7 @@ public partial class Spark : Enemy, IShocksGrapple
             if (Room.HasFreePlace)
             {
                 Pixels drift = _drifts[Random.Draw().Part(2, 3)];
-                Fire("falling_spark", Position + PixelOffset.FromWhole(0, DripBelow), new PixelVelocity(drift, Pixels.Zero));
+                Fire("falling_spark", Position + PixelOffset.FromWhole(0, Values.DripBelow), new PixelVelocity(drift, Pixels.Zero));
             }
 
             _spell = Countdown.Of(SpellUpdates);
@@ -105,6 +102,6 @@ public partial class Spark : Enemy, IShocksGrapple
 
         _on = !_on;
         Play(_on ? "flicker_on" : "flicker_out", restart: true);
-        _spell = Countdown.Of(_on ? SpellUpdates : SpellUpdates + ExtraOffUpdates);
+        _spell = Countdown.Of(_on ? SpellUpdates : SpellUpdates + Values.ExtraOffUpdates);
     }
 }

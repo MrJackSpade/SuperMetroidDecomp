@@ -1,7 +1,7 @@
 #if GODOT_ANDROID
 using Engine.Content;
 using Made = global::SuperMetroid.AssetExtraction.Engine.RebirthAssets;
-using MadeProgress = global::SuperMetroid.AssetExtraction.Engine.RebirthAssetsProgress;
+using MadeProgress = global::Rebirth.Values.RebirthAssetsProgress;
 
 namespace Game;
 

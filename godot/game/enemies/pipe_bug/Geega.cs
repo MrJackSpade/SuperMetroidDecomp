@@ -17,33 +17,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Geega : Enemy
 {
+    /// <inheritdoc/>
+    public override GeegaValues Values => (GeegaValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override GeegaValues NewValues() => new();
+
     /// <summary>How far it flies each update, as a number of pixels.</summary>
     [Export]
     public double Speed { get; set; } = 2;
-
-    /// <summary>How far in front of it Samus may be, in pixels, and still bring it out.</summary>
-    [Export, DataValue("trigger_distance")]
-    public int TriggerDistance { get; set; } = 192;
-
-    /// <summary>How near Samus's height must be to its own, in pixels, to bring it out.</summary>
-    [Export, DataValue("trigger_height")]
-    public int TriggerHeight { get; set; } = 48;
-
-    /// <summary>How many updates it waits before flying out.</summary>
-    [Export, DataValue("emergence_delay")]
-    public int EmergenceDelay { get; set; } = 24;
-
-    /// <summary>How near across it must come to Samus, in pixels, to start its swoop.</summary>
-    [Export, DataValue("swoop_distance")]
-    public int SwoopDistance { get; set; } = 48;
-
-    /// <summary>The mark of the speed curve its swoop starts from.</summary>
-    [Export, DataValue("swoop_start_mark")]
-    public int SwoopStartMark { get; set; } = 40;
-
-    /// <summary>The data file of the speed curve its swoop follows.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
 
     private enum Doing
     {
@@ -64,7 +46,7 @@ public partial class Geega : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         _pipe = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         Position = _pipe;
         Play(Flying);
@@ -80,11 +62,11 @@ public partial class Geega : Enemy
         {
             case Doing.WaitingForSamus:
                 int ahead = Target.X.Whole - Position.X.Whole;
-                bool inFront = Facing == Facing.Left ? ahead < 0 && ahead >= -TriggerDistance : ahead >= 0 && ahead < TriggerDistance;
-                if (!inFront || Math.Abs(Position.Y.Whole - Target.Y.Whole) >= TriggerHeight)
+                bool inFront = Facing == Facing.Left ? ahead < 0 && ahead >= -Values.TriggerDistance : ahead >= 0 && ahead < Values.TriggerDistance;
+                if (!inFront || Math.Abs(Position.Y.Whole - Target.Y.Whole) >= Values.TriggerHeight)
                     return;
                 Visual?.SetShown(true);
-                _delay = Countdown.Of(EmergenceDelay);
+                _delay = Countdown.Of(Values.EmergenceDelay);
                 _doing = Doing.AboutToFly;
                 return;
 
@@ -103,10 +85,10 @@ public partial class Geega : Enemy
                 if (GoneBackToPipe() || _doing == Doing.FlyingOn)
                     return;
                 int toSamus = Facing == Facing.Left ? Position.X.Whole - Target.X.Whole : Target.X.Whole - Position.X.Whole;
-                if (toSamus >= SwoopDistance)
+                if (toSamus >= Values.SwoopDistance)
                     return;
                 _doing = Doing.Dipping;
-                _place = SwoopStartMark * SpeedCurve.PartsPerMark;
+                _place = Values.SwoopStartMark * SpeedCurve.PartsPerMark;
                 Play(Facing == Facing.Left ? "arcing_left" : "arcing_right", restart: true);
                 return;
 

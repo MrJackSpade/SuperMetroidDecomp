@@ -38,7 +38,7 @@ public sealed class KnockedBackState : PlayerState
     private int _waited;
 
     /// <summary>How long the knockback lasts from here: its own length, less as long as it has waited.</summary>
-    private int Length(Player owner) => (_updates ?? owner.KnockbackUpdates) - _waited;
+    private int Length(Player owner) => (_updates ?? owner.Values.KnockbackUpdates) - _waited;
 
     /// <summary>
     /// A knockback that had to wait is shorter by as long as it waited, and one that waited out its whole length does

@@ -15,6 +15,12 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "left" and "right". Its speeds, down and across, come from the speed curve its data names.</remarks>
 public partial class Boulder : Enemy
 {
+    /// <inheritdoc/>
+    public override BoulderValues Values => (BoulderValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override BoulderValues NewValues() => new();
+
     /// <summary>How far below it Samus may be, in pixels, and still set it off.</summary>
     [Export]
     public int TriggerHeight { get; set; } = 256;
@@ -34,46 +40,6 @@ public partial class Boulder : Enemy
     /// <summary>Whether it breaks the first time it lands rather than bouncing on.</summary>
     [Export]
     public bool BreaksOnLanding { get; set; }
-
-    /// <summary>The mark of the curve its speeds while bouncing rise to and stay at.</summary>
-    [Export, DataValue("fastest_bouncing_mark")]
-    public int FastestBouncingMark { get; set; } = 80;
-
-    /// <summary>The mark of the curve its rebound from its first drop starts at.</summary>
-    [Export, DataValue("first_rebound_mark")]
-    public int FirstReboundMark { get; set; } = 32;
-
-    /// <summary>How far along the curve its speed across moves each update while it bounces, in 256ths of a mark.</summary>
-    [Export, DataValue("bouncing_travel_step")]
-    public int BouncingTravelStep { get; set; } = 32;
-
-    /// <summary>How far along the curve its speed across moves each update while it rolls, in 256ths of a mark.</summary>
-    [Export, DataValue("rolling_travel_step")]
-    public int RollingTravelStep { get; set; } = 64;
-
-    /// <summary>The mark of the curve its speed across while rolling rises to and stays at.</summary>
-    [Export, DataValue("fastest_rolling_mark")]
-    public int FastestRollingMark { get; set; } = 64;
-
-    /// <summary>How far it reaches down for the ground while it rolls, in pixels, until it has found level ground.</summary>
-    [Export, DataValue("ground_reach")]
-    public int GroundReach { get; set; } = 2;
-
-    /// <summary>The effect it leaves when it breaks, by the data file of its timeline.</summary>
-    [Export, DataValue("break_effect")]
-    public string BreakEffect { get; set; } = "";
-
-    /// <summary>The sound of it landing, by name.</summary>
-    [Export, DataValue("impact_sound")]
-    public string ImpactSound { get; set; } = "";
-
-    /// <summary>The sound of it breaking, by name.</summary>
-    [Export, DataValue("break_sound")]
-    public string BreakSound { get; set; } = "";
-
-    /// <summary>The data file of the speed curve its speeds come from.</summary>
-    [Export, DataValue("speed_curve")]
-    public string SpeedCurveFile { get; set; } = "";
 
     private enum Doing
     {
@@ -95,23 +61,23 @@ public partial class Boulder : Enemy
     private int _reach;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         // The mark each later rebound starts at, one for each landing; after the last it rolls.
         _reboundMarks.Clear();
-        _reboundMarks.AddRange(data.List("rebound_marks").Select(mark => mark.AsInt()));
+        _reboundMarks.AddRange(Values.ReboundMarks);
     }
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, Values.SpeedCurveFile);
         _restsAt = Position.Y.Whole;
         _lastY = Position.Y;
         // One that rolls from the start still begins a pixel above where it is placed.
         Position -= PixelOffset.FromWhole(0, DropHeight > 0 ? DropHeight : 1);
-        _reach = GroundReach;
+        _reach = Values.GroundReach;
         Play(Rolls == Facing.Right ? "right" : "left");
     }
 
@@ -119,7 +85,7 @@ public partial class Boulder : Enemy
     protected override void Behave()
     {
         SpeedCurve curve = _curve ?? throw new InvalidOperationException($"The Boulder \"{Name}\" is not in a room.");
-        int fastestBouncing = FastestBouncingMark * SpeedCurve.PartsPerMark;
+        int fastestBouncing = Values.FastestBouncingMark * SpeedCurve.PartsPerMark;
         switch (_doing)
         {
             case Doing.Waiting:
@@ -143,7 +109,7 @@ public partial class Boulder : Enemy
 
                 Position = new PixelPosition(Position.X, Position.Y.WithWhole(_restsAt));
                 _doing = Doing.Rebounding;
-                _bouncePlace = FirstReboundMark * SpeedCurve.PartsPerMark;
+                _bouncePlace = Values.FirstReboundMark * SpeedCurve.PartsPerMark;
                 return;
 
             case Doing.Rebounding:
@@ -157,13 +123,13 @@ public partial class Boulder : Enemy
 
                 _bouncePlace -= SpeedCurve.PartsPerMark;
                 Position += new PixelOffset(Rolls.Toward(curve.SpeedAt(_travelPlace)), Pixels.Zero);
-                _travelPlace = Math.Min(_travelPlace + BouncingTravelStep, fastestBouncing);
+                _travelPlace = Math.Min(_travelPlace + Values.BouncingTravelStep, fastestBouncing);
                 return;
 
             case Doing.Falling:
                 if (Room.Mover.MoveDown(MovingBody(), curve.SpeedAt(_bouncePlace), Moves).Blocked)
                 {
-                    Sound(ImpactSound);
+                    Sound(Values.ImpactSound);
                     if (BreaksOnLanding)
                     {
                         Break();
@@ -185,7 +151,7 @@ public partial class Boulder : Enemy
 
                 _bouncePlace += SpeedCurve.PartsPerMark;
                 Position += new PixelOffset(Rolls.Toward(curve.SpeedAt(_travelPlace)), Pixels.Zero);
-                _travelPlace = Math.Min(_travelPlace + BouncingTravelStep, fastestBouncing);
+                _travelPlace = Math.Min(_travelPlace + Values.BouncingTravelStep, fastestBouncing);
                 return;
 
             case Doing.Rolling:
@@ -194,12 +160,12 @@ public partial class Boulder : Enemy
                 Position -= PixelOffset.FromWhole(0, _reach);
                 if (Room.Mover.MoveAcross(MovingBody(), Rolls.Toward(curve.SpeedAt(_travelPlace)), MovesAcross).Blocked)
                 {
-                    Sound(ImpactSound);
+                    Sound(Values.ImpactSound);
                     Break();
                     return;
                 }
 
-                _travelPlace = Math.Min(_travelPlace + RollingTravelStep, FastestRollingMark * SpeedCurve.PartsPerMark);
+                _travelPlace = Math.Min(_travelPlace + Values.RollingTravelStep, Values.FastestRollingMark * SpeedCurve.PartsPerMark);
                 if (Position.Y == _lastY)
                     _reach = 0;
                 _lastY = Position.Y;
@@ -229,9 +195,9 @@ public partial class Boulder : Enemy
     /// </summary>
     private void Break()
     {
-        if (BreakEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(BreakEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
-        Sound(BreakSound);
+        if (Values.BreakEffect.Length > 0)
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, Values.BreakEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        Sound(Values.BreakSound);
         Vanish();
     }
 }

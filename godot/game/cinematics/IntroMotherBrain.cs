@@ -19,17 +19,11 @@ namespace Game.Cinematics;
 /// </remarks>
 public partial class IntroMotherBrain : Enemy
 {
-    /// <summary>The effect of a ring, by the data file of its timeline.</summary>
-    [Export, DataValue("ring")]
-    public string RingEffect { get; set; } = "";
+    /// <inheritdoc/>
+    public override IntroMotherBrainValues Values => (IntroMotherBrainValues)base.Values;
 
-    /// <summary>The effect of a small blast.</summary>
-    [Export, DataValue("small_explosion")]
-    public string SmallExplosionEffect { get; set; } = "";
-
-    /// <summary>The effect of a big blast.</summary>
-    [Export, DataValue("big_explosion")]
-    public string BigExplosionEffect { get; set; } = "";
+    /// <inheritdoc/>
+    protected override IntroMotherBrainValues NewValues() => new();
 
     private enum Phase
     {
@@ -118,9 +112,9 @@ public partial class IntroMotherBrain : Enemy
         (_phase, _left) = (Phase.Exploding, ExplodingUpdates);
         _struckThisUpdate = true;
         foreach ((int x, int y, int delay) in SmallBlasts)
-            _blastsToCome.Add((SmallExplosionEffect, Position + PixelOffset.FromWhole(x, y), delay));
+            _blastsToCome.Add((Values.SmallExplosionEffect, Position + PixelOffset.FromWhole(x, y), delay));
         foreach ((int x, int y, int delay) in BigBlasts)
-            _blastsToCome.Add((BigExplosionEffect, Position + PixelOffset.FromWhole(x, y), delay));
+            _blastsToCome.Add((Values.BigExplosionEffect, Position + PixelOffset.FromWhole(x, y), delay));
         return HitResult.Hurt;
     }
 
@@ -187,8 +181,8 @@ public partial class IntroMotherBrain : Enemy
         {
             foreach ((int x, int y, double drift, bool strikes) in Waves[_wave].Rings)
             {
-                if (RingEffect.Length > 0)
-                    _rings.Add((LeaveEffect(RingEffect, PixelPosition.FromWhole(x, y)), strikes, drift, 0));
+                if (Values.RingEffect.Length > 0)
+                    _rings.Add((LeaveEffect(Values.RingEffect, PixelPosition.FromWhole(x, y)), strikes, drift, 0));
             }
 
             if (++_wave < Waves.Length)

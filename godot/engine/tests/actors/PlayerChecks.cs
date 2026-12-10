@@ -110,7 +110,7 @@ public sealed class PlayerChecks
         world.Press(GameAction.Down);
         Expect.True(world.Player.State is CrouchingState);
 
-        world.Player.CanCrawl = true;
+        world.Player.Values.CanCrawl = true;
         world.Press(GameAction.Down);
         Expect.True(world.Player.State is CrawlingState);
         world.Step(1);
@@ -121,8 +121,8 @@ public sealed class PlayerChecks
     public void AMechanicThatNeedsEquipmentWaitsForItToBeSwitchedOn()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80).Setup();
-        world.Player.CanCrawl = true;
-        world.Player.CrawlNeeds = "low form";
+        world.Player.Values.CanCrawl = true;
+        world.Player.Values.CrawlNeeds = "low form";
         world.Press(GameAction.Down);
         world.Press(GameAction.Down);
         Expect.True(world.Player.State is CrouchingState);
@@ -142,7 +142,7 @@ public sealed class PlayerChecks
         using var world = new StandInWorld(
             "................", "................", "................", "....########....", "................", "################")
             .StartAt(40, 80).Setup();
-        world.Player.CanCrawl = true;
+        world.Player.Values.CanCrawl = true;
         world.Press(GameAction.Down);
         world.Press(GameAction.Down);
         world.Step(80, GameAction.Right);
@@ -157,7 +157,7 @@ public sealed class PlayerChecks
     public void TheLowFormJumpsOnlyWhenTheGameAllowsIt()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80).Setup();
-        world.Player.CanCrawl = true;
+        world.Player.Values.CanCrawl = true;
         world.Press(GameAction.Down);
         world.Press(GameAction.Down);
         world.Press(GameAction.Jump);
@@ -167,7 +167,7 @@ public sealed class PlayerChecks
         Expect.True(world.Player.State is CrouchingState);
         Expect.Equal(80, world.Player.BodyRect.Bottom);
 
-        world.Player.CanJumpWhileCrawling = true;
+        world.Player.Values.CanJumpWhileCrawling = true;
         world.Press(GameAction.Down);
         Expect.True(world.Player.State is CrawlingState);
         world.Press(GameAction.Jump);
@@ -192,7 +192,7 @@ public sealed class PlayerChecks
         Expect.True(world.Player.State is KnockedBackState);
         world.Step(4);
         Expect.True(world.Player.Position.X > Pixels.FromWhole(100));
-        world.Step(world.Player.InvincibleUpdates);
+        world.Step(world.Player.Values.InvincibleUpdates);
         Expect.False(world.Player.IsInvincible);
         Expect.True(world.Player.State.InControl);
     }

@@ -153,7 +153,7 @@ public sealed partial class ComboChecks
                 play.Step([.. held]);
 
                 // The cartridge's count of the charge stops once it is full; the game's counts every update held.
-                int charge = Math.Min(samus.Weapons.ChargedFor, samus.SpecialAttackUpdates);
+                int charge = Math.Min(samus.Weapons.ChargedFor, samus.Values.SpecialAttackUpdates);
                 // The places her shots and her bombs hold, as the cartridge counts its projectiles and its bombs: an
                 // attack's lights and a beam's shot; a bomb, and its blast while it lasts in the bomb's place.
                 int shots = samus.Weapons.PlacesHeld(samus.Weapons.Named(Arsenal.Beam).Pool);
@@ -252,7 +252,7 @@ public sealed partial class ComboChecks
                 if (existing != 0 && frame == asked)
                 {
                     // Hand-authored: the attack's lights put out with the charge full, then the case set.
-                    Expect.True(samus.Weapons.ChargedFor >= samus.SpecialAttackUpdates, $"{label}: the charge full before the lights");
+                    Expect.True(samus.Weapons.ChargedFor >= samus.Values.SpecialAttackUpdates, $"{label}: the charge full before the lights");
                     Expect.True(samus.PutOutSpecialAttack(existing == 1 ? Equipment.IceBeam : Equipment.PlasmaBeam), $"{label}: the lights put out");
                     Equip(beam);
                     samus.Inventory.Fill(Amounts.PowerBombs);
@@ -271,7 +271,7 @@ public sealed partial class ComboChecks
                 Projectile[] shots = [.. play.Room.Projectiles.Where(projectile => projectile.Side == HitSide.Player && !play.Room.IsLeaving(projectile))];
                 string actual = string.Join(",", Hex(samus.Position.X.Whole), Hex(samus.Position.Y.Whole), Hex(samus.Inventory.Amount(Amounts.PowerBombs)),
                     Hex(samus.Selected == Amounts.PowerBombs ? 3 : samus.Selected.Length == 0 ? 0 : -1),
-                    Hex(Math.Min(samus.Weapons.ChargedFor, samus.SpecialAttackUpdates)), Hex(shots.Length),
+                    Hex(Math.Min(samus.Weapons.ChargedFor, samus.Values.SpecialAttackUpdates)), Hex(shots.Length),
                     Places(shots.Select(shot => $"{Hex(shot.Position.X.Whole)}:{Hex(shot.Position.Y.Whole)}")));
                 string expected = string.Join(",", fields[xColumn][..4], fields[yColumn][..4], fields[pbColumn], fields[hudColumn], fields[chargeColumn], fields[countColumn],
                     Places(fields[lightsColumn].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(slot => string.Join(":", slot.Split(':')[2..]))));
@@ -653,7 +653,7 @@ public sealed partial class ComboChecks
             // The attack let loose as the charge comes full, and its lights let fly for eight updates.
             play.Step(Actions.ItemSelect);
             play.Step();
-            for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
+            for (int update = 0; samus.Weapons.ChargedFor < samus.Values.SpecialAttackUpdates; update++)
             {
                 if (update == 200)
                     throw new CheckFailedException($"{label}: the beam did not charge.");
@@ -805,7 +805,7 @@ public sealed partial class ComboChecks
             // probe's first record is of their step after they have flown as many as the case's age.
             play.Step(Actions.ItemSelect);
             play.Step();
-            for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
+            for (int update = 0; samus.Weapons.ChargedFor < samus.Values.SpecialAttackUpdates; update++)
             {
                 if (update == 200)
                     throw new CheckFailedException($"{label}: the beam did not charge.");
@@ -983,7 +983,7 @@ public sealed partial class ComboChecks
             string label = $"{entry} case {first},{hit}";
             play.Step(Actions.ItemSelect);
             play.Step();
-            for (int update = 0; samus.Weapons.ChargedFor < samus.SpecialAttackUpdates; update++)
+            for (int update = 0; samus.Weapons.ChargedFor < samus.Values.SpecialAttackUpdates; update++)
             {
                 if (update == 200)
                     throw new CheckFailedException($"{label}: the beam did not charge.");
@@ -1260,7 +1260,7 @@ public sealed partial class ComboChecks
             // the crash stands her up, her feet kept, and she is put back.
             samus.HoldAsTheyAre(shownStill: false);
             samus.Position = PixelPosition.FromWhole(128, 128);
-            string pool = samus.ShinesparkEchoPool;
+            string pool = samus.Values.ShinesparkEchoPool;
             int places = samus.Weapons.PlacesIn(pool);
             foreach (var frame in group.GroupBy(fields => int.Parse(fields[frameColumn])).OrderBy(frame => frame.Key))
             {
@@ -1411,7 +1411,7 @@ public sealed partial class ComboChecks
             samus.Inventory.SetCapacity(Amounts.PowerBombs, 2);
             samus.Inventory.Fill(Amounts.PowerBombs);
             samus.Inventory.SetCapacity(Amounts.Energy, 99);
-            string pool = samus.ShinesparkEchoPool;
+            string pool = samus.Values.ShinesparkEchoPool;
             int places = samus.Weapons.PlacesIn(pool);
             string Holder(int place)
             {

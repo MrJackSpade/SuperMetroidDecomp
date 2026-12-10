@@ -1,10 +1,9 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Engine.Actors;
 using Engine.Core;
 using Engine.Ui;
 using Game.Data;
 using Godot;
+using Rebirth.Json;
 
 namespace Game.Assists;
 
@@ -12,7 +11,14 @@ namespace Game.Assists;
 /// What a tester has asked of the game to make it easier to try: the old game's tester's options. None of it is the
 /// cartridge's, and with all of it off the game plays as the cartridge does.
 /// </summary>
-public sealed class AssistSettings
+/// <remarks>
+/// It is written as it was before the game wrote its own JSON (#4793), with names as the code declares them, so that the
+/// settings testers hold read as they did; a value an older file holds that the game no longer has is passed over.
+/// </remarks>
+[JsonSerializable]
+[JsonNaming(JsonCase.Pascal)]
+[JsonTolerant]
+public sealed partial class AssistSettings
 {
     /// <summary>
     /// Whatever hurts Samus takes its usual energy, but energy that would be gone is left at one; a shinespark does not
@@ -97,10 +103,9 @@ public sealed class TesterAssists : ISessionService
             return;
         try
         {
-            Settings = JsonSerializer.Deserialize(File.ReadAllText(_file), AssistSettingsJson.Default.AssistSettings)
-                ?? throw new InvalidDataException($"The tester's settings in {_file} hold nothing that can be read.");
+            Settings.Deserialize(File.ReadAllText(_file));
         }
-        catch (JsonException exception)
+        catch (JsonReadException exception)
         {
             throw new InvalidDataException($"The tester's settings in {_file} cannot be read: {exception.Message}", exception);
         }
@@ -130,7 +135,7 @@ public sealed class TesterAssists : ISessionService
     public void Save()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_file) ?? ".");
-        File.WriteAllText(_file, JsonSerializer.Serialize(Settings, AssistSettingsJson.Default.AssistSettings));
+        File.WriteAllText(_file, Settings.Serialize());
     }
 
     /// <summary>
@@ -265,6 +270,3 @@ public sealed class TesterAssists : ISessionService
 /// The JSON of the tester's settings, its choices by name, generated when the game is built rather than found by
 /// reflection as it runs: the Android game is compiled ahead of time (#4778).
 /// </summary>
-[JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true)]
-[JsonSerializable(typeof(AssistSettings))]
-internal sealed partial class AssistSettingsJson : JsonSerializerContext;

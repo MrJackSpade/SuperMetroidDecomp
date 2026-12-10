@@ -42,14 +42,6 @@ public partial class Ridley
     [Export]
     public string VictoryMusic { get; set; } = "";
 
-    /// <summary>How many updates the room takes to come out of the dark as it roars.</summary>
-    [Export, DataValue("arena_reveal_updates")]
-    public int ArenaRevealUpdates { get; set; } = 46;
-
-    /// <summary>How many updates each step of the room's coming out of the dark shows.</summary>
-    [Export, DataValue("arena_reveal_step_updates")]
-    public int ArenaRevealStepUpdates { get; set; } = 3;
-
     /// <summary>The name the arena's colours are changed under.</summary>
     private const string ArenaColours = "RidleyArena";
 
@@ -62,54 +54,6 @@ public partial class Ridley
     /// <summary>The arena's own pictures hidden in black, and each step of their coming out of the dark.</summary>
     private ColourChange _arenaHidden = ColourChange.None;
     private readonly List<ColourChange> _arenaReveal = [];
-
-    /// <summary>Below this health it no longer waits for Samus to be low in the room to bounce.</summary>
-    [Export, DataValue("wounded_health")]
-    public int WoundedHealth { get; set; } = 14400;
-
-    /// <summary>How many lunges it makes with its health gone before it dies without taking hold of her.</summary>
-    [Export, DataValue("death_lunges")]
-    public int DeathLunges { get; set; } = 10;
-
-    /// <summary>The effect of dust where its tail strikes the floor, by the data file of its timeline.</summary>
-    [Export, DataValue("dust_effect")]
-    public string DustEffect { get; set; } = "";
-
-    /// <summary>The effect of one of the blasts of its death.</summary>
-    [Export, DataValue("explosion_effect")]
-    public string ExplosionEffect { get; set; } = "";
-
-    /// <summary>What a piece of it goes off as when it has lasted its time, by the data file of its timeline.</summary>
-    [Export, DataValue("piece_end_effect")]
-    public string PieceEndEffect { get; set; } = "";
-
-    /// <summary>The sound of its tail striking the floor, by name.</summary>
-    [Export, DataValue("bounce_sound")]
-    public string BounceSound { get; set; } = "";
-
-    /// <summary>The sound of one of the blasts of its death.</summary>
-    [Export, DataValue("explosion_sound")]
-    public string ExplosionSound { get; set; } = "";
-
-    /// <summary>How many things it drops when it is gone.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 16;
-
-    /// <summary>How far left of the view's corner the window in which it meets Samus begins, in pixels.</summary>
-    [Export, DataValue("touch_margin_across")]
-    public int TouchMarginAcross { get; set; } = 32;
-
-    /// <summary>How far above the view's corner that window begins, in pixels.</summary>
-    [Export, DataValue("touch_margin_down")]
-    public int TouchMarginDown { get; set; } = 32;
-
-    /// <summary>How wide that window is, in pixels.</summary>
-    [Export, DataValue("touch_window_width")]
-    public int TouchWindowWidth { get; set; } = 320;
-
-    /// <summary>How tall that window is, in pixels.</summary>
-    [Export, DataValue("touch_window_height")]
-    public int TouchWindowHeight { get; set; } = 288;
 
     private enum Phase
     {
@@ -189,38 +133,40 @@ public partial class Ridley
     private Vector2I _dropCorner;
     private (int From, int Digits) _dropAcross, _dropDown;
 
-    /// <summary>Reads what only its fight in Norfair needs.</summary>
-    private void ReadNorfairValues(DataNode data)
+    /// <summary>Reads what he is given for his fight in Norfair.</summary>
+    private void ReadNorfairValues()
     {
-        DataNode arena = data.Get("arena_colours");
-        _arenaHidden = ColourChange.Read(arena.Get("hidden"));
-        static (int, double, int) Motion(DataNode motion) => (motion.Int("height"), motion.Distance("speed").ToNumber(), motion.Int("delay"));
-        (_liquidRise, _liquidDrain) = (Motion(data.Get("liquid").Get("rise")), Motion(data.Get("liquid").Get("drain")));
+        RidleyArenaData arena = Values.ArenaColours ?? throw new InvalidDataException("Ridley in Norfair must be given the colours of his arena.");
+        _arenaHidden = ColourChange.From(arena.Hidden);
+        static (int, double, int) Motion(LiquidMotionData motion) => (motion.Height, motion.Speed.ToNumber(), motion.Delay);
+        LiquidMotionsData liquid = Values.Liquid ?? throw new InvalidDataException("Ridley in Norfair must be given the motions of his arena's liquid.");
+        (_liquidRise, _liquidDrain) = (Motion(liquid.Rise), Motion(liquid.Drain));
         _arenaReveal.Clear();
-        _arenaReveal.AddRange(arena.List("reveal").Select(ColourChange.Read));
+        _arenaReveal.AddRange(arena.Reveal.Select(ColourChange.From));
         _bands.Clear();
-        foreach (DataNode band in data.List("health_bands"))
+        foreach (RidleyBandData band in Values.HealthBands)
         {
-            List<Pogo> pogos = [.. band.List("pogo").Select(pogo => new Pogo(pogo.Distance("across"), pogo.Distance("up"), pogo.Distance("rise_gain"), pogo.Distance("fall_gain")))];
+            List<Pogo> pogos = [.. (band.Pogo ?? throw new InvalidDataException("Ridley in Norfair must be given the pogo launches of each band.")).Select(pogo => new Pogo(pogo.Across, pogo.Up, pogo.RiseGain, pogo.FallGain))];
             if (pogos.Count != 4)
-                throw band.Problem("must list four pogo launches");
-            _bands.Add(new Band(band.Has("below") ? band.Int("below") : int.MaxValue, band.Int("hover_divisor"), band.Int("grab_divisor"), ColourChange.Read(band.Get("colours")), pogos));
+                throw new InvalidDataException("A band of Ridley's must list four pogo launches.");
+            _bands.Add(new Band(band.Below ?? int.MaxValue, band.HoverDivisor ?? throw new InvalidDataException("Ridley in Norfair must be given the hover divisor of each band."),
+                band.GrabDivisor ?? throw new InvalidDataException("Ridley in Norfair must be given the grab divisor of each band."), ColourChange.From(band.Colours), pogos));
         }
 
         if (_bands.Count == 0 || _bands[^1].Below != int.MaxValue)
-            throw data.Problem("must list its health bands, the last of them for when it is unhurt");
+            throw new InvalidDataException("Ridley must be given his health bands, the last of them for when he is unhurt.");
         _deathExplosions.Clear();
-        _deathExplosions.AddRange(data.List("death_explosions").Select(at => PixelOffset.FromWhole(at.Int("x"), at.Int("y"))));
+        _deathExplosions.AddRange((Values.DeathExplosions ?? throw new InvalidDataException("Ridley in Norfair must be given the places of his death's explosions.")).Select(at => PixelOffset.FromWhole(at.X, at.Y)));
         _breakup.Clear();
-        _breakup.AddRange(data.List("breakup").Select(piece => new Piece(
-            piece.Text("effect"), piece.Has("x") ? piece.Int("x") : 0, piece.Has("y") ? piece.Int("y") : 0, piece.Has("tail") ? piece.Int("tail") : -1, piece.Int("updates"))));
-        static (int From, int Digits) Field(DataNode field) => (field.Int("from"), field.Int("digits"));
-        _scatteredDrops = DropTable.Read(data.Get("scattered_drops"));
-        _pieceDrops = data.Has("piece_drops") ? DropTable.Read(data.Get("piece_drops")) : DropTable.Nothing;
-        DataNode scatter = data.Get("drop_scatter");
-        _dropCorner = new Vector2I(scatter.Int("x"), scatter.Int("y"));
-        _dropAcross = Field(scatter.Get("across"));
-        _dropDown = Field(scatter.Get("down"));
+        _breakup.AddRange((Values.Breakup ?? throw new InvalidDataException("Ridley in Norfair must be given the pieces of his breakup.")).Select(piece => new Piece(
+            piece.Effect, piece.X ?? 0, piece.Y ?? 0, piece.Tail ?? -1, piece.Updates)));
+        static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
+        _scatteredDrops = DropTable.From(Values.ScatteredDrops ?? throw new InvalidDataException("Ridley in Norfair must be given what his death scatters."));
+        _pieceDrops = Values.PieceDrops is { } pieceDrops ? DropTable.From(pieceDrops) : DropTable.Nothing;
+        ScatterData scatter = Values.DropScatter ?? throw new InvalidDataException("Ridley in Norfair must be given where what his death leaves is scattered.");
+        _dropCorner = new Vector2I(scatter.X, scatter.Y);
+        _dropAcross = Field(scatter.Across);
+        _dropDown = Field(scatter.Down);
     }
 
     /// <summary>How many of the map's rows his arena takes, from his room's own cell down: the cartridge marks them explored as he begins.</summary>
@@ -259,9 +205,9 @@ public partial class Ridley
     private bool NorfairMayTakeOff()
     {
         // A step of the room's colours shows on the first update of the hold and on every few after it.
-        int held = ArenaRevealUpdates - _revealLeft;
-        if (held % ArenaRevealStepUpdates == 0 && held / ArenaRevealStepUpdates < _arenaReveal.Count)
-            Room.Recolour(ArenaColours, _arenaReveal[held / ArenaRevealStepUpdates]);
+        int held = Values.ArenaRevealUpdates - _revealLeft;
+        if (held % Values.ArenaRevealStepUpdates == 0 && held / Values.ArenaRevealStepUpdates < _arenaReveal.Count)
+            Room.Recolour(ArenaColours, _arenaReveal[held / Values.ArenaRevealStepUpdates]);
         if (--_revealLeft > 0)
             return false;
         // The room's liquid rises as the room comes out of the dark.
@@ -328,7 +274,7 @@ public partial class Ridley
     {
         Camera camera = Room.Session.Camera;
         PixelRect window = Compatibility.EnemyView.AboutPlay(Room,
-            new PixelRect(camera.Left - TouchMarginAcross, camera.Top - TouchMarginDown, TouchWindowWidth, TouchWindowHeight));
+            new PixelRect(camera.Left - Values.TouchMarginAcross, camera.Top - Values.TouchMarginDown, Values.TouchWindowWidth, Values.TouchWindowHeight));
         int x = Position.X.Whole, y = Position.Y.Whole;
         return x >= 0 && y >= 0 && x >= window.Left && x < window.Right && y >= window.Top && y < window.Bottom;
     }
@@ -471,9 +417,9 @@ public partial class Ridley
                 Velocity = Velocity.WithY(fall > Pixels.FromWhole(6) ? Pixels.FromWhole(6) : fall);
                 if (!TailTouchesTerrain())
                     break;
-                if (DustEffect.Length > 0)
-                    LeaveHoldingPlace(DustEffect, Tail.Tip.Position + PixelOffset.FromWhole(0, 12));
-                Sound(BounceSound);
+                if (Values.DustEffect.Length > 0)
+                    LeaveHoldingPlace(Values.DustEffect, Tail.Tip.Position + PixelOffset.FromWhole(0, 12));
+                Sound(Values.BounceSound);
                 Room.Shake(2, 4, ShakeWay.Down, ShakeReach.TilesAndBackdrops);
                 ChoosePogoWay(samus);
                 LaunchPogo();
@@ -615,7 +561,7 @@ public partial class Ridley
             case Phase.DeathFinish:
                 if (--_timer > 0)
                     break;
-                for (int drop = 0; drop < DeathDrops; drop++)
+                for (int drop = 0; drop < Values.DeathDrops; drop++)
                 {
                     RandomDraw draw = Random.Draw();
                     Drop(_scatteredDrops, PixelPosition.FromWhole(
@@ -649,7 +595,7 @@ public partial class Ridley
             _deathLungesMade++;
             _phase = Phase.GrabApproach;
         }
-        else if (Health.Current < WoundedHealth)
+        else if (Health.Current < Values.WoundedHealth)
         {
             _phase = roll < 4 ? Phase.PogoMoveToSide : Phase.SwoopSetup;
         }
@@ -903,7 +849,7 @@ public partial class Ridley
     /// <summary>A lunge that did not take hold: with its health gone and its lunges spent it dies; otherwise it hovers, or gets out of a power bomb's way.</summary>
     private void MissLunge()
     {
-        if (_deathLungesMade >= DeathLunges)
+        if (_deathLungesMade >= Values.DeathLunges)
         {
             BeginDying();
             BeginDeathRoar();
@@ -961,9 +907,9 @@ public partial class Ridley
             return;
         PixelOffset at = _deathExplosions[_nextExplosion];
         _nextExplosion = (_nextExplosion + 1) % _deathExplosions.Count;
-        if (ExplosionEffect.Length > 0)
-            LeaveHoldingPlace(ExplosionEffect, Position + at);
-        Sound(ExplosionSound);
+        if (Values.ExplosionEffect.Length > 0)
+            LeaveHoldingPlace(Values.ExplosionEffect, Position + at);
+        Sound(Values.ExplosionSound);
     }
 
     /// <summary>
@@ -972,7 +918,7 @@ public partial class Ridley
     /// view its enemies count.
     /// </summary>
     private void LeaveHoldingPlace(string effect, PixelPosition at) =>
-        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
 
     /// <summary>
     /// Breaks it into its pieces, each flung a little to one side. Caught turning to face out of the screen, it breaks
@@ -1022,7 +968,7 @@ public partial class Ridley
             }
 
             // It goes off as a small enemy does, and may leave something.
-            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content.ReadData(PieceEndEffect)), sprite.Position, _pieceDrops));
+            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content, Values.PieceEndEffect), sprite.Position, _pieceDrops));
             Room.Remove(sprite);
             _pieces.RemoveAt(index);
         }

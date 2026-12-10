@@ -289,7 +289,7 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
             TrySpaceJump(owner);
             if (owner.Inventory.IsOn(Equipment.ScrewAttack) && samus.Power(HitKinds.ScrewAttack) is { } screw)
                 screw.IsActive = true;
-            else if (samus.ChargeReaches(samus.ChargedSpinUpdates) && samus.Power(HitKinds.ChargedSpin) is { } charged)
+            else if (samus.ChargeReaches(samus.Values.ChargedSpinUpdates) && samus.Power(HitKinds.ChargedSpin) is { } charged)
                 charged.IsActive = true;
         }
 
@@ -366,14 +366,14 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
             return OffWall.Launched;
         }
 
-        _ready = PictureCount.Begin(samus, samus.WallJumpReadyPictures, asChangeBegins: false);
+        _ready = PictureCount.Begin(samus, samus.Values.WallJumpReadyPictures, asChangeBegins: false);
         _pictureLeft = 0;
         return OffWall.No;
     }
 
     /// <summary>Shows the spin's first picture, held as long as her pictures are held as it begins.</summary>
     private void BeginPictures(Samus samus, bool asChangeBegins) =>
-        (_picture, _pictureLeft) = (0, samus.SpinStartUpdates + samus.PictureHold(asChangeBegins));
+        (_picture, _pictureLeft) = (0, samus.Values.SpinStartUpdates + samus.PictureHold(asChangeBegins));
 
     /// <summary>
     /// Counts the picture she shows on by an update, where the cartridge's movement reads it: on the last update of
@@ -385,15 +385,15 @@ public sealed class SpinJumpingState : PlayerState, ISamusLook
     {
         if (_pictureLeft <= 0)
             return;
-        if (swamped && _pictureLeft == 1 && samus.UnderwaterSpinSoundPictures.Contains(_picture))
+        if (swamped && _pictureLeft == 1 && samus.Values.UnderwaterSpinSoundPictures.Contains(_picture))
             samus.Room.Session.Sounds.Request(Sounds.UnderwaterSpinJump, channel: "samus");
         if (--_pictureLeft > 0)
             return;
         int[] turn = _spin switch
         {
-            "screw_attacking" => samus.ScrewAttackTurnPictures,
-            "space_jumping" => samus.SpaceJumpTurnPictures,
-            _ => samus.SpinTurnPictures,
+            "screw_attacking" => samus.Values.ScrewAttackTurnPictures,
+            "space_jumping" => samus.Values.SpaceJumpTurnPictures,
+            _ => samus.Values.SpinTurnPictures,
         };
         _picture = _picture >= turn.Length ? 1 : _picture + 1;
         _pictureLeft = turn[_picture - 1] + samus.PictureHold(asChangeBegins: false);

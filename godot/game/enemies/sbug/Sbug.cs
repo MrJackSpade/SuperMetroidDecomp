@@ -16,6 +16,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Sbug : Enemy
 {
+    /// <inheritdoc/>
+    public override SbugValues Values => (SbugValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override SbugValues NewValues() => new();
+
     /// <summary>How an Sbug runs once it is set off.</summary>
     public enum Run
     {
@@ -45,14 +51,6 @@ public partial class Sbug : Enemy
     [Export]
     public Run Runs { get; set; }
 
-    /// <summary>How many updates one dash lasts.</summary>
-    [Export, DataValue("dash_updates")]
-    public int DashUpdates { get; set; } = 33;
-
-    /// <summary>How many updates each leg of its zigzag lasts.</summary>
-    [Export, DataValue("zigzag_leg_updates")]
-    public int ZigZagLegUpdates { get; set; } = 16;
-
     private static readonly string[] Facings =
         ["facing_right", "facing_up_right", "facing_up", "facing_up_left", "facing_left", "facing_down_left", "facing_down", "facing_down_right"];
 
@@ -80,7 +78,7 @@ public partial class Sbug : Enemy
                 return;
 
             case Doing.SetOff:
-                _dash = Countdown.Of(DashUpdates);
+                _dash = Countdown.Of(Values.DashUpdates);
                 _doing = Doing.Running;
                 return;
 
@@ -88,7 +86,7 @@ public partial class Sbug : Enemy
                 int heading = Heading;
                 if (Runs == Run.ZigZag)
                 {
-                    heading += (Updates / ZigZagLegUpdates) % 2 == 1 ? Turns.PerTurn / 8 : -Turns.PerTurn / 8;
+                    heading += (Updates / Values.ZigZagLegUpdates) % 2 == 1 ? Turns.PerTurn / 8 : -Turns.PerTurn / 8;
                     Play(FacingOf(heading));
                 }
                 else if (Runs == Run.Dash)

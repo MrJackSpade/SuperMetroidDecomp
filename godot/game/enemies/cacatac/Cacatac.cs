@@ -16,6 +16,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Cacatac : Enemy
 {
+    /// <inheritdoc/>
+    public override CacatacValues Values => (CacatacValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override CacatacValues NewValues() => new();
+
     /// <summary>Whether it hangs from a ceiling.</summary>
     [Export]
     public bool OnCeiling { get; set; }
@@ -31,18 +37,6 @@ public partial class Cacatac : Enemy
     /// <summary>How far it shuffles each update, as a number of pixels.</summary>
     [Export]
     public double Speed { get; set; } = 0.5;
-
-    /// <summary>How fast a spike thrown straight across or straight up or down flies.</summary>
-    [Export, DataValue("spike_speed")]
-    public double SpikeSpeed { get; set; } = 2;
-
-    /// <summary>How fast a spike thrown diagonally flies along each axis.</summary>
-    [Export, DataValue("diagonal_spike_speed")]
-    public double DiagonalSpikeSpeed { get; set; } = 1.5;
-
-    /// <summary>Out of 256, how many of the numbers that can be drawn set off an attack.</summary>
-    [Export, DataValue("attack_chances")]
-    public int AttackChances { get; set; } = 3;
 
     private bool _stopped;
     private int _left;
@@ -68,7 +62,7 @@ public partial class Cacatac : Enemy
 
         if (!cue.StartsWith("spike:", StringComparison.Ordinal))
             return;
-        Pixels straight = Pixels.FromNumber(SpikeSpeed), diagonal = Pixels.FromNumber(DiagonalSpikeSpeed);
+        Pixels straight = Pixels.FromNumber(Values.SpikeSpeed), diagonal = Pixels.FromNumber(Values.DiagonalSpikeSpeed);
         Pixels none = Pixels.Zero;
         PixelVelocity velocity = cue["spike:".Length..] switch
         {
@@ -98,7 +92,7 @@ public partial class Cacatac : Enemy
             Facing = Facing.Opposite();
 
         // One number is drawn every update of its shuffle, and with how long it has lived settles whether it attacks.
-        if (((Random.Draw().Part(0, 8) + Updates) & 255) >= AttackChances)
+        if (((Random.Draw().Part(0, 8) + Updates) & 255) >= Values.AttackChances)
             return;
         _stopped = true;
         Play(OnCeiling ? "attack_ceiling" : "attack", restart: true);

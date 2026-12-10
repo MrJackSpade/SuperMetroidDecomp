@@ -55,25 +55,25 @@ public partial class OverlayEffect : RoomEffect
         _drifted = Vector2.Zero;
         if (LookFile.Length == 0)
             return;
-        DataNode look = room.Content.ReadData(LookFile);
+        OverlayLookData look = ReadLook(room.Content, LookFile);
         _content = room.Content;
-        _player = new TimelinePlayer(FrameTimeline.Read(look.Get("timeline")));
-        _drift = new Vector2(look.Get("drift").Distance("x").ToDisplay(), look.Get("drift").Distance("y").ToDisplay());
-        if (look.Has("winds"))
+        _player = new TimelinePlayer(FrameTimeline.From(look.Timeline));
+        _drift = new Vector2(look.Drift.X.ToDisplay(), look.Drift.Y.ToDisplay());
+        if (look.Winds is { } winds)
         {
-            IReadOnlyList<DataNode> winds = look.List("winds");
             int digits = System.Numerics.BitOperations.Log2((uint)Math.Max(1, winds.Count));
             if (winds.Count == 0 || 1 << digits != winds.Count)
-                throw look.Problem("names winds and lists none, or a number of them that is not a power of two");
+                throw new ContentException(LookFile, "names winds and lists none, or a number of them that is not a power of two.");
+            int windsFrom = look.WindsFrom ?? throw new ContentException(LookFile, "names winds and not the bit they are read from.");
 
             // The wind is read from the number last drawn and draws none: what is only for show never moves the
             // room's chance on.
-            _drift.X += winds[room.Session.Random.Last.Part(look.Int("winds_from"), digits)].AsPixels().ToDisplay();
+            _drift.X += winds[room.Session.Random.Last.Part(windsFrom, digits)].ToDisplay();
         }
 
-        _followsRoom = look.Distance("follows_room").ToDisplay();
-        _tiled = new CanvasItemMaterial { BlendMode = BlendOf(look, look.Text("blend")) };
-        _tiledDepth = look.Flag("behind") ? RoomDepth.BehindRoom : RoomDepth.Overlay;
+        _followsRoom = look.FollowsRoom.ToDisplay();
+        _tiled = new CanvasItemMaterial { BlendMode = BlendOf(look.Blend) };
+        _tiledDepth = look.Behind ? RoomDepth.BehindRoom : RoomDepth.Overlay;
         ShowAs(ShowsOwn);
     }
 
@@ -116,13 +116,23 @@ public partial class OverlayEffect : RoomEffect
         (ZIndex, ZAsRelative) = own ? (OwnDepth, false) : (_tiledDepth, true);
     }
 
-    /// <summary>The way of drawing that a look's "blend" names.</summary>
-    internal static CanvasItemMaterial.BlendModeEnum BlendOf(DataNode look, string blend) => blend switch
+    /// <summary>The look the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read.</exception>
+    public static OverlayLookData ReadLook(ContentLibrary content, string path)
     {
-        "add" => CanvasItemMaterial.BlendModeEnum.Add,
-        "subtract" => CanvasItemMaterial.BlendModeEnum.Sub,
-        "mix" => CanvasItemMaterial.BlendModeEnum.Mix,
-        _ => throw look.Problem($"names the blend \"{blend}\", which is none of \"add\", \"subtract\" and \"mix\""),
+        ArgumentNullException.ThrowIfNull(content);
+        var look = new OverlayLookData();
+        content.ReadData(path, look.Deserialize);
+        return look;
+    }
+
+    /// <summary>The way of drawing that <paramref name="blend"/> names.</summary>
+    internal static CanvasItemMaterial.BlendModeEnum BlendOf(OverlayBlend blend) => blend switch
+    {
+        OverlayBlend.Add => CanvasItemMaterial.BlendModeEnum.Add,
+        OverlayBlend.Subtract => CanvasItemMaterial.BlendModeEnum.Sub,
+        OverlayBlend.Mix => CanvasItemMaterial.BlendModeEnum.Mix,
+        _ => throw new ArgumentOutOfRangeException(nameof(blend), blend, "It is none of the blends."),
     };
 
     /// <inheritdoc/>

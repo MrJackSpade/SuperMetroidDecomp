@@ -17,8 +17,8 @@
   code, reuses none of it, and does not copy its structure.
 - The old game, **Classic**, is deleted: its projects, and every resource, file and piece of code
   that relates only to it. The owner's words, 2026-12-08: "Delete the classic project and all of the resources/files/code that only relates to Classic".
-  What is left of it is what the asset extractor reads (`csharp/src/SuperMetroid.Core` and
-  `csharp/src/SuperMetroid.AssetExtraction`) and the recorded movies and captures the Godot
+  What is left of it is what the asset extractor reads (`extractor/SuperMetroid.Core` and
+  `extractor/SuperMetroid.AssetExtraction`) and the recorded movies and captures the Godot
   checks read (`csharp/test-fixtures`); the rest is read from the repository's history. A
   release carries the Godot game, **Rebirth**, alone, for Windows, Linux and Android. The
   APK is signed, its key held in the GitHub Actions secrets; the owner's words, 2026-11-25:
@@ -354,7 +354,7 @@ reproducing a reported bug.
   difference from the old game it noticed, which it does not fix.
 - While agents are running, the main session acts only as coordinator, not as a developer: it
   assigns and divides work, merges agent branches (`--no-ff`), regenerates what their changes
-  need (`engine_defaults.py`, `generate_rooms.py`, `asset_manifest.py`), builds, runs the
+  need (`generate_rooms.py`, `asset_manifest.py`), builds, runs the
   focused verification and the text checks in `tools/godot-rooms/`, fixes integration breakage,
   commits, pushes and drains the Discord queue. It then brings the tickets up to date: on each
   one, what was done and what is left; `awaiting-player-validation` on one that is finished;

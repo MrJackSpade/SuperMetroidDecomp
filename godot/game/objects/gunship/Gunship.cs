@@ -34,6 +34,12 @@ namespace Game.Objects;
 /// </remarks>
 public partial class Gunship : RoomObject, ITriggerTarget
 {
+    /// <inheritdoc/>
+    public override GunshipValues Values => (GunshipValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override GunshipValues NewValues() => new();
+
     /// <summary>The name its visor's colours are changed under.</summary>
     private const string VisorColours = "GunshipVisor";
 
@@ -100,66 +106,6 @@ public partial class Gunship : RoomObject, ITriggerTarget
     [Export]
     public string SavesAt { get; set; } = "";
 
-    /// <summary>The timelines of its hatch, by their data files.</summary>
-    [Export, DataValue("pad_closed")]
-    public string PadClosed { get; set; } = "";
-
-    /// <summary>The timeline of its hatch opening.</summary>
-    [Export, DataValue("pad_opening")]
-    public string PadOpening { get; set; } = "";
-
-    /// <summary>The timeline of its hatch closing.</summary>
-    [Export, DataValue("pad_closing")]
-    public string PadClosing { get; set; } = "";
-
-    /// <summary>The picture of its top half.</summary>
-    [Export, DataValue("top")]
-    public string TopPicture { get; set; } = "";
-
-    /// <summary>The steps of its lights' glow, by their data file.</summary>
-    [Export(PropertyHint.File), DataValue("glow")]
-    public string GlowFile { get; set; } = "";
-
-    /// <summary>The picture of its bottom half.</summary>
-    [Export, DataValue("bottom")]
-    public string BottomPicture { get; set; } = "";
-
-    /// <summary>How far its bottom half lies below its top one, in pixels.</summary>
-    [Export, DataValue("bottom_below_top")]
-    public int BottomBelowTop { get; set; }
-
-    /// <summary>How far its hatch lies above its top half, in pixels.</summary>
-    [Export, DataValue("pad_above_top")]
-    public int PadAboveTop { get; set; }
-
-    /// <summary>The sound of it hovering, by name.</summary>
-    [Export, DataValue("hover_sound")]
-    public string HoverSound { get; set; } = "";
-
-    /// <summary>The sound of its hatch opening.</summary>
-    [Export, DataValue("pad_opening_sound")]
-    public string PadOpeningSound { get; set; } = "";
-
-    /// <summary>The sound of its hatch closing.</summary>
-    [Export, DataValue("pad_closing_sound")]
-    public string PadClosingSound { get; set; } = "";
-
-    /// <summary>The sound of the game being saved, heard as its question goes away answered yes.</summary>
-    [Export, DataValue("saving_sound")]
-    public string SavingSound { get; set; } = "";
-
-    /// <summary>How many updates pass between its question going away answered yes and its message of having saved.</summary>
-    [Export, DataValue("saving_updates")]
-    public int SavingUpdates { get; set; }
-
-    /// <summary>How many updates its message of having saved stays up before it can be dismissed.</summary>
-    [Export, DataValue("saved_message_hold_updates")]
-    public int SavedMessageHoldUpdates { get; set; }
-
-    /// <summary>How many updates nothing shows before its message of having saved begins to open.</summary>
-    [Export, DataValue("saved_message_before_opening_updates")]
-    public int SavedMessageBeforeOpeningUpdates { get; set; }
-
     private enum Phase
     {
         DescendToLand,
@@ -217,13 +163,13 @@ public partial class Gunship : RoomObject, ITriggerTarget
     private readonly List<string> _dustEffects = [];
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _dustEffects.Clear();
-        _dustEffects.AddRange(data.List("dust_effects").Select(effect => effect.AsText()));
+        _dustEffects.AddRange(Values.DustEffects);
         if (_dustEffects.Count != DustAcross.Length)
-            throw data.Problem($"must name {DustAcross.Length} dust effects, one for each place its engines raise dust");
+            throw new InvalidDataException($"The gunship must name {DustAcross.Length} dust effects, one for each place its engines raise dust.");
     }
 
     /// <inheritdoc/>
@@ -231,19 +177,19 @@ public partial class Gunship : RoomObject, ITriggerTarget
     {
         _restY = Position.Y.Whole;
         (_phase, _bob, _bobWait, _hoverWait) = (Phase.Idle, 0, 1, 71);
-        GetNodeOrNull<ActorVisual>("Top")?.Show(TopPicture);
+        GetNodeOrNull<ActorVisual>("Top")?.Show(Values.TopPicture);
         if (GetNodeOrNull<ActorVisual>("Bottom") is { } bottom)
         {
-            bottom.Position = new Vector2(0, BottomBelowTop);
-            bottom.Show(BottomPicture);
+            bottom.Position = new Vector2(0, Values.BottomBelowTop);
+            bottom.Show(Values.BottomPicture);
         }
 
         if (GetNodeOrNull<ActorVisual>("Pad") is { } pad)
-            pad.Position = new Vector2(0, -PadAboveTop);
-        ShowPad(PadClosed);
+            pad.Position = new Vector2(0, -Values.PadAboveTop);
+        ShowPad(Values.PadClosed);
 
         // Its lights glow from the room's first update on, among the room's changes of colours.
-        var glow = new ColourEffect { Name = "GunshipGlow", StepsFile = GlowFile, OnTerrain = false, OnBackdrops = false };
+        var glow = new ColourEffect { Name = "GunshipGlow", StepsFile = Values.GlowFile, OnTerrain = false, OnBackdrops = false };
         Room.AddEffect(glow);
         foreach (ActorVisual piece in GetChildren().OfType<ActorVisual>())
         {
@@ -386,7 +332,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
         if (--_hoverWait <= 0)
         {
             _hoverWait = 70;
-            Sound(HoverSound);
+            Sound(Values.HoverSound);
         }
 
         if (_phase is >= Phase.WaitForLandingHatch and <= Phase.WaitForEngines)
@@ -485,7 +431,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
                 // and the answer is back before the ship's next turn.
                 if (SaveQuestion.Length > 0)
                     Room.Session.RequestQuestion(SaveQuestion, Answered, SavedMessage.Length == 0 ? null
-                        : new MessageAfterYes(SavingSound, SavingUpdates, SavedMessage, SavedMessageHoldUpdates, SavedMessageBeforeOpeningUpdates));
+                        : new MessageAfterYes(Values.SavingSound, Values.SavingUpdates, SavedMessage, Values.SavedMessageHoldUpdates, Values.SavedMessageBeforeOpeningUpdates));
                 else
                     Answered(yes: false);
                 break;
@@ -525,7 +471,7 @@ public partial class Gunship : RoomObject, ITriggerTarget
                     // Each cloud is one of the enemies' shots on the cartridge: it holds one of the room's places while
                     // it plays, and is not made with none free.
                     for (int cloud = 0; cloud < DustAcross.Length; cloud++)
-                        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(_dustEffects[cloud])), samus.Position + PixelOffset.FromWhole(DustAcross[cloud], 80), holdsPlace: true));
+                        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, _dustEffects[cloud]), samus.Position + PixelOffset.FromWhole(DustAcross[cloud], 80), holdsPlace: true));
                 }
 
                 if (_rumble >= 128)
@@ -651,9 +597,9 @@ public partial class Gunship : RoomObject, ITriggerTarget
 
     private void OpenHatch()
     {
-        ShowPad(PadOpening);
+        ShowPad(Values.PadOpening);
         _timer = HatchUpdates;
-        Sound(PadOpeningSound);
+        Sound(Values.PadOpeningSound);
     }
 
     /// <summary>
@@ -662,15 +608,15 @@ public partial class Gunship : RoomObject, ITriggerTarget
     /// </summary>
     private void CloseHatch()
     {
-        ShowPad(PadClosing);
+        ShowPad(Values.PadClosing);
         _timer = HatchUpdates;
-        Sound(PadClosingSound);
+        Sound(Values.PadClosingSound);
     }
 
     private void ShowPad(string timeline)
     {
         if (timeline.Length > 0)
-            _pad = new TimelinePlayer(FrameTimeline.Read(Room.Content.ReadData(timeline)));
+            _pad = new TimelinePlayer(FrameTimeline.Read(Room.Content, timeline));
     }
 
     private void Sound(string sound)

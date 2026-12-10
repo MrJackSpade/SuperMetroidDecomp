@@ -16,21 +16,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class EvirSpit : Enemy
 {
-    /// <summary>How near across Samus must be to the Evir, in pixels, for it to be thrown.</summary>
-    [Export, DataValue("throw_distance")]
-    public int ThrowDistance { get; set; } = 128;
+    /// <inheritdoc/>
+    public override EvirSpitValues Values => (EvirSpitValues)base.Values;
 
-    /// <summary>How fast it flies, in pixels an update.</summary>
-    [Export, DataValue("speed")]
-    public int Speed { get; set; } = 4;
-
-    /// <summary>How far out of view it must fly, in pixels, before it grows back.</summary>
-    [Export, DataValue("regrow_margin")]
-    public int RegrowMargin { get; set; } = 256;
-
-    /// <summary>How far behind the grip it starts growing back, in pixels.</summary>
-    [Export, DataValue("regrow_distance")]
-    public int RegrowDistance { get; set; } = 8;
+    /// <inheritdoc/>
+    protected override EvirSpitValues NewValues() => new();
 
     private enum Doing
     {
@@ -72,7 +62,7 @@ public partial class EvirSpit : Enemy
         switch (cue)
         {
             case "regrow_start":
-                _regrowAcross = holder.Facing == Facing.Right ? -RegrowDistance : RegrowDistance;
+                _regrowAcross = holder.Facing == Facing.Right ? -Values.RegrowDistance : Values.RegrowDistance;
                 break;
             case "regrow_step":
                 _regrowAcross += holder.Facing == Facing.Right ? 1 : -1;
@@ -91,7 +81,7 @@ public partial class EvirSpit : Enemy
         {
             case Doing.Held:
                 // It is thrown from where it was put last update, before it is put in the grip again.
-                if (Math.Abs(Target.X.Whole - holder.Position.X.Whole) >= ThrowDistance)
+                if (Math.Abs(Target.X.Whole - holder.Position.X.Whole) >= Values.ThrowDistance)
                 {
                     PutAt(holder.Grip);
                     return;
@@ -101,7 +91,7 @@ public partial class EvirSpit : Enemy
                 // along it by the short product, across by the cosine and down by the sine a half turn on.
                 int aim = CartridgeAngles.AimAngle(Target.X.Whole - Position.X.Whole, Target.Y.Whole - Position.Y.Whole);
                 Velocity = new PixelVelocity(
-                    CartridgeAngles.CircleCosine(aim, Speed), CartridgeAngles.CircleSine(aim + Turns.PerTurn / 2, Speed));
+                    CartridgeAngles.CircleCosine(aim, Values.Speed), CartridgeAngles.CircleSine(aim + Turns.PerTurn / 2, Values.Speed));
                 Play("idle");
                 _doing = Doing.Flying;
                 Position += new PixelOffset(Velocity.X, Velocity.Y);
@@ -109,7 +99,7 @@ public partial class EvirSpit : Enemy
 
             case Doing.Flying:
                 Play("idle");
-                if (!EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole, RegrowMargin) && !holder.IsFrozen)
+                if (!EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole, Values.RegrowMargin) && !holder.IsFrozen)
                 {
                     _doing = Doing.GrowingBack;
                     Play("regrowing", restart: true);

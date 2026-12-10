@@ -49,6 +49,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Torizo : Enemy
 {
+    /// <inheritdoc/>
+    public override TorizoValues Values => (TorizoValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override TorizoValues NewValues() => new();
+
     /// <summary>Whether it is the golden one.</summary>
     [Export]
     public bool Golden { get; set; }
@@ -64,22 +70,6 @@ public partial class Torizo : Enemy
     /// <summary>The music once it is dead, by name.</summary>
     [Export]
     public string VictoryMusic { get; set; } = "";
-
-    /// <summary>The timeline it starts on.</summary>
-    [Export, DataValue("start_timeline")]
-    public string StartTimeline { get; set; } = "";
-
-    /// <summary>The timeline of its waking.</summary>
-    [Export, DataValue("awakening_timeline")]
-    public string AwakeningTimeline { get; set; } = "";
-
-    /// <summary>The look its body starts with.</summary>
-    [Export, DataValue("start_look")]
-    public string StartLook { get; set; } = "";
-
-    /// <summary>The colouring it starts with, by name.</summary>
-    [Export, DataValue("start_colouring")]
-    public string StartColouring { get; set; } = "";
 
     /// <summary>
     /// The last value of the fades' shared count at which a step of his body's fade counts as one: the step after
@@ -97,42 +87,6 @@ public partial class Torizo : Enemy
     /// <summary>The colouring Bomb Torizo shows between the white of its hurt flash.</summary>
     private const string NormalColouring = "normal";
 
-    /// <summary>Below this health it drools, and Bomb Torizo's gut blows up.</summary>
-    [Export, DataValue("gut_health")]
-    public int GutHealth { get; set; } = 350;
-
-    /// <summary>Below this health Bomb Torizo's face blows up.</summary>
-    [Export, DataValue("face_health")]
-    public int FaceHealth { get; set; } = 100;
-
-    /// <summary>With fewer missiles than this, Samus always gets its first attack.</summary>
-    [Export, DataValue("first_attack_missiles")]
-    public int FirstAttackMissiles { get; set; } = 5;
-
-    /// <summary>How many updates it walks on with Samus behind it before it turns.</summary>
-    [Export, DataValue("turn_delay")]
-    public int TurnDelay { get; set; } = 72;
-
-    /// <summary>How many orbs it spews at a time.</summary>
-    [Export, DataValue("orbs_per_burst")]
-    public int OrbsPerBurst { get; set; } = 3;
-
-    /// <summary>The speed across of an orb as it is spewed, before chance has its say, as a number of pixels.</summary>
-    [Export, DataValue("orb_speed_across")]
-    public double OrbSpeedAcross { get; set; } = 1.5625;
-
-    /// <summary>The upward speed of an orb as it is spewed, before chance has its say.</summary>
-    [Export, DataValue("orb_speed_up")]
-    public double OrbSpeedUp { get; set; } = 1.625;
-
-    /// <summary>How near in front Samus must be for it to jump back, in pixels.</summary>
-    [Export, DataValue("close_in_front")]
-    public int CloseInFront { get; set; } = 32;
-
-    /// <summary>How near behind Samus must be for Bomb Torizo to swipe, in pixels.</summary>
-    [Export, DataValue("close_behind")]
-    public int CloseBehind { get; set; } = 56;
-
     /// <summary>The golden one wakes when Samus is right of here and below it, in the room's pixels.</summary>
     [Export]
     public Vector2I WakeCorner { get; set; } = new(368, 320);
@@ -140,33 +94,6 @@ public partial class Torizo : Enemy
     /// <summary>How far down the room the golden one comes to rest, in pixels.</summary>
     [Export]
     public int FloorY { get; set; } = 375;
-
-    /// <summary>At this health or less the golden one may let out its eggs.</summary>
-    [Export, DataValue("eggs_health")]
-    public int EggsHealth { get; set; } = 1928;
-
-    /// <summary>Above this health the golden one staggers when stunned.</summary>
-    [Export, DataValue("stagger_health")]
-    public int StaggerHealth { get; set; } = 10800;
-
-    /// <summary>
-    /// How long Samus must have been in the space jump's spin, in updates, for the golden one to leap at her whatever
-    /// she does.
-    /// </summary>
-    [Export, DataValue("space_jump_updates")]
-    public int SpaceJumpUpdates { get; set; } = 360;
-
-    /// <summary>How many steps the golden one takes before it jumps back wherever Samus is.</summary>
-    [Export, DataValue("repeated_jump_steps")]
-    public int RepeatedJumpSteps { get; set; } = 8;
-
-    /// <summary>How hard the room shakes when it lands.</summary>
-    [Export, DataValue("landing_shake_strength")]
-    public int LandingShakeStrength { get; set; } = 2;
-
-    /// <summary>How many things it drops when it is gone.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 16;
 
     /// <summary>The farthest down it ever feels for the ground as it walks, in pixels.</summary>
     private const int FarthestGroundReach = 15;
@@ -302,34 +229,28 @@ public partial class Torizo : Enemy
     public void ShowLook(string look) => _look = look;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        static (int From, int Digits) Field(DataNode field) => (field.Int("from"), field.Int("digits"));
+        base.ReadValues();
+        static (int From, int Digits) Field(DigitFieldData field) => (field.From, field.Digits);
         _colourings.Clear();
-        foreach ((string name, DataNode colours) in data.Get("colourings").Entries())
-            _colourings[name] = ColourChange.Read(colours);
+        foreach ((string name, ColourChangeData colours) in Values.Colourings)
+            _colourings[name] = ColourChange.From(colours);
         _healthColourings.Clear();
-        if (data.Has("health_colourings"))
-            _healthColourings.AddRange(data.List("health_colourings").Select(band => (band.Int("health"), ColourChange.Read(band.Get("colours")))));
+        _healthColourings.AddRange((Values.HealthColourings ?? []).Select(band => (band.Health, ColourChange.From(band.Colours))));
         _glowingBellies.Clear();
-        foreach ((string name, DataNode colours) in data.Get("glowing_bellies").Entries())
-            _glowingBellies[name] = ColourChange.Read(colours);
-        DataNode glow = data.Get("belly_glow");
+        foreach ((string name, ColourChangeData colours) in Values.GlowingBellies)
+            _glowingBellies[name] = ColourChange.From(colours);
+        ColourStepsData glow = Values.BellyGlow;
         _bellyGlowSteps.Clear();
-        _bellyGlowSteps.AddRange(glow.List("steps").Select(step => (step.Int("updates"), ColourChange.Read(step.Get("colours")))));
-        _bellyGlowLoopsTo = glow.Int("loops_to");
-        _scatteredDrops = DropTable.Read(data.Get("scattered_drops"));
-        DataNode scatter = data.Get("drop_scatter");
-        _dropCorner = new Vector2I(scatter.Int("x"), scatter.Int("y"));
-        _dropAcross = Field(scatter.Get("across"));
-        _dropDown = Field(scatter.Get("down"));
-        _fightBody = null;
-        if (data.Has("fight_body"))
-        {
-            DataNode body = data.Get("fight_body");
-            _fightBody = new PixelRect(body.Int("left"), body.Int("top"), body.Int("width"), body.Int("height"));
-        }
+        _bellyGlowSteps.AddRange(glow.Steps.Select(step => (step.Updates, ColourChange.From(step.Colours))));
+        _bellyGlowLoopsTo = glow.LoopsTo ?? throw new InvalidDataException("A Torizo's belly glow must give the step it loops to.");
+        _scatteredDrops = DropTable.From(Values.ScatteredDrops);
+        ScatterData scatter = Values.DropScatter;
+        _dropCorner = new Vector2I(scatter.X, scatter.Y);
+        _dropAcross = Field(scatter.Across);
+        _dropDown = Field(scatter.Down);
+        _fightBody = Values.FightBody is { } body ? new PixelRect(body.Left, body.Top, body.Width, body.Height) : null;
     }
 
     /// <inheritdoc/>
@@ -352,18 +273,18 @@ public partial class Torizo : Enemy
     {
         AlwaysActive = true;
         Facing = Facing.Left;
-        _look = StartLook;
+        _look = Values.StartLook;
         _shown = "";
         SetBox(null, sitting: false);
         _bellyGlow = BellyGlow.Unlit;
-        _fadeGoal = StartColouring;
-        ShowColouring(Colouring(StartColouring));
+        _fadeGoal = Values.StartColouring;
+        ShowColouring(Colouring(Values.StartColouring));
         _motion = Motion.Still;
         Velocity = PixelVelocity.Zero;
         FallAtRest();
         if (Solid is { } solid)
             solid.Enabled = false;
-        Play(StartTimeline, restart: true);
+        Play(Values.StartTimeline, restart: true);
         // Its colours are seen from its first picture.
         ShowColours();
         if (Golden)
@@ -476,19 +397,19 @@ public partial class Torizo : Enemy
                     Room.Session.Sounds.RequestMusic(AwakeningMusic);
                 if (Solid is { } body)
                     body.Enabled = false;
-                Play(AwakeningTimeline, restart: true);
+                Play(Values.AwakeningTimeline, restart: true);
                 break;
 
             case Stage.Active:
                 MaybeDrool();
-                if (_breakage == Breakage.Whole && Health.Current < GutHealth)
+                if (_breakage == Breakage.Whole && Health.Current < Values.GutHealth)
                 {
                     _interrupted = MarkTimeline();
                     Play("bomb_torizo_gut_blowing_up", restart: true);
                     break;
                 }
 
-                if (_breakage != Breakage.GutAndFaceBlownUp && Health.Current < FaceHealth)
+                if (_breakage != Breakage.GutAndFaceBlownUp && Health.Current < Values.FaceHealth)
                 {
                     Play("bomb_torizo_face_blowing_up", restart: true);
                     break;
@@ -499,7 +420,7 @@ public partial class Torizo : Enemy
 
             case Stage.GoldenWait:
                 if (samus.Position.Y.Whole > WakeCorner.Y && samus.Position.X.Whole > WakeCorner.X)
-                    Play(AwakeningTimeline, restart: true);
+                    Play(Values.AwakeningTimeline, restart: true);
                 break;
 
             case Stage.GoldenActive:
@@ -555,7 +476,7 @@ public partial class Torizo : Enemy
                 {
                     Play(_landing, restart: true);
                     FallAtRest();
-                    Room.Shake(LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
+                    Room.Shake(Values.LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
                     break;
                 }
 
@@ -574,7 +495,7 @@ public partial class Torizo : Enemy
         {
             if (!Velocity.Y.IsNegative && !_restingFall)
             {
-                Room.Shake(LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
+                Room.Shake(Values.LandingShakeStrength, 32, ShakeWay.Down, ShakeReach.Tiles);
                 FallAtRest();
             }
 
@@ -665,7 +586,7 @@ public partial class Torizo : Enemy
 
                 SettleOnSlopes();
                 if (FacesAwayFromSamus())
-                    _turnTowardSamus ??= Countdown.Of(TurnDelay);
+                    _turnTowardSamus ??= Countdown.Of(Values.TurnDelay);
                 break;
 
             case "shift":
@@ -695,7 +616,7 @@ public partial class Torizo : Enemy
                 break;
 
             case "attack":
-                bool first = samus.Inventory.Amount(Amounts.Missiles) < FirstAttackMissiles ||
+                bool first = samus.Inventory.Amount(Amounts.Missiles) < Values.FirstAttackMissiles ||
                     ((Room.Session.Clock.Updates + (samus.Position.X.Whole + 1) / 2) & 8) != 0;
                 Play(first ? parts[1] : parts[2], restart: true);
                 break;
@@ -801,7 +722,7 @@ public partial class Torizo : Enemy
                 break;
 
             case "drool":
-                if (Health.Current < GutHealth)
+                if (Health.Current < Values.GutHealth)
                     Drool();
                 break;
 
@@ -831,8 +752,8 @@ public partial class Torizo : Enemy
                 break;
 
             case "orbs":
-                for (int orb = 0; orb < OrbsPerBurst; orb++)
-                    SpewOrb("orb", PixelOffset.FromWhole(27, -40), Pixels.FromNumber(OrbSpeedAcross), Pixels.FromNumber(OrbSpeedUp));
+                for (int orb = 0; orb < Values.OrbsPerBurst; orb++)
+                    SpewOrb("orb", PixelOffset.FromWhole(27, -40), Pixels.FromNumber(Values.OrbSpeedAcross), Pixels.FromNumber(Values.OrbSpeedUp));
                 break;
 
             case "sonic_boom":
@@ -902,12 +823,12 @@ public partial class Torizo : Enemy
         switch (which)
         {
             case "jump_back" when !Golden:
-                if (distance >= CloseInFront || !FacesSamus())
+                if (distance >= Values.CloseInFront || !FacesSamus())
                     return;
                 break;
 
             case "jump_back":
-                if (_decisions < RepeatedJumpSteps && (distance >= CloseInFront || !FacesSamus()))
+                if (_decisions < Values.RepeatedJumpSteps && (distance >= Values.CloseInFront || !FacesSamus()))
                     return;
                 _decisions = 0;
                 break;
@@ -926,7 +847,7 @@ public partial class Torizo : Enemy
                     return;
                 // It leaps at a Samus who has been space jumping a long while; otherwise only, as often as not, at one
                 // who is steering.
-                if (_spaceJumping <= SpaceJumpUpdates)
+                if (_spaceJumping <= Values.SpaceJumpUpdates)
                 {
                     if (!samus.Input.IsHeld(GameAction.Left) && !samus.Input.IsHeld(GameAction.Right))
                         return;
@@ -962,12 +883,12 @@ public partial class Torizo : Enemy
         switch (which)
         {
             case "swipe":
-                if (distance >= CloseBehind || FacesAwayFromSamus())
+                if (distance >= Values.CloseBehind || FacesAwayFromSamus())
                     return;
                 break;
 
             case "stagger":
-                if (Health.Current <= StaggerHealth || !_stunned)
+                if (Health.Current <= Values.StaggerHealth || !_stunned)
                     return;
                 break;
 
@@ -980,7 +901,7 @@ public partial class Torizo : Enemy
                 break;
 
             case "eggs":
-                if (Health.Current > EggsHealth)
+                if (Health.Current > Values.EggsHealth)
                     return;
                 RandomDraw luck = Random.Draw();
                 if (luck.Part(1, 1) != 0 || luck.Part(8, 1) != 0)
@@ -1025,7 +946,7 @@ public partial class Torizo : Enemy
     /// <summary>Ends its death: it scatters what it drops and is gone.</summary>
     private void FinishDeath()
     {
-        for (int drop = 0; drop < DeathDrops; drop++)
+        for (int drop = 0; drop < Values.DeathDrops; drop++)
         {
             RandomDraw draw = Random.Draw();
             Drop(_scatteredDrops, PixelPosition.FromWhole(
@@ -1194,7 +1115,7 @@ public partial class Torizo : Enemy
     /// <summary>Now and then, when its health is low, a drop falls from it.</summary>
     private void MaybeDrool()
     {
-        if (Health.Current == 0 || Health.Current >= GutHealth)
+        if (Health.Current == 0 || Health.Current >= Values.GutHealth)
             return;
         RandomDraw chance = Random.Last;
         if (chance.Part(1, 1) == 0 && chance.Part(6, 1) == 0 && chance.Part(8, 1) == 0 && chance.Part(15, 1) == 0)

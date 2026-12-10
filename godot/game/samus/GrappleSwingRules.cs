@@ -1,4 +1,3 @@
-using Engine.Content;
 using Engine.Shared;
 
 namespace Game;
@@ -31,161 +30,38 @@ namespace Game;
 /// </remarks>
 public sealed class GrappleSwingRules
 {
-    private GrappleSwingRules(DataNode data)
+    private GrappleSwingRules(GrappleSwingData data)
     {
-        Gravity = data.Int("gravity");
-        Push = data.Int("push");
-        Correction = data.Int("correction");
-        MostTurning = data.Int("most_turning");
-        JumpKick = data.Int("jump_kick");
-        KickDecay = data.Int("kick_decay");
-        StillKick = data.Int("still_kick");
-        RestingTurning = data.Int("resting_turning");
-        SubmergedShare = data.Int("submerged_share");
-        SubmergedTurnShare = data.Int("submerged_turn_share");
-        SubmergedTurnParts = data.Int("submerged_turn_parts");
-        UpperShare = data.Int("upper_share");
-        BounceUpdates = data.Int("bounce_updates");
-        LengthStep = data.Int("length_step");
-        Shortest = data.Int("shortest");
-        LongestLetOut = data.Int("longest_let_out");
-        LengthCap = data.Int("length_cap");
-        ShorteningProbe = data.Int("shortening_probe");
-        LengtheningProbe = data.Int("lengthening_probe");
-        BodyPointSpacing = data.Int("body_point_spacing");
-        BodyPoints = data.Int("body_points");
-        StoppingPoints = data.Int("stopping_points");
-        AnchorTowardPositive = data.Int("anchor_toward_positive");
-        AnchorTowardNegative = data.Int("anchor_toward_negative");
-        ReleaseLead = data.Int("release_lead");
-        ReleaseLeadPerStep = data.Int("release_lead_per_step");
-        Retraction = data.Int("retraction");
-        LongLine = data.Int("long_line");
-        LongLineShortening = data.Int("long_line_shortening");
-        FastTurning = data.Int("fast_turning");
-        WallJumpWindow = data.Int("wall_jump_window");
-        WallJumpProbe = data.Int("wall_jump_probe");
+        Numbers = data;
         Stops =
         [
-            .. data.List("stops").Select(stop => new Stop(
-                stop.Int("angle"),
-                stop.Text("kind") switch
+            .. data.Stops.Select(stop => new Stop(
+                stop.Angle,
+                stop.Kind switch
                 {
                     "held" => false,
                     "wall" => true,
-                    string kind => throw new ContentException(data.File, $"gives a stop of the swing the kind \"{kind}\", which is neither held nor wall"),
+                    string kind => throw new InvalidDataException($"The grapple's swing gives a stop the kind \"{kind}\", which is neither held nor wall."),
                 },
-                stop.Text("facing") == "left",
-                PixelOffset.FromWhole(stop.Int("x"), stop.Int("y")))),
+                stop.Facing == "left",
+                PixelOffset.FromWhole(stop.X, stop.Y))),
         ];
-        BodyLeft = [.. data.List("body_left").Select(place => PixelOffset.FromWhole(place.Int("x"), place.Int("y")))];
-        BodyRight = [.. data.List("body_right").Select(place => PixelOffset.FromWhole(place.Int("x"), place.Int("y")))];
+        BodyLeft = [.. data.BodyLeft.Select(place => PixelOffset.FromWhole(place.X, place.Y))];
+        BodyRight = [.. data.BodyRight.Select(place => PixelOffset.FromWhole(place.X, place.Y))];
         if (BodyLeft.Count == 0 || BodyLeft.Count != BodyRight.Count || Turns.PerTurn % BodyLeft.Count != 0)
-            throw new ContentException(data.File, "gives the swing's body places for a number of ways that does not divide the turn, or not the same number facing each way");
+            throw new InvalidDataException("The grapple's swing gives its body places for a number of ways that does not divide the turn, or not the same number facing each way.");
     }
 
-    /// <summary>Reads the swing's numbers.</summary>
-    public static GrappleSwingRules Read(DataNode data)
+    /// <summary>The swing <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">A stop is of no kind there is, or the body places do not divide the turn.</exception>
+    public static GrappleSwingRules From(GrappleSwingData data)
     {
         ArgumentNullException.ThrowIfNull(data);
         return new GrappleSwingRules(data);
     }
 
-    /// <summary>What swings her back toward hanging straight down each update, in the lower half of the turn.</summary>
-    public int Gravity { get; }
-
-    /// <summary>What a held direction adds to the swing each update.</summary>
-    public int Push { get; }
-
-    /// <summary>What is added besides when the swing turns against the side she hangs on.</summary>
-    public int Correction { get; }
-
-    /// <summary>The fastest the swing turns, either way.</summary>
-    public int MostTurning { get; }
-
-    /// <summary>The kick a fresh press of the jump gives the swing while a bounce off the ground lasts.</summary>
-    public int JumpKick { get; }
-
-    /// <summary>How much of that kick each update that meets nothing takes away.</summary>
-    public int KickDecay { get; }
-
-    /// <summary>The turning a held direction kicks a still swing hanging straight down to.</summary>
-    public int StillKick { get; }
-
-    /// <summary>A swing hanging straight down that turns slower than this stops.</summary>
-    public int RestingTurning { get; }
-
-    /// <summary>The share of gravity, of the push and of the jump's kick a swing under a liquid takes: one part in so many.</summary>
-    public int SubmergedShare { get; }
-
-    /// <summary>The parts of its turning, out of <see cref="SubmergedTurnParts"/>, a swing under a liquid turns through each update.</summary>
-    public int SubmergedTurnShare { get; }
-
-    /// <summary>The parts a swing's turning under a liquid divides into.</summary>
-    public int SubmergedTurnParts { get; }
-
-    /// <summary>The share of gravity and of the correction the swing takes above the level of what holds it: one part in so many.</summary>
-    public int UpperShare { get; }
-
-    /// <summary>The updates after a bounce off the ground in which the jump adds its kick.</summary>
-    public int BounceUpdates { get; }
-
-    /// <summary>How far a press of up or down draws the line in or lets it out each update.</summary>
-    public int LengthStep { get; }
-
-    /// <summary>The shortest the line is drawn in to.</summary>
-    public int Shortest { get; }
-
-    /// <summary>The longest down lets the line out to.</summary>
-    public int LongestLetOut { get; }
-
-    /// <summary>Down cuts a line this long or longer to this length instead of letting it out.</summary>
-    public int LengthCap { get; }
-
-    /// <summary>How far beyond the line's end the point a shortening line tests lies: her hand's end.</summary>
-    public int ShorteningProbe { get; }
-
-    /// <summary>How far beyond the line's end the point a lengthening line tests lies: her feet's end.</summary>
-    public int LengtheningProbe { get; }
-
-    /// <summary>How far apart the points along her body a swing tests are, the first this far beyond her hand.</summary>
-    public int BodyPointSpacing { get; }
-
-    /// <summary>How many points along her body a swing tests, from her hand toward her feet.</summary>
-    public int BodyPoints { get; }
-
-    /// <summary>The points nearest her hand whose strike, on the shortest line, stops the swing instead of bouncing it.</summary>
-    public int StoppingPoints { get; }
-
-    /// <summary>How far into its block what holds the line sits on an axis the line does not run back along.</summary>
-    public int AnchorTowardPositive { get; }
-
-    /// <summary>How far into its block what holds the line sits on an axis the line runs back along.</summary>
-    public int AnchorTowardNegative { get; }
-
-    /// <summary>The angle steps a still release's speed across leads the line by.</summary>
-    public int ReleaseLead { get; }
-
-    /// <summary>The angle steps that lead loses for each whole step of the swing's turning.</summary>
-    public int ReleaseLeadPerStep { get; }
-
-    /// <summary>How the line's length changes each update from the moment it takes hold: it draws itself in.</summary>
-    public int Retraction { get; }
-
-    /// <summary>A line this long or longer as it takes hold is shortened by <see cref="LongLineShortening"/>.</summary>
-    public int LongLine { get; }
-
-    /// <summary>How much a long line is shortened as it takes hold.</summary>
-    public int LongLineShortening { get; }
-
-    /// <summary>While the swing turns this fast or faster, either way, the view follows her slowly.</summary>
-    public int FastTurning { get; }
-
-    /// <summary>The updates after a wall held by the line is let go in which the jump still jumps off it.</summary>
-    public int WallJumpWindow { get; }
-
-    /// <summary>How far, in pixels, a wall is felt for on the side she faces in that window.</summary>
-    public int WallJumpProbe { get; }
+    /// <summary>The swing's numbers.</summary>
+    public GrappleSwingData Numbers { get; }
 
     /// <summary>The angles at which a swing stopped by her hand leaves her in a pose of its own.</summary>
     public IReadOnlyList<Stop> Stops { get; }

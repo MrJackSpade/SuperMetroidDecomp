@@ -21,30 +21,6 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrain
 {
-    /// <summary>The sound of her footfall, by name.</summary>
-    [Export, DataValue("footstep_sound")]
-    public string FootstepSound { get; set; } = "";
-
-    /// <summary>The sound of the beam from her hand.</summary>
-    [Export, DataValue("hand_beam_sound")]
-    public string HandBeamSound { get; set; } = "";
-
-    /// <summary>The sound of the laser from her eye.</summary>
-    [Export, DataValue("laser_sound")]
-    public string LaserSound { get; set; } = "";
-
-    /// <summary>The sound of her gathering her great beam.</summary>
-    [Export, DataValue("charge_sound")]
-    public string ChargeSound { get; set; } = "";
-
-    /// <summary>The effect of the little breath at her mouth, by the data file of its timeline.</summary>
-    [Export, DataValue("small_breath_effect")]
-    public string SmallBreathEffect { get; set; } = "";
-
-    /// <summary>The effect of the big breath at her mouth.</summary>
-    [Export, DataValue("big_breath_effect")]
-    public string BigBreathEffect { get; set; } = "";
-
     /// <summary>Where her mouth is from her head.</summary>
     public static PixelOffset MouthOffset { get; } = PixelOffset.FromWhole(10, 16);
 
@@ -224,7 +200,7 @@ public partial class MotherBrain
         if (CurrentPose != Pose.Standing)
             return;
         uint roll = Random.Last.Number & 0xFFFF;
-        if (HeadHealth >= FullStrengthHealth)
+        if (HeadHealth >= Values.FullStrengthHealth)
         {
             if (roll < 4096)
                 _fight = Fight.TryAttack;
@@ -516,8 +492,8 @@ public partial class MotherBrain
         PixelPosition at = _handBeamAt + AlongHeading(knock * 256, turn).OverOneUpdate;
         if (at.Y.Whole < 34 || at.Y.Whole >= 206 || at.X.Whole < 2 || at.X.Whole >= 238)
         {
-            Leave(BigExplosionEffect, at);
-            Sound(ExplosionSound, SoundPriority.Low);
+            Leave(Values.BigExplosionEffect, at);
+            Sound(Values.ExplosionSound, SoundPriority.Low);
             Room.Shake(2, 10, ShakeWay.Both, ShakeReach.Tiles);
             return;
         }
@@ -549,8 +525,8 @@ public partial class MotherBrain
                 break;
 
             case "big_breath":
-                if (BigBreathEffect.Length > 0)
-                    LeaveHoldingPlace(BigBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
+                if (Values.BigBreathEffect.Length > 0)
+                    LeaveHoldingPlace(Values.BigBreathEffect, HeadPosition + PixelOffset.FromWhole(6, 16));
                 break;
 
             case "neck":
@@ -570,7 +546,7 @@ public partial class MotherBrain
                 NeckMoves = false;
                 // A laser with no place free in the room is not fired, and not heard.
                 if (Fire("laser", HeadPosition + PixelOffset.FromWhole(16, 4), new PixelVelocity(Shot("laser").Speed, Pixels.Zero)).GetParent() == Room)
-                    Sound(LaserSound);
+                    Sound(Values.LaserSound);
                 break;
 
             case "bomb":
@@ -584,7 +560,7 @@ public partial class MotherBrain
 
             case "charge":
                 Breathes = false;
-                Sound(ChargeSound);
+                Sound(Values.ChargeSound);
                 break;
 
             case "charge_particle":

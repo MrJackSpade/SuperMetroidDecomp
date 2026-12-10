@@ -148,7 +148,7 @@ public partial class MessageBoxMode : GameMode
         string file = Session.Definition.MessageBoxFile;
         if (file.Length == 0)
             throw new InvalidOperationException("The game's definition names no file that says how its messages are shown.");
-        _style = MessageBoxStyle.Read(Session.Content.ReadData(file));
+        _style = MessageBoxStyle.Read(Session.Content, file);
         _heldAtLastLook = HeldOf(HeldBefore, _style);
         BeginOpening(_style.BeforeOpening);
 

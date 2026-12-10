@@ -1,0 +1,26 @@
+using SuperMetroid.Core.Assets;
+using SuperMetroid.Core.Spatial;
+
+namespace SuperMetroid.AssetExtraction.Artwork;
+
+/// <summary>One frame in a sprite sheet manifest as the extractor composes it; the extracted manifest keeps it as an <see cref="ConvertedSheetFrameDocument"/> (#1544).</summary>
+public sealed partial record SpriteSheetFrameDocument
+{
+    /// <summary>The frame rectangle's top-left pixel on the sheet.</summary>
+    public required Position16<ImagePixels> Corner { get; init; }
+
+    /// <summary>The frame rectangle's width and height.</summary>
+    public required Extent16<ImagePixels> Size { get; init; }
+
+    /// <summary>The frame's origin, from the rectangle's top-left pixel.</summary>
+    public required Offset16<ImagePixels> Origin { get; init; }
+
+    /// <summary>The colour groups the frame was composed from.</summary>
+    public required ImageColourGroups ColourGroups { get; init; }
+
+    /// <summary>
+    /// Where a gameplay draw of an actor's frame sits among the room's layers (#1514), by name, as the extractor decides it from
+    /// the game's own drawing of the frame; absent for a frame that is not an actor's, and for an empty frame.
+    /// </summary>
+    public ActorDepth? Depth { get; init; }
+}

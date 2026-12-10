@@ -12,39 +12,24 @@ namespace Game.Enemies;
 /// Its settings say whether a shot breaks it and what it may leave.
 /// </summary>
 /// <remarks>The cue "stop" of its timeline brings it to rest.</remarks>
-public partial class KraidRock : Projectile, IHasValues
+public partial class KraidRock : Projectile
 {
+    private KraidRockValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public KraidRockValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>The downward speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.25;
-
-    /// <summary>The speed across to the right it gains each update; nothing for one that falls straight.</summary>
-    [Export, DataValue("drift")]
-    public double Drift { get; set; } = 0.03125;
-
-    /// <summary>The speed to the right at which its drift starts over, flying left as fast.</summary>
-    [Export, DataValue("drift_limit")]
-    public double DriftLimit { get; set; } = 1;
 
     private PixelVelocity _speed;
     private bool _stopped;
 
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         // It moves itself, and meets terrain its own way.
         _speed = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -71,13 +56,21 @@ public partial class KraidRock : Projectile, IHasValues
         }
 
         Pixels across = _speed.X;
-        if (Drift != 0)
+        if (Values.Drift != 0)
         {
-            across += Pixels.FromNumber(Drift);
-            if (across >= Pixels.FromNumber(DriftLimit))
-                across = -Pixels.FromNumber(DriftLimit);
+            across += Pixels.FromNumber(Values.Drift);
+            if (across >= Pixels.FromNumber(Values.DriftLimit))
+                across = -Pixels.FromNumber(Values.DriftLimit);
         }
 
-        _speed = new PixelVelocity(across, _speed.Y + Pixels.FromNumber(Gravity));
+        _speed = new PixelVelocity(across, _speed.Y + Pixels.FromNumber(Values.Gravity));
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new KraidRockValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

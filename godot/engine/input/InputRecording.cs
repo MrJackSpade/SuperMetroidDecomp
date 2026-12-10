@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading;
 
 namespace Engine.Input;
@@ -12,7 +10,8 @@ namespace Engine.Input;
 /// again update by update and to tell where each thing happened in it.
 /// </summary>
 /// <remarks>
-/// The file is JSON lines. The first is what the session starts from:
+/// The file is JSON lines, each written on one line (<see cref="RecordingStart"/>, <see cref="RecordingLine"/>). The first
+/// is what the session starts from:
 /// <code>{ "recording": 2, "version": "1.2.9", "started": "2026-12-08T12:00:00+00:00", "files": { "options.json": "...", "debug.json": "...", "saves/slot1.json": "..." } }</code>
 /// the player's files as they stood, each as its text: every data file of the player's folder (the options, the tester's
 /// assists and the like) and every file of its saves. (A recording of the first form, 1, gives "options", the options file
@@ -95,7 +94,7 @@ public sealed class InputRecording : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file)) ?? throw new ArgumentException($"\"{file}\" is in no folder."));
-        var files = new JsonObject();
+        var files = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (string data in Directory.Exists(playerFolder) ? Directory.GetFiles(playerFolder, "*.json").Order(StringComparer.Ordinal) : Enumerable.Empty<string>())
             files[Path.GetFileName(data)] = System.IO.File.ReadAllText(data);
         string saves = Path.Combine(playerFolder, SavesFolder);
@@ -103,13 +102,13 @@ public sealed class InputRecording : IDisposable
             files[$"{SavesFolder}/{Path.GetFileName(save)}"] = System.IO.File.ReadAllText(save);
 
         var recording = new InputRecording(file);
-        recording.Add(new JsonObject
+        recording.Add(new RecordingStart
         {
-            ["recording"] = Form,
-            ["version"] = version,
-            ["started"] = DateTimeOffset.Now.ToString("O"),
-            ["files"] = files,
-        });
+            Recording = Form,
+            Version = version,
+            Started = DateTimeOffset.Now.ToString("O"),
+            Files = files,
+        }.Serialize());
         return recording;
     }
 
@@ -117,12 +116,12 @@ public sealed class InputRecording : IDisposable
     public void Played(long update, GameInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        Add(new JsonObject
+        Add(new RecordingLine
         {
-            ["update"] = update,
-            ["held"] = new JsonArray([.. input.Held.Select(action => action.Name).Order(StringComparer.Ordinal).Select(name => (JsonNode)name)]),
-            ["buttons"] = new JsonArray([.. input.ButtonsPressed.Select(button => (JsonNode)button)]),
-        });
+            Update = update,
+            Held = [.. input.Held.Select(action => action.Name).Order(StringComparer.Ordinal)],
+            Buttons = [.. input.ButtonsPressed],
+        }.Serialize());
     }
 
     /// <summary>
@@ -134,7 +133,7 @@ public sealed class InputRecording : IDisposable
         if (arrival is null || ReferenceEquals(arrival, _arrival))
             return;
         _arrival = arrival;
-        Add(new JsonObject { ["update"] = update, ["room"] = arrival.Room, ["entry"] = arrival.EntryPoint });
+        Add(new RecordingLine { Update = update, Room = arrival.Room, Entry = arrival.EntryPoint }.Serialize());
     }
 
     /// <summary>Writes the size of the picture, in the game's pixels, as of update <paramref name="update"/>, when it has changed.</summary>
@@ -143,7 +142,7 @@ public sealed class InputRecording : IDisposable
         if (_screen == (width, height))
             return;
         _screen = (width, height);
-        Add(new JsonObject { ["update"] = update, ["screen"] = new JsonArray(width, height) });
+        Add(new RecordingLine { Update = update, Screen = [width, height] }.Serialize());
     }
 
     /// <summary>Writes every line asked for, and throws what stopped the writing, if anything did.</summary>
@@ -158,14 +157,12 @@ public sealed class InputRecording : IDisposable
     }
 
     /// <summary>Hands a line to the writer, first throwing what stopped the writing, if anything did.</summary>
-    private void Add(JsonObject line)
+    private void Add(string line)
     {
         if (_failure is { } failure)
             throw new IOException($"The recording to {File} could not be written.", failure);
-        _lines.Add(line.ToJsonString(LineFormat));
+        _lines.Add(line);
     }
-
-    private static readonly JsonSerializerOptions LineFormat = new() { WriteIndented = false };
 
     /// <summary>
     /// The writer's thread: each line to the file, flushed. What stops it is kept for the game's thread to throw, as an

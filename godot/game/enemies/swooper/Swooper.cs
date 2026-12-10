@@ -22,44 +22,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Swooper : Enemy
 {
-    /// <summary>How near across Samus must come, in pixels, to set it off.</summary>
-    [Export, DataValue("reach")]
-    public int Reach { get; set; } = 192;
+    /// <inheritdoc/>
+    public override SwooperValues Values => (SwooperValues)base.Values;
 
-    /// <summary>How far it travels across each update of a swoop, as a number of pixels.</summary>
-    [Export, DataValue("across_speed")]
-    public double AcrossSpeed { get; set; } = 1;
-
-    /// <summary>The downward speed a swoop starts with.</summary>
-    [Export, DataValue("dive_speed")]
-    public double DiveSpeed { get; set; } = 7;
-
-    /// <summary>The downward speed a slow swoop starts with; the same as the other for one that never swoops slowly.</summary>
-    [Export, DataValue("slow_dive_speed")]
-    public double SlowDiveSpeed { get; set; } = 7;
-
-    /// <summary>The downward speed a swoop loses each update.</summary>
-    [Export, DataValue("lift")]
-    public double Lift { get; set; } = 0.125;
-
-    /// <summary>The upward speed its climb back starts with.</summary>
-    [Export, DataValue("return_speed")]
-    public double ReturnSpeed { get; set; } = 0.00390625;
-
-    /// <summary>The sound of a swoop beginning, by name.</summary>
-    [Export, DataValue("dive_sound")]
-    public string DiveSound { get; set; } = "";
-
-    /// <summary>The sound of the climb back beginning, by name.</summary>
-    [Export, DataValue("return_sound")]
-    public string ReturnSound { get; set; } = "";
-
-    /// <summary>
-    /// Whether it shows its idle on every update it stays perched. One that does not goes back to its idle only when
-    /// a timeline it is showing finishes, keeping its climb and its flames until then.
-    /// </summary>
-    [Export, DataValue("idles_whenever_perched")]
-    public bool IdlesWheneverPerched { get; set; }
+    /// <inheritdoc/>
+    protected override SwooperValues NewValues() => new();
 
     /// <summary>
     /// How its moves are tried, as the cartridge moves an enemy: only where each would end, and sloped ground that holds
@@ -122,17 +89,17 @@ public partial class Swooper : Enemy
             case Doing.Perched:
                 // Chance holds it back when the lowest digit of each half of the number drawn is clear.
                 bool heldBack = drawn.Part(0, 1) == 0 && drawn.Part(8, 1) == 0;
-                if (heldBack || Math.Abs(Target.X.Whole - Position.X.Whole) >= Reach)
+                if (heldBack || Math.Abs(Target.X.Whole - Position.X.Whole) >= Values.Reach)
                 {
-                    if (_finished || IdlesWheneverPerched)
+                    if (_finished || Values.IdlesWheneverPerched)
                         Play("idle");
                     _finished = false;
                     break;
                 }
 
                 // The same number picks a fast or a slow swoop.
-                double dive = drawn.Part(2, 1) == 1 ? SlowDiveSpeed : DiveSpeed;
-                Velocity = new PixelVelocity(TowardPlayer.Toward(Pixels.FromNumber(AcrossSpeed)), Pixels.FromNumber(dive));
+                double dive = drawn.Part(2, 1) == 1 ? Values.SlowDiveSpeed : Values.DiveSpeed;
+                Velocity = new PixelVelocity(TowardPlayer.Toward(Pixels.FromNumber(Values.AcrossSpeed)), Pixels.FromNumber(dive));
                 Play("takeoff");
                 _doing = Doing.TakingOff;
                 break;
@@ -143,7 +110,7 @@ public partial class Swooper : Enemy
                 _finished = false;
                 Play("dive");
                 _doing = Doing.Diving;
-                Sound(DiveSound);
+                Sound(Values.DiveSound);
                 break;
 
             case Doing.Diving:
@@ -155,7 +122,7 @@ public partial class Swooper : Enemy
                     break;
                 }
 
-                Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Lift));
+                Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Values.Lift));
                 if (Velocity.Y.IsNegative)
                     BeginClimb();
                 break;
@@ -173,7 +140,7 @@ public partial class Swooper : Enemy
                     break;
                 }
 
-                Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Lift));
+                Velocity = Velocity.WithY(Velocity.Y - Pixels.FromNumber(Values.Lift));
                 if (_finished)
                 {
                     _finished = false;
@@ -204,9 +171,9 @@ public partial class Swooper : Enemy
     /// <summary>Starts the climb back to the perch.</summary>
     private void BeginClimb()
     {
-        Velocity = Velocity.WithY(-Pixels.FromNumber(ReturnSpeed));
+        Velocity = Velocity.WithY(-Pixels.FromNumber(Values.ReturnSpeed));
         Play("climb_start");
         _doing = Doing.Climbing;
-        Sound(ReturnSound);
+        Sound(Values.ReturnSound);
     }
 }

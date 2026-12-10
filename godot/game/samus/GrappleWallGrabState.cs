@@ -84,7 +84,7 @@ public sealed class GrappleWallGrabState : PlayerState, ISamusLook
                 return null;
 
             // Let go, or the line lost: the window opens, and nothing else changes on this update.
-            _window = grapple?.Swing.WallJumpWindow ?? 0;
+            _window = grapple?.Swing.Numbers.WallJumpWindow ?? 0;
             return null;
         }
 
@@ -97,7 +97,7 @@ public sealed class GrappleWallGrabState : PlayerState, ISamusLook
         }
 
         _window--;
-        int probe = grapple?.Swing.WallJumpProbe ?? 0;
+        int probe = grapple?.Swing.Numbers.WallJumpProbe ?? 0;
         if (owner.IsWithinReachOfWall(owner.Facing, probe) && owner.JumpPressed)
         {
             // A wall jump, made on the update after, when the line ends.

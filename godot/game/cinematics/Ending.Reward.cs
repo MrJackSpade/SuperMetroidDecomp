@@ -155,8 +155,8 @@ public partial class Ending
             case Phase.Jump:
                 if (!StepJump())
                     break;
-                Session.Sounds.Request(Data().Text("shot_sound"), channel: "weapons", priority: SoundPriority.Essential);
-                ShowFloorPicture("shot_floor", new Vector2(104, 112), repeats: false);
+                Session.Sounds.Request(Data().ShotSound, channel: "weapons", priority: SoundPriority.Essential);
+                ShowFloorPicture(Data().ShotFloor, new Vector2(104, 112), repeats: false);
                 (_floorX, _floorY, _shotSize, _shotAngle, _shotHolding, _shotAge, _wait) = (-4, -8, 2304, 0, false, 0, 180);
                 _phase = Phase.Shot;
                 break;
@@ -174,7 +174,7 @@ public partial class Ending
 
             case Phase.Logo:
                 if (StepLogo())
-                    BeginLastWords("ending_item_percentage", Phase.ItemPercentage);
+                    BeginLastWords("ending_item_percentage", Data().LastWords.EndingItemPercentage, Phase.ItemPercentage);
                 break;
 
             case Phase.ItemPercentage:
@@ -186,8 +186,7 @@ public partial class Ending
                     PixelText percentage = _percentage ?? throw NotEntered();
                     percentage.Text = $"{ItemsFound,3}%";
                     percentage.Visible = true;
-                    (_subtitle ?? throw NotEntered()).Visible = Data().Get("last_words").Get("japanese_subtitle").List("languages")
-                        .Any(language => language.AsText() == PlayerSettings.Language.In(Session.Settings));
+                    (_subtitle ?? throw NotEntered()).Visible = Data().LastWords.JapaneseSubtitle.Languages.Contains(PlayerSettings.Language.In(Session.Settings));
                     (_percentageShown, _wait) = (true, PercentageUpdates);
                     break;
                 }
@@ -209,7 +208,7 @@ public partial class Ending
                 if (--_wait <= 0)
                 {
                     // As her sign-off begins the game is recorded as completed, beside the saved games.
-                    BeginLastWords("ending_final_message", Phase.FinalMessage);
+                    BeginLastWords("ending_final_message", Data().LastWords.EndingFinalMessage, Phase.FinalMessage);
                     Session.Saves.MarkCompleted();
                 }
 
@@ -388,9 +387,9 @@ public partial class Ending
         sprites.AddChild(_logoPicture);
         sprites.MoveChild(_logoPicture, StarField().GetIndex() + 1);
         _logoPicture.Bind(Session.Content);
-        _logoPicture.Show(Data().Text("logo"));
+        _logoPicture.Show(Data().Logo);
         _logoCrossfade = null;
-        _logoPieceColours = ColourChange.Read(Data().Get("logo_piece_colours"));
+        _logoPieceColours = ContentLibrary.Made(DataFile, () => ColourChange.From(Data().LogoPieceColours));
         _phase = Phase.Logo;
     }
 
@@ -465,7 +464,7 @@ public partial class Ending
     /// </summary>
     private void BeginLogoCrossfade()
     {
-        var crossfade = new ColourSteps(Data().Get("logo_crossfade"), LogoCrossfadeSource);
+        var crossfade = ContentLibrary.Made(DataFile, () => new ColourSteps(Data().LogoCrossfade, LogoCrossfadeSource));
         crossfade.ShowOn(_logoPicture ?? throw NotEntered());
         foreach (CinematicSprite piece in _logoHalves.Select(half => half.Half).Concat(_logoCircles))
             crossfade.ShowOn(piece);
@@ -476,15 +475,15 @@ public partial class Ending
     /// Starts typing one of her last pieces of text. The share of items found, once typed and moved down, stays shown
     /// beneath her sign-off.
     /// </summary>
-    private void BeginLastWords(string words, Phase phase)
+    private void BeginLastWords(string words, LastWordsLineData line, Phase phase)
     {
         CanvasLayer picture = _picture ?? throw NotEntered();
-        DataNode lastWords = Data().Get("last_words"), line = lastWords.Get(words);
+        LastWordsData lastWords = Data().LastWords;
         if (phase == Phase.ItemPercentage)
             _wordsDrop = 0;
         _lastWords = new PixelText
         {
-            Name = "LastWords", Font = PixelFont.Read(Session.Content, line.Text("font")), Position = new Vector2(0, line.Int("y") + _wordsDrop), Size = new Vector2(256, 0),
+            Name = "LastWords", Font = PixelFont.Read(Session.Content, line.Font), Position = new Vector2(0, line.Y + _wordsDrop), Size = new Vector2(256, 0),
             HorizontalAlignment = HorizontalAlignment.Center, Text = Session.Text.Get(words), VisibleCharacters = 0,
         };
         picture.AddChild(_lastWords);
@@ -493,17 +492,17 @@ public partial class Ending
         if (phase != Phase.ItemPercentage)
             return;
 
-        DataNode figures = lastWords.Get("percentage");
+        PlacedFontData figures = lastWords.Percentage;
         _percentage = new PixelText
         {
-            Name = "Percentage", Font = PixelFont.Read(Session.Content, figures.Text("font")), Position = new Vector2(figures.Int("x"), figures.Int("y")), Visible = false,
+            Name = "Percentage", Font = PixelFont.Read(Session.Content, figures.Font), Position = new Vector2(figures.X, figures.Y), Visible = false,
         };
         picture.AddChild(_percentage);
-        DataNode subtitle = lastWords.Get("japanese_subtitle");
+        EndingSubtitleData subtitle = lastWords.JapaneseSubtitle;
         _subtitle = new Sprite2D
         {
-            Name = "Subtitle", Centered = false, Texture = Session.Content.LoadTexture(subtitle.Text("picture")),
-            Position = new Vector2(subtitle.Int("x"), subtitle.Int("y")), TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false,
+            Name = "Subtitle", Centered = false, Texture = Session.Content.LoadTexture(subtitle.Picture),
+            Position = new Vector2(subtitle.X, subtitle.Y), TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false,
         };
         picture.AddChild(_subtitle);
     }

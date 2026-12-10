@@ -12,10 +12,10 @@ namespace Engine.Ui;
 public readonly record struct MessagePauseUpdate(bool MusicTurn, int SoundTurns, bool OpensRoom)
 {
     /// <summary>Reads an update from its group in a style's data file.</summary>
-    public static MessagePauseUpdate Read(DataNode data)
+    public static MessagePauseUpdate From(MessagePauseUpdateData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        var update = new MessagePauseUpdate(data.Flag("music"), data.Int("sound_turns"), data.Flag("opens_room"));
-        return update.SoundTurns >= 0 ? update : throw data.Problem("gives the sounds fewer turns than none");
+        var update = new MessagePauseUpdate(data.Music, data.SoundTurns, data.OpensRoom);
+        return update.SoundTurns >= 0 ? update : throw new InvalidDataException("An update of a message box's pause gives the sounds fewer turns than none.");
     }
 }

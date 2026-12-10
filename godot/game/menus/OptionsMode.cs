@@ -60,7 +60,7 @@ public partial class OptionsMode : GameMode
     }
 
     private readonly List<string> _specialRows = [];
-    private DataNode? _data;
+    private OptionsMenuData? _data;
     private Sprite2D? _pagePicture;
     private Sprite2D? _heading;
     private Node2D? _laidOver;
@@ -97,17 +97,18 @@ public partial class OptionsMode : GameMode
     /// <inheritdoc/>
     protected override void Enter()
     {
-        _data = Session.Content.ReadData(DataFile);
-        _specialRows.AddRange(_data.List("special_rows").Select(row => row.AsText()));
+        _data = new OptionsMenuData();
+        Session.Content.ReadData(DataFile, _data.Deserialize);
+        _specialRows.AddRange(_data.SpecialRows);
         var layer = new ScreenLayer { Name = "Screen", Layer = 10 };
         AddChild(layer);
-        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Backdrop) };
         layer.AddChild(backdrop);
         // Space reaches on across the wide screen, the stars beside the planet mirrored beyond the standard one's sides (#4435).
         layer.AddChild(new WidePicture
         {
-            Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Text("background")),
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.Int("background_stars_width"),
+            Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Background),
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.BackgroundStarsWidth,
         });
         _pagePicture = new Sprite2D { Name = "Page", Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         layer.AddChild(_pagePicture);
@@ -115,7 +116,7 @@ public partial class OptionsMode : GameMode
         layer.AddChild(_laidOver);
         _heading = new Sprite2D { Name = "Heading", Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         layer.AddChild(_heading);
-        _cursor = CinematicSprite.Of(Session.Content, TimelineSet.ReadFrom(_data).Get("cursor"), PixelPosition.Origin);
+        _cursor = CinematicSprite.Of(Session.Content, ContentLibrary.Made(DataFile, () => TimelineSet.From(DataFile, _data.Timelines)).Get("cursor"), PixelPosition.Origin);
         _cursor.Name = "Cursor";
         _cursor.Visible = false;
         layer.AddChild(_cursor);
@@ -124,7 +125,7 @@ public partial class OptionsMode : GameMode
         _mapping = new ButtonMapping(Session, keepsMenuDirections: true);
         Show(Page.Primary);
         // Its fades go a level of brightness an update, by the engine's own stepped fade.
-        _levels = _data.Int("fade_levels");
+        _levels = _data.FadeLevels;
         _fade.Levels = _levels;
         _fade.FadeIn(_levels);
     }
@@ -143,7 +144,7 @@ public partial class OptionsMode : GameMode
     /// Whether the cursor shows as the update ends: as in the old game, not while the screen holds black as it is come
     /// to, while a page turns, or as a game starts.
     /// </summary>
-    private bool CursorShows => (_page != Page.Buttons || _buttonsScroll == _buttonsScrollTo) && _blackUpdates >= ScreenData().Int("entry_black_updates") && !_starting && !_cursorHidden;
+    private bool CursorShows => (_page != Page.Buttons || _buttonsScroll == _buttonsScrollTo) && _blackUpdates >= ScreenData().EntryBlackUpdates && !_starting && !_cursorHidden;
 
     /// <summary>Plays one update of the options, and says the mode to go to.</summary>
     private GameMode Play(GameInput input)
@@ -155,7 +156,7 @@ public partial class OptionsMode : GameMode
 
         // As the old game's options are come to, they hold black a few updates before fading in, the cursor still on
         // the first of them.
-        if (_blackUpdates < ScreenData().Int("entry_black_updates"))
+        if (_blackUpdates < ScreenData().EntryBlackUpdates)
         {
             if (_blackUpdates++ > 0)
                 cursor.Step();
@@ -224,7 +225,7 @@ public partial class OptionsMode : GameMode
 
         if (!Confirms(input))
             return;
-        Sound("select_sound");
+        Sound(menu => menu.SelectSound);
         switch (PrimaryRows[_row])
         {
             case "start_game":
@@ -263,7 +264,7 @@ public partial class OptionsMode : GameMode
         // On its way from one end to the other the page moves a step an update and takes nothing asked of it.
         if (_buttonsScroll != _buttonsScrollTo)
         {
-            int step = ScreenData().Int("buttons_scroll_step");
+            int step = ScreenData().ButtonsScrollStep;
             _buttonsScroll += _buttonsScrollTo > _buttonsScroll ? step : -step;
             ShowButtonsScroll();
             return;
@@ -272,14 +273,14 @@ public partial class OptionsMode : GameMode
         if (MovesRow(input, PlayActions.Count + 2))
         {
             // The last two rows lie below the screen until the page is scrolled up to them.
-            _buttonsScrollTo = _row >= PlayActions.Count ? ScreenData().Int("buttons_scroll") : 0;
+            _buttonsScrollTo = _row >= PlayActions.Count ? ScreenData().ButtonsScroll : 0;
             PlaceCursor();
             return;
         }
 
         if (pressed is null)
             return;
-        Sound("select_sound");
+        Sound(menu => menu.SelectSound);
         if (_row < PlayActions.Count)
         {
             if (Mapping().Bind(Data.Actions.Play[_row], pressed))
@@ -308,14 +309,14 @@ public partial class OptionsMode : GameMode
             PlaceCursor();
         if (input.WasPressed(GameAction.Cancel))
         {
-            Sound("select_sound");
+            Sound(menu => menu.SelectSound);
             FadeOutTo(() => Turn(Page.Primary));
             return;
         }
 
         if (!Confirms(input) && !input.WasPressed(GameAction.MenuLeft) && !input.WasPressed(GameAction.MenuRight))
             return;
-        Sound("select_sound");
+        Sound(menu => menu.SelectSound);
         if (_row >= _specialRows.Count)
         {
             FadeOutTo(() => Turn(Page.Primary));
@@ -346,7 +347,7 @@ public partial class OptionsMode : GameMode
         if (step == 0)
             return false;
         _row = (_row + step) % rows;
-        Sound("move_sound");
+        Sound(menu => menu.MoveSound);
         return true;
     }
 
@@ -395,7 +396,7 @@ public partial class OptionsMode : GameMode
     {
         _page = page;
         _row = 0;
-        DataNode data = ScreenData();
+        OptionsMenuData data = ScreenData();
         string language = Settings.PlayerSettings.Language.In(Session.Settings);
         Node2D laid = _laidOver ?? throw NotShown();
         foreach (Node old in laid.GetChildren())
@@ -412,18 +413,18 @@ public partial class OptionsMode : GameMode
         {
             case Page.Primary:
                 heading = "primary";
-                picture.Texture = Session.Content.LoadTexture(data.Text("primary"));
-                laid.AddChild(Laid("Language", data.Get("languages").Get(language)));
+                picture.Texture = Session.Content.LoadTexture(data.Primary);
+                laid.AddChild(Laid("Language", data.Languages[language]));
                 break;
             case Page.Special:
                 heading = "special";
-                picture.Texture = Session.Content.LoadTexture(data.Get("special").Text(language));
+                picture.Texture = Session.Content.LoadTexture(data.Special[language]);
                 foreach (string row in _specialRows)
-                    laid.AddChild(Laid(row, data.Get("toggles").Get(language).Get(row).Get(SpecialSetting(row).In(Session.Settings) ? "on" : "off")));
+                    laid.AddChild(Laid(row, SpecialSetting(row).In(Session.Settings) ? data.Toggles[language][row].On : data.Toggles[language][row].Off));
                 break;
             case Page.Buttons:
                 heading = "controller";
-                picture.Texture = Session.Content.LoadTexture(data.Get("controller").Text(language));
+                picture.Texture = Session.Content.LoadTexture(data.Controller[language]);
 
                 // A control set here has one button. One that still has its standard two, a key and a controller's,
                 // keeps the one of the device the player came to the page on.
@@ -435,11 +436,11 @@ public partial class OptionsMode : GameMode
                 throw new InvalidOperationException($"The options have no page {page}.");
         }
 
-        DataNode shown = data.Get("headings").Get(heading);
+        PlacedPictureData shown = data.Headings[heading];
         Sprite2D top = _heading ?? throw NotShown();
-        top.Texture = Session.Content.LoadTexture(shown.Text("picture"));
-        _headingY = shown.Int("y");
-        top.Position = new Vector2(shown.Int("x"), _headingY);
+        top.Texture = Session.Content.LoadTexture(shown.Picture);
+        _headingY = shown.Y;
+        top.Position = new Vector2(shown.X, _headingY);
         PlaceCursor();
     }
 
@@ -466,7 +467,7 @@ public partial class OptionsMode : GameMode
             old.QueueFree();
         }
 
-        IReadOnlyList<DataNode> places = ScreenData().List("button_names");
+        List<PlaceData> places = ScreenData().ButtonNames;
         if (places.Count != PlayActions.Count)
             throw new InvalidOperationException($"The options' data places the names of {places.Count} buttons, and play has {PlayActions.Count} actions to bind.");
         var names = new Node2D { Name = ButtonNamesNode, Position = new Vector2(0, -_buttonsScroll) };
@@ -475,7 +476,7 @@ public partial class OptionsMode : GameMode
         for (int row = 0; row < PlayActions.Count; row++)
         {
             // One line in the game's font, where the cartridge's page names its own controller's button.
-            var name = new ChoiceList { Name = $"Button{row + 1}", Font = Session.Font, Mark = "", Position = new Vector2(places[row].Int("x"), places[row].Int("y")) };
+            var name = new ChoiceList { Name = $"Button{row + 1}", Font = Session.Font, Mark = "", Position = new Vector2(places[row].X, places[row].Y) };
             names.AddChild(name);
             name.Present([InFont(string.Join(", ", options.ButtonsOf(PlayActions[row])))]);
         }
@@ -491,26 +492,26 @@ public partial class OptionsMode : GameMode
     /// <summary>Puts the cursor beside the row it points at.</summary>
     private void PlaceCursor()
     {
-        DataNode at;
+        PlaceData at;
         if (_page == Page.Buttons)
         {
-            at = ScreenData().List("button_rows")[_row];
+            at = ScreenData().ButtonRows[_row];
         }
         else
         {
             string place = _page == Page.Primary
                 ? "cursor_" + PrimaryRows[_row]
                 : _row < _specialRows.Count ? "cursor_special_" + _specialRows[_row] : "cursor_special_exit";
-            at = ScreenData().Get("places").Get(place);
+            at = ScreenData().Places[place];
         }
 
         CinematicSprite cursor = _cursor ?? throw NotShown();
-        cursor.Place = PixelPosition.FromWhole(at.Int("x"), at.Int("y"));
+        cursor.Place = PixelPosition.FromWhole(at.X, at.Y);
         cursor.ShowPlace();
     }
 
     /// <summary>A picture the data places by its corner.</summary>
-    private Sprite2D Laid(string name, DataNode placed) => Picture(name, placed.Text("picture"), placed.Int("x"), placed.Int("y"));
+    private Sprite2D Laid(string name, PlacedPictureData placed) => Picture(name, placed.Picture, placed.X, placed.Y);
 
     private Sprite2D Picture(string name, string file, int x, int y) => new()
     {
@@ -521,11 +522,11 @@ public partial class OptionsMode : GameMode
         Position = new Vector2(x, y),
     };
 
-    private void Sound(string name) => Session.Sounds.Request(ScreenData().Text(name), channel: "menu");
+    private void Sound(Func<OptionsMenuData, string> sound) => Session.Sounds.Request(sound(ScreenData()), channel: "menu");
 
     private ButtonMapping Mapping() => _mapping ?? throw NotShown();
 
-    private DataNode ScreenData() => _data ?? throw NotShown();
+    private OptionsMenuData ScreenData() => _data ?? throw NotShown();
 
     private static InvalidOperationException NotShown() => new("The options have not been shown.");
 }

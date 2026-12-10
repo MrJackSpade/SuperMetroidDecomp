@@ -69,7 +69,9 @@ public partial class ColourEffect : RoomEffect
     {
         if (StepsFile.Length == 0)
             throw new InvalidOperationException($"The colour effect \"{Name}\" names no file of steps.");
-        _colours = new ColourSteps(room.Content.ReadData(StepsFile), Name);
+        var steps = new ColourStepsData();
+        room.Content.ReadData(StepsFile, steps.Deserialize);
+        _colours = ContentLibrary.Made(StepsFile, () => new ColourSteps(steps, Name));
         if (OnTerrain)
             _colours.ShowOn(room.Terrain);
         if (OnBackdrops)

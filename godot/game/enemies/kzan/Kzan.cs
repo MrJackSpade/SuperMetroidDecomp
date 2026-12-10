@@ -13,6 +13,12 @@ namespace Game.Enemies;
 /// <remarks>Its timeline is "idle". Its solid collider is its top and its hitbox its spiked underside.</remarks>
 public partial class Kzan : Enemy
 {
+    /// <inheritdoc/>
+    public override KzanValues Values => (KzanValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override KzanValues NewValues() => new();
+
     /// <summary>The speed its drop starts at, as a number of pixels an update.</summary>
     [Export]
     public double FallSpeed { get; set; } = 1;
@@ -24,26 +30,6 @@ public partial class Kzan : Enemy
     /// <summary>How far it drops, in pixels.</summary>
     [Export]
     public int FallDistance { get; set; } = 64;
-
-    /// <summary>How many updates it rests at the bottom.</summary>
-    [Export, DataValue("rise_wait")]
-    public int RiseWait { get; set; } = 64;
-
-    /// <summary>How far it climbs each update, as a number of pixels.</summary>
-    [Export, DataValue("rise_speed")]
-    public double RiseSpeed { get; set; } = 0.5;
-
-    /// <summary>The speed its drop gains each update.</summary>
-    [Export, DataValue("fall_quickening")]
-    public double FallQuickening { get; set; } = 0.0625;
-
-    /// <summary>The fastest it drops.</summary>
-    [Export, DataValue("fastest_fall")]
-    public double FastestFall { get; set; } = 4;
-
-    /// <summary>The sound of it reaching the bottom, by name.</summary>
-    [Export, DataValue("landing_sound")]
-    public string LandingSound { get; set; } = "";
 
     private enum Doing
     {
@@ -108,13 +94,13 @@ public partial class Kzan : Enemy
                 if (fallen.Whole >= _bottom)
                 {
                     fallen = fallen.WithWhole(_bottom);
-                    _rest = Countdown.Of(RiseWait);
+                    _rest = Countdown.Of(Values.RiseWait);
                     _doing = Doing.WaitingToRise;
-                    Sound(LandingSound);
+                    Sound(Values.LandingSound);
                 }
 
                 MoveTo(fallen);
-                Pixels faster = _speed + Pixels.FromNumber(FallQuickening), fastest = Pixels.FromNumber(FastestFall);
+                Pixels faster = _speed + Pixels.FromNumber(Values.FallQuickening), fastest = Pixels.FromNumber(Values.FastestFall);
                 _speed = faster < fastest ? faster : fastest;
                 return;
 
@@ -127,7 +113,7 @@ public partial class Kzan : Enemy
                 return;
 
             case Doing.Rising:
-                Pixels risen = Position.Y - Pixels.FromNumber(RiseSpeed);
+                Pixels risen = Position.Y - Pixels.FromNumber(Values.RiseSpeed);
                 if (risen.Whole < _top)
                 {
                     risen = risen.WithWhole(_top);

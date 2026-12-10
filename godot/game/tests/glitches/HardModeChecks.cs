@@ -86,7 +86,7 @@ public sealed class HardModeChecks
     {
         using var play = Play("hard_drops");
         GameSession session = play.Session;
-        PickupType Read(string name) => PickupType.Read(session.Content.ReadData($"pickups/{name}.json"));
+        PickupType Read(string name) => PickupType.Read(session.Content, $"pickups/{name}.json");
         PickupType small = Read("small_energy"), big = Read("big_energy"), missile = Read("missile"), super = Read("super_missile"), bomb = Read("power_bomb");
         foreach (PickupType each in new[] { small, big, missile, super, bomb })
             Expect.True(ReferenceEquals(each, session.Definition.DropLeft(session, each)), $"on Normal {each.Name} is left as rolled");

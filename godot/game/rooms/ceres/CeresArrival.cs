@@ -76,8 +76,8 @@ public partial class CeresArrival : RoomSequence
             // its enemies launch in front, before the enemies that stand there.
             RoomDepth.Stand(pad, Standing.Foremost);
             RoomDepth.Stand(platform, Standing.Foremost);
-            _pad = new TimelinePlayer(FrameTimeline.Read(room.Content.ReadData(PadTimeline)));
-            _platform = new TimelinePlayer(FrameTimeline.Read(room.Content.ReadData(PlatformTimeline)));
+            _pad = new TimelinePlayer(FrameTimeline.Read(room.Content, PadTimeline));
+            _platform = new TimelinePlayer(FrameTimeline.Read(room.Content, PlatformTimeline));
             platform.Position = new Vector2(samus.Position.X.Whole, PlatformY);
             pad.SetShown(true);
             platform.SetShown(true);

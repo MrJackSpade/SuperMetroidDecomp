@@ -18,25 +18,15 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "slow" and, once it has been hit, "fast".</remarks>
 public partial class Kago : Enemy
 {
+    /// <inheritdoc/>
+    public override KagoValues Values => (KagoValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override KagoValues NewValues() => new();
+
     /// <summary>How many hits it survives; the one after that removes it.</summary>
     [Export]
     public int HitCount { get; set; } = 4;
-
-    /// <summary>How hard each hit shakes the room.</summary>
-    [Export, DataValue("shake_strength")]
-    public int ShakeStrength { get; set; } = 1;
-
-    /// <summary>How many updates each hit shakes the room for.</summary>
-    [Export, DataValue("shake_updates")]
-    public int ShakeUpdates { get; set; } = 16;
-
-    /// <summary>The way each hit shakes the room: "across", "down" or "both".</summary>
-    [Export, DataValue("shake_way")]
-    public string ShakeWayName { get; set; } = "across";
-
-    /// <summary>What of the room each hit shakes: "tiles", "tiles_and_backdrops", "everything" or "backdrops_and_things".</summary>
-    [Export, DataValue("shake_reach")]
-    public string ShakeReachName { get; set; } = "tiles";
 
     private int _hits;
 
@@ -86,20 +76,7 @@ public partial class Kago : Enemy
     /// </summary>
     private void Struck(bool dying)
     {
-        Room.Shake(ShakeStrength, ShakeUpdates, ShakeWayName switch
-        {
-            "across" => ShakeWay.Across,
-            "down" => ShakeWay.Down,
-            "both" => ShakeWay.Both,
-            _ => throw new InvalidOperationException($"The Kago \"{Name}\" shakes the room \"{ShakeWayName}\", which is no way a room shakes."),
-        }, ShakeReachName switch
-        {
-            "tiles" => ShakeReach.Tiles,
-            "tiles_and_backdrops" => ShakeReach.TilesAndBackdrops,
-            "everything" => ShakeReach.Everything,
-            "backdrops_and_things" => ShakeReach.BackdropsAndThings,
-            _ => throw new InvalidOperationException($"The Kago \"{Name}\" shakes \"{ShakeReachName}\" of the room, which is no reach a shake has."),
-        });
+        Room.Shake(Values.ShakeStrength, Values.ShakeUpdates, Values.ShakeWay, Values.ShakeReach);
         if (_hits == 0)
             Play("fast");
         _hits++;

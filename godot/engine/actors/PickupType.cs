@@ -65,22 +65,35 @@ public sealed class PickupType
     }
 
     /// <summary>Reads a pickup type from its data file.</summary>
-    public static PickupType Read(DataNode data)
+    /// <summary>The kind of pickup the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
+    public static PickupType Read(ContentLibrary content, string path)
     {
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new PickupTypeData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
+    }
+
+    /// <summary>The kind of pickup <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">It gives a quantity, a lifetime or a size that is not positive.</exception>
+    public static PickupType From(PickupTypeData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
         var type = new PickupType
         {
-            Name = data.Text("name"),
-            AddsTo = data.Text("adds_to"),
-            ThenTo = data.Has("then_to") ? data.Text("then_to") : "",
-            Quantity = data.Int("quantity"),
-            LastsUpdates = data.Int("lasts_updates"),
-            Size = data.Has("size") ? data.Int("size") : 8,
-            Picture = data.Has("picture") ? data.Text("picture") : "",
-            Timeline = data.Has("timeline") ? data.Text("timeline") : "",
-            Sound = data.Has("sound") ? data.Text("sound") : "",
+            Name = data.Name,
+            AddsTo = data.AddsTo,
+            ThenTo = data.ThenTo ?? "",
+            Quantity = data.Quantity,
+            LastsUpdates = data.LastsUpdates,
+            Size = data.Size ?? 8,
+            Picture = data.Picture ?? "",
+            Timeline = data.Timeline ?? "",
+            Sound = data.Sound ?? "",
         };
         if (type.Quantity <= 0 || type.LastsUpdates <= 0 || type.Size <= 0)
-            throw data.Problem("gives a quantity, a lifetime or a size that is not positive");
+            throw new InvalidDataException($"The pickup {data.Name} gives a quantity, a lifetime or a size that is not positive.");
         return type;
     }
 }

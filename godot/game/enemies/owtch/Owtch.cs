@@ -18,6 +18,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Owtch : Enemy
 {
+    /// <inheritdoc/>
+    public override OwtchValues Values => (OwtchValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override OwtchValues NewValues() => new();
+
     /// <summary>What an Owtch is doing.</summary>
     public enum Doing
     {
@@ -56,14 +62,6 @@ public partial class Owtch : Enemy
     [Export]
     public int TravelDistance { get; set; } = 32;
 
-    /// <summary>How deep it burrows, in pixels, a pixel an update.</summary>
-    [Export, DataValue("burial_depth")]
-    public int BurialDepth { get; set; } = 16;
-
-    /// <summary>Out of 256, how likely it is on any update of walking to start burrowing.</summary>
-    [Export, DataValue("sink_chance")]
-    public int SinkChance { get; set; } = 6;
-
     private Doing _doing;
     private Countdown _underground;
     private Countdown _burrow;
@@ -84,9 +82,9 @@ public partial class Owtch : Enemy
             _ => throw new InvalidOperationException($"The Owtch \"{Name}\" cannot start by {StartsBy}."),
         });
         if (_doing == Doing.Underground)
-            Position += PixelOffset.FromWhole(0, BurialDepth);
+            Position += PixelOffset.FromWhole(0, Values.BurialDepth);
         else if (_doing == Doing.Sinking)
-            _burrow = Countdown.Of(BurialDepth);
+            _burrow = Countdown.Of(Values.BurialDepth);
     }
 
     /// <inheritdoc/>
@@ -143,7 +141,7 @@ public partial class Owtch : Enemy
                 if (_underground.IsRunning)
                     return;
                 _doing = Doing.Rising;
-                _burrow = Countdown.Of(BurialDepth);
+                _burrow = Countdown.Of(Values.BurialDepth);
                 return;
 
             case Doing.Sinking:
@@ -176,9 +174,9 @@ public partial class Owtch : Enemy
     /// <summary>By chance, a fresh number each update of walking, starts it burrowing.</summary>
     private void MaybeSink()
     {
-        if (((Random.Draw().Part(0, 8) + Updates) & 0xFF) >= SinkChance)
+        if (((Random.Draw().Part(0, 8) + Updates) & 0xFF) >= Values.SinkChance)
             return;
         _doing = Doing.Sinking;
-        _burrow = Countdown.Of(BurialDepth);
+        _burrow = Countdown.Of(Values.BurialDepth);
     }
 }

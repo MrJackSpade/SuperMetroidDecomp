@@ -41,24 +41,25 @@ public sealed class PixelFont
     public static PixelFont Read(ContentLibrary content, string file)
     {
         ArgumentNullException.ThrowIfNull(content);
-        DataNode data = content.ReadData(file);
-        var cell = new Vector2I(data.Get("cell").Int("width"), data.Get("cell").Int("height"));
+        var data = new PixelFontData();
+        content.ReadData(file, data.Deserialize);
+        var cell = new Vector2I(data.Cell.Width, data.Cell.Height);
         if (cell.X <= 0 || cell.Y <= 0)
-            throw data.Get("cell").Problem("must be a positive number of pixels each way");
-        string characters = data.Text("characters");
+            throw new ContentException(file, "gives a cell that is not a positive number of pixels each way.");
+        string characters = data.Characters;
         var cells = new Dictionary<char, int>();
         for (int index = 0; index < characters.Length; index++)
         {
             if (!cells.TryAdd(characters[index], index))
-                throw data.Get("characters").Problem($"lists the character \"{characters[index]}\" twice");
+                throw new ContentException(file, $"lists the character \"{characters[index]}\" twice.");
         }
 
-        Texture2D picture = content.LoadTexture(data.Text("picture"));
+        Texture2D picture = content.LoadTexture(data.Picture);
         if (picture.GetWidth() < cell.X * characters.Length || picture.GetHeight() < cell.Y)
-            throw data.Problem($"lists {characters.Length} characters of {cell.X} by {cell.Y}, which its picture is too small to hold");
-        int lineHeight = data.Has("line_height") ? data.Int("line_height") : cell.Y;
+            throw new ContentException(file, $"lists {characters.Length} characters of {cell.X} by {cell.Y}, which its picture is too small to hold.");
+        int lineHeight = data.LineHeight ?? cell.Y;
         if (lineHeight <= 0)
-            throw data.Get("line_height").Problem("must be a positive number of pixels");
+            throw new ContentException(file, "gives a line height that is not a positive number of pixels.");
         return new PixelFont(file, picture, cell, lineHeight, cells);
     }
 

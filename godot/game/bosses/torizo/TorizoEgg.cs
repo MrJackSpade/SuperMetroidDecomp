@@ -16,17 +16,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class TorizoEgg : CuedProjectile
 {
-    /// <summary>How many updates it bounces before it hatches.</summary>
-    [Export, DataValue("hatch_updates")]
-    public int HatchUpdates { get; set; } = 67;
+    /// <inheritdoc/>
+    public override TorizoEggValues Values => (TorizoEggValues)base.Values;
 
-    /// <summary>The speed it gains each update, falling or charging, as a number of pixels.</summary>
-    [Export, DataValue("quickening")]
-    public double Quickening { get; set; } = 0.1875;
-
-    /// <summary>The speed across a bounce on the floor costs it.</summary>
-    [Export, DataValue("bounce_drag")]
-    public double BounceDrag { get; set; } = 0.125;
+    /// <inheritdoc/>
+    protected override TorizoEggValues NewValues() => new();
 
     private enum Doing
     {
@@ -63,11 +57,11 @@ public partial class TorizoEgg : CuedProjectile
     /// <inheritdoc/>
     protected override void Move(Room room)
     {
-        Pixels gain = Pixels.FromNumber(Quickening);
+        Pixels gain = Pixels.FromNumber(Values.Quickening);
         switch (_doing)
         {
             case Doing.Bouncing:
-                if (++_age == HatchUpdates)
+                if (++_age == Values.HatchUpdates)
                 {
                     ShowTimeline(_laid == Facing.Right ? "hatching_right" : "hatching_left");
                     Speed = Speed.WithX(_facing.Toward(Pixels.FromWhole(1)));
@@ -81,7 +75,7 @@ public partial class TorizoEgg : CuedProjectile
                 }
 
                 if (MoveDownMeetingTerrain(room, Speed.Y) && !Speed.Y.IsNegative)
-                    Speed = new PixelVelocity(Dragged(Speed.X, Pixels.FromNumber(BounceDrag)), -Speed.Y);
+                    Speed = new PixelVelocity(Dragged(Speed.X, Pixels.FromNumber(Values.BounceDrag)), -Speed.Y);
                 Speed = Speed.WithY(Speed.Y + gain);
                 if (IsRunaway(Speed.Y))
                     Leave(room);

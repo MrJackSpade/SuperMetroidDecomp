@@ -20,57 +20,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Metroid : Enemy
 {
+    /// <inheritdoc/>
+    public override MetroidValues Values => (MetroidValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MetroidValues NewValues() => new();
+
     /// <summary>How much ice damage freezes it.</summary>
     [Export]
     public int IceDamageToFreeze { get; set; }
-
-    /// <summary>How far above Samus's middle it aims and clamps on, in pixels.</summary>
-    [Export, DataValue("aim_above")]
-    public int AimAbove { get; set; } = 8;
-
-    /// <summary>How near that spot it must be, in pixels across and down, to clamp on.</summary>
-    [Export, DataValue("latch_distance")]
-    public int LatchDistance { get; set; } = 8;
-
-    /// <summary>The fastest it flies, in pixels an update.</summary>
-    [Export, DataValue("fastest_chase")]
-    public int FastestChase { get; set; } = 3;
-
-    /// <summary>How many updates it stays frozen.</summary>
-    [Export, DataValue("frozen_updates")]
-    public int FrozenUpdates { get; set; } = 400;
-
-    /// <summary>The energy it drains each update it touches Samus, in hundredths of a point, before her suit lessens it.</summary>
-    [Export, DataValue("drain_hundredths")]
-    public int DrainHundredths { get; set; } = 75;
-
-    /// <summary>How many updates pass between the sounds of it feeding.</summary>
-    [Export, DataValue("feeding_sound_every")]
-    public int FeedingSoundEvery { get; set; } = 8;
-
-    /// <summary>The least energy Samus must have for its feeding to be heard.</summary>
-    [Export, DataValue("feeding_sound_least_energy")]
-    public int FeedingSoundLeastEnergy { get; set; } = 30;
-
-    /// <summary>The sound of it feeding, by name.</summary>
-    [Export, DataValue("feeding_sound")]
-    public string FeedingSound { get; set; } = "";
-
-    /// <summary>The sound of a shot knocking it back, by name.</summary>
-    [Export, DataValue("recoil_sound")]
-    public string RecoilSound { get; set; } = "";
-
-    /// <summary>How many things it drops when it is destroyed, scattered about where it was, beside its death's own drop.</summary>
-    [Export, DataValue("drop_count")]
-    public int DropCount { get; set; } = 5;
-
-    /// <summary>How many updates an ice shot that lands on it, unfrozen, makes it flash.</summary>
-    [Export, DataValue("ice_flash_updates")]
-    public int IceFlashUpdates { get; set; } = 4;
-
-    /// <summary>How many updates it flashes for on each turn it is frozen while its count of escape moves runs on.</summary>
-    [Export, DataValue("escape_flash_updates")]
-    public int EscapeFlashUpdates { get; set; } = 2;
 
     private static readonly (int X, int Y)[] EscapeMoves = [(2, 0), (0, 2), (-2, 0), (0, -2)];
 
@@ -91,13 +49,13 @@ public partial class Metroid : Enemy
     private TimelinePlayer? _shell;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _cries.Clear();
-        _cries.AddRange(data.List("cries").Select(cry => cry.AsText()));
+        _cries.AddRange(Values.Cries);
         if (_cries.Count != 8)
-            throw data.Problem("must list eight cries");
+            throw new InvalidDataException("A Metroid must be given eight cries.");
     }
 
     /// <inheritdoc/>
@@ -180,18 +138,18 @@ public partial class Metroid : Enemy
         Play("chasing", restart: true);
         if (hit.Carries(new HitKind(HitKinds.Ice)))
         {
-            FlashFor(IceFlashUpdates);
+            FlashFor(Values.IceFlashUpdates);
             if (hit.Damage >= _iceLeft)
             {
                 _iceLeft = 0;
-                BeginStatus(Frozen, FrozenUpdates);
+                BeginStatus(Frozen, Values.FrozenUpdates);
                 return;
             }
 
             _iceLeft -= hit.Damage;
         }
 
-        Sound(RecoilSound);
+        Sound(Values.RecoilSound);
     }
 
     /// <summary>
@@ -206,7 +164,7 @@ public partial class Metroid : Enemy
     /// </summary>
     private void Drain(Samus samus)
     {
-        int taken = _drained.Take(DrainHundredths, samus.SuitDivisor, samus.Inventory.Amount(Inventory.Energy));
+        int taken = _drained.Take(Values.DrainHundredths, samus.SuitDivisor, samus.Inventory.Amount(Inventory.Energy));
         if (taken > 0)
             samus.Inventory.Lose(Inventory.Energy, taken);
     }
@@ -215,7 +173,7 @@ public partial class Metroid : Enemy
     protected override void Touch(Collider part)
     {
         Player samus = Room.Player;
-        int aimY = samus.Position.Y.Whole - AimAbove;
+        int aimY = samus.Position.Y.Whole - Values.AimAbove;
         if (samus.BodyPowers.Any(power => power.IsActive))
         {
             // Samus's body, when it is a weapon, throws it off rather than hurting it.
@@ -231,16 +189,16 @@ public partial class Metroid : Enemy
 
         if (_moving != Moving.Escaping)
         {
-            if (Room.Session.EnemyPasses % FeedingSoundEvery == FeedingSoundEvery - 1
-                && samus.Inventory.Amount(Inventory.Energy) >= FeedingSoundLeastEnergy)
-                Sound(FeedingSound);
+            if (Room.Session.EnemyPasses % Values.FeedingSoundEvery == Values.FeedingSoundEvery - 1
+                && samus.Inventory.Amount(Inventory.Energy) >= Values.FeedingSoundLeastEnergy)
+                Sound(Values.FeedingSound);
             Drain((Samus)samus);
         }
 
         if (_moving is Moving.Attached or Moving.Escaping)
             return;
         _moving = Moving.Closing;
-        if (Math.Abs(Position.X.Whole - samus.Position.X.Whole) >= LatchDistance || Math.Abs(Position.Y.Whole - aimY) >= LatchDistance)
+        if (Math.Abs(Position.X.Whole - samus.Position.X.Whole) >= Values.LatchDistance || Math.Abs(Position.Y.Whole - aimY) >= Values.LatchDistance)
             return;
         _moving = Moving.Attached;
 
@@ -252,8 +210,8 @@ public partial class Metroid : Enemy
     /// <inheritdoc/>
     protected override void Behave()
     {
-        int aimX = Target.X.Whole, aimY = Target.Y.Whole - AimAbove;
-        Pixels fastest = Pixels.FromWhole(FastestChase);
+        int aimX = Target.X.Whole, aimY = Target.Y.Whole - Values.AimAbove;
+        Pixels fastest = Pixels.FromWhole(Values.FastestChase);
         switch (_moving)
         {
             case Moving.Homing:
@@ -303,7 +261,7 @@ public partial class Metroid : Enemy
         if (_escapeMovesLeft == 0)
             return;
         _escapeMovesLeft--;
-        FlashFor(EscapeFlashUpdates);
+        FlashFor(Values.EscapeFlashUpdates);
     }
 
     /// <inheritdoc/>
@@ -315,7 +273,7 @@ public partial class Metroid : Enemy
         // placed by a fresh random number. Killed by a power bomb's blast it leaves only its death's own.
         if (!_killedByMissile)
             return;
-        for (int drop = 0; drop < DropCount; drop++)
+        for (int drop = 0; drop < Values.DropCount; drop++)
         {
             RandomDraw draw = Random.Draw();
             Drop(Drops, PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(draw.Part(0, 5) - 16, draw.Part(8, 5) - 16));
@@ -382,7 +340,7 @@ public partial class Metroid : Enemy
         int apart = (((aim - at) % 256) + 256) % 256;
         if (apart >= 128)
             apart -= 256;
-        return Math.Clamp(32 * apart, -FastestChase, FastestChase);
+        return Math.Clamp(32 * apart, -Values.FastestChase, Values.FastestChase);
     }
 
     /// <summary>Moves one of its outer visuals on by one update.</summary>

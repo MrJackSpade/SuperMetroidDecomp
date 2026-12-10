@@ -39,6 +39,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Magdollite : Enemy
 {
+    /// <inheritdoc/>
+    public override MagdolliteValues Values => (MagdolliteValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MagdolliteValues NewValues() => new();
+
     /// <summary>How fast its pillar rises and falls, as a number of pixels an update.</summary>
     [Export]
     public double Speed { get; set; } = 1;
@@ -64,58 +70,6 @@ public partial class Magdollite : Enemy
     /// <summary>The enemy the room lists second after its overlay, written by the rooms' generator; empty as <see cref="ListedAfter"/> is.</summary>
     [Export]
     public NodePath ListedSecondAfter { get; set; } = new();
-
-    /// <summary>How far below the surface its pillar and hand wait, in pixels.</summary>
-    [Export, DataValue("hidden_depth")]
-    public int HiddenDepth { get; set; } = 32;
-
-    /// <summary>How far below the surface its head sinks, in pixels.</summary>
-    [Export, DataValue("sunk_depth")]
-    public int SunkDepth { get; set; } = 24;
-
-    /// <summary>How far below the surface its head first shows again, in pixels.</summary>
-    [Export, DataValue("surfaced_depth")]
-    public int SurfacedDepth { get; set; } = 4;
-
-    /// <summary>The most its pillar rises, in pixels.</summary>
-    [Export, DataValue("maximum_rise")]
-    public int MaximumRise { get; set; } = 108;
-
-    /// <summary>How tall one length of the pillar is, in pixels: it grows a length for every two of these it rises.</summary>
-    [Export, DataValue("pillar_length")]
-    public int PillarLength { get; set; } = 8;
-
-    /// <summary>The most lengths its pillar grows to.</summary>
-    [Export, DataValue("most_lengths")]
-    public int MostLengths { get; set; } = 8;
-
-    /// <summary>How many updates pass after a throw before it can attack again.</summary>
-    [Export, DataValue("attack_cooldown")]
-    public int AttackCooldown { get; set; } = 257;
-
-    /// <summary>The least its hurtbox reaches above and below its head, in pixels.</summary>
-    [Export, DataValue("smallest_reach")]
-    public int SmallestReach { get; set; } = 8;
-
-    /// <summary>How far past its hand its hurtbox reaches, in pixels.</summary>
-    [Export, DataValue("reach_past_hand")]
-    public int ReachPastHand { get; set; } = 2;
-
-    /// <summary>How far below its hand the lava it throws starts, in pixels.</summary>
-    [Export, DataValue("lava_drop")]
-    public int LavaDrop { get; set; } = 2;
-
-    /// <summary>How many updates pass between its looks for Samus while it waits.</summary>
-    [Export, DataValue("attack_poll_updates")]
-    public int AttackPollUpdates { get; set; } = 1;
-
-    /// <summary>How many updates each step of its glow lasts.</summary>
-    [Export, DataValue("glow_updates")]
-    public int GlowUpdates { get; set; } = 8;
-
-    /// <summary>The sound of it throwing, by name, heard only while its hand is in view.</summary>
-    [Export, DataValue("throw_sound")]
-    public string ThrowSound { get; set; } = "";
 
     private enum HeadDoing
     {
@@ -215,29 +169,29 @@ public partial class Magdollite : Enemy
     }
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        IReadOnlyList<DataNode> byPlace = data.List("grows_at_full_height");
+        base.ReadValues();
+        List<bool> byPlace = Values.GrowsAtFullHeight;
         if (ListedAt < 0 || ListedAt >= byPlace.Count)
-            throw data.Problem($"says nothing of a pillar listed at {ListedAt}");
-        _growsAtFullHeight = byPlace[ListedAt].AsFlag();
+            throw new InvalidDataException($"A Magdollite's data says nothing of a pillar listed at {ListedAt}.");
+        _growsAtFullHeight = byPlace[ListedAt];
         _glow.Clear();
-        _glow.AddRange(data.List("glow").Select(ColourChange.Read));
+        _glow.AddRange(Values.Glow.Select(ColourChange.From));
         _lavaGlow.Clear();
-        _lavaGlow.AddRange(data.List("lava_glow").Select(ColourChange.Read));
+        _lavaGlow.AddRange(Values.LavaGlow.Select(ColourChange.From));
         if (_glow.Count == 0 || _lavaGlow.Count != _glow.Count)
-            throw data.Problem($"gives its glow {_glow.Count} steps and its lava's {_lavaGlow.Count}, where both go round through the same steps");
+            throw new InvalidDataException($"A Magdollite's data gives its glow {_glow.Count} steps and its lava's {_lavaGlow.Count}, where both go round through the same steps.");
     }
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _bodyHealth = _overlayHealth = MaxHealth;
+        _bodyHealth = _overlayHealth = Values.MaxHealth;
         _originY = Position.Y.Whole;
-        _pillarY = Pixels.FromWhole(_originY + HiddenDepth);
-        _handAt = (Position.X.Whole, _originY + HiddenDepth);
-        _cooldown = Countdown.Of(AttackPollUpdates);
+        _pillarY = Pixels.FromWhole(_originY + Values.HiddenDepth);
+        _handAt = (Position.X.Whole, _originY + Values.HiddenDepth);
+        _cooldown = Countdown.Of(Values.AttackPollUpdates);
         Play(TowardPlayer == Facing.Left ? "idle_left" : "idle_right");
         _pillarPlayer = new TimelinePlayer(Timelines.Get("pillar_1"));
         _handPlayer = new TimelinePlayer(Timelines.Get("cap"));
@@ -253,7 +207,7 @@ public partial class Magdollite : Enemy
     /// </summary>
     private void StepGlow()
     {
-        int step = (Updates + 1) / GlowUpdates % _glow.Count;
+        int step = (Updates + 1) / Values.GlowUpdates % _glow.Count;
         if (step != _glowShown)
             ShowGlow(step);
     }
@@ -283,7 +237,7 @@ public partial class Magdollite : Enemy
                 _pillarY += Pixels.FromWhole(Number(parts, 1));
                 break;
             case "sink_and_show":
-                SetHeadAndPillar(_originY + SunkDepth);
+                SetHeadAndPillar(_originY + Values.SunkDepth);
                 _partsShown = true;
                 break;
             case "submerged":
@@ -293,7 +247,7 @@ public partial class Magdollite : Enemy
                 SetHeadAndPillar(_originY);
                 break;
             case "surface_and_hide":
-                SetHeadAndPillar(_originY + SurfacedDepth);
+                SetHeadAndPillar(_originY + Values.SurfacedDepth);
                 _partsShown = false;
                 break;
             case "surfaced":
@@ -312,7 +266,7 @@ public partial class Magdollite : Enemy
                 Play($"idle_{side}");
                 if (_cooldown.IsRunning)
                     break;
-                _cooldown = Countdown.Of(AttackPollUpdates);
+                _cooldown = Countdown.Of(Values.AttackPollUpdates);
                 if (Math.Abs(Position.X.Whole - Target.X.Whole) >= Range)
                     break;
                 Play($"submerge_{side}", restart: true);
@@ -345,7 +299,7 @@ public partial class Magdollite : Enemy
     private static int Number(string[] parts, int at) => int.Parse(parts[at], CultureInfo.InvariantCulture);
 
     /// <summary>How far above the pillar's foot the hand sits when the pillar is <paramref name="lengths"/> long.</summary>
-    private int HandAbove(int lengths) => PillarLength / 2 + PillarLength * Math.Max(1, lengths);
+    private int HandAbove(int lengths) => Values.PillarLength / 2 + Values.PillarLength * Math.Max(1, lengths);
 
     /// <summary>Puts the head and the pillar's foot at one height.</summary>
     private void SetHeadAndPillar(int y)
@@ -371,16 +325,16 @@ public partial class Magdollite : Enemy
                 int before = _pillarY.Whole;
                 _pillarY -= speed;
                 _risen += before - _pillarY.Whole;
-                bool atMost = _risen >= MaximumRise;
+                bool atMost = _risen >= Values.MaximumRise;
                 bool pastSamus = _pillarY.Whole - HandAbove(_lengths) < Target.Y.Whole;
                 // At its full height the original asks something else: an answer that goes by where the pillar is listed.
-                bool grows = _lengths < MostLengths && (atMost ? _growsAtFullHeight : _risen >= _lengths * PillarLength * 2);
+                bool grows = _lengths < Values.MostLengths && (atMost ? _growsAtFullHeight : _risen >= _lengths * Values.PillarLength * 2);
                 if (atMost || pastSamus)
                     _pillar = PillarDoing.AtApex;
                 if (!grows)
                     break;
                 _lengths++;
-                _pillarY += Pixels.FromWhole(PillarLength);
+                _pillarY += Pixels.FromWhole(Values.PillarLength);
                 break;
 
             case PillarDoing.Falling:
@@ -394,10 +348,10 @@ public partial class Magdollite : Enemy
                     break;
                 }
 
-                if (_lengths <= 1 || _risen >= (_lengths - 1) * PillarLength * 2)
+                if (_lengths <= 1 || _risen >= (_lengths - 1) * Values.PillarLength * 2)
                     break;
                 _lengths--;
-                _pillarY -= Pixels.FromWhole(PillarLength);
+                _pillarY -= Pixels.FromWhole(Values.PillarLength);
                 break;
         }
     }
@@ -453,16 +407,16 @@ public partial class Magdollite : Enemy
             case "throw_sound":
                 // Heard while the hand is in the enemies' view, which reaches further below the screen than the screen.
                 if (EnemyView.Contains(Room, _handAt.X, _handAt.Y))
-                    Sound(ThrowSound);
+                    Sound(Values.ThrowSound);
                 break;
             case "cooldown":
-                _cooldown = Countdown.Of(AttackCooldown);
+                _cooldown = Countdown.Of(Values.AttackCooldown);
                 break;
             case "shift":
                 _handAt = (_throwFrom.X + Number(parts, 1), _throwFrom.Y + Number(parts, 2));
                 break;
             case "lava":
-                Projectile lava = Fire("lava", PixelPosition.FromWhole(_handAt.X, _handAt.Y + LavaDrop), new PixelVelocity(_throws.Toward(Shot("lava").Speed), Pixels.Zero));
+                Projectile lava = Fire("lava", PixelPosition.FromWhole(_handAt.X, _handAt.Y + Values.LavaDrop), new PixelVelocity(_throws.Toward(Shot("lava").Speed), Pixels.Zero));
                 // Lava with no place free in the room is not thrown. What is thrown is in its thrower's glow from the
                 // start, and goes round with it while it flies.
                 if (lava.GetParent() != Room)
@@ -505,7 +459,7 @@ public partial class Magdollite : Enemy
 
         if (EntityNode.ColliderOf(this, ColliderRole.Hurtbox) is not { } hurtbox)
             return;
-        int reach = Math.Max(Position.Y.Whole - _handAt.Y + ReachPastHand, SmallestReach);
+        int reach = Math.Max(Position.Y.Whole - _handAt.Y + Values.ReachPastHand, Values.SmallestReach);
         hurtbox.Rect = new PixelRect(-hurtbox.Size.X / 2, -reach, hurtbox.Size.X, reach * 2);
     }
 }

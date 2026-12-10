@@ -93,7 +93,7 @@ public abstract class PlayerState : State<Player>
     public virtual bool PassesOverBehind(Player owner) => false;
 
     /// <summary>The way the player faces, as a way across: 1 rightward, -1 leftward.</summary>
-    protected static int Forward(Player owner) => owner.Facing == Engine.Shared.Facing.Right ? 1 : -1;
+    protected static int Forward(Player owner) => owner.Facing == Rebirth.Shared.Facing.Right ? 1 : -1;
 
     /// <summary>
     /// The form the player is in for this state, taken as the state is entered; null for a state that takes them in

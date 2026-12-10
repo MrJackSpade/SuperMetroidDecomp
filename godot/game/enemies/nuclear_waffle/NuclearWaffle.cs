@@ -22,6 +22,12 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class NuclearWaffle : Enemy
 {
+    /// <inheritdoc/>
+    public override NuclearWaffleValues Values => (NuclearWaffleValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override NuclearWaffleValues NewValues() => new();
+
     /// <summary>How far its sweep turns each update, in 256ths of an angle step.</summary>
     [Export]
     public int TurnSpeed { get; set; } = 256;
@@ -37,38 +43,6 @@ public partial class NuclearWaffle : Enemy
     /// <summary>How many updates it waits in the lava between sweeps.</summary>
     [Export]
     public int WaitUpdates { get; set; } = 64;
-
-    /// <summary>The middle of its sweep, in angle steps: straight up, a turn on so that the sweep never passes nothing.</summary>
-    [Export, DataValue("sweep_middle")]
-    public int SweepMiddle { get; set; } = 320;
-
-    /// <summary>How far to either side of its middle the sweep reaches, in angle steps.</summary>
-    [Export, DataValue("sweep_reach")]
-    public int SweepReach { get; set; } = 80;
-
-    /// <summary>How far to either side of its middle the lava's surface is, in angle steps, where it splashes.</summary>
-    [Export, DataValue("surface_reach")]
-    public int SurfaceReach { get; set; } = 64;
-
-    /// <summary>How far behind one another its burning links follow, in angle steps; the others lie halfway between.</summary>
-    [Export, DataValue("link_spacing")]
-    public int LinkSpacing { get; set; } = 24;
-
-    /// <summary>The effect of the lava splashing where a part of it breaks the surface, by the data file of its timeline.</summary>
-    [Export, DataValue("splash_effect")]
-    public string SplashEffect { get; set; } = "";
-
-    /// <summary>The effect thrown up to the left as it breaks the surface.</summary>
-    [Export, DataValue("left_burst_effect")]
-    public string LeftBurstEffect { get; set; } = "";
-
-    /// <summary>The effect thrown up to the right as it breaks the surface.</summary>
-    [Export, DataValue("right_burst_effect")]
-    public string RightBurstEffect { get; set; } = "";
-
-    /// <summary>The sound of it breaking the surface on its way out, by name.</summary>
-    [Export, DataValue("surface_sound")]
-    public string SurfaceSound { get; set; } = "";
 
     private const int BurningLinks = 4;
     private const int TrailLinks = 3;
@@ -101,10 +75,10 @@ public partial class NuclearWaffle : Enemy
     private int _angle;
 
     /// <summary>The angle its sweep starts from, in 256ths of a step.</summary>
-    private int StartAngle => (SweepMiddle + (Backward ? SweepReach : -SweepReach)) * 256;
+    private int StartAngle => (Values.SweepMiddle + (Backward ? Values.SweepReach : -Values.SweepReach)) * 256;
 
     /// <summary>The angle its sweep ends at.</summary>
-    private int EndAngle => (SweepMiddle + (Backward ? -SweepReach : SweepReach)) * 256;
+    private int EndAngle => (Values.SweepMiddle + (Backward ? -Values.SweepReach : Values.SweepReach)) * 256;
 
     /// <inheritdoc/>
     protected override void OnEnterRoom()
@@ -159,10 +133,10 @@ public partial class NuclearWaffle : Enemy
         // The burning links follow the head, the first half a spacing behind; the others lie between them. The sweep
         // ends as the last burning link there reaches its end: never, when the room had a place for none.
         bool finished = false;
-        int angle = current + direction * (LinkSpacing / 2) * 256;
+        int angle = current + direction * (Values.LinkSpacing / 2) * 256;
         for (int link = 0; link < BurningLinks && _links[link] is not null; link++)
         {
-            angle -= direction * LinkSpacing * 256;
+            angle -= direction * Values.LinkSpacing * 256;
             Cross(ref _burning[link], angle, head + _burningAt[link]);
             (int clamped, finished) = Clamp(angle);
             _burningAt[link] = PointAt(clamped) - Position;
@@ -171,7 +145,7 @@ public partial class NuclearWaffle : Enemy
         angle = current;
         for (int link = 0; link < TrailLinks; link++)
         {
-            angle -= direction * LinkSpacing * 256;
+            angle -= direction * Values.LinkSpacing * 256;
             Cross(ref _trail[link], angle, head + _trailAt[link]);
             _trailAt[link] = PointAt(Clamp(angle).Angle) - Position;
         }
@@ -206,21 +180,21 @@ public partial class NuclearWaffle : Enemy
     /// </summary>
     private void Cross(ref Passage passage, int angle, PixelPosition at)
     {
-        int outAt = (SweepMiddle + (Backward ? SurfaceReach : -SurfaceReach)) * 256;
-        int underAt = (SweepMiddle + (Backward ? -SurfaceReach : SurfaceReach)) * 256;
+        int outAt = (Values.SweepMiddle + (Backward ? Values.SurfaceReach : -Values.SurfaceReach)) * 256;
+        int underAt = (Values.SweepMiddle + (Backward ? -Values.SurfaceReach : Values.SurfaceReach)) * 256;
         Passage now = HasReached(angle, underAt) ? Passage.BackUnder : HasReached(angle, outAt) ? Passage.Out : Passage.NotYetOut;
         if (now == passage)
             return;
         passage = now;
         // The burst is thrown the way that part of the chain is travelling across.
         bool leftward = now == Passage.Out ? Backward : now == Passage.BackUnder && !Backward;
-        if (SplashEffect.Length > 0)
-            LeaveEffect(SplashEffect, at);
-        string burst = leftward ? LeftBurstEffect : RightBurstEffect;
+        if (Values.SplashEffect.Length > 0)
+            LeaveEffect(Values.SplashEffect, at);
+        string burst = leftward ? Values.LeftBurstEffect : Values.RightBurstEffect;
         if (burst.Length > 0)
             LeaveEffect(burst, at);
         if (now != Passage.BackUnder)
-            Sound(SurfaceSound);
+            Sound(Values.SurfaceSound);
     }
 
     /// <summary>Puts every link, and its picture, where the link is.</summary>

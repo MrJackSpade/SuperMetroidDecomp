@@ -14,27 +14,16 @@ namespace Game.Enemies;
 /// Its timeline gives the cue "drop" when it lets go, "fall" when it starts to fall, and "end" to take it away. Its
 /// data names its "splash_timeline".
 /// </remarks>
-public partial class MotherBrainDrool : Projectile, IHasValues
+public partial class MotherBrainDrool : Projectile
 {
+    private MotherBrainDroolValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public MotherBrainDroolValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>How far down the room the floor it splashes on is.</summary>
-    [Export, DataValue("floor")]
-    public int Floor { get; set; } = 215;
-
-    /// <summary>How far it drops as it lets go, in pixels.</summary>
-    [Export, DataValue("release_drop")]
-    public int ReleaseDrop { get; set; } = 12;
-
-    /// <summary>How far above where it lands its splash is shown, in pixels.</summary>
-    [Export, DataValue("splash_rise")]
-    public int SplashRise { get; set; } = 4;
-
-    /// <summary>The timeline of its splash, by its data file.</summary>
-    [Export, DataValue("splash_timeline")]
-    public string SplashTimeline { get; set; } = "";
 
     private static readonly Pixels Gravity = Pixels.FromNumber(3 / 64.0);
 
@@ -48,17 +37,9 @@ public partial class MotherBrainDrool : Projectile, IHasValues
     public void HangFrom(MotherBrain owner, PixelOffset point) => (_owner, _point) = (owner, point);
 
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         Velocity = PixelVelocity.Zero;
     }
 
@@ -69,7 +50,7 @@ public partial class MotherBrainDrool : Projectile, IHasValues
         {
             case "drop":
                 _hanging = false;
-                Position += PixelOffset.FromWhole(0, ReleaseDrop);
+                Position += PixelOffset.FromWhole(0, Values.ReleaseDrop);
                 break;
             case "fall":
                 _hanging = false;
@@ -102,10 +83,18 @@ public partial class MotherBrainDrool : Projectile, IHasValues
             return;
         _fall += Gravity;
         Position += new PixelOffset(Pixels.Zero, _fall);
-        if (Position.Y.Whole < Floor)
+        if (Position.Y.Whole < Values.Floor)
             return;
         _falling = false;
-        Position -= PixelOffset.FromWhole(0, SplashRise);
-        PlayTimeline(SplashTimeline);
+        Position -= PixelOffset.FromWhole(0, Values.SplashRise);
+        PlayTimeline(Values.SplashTimeline);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new MotherBrainDroolValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

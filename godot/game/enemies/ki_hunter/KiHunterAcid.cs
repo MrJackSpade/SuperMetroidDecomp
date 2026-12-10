@@ -17,27 +17,16 @@ namespace Game.Enemies;
 /// timeline is in, since each Ki-Hunter's acid is of that Ki-Hunter's colours. Its settings let it through terrain,
 /// which it meets itself.
 /// </remarks>
-public partial class KiHunterAcid : Projectile, IHasValues
+public partial class KiHunterAcid : Projectile
 {
+    private KiHunterAcidValues? _values;
+
+    /// <summary>The values its data file gives it.</summary>
+    public KiHunterAcidValues Values => _values ?? throw new InvalidOperationException($"{Name} has not read its data file.");
+
     /// <inheritdoc/>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
-
-    /// <summary>How far forward it jumps as it is launched, in pixels.</summary>
-    [Export, DataValue("launch_shift")]
-    public int LaunchShift { get; set; } = 19;
-
-    /// <summary>The downward speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.0625;
-
-    /// <summary>The fastest it falls, as a number of pixels an update.</summary>
-    [Export, DataValue("fastest_fall")]
-    public double FastestFall { get; set; } = 2;
-
-    /// <summary>The file of the timeline of its splash on the floor, by its name within the folder its own timeline is in.</summary>
-    [Export, DataValue("splash")]
-    public string Splash { get; set; } = "";
 
     private PixelVelocity _launch;
 
@@ -47,17 +36,9 @@ public partial class KiHunterAcid : Projectile, IHasValues
     private bool _splashed;
 
     /// <inheritdoc/>
-    public void ReadValues(DataNode data)
-    {
-    }
-
-    /// <inheritdoc/>
-    public override void _ValidateProperty(Godot.Collections.Dictionary property) => DataValues.Validate(this, property);
-
-    /// <inheritdoc/>
     protected override void OnLaunched(Room room)
     {
-        DataValues.Fill(this, room.Content);
+        LoadValues(room.Content);
         // It waits at the mouth until its timeline launches it.
         _launch = Velocity;
         Velocity = PixelVelocity.Zero;
@@ -91,7 +72,7 @@ public partial class KiHunterAcid : Projectile, IHasValues
         if (_launchDue)
         {
             _launchDue = false;
-            Position += PixelOffset.FromWhole(_launch.X.IsNegative ? -LaunchShift : LaunchShift, 0);
+            Position += PixelOffset.FromWhole(_launch.X.IsNegative ? -Values.LaunchShift : Values.LaunchShift, 0);
             Velocity = _launch;
             _flying = true;
             return;
@@ -105,7 +86,7 @@ public partial class KiHunterAcid : Projectile, IHasValues
         {
             _splashed = true;
             Velocity = PixelVelocity.Zero;
-            PlayTimeline($"{Settings.Timeline[..Settings.Timeline.LastIndexOf('/')]}/{Splash}");
+            PlayTimeline($"{Settings.Timeline[..Settings.Timeline.LastIndexOf('/')]}/{Values.Splash}");
             return;
         }
 
@@ -117,7 +98,15 @@ public partial class KiHunterAcid : Projectile, IHasValues
             return;
         }
 
-        Pixels faster = Velocity.Y + Pixels.FromNumber(Gravity), fastest = Pixels.FromNumber(FastestFall);
+        Pixels faster = Velocity.Y + Pixels.FromNumber(Values.Gravity), fastest = Pixels.FromNumber(Values.FastestFall);
         Velocity = Velocity.WithY(faster >= fastest ? fastest : faster);
+    }
+
+    /// <summary>Reads its values from its data file.</summary>
+    private void LoadValues(ContentLibrary content)
+    {
+        var values = new KiHunterAcidValues();
+        content.ReadData(DataFile, values.Deserialize);
+        _values = values;
     }
 }

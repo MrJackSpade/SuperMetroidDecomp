@@ -29,17 +29,17 @@ internal sealed class HeardLibraries
     private long _update;
 
     /// <summary>The libraries named, each holding nothing and in no mode, by the rules <paramref name="data"/> gives.</summary>
-    internal HeardLibraries(DataNode data, IEnumerable<string> libraries)
+    internal HeardLibraries(SoundHearingData data, IEnumerable<string> libraries)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(libraries);
-        foreach ((string sound, DataNode updates) in data.Get("holding").Entries())
-            _holdsFor[sound] = updates.AsInt();
-        _holdsWhileSounding = Names(data, "holding_while_sounding");
-        _heardOverHolds = Names(data, "heard_over_holds");
-        _enteringLowHealth = Names(data, "entering_low_health");
-        _clearingLowHealth = Names(data, "clearing_low_health");
-        _heardThroughLowHealth = Names(data, "heard_through_low_health");
+        foreach ((string sound, int updates) in data.Holding)
+            _holdsFor[sound] = updates;
+        _holdsWhileSounding = Names(data.HoldingWhileSounding);
+        _heardOverHolds = Names(data.HeardOverHolds);
+        _enteringLowHealth = Names(data.EnteringLowHealth);
+        _clearingLowHealth = Names(data.ClearingLowHealth);
+        _heardThroughLowHealth = Names(data.HeardThroughLowHealth);
         _libraries = libraries.ToDictionary(library => library, _ => new Library(), StringComparer.Ordinal);
     }
 
@@ -74,8 +74,7 @@ internal sealed class HeardLibraries
             (library.HeldThrough, library.LowHealth) = (-1, false);
     }
 
-    private static HashSet<string> Names(DataNode data, string list) =>
-        new(data.List(list).Select(name => name.AsText()), StringComparer.Ordinal);
+    private static HashSet<string> Names(List<string> names) => new(names, StringComparer.Ordinal);
 
     /// <summary>One library: the last update its hold turns sounds away on, before any for none, and whether it is in low-health mode.</summary>
     private sealed class Library

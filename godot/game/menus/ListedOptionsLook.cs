@@ -35,7 +35,7 @@ public sealed class ListedOptionsLook : IOptionsLook
     private const int PreviewNameX = 24, PreviewValueX = 136, PreviewEdge = 168;
 
     private readonly GameSession _session;
-    private readonly DataNode _data;
+    private readonly OptionsMenuData _data;
     private readonly GraphicsPreview? _preview;
     private readonly ScreenLayer _layer;
     private readonly CinematicSprite _cursor;
@@ -49,7 +49,7 @@ public sealed class ListedOptionsLook : IOptionsLook
     /// The look laid over <paramref name="owner"/> at <paramref name="depth"/> among the screen's layers, from the options'
     /// <paramref name="data"/>, with the picture of the game <paramref name="preview"/> its pages may show, where there is one.
     /// </summary>
-    public ListedOptionsLook(Node owner, GameSession session, DataNode data, int depth, GraphicsPreview? preview)
+    public ListedOptionsLook(Node owner, GameSession session, OptionsMenuData data, int depth, GraphicsPreview? preview)
     {
         ArgumentNullException.ThrowIfNull(owner);
         _session = session ?? throw new ArgumentNullException(nameof(session));

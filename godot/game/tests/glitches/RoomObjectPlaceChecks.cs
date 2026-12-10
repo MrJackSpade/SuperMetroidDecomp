@@ -25,7 +25,7 @@ public sealed class RoomObjectPlaceChecks
     {
         Engine.Content.ContentLibrary content = Engine.Content.ContentLibrary.ForProject();
         foreach (string block in new[] { "special_respawning_speed_block", "special_brinstar_respawning_speed_block", "special_permanent_speed_block", "special_respawning_crumble1x1" })
-            Expect.False(BlockType.Read(content.ReadData($"blocks/{block}.json")).HidesAgain, $"{block} hides again as it comes back");
+            Expect.False(BlockType.Read(content, $"blocks/{block}.json").HidesAgain, $"{block} hides again as it comes back");
     }
 
     /// <summary>

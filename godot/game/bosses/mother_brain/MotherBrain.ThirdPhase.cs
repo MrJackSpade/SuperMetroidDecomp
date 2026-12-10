@@ -31,18 +31,6 @@ public partial class MotherBrain : ITriggerTarget
     [Export]
     public string EscapeMusic { get; set; } = "";
 
-    /// <summary>The effect of the dust her corpse crumbles into.</summary>
-    [Export, DataValue("corpse_dust_effect")]
-    public string CorpseDustEffect { get; set; } = "";
-
-    /// <summary>The sound of her corpse crumbling.</summary>
-    [Export, DataValue("corpse_dust_sound")]
-    public string CorpseDustSound { get; set; } = "";
-
-    /// <summary>The effect that shows a piece thrown from the way out.</summary>
-    [Export, DataValue("door_fragment_effect")]
-    public string DoorFragmentEffect { get; set; } = "";
-
     /// <summary>Where the way out is, in the room's pixels.</summary>
     [Export]
     public Vector2I EscapeDoorPlace { get; set; } = new(16, 128);
@@ -140,18 +128,18 @@ public partial class MotherBrain : ITriggerTarget
     private RowCrumble? _rot;
     private bool _escapeTextDone;
 
-    private void ReadDeathValues(DataNode data)
+    private void ReadDeathValues()
     {
         _deathExplosions.Clear();
-        _deathExplosions.AddRange(data.List("death_explosions").Select(group =>
-            group.Items().Select(place => PixelOffset.FromWhole(place.Int("x"), place.Int("y"))).ToArray()));
+        _deathExplosions.AddRange(Values.DeathExplosions.Select(group =>
+            group.Select(place => PixelOffset.FromWhole(place.X, place.Y)).ToArray()));
         if (_deathExplosions.Any(group => group.Length != 4))
-            throw data.Problem("gives a group of \"death_explosions\" that is not four places");
+            throw new InvalidDataException("Mother Brain's data gives a group of \"death_explosions\" that is not four places.");
         _escapeDoorDust.Clear();
-        _escapeDoorDust.AddRange(data.List("escape_door_dust").Select(place => PixelPosition.FromWhole(place.Int("x"), place.Int("y"))));
+        _escapeDoorDust.AddRange(Values.EscapeDoorDust.Select(place => PixelPosition.FromWhole(place.X, place.Y)));
         _doorFragments.Clear();
-        _doorFragments.AddRange(data.List("escape_door_fragments").Select(piece => new DoorFragment(piece.Int("down"), piece.Distance("rise"))));
-        _escapeDoorChange = PatchSequence.Read(data.Get("escape_door_change"));
+        _doorFragments.AddRange(Values.EscapeDoorFragments.Select(piece => new DoorFragment(piece.Down, piece.Rise)));
+        _escapeDoorChange = PatchSequence.From(Values.EscapeDoorChange);
     }
 
     /// <inheritdoc/>
@@ -415,7 +403,7 @@ public partial class MotherBrain : ITriggerTarget
             case Death.FadeToGrey:
                 if (--_fadeWait > 0)
                     return false;
-                _fadeWait = DrainedGreyStepUpdates;
+                _fadeWait = Values.DrainedGreyStepUpdates;
                 if (_fadeStep < Colours.CorpseSteps)
                     Colours.ShowCorpse(_fadeStep);
                 if (++_fadeStep <= Colours.CorpseSteps)
@@ -497,7 +485,7 @@ public partial class MotherBrain : ITriggerTarget
                 foreach (DoorFragment piece in _doorFragments)
                 {
                     PixelPosition at = PixelPosition.FromWhole(EscapeDoorPlace.X, EscapeDoorPlace.Y + piece.Down);
-                    if (DoorFragmentEffect.Length > 0 && LeaveHoldingPlace(DoorFragmentEffect, at) is { } fragment)
+                    if (Values.DoorFragmentEffect.Length > 0 && LeaveHoldingPlace(Values.DoorFragmentEffect, at) is { } fragment)
                         _flyingFragments.Add(new FlyingFragment(fragment, new PixelVelocity(Pixels.FromWhole(5), piece.Rise)));
                 }
 
@@ -542,7 +530,7 @@ public partial class MotherBrain : ITriggerTarget
             // Each place draws a number, smoke's as much as a mixed burst's, as the cartridge draws one for every blast
             // whether or not it chooses by it.
             int roll = Random.Draw().Part(13, 3);
-            string effect = !mixed ? SmokeEffect : roll < 2 ? ExplosionEffect : roll < 7 ? SmokeEffect : BigExplosionEffect;
+            string effect = !mixed ? Values.SmokeEffect : roll < 2 ? Values.ExplosionEffect : roll < 7 ? Values.SmokeEffect : Values.BigExplosionEffect;
 
             // The blasts of her death lie behind everything that stands in the room, as the cartridge draws them.
             if (effect.Length > 0 && LeaveHoldingPlace(effect, Position + group[place], Standing.Hindmost) is { } blast)
@@ -550,7 +538,7 @@ public partial class MotherBrain : ITriggerTarget
                 blast.SpeedLeftInPlace = SpeedLeftByFollowing(group[place]);
                 _bodyBlasts.Add((blast, group[place]));
             }
-            Sound(ExplosionSound, SoundPriority.Low);
+            Sound(Values.ExplosionSound, SoundPriority.Low);
         }
     }
 
@@ -571,9 +559,9 @@ public partial class MotherBrain : ITriggerTarget
         _rot ??= new RowCrumble(CorpseRows);
         _rot.Step(() =>
         {
-            Leave(CorpseDustEffect, HeadPosition + PixelOffset.FromWhole(-16 + Random.Last.Part(0, 5), 16));
+            Leave(Values.CorpseDustEffect, HeadPosition + PixelOffset.FromWhole(-16 + Random.Last.Part(0, 5), 16));
             if (Room.Session.EnemyPasses % 8 == 0)
-                Sound(CorpseDustSound);
+                Sound(Values.CorpseDustSound);
         });
         GetNodeOrNull<ActorVisual>("Head")?.ShowRows(_rot.Rows);
         return !_rot.IsOver;
@@ -587,8 +575,8 @@ public partial class MotherBrain : ITriggerTarget
         _burstWait = 5;
         PixelPosition at = _escapeDoorDust[_nextDoorDust];
         _nextDoorDust = (_nextDoorDust + 1) % _escapeDoorDust.Count;
-        Leave((Random.Draw().Number & 0xFFFF) < 16384 ? SmokeEffect : ExplosionEffect, at);
-        Sound(ExplosionSound, SoundPriority.Low);
+        Leave((Random.Draw().Number & 0xFFFF) < 16384 ? Values.SmokeEffect : Values.ExplosionEffect, at);
+        Sound(Values.ExplosionSound, SoundPriority.Low);
     }
 
     /// <summary>The pieces of the way out fly into the room, slowing and falling, and end in dust.</summary>
@@ -606,7 +594,7 @@ public partial class MotherBrain : ITriggerTarget
             // The piece is gone before its dust is left, which may so take the place it held.
             Room.Remove(piece.Sprite);
             _flyingFragments.Remove(piece);
-            Leave(DustEffect, piece.Sprite.Position - PixelOffset.FromWhole(0, 4));
+            Leave(Values.DustEffect, piece.Sprite.Position - PixelOffset.FromWhole(0, 4));
         }
     }
 }

@@ -15,13 +15,11 @@ namespace Game.Enemies;
 /// <remarks>Its timelines are "held_right", "held_left" and "impact".</remarks>
 public partial class TorizoSuperMissile : CuedProjectile
 {
-    /// <summary>The speed it is thrown at, in pixels an update.</summary>
-    [Export, DataValue("throw_speed")]
-    public int ThrowSpeed { get; set; } = 4;
+    /// <inheritdoc/>
+    public override TorizoSuperMissileValues Values => (TorizoSuperMissileValues)base.Values;
 
-    /// <summary>The downward speed it gains each update, as a number of pixels.</summary>
-    [Export, DataValue("gravity")]
-    public double Gravity { get; set; } = 0.0625;
+    /// <inheritdoc/>
+    protected override TorizoSuperMissileValues NewValues() => new();
 
     private Torizo? _holder;
     private bool _thrown;
@@ -44,7 +42,7 @@ public partial class TorizoSuperMissile : CuedProjectile
                 int aim = CartridgeAngles.AimAngle(room.Player.Position.X.Whole - Position.X.Whole, room.Player.Position.Y.Whole - Position.Y.Whole);
                 int fromUp = Turns.Wrap(Turns.PerTurn / 4 - aim) % (Turns.PerTurn / 2);
                 int kept = Turns.PerTurn / 4 - (cue[1] == "left" ? fromUp + Turns.PerTurn / 2 : fromUp);
-                int speedIn256ths = ThrowSpeed * 256;
+                int speedIn256ths = Values.ThrowSpeed * 256;
                 Speed = new PixelVelocity(
                     From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, kept + Turns.PerTurn / 4)),
                     From256ths(CartridgeAngles.SpeedAlong(speedIn256ths, kept + Turns.PerTurn / 2)));
@@ -78,7 +76,7 @@ public partial class TorizoSuperMissile : CuedProjectile
             return;
         }
 
-        Speed = Speed.WithY(Speed.Y + Pixels.FromNumber(Gravity));
+        Speed = Speed.WithY(Speed.Y + Pixels.FromNumber(Values.Gravity));
         if (IsRunaway(Speed.Y))
             Leave(room);
     }

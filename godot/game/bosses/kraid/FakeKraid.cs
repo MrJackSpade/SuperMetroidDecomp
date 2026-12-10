@@ -20,21 +20,11 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class FakeKraid : Enemy
 {
-    /// <summary>How far each step carries it, in pixels.</summary>
-    [Export, DataValue("step_pixels")]
-    public int StepPixels { get; set; } = 4;
+    /// <inheritdoc/>
+    public override FakeKraidValues Values => (FakeKraidValues)base.Values;
 
-    /// <summary>How many things it scatters when killed.</summary>
-    [Export, DataValue("death_drops")]
-    public int DeathDrops { get; set; } = 4;
-
-    /// <summary>Its cry, by name.</summary>
-    [Export, DataValue("cry_sound")]
-    public string CrySound { get; set; } = "";
-
-    /// <summary>The sound of a spike flying, by name.</summary>
-    [Export, DataValue("spike_sound")]
-    public string SpikeSound { get; set; } = "";
+    /// <inheritdoc/>
+    protected override FakeKraidValues NewValues() => new();
 
     /// <summary>How far below its place each row of spikes flies from: top, middle, bottom.</summary>
     private static readonly int[] SpikeHeights = [-2, 12, 24];
@@ -65,7 +55,7 @@ public partial class FakeKraid : Enemy
     /// <inheritdoc/>
     protected override void OnDied()
     {
-        for (int drop = 0; drop < DeathDrops; drop++)
+        for (int drop = 0; drop < Values.DeathDrops; drop++)
         {
             RandomDraw draw = Random.Draw();
             Drop(Drops, Position + PixelOffset.FromWhole(draw.Part(0, 5) - 16, draw.Part(8, 5) - 16));
@@ -85,7 +75,7 @@ public partial class FakeKraid : Enemy
 
         // A spike with no place free in the room is not fired, and not heard.
         if (spike.GetParent() == Room && EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
-            Sound(SpikeSound);
+            Sound(Values.SpikeSound);
     }
 
     /// <inheritdoc/>
@@ -105,7 +95,7 @@ public partial class FakeKraid : Enemy
                 }
                 else
                 {
-                    reverse = Room.Mover.MoveAcross(MovingBody(), _walking.Toward(Pixels.FromWhole(StepPixels)), StridesAcross).Blocked;
+                    reverse = Room.Mover.MoveAcross(MovingBody(), _walking.Toward(Pixels.FromWhole(Values.StepPixels)), StridesAcross).Blocked;
                 }
 
                 if (reverse)
@@ -133,7 +123,7 @@ public partial class FakeKraid : Enemy
 
             case "cry":
                 if (EnemyView.Contains(Room, Position.X.Whole, Position.Y.Whole))
-                    Sound(CrySound);
+                    Sound(Values.CrySound);
                 break;
 
             default:

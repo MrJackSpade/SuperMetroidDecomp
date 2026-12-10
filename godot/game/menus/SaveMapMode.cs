@@ -61,27 +61,27 @@ public partial class SaveMapMode : GameMode
     /// </summary>
     private sealed class Window
     {
-        private readonly DataNode _reveal;
+        private readonly SaveMapRevealData _reveal;
         private readonly Vector2I _screen;
         private long _left, _right, _top, _bottom;
         private int _moves;
 
         /// <summary>A window opening from <paramref name="from"/>.</summary>
-        public Window(DataNode reveal, Vector2I from, Vector2I screen)
+        public Window(SaveMapRevealData reveal, Vector2I from, Vector2I screen)
         {
             (_reveal, _screen) = (reveal, screen);
             (_left, _right, _top, _bottom) = (Whole(from.X), Whole(from.X), Whole(from.Y), Whole(from.Y));
-            _moves = reveal.Int("updates");
+            _moves = reveal.Updates;
         }
 
         /// <summary>A window closing from <paramref name="inset"/> pixels inside the screen, moving for <paramref name="fewer"/> updates fewer than the opening.</summary>
-        public Window(DataNode reveal, Vector2I screen, int inset, int fewer)
+        public Window(SaveMapRevealData reveal, Vector2I screen, int inset, int fewer)
         {
             (_reveal, _screen, IsReturning) = (reveal, screen, true);
             (_left, _top, _right, _bottom) = (Whole(inset), Whole(inset), Whole(screen.X - inset), Whole(screen.Y - inset));
-            _moves = reveal.Int("updates") - fewer;
+            _moves = reveal.Updates - fewer;
             if (_moves <= 0)
-                throw reveal.Problem("opens for too few updates to close again");
+                throw new ContentException(DataFile, $"has a window that opens for {reveal.Updates} updates, too few to close again in {fewer} fewer.");
         }
 
         /// <summary>Whether this is the closing window.</summary>
@@ -105,7 +105,7 @@ public partial class SaveMapMode : GameMode
         {
             if (IsComplete)
                 return true;
-            int left = _reveal.Int("left"), right = _reveal.Int("right"), top = _reveal.Int("top"), bottom = _reveal.Int("bottom");
+            int left = _reveal.Left, right = _reveal.Right, top = _reveal.Top, bottom = _reveal.Bottom;
             if (IsReturning)
             {
                 (_left, _right, _top, _bottom) = (_left - left, _right - right, _top - top, _bottom - bottom);
@@ -131,7 +131,7 @@ public partial class SaveMapMode : GameMode
     }
 
     private readonly SaveData _save;
-    private readonly DataNode _data;
+    private readonly SaveMapData _data;
     private readonly string _area;
     private Progress? _progress;
     private ScreenFade? _fade;
@@ -164,10 +164,10 @@ public partial class SaveMapMode : GameMode
     /// <summary>The settings chosen for the game as it was chosen, which hold over its saved ones as it loads.</summary>
     private readonly Dictionary<string, string> _chosen;
 
-    private SaveMapMode(SaveData save, DataNode data, Dictionary<string, string> chosen)
+    private SaveMapMode(SaveData save, SaveMapData data, Dictionary<string, string> chosen)
     {
         (_save, _data, _chosen) = (save, data, chosen);
-        _area = data.Get("stations").Get(save.EntryPoint).Text("area");
+        _area = data.Stations[save.EntryPoint].Area;
     }
 
     /// <summary>
@@ -182,8 +182,16 @@ public partial class SaveMapMode : GameMode
         if (!session.Saves.Has(session.Slot))
             return null;
         SaveData save = session.Saves.Read(session.Slot);
-        DataNode data = session.Content.ReadData(DataFile);
-        return data.Get("stations").Has(save.EntryPoint) ? new SaveMapMode(save, data, new Dictionary<string, string>(chosen)) : null;
+        SaveMapData data = Read(session.Content);
+        return data.Stations.ContainsKey(save.EntryPoint) ? new SaveMapMode(save, data, new Dictionary<string, string>(chosen)) : null;
+    }
+
+    /// <summary>The map's data, read from its file.</summary>
+    private static SaveMapData Read(ContentLibrary content)
+    {
+        var data = new SaveMapData();
+        content.ReadData(DataFile, data.Deserialize);
+        return data;
     }
 
     /// <summary>
@@ -195,10 +203,10 @@ public partial class SaveMapMode : GameMode
     {
         ArgumentNullException.ThrowIfNull(session);
         return session.Saves.Has(session.Slot)
-            && session.Content.ReadData(DataFile).Get("stations").Has(session.Saves.Read(session.Slot).EntryPoint);
+            && Read(session.Content).Stations.ContainsKey(session.Saves.Read(session.Slot).EntryPoint);
     }
 
-    private Vector2I Screen => new(_data.Get("room").Get("map").Int("screen_width"), _data.Get("room").Get("map").Int("screen_height"));
+    private Vector2I Screen => new(_data.Room.Map.ScreenWidth, _data.Room.Map.ScreenHeight);
 
     /// <inheritdoc/>
     protected override void Enter()
@@ -219,7 +227,7 @@ public partial class SaveMapMode : GameMode
         _roomClip.AddChild(_roomScene);
         _fade = new ScreenFade { Name = "Fade", Layer = 40 };
         AddChild(_fade);
-        _blackLeft = _data.Get("entry").Int("black_updates");
+        _blackLeft = _data.Entry.BlackUpdates;
         ShowScene();
     }
 
@@ -229,28 +237,27 @@ public partial class SaveMapMode : GameMode
     /// </summary>
     private Node2D BuildWorld()
     {
-        DataNode world = _data.Get("world"), area = world.Get("areas").Get(_area);
+        SaveMapWorldData world = _data.World;
+        SaveMapAreaData area = world.Areas[_area];
         var scene = new Node2D { Name = "World" };
-        scene.AddChild(new ColorRect { Name = "Backdrop", Color = new Color(area.Text("backdrop")), Size = Screen, MouseFilter = Control.MouseFilterEnum.Ignore });
-        _foreground = Picture("Foreground", area.Text("foreground"), 0, 0);
+        scene.AddChild(new ColorRect { Name = "Backdrop", Color = new Color(area.Backdrop), Size = Screen, MouseFilter = Control.MouseFilterEnum.Ignore });
+        _foreground = Picture("Foreground", area.Foreground, 0, 0);
         scene.AddChild(_foreground);
-        Sprite2D glow = Picture("Glow", area.Text("glow"), 0, 0);
+        Sprite2D glow = Picture("Glow", area.Glow, 0, 0);
         glow.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
         _foreground.AddChild(glow);
-        DataNode title = world.Get("title");
-        scene.AddChild(Picture("Title", title.Text("picture"), title.Int("x"), title.Int("y")));
+        PlacedPictureData title = world.Title;
+        scene.AddChild(Picture("Title", title.Picture, title.X, title.Y));
         Progress progress = _progress ?? throw NotShown();
-        foreach (DataNode named in world.List("order"))
+        foreach (string name in world.Order)
         {
-            string name = named.AsText();
-
             // An area is named once the game has been saved somewhere in it, as it has been where it was saved now.
-            bool savedIn = name == _area || _data.Get("stations").Entries()
-                .Any(station => station.Value.Text("area") == name && progress.Has(SaveData.SavedAtFact(station.Key)));
+            bool savedIn = name == _area || _data.Stations
+                .Any(station => station.Value.Area == name && progress.Has(SaveData.SavedAtFact(station.Key)));
             if (!savedIn)
                 continue;
-            DataNode label = world.Get("areas").Get(name).Get("label");
-            scene.AddChild(Picture($"Label{name}", label.Text(name == _area ? "lit" : "dim"), label.Int("x"), label.Int("y")));
+            SaveMapLabelData label = world.Areas[name].Label;
+            scene.AddChild(Picture($"Label{name}", name == _area ? label.Lit : label.Dim, label.X, label.Y));
         }
 
         return scene;
@@ -262,26 +269,28 @@ public partial class SaveMapMode : GameMode
     /// </summary>
     private Node2D BuildRoom()
     {
-        DataNode room = _data.Get("room"), map = room.Get("map");
+        SaveMapRoomData room = _data.Room;
+        ScrollingMapData map = room.Map;
         var scene = new Node2D { Name = "AreaMap" };
-        scene.AddChild(new ColorRect { Name = "Backdrop", Color = new Color(room.Text("backdrop")), Size = Screen, MouseFilter = Control.MouseFilterEnum.Ignore });
-        DataNode frame = room.Get("frames").Get(_area);
-        var frameAt = new Vector2I(frame.Int("x"), frame.Int("y"));
-        if (frame.Text("picture").Length > 0)
-            scene.AddChild(Picture("Frame", frame.Text("picture"), frameAt.X, frameAt.Y));
+        scene.AddChild(new ColorRect { Name = "Backdrop", Color = new Color(room.Backdrop), Size = Screen, MouseFilter = Control.MouseFilterEnum.Ignore });
+        PlacedPictureData frame = room.Frames[_area];
+        var frameAt = new Vector2I(frame.X, frame.Y);
+        if (frame.Picture.Length > 0)
+            scene.AddChild(Picture("Frame", frame.Picture, frameAt.X, frameAt.Y));
         _marks = new Node2D { Name = "Marks" };
         _arrowMarks = new Node2D { Name = "Arrows" };
         LayMap(scene, frameAt);
         scene.AddChild(_marks);
-        DataNode marker = room.Get("marker"), backing = marker.Get("backing");
-        _backing = Picture("Backing", backing.Text("picture"), backing.Int("x"), backing.Int("y"));
+        SaveMapMarkerData marker = room.Marker;
+        PlacedPictureData backing = marker.Backing;
+        _backing = Picture("Backing", backing.Picture, backing.X, backing.Y);
         _marks.AddChild(_backing);
         LiftMarkers();
         _marks.AddChild(_arrowMarks);
         foreach ((string way, _, _) in ScrollingMap.Ways)
         {
-            DataNode arrow = room.Get("arrows").Get(way);
-            Sprite2D sprite = Picture($"Arrow{way}", arrow.List("pictures")[0].AsText(), arrow.Int("x"), arrow.Int("y"));
+            PlacedPicturesData arrow = room.Arrows[way];
+            Sprite2D sprite = Picture($"Arrow{way}", arrow.Pictures[0], arrow.X, arrow.Y);
             sprite.Visible = false;
             _arrowMarks.AddChild(sprite);
             _arrows[way] = sprite;
@@ -294,17 +303,17 @@ public partial class SaveMapMode : GameMode
     /// <summary>Lays the area's map anew, about the place the game was saved at, under the marks.</summary>
     private void LayMap(Node2D scene, Vector2I frameAt)
     {
-        DataNode room = _data.Get("room");
+        SaveMapRoomData room = _data.Room;
         if (_map is { } old)
         {
             scene.RemoveChild(old);
             old.QueueFree();
         }
 
-        Area area = Area.Read(Session.Content.ReadData($"{room.Text("area_folder")}/{_area}.json"));
-        DataNode anchor = _data.Get("stations").Get(_save.EntryPoint).Get("anchor");
+        Area area = Area.Read(Session.Content, $"{room.AreaFolder}/{_area}.json");
+        PlaceData anchor = _data.Stations[_save.EntryPoint].Anchor;
         _map = ScrollingMap.Of(
-            room.Get("map"), area, _progress ?? throw NotShown(), Session.Content, frameAt, Vector2I.Zero, new Vector2I(anchor.Int("x"), anchor.Int("y")));
+            room.Map, area, _progress ?? throw NotShown(), Session.Content, frameAt, Vector2I.Zero, new Vector2I(anchor.X, anchor.Y));
         scene.AddChild(_map);
         if (_marks?.GetParent() == scene)
             scene.MoveChild(_map, _marks.GetIndex());
@@ -321,11 +330,11 @@ public partial class SaveMapMode : GameMode
     /// <summary>Sets the area's map as it is each time it is come to: laid about the place saved at, its marker's pulse and its highlight begun again.</summary>
     private void BeginRoomMap()
     {
-        DataNode room = _data.Get("room");
+        SaveMapRoomData room = _data.Room;
         if (_roomScene is { } scene)
         {
-            DataNode frame = room.Get("frames").Get(_area);
-            LayMap(scene, new Vector2I(frame.Int("x"), frame.Int("y")));
+            PlacedPictureData frame = room.Frames[_area];
+            LayMap(scene, new Vector2I(frame.X, frame.Y));
         }
 
         Node2D marks = _marks ?? throw NotShown();
@@ -336,13 +345,13 @@ public partial class SaveMapMode : GameMode
         }
 
         // The marker shows its first look from the start, and its backing with it.
-        _pulse = CinematicSprite.Of(Session.Content, FrameTimeline.Read(room.Get("marker").Get("pulse")), PixelPosition.Origin);
+        _pulse = CinematicSprite.Of(Session.Content, ContentLibrary.Made(DataFile, () => FrameTimeline.From(room.Marker.Pulse)), PixelPosition.Origin);
         _pulse.Name = "Pulse";
         marks.AddChild(_pulse);
         marks.MoveChild(_pulse, (_backing ?? throw NotShown()).GetIndex() + 1);
         _pulse.Step();
         _showsBacking = true;
-        (_look, _lookLeft) = (0, room.Get("highlight").Int("first_updates"));
+        (_look, _lookLeft) = (0, room.Highlight.FirstUpdates);
         ShowHighlight();
     }
 
@@ -377,7 +386,7 @@ public partial class SaveMapMode : GameMode
             return GameLoad.OfSlot(appears: true, _chosen);
         }
 
-        DataNode entry = _data.Get("entry");
+        SaveMapEntryData entry = _data.Entry;
         if (_phase == Phase.BlackHold)
         {
             if (--_blackLeft == 0)
@@ -388,7 +397,7 @@ public partial class SaveMapMode : GameMode
         if (_phase == Phase.Revealing)
         {
             // When the window's top would pass the screen's top, the whole planet shows instead.
-            if (entry.Int("top") - (_revealSteps + 1) * entry.Int("speed") < 0)
+            if (entry.Top - (_revealSteps + 1) * entry.Speed < 0)
                 _phase = Phase.Area;
             else
                 _revealSteps++;
@@ -413,26 +422,26 @@ public partial class SaveMapMode : GameMode
         }
 
         if (before == Phase.Room && map.StepScroll(input))
-            Sound("scroll");
+            Sound(sounds => sounds.Scroll);
         Navigate(input);
         if (_phase != before)
         {
             (_waitLength, _waitLeft) = _phase switch
             {
-                Phase.AreaReturnRequested => Wait(_data.Get("return").Int("setup_updates")),
-                Phase.LoadRequested => Wait(_data.Get("load").Int("prelude_updates") + _data.Int("fade_levels") + _data.Get("load").Int("black_updates")),
+                Phase.AreaReturnRequested => Wait(_data.Return.SetupUpdates),
+                Phase.LoadRequested => Wait(_data.Load.PreludeUpdates + _data.FadeLevels + _data.Load.BlackUpdates),
                 _ => Wait(0),
             };
             switch (_phase)
             {
                 case Phase.PreparingWindow or Phase.LoadRequested:
-                    Sound("confirm");
+                    Sound(sounds => sounds.Confirm);
                     break;
                 case Phase.ExpandingWindow:
-                    Sound("expand");
+                    Sound(sounds => sounds.Expand);
                     break;
                 case Phase.AreaReturnRequested:
-                    Sound("return");
+                    Sound(sounds => sounds.Return);
                     break;
                 case Phase.Room:
                     BeginRoomMap();
@@ -449,9 +458,9 @@ public partial class SaveMapMode : GameMode
                     return this;
                 if (_returnWindow is null)
                 {
-                    DataNode back = _data.Get("return");
-                    _returnWindow = new Window(Reveal(), Screen, back.Int("inset"), back.Int("fewer_updates"));
-                    Sound("return");
+                    SaveMapReturnData back = _data.Return;
+                    _returnWindow = new Window(Reveal(), Screen, back.Inset, back.FewerUpdates);
+                    Sound(sounds => sounds.Return);
                 }
                 else if (_returnWindow.Step())
                 {
@@ -466,16 +475,16 @@ public partial class SaveMapMode : GameMode
                 // the old game makes them, where play is held to the cartridge's; otherwise the choice of saved game,
                 // as the cartridge's options are not stopped at (#4460).
                 _dark++;
-                if (_dark != _data.Int("fade_levels"))
+                if (_dark != _data.FadeLevels)
                     return this;
                 return Settings.CartridgePlay.Holds(Session) ? new OptionsMode() : new FileSelectMode();
 
             case Phase.LoadRequested:
                 if (_waitLeft > 0)
                     _waitLeft--;
-                if (_waitLength - _waitLeft <= _data.Get("load").Int("prelude_updates"))
+                if (_waitLength - _waitLeft <= _data.Load.PreludeUpdates)
                     return this;
-                if (_dark < _data.Int("fade_levels"))
+                if (_dark < _data.FadeLevels)
                 {
                     _dark++;
                     return this;
@@ -514,8 +523,8 @@ public partial class SaveMapMode : GameMode
                 break;
 
             case Phase.PreparingWindow:
-                DataNode at = _data.Get("world").Get("areas").Get(_area).Get("label_at");
-                _window = new Window(Reveal(), new Vector2I(at.Int("x"), at.Int("y")), Screen);
+                PlaceData at = _data.World.Areas[_area].LabelAt;
+                _window = new Window(Reveal(), new Vector2I(at.X, at.Y), Screen);
                 _phase = Phase.ExpandingWindow;
                 break;
 
@@ -538,31 +547,31 @@ public partial class SaveMapMode : GameMode
     }
 
     /// <summary>How the window between the planet and the area's map moves.</summary>
-    private DataNode Reveal() => _data.Get("world").Get("areas").Get(_area).Get("reveal");
+    private SaveMapRevealData Reveal() => _data.World.Areas[_area].Reveal;
 
     /// <summary>Moves the highlight on by an update: each look lasts its own while, and it sounds as it comes round to the first.</summary>
     private void StepHighlight()
     {
         if (--_lookLeft > 0)
             return;
-        IReadOnlyList<DataNode> updates = _data.Get("room").Get("highlight").List("updates");
+        List<int> updates = _data.Room.Highlight.Updates;
         _look++;
         if (_look == updates.Count)
         {
             _look = 0;
-            Sound("highlight");
+            Sound(sounds => sounds.Highlight);
         }
 
-        _lookLeft = updates[_look].AsInt();
+        _lookLeft = updates[_look];
         ShowHighlight();
     }
 
     /// <summary>Shows every arrow in the highlight's look.</summary>
     private void ShowHighlight()
     {
-        DataNode arrows = _data.Get("room").Get("arrows");
+        Dictionary<string, PlacedPicturesData> arrows = _data.Room.Arrows;
         foreach ((string way, Sprite2D arrow) in _arrows)
-            arrow.Texture = Session.Content.LoadTexture(arrows.Get(way).List("pictures")[_look].AsText());
+            arrow.Texture = Session.Content.LoadTexture(arrows[way].Pictures[_look]);
     }
 
     /// <summary>
@@ -574,7 +583,7 @@ public partial class SaveMapMode : GameMode
         Vector2I screen = Screen;
         var whole = new Rect2I(Vector2I.Zero, screen);
         var none = new Rect2I(0, 0, 0, 0);
-        DataNode entry = _data.Get("entry");
+        SaveMapEntryData entry = _data.Entry;
         ScrollingMap map = Map();
         bool roomStepped = _beganIn == Phase.Room;
 
@@ -598,8 +607,8 @@ public partial class SaveMapMode : GameMode
                 break;
 
             case Phase.Revealing:
-                int left = entry.Int("left") - _revealSteps * entry.Int("speed"), right = entry.Int("right") + _revealSteps * entry.Int("speed");
-                int top = entry.Int("top") - _revealSteps * entry.Int("speed");
+                int left = entry.Left - _revealSteps * entry.Speed, right = entry.Right + _revealSteps * entry.Speed;
+                int top = entry.Top - _revealSteps * entry.Speed;
                 Glow(planetOnly: false);
                 Lay(new Rect2I(left, top, right + 1 - left, screen.Y - top - top), none, roomOnTop: true);
                 break;
@@ -631,7 +640,7 @@ public partial class SaveMapMode : GameMode
                 // On the last update of the setup the planet shows through the window the screen first opened by.
                 Glow(planetOnly: false);
                 RoomShows(cells: false, signs: false, arrows: false);
-                Lay(new Rect2I(entry.Int("left"), entry.Int("top"), entry.Int("right") + 1 - entry.Int("left"), screen.Y - 2 * entry.Int("top")), whole, roomOnTop: false);
+                Lay(new Rect2I(entry.Left, entry.Top, entry.Right + 1 - entry.Left, screen.Y - 2 * entry.Top), whole, roomOnTop: false);
                 break;
 
             case Phase.AreaReturnRequested when _returnWindow is { } closing:
@@ -650,16 +659,16 @@ public partial class SaveMapMode : GameMode
         }
 
         // The marker lies where the game was saved, on the map as it now lies.
-        DataNode station = _data.Get("stations").Get(_save.EntryPoint);
-        Vector2I at = map.OnScreen(new Vector2I(station.Int("x"), station.Int("y")));
+        SaveStationData station = _data.Stations[_save.EntryPoint];
+        Vector2I at = map.OnScreen(new Vector2I(station.X, station.Y));
         CinematicSprite pulse = _pulse ?? throw NotShown();
         pulse.Place = PixelPosition.FromWhole(at.X, at.Y);
         pulse.ShowPlace();
         Sprite2D backing = _backing ?? throw NotShown();
-        DataNode placed = _data.Get("room").Get("marker").Get("backing");
-        backing.Position = new Vector2(at.X + placed.Int("x"), at.Y + placed.Int("y"));
+        PlacedPictureData placed = _data.Room.Marker.Backing;
+        backing.Position = new Vector2(at.X + placed.X, at.Y + placed.Y);
         backing.Visible = _showsBacking;
-        (_fade ?? throw NotShown()).Cover(_dark, _data.Int("fade_levels"));
+        (_fade ?? throw NotShown()).Cover(_dark, _data.FadeLevels);
     }
 
     /// <summary>Shows the planet through one part of the screen and the area's map through another, one of them over the other; a part of no size shows nothing.</summary>
@@ -686,7 +695,7 @@ public partial class SaveMapMode : GameMode
         TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
     };
 
-    private void Sound(string name) => Session.Sounds.Request(_data.Get("sounds").Text(name), channel: "menu");
+    private void Sound(Func<SaveMapSoundsData, string> sound) => Session.Sounds.Request(sound(_data.Sounds), channel: "menu");
 
     private ScrollingMap Map() => _map ?? throw NotShown();
 

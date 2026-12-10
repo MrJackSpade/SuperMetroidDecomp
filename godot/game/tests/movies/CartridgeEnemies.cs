@@ -10,7 +10,7 @@ namespace Game.Tests.Movies;
 /// cartridge's list whose kind names a type of the game, against every living enemy of that type in the room.
 /// </para>
 /// <para>
-/// Adding a kind: find what it is (<c>csharp/src/SuperMetroid.AssetExtraction/CartridgeTables/EnemyHeaderWords.cs</c>
+/// Adding a kind: find what it is (<c>extractor/SuperMetroid.AssetExtraction/CartridgeTables/EnemyHeaderWords.cs</c>
 /// names every header), find what plays it in the game, and say so here. A kind the game plays as one of its enemies
 /// names that enemy's type. A kind the game plays as something that is not one of the room's enemies (a room object,
 /// a part of a boss that the boss draws itself, a thing a cinematic owns) names no type and says what plays it; its

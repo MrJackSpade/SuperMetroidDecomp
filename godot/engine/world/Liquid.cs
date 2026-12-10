@@ -164,7 +164,7 @@ public partial class Liquid : Node2D, IPlaced, ITriggerTarget
     {
         if (TypeFile.Length == 0)
             throw new InvalidOperationException($"The liquid \"{Name}\" names no liquid type.");
-        _type = LiquidType.Read(content.ReadData(TypeFile));
+        _type = LiquidType.Read(content, TypeFile);
         int begins = StartsRaised ? HighSurface : LowSurface;
         _level = Pixels.FromParts(begins, Pixels.FractionsPerPixel / 2);
         _target = Pixels.FromWhole(SetsOffAtOnce ? (StartsRaised ? LowSurface : HighSurface) : begins);

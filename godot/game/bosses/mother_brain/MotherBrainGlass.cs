@@ -25,33 +25,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class MotherBrainGlass : Enemy
 {
+    /// <inheritdoc/>
+    public override MotherBrainGlassValues Values => (MotherBrainGlassValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override MotherBrainGlassValues NewValues() => new();
+
     /// <summary>What is recorded once it is gone for good, so that the room is without it from then on.</summary>
     [Export]
     public string RecordsFact { get; set; } = "";
-
-    /// <summary>How far below its place shards fly from, in pixels.</summary>
-    [Export, DataValue("shard_drop")]
-    public int ShardDrop { get; set; } = 32;
-
-    /// <summary>The sound of a pane bursting, by name.</summary>
-    [Export, DataValue("shatter_sound")]
-    public string ShatterSound { get; set; } = "";
-
-    /// <summary>How many updates pass between the two throws of shards of one burst.</summary>
-    [Export, DataValue("burst_updates")]
-    public int BurstUpdates { get; set; } = 4;
-
-    /// <summary>How many updates the shattered tank shows before the glass is gone for good.</summary>
-    [Export, DataValue("shatter_updates")]
-    public int ShatterUpdates { get; set; } = 48;
-
-    /// <summary>The terrain patch that is the tank with its glass gone.</summary>
-    [Export, DataValue("shattered_patch")]
-    public string ShatteredPatch { get; set; } = "";
-
-    /// <summary>How many arcs of the turn it has a shard's shot for.</summary>
-    [Export, DataValue("shard_arcs")]
-    public int ShardArcs { get; set; } = 16;
 
     private sealed record GlassStage(string Patch, IReadOnlyList<Vector2I> Cells, int Hits, IReadOnlyList<int> First, IReadOnlyList<int> Second);
 
@@ -69,22 +51,20 @@ public partial class MotherBrainGlass : Enemy
     public void CountHeadShot() => _hits++;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
+        base.ReadValues();
         _stages.Clear();
-        foreach (DataNode stage in data.List("stages"))
+        foreach (GlassStageData stage in Values.Stages)
         {
-            static IReadOnlyList<int> Shards(DataNode stage, string name) =>
-                stage.Has(name) ? [.. stage.List(name).Select(shard => shard.AsInt())] : [];
-            IReadOnlyList<Vector2I> cells = [.. stage.List("cells").Select(cell => new Vector2I(cell.Int("x"), cell.Int("y")))];
-            _stages.Add(new GlassStage(stage.Text("patch"), cells, stage.Int("hits"), Shards(stage, "first"), Shards(stage, "second")));
+            IReadOnlyList<Vector2I> cells = [.. stage.Cells.Select(cell => new Vector2I(cell.X, cell.Y))];
+            _stages.Add(new GlassStage(stage.Patch, cells, stage.Hits, stage.First ?? [], stage.Second ?? []));
         }
 
         if (_stages.Count == 0)
-            throw data.Problem("must list at least one stage");
+            throw new InvalidDataException("Mother Brain's glass must be given at least one stage.");
         if (_stages[^1].First.Count == 0 && _stages[^1].Second.Count == 0)
-            throw data.Problem("must end with a stage that bursts");
+            throw new InvalidDataException("Mother Brain's glass must end with a stage that bursts.");
     }
 
     /// <inheritdoc/>
@@ -185,7 +165,7 @@ public partial class MotherBrainGlass : Enemy
             if (++_stage < _stages.Count)
                 return;
             _stage = _stages.Count - 1;
-            (_shattering, _hold) = (true, ShatterUpdates);
+            (_shattering, _hold) = (true, Values.ShatterUpdates);
             return;
         }
 
@@ -201,14 +181,14 @@ public partial class MotherBrainGlass : Enemy
         // block it is goes with it, as the cartridge draws its shattered rim over that block: nothing stands or is
         // struck there from then on.
         Throw(stage.First);
-        (_bursting, _hold) = (true, BurstUpdates);
+        (_bursting, _hold) = (true, Values.BurstUpdates);
         if (_stage + 1 < _stages.Count)
         {
             Show(_stages[_stage + 1]);
         }
         else
         {
-            Room.Terrain.ApplyPatch(ShatteredPatch);
+            Room.Terrain.ApplyPatch(Values.ShatteredPatch);
             StandOver([]);
         }
     }
@@ -216,7 +196,7 @@ public partial class MotherBrainGlass : Enemy
     /// <summary>Throws shards from the places given, each a chance way: mostly up or down, a little across.</summary>
     private void Throw(IReadOnlyList<int> places)
     {
-        Sound(ShatterSound);
+        Sound(Values.ShatterSound);
         foreach (int across in places)
         {
             // A shard with no place free in the room is lost, and no number is drawn for it.
@@ -229,7 +209,7 @@ public partial class MotherBrainGlass : Enemy
                 From256ths(CartridgeAngles.SpeedAlong(256, angle)),
                 From256ths(CartridgeAngles.SpeedAlong(4 * 256, angle - Turns.PerTurn / 4)));
             int right = Random.Draw().Part(0, 4) - 8, down = Random.Draw().Part(0, 4) - 8;
-            Fire($"shard_{angle * ShardArcs / Turns.PerTurn}", Position + PixelOffset.FromWhole(across + right, ShardDrop + down), velocity);
+            Fire($"shard_{angle * Values.ShardArcs / Turns.PerTurn}", Position + PixelOffset.FromWhole(across + right, Values.ShardDrop + down), velocity);
         }
     }
 

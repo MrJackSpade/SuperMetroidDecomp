@@ -1,5 +1,3 @@
-using Engine.Content;
-
 namespace Game;
 
 /// <summary>One step of a glow of Samus's: the colouring it shows, by name, and how many updates it shows for.</summary>
@@ -21,16 +19,17 @@ public readonly record struct SamusGlowStep(string Shade, int Updates);
 /// <param name="LoopsFrom">The step it goes back to after its last; null for one that ends there.</param>
 public sealed record SamusGlow(IReadOnlyList<SamusGlowStep> Steps, int? LoopsFrom)
 {
-    /// <summary>Reads a glow from its data.</summary>
-    public static SamusGlow Read(DataNode data)
+    /// <summary>The glow <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">It has no step, a step that shows for no updates, or goes back to a step it does not have.</exception>
+    public static SamusGlow From(SamusGlowData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        SamusGlowStep[] steps = [.. data.List("steps").Select(step => new SamusGlowStep(step.Text("shade"), step.Int("updates")))];
-        int? loopsFrom = data.Has("loops_from") ? data.Int("loops_from") : null;
+        SamusGlowStep[] steps = [.. data.Steps.Select(step => new SamusGlowStep(step.Shade, step.Updates))];
+        int? loopsFrom = data.LoopsFrom;
         if (steps.Length == 0 || steps.Any(step => step.Updates < 1))
-            throw data.Problem("is a glow with no step, or with a step that shows for no updates");
+            throw new InvalidDataException("A glow of Samus's has no step, or a step that shows for no updates.");
         if (loopsFrom is < 0 || loopsFrom >= steps.Length)
-            throw data.Problem("is a glow that goes back to a step it does not have");
+            throw new InvalidDataException($"A glow of Samus's goes back to its step {loopsFrom}, which it does not have.");
         return new SamusGlow(steps, loopsFrom);
     }
 

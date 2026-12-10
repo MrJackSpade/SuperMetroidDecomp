@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Engine.Core;
@@ -88,11 +87,9 @@ public sealed partial class ReleaseCheck : ISessionService
     {
         try
         {
-            using JsonDocument releases = JsonDocument.Parse(await Fetch(frames));
-            _newer = NewestNewer(running, releases.RootElement.EnumerateArray()
-                .Select(release => (Text(release, "tag_name"), Text(release, "html_url"))));
+            _newer = NewestNewer(running, ReadReleases(System.Text.Encoding.UTF8.GetString(await Fetch(frames))));
         }
-        catch (Exception exception) when (exception is IOException or JsonException or InvalidOperationException or KeyNotFoundException or InvalidDataException)
+        catch (Exception exception) when (exception is IOException or Rebirth.Json.JsonReadException or InvalidOperationException or InvalidDataException)
         {
             // The owner's ruling (#4586): no newer release is offered, and the failure goes to the log alone.
             GD.PrintErr($"The check for a newer release could not ask GitHub: {exception}");
@@ -150,10 +147,23 @@ public sealed partial class ReleaseCheck : ISessionService
             throw new IOException($"The game could not {doing}: {error}.");
     }
 
-    /// <summary>The text GitHub gives a release under <paramref name="name"/>.</summary>
-    /// <exception cref="InvalidDataException">It gives none.</exception>
-    private static string Text(JsonElement release, string name) =>
-        release.GetProperty(name).GetString() ?? throw new InvalidDataException($"GitHub gave a release no {name}.");
+    /// <summary>Each release GitHub lists in <paramref name="json"/>, its list of them: its tag and its page.</summary>
+    /// <exception cref="Rebirth.Json.JsonReadException">The list is not as GitHub writes it.</exception>
+    private static List<(string Tag, string Page)> ReadReleases(string json)
+    {
+        var reader = new Rebirth.Json.JsonReader(json);
+        var releases = new List<(string Tag, string Page)>();
+        reader.BeginArray();
+        while (reader.NextItem())
+        {
+            var release = new GitHubReleaseData();
+            release.ReadJson(reader);
+            releases.Add((release.TagName, release.HtmlUrl));
+        }
+
+        reader.End();
+        return releases;
+    }
 
     /// <inheritdoc/>
     public void BeginAgain()

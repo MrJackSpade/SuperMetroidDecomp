@@ -277,7 +277,7 @@ public sealed class CartridgeSave
         return (page * PageColumns + local % (PageColumns / RunCells) * RunCells, local / (PageColumns / RunCells));
     }
 
-    private static Area MapOf(ContentLibrary content, int area) => Area.Read(content.ReadData($"areas/{Areas.All[area]}.json"));
+    private static Area MapOf(ContentLibrary content, int area) => Area.Read(content, $"areas/{Areas.All[area]}.json");
 
     /// <summary>The numbers of the bits set in <paramref name="bytes"/> bytes from <paramref name="at"/>, the least significant bit of each byte first.</summary>
     private static List<int> BitsSet(ReadOnlySpan<byte> run, int at, int bytes)

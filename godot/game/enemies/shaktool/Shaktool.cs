@@ -35,29 +35,15 @@ namespace Game.Enemies;
 /// </remarks>
 public partial class Shaktool : Enemy
 {
+    /// <inheritdoc/>
+    public override ShaktoolValues Values => (ShaktoolValues)base.Values;
+
+    /// <inheritdoc/>
+    protected override ShaktoolValues NewValues() => new();
+
     /// <summary>Whether its chain curls clockwise to start with.</summary>
     [Export]
     public bool StartsClockwise { get; set; } = true;
-
-    /// <summary>Half the size of a part, in pixels, for being shot, for meeting walls and for cutting.</summary>
-    [Export, DataValue("part_half_size")]
-    public int PartHalfSize { get; set; } = 6;
-
-    /// <summary>How far round, in angle steps, the chain has curled when it starts to straighten.</summary>
-    [Export, DataValue("straighten_at")]
-    public int StraightenAt { get; set; } = 240;
-
-    /// <summary>The count its curl starts again from once every part points the same way.</summary>
-    [Export, DataValue("straighten_restart")]
-    public int StraightenRestart { get; set; } = 120;
-
-    /// <summary>How fast every part turns while the chain straightens, in 256ths of an angle step an update.</summary>
-    [Export, DataValue("straightening_turn")]
-    public int StraighteningTurn { get; set; } = 256;
-
-    /// <summary>After a wall, each part turns each update by its angle short of the chain's new aim divided by this.</summary>
-    [Export, DataValue("convergence_shares")]
-    public int ConvergenceShares { get; set; } = 64;
 
     private const int Parts = 7;
     private const int Head = Parts / 2;
@@ -89,25 +75,25 @@ public partial class Shaktool : Enemy
     private int _struck;
 
     /// <inheritdoc/>
-    public override void ReadValues(DataNode data)
+    protected override void ReadValues()
     {
-        base.ReadValues(data);
-        IReadOnlyList<DataNode> parts = data.List("parts");
+        base.ReadValues();
+        List<ShaktoolPartData> parts = Values.Parts;
         if (parts.Count != Parts)
-            throw data.Problem($"lists {parts.Count} parts where Shaktool has {Parts}");
+            throw new InvalidDataException($"Shaktool's data lists {parts.Count} parts where Shaktool has {Parts}.");
         for (int part = 0; part < Parts; part++)
         {
-            _startAngle[part] = parts[part].Int("angle");
-            _startTurn[part] = parts[part].Int("turn");
-            _look[part] = parts[part].Text("look");
-            _bob[part] = parts[part].Text("bob");
+            _startAngle[part] = parts[part].Angle;
+            _startTurn[part] = parts[part].Turn;
+            _look[part] = parts[part].Look;
+            _bob[part] = parts[part].Bob;
         }
 
-        IReadOnlyList<DataNode> orbit = data.List("orbit");
+        List<Pixels> orbit = Values.Orbit;
         if (orbit.Count != Turns.PerTurn)
-            throw data.Problem($"gives its orbit at {orbit.Count} angle steps where a turn has {Turns.PerTurn}");
+            throw new InvalidDataException($"Shaktool's data gives its orbit at {orbit.Count} angle steps where a turn has {Turns.PerTurn}.");
         for (int step = 0; step < Turns.PerTurn; step++)
-            _orbit[step] = orbit[step].AsPixels();
+            _orbit[step] = orbit[step];
     }
 
     /// <inheritdoc/>
@@ -119,7 +105,7 @@ public partial class Shaktool : Enemy
         {
             _angle[part] = _startAngle[part];
             _turn[part] = _startTurn[part];
-            _health[part] = new Health(MaxHealth);
+            _health[part] = new Health(Values.MaxHealth);
             if (part > 0)
                 _at[part] = _at[part - 1] + Reach(_angle[part]);
             if (part != Head)
@@ -246,13 +232,13 @@ public partial class Shaktool : Enemy
 
     /// <summary>The room a part takes up when it is at <paramref name="at"/>.</summary>
     private PixelRect PartRect(PixelPosition at) =>
-        new(at.X.Whole - PartHalfSize, at.Y.Whole - PartHalfSize, PartHalfSize * 2, PartHalfSize * 2);
+        new(at.X.Whole - Values.PartHalfSize, at.Y.Whole - Values.PartHalfSize, Values.PartHalfSize * 2, Values.PartHalfSize * 2);
 
     /// <summary>Puts a part where its angle has it about the part before, and turns its angle on.</summary>
     private void Orbit(int part)
     {
         _at[part] = _at[part - 1] + Reach(_angle[part]);
-        int by = _straightening ? StraighteningTurn : _turn[part];
+        int by = _straightening ? Values.StraighteningTurn : _turn[part];
         _angle[part] = Wrapped(_angle[part] + (_clockwise ? by : -by));
     }
 
@@ -289,12 +275,12 @@ public partial class Shaktool : Enemy
                 _turn[part] = _startTurn[part];
             }
 
-            _curled = StraightenRestart * StepParts;
+            _curled = Values.StraightenRestart * StepParts;
             _turnsEndForEndNext = true;
         }
 
         _curled += _turn[tail];
-        if (_curled >= StraightenAt * StepParts)
+        if (_curled >= Values.StraightenAt * StepParts)
             _straightening = true;
     }
 
@@ -380,7 +366,7 @@ public partial class Shaktool : Enemy
         for (int part = Parts - 1; part >= 0; part--)
         {
             int left = Wrapped(_clockwise ? _target - _angle[part] : _angle[part] - _target);
-            _turn[part] = left / StepParts * StepParts / ConvergenceShares;
+            _turn[part] = left / StepParts * StepParts / Values.ConvergenceShares;
             if (part != Head)
                 _players[part] = new TimelinePlayer(Timelines.Get(_bob[part]));
         }
@@ -467,7 +453,7 @@ public partial class Shaktool : Enemy
                     visual.Show(player.Shown);
             }
 
-            var rect = new PixelRect(offset.X - PartHalfSize, offset.Y - PartHalfSize, PartHalfSize * 2, PartHalfSize * 2);
+            var rect = new PixelRect(offset.X - Values.PartHalfSize, offset.Y - Values.PartHalfSize, Values.PartHalfSize * 2, Values.PartHalfSize * 2);
             if (GetNodeOrNull<Collider>($"Hurtbox{part + 1}") is { } hurtbox)
                 hurtbox.Rect = rect;
             if (part is 0 or Parts - 1 && GetNodeOrNull<Collider>(part == 0 ? "Saw1" : "Saw2") is { } hitbox)

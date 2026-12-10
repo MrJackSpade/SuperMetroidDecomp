@@ -42,34 +42,6 @@ public partial class MotherBrain
     [Export]
     public Godot.Collections.Array<NodePath> ToldWhenEscapeBegins { get; set; } = [];
 
-    /// <summary>The sound of her great beam while it fires, by name.</summary>
-    [Export, DataValue("rainbow_beam_sound")]
-    public string RainbowBeamSound { get; set; } = "";
-
-    /// <summary>The sound that takes the place of her great beam's when it stops.</summary>
-    [Export, DataValue("rainbow_beam_stop_sound")]
-    public string RainbowBeamStopSound { get; set; } = "";
-
-    /// <summary>The sound that takes the place of her gathering her beam when she has gathered it.</summary>
-    [Export, DataValue("charge_stop_sound")]
-    public string ChargeStopSound { get; set; } = "";
-
-    /// <summary>Her cry as she attacks the giant Metroid.</summary>
-    [Export, DataValue("attack_cry_sound")]
-    public string AttackCrySound { get; set; } = "";
-
-    /// <summary>With at least this much energy Samus can get up after the beam.</summary>
-    [Export, DataValue("samus_stands_energy")]
-    public int SamusStandsEnergy { get; set; } = 700;
-
-    /// <summary>With less than this much energy after the beam, she is finished off rather than fired on again.</summary>
-    [Export, DataValue("finish_off_energy")]
-    public int FinishOffEnergy { get; set; } = 400;
-
-    /// <summary>How many updates each step of her colours takes as she is drained grey and as she comes back.</summary>
-    [Export, DataValue("drained_grey_step_updates")]
-    public int DrainedGreyStepUpdates { get; set; } = 17;
-
     internal enum Late
     {
         RainbowBeam,
@@ -189,11 +161,11 @@ public partial class MotherBrain
     /// <summary>Whether the Metroid has drained the life from her; she stays so until she wakes.</summary>
     public bool IsDrainedLifeless => _isCorpse || _hasRevived;
 
-    private void ReadLateFightValues(DataNode data)
+    private void ReadLateFightValues()
     {
         _rainbowExplosions.Clear();
-        _rainbowExplosions.AddRange(data.List("rainbow_explosions").Select(place => PixelOffset.FromWhole(place.Int("x"), place.Int("y"))));
-        ReadDeathValues(data);
+        _rainbowExplosions.AddRange(Values.RainbowExplosions.Select(place => PixelOffset.FromWhole(place.X, place.Y)));
+        ReadDeathValues();
     }
 
     /// <summary>Her second health is gone: she begins to gather her great beam.</summary>
@@ -276,7 +248,7 @@ public partial class MotherBrain
             case "baby_attack_sound":
                 // Her eleventh volley in a row is silent.
                 if (_babyAttacks != 11)
-                    Sound(AttackCrySound);
+                    Sound(Values.AttackCrySound);
                 break;
 
             default:
@@ -322,7 +294,7 @@ public partial class MotherBrain
             case Rainbow.WaitForCharge:
                 if (--PhaseTimer > 0)
                     return false;
-                Sound(ChargeStopSound);
+                Sound(Values.ChargeStopSound);
                 RainbowStage = Rainbow.ExtendNeckDown;
                 return true;
 
@@ -412,7 +384,7 @@ public partial class MotherBrain
             case Rainbow.DecideNextAction:
                 if (--PhaseTimer > 0)
                     return false;
-                if (samus.Inventory.Amount(Inventory.Energy) >= FinishOffEnergy)
+                if (samus.Inventory.Amount(Inventory.Energy) >= Values.FinishOffEnergy)
                 {
                     RainbowStage = Rainbow.ExtendNeck;
                     return false;
@@ -439,7 +411,7 @@ public partial class MotherBrain
         (_nextBeamExplosion, _beamExplosionWait) = (0, 1);
         _beamSounding = false;
         (NeckTurn, NeckMoves, LowerNeckMove, UpperNeckMove) = (NeckSlow, true, NeckMove.BobDown, NeckMove.BobUp);
-        ((Samus)samus).PinInBeam(samus.Inventory.Amount(Inventory.Energy) >= SamusStandsEnergy);
+        ((Samus)samus).PinInBeam(samus.Inventory.Amount(Inventory.Energy) >= Values.SamusStandsEnergy);
         RainbowStage = Rainbow.MoveSamusTowardWall;
     }
 
@@ -464,8 +436,8 @@ public partial class MotherBrain
         if (!_beamSounding)
         {
             _beamSounding = true;
-            if (RainbowBeamSound.Length > 0)
-                Room.Session.Sounds.Request(RainbowBeamSound, channel: "beam", from: this);
+            if (Values.RainbowBeamSound.Length > 0)
+                Room.Session.Sounds.Request(Values.RainbowBeamSound, channel: "beam", from: this);
         }
 
         _rainbowColours = true;
@@ -477,19 +449,19 @@ public partial class MotherBrain
         _beamExplosionWait = 9;
         PixelOffset from = _rainbowExplosions[_nextBeamExplosion];
         _nextBeamExplosion = (_nextBeamExplosion + 1) % _rainbowExplosions.Count;
-        if (ExplosionEffect.Length > 0 && LeaveHoldingPlace(ExplosionEffect, samus.Position + from) is { } blast)
+        if (Values.ExplosionEffect.Length > 0 && LeaveHoldingPlace(Values.ExplosionEffect, samus.Position + from) is { } blast)
         {
             blast.SpeedLeftInPlace = SpeedLeftByFollowing(from);
             _followingBlasts.Add((blast, from));
         }
-        Sound(ExplosionSound);
+        Sound(Values.ExplosionSound);
     }
 
     private void StopBeamSound()
     {
         _beamSounding = false;
-        if (RainbowBeamStopSound.Length > 0)
-            Room.Session.Sounds.Request(RainbowBeamStopSound, channel: "beam", from: this);
+        if (Values.RainbowBeamStopSound.Length > 0)
+            Room.Session.Sounds.Request(Values.RainbowBeamStopSound, channel: "beam", from: this);
     }
 
     /// <summary>The blasts of the beam stay on Samus as she is thrown about.</summary>
@@ -664,7 +636,7 @@ public partial class MotherBrain
                     return false;
                 PlayHead("firing_rainbow_beam");
                 (LowerNeckMove, UpperNeckMove, NeckTurn) = (NeckMove.Lower, NeckMove.Lower, NeckFast);
-                Sound(ChargeStopSound);
+                Sound(Values.ChargeStopSound);
                 _rainbowColour = 0;
                 _finishOff = FinishOff.FinalBeamHolding;
                 return false;
@@ -742,8 +714,8 @@ public partial class MotherBrain
     {
         (LateStage, _drain) = (Late.Drained, Drain.TakenAback);
         _beamSounding = true;
-        if (RainbowBeamSound.Length > 0)
-            Room.Session.Sounds.Request(RainbowBeamSound, channel: "beam", from: this);
+        if (Values.RainbowBeamSound.Length > 0)
+            Room.Session.Sounds.Request(Values.RainbowBeamSound, channel: "beam", from: this);
     }
 
     /// <summary>The Metroid, hurt, has let go of Samus: she backs off for her last volley at it.</summary>
@@ -835,7 +807,7 @@ public partial class MotherBrain
                 if (--PhaseTimer > 0)
                     return false;
                 // Her first step toward grey shows a step's length from now, counting this update.
-                (_greyStep, _greyWait) = (0, DrainedGreyStepUpdates);
+                (_greyStep, _greyWait) = (0, Values.DrainedGreyStepUpdates);
                 _drain = Drain.TransitionToGrey;
                 return true;
 
@@ -846,12 +818,12 @@ public partial class MotherBrain
                     return false;
                 if (_greyStep < Colours.DrainSteps)
                 {
-                    _greyWait = DrainedGreyStepUpdates;
+                    _greyWait = Values.DrainedGreyStepUpdates;
                     Colours.ShowDrain(_greyStep++);
                     return false;
                 }
 
-                HeadHealth = ThirdPhaseHealth;
+                HeadHealth = Values.ThirdPhaseHealth;
                 _isCorpse = true;
                 Breathes = false;
                 CurrentForm = Form.SecondPhase;
@@ -911,7 +883,7 @@ public partial class MotherBrain
                     return false;
                 if (_greyStep > 0)
                 {
-                    _greyWait = DrainedGreyStepUpdates;
+                    _greyWait = Values.DrainedGreyStepUpdates;
                     Colours.ShowRevival(Colours.DrainSteps - _greyStep--);
                     return false;
                 }

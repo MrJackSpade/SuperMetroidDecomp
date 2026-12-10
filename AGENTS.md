@@ -354,7 +354,7 @@ reproducing a reported bug.
   difference from the old game it noticed, which it does not fix.
 - While agents are running, the main session acts only as coordinator, not as a developer: it
   assigns and divides work, merges agent branches (`--no-ff`), regenerates what their changes
-  need (`engine_defaults.py`, `generate_rooms.py`, `asset_manifest.py`), builds, runs the
+  need (`generate_rooms.py`, `asset_manifest.py`), builds, runs the
   focused verification and the text checks in `tools/godot-rooms/`, fixes integration breakage,
   commits, pushes and drains the Discord queue. It then brings the tickets up to date: on each
   one, what was done and what is left; `awaiting-player-validation` on one that is finished;

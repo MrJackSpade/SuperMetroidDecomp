@@ -22,8 +22,8 @@ public sealed partial class EngineAssetWriter
     /// <param name="Controls">How it is used, the same in every style; empty for none, or where <paramref name="Styles"/> gives it.</param>
     /// <param name="Styles">How it is used in each style, by the style's name, where the styles differ.</param>
     /// <param name="Cartridge">
-    /// The cartridge's own line under the title, for a tank after the first of its kind (#4523); empty for an item
-    /// whose message is always the description.
+    /// The cartridge's own line under the title, shown for a tank after the first of its kind (#4523) and for every
+    /// item with the player's ITEM DESCRIPTIONS off (#4787); empty where the cartridge's message is the title alone.
     /// </param>
     private sealed partial record ItemWords(string Title, string[] Description, string Controls = "", IReadOnlyDictionary<string, string>? Styles = null, string Cartridge = "");
 
@@ -56,10 +56,10 @@ public sealed partial class EngineAssetWriter
         [GameplayMessageId.GrappleBeam] = new("GRAPPLING BEAM",
             ["YOU CAN USE THIS BEAM TO GRAB ONTO SPECIAL BLOCKS, THEN SWING INTO OPEN AREAS.",
              "YOU CAN SHOOT THE GRAPPLING BEAM INTO METALLIC BLOCKS WITH HOLES IN THE CENTER."],
-            Styles: SelectedItem(", PRESS & HOLD {attack}", "{grapple}")),
+            Styles: SelectedItem(", PRESS & HOLD {attack}", "{grapple}"), Cartridge: "SELECT {icon} PRESS & HOLD THE {attack} BUTTON."),
         [GameplayMessageId.XrayScope] = new("X-RAY SCOPE",
             ["THIS ITEM ALLOWS YOU TO SEE HIDDEN PASSAGES."],
-            Styles: SelectedItem(", PRESS & HOLD {run}", "{xray}")),
+            Styles: SelectedItem(", PRESS & HOLD {run}", "{xray}"), Cartridge: "SELECT {icon} PRESS & HOLD THE {run} BUTTON."),
         [GameplayMessageId.ReserveTank] = new("RESERVE TANK",
             ["RESERVE TANKS ACT AS SAMUS' EMERGENCY ENERGY SOURCE. RESERVE TANKS ARE EMPTY WHEN YOU COLLECT THEM."],
             "BRING THE CURSOR TO RESERVE TANK ON THE SAMUS SCREEN, THEN PRESS {confirm} TO START SUPPLYING ENERGY."),
@@ -86,7 +86,7 @@ public sealed partial class EngineAssetWriter
         [GameplayMessageId.Bombs] = new("BOMB",
             ["WHEN YOU HAVE THE BOMBS, YOU CAN SET EXPLOSIVE DEVICES BY MAKING SAMUS ROLL INTO A BALL AND PRESSING THE FIRE BUTTON.",
              "IN ADDITION TO DAMAGING ENEMIES, BOMBS CAN BLOW OPEN CERTAIN SECTIONS OF THE FLOORS AND WALLS."],
-            "ROLL UP & PRESS {attack}."),
+            "ROLL UP & PRESS {attack}.", Cartridge: "{icon} & SET IT WITH THE {attack} BUTTON."),
         [GameplayMessageId.SpringBall] = new("SPRING BALL",
             ["THE SPRING BALL ALLOWS SAMUS TO JUMP WHILE SHE IS ROLLED UP INTO A BALL."],
             "ROLL UP & PRESS {jump}."),
@@ -102,14 +102,14 @@ public sealed partial class EngineAssetWriter
             ["THESE BOOTS ALLOW SAMUS TO RUN AT A SUPER HIGH SPEED AND MAKE HER INVINCIBLE AS SHE RUNS THROUGH ENEMIES.",
              "BLOCKS WITH THE SPEED BOOSTER ICON MELT AWAY WHEN SAMUS RUNS INTO OR OVER THEM AT SUPER SPEED.",
              "THE SPACE JUMP AND SPEED BOOSTER CANNOT BE USED IN WATER UNLESS SAMUS IS USING THE GRAVITY SUIT."],
-            "PRESS & HOLD {run} TO RUN."),
+            "PRESS & HOLD {run} TO RUN.", Cartridge: "PRESS & HOLD THE {run} BUTTON TO RUN."),
     };
 
     /// <summary>
     /// Gives the words of each item message: <c>&lt;message&gt;_title</c>, <c>&lt;message&gt;_description</c> (its lines
     /// apart), and <c>&lt;message&gt;_controls</c> or <c>&lt;message&gt;_controls_&lt;style&gt;</c> where it is used by a
-    /// button. The speed booster's controls with AUTO RUN on (#4290) are <c>speed_booster_controls_auto_run</c>. A tank's
-    /// message after the first of its kind is the cartridge's line, <c>&lt;message&gt;_cartridge</c> (#4523).
+    /// button. The speed booster's controls with AUTO RUN on (#4290) are <c>speed_booster_controls_auto_run</c>. The
+    /// cartridge's line under the title, where it has one, is <c>&lt;message&gt;_cartridge</c> (#4523, #4787).
     /// </summary>
     private void GiveItemMessageWords()
     {

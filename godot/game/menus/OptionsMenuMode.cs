@@ -11,7 +11,7 @@ using Game.Sprites;
 namespace Game.Menus;
 
 /// <summary>
-/// The Godot game's own options menu: a page for each kind of setting (graphics, controls, gameplay, audio, language),
+/// The Godot game's own options menu: a page for each kind of setting (graphics, controls, gameplay, audio, text),
 /// each a row for each setting with what it is now set to. The tester's debug settings are a page of their own, listed
 /// nowhere: item select on the pause screen opens it alone (<see cref="DebugOver"/>, #4572). It is come to from the home
 /// screen, where what is set is the home layer of the settings that every new game starts from, and over the paused
@@ -42,7 +42,7 @@ public partial class OptionsMenuMode : GameMode
     /// The groups of the first page as a page of the pause screen, in order: the tall GAMEPLAY last, so that on a wide
     /// screen the others stand in one column and it in the next.
     /// </summary>
-    private static readonly string[] ConfigurationGroups = ["GRAPHICS", "CONTROLS", "AUDIO", "LANGUAGE", "GAMEPLAY"];
+    private static readonly string[] ConfigurationGroups = ["GRAPHICS", "CONTROLS", "AUDIO", "TEXT", "GAMEPLAY"];
 
     /// <summary>
     /// The warning at the foot of the first page at home (#4646): what is set there is the home layer, which every new
@@ -254,7 +254,7 @@ public partial class OptionsMenuMode : GameMode
     }
 
     /// <summary>
-    /// The pages of settings, each with its rows: graphics, controls, gameplay, audio, language and debug, and the Mapping
+    /// The pages of settings, each with its rows: graphics, controls, gameplay, audio, text and debug, and the Mapping
     /// page under controls and the Filter page under graphics.
     /// </summary>
     private OptionsPage[] MakePages()
@@ -313,11 +313,13 @@ public partial class OptionsMenuMode : GameMode
                 Level("SFX", PlayerSettings.SoundVolume),
                 Flag("STEREO", PlayerSettings.Stereo),
             ]),
-            new("LANGUAGE",
+            new("TEXT",
             [
                 // The language of the game's words, the cartridge's ENGLISH TEXT and JAPANESE TEXT (#4460).
-                new("TEXT", () => PlayerSettings.Language.In(settings), by => PlayerSettings.Language.Step(settings, _writes, by)),
-            ]),
+                new("LANGUAGE", () => PlayerSettings.Language.In(settings), by => PlayerSettings.Language.Step(settings, _writes, by)),
+                // The item messages' descriptions, or the cartridge's words (#4787).
+                Flag("ITEM DESCRIPTIONS", PlayerSettings.ItemDescriptions),
+            ], Values: WideValueX),
             new(DebugPage,
             [
                 Toggle("INVINCIBILITY", () => assists.Invincible, on => assists.Invincible = on),

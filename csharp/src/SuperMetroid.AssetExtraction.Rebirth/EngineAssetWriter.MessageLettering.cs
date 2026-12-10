@@ -48,7 +48,10 @@ public sealed partial class EngineAssetWriter
         return characters;
     }
 
-    /// <summary>The cells of each item's icon in its panel, the cartridge's "select [icon]": its first column, how many columns it takes, its first row and how many rows.</summary>
+    /// <summary>
+    /// The cells of each item's icon in its panel, the cartridge's "select [icon]", and the Bombs' picture of Samus
+    /// rolling up (#4787): its first column, how many columns it takes, its first row and how many rows.
+    /// </summary>
     private static readonly IReadOnlyDictionary<GameplayMessageId, (int Column, int Columns, int Row, int Rows)> IconCells =
         new Dictionary<GameplayMessageId, (int, int, int, int)>
         {
@@ -57,6 +60,7 @@ public sealed partial class EngineAssetWriter
             [GameplayMessageId.PowerBombTank] = (8, 2, 3, 2),
             [GameplayMessageId.GrappleBeam] = (8, 2, 3, 2),
             [GameplayMessageId.XrayScope] = (8, 2, 3, 2),
+            [GameplayMessageId.Bombs] = (5, 4, 2, 3),
         };
 
     /// <summary>The cell of each panel's button: where the missile's panel shows it.</summary>
@@ -153,7 +157,13 @@ public sealed partial class EngineAssetWriter
 
         var icons = new JsonObject();
         foreach ((GameplayMessageId message, (int column, int columns, int row, int rows)) in IconCells)
-            icons[MessageName(message)] = Cut(MessageName(message) + "_icon", Picture(first, new ShownMessage(message, ControllerButton.X, null)), column, columns, row, rows);
+        {
+            var form = new ShownMessage(message, ControllerButton.X, null);
+            // The Bombs' picture of Samus is drawn otherwise in Crocomire's set of graphics, a room the Bombs' message is
+            // never shown in: it is cut in the usual colours.
+            var picture = message == GameplayMessageId.Bombs ? _sheets.PictureOf(family, "Messages." + first, form.FrameName) : Picture(first, form);
+            icons[MessageName(message)] = Cut(MessageName(message) + "_icon", picture, column, columns, row, rows);
+        }
 
         return new JsonObject
         {

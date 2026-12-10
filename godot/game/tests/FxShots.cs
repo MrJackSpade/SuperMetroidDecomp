@@ -178,6 +178,15 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("optionsmenuhome_page5_t4787_at40", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 41),
+        ("pauseopts_t4787_at200", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 200),
+        ("msgbox_t4787_msg-morph_ball_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4787_msg-morph_ball_set-item_descriptions=false_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4787_msg-missile_tank_set-item_descriptions=false_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4787_msg-grapple_beam_set-item_descriptions=false_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4787_msg-xray_scope_set-item_descriptions=false_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4787_msg-speed_booster_set-item_descriptions=false_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
+        ("msgbox_t4787_msg-bombs_set-item_descriptions=false_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("faceblock_t4786_eye_nolights_at60.90.120", "res://game/rooms/brinstar/morph_ball.tscn", "-", 1067, 660, Facing.Left, false, 121),
         ("faceblock_t4786_eye_at60.90.120", "res://game/rooms/brinstar/morph_ball.tscn", "-", 1067, 660, Facing.Left, false, 121),
         ("kraidalign_entry_at2.60.300.600.900", "res://game/rooms/brinstar/kraid.tscn", "ToKraidEyeDoor", -1, -1, Facing.Right, false, 901),

@@ -17,7 +17,7 @@ namespace Game.Menus;
 /// the button bound to it, named and drawn as the options' Mapping page names and draws it (the cartridge's lettering has
 /// not every character a button's name can hold, as an axis's "+"). The tanks of ammunition, the Energy Tank and the
 /// Reserve Tank are written out so for the first of each kind alone; every later one shows the cartridge's message
-/// (#4523, #4569, #4588).
+/// (#4523, #4569, #4588). With the player's ITEM DESCRIPTIONS off, every item message is the cartridge's (#4787).
 /// </summary>
 public static class ItemMessages
 {
@@ -35,9 +35,9 @@ public static class ItemMessages
     };
 
     /// <summary>
-    /// The message named <paramref name="message"/> written out, or null for a message that is no item's. A tank's after
-    /// the first of its kind is the cartridge's: its line, <c>&lt;message&gt;_cartridge</c>, under its title, or the
-    /// title alone for one whose cartridge message has no line (the Energy Tank's and the Reserve Tank's).
+    /// The message named <paramref name="message"/> written out, or null for a message that is no item's. With ITEM
+    /// DESCRIPTIONS off, and for a tank after the first of its kind, it is the cartridge's: its line,
+    /// <c>&lt;message&gt;_cartridge</c>, under its title, or the title alone for one whose cartridge message has no line.
     /// </summary>
     public static WrittenMessage? Write(GameSession session, string message, MessageLettering lettering)
     {
@@ -46,7 +46,8 @@ public static class ItemMessages
         GameText text = session.Text;
         if (!text.Has(message + "_description"))
             return null;
-        if (FirstOnly.TryGetValue(message, out string? typeFile) && !FirstOfItsKind(session, typeFile))
+        if (!PlayerSettings.ItemDescriptions.In(session.Settings)
+            || (FirstOnly.TryGetValue(message, out string? typeFile) && !FirstOfItsKind(session, typeFile)))
         {
             return new WrittenMessage(text.Get(message + "_title"),
                 text.Has(message + "_cartridge") ? [Pieces(session, message, lettering, text.Get(message + "_cartridge"))] : []);

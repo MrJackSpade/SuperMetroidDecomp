@@ -21,4 +21,10 @@ public sealed partial class PixelFontData
     /// cell wide (#4829): each still lies at the left of its own cell of the picture. A cell wide each when not given.
     /// </summary>
     public List<int>? Widths { get; set; }
+
+    /// <summary>
+    /// For a pair of letters spaced otherwise than a letter's width keeps (#4829), by the pair: how many pixels further
+    /// apart, or nearer, the second lies. None when not given.
+    /// </summary>
+    public Dictionary<string, int>? Kerning { get; set; }
 }

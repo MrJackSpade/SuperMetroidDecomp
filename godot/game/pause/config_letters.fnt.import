@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://b6ash6gdthp8q"
+path="res://.godot/imported/config_letters.fnt-223f0565c4a77a39fbc14ba5e4951449.fontdata"
+
+[deps]
+
+source_file="res://game/pause/config_letters.fnt"
+dest_files=["res://.godot/imported/config_letters.fnt-223f0565c4a77a39fbc14ba5e4951449.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

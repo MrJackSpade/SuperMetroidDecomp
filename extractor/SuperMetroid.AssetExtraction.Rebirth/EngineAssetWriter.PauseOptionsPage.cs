@@ -36,8 +36,15 @@ public sealed partial class EngineAssetWriter
     private OptionsPageData OptionsPagePieces(string backdrop, string equipmentBase, string lit, string dim, string mode, string selector)
     {
         const string folder = "pause";
-        CutPicture frame = CutPicture.Read(_tree, backdrop), box = CutPicture.Read(_tree, equipmentBase);
-        CutPicture litLabel = CutPicture.Read(_tree, lit), dimLabel = CutPicture.Read(_tree, dim), modeLine = CutPicture.Read(_tree, mode);
+        // Cut from the pictures as the cartridge draws them, words and all: the screen's own are written without their words (#4829).
+        CutPicture Drawn(string frame)
+        {
+            (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(SpriteSheetId.PausePictures, frame);
+            return CutPicture.Of(pixels, width, height);
+        }
+
+        CutPicture frame = Drawn(backdrop), box = Drawn(equipmentBase);
+        CutPicture litLabel = Drawn(lit), dimLabel = Drawn(dim), modeLine = Drawn(mode);
 
         // The frame's middle is the grid beside its corner, which repeats every cell.
         var frameParts = new CutPicture(3 * Cell, 3 * Cell);
@@ -162,6 +169,13 @@ public sealed partial class EngineAssetWriter
         public int Height { get; } = height;
 
         public RgbaPixel[] Pixels { get; } = new RgbaPixel[width * height];
+
+        public static CutPicture Of(RgbaPixel[] pixels, int width, int height)
+        {
+            var picture = new CutPicture(width, height);
+            pixels.CopyTo(picture.Pixels, 0);
+            return picture;
+        }
 
         public static CutPicture Read(EngineAssetTree tree, string path)
         {

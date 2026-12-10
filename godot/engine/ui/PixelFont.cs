@@ -18,8 +18,10 @@ public sealed class PixelFont
     private readonly string _file;
     private readonly Dictionary<char, int> _cells;
     private readonly Dictionary<char, int>? _widths;
+    private readonly Dictionary<string, int> _kerning;
 
-    private PixelFont(string file, Texture2D picture, Vector2I cell, int lineHeight, Dictionary<char, int> cells, Dictionary<char, int>? widths)
+    private PixelFont(string file, Texture2D picture, Vector2I cell, int lineHeight, Dictionary<char, int> cells, Dictionary<char, int>? widths,
+        Dictionary<string, int> kerning)
     {
         _file = file;
         Picture = picture;
@@ -27,11 +29,15 @@ public sealed class PixelFont
         LineHeight = lineHeight;
         _cells = cells;
         _widths = widths;
-        Lettering = new LabelSettings { Font = Bitmap(picture, cell, cells, Advance), FontSize = cell.Y, FontColor = Colors.White };
+        _kerning = kerning;
+        FontFile font = Bitmap(picture, cell, cells, Advance);
+        foreach ((string pair, int pixels) in kerning)
+            font.SetKerning(0, cell.Y, new Vector2I(pair[0], pair[1]), new Vector2(pixels, 0));
+        Lettering = new LabelSettings { Font = font, FontSize = cell.Y, FontColor = Colors.White };
     }
 
     /// <summary>Whether every letter is a cell wide, so that words lie on the grid of the font's cells.</summary>
-    public bool IsMonospaced => _widths is null;
+    public bool IsMonospaced => _widths is null && _kerning.Count == 0;
 
     /// <summary>How far along a line <paramref name="character"/> takes the next one: its width, or a cell's.</summary>
     public int Advance(char character) => _widths is not null && _widths.TryGetValue(character, out int width) ? width : Cell.X;
@@ -41,8 +47,13 @@ public sealed class PixelFont
     {
         ArgumentNullException.ThrowIfNull(line);
         int width = 0;
-        foreach (char character in line)
-            width += Advance(character);
+        for (int index = 0; index < line.Length; index++)
+        {
+            width += Advance(line[index]);
+            if (index > 0 && _kerning.TryGetValue(line.Substring(index - 1, 2), out int kerned))
+                width += kerned;
+        }
+
         return width;
     }
 
@@ -95,7 +106,15 @@ public sealed class PixelFont
                 widths[characters[index]] = given[index];
         }
 
-        return new PixelFont(file, picture, cell, lineHeight, cells, widths);
+        var kerning = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach ((string pair, int pixels) in data.Kerning ?? [])
+        {
+            if (pair.Length != 2 || !cells.ContainsKey(pair[0]) || !cells.ContainsKey(pair[1]))
+                throw new ContentException(file, $"kerns \"{pair}\", which is not a pair of its characters.");
+            kerning[pair] = pixels;
+        }
+
+        return new PixelFont(file, picture, cell, lineHeight, cells, widths, kerning);
     }
 
     /// <summary>

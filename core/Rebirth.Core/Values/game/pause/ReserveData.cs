@@ -34,8 +34,11 @@ public sealed partial class ReserveData
     /// <summary>Their mode when they are poured.</summary>
     public PlacedPictureData Manual { get; set; } = new();
 
-    /// <summary>The digits of how much they hold, the most significant first.</summary>
-    public List<PlacedPicturesData> Digits { get; set; } = [];
+    /// <summary>The lettering the figures of how much they hold are written in (#4829).</summary>
+    public string Figures { get; set; } = "";
+
+    /// <summary>Where each figure of how much they hold lies, the most significant first.</summary>
+    public List<PlaceData> FigurePlaces { get; set; } = [];
 
     /// <summary>Where the selector rests on the line of their mode.</summary>
     public PlaceData ModeSelector { get; set; } = new();

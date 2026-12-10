@@ -147,6 +147,8 @@ public sealed partial class EngineAssetWriter
         ("the sounds and the music", writer => writer._audio.GetAwaiter().GetResult()),
         // The words once everything that shows words has given them.
         ("the words", writer => writer.WriteWords()),
+        // The letterings cut from pictures of words once every word has been cut (#4829).
+        ("the cut letterings", writer => writer.WriteCutLetterings()),
         // The looks of the rooms' enemies after everything that writes an enemy.
         ("the looks of the rooms' enemies", writer => writer.WriteRoomLooks()),
         // The glass of Mother Brain's tank marks its tiles as lighting once its patches are given, before the layouts are written.

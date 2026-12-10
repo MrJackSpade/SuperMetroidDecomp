@@ -139,10 +139,17 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>
-    /// The options page's button on the bar, lit: CONFIG, a picture a player drew for it (#4746), of the game's own art
-    /// rather than the cartridge's, which has no button for the options. It is as wide as the map's and the equipment's.
+    /// The options page's button on the bar, lit: CONFIG, as a player drew it (#4746), of the game's own art rather than
+    /// the cartridge's, which has no button for the options. It is as wide as the map's and the equipment's. Its plate is
+    /// a picture and its word is written over it in the letters the player drew (#4829), a bitmap font of the game's own.
     /// </summary>
-    private static readonly Texture2D OptionsButton = GD.Load<Texture2D>("res://game/pause/options_button_lit.png");
+    private static readonly Texture2D OptionsButton = GD.Load<Texture2D>("res://game/pause/options_button_plate.png");
+
+    /// <summary>The letters CONFIG is written in on its plate.</summary>
+    private static readonly LabelSettings OptionsButtonLetters = new() { Font = GD.Load<FontFile>("res://game/pause/config_letters.fnt"), FontSize = 8 };
+
+    /// <summary>Where CONFIG's word begins on its plate.</summary>
+    private static readonly Vector2 OptionsButtonWords = new(3, 4);
 
     /// <summary>One thing the selector can rest on: a piece of equipment, or one of the two lines of her reserves.</summary>
     private sealed record Line(string Equipment, string Group, PlaceData Selector);
@@ -1173,7 +1180,11 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             foreach (PlacedPictureData picture in data.Frame)
                 Show(picture, parent: frame);
             foreach ((string name, PauseButtonData button) in data.Buttons)
+            {
                 Show(button, name == "exit" ? button.Lit : button.Dim, frame);
+                if (name == "exit")
+                    ShowWords(frame, At(button), button.LitWords);
+            }
             return;
         }
 
@@ -1221,6 +1232,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         foreach (PlacedPictureData picture in data.Frame)
             Place(parent, picture.Picture, At(picture) + offset);
         Place(parent, Button("exit").Lit, At(Button("exit")) + offset);
+        ShowWords(parent, At(Button("exit")) + offset, Button("exit").LitWords);
         ShowSide(parent, At(Button("map")) + offset, left);
         ShowSide(parent, At(Button("samus")) + offset, right);
     }
@@ -1234,10 +1246,17 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         if (named == Named.Options)
         {
             Place(parent, OptionsButton, at);
+            parent.AddChild(new Label
+            {
+                Name = "Config", Text = Session.Text.Get("pause_config"), LabelSettings = OptionsButtonLetters, Position = at + OptionsButtonWords,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
+            });
             return;
         }
 
-        Place(parent, Button(named == Named.Map ? "map" : "samus").Lit, at);
+        PauseButtonData button = Button(named == Named.Map ? "map" : "samus");
+        Place(parent, button.Lit, at);
+        ShowWords(parent, at, button.LitWords);
     }
 
     private static Vector2 At(PlaceData placed) => new(placed.X, placed.Y);
@@ -1336,36 +1355,42 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             bool auto = inventory.IsOn(Equipment.ReserveTank);
             Show(auto ? reserve.Auto : reserve.Manual, parent: equipment);
             Show(reserve.Tank, parent: equipment);
-            List<PlacedPicturesData> digits = reserve.Digits;
+            // How much they hold, a figure at each of its places, the most significant first.
+            List<PlaceData> places = reserve.FigurePlaces;
+            PixelFont figures = PixelFont.Read(Session.Content, reserve.Figures);
             int divisor = 1;
-            for (int place = 1; place < digits.Count; place++)
+            for (int place = 1; place < places.Count; place++)
                 divisor *= 10;
-            foreach (PlacedPicturesData digit in digits)
+            foreach (PlaceData place in places)
             {
-                Show(digit, digit.Pictures[held / divisor % 10], equipment);
+                equipment.AddChild(new PixelText
+                {
+                    Name = "Figure", Font = figures, Text = (held / divisor % 10).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    Position = At(place),
+                });
                 divisor /= 10;
             }
 
             // The bar: the full tanks, the one part filled, the empty ones, and the cap after the last.
             ReserveBarData bar = reserve.Bar;
-            List<PlaceData> places = bar.Places;
+            List<PlaceData> barPlaces = bar.Places;
             List<string> fills = bar.Fills;
             int perTank = bar.EnergyPerTank, perStep = bar.EnergyPerStep;
             int tank = 0;
             for (; tank < held / perTank; tank++)
-                Show(places[tank], bar.Full, equipment);
+                Show(barPlaces[tank], bar.Full, equipment);
             if (held % perTank != 0)
             {
                 // One that is nearly empty shows its next step for a while and hides it for as long, by the game's clock.
                 int steps = held % perTank / perStep;
                 if (FlickeringSteps(bar) is { } flickering)
                     steps = flickering;
-                Show(places[tank++], fills[steps], equipment);
+                Show(barPlaces[tank++], fills[steps], equipment);
             }
 
             for (; tank < inventory.Capacity(Amounts.ReserveEnergy) / perTank; tank++)
-                Show(places[tank], fills[0], equipment);
-            Show(places[tank], bar.EndCap, equipment);
+                Show(barPlaces[tank], fills[0], equipment);
+            Show(barPlaces[tank], bar.EndCap, equipment);
 
             _controls.Add(new Line(ReserveMode, ReserveGroup, reserve.ModeSelector));
             if (!auto)
@@ -1389,7 +1414,11 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
             if (!owns)
                 continue;
             if (Has(control))
-                Show(control, inventory.IsOn(name) ? control.On : control.Off, equipment);
+            {
+                bool on = inventory.IsOn(name);
+                Show(control, on ? control.On : control.Off, equipment);
+                ShowWords(equipment, At(control), on ? control.OnWords : control.OffWords);
+            }
             _controls.Add(new Line(name, group, control.Selector));
         }
 
@@ -1517,7 +1546,21 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>Shows a picture the data places; an empty picture shows nothing.</summary>
-    private void Show(PlacedPictureData placed, Node2D? parent = null) => Show(placed, placed.Picture, parent);
+    private void Show(PlacedPictureData placed, Node2D? parent = null)
+    {
+        Show(placed, placed.Picture, parent);
+        ShowWords(parent ?? _page ?? throw NotShown(), At(placed), placed.Words);
+    }
+
+    /// <summary>Writes <paramref name="words"/> in <paramref name="parent"/>, each placed from <paramref name="at"/> (#4829).</summary>
+    private void ShowWords(Node2D parent, Vector2 at, List<PlacedWordsData> words)
+    {
+        if (words.Count == 0)
+            return;
+        var written = new Node2D { Name = "Words", Position = at };
+        PlacedWords.Lay(written, words, Session.Content, Session.Text);
+        parent.AddChild(written);
+    }
 
     /// <summary>Shows <paramref name="picture"/> at a place the data gives; an empty picture shows nothing.</summary>
     private void Show(PlaceData placed, string picture, Node2D? parent = null)

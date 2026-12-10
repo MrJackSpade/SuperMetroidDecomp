@@ -19,8 +19,14 @@ public sealed partial class EquipmentControlData : PlaceData
     /// <summary>Its picture switched on.</summary>
     public string On { get; set; } = "";
 
+    /// <summary>The words written over it switched on, placed from its corner (#4829).</summary>
+    public List<PlacedWordsData> OnWords { get; set; } = [];
+
     /// <summary>Its picture switched off.</summary>
     public string Off { get; set; } = "";
+
+    /// <summary>The words written over it switched off, placed from its corner (#4829).</summary>
+    public List<PlacedWordsData> OffWords { get; set; } = [];
 
     /// <summary>Where the selector rests on it.</summary>
     public PlaceData Selector { get; set; } = new();

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8eedj1x3ryef"
-path="res://.godot/imported/options_button_lit.png-df9053de4f608b31537b546adb2d5947.ctex"
+uid="uid://pywya0b2hs80"
+path="res://.godot/imported/config_letters.png-ef628c013f93c14680912bcea1baa1a7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://game/pause/options_button_lit.png"
-dest_files=["res://.godot/imported/options_button_lit.png-df9053de4f608b31537b546adb2d5947.ctex"]
+source_file="res://game/pause/config_letters.png"
+dest_files=["res://.godot/imported/config_letters.png-ef628c013f93c14680912bcea1baa1a7.ctex"]
 
 [params]
 

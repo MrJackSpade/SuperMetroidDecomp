@@ -914,7 +914,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, M
         }
         if (death.Length > 0)
         {
-            var remains = Remains.Of(FrameTimeline.Read(Room.Content.ReadData(death)), Position, _drops);
+            var remains = Remains.Of(FrameTimeline.Read(Room.Content, death), Position, _drops);
             LeftRemains = remains;
             if (replacement is not null)
                 remains.ReplaceWith(replacement, Room.Session.Definition.SpentDropUpdates);
@@ -967,7 +967,7 @@ public abstract partial class Enemy : Node2D, IRoomEntity, IHittable, IPlaced, M
     /// </summary>
     protected Effect LeaveEffect(string file, PixelPosition at, Standing? standing = null)
     {
-        Effect effect = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(file)), at, standing: standing);
+        Effect effect = Effect.Of(FrameTimeline.Read(Room.Content, file), at, standing: standing);
         Room.Spawn(effect);
         return effect;
     }

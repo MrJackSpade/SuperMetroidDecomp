@@ -42,7 +42,7 @@ public partial class EscapeShaftWall : Node, ITriggerTarget, IPlaced
         // The blast first, as the cartridge makes it before it opens the wall: one of the enemies' shots, made once what
         // the enemies launch have had their turns, since the wall is one of the room's objects, whose turn comes after
         // theirs. It takes its first turn on the next update, and takes a free place or is not made.
-        ShotType shot = ShotType.Read(room.Content.ReadData(BlastShot), room.Content);
+        ShotType shot = ShotType.Read(room.Content, BlastShot);
         room.SpawnLater(shot.Launch(PixelPosition.FromWhole(BlastAt.X, BlastAt.Y), PixelVelocity.Zero, HitSide.Enemies, null, this), [], 0);
         room.Terrain.ApplyPatch(Patch);
     }

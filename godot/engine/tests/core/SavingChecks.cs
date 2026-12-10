@@ -248,7 +248,7 @@ public sealed class SavingChecks
             { "room": "demo.tscn", "entry_point": "Start",
               "inputs": [ { "held": ["right"], "updates": 2 }, { "held": ["right", "jump"], "updates": 1 }, { "held": [], "updates": 1 } ] }
             """);
-        DemoRecording recording = DemoRecording.Read(assets.Library.ReadData("demo.json"));
+        DemoRecording recording = DemoRecording.Read(assets.Library, "demo.json");
         Expect.Equal("demo.tscn", recording.Room);
         Expect.Equal("Start", recording.EntryPoint);
         Expect.Equal(4, recording.Updates.Count);
@@ -273,6 +273,6 @@ public sealed class SavingChecks
     {
         using var assets = new TempAssets();
         assets.With("demo.json", """{ "room": "r", "entry_point": "e", "inputs": [ { "held": [], "updates": 0 } ] }""");
-        Expect.Throws<ContentException>(() => DemoRecording.Read(assets.Library.ReadData("demo.json")));
+        Expect.Throws<ContentException>(() => DemoRecording.Read(assets.Library, "demo.json"));
     }
 }

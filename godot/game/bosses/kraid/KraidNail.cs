@@ -117,7 +117,7 @@ public partial class KraidNail : Enemy
         if (_killedByHerBody && RespawnsWhenKilled)
         {
             Sound(SoundOfDeath);
-            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content.ReadData(SecondDeathEffect)), PixelPosition.Origin, DropTable.Nothing));
+            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content, SecondDeathEffect), PixelPosition.Origin, DropTable.Nothing));
         }
     }
 

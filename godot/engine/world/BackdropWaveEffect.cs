@@ -29,7 +29,7 @@ public partial class BackdropWaveEffect : RoomEffect
     {
         if (WaveFile.Length == 0)
             throw new InvalidOperationException($"The backdrops' wave \"{Name}\" names no file of its wave.");
-        _steps = BackdropWaveSteps.Read(room.Content.ReadData(WaveFile));
+        _steps = BackdropWaveSteps.Read(room.Content, WaveFile);
         (_phase, _shown) = (0, _steps.ShownAtStart);
     }
 

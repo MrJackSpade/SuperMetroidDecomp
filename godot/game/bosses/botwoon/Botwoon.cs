@@ -207,7 +207,7 @@ public partial class Botwoon : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
         _ripple = new TimelinePlayer(Timelines.Get("body_right"));
         _wait = Countdown.Of(OpeningDelay);
         _startingHealth = MaxHealth;
@@ -619,7 +619,7 @@ public partial class Botwoon : Enemy
 
                 // The segment becomes its explosion, which holds its place until it has played.
                 if (ExplosionEffect.Length > 0)
-                    Room.SpawnInPlaceOf(held, Effect.Of(FrameTimeline.Read(Room.Content.ReadData(ExplosionEffect)), PixelPosition.FromWhole(x, y), holdsPlace: true));
+                    Room.SpawnInPlaceOf(held, Effect.Of(FrameTimeline.Read(Room.Content, ExplosionEffect), PixelPosition.FromWhole(x, y), holdsPlace: true));
                 else
                     Room.Remove(held);
                 Sound(ExplosionSound);
@@ -635,7 +635,7 @@ public partial class Botwoon : Enemy
         // The explosion is one of the enemies' shots on the cartridge: it holds one of the room's places while it plays,
         // and is not made with none free.
         if (ExplosionEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(ExplosionEffect)), PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, ExplosionEffect), PixelPosition.FromWhole(at.X.Whole, at.Y.Whole), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         Sound(ExplosionSound);
     }
 

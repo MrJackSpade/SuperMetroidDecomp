@@ -74,7 +74,7 @@ public partial class Beetom : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
         Facing = _facingLeftToIt ?? Facing.Left;
         _shakesLeft = ShakeOffCount;
         _lastInput = Room.Player.Input;

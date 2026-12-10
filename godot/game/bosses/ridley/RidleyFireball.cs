@@ -141,7 +141,7 @@ public partial class RidleyFireball : Projectile
     /// <summary>Makes another piece of fire where it is, not yet in the room.</summary>
     private RidleyFireball Fire(Room room, string shotFile, PixelVelocity speed, int afterburns, bool runsAcross, int? damage)
     {
-        ShotType shot = ShotType.Read(room.Content.ReadData(shotFile), room.Content);
+        ShotType shot = ShotType.Read(room.Content, shotFile);
         var fire = (RidleyFireball)shot.LaunchDoing(damage ?? shot.Damage, Position, speed, Side, Launcher, Hit.Source);
         (fire.Afterburns, fire.RunsAcross, fire.FlameDamage) = (afterburns, runsAcross, FlameDamage);
         return fire;

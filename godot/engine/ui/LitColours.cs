@@ -65,22 +65,22 @@ public sealed class LitColours
     private LitColours((Color Colour, int Region)[] lit) => _lit = lit;
 
     /// <summary>Reads a list of lit colours.</summary>
-    public static LitColours Read(IReadOnlyList<DataNode> colours)
+    public static LitColours From(IReadOnlyList<string> colours)
     {
         ArgumentNullException.ThrowIfNull(colours);
         if (colours.Count > Most)
-            throw colours[Most].Problem($"is one colour more than the {Most} a list can keep lit");
+            throw new InvalidDataException($"A list of lit colours gives {colours.Count}, more than the {Most} a list can keep lit.");
         var lit = new (Color Colour, int Region)[colours.Count];
         for (int index = 0; index < colours.Count; index++)
         {
-            string written = colours[index].AsText();
+            string written = colours[index];
             int stroke = written.IndexOf('/');
             int region = ColourSwap.Everywhere;
             if (stroke >= 0 && (!int.TryParse(written[(stroke + 1)..], out region) || region < 0))
-                throw colours[index].Problem($"names the region \"{written[(stroke + 1)..]}\", which is not a region's number");
+                throw new InvalidDataException($"The lit colour \"{written}\" names the region \"{written[(stroke + 1)..]}\", which is not a region's number.");
             string hex = stroke < 0 ? written : written[..stroke];
             if (hex.Length != 6 || !hex.All(Uri.IsHexDigit))
-                throw colours[index].Problem($"is \"{written}\", not a colour of six hexadecimal digits");
+                throw new InvalidDataException($"The lit colour \"{written}\" is not a colour of six hexadecimal digits.");
             lit[index] = (new Color(hex), region);
         }
 

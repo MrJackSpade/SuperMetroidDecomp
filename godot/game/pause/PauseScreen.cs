@@ -563,7 +563,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
     }
 
     /// <summary>The map of the area <paramref name="name"/>.</summary>
-    private Area ReadArea(string name) => Area.Read(Session.Content.ReadData($"{Data().Text("area_folder")}/{name}.json"));
+    private Area ReadArea(string name) => Area.Read(Session.Content, $"{Data().Text("area_folder")}/{name}.json");
 
     /// <summary>
     /// The area whose map the map page switches to from the one it shows (#3032), as VARIA's map switches: the next of

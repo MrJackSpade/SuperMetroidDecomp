@@ -1162,7 +1162,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
     protected virtual void OnLanded()
     {
         if (LandEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(LandEffect)), Feet));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, LandEffect), Feet));
     }
 
     /// <summary>
@@ -1182,7 +1182,7 @@ public abstract partial class Player : Node2D, IRoomEntity, IHittable
         if (!crossed || liquid is null)
             return;
         if (liquid.Type.SplashEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(liquid.Type.SplashEffect)), new PixelPosition(Position.X, liquid.Surface)));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, liquid.Type.SplashEffect), new PixelPosition(Position.X, liquid.Surface)));
         string sound = inLiquid ? liquid.Type.SplashSound : liquid.Type.SplashOutSound;
         if (sound.Length > 0)
             Room.Session.Sounds.Request(sound, channel: "liquid");

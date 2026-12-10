@@ -76,7 +76,7 @@ public partial class MotherBrainTurret : Enemy
             Room.Remove(place);
         _place = null;
         if (withSmoke && SmokeEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(SmokeEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, SmokeEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         Vanish();
     }
 

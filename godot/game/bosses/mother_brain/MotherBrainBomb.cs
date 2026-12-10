@@ -57,7 +57,7 @@ public partial class MotherBrainBomb : Projectile
         Room room = Room;
         End(room);
         if (DustEffect.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(DustEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, DustEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Settings.Drops is { } drops)
             Pickup.Dropped(room, drops, Position);
         return HitResult.Destroyed;
@@ -113,13 +113,13 @@ public partial class MotherBrainBomb : Projectile
         Leave(room);
         if (Flare.Length > 0)
         {
-            var fire = (RidleyFireball)ShotType.Read(room.Content.ReadData(Flare), room.Content).Launch(Position, PixelVelocity.Zero, Side, Launcher, Hit.Source);
+            var fire = (RidleyFireball)ShotType.Read(room.Content, Flare).Launch(Position, PixelVelocity.Zero, Side, Launcher, Hit.Source);
             (fire.Afterburns, fire.RunsAcross, fire.FlameDamage) = (Flames, true, FlameDamage);
             GoOnInto(room, fire);
         }
 
         if (ExplosionEffect.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(ExplosionEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, ExplosionEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (ExplosionSound.Length > 0)
             room.Session.Sounds.Request(ExplosionSound, priority: SoundPriority.Low, from: this);
     }

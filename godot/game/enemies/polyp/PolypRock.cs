@@ -35,7 +35,7 @@ public partial class PolypRock : Projectile
     protected override void OnLaunched(Room room)
     {
         LoadValues(room.Content);
-        _curve = SpeedCurve.Read(room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(room.Content, SpeedCurveFile);
     }
 
     /// <inheritdoc/>

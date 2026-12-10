@@ -483,7 +483,7 @@ public partial class SporeSpawn : Enemy
         if (effect.Length == 0)
             return;
         PixelPosition at = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole) + PixelOffset.FromWhole(draw.Part(0, acrossBits) - centreAcross, draw.Part(8, downBits) - centreDown);
-        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace, staysWithin: holdsPlace ? Compatibility.EnemyView.Extent : null));
+        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace, staysWithin: holdsPlace ? Compatibility.EnemyView.Extent : null));
     }
 
     /// <summary>Counts each emitter's wait down, and opens any whose wait has run out.</summary>

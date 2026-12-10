@@ -301,7 +301,7 @@ public partial class SaveMapMode : GameMode
             old.QueueFree();
         }
 
-        Area area = Area.Read(Session.Content.ReadData($"{room.Text("area_folder")}/{_area}.json"));
+        Area area = Area.Read(Session.Content, $"{room.Text("area_folder")}/{_area}.json");
         DataNode anchor = _data.Get("stations").Get(_save.EntryPoint).Get("anchor");
         _map = ScrollingMap.Of(
             room.Get("map"), area, _progress ?? throw NotShown(), Session.Content, frameAt, Vector2I.Zero, new Vector2I(anchor.Int("x"), anchor.Int("y")));

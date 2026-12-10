@@ -176,7 +176,7 @@ public sealed class CombatChecks
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80).Setup();
         world.Assets.With("pickups/missile.json", """{ "name": "missile", "adds_to": "missiles", "quantity": 2, "lasts_updates": 5 }""");
         world.Player.Inventory.SetCapacity("missiles", 10);
-        PickupType type = PickupType.Read(world.Assets.Library.ReadData("pickups/missile.json"));
+        PickupType type = PickupType.Read(world.Assets.Library, "pickups/missile.json");
 
         world.Room.Spawn(Pickup.Of(type, PixelPosition.FromWhole(42, 70)));
         world.Step(1);
@@ -327,7 +327,7 @@ public sealed class CombatChecks
               "costs": "missiles", "cost": 1,
               "projectile": { "width": 8, "height": 8, "view_margin": -1, "meeting_terrain": "passes_through" } }
             """);
-        world.Player.Weapons.Add(WeaponStats.Read(world.Assets.Library.ReadData("weapons/launcher.json")));
+        world.Player.Weapons.Add(WeaponStats.Read(world.Assets.Library, "weapons/launcher.json"));
         world.Player.Inventory.SetCapacity("missiles", 5);
         world.Player.Inventory.Add("missiles", 5);
 
@@ -360,7 +360,7 @@ public sealed class CombatChecks
               "properties": [ { "equipment": "ice beam", "kinds": ["ice"], "damage": 10 },
                               { "equipment": "plasma beam", "kinds": ["plasma"], "damage": 100 } ] }
             """);
-        WeaponStats beam = WeaponStats.Read(assets.Library.ReadData("beam.json"));
+        WeaponStats beam = WeaponStats.Read(assets.Library, "beam.json");
         var inventory = new Inventory();
         inventory.Grant("ice beam");
 

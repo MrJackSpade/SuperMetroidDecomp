@@ -150,7 +150,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         string picture = Named(_settings.Picture);
         if (_settings.Timeline.Length > 0)
         {
-            _timeline = new TimelinePlayer(FrameTimeline.Read(room.Content.ReadData(Named(_settings.Timeline))));
+            _timeline = new TimelinePlayer(FrameTimeline.Read(room.Content, Named(_settings.Timeline)));
             picture = _timeline.Current.Picture;
         }
 
@@ -197,7 +197,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
     /// <summary>Starts the projectile on another timeline, by its data file.</summary>
     protected void PlayTimeline(string file)
     {
-        _timeline = new TimelinePlayer(FrameTimeline.Read(Room.Content.ReadData(Named(file))));
+        _timeline = new TimelinePlayer(FrameTimeline.Read(Room.Content, Named(file)));
         _visual?.Show(_timeline.Current);
     }
 
@@ -1439,7 +1439,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
         if (_settings.EndingEffect.Length > 0)
         {
             Effect effect = Effect.Of(
-                FrameTimeline.Read(room.Content.ReadData(_settings.EndingEffect)), at, _settings.EndingEffectHoldsPlace, _settings.EndingEffectStanding,
+                FrameTimeline.Read(room.Content, _settings.EndingEffect), at, _settings.EndingEffectHoldsPlace, _settings.EndingEffectStanding,
                 _settings.EndingEffectStaysWithin);
             if (room.Spawn(effect))
                 LeftOnEnding?.Invoke(effect);
@@ -1447,7 +1447,7 @@ public partial class Projectile : Node2D, IRoomEntity, IHittable, Ui.IRecoloured
 
         if (_settings.EndingBurst.Length > 0)
         {
-            Projectile burst = ShotType.Read(room.Content.ReadData(_settings.EndingBurst), room.Content).Launch(at, PixelVelocity.Zero, Side, _launcher, Hit.Source);
+            Projectile burst = ShotType.Read(room.Content, _settings.EndingBurst).Launch(at, PixelVelocity.Zero, Side, _launcher, Hit.Source);
             GoOnInto(room, burst, LeftOnEnding);
         }
 

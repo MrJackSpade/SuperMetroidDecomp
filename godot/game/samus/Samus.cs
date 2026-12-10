@@ -585,7 +585,7 @@ public partial class Samus : Player
     protected override void OnReady()
     {
         foreach (string file in WeaponFiles)
-            Weapons.Add(WeaponStats.Read(Room.Content.ReadData(file)));
+            Weapons.Add(WeaponStats.Read(Room.Content, file));
         _woreVaria = Inventory.Owns(Equipment.VariaSuit);
         _woreGravity = Inventory.Owns(Equipment.GravitySuit);
         ReadColours();
@@ -2089,8 +2089,8 @@ public partial class Samus : Player
     /// </summary>
     public bool PutOutSpecialAttack(string beam)
     {
-        ShotType shot = ShotType.Read(Room.Content.ReadData(SpecialAttackShots[beam]), Room.Content);
-        ShotType trailing = SpecialAttackTrailShots.TryGetValue(beam, out string? trail) ? ShotType.Read(Room.Content.ReadData(trail), Room.Content) : shot;
+        ShotType shot = ShotType.Read(Room.Content, SpecialAttackShots[beam]);
+        ShotType trailing = SpecialAttackTrailShots.TryGetValue(beam, out string? trail) ? ShotType.Read(Room.Content, trail) : shot;
         var lights = new SpecialAttack[4];
         for (int part = 0; part < lights.Length; part++)
         {
@@ -2616,7 +2616,7 @@ public partial class Samus : Player
         if (!under || Room.Session.Clock.Updates % BreathBubbleEvery != 0 || _bubbleWait.IsRunning)
             return;
         if (BreathBubbleEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(BreathBubbleEffect)), PixelPosition.FromWhole(Position.X.Whole, top + BreathBubbleBelowTop)));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, BreathBubbleEffect), PixelPosition.FromWhole(Position.X.Whole, top + BreathBubbleBelowTop)));
         _bubbleWait = Countdown.Of(BreathBubbleHoldUpdates);
         string sound = Room.Session.Random.Draw().Part(0, 1) == 1 ? BreathLowSound : BreathHighSound;
         if (sound.Length > 0)
@@ -2632,7 +2632,7 @@ public partial class Samus : Player
         if (WallJumpEffect.Length == 0 || FeetAreInLiquid)
             return;
         int x = Position.X.Whole + Facing.Opposite().Toward(Pixels.FromWhole(WallJumpEffectBehind)).Whole;
-        Effect dust = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(WallJumpEffect)), PixelPosition.FromWhole(x, Feet.Y.Whole));
+        Effect dust = Effect.Of(FrameTimeline.Read(Room.Content, WallJumpEffect), PixelPosition.FromWhole(x, Feet.Y.Whole));
         dust.PictureOffset += new Vector2I(0, -WallJumpDustRaised);
         Room.Spawn(dust);
     }

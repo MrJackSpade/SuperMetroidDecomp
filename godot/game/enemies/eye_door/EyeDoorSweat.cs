@@ -44,7 +44,7 @@ public partial class EyeDoorSweat : Projectile
         if (stopped && !_speed.Y.IsNegative)
         {
             if (SplashEffect.Length > 0)
-                room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(SplashEffect)), Position));
+                room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, SplashEffect), Position));
             Leave(room);
             return;
         }

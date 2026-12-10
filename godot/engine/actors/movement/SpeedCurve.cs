@@ -29,7 +29,22 @@ public sealed class SpeedCurve
     public int Marks => _speeds.Count;
 
     /// <summary>Reads a curve from its data file.</summary>
-    public static SpeedCurve Read(DataNode data) => new(data.List("speeds").Select(speed => speed.AsPixels()).ToList());
+    /// <summary>The speed curve the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
+    public static SpeedCurve Read(ContentLibrary content, string path)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new SpeedCurveData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
+    }
+
+    /// <summary>The speed curve <paramref name="data"/> writes.</summary>
+    public static SpeedCurve From(SpeedCurveData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return new([.. data.Speeds]);
+    }
 
     /// <summary>The speed at a place on the curve, given in 256ths of a mark.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The place lies before the curve's start or past its last mark.</exception>

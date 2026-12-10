@@ -89,7 +89,7 @@ public partial class KiHunter : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
         Play("flying_left");
         _heading = Facing.Left;
         _acrossSpeed = PatrolSpeed;

@@ -48,7 +48,7 @@ public partial class Pickup : Node2D, IRoomEntity, Core.ISoundSource
         string picture = Type.Picture;
         if (Type.Timeline.Length > 0)
         {
-            _timeline = new TimelinePlayer(FrameTimeline.Read(room.Content.ReadData(Type.Timeline)));
+            _timeline = new TimelinePlayer(FrameTimeline.Read(room.Content, Type.Timeline));
             picture = _timeline.Current.Picture;
         }
 
@@ -102,8 +102,8 @@ public partial class Pickup : Node2D, IRoomEntity, Core.ISoundSource
         ArgumentNullException.ThrowIfNull(room);
         ArgumentNullException.ThrowIfNull(table);
         Inventory inventory = room.Player.Inventory;
-        string? drop = table.Roll(room.Session.Random, inventory, file => PickupType.Read(room.Content.ReadData(file)).IsUsefulTo(inventory));
-        return drop is null ? null : room.Session.Definition.DropLeft(room.Session, PickupType.Read(room.Content.ReadData(drop)));
+        string? drop = table.Roll(room.Session.Random, inventory, file => PickupType.Read(room.Content, file).IsUsefulTo(inventory));
+        return drop is null ? null : room.Session.Definition.DropLeft(room.Session, PickupType.Read(room.Content, drop));
     }
 
     /// <summary>Gives the pickup to the player now, as something that reaches out for it does.</summary>

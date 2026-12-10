@@ -42,23 +42,23 @@ public sealed class MessageLettering
 
     /// <summary>Reads the lettering from its group of the message style.</summary>
     /// <exception cref="ContentException">A value is missing or cannot be what it must be.</exception>
-    public static MessageLettering Read(DataNode data)
+    public static MessageLettering From(MessageLetteringData data)
     {
         ArgumentNullException.ThrowIfNull(data);
         var lettering = new MessageLettering
         {
-            TitleFont = data.Text("title_font"),
-            TextFont = data.Text("text_font"),
-            BoxCell = data.Text("box"),
-            Width = data.Int("width"),
-            Margin = data.Int("margin"),
+            TitleFont = data.TitleFont,
+            TextFont = data.TextFont,
+            BoxCell = data.Box,
+            Width = data.Width,
+            Margin = data.Margin,
         };
         if (lettering.Margin < 0 || lettering.Width <= 2 * lettering.Margin)
-            throw data.Problem("has a box with no room within its edge for words");
-        foreach ((string control, DataNode picture) in data.Get("glyphs").Entries())
-            lettering._glyphs.Add(control, picture.AsText());
-        foreach ((string message, DataNode picture) in data.Get("icons").Entries())
-            lettering._icons.Add(message, picture.AsText());
+            throw new InvalidDataException("A message box's lettering has a box with no room within its edge for words.");
+        foreach ((string control, string picture) in data.Glyphs)
+            lettering._glyphs.Add(control, picture);
+        foreach ((string message, string picture) in data.Icons)
+            lettering._icons.Add(message, picture);
         return lettering;
     }
 

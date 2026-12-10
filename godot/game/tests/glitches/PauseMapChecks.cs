@@ -29,7 +29,7 @@ public sealed class PauseMapChecks
         GlitchRoom room = GlitchRoom.Open("pause_map_scroll", 16, 16, (_, row) => row == 12);
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
         DataNode data = play.Session.Content.ReadData("pause/pause.json").Get("map");
-        Area area = Area.Read(play.Session.Content.ReadData("areas/crateria.json"));
+        Area area = Area.Read(play.Session.Content, "areas/crateria.json");
         var progress = new Progress();
         progress.Record(area.RevealedBy);
         ScrollingMap map = ScrollingMap.Of(data, area, progress, play.Session.Content, Vector2I.Zero, Vector2I.Zero, ScrollingMap.MiddleOf(data, area, progress));
@@ -76,7 +76,7 @@ public sealed class PauseMapChecks
         GlitchRoom room = GlitchRoom.Open("pause_map_switch", 16, 16, (_, row) => row == 12);
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
         PlayerSettings.TasSync.Set(play.Session.Options.Settings, tasSync);
-        Area brinstar = Area.Read(play.Session.Content.ReadData("areas/brinstar.json"));
+        Area brinstar = Area.Read(play.Session.Content, "areas/brinstar.json");
         AreaCell explored = brinstar.Cells.First(cell => !cell.Secret);
         play.Session.Progress.MarkExplored(brinstar.Name, explored.Place.X, explored.Place.Y);
         play.Step(GameAction.Pause);

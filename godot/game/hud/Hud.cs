@@ -317,7 +317,7 @@ public partial class Hud : GameHud
             return;
         minimap.Reveals = Assists.TesterAssists.Of(session).Now(session).MapReveal;
         if (!_areas.TryGetValue(room.Area, out Area? area))
-            _areas[room.Area] = area = Area.Read(session.Content.ReadData($"{AreaFolder}/{room.Area}.json"));
+            _areas[room.Area] = area = Area.Read(session.Content, $"{AreaFolder}/{room.Area}.json");
         Player samus = room.Player;
         minimap.Centre = new Vector2I(
             room.MapCell.X + samus.Position.X.Whole / room.MapCellSize.X,

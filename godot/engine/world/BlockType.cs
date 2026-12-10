@@ -255,67 +255,71 @@ public sealed class BlockType
     }
 
     /// <summary>Reads a block type from its data file.</summary>
-    public static BlockType Read(DataNode data)
+    public static BlockType Read(ContentLibrary content, string path)
     {
-        ImmutableHashSet<HitKind> Kinds(string name) =>
-            data.Has(name) ? [.. data.List(name).Select(kind => new HitKind(kind.AsText()))] : [];
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new BlockTypeData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data, path));
+    }
 
-        DataNode? pictures = data.Has("pictures") ? data.Get("pictures") : null;
-        DataNode? eased = data.Has("eased") ? data.Get("eased") : null;
+    /// <summary>The kind of block <paramref name="data"/> writes, read from the file <paramref name="file"/>.</summary>
+    /// <exception cref="InvalidDataException">It gives a negative number of updates.</exception>
+    public static BlockType From(BlockTypeData data, string file)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        static ImmutableHashSet<HitKind> Kinds(List<string>? kinds) => [.. (kinds ?? []).Select(kind => new HitKind(kind))];
+
+        BlockPicturesData? pictures = data.Pictures;
+        BlockEasingData? eased = data.Eased;
         var type = new BlockType
         {
-            File = data.File,
-            Solid = data.Flag("solid"),
-            BrokenBy = Kinds("broken_by"),
-            BreaksWhenStoodOn = data.Has("breaks_when_stood_on") && data.Flag("breaks_when_stood_on"),
-            HeldByRoomObject = data.Has("held_by_room_object") && data.Flag("held_by_room_object"),
-            ActsByRoomObject = data.Has("acts_by_room_object") && data.Flag("acts_by_room_object"),
-            StoodOnUpdates = data.Has("stood_on_updates") ? data.Int("stood_on_updates") : 0,
-            LatchedUpdates = data.Has("latched_updates") ? data.Int("latched_updates") : 0,
-            RegrowsAfter = data.Has("regrows_after") ? data.Int("regrows_after") : 0,
-            BlocksWhileCrumbling = data.Has("blocks_while_crumbling") && data.Flag("blocks_while_crumbling"),
-            Records = data.Has("records") ? data.Text("records") : "",
-            HiddenUntil = Kinds("hidden_until"),
-            RevealedBySight = data.Has("revealed_by_sight") && data.Flag("revealed_by_sight"),
-            Contact = data.Has("contact") ? data.Get("contact").AsEnum<BlockContact>() : BlockContact.Nothing,
-            ContactDamageHundredths = data.Has("contact_damage_hundredths") ? data.Int("contact_damage_hundredths") : 0,
-            ContactHit = data.Has("contact_hit") ? data.Int("contact_hit") : 0,
-            SparesBodyPowers = data.Has("spares_body_powers") && data.Flag("spares_body_powers"),
-            HurtsOnlyUnder = data.Has("hurts_only_under") ? data.Text("hurts_only_under") : "",
-            ContactSpeed = data.Has("contact_speed") ? data.Distance("contact_speed") : Pixels.Zero,
-            CarriesOnlyLevel = data.Has("carries_only_level") && data.Flag("carries_only_level"),
-            MovingContactSpeed = data.Has("moving_contact_speed") ? data.Distance("moving_contact_speed")
-                : data.Has("contact_speed") ? data.Distance("contact_speed") : Pixels.Zero,
-            RiseLimit = data.Has("rise_limit") ? data.Distance("rise_limit") : Pixels.Zero,
-            StandingLimit = data.Has("standing_limit") ? data.Distance("standing_limit") : Pixels.Zero,
-            HoldsUp = data.Has("holds_up") && data.Flag("holds_up"),
-            StopsVerticalSpeed = data.Has("stops_vertical_speed") && data.Flag("stops_vertical_speed"),
-            StopsBodyPowers = data.Has("stops_body_powers") ? [.. data.List("stops_body_powers").Select(item => item.AsText())] : [],
-            PullsFeetOnly = data.Has("feet_only") && data.Flag("feet_only"),
-            StopsMomentum = data.Has("stops_momentum") && data.Flag("stops_momentum"),
-            EasedBy = eased is null ? [] : [.. eased.List("by").Select(item => item.AsText())],
-            Eased = eased is null ? default
-                : (eased.Distance("contact_speed"), eased.Distance("moving_contact_speed"), eased.Distance("rise_limit")),
+            File = file,
+            Solid = data.Solid,
+            BrokenBy = Kinds(data.BrokenBy),
+            BreaksWhenStoodOn = data.BreaksWhenStoodOn ?? false,
+            HeldByRoomObject = data.HeldByRoomObject ?? false,
+            ActsByRoomObject = data.ActsByRoomObject ?? false,
+            StoodOnUpdates = data.StoodOnUpdates ?? 0,
+            LatchedUpdates = data.LatchedUpdates ?? 0,
+            RegrowsAfter = data.RegrowsAfter ?? 0,
+            BlocksWhileCrumbling = data.BlocksWhileCrumbling ?? false,
+            Records = data.Records ?? "",
+            HiddenUntil = Kinds(data.HiddenUntil),
+            RevealedBySight = data.RevealedBySight ?? false,
+            Contact = data.Contact ?? BlockContact.Nothing,
+            ContactDamageHundredths = data.ContactDamageHundredths ?? 0,
+            ContactHit = data.ContactHit ?? 0,
+            SparesBodyPowers = data.SparesBodyPowers ?? false,
+            HurtsOnlyUnder = data.HurtsOnlyUnder ?? "",
+            ContactSpeed = data.ContactSpeed ?? Pixels.Zero,
+            CarriesOnlyLevel = data.CarriesOnlyLevel ?? false,
+            MovingContactSpeed = data.MovingContactSpeed ?? data.ContactSpeed ?? Pixels.Zero,
+            RiseLimit = data.RiseLimit ?? Pixels.Zero,
+            StandingLimit = data.StandingLimit ?? Pixels.Zero,
+            HoldsUp = data.HoldsUp ?? false,
+            StopsVerticalSpeed = data.StopsVerticalSpeed ?? false,
+            StopsBodyPowers = data.StopsBodyPowers ?? [],
+            PullsFeetOnly = data.FeetOnly ?? false,
+            StopsMomentum = data.StopsMomentum ?? false,
+            EasedBy = eased?.By ?? [],
+            Eased = eased is null ? default : (eased.ContactSpeed, eased.MovingContactSpeed, eased.RiseLimit),
             IntactPictures = pictures is null ? []
-                : pictures.Has("intact_parts") ? [.. pictures.List("intact_parts").Select(picture => picture.AsText())]
-                : pictures.Has("intact") ? [pictures.Text("intact")] : [],
-            HidesAgain = data.Has("hides_again") && data.Flag("hides_again"),
-            HiddenPicture = pictures is not null && pictures.Has("hidden") ? pictures.Text("hidden") : "",
-            StaysSolid = data.Has("stays_solid") && data.Flag("stays_solid"),
-            Breaking = data.Has("breaking") ? FrameTimeline.Read(data.Get("breaking")) : null,
-            BreakingParts = data.Has("breaking")
-                ? [.. data.Get("breaking").List("steps").Select(step => step.Has("pictures")
-                    ? (IReadOnlyList<string>)[.. step.List("pictures").Select(picture => picture.AsText())]
-                    : [])]
+                : pictures.IntactParts is { } parts ? parts
+                : pictures.Intact is { } intact ? [intact] : [],
+            HidesAgain = data.HidesAgain ?? false,
+            HiddenPicture = pictures?.Hidden ?? "",
+            StaysSolid = data.StaysSolid ?? false,
+            Breaking = data.Breaking is { } breaking ? FrameTimeline.From(breaking) : null,
+            BreakingParts = data.Breaking is { } broken
+                ? [.. broken.Steps.Select(step => (IReadOnlyList<string>)(step.Pictures ?? []))]
                 : [],
-            Regrowing = data.Has("regrowing") ? FrameTimeline.Read(data.Get("regrowing")) : null,
-            BreakSound = data.Has("break_sound") ? data.Text("break_sound") : "",
-            BreakSoundsByKind = data.Has("break_sound_by_kind")
-                ? [.. data.Get("break_sound_by_kind").Entries().Select(entry => (new HitKind(entry.Key), entry.Value.AsText()))]
-                : [],
+            Regrowing = data.Regrowing is { } regrowing ? FrameTimeline.From(regrowing) : null,
+            BreakSound = data.BreakSound ?? "",
+            BreakSoundsByKind = [.. (data.BreakSoundByKind ?? []).Select(entry => (new HitKind(entry.Key), entry.Value))],
         };
         if (type.RegrowsAfter < 0 || type.StoodOnUpdates < 0 || type.LatchedUpdates < 0)
-            throw data.Problem("gives a negative number of updates");
+            throw new InvalidDataException($"The block {file} gives a negative number of updates.");
         return type;
     }
 }

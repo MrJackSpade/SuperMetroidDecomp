@@ -1,4 +1,4 @@
-namespace Engine.World;
+namespace Rebirth.Shared;
 
 /// <summary>What a block does to something touching it.</summary>
 public enum BlockContact

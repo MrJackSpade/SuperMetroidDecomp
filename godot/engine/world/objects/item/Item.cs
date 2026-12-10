@@ -84,7 +84,7 @@ public partial class Item : RoomObject, IFinishesAfterMessages
             throw new InvalidOperationException($"The item \"{Name}\" names no item type.");
         if (RememberedAs.Length == 0)
             throw new InvalidOperationException($"The item \"{Name}\" has no name to be remembered by; every item needs one.");
-        _type = ItemType.Read(Room.Content.ReadData(TypeFile));
+        _type = ItemType.Read(Room.Content, TypeFile);
         if (IsRemembered)
         {
             Room.MarkGone(Name);
@@ -106,7 +106,7 @@ public partial class Item : RoomObject, IFinishesAfterMessages
             Actors.Components.SurfaceEmission.AddFaintTo(visual, Actors.Components.SurfaceEmission.PickupGlow);
         }
 
-        _timeline = _type.Timeline.Length > 0 ? new TimelinePlayer(FrameTimeline.Read(Room.Content.ReadData(_type.Timeline))) : null;
+        _timeline = _type.Timeline.Length > 0 ? new TimelinePlayer(FrameTimeline.Read(Room.Content, _type.Timeline)) : null;
         _held = Area;
         Room.Collision.HoldBlock(Area);
     }

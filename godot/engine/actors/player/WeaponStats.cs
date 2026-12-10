@@ -176,53 +176,64 @@ public sealed class WeaponStats
         ChargeUpdates > 0 && (ChargeNeeds.Length == 0 || inventory.IsOn(ChargeNeeds)) && (VariantFor(inventory)?.Charges ?? true);
 
     /// <summary>Reads a weapon from its data file.</summary>
-    public static WeaponStats Read(DataNode data)
+    /// <summary>The weapon the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
+    public static WeaponStats Read(ContentLibrary content, string path)
     {
-        ProjectileSettings projectile = data.Has("projectile") ? ProjectileSettings.Read(data.Get("projectile")) : new ProjectileSettings();
-        Pixels speed = data.Distance("speed");
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new WeaponStatsData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
+    }
+
+    /// <summary>The weapon <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">It gives a negative number, a hit that carries no kind, or a projectile that cannot be.</exception>
+    public static WeaponStats From(WeaponStatsData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ProjectileSettings projectile = data.Projectile is { } given ? ProjectileSettings.From(given) : new ProjectileSettings();
+        Pixels speed = data.Speed;
         var stats = new WeaponStats
         {
-            Name = data.Text("name"),
-            Damage = data.Int("damage"),
-            Kinds = data.List("kinds").Select(kind => new HitKind(kind.AsText())).ToList(),
+            Name = data.Name,
+            Damage = data.Damage,
+            Kinds = data.Kinds.Select(kind => new HitKind(kind)).ToList(),
             Speed = speed,
-            DiagonalSpeed = data.Has("diagonal_speed") ? data.Distance("diagonal_speed") : Diagonal(speed),
-            InheritsSpeed = data.Has("inherits_speed") && data.Flag("inherits_speed"),
-            Cooldown = data.Has("cooldown") ? data.Int("cooldown") : 0,
-            ChargedCooldown = data.Has("charged_cooldown") ? data.Int("charged_cooldown") : data.Has("cooldown") ? data.Int("cooldown") : 0,
-            RepeatsEvery = data.Has("repeats_every") ? data.Int("repeats_every") : 0,
-            HeldCooldown = data.Has("held_cooldown") ? data.Int("held_cooldown") : 0,
-            PartChargeFires = data.Has("part_charge_fires") && data.Flag("part_charge_fires"),
-            PressCarriesOver = data.Has("press_carries_over") && data.Flag("press_carries_over"),
-            HoldsPlaceUnpaid = data.Has("holds_place_unpaid") && data.Flag("holds_place_unpaid"),
-            UnwaitedWithNoneOut = data.Has("unwaited_with_none_out") ? [.. data.List("unwaited_with_none_out").Select(pool => pool.AsText())] : [],
-            MaxLive = data.Has("max_live") ? data.Int("max_live") : 0,
-            Pool = data.Has("pool") ? data.Text("pool") : data.Text("name"),
-            MostOut = data.Has("most_out") ? data.Int("most_out") : 0,
-            PlacesTaken = data.Has("places") ? data.Int("places") : 0,
-            PlacesLeftHeld = data.Has("places_left_held") ? data.Int("places_left_held") : data.Has("places") ? data.Int("places") : 0,
-            Costs = data.Has("costs") ? data.Text("costs") : "",
-            Cost = data.Has("cost") ? data.Int("cost") : 0,
-            Requires = data.Has("requires") ? data.Text("requires") : "",
-            ChargeUpdates = data.Has("charge_updates") ? data.Int("charge_updates") : 0,
-            ChargeNeeds = data.Has("charge_needs") ? data.Text("charge_needs") : "",
-            ChargedDamageTimes = data.Has("charged_damage_times") ? data.Int("charged_damage_times") : 1,
-            ChargedKind = data.Has("charged_kind") ? data.Text("charged_kind") : "",
-            Sound = data.Has("sound") ? data.Text("sound") : "",
-            ChargedSound = data.Has("charged_sound") ? data.Text("charged_sound") : "",
-            Scene = data.Has("scene") ? data.Text("scene") : "",
-            Properties = data.Has("properties")
-                ? data.List("properties").Select(property => new WeaponProperty(
-                    property.Text("equipment"),
-                    property.Has("kinds") ? property.List("kinds").Select(kind => new HitKind(kind.AsText())).ToList() : [],
-                    property.Has("damage") ? property.Int("damage") : 0)).ToList()
-                : [],
-            Variants = data.Has("variants") ? data.List("variants").Select(variant => WeaponVariant.Read(variant, projectile)).ToList() : [],
+            DiagonalSpeed = data.DiagonalSpeed ?? Diagonal(speed),
+            InheritsSpeed = data.InheritsSpeed ?? false,
+            Cooldown = data.Cooldown ?? 0,
+            ChargedCooldown = data.ChargedCooldown ?? data.Cooldown ?? 0,
+            RepeatsEvery = data.RepeatsEvery ?? 0,
+            HeldCooldown = data.HeldCooldown ?? 0,
+            PartChargeFires = data.PartChargeFires ?? false,
+            PressCarriesOver = data.PressCarriesOver ?? false,
+            HoldsPlaceUnpaid = data.HoldsPlaceUnpaid ?? false,
+            UnwaitedWithNoneOut = data.UnwaitedWithNoneOut ?? [],
+            MaxLive = data.MaxLive ?? 0,
+            Pool = data.Pool ?? data.Name,
+            MostOut = data.MostOut ?? 0,
+            PlacesTaken = data.Places ?? 0,
+            PlacesLeftHeld = data.PlacesLeftHeld ?? data.Places ?? 0,
+            Costs = data.Costs ?? "",
+            Cost = data.Cost ?? 0,
+            Requires = data.Requires ?? "",
+            ChargeUpdates = data.ChargeUpdates ?? 0,
+            ChargeNeeds = data.ChargeNeeds ?? "",
+            ChargedDamageTimes = data.ChargedDamageTimes ?? 1,
+            ChargedKind = data.ChargedKind ?? "",
+            Sound = data.Sound ?? "",
+            ChargedSound = data.ChargedSound ?? "",
+            Scene = data.Scene ?? "",
+            Properties = (data.Properties ?? []).Select(property => new WeaponProperty(
+                property.Equipment,
+                (property.Kinds ?? []).Select(kind => new HitKind(kind)).ToList(),
+                property.Damage ?? 0)).ToList(),
+            Variants = (data.Variants ?? []).Select(variant => WeaponVariant.From(variant, projectile)).ToList(),
             Projectile = projectile,
         };
         if (stats.Damage < 0 || stats.Cooldown < 0 || stats.MaxLive < 0 || stats.PlacesTaken < 0 || stats.Cost < 0 || stats.Kinds.Count == 0 || stats.RepeatsEvery < 0 ||
             stats.HeldCooldown < 0)
-            throw data.Problem("gives a negative number, or a weapon whose hit carries no kind");
+            throw new InvalidDataException($"The weapon {data.Name} gives a negative number, or a hit that carries no kind.");
         return stats;
     }
 

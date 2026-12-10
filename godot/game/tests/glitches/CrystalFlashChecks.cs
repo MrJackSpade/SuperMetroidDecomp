@@ -616,7 +616,7 @@ public sealed class CrystalFlashChecks
                 play.Step();
             samus.Select(Amounts.PowerBombs);
             PixelPosition lies = samus.Position;
-            void Drop(int across) => play.Room.Spawn(Pickup.Of(PickupType.Read(play.Room.Content.ReadData("pickups/power_bomb.json")),
+            void Drop(int across) => play.Room.Spawn(Pickup.Of(PickupType.Read(play.Room.Content, "pickups/power_bomb.json"),
                 PixelPosition.FromWhole(lies.X.Whole + across, lies.Y.Whole)));
             var seen = new List<string>();
             void Note() => seen.Add(string.Join(",", Hex(samus.Inventory.Amount(Amounts.PowerBombs)), Hex(samus.Inventory.Amount(Amounts.Missiles)),

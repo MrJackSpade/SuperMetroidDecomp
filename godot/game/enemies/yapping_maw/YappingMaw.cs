@@ -102,7 +102,7 @@ public partial class YappingMaw : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
         _origin = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         _drawnBack = Countdown.Of(RetractedHold);
         _link = new TimelinePlayer(Timelines.Get(Oriented("link")));

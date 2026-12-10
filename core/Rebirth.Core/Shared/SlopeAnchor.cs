@@ -1,4 +1,4 @@
-namespace Engine.World;
+namespace Rebirth.Shared;
 
 /// <summary>Which edge of its tile a slope's solid part is measured from.</summary>
 public enum SlopeAnchor

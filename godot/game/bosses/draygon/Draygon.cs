@@ -935,7 +935,7 @@ public partial class Draygon : Enemy
         if (Updates % 128 == 0 && EyeBubbleEffect.Length > 0)
         {
             Room.Spawn(Effect.Of(
-                FrameTimeline.Read(Room.Content.ReadData(EyeBubbleEffect)), gaze, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+                FrameTimeline.Read(Room.Content, EyeBubbleEffect), gaze, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         }
         int aim = CartridgeAngles.AimAngle(samus.Position.X.Whole - gaze.X.Whole, samus.Position.Y.Whole - gaze.Y.Whole);
         if (aim == _eyeAim)

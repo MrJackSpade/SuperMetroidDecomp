@@ -119,7 +119,7 @@ public partial class DeadTorizo : Enemy
     private void LeaveDust()
     {
         if (DustEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(DustEffect)), PixelPosition.FromWhole(DustPlace.X + Random.Last.Part(0, 5), DustPlace.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, DustEffect), PixelPosition.FromWhole(DustPlace.X + Random.Last.Part(0, 5), DustPlace.Y), holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         if (Room.Session.EnemyPasses % 8 == 0)
             Sound(DustSound);
     }

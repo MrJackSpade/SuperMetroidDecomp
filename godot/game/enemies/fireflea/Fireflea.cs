@@ -103,7 +103,7 @@ public partial class Fireflea : Enemy
         if (_killedByHerBody)
         {
             Sound(SoundOfDeath);
-            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content.ReadData(SecondDeathEffect)), PixelPosition.Origin, DropTable.Nothing));
+            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content, SecondDeathEffect), PixelPosition.Origin, DropTable.Nothing));
         }
     }
 

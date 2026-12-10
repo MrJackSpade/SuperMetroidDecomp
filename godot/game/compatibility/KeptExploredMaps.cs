@@ -197,7 +197,7 @@ public sealed class KeptExploredMaps : ISessionService
     private Area MapOf(GameSession session, string area)
     {
         if (!_maps.TryGetValue(area, out Area? map))
-            _maps[area] = map = Area.Read(session.Content.ReadData($"{AreaFolder}/{area}.json"));
+            _maps[area] = map = Area.Read(session.Content, $"{AreaFolder}/{area}.json");
         return map;
     }
 

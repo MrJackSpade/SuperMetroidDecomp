@@ -918,7 +918,7 @@ public partial class Ridley
     /// view its enemies count.
     /// </summary>
     private void LeaveHoldingPlace(string effect, PixelPosition at) =>
-        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
 
     /// <summary>
     /// Breaks it into its pieces, each flung a little to one side. Caught turning to face out of the screen, it breaks
@@ -968,7 +968,7 @@ public partial class Ridley
             }
 
             // It goes off as a small enemy does, and may leave something.
-            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content.ReadData(PieceEndEffect)), sprite.Position, _pieceDrops));
+            Room.Spawn(Remains.Of(FrameTimeline.Read(Room.Content, PieceEndEffect), sprite.Position, _pieceDrops));
             Room.Remove(sprite);
             _pieces.RemoveAt(index);
         }

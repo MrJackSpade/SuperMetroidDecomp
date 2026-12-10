@@ -1,0 +1,42 @@
+namespace Rebirth.Values;
+
+/// <summary>How message boxes look and pause play.</summary>
+[Rebirth.Json.JsonSerializable]
+public sealed partial class MessageBoxStyleData
+{
+    /// <summary>The folder of its pictures.</summary>
+    public string Pictures { get; set; } = "";
+
+    /// <summary>The height of its middle.</summary>
+    public int CentreY { get; set; }
+
+    /// <summary>The radius of its window open.</summary>
+    public int FullRadius { get; set; }
+
+    /// <summary>The step of its window's opening.</summary>
+    public int RadiusStep { get; set; }
+
+    /// <summary>The updates of the pause before it opens.</summary>
+    public List<MessagePauseUpdateData> BeforeOpening { get; set; } = [];
+
+    /// <summary>The updates of the pause after it closes.</summary>
+    public List<MessagePauseUpdateData> AfterClosing { get; set; } = [];
+
+    /// <summary>Whether it silences the sounds.</summary>
+    public bool SilencesSounds { get; set; }
+
+    /// <summary>How many updates pass before the first read of the controls.</summary>
+    public int FirstReadUpdates { get; set; }
+
+    /// <summary>How many updates pass between reads of the controls.</summary>
+    public int UpdatesBetweenReads { get; set; }
+
+    /// <summary>The actions that move its cursor.</summary>
+    public List<string> MoveActions { get; set; } = [];
+
+    /// <summary>The sound of its cursor moving.</summary>
+    public string MoveSound { get; set; } = "";
+
+    /// <summary>How its words are lettered.</summary>
+    public MessageLetteringData Written { get; set; } = new();
+}

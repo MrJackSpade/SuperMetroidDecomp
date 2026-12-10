@@ -72,7 +72,7 @@ public partial class Choot : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        SpeedCurve curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        SpeedCurve curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
         _curve = curve;
         _home = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         // Where on the curve its spring starts: the first place from which the speeds passed through carry it as

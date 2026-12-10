@@ -93,7 +93,7 @@ public partial class GraphicsPreview : PlayingMode
             _untilBlast = BlastEvery - 1;
             int across = _missileNext ? -BlastAcross : BlastAcross;
             Room.Spawn(Effect.Of(
-                FrameTimeline.Read(Session.Content.ReadData(_missileNext ? MissileBlast : EnemyExplosion)),
+                FrameTimeline.Read(Session.Content, _missileNext ? MissileBlast : EnemyExplosion),
                 PixelPosition.FromWhole(SamusX + across, SamusY - BlastAbove)));
             _missileNext = !_missileNext;
         }

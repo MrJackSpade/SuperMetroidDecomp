@@ -305,7 +305,7 @@ public partial class EyeDoorEye : Enemy
     /// shots, and with none free it is not made. Returns whether it was.
     /// </summary>
     private bool Leave(string effect, PixelPosition at) =>
-        effect.Length > 0 && Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, standing: Standing.Hindmost));
+        effect.Length > 0 && Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, standing: Standing.Hindmost));
 
     /// <summary>Whether Samus is within so many blocks of it, across and down.</summary>
     private bool IsSamusWithin(Vector2I blocks)

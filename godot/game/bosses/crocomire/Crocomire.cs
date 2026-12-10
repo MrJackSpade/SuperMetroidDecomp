@@ -432,7 +432,7 @@ public partial class Crocomire : Enemy, ILatchable
     /// view its enemies count.
     /// </summary>
     private void LeaveHoldingPlace(string effect, PixelPosition at) =>
-        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+        Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), at, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
 
     /// <summary>Whether its near edge lies less than <paramref name="reach"/> pixels right of the view's left edge.</summary>
     private bool NearEdgeIsWithin(int reach) =>

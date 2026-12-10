@@ -62,29 +62,41 @@ public sealed class LiquidType
     public string SplashOutSound { get; private init; } = "";
 
     /// <summary>Reads a liquid type from its data file.</summary>
-    public static LiquidType Read(DataNode data)
+    /// <summary>The kind of liquid the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
+    public static LiquidType Read(ContentLibrary content, string path)
     {
-        IReadOnlyList<string> Names(string name) => data.Has(name) ? data.List(name).Select(item => item.AsText()).ToList() : [];
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new LiquidTypeData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
+    }
+
+    /// <summary>The kind of liquid <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">It gives one of a surface and a body, or a share of speed or a damage that makes no sense.</exception>
+    public static LiquidType From(LiquidTypeData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
         var type = new LiquidType
         {
-            Name = data.Text("name"),
-            SpeedTimes = data.Has("speed_times") ? data.Int("speed_times") : 1,
-            SpeedOver = data.Has("speed_over") ? data.Int("speed_over") : 1,
-            SlowingCancelledBy = Names("slowing_cancelled_by"),
-            DamageHundredths = data.Has("damage_hundredths") ? data.Int("damage_hundredths") : 0,
-            DamageCancelledBy = Names("damage_cancelled_by"),
-            Surface = data.Has("surface") ? FrameTimeline.Read(data.Get("surface")) : null,
-            Body = data.Has("body") ? FrameTimeline.Read(data.Get("body")) : null,
-            Blend = data.Has("blend") ? OverlayEffect.BlendOf(data, data.Text("blend")) : Godot.CanvasItemMaterial.BlendModeEnum.Mix,
-            Drift = data.Has("drift") ? data.Distance("drift") : Pixels.Zero,
-            SplashEffect = data.Has("splash") ? data.Text("splash") : "",
-            SplashSound = data.Has("splash_sound") ? data.Text("splash_sound") : "",
-            SplashOutSound = data.Has("splash_out_sound") ? data.Text("splash_out_sound") : "",
+            Name = data.Name,
+            SpeedTimes = data.SpeedTimes ?? 1,
+            SpeedOver = data.SpeedOver ?? 1,
+            SlowingCancelledBy = data.SlowingCancelledBy ?? [],
+            DamageHundredths = data.DamageHundredths ?? 0,
+            DamageCancelledBy = data.DamageCancelledBy ?? [],
+            Surface = data.Surface is { } surface ? FrameTimeline.From(surface) : null,
+            Body = data.Body is { } body ? FrameTimeline.From(body) : null,
+            Blend = OverlayEffect.BlendOf(data.Blend ?? OverlayBlend.Mix),
+            Drift = data.Drift ?? Pixels.Zero,
+            SplashEffect = data.Splash ?? "",
+            SplashSound = data.SplashSound ?? "",
+            SplashOutSound = data.SplashOutSound ?? "",
         };
         if ((type.Surface is null) != (type.Body is null))
-            throw data.Problem("gives one of a surface and a body, and a liquid is drawn with both or neither");
+            throw new InvalidDataException($"The liquid {data.Name} gives one of a surface and a body, and a liquid is drawn with both or neither.");
         if (type.SpeedOver <= 0 || type.SpeedTimes < 0 || type.DamageHundredths < 0)
-            throw data.Problem("gives a speed share or a damage that is not a sensible number");
+            throw new InvalidDataException($"The liquid {data.Name} gives a speed share or a damage that is not a sensible number.");
         return type;
     }
 }

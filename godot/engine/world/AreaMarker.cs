@@ -2,19 +2,6 @@ using Godot;
 
 namespace Engine.World;
 
-/// <summary>When a marker on an area's map shows.</summary>
-public enum AreaMarkerShows
-{
-    /// <summary>While the cell it marks shows: explored, or revealed with the map.</summary>
-    WithCell,
-
-    /// <summary>Only once the cell it marks has been explored.</summary>
-    Explored,
-
-    /// <summary>Always.</summary>
-    Always,
-}
-
 /// <summary>
 /// A marker on an area's map: a sign of something at a cell. It is one of the map's small pictures laid over its
 /// cell, or a picture of its own with its corner at a place in the map's pixels.

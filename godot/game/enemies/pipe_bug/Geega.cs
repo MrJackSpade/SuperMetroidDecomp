@@ -46,7 +46,7 @@ public partial class Geega : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
         _pipe = PixelPosition.FromWhole(Position.X.Whole, Position.Y.Whole);
         Position = _pipe;
         Play(Flying);

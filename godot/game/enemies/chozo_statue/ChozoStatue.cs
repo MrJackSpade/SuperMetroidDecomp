@@ -326,7 +326,7 @@ public partial class ChozoStatue : Enemy, IClosingStep
         // with none free it is not made and draws no number for where it is thrown.
         if (FootstepEffect.Length == 0)
             return;
-        Effect dust = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(FootstepEffect)), PixelPosition.FromWhole(x, y), holdsPlace: true);
+        Effect dust = Effect.Of(FrameTimeline.Read(Room.Content, FootstepEffect), PixelPosition.FromWhole(x, y), holdsPlace: true);
         if (Room.Spawn(dust))
             dust.Position += Random.Scatter(_footstepScatter.Width, _footstepScatter.Height, _footstepScatter.MiddleX, _footstepScatter.MiddleY);
     }

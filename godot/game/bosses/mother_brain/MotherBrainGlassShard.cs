@@ -59,7 +59,7 @@ public partial class MotherBrainGlassShard : Projectile
         int bits = BitOperations.Log2((uint)SparkleSpread);
         int across = random.Draw().Part(0, bits) - SparkleCentre, down = random.Draw().Part(0, bits) - SparkleCentre;
         // The sparkle holds one of those places while it plays, as the cartridge's does.
-        room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(SparkleEffect)), Position + PixelOffset.FromWhole(across, down), holdsPlace: true));
+        room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, SparkleEffect), Position + PixelOffset.FromWhole(across, down), holdsPlace: true));
     }
 
     /// <summary>Reads its values from its data file.</summary>

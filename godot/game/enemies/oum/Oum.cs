@@ -92,7 +92,7 @@ public partial class Oum : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
         Facing = Facing.Right;
         _cooldown = Countdown.Of(AttackCooldown);
         _bouncesLeft = SettlingBounces;

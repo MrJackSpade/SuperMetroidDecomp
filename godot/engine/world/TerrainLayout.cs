@@ -83,133 +83,139 @@ public sealed class TerrainLayout
 
     /// <summary>Reads a layout from its data file.</summary>
     /// <exception cref="ContentException">The file is missing something or holds something wrong.</exception>
-    public static TerrainLayout Read(DataNode data)
+    /// <summary>The layout the data file at <paramref name="path"/> writes.</summary>
+    /// <exception cref="ContentException">The file cannot be read, or its values cannot make one.</exception>
+    public static TerrainLayout Read(ContentLibrary content, string path)
     {
-        int tileSize = data.Int("tile_size");
+        ArgumentNullException.ThrowIfNull(content);
+        var data = new TerrainLayoutData();
+        content.ReadData(path, data.Deserialize);
+        return ContentLibrary.Made(path, () => From(data));
+    }
+
+    /// <summary>The layout <paramref name="data"/> writes.</summary>
+    /// <exception cref="InvalidDataException">A tile, a row, a patch or a read halfway through is not one the layout can hold.</exception>
+    public static TerrainLayout From(TerrainLayoutData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        int tileSize = data.TileSize;
         if (tileSize <= 0)
-            throw data.Get("tile_size").Problem("must be a positive number of pixels");
+            throw new InvalidDataException($"A layout gives its tile size as {tileSize}, where it must be a positive number of pixels.");
 
         var legend = new Dictionary<char, TileDefinition>();
-        foreach ((string letter, DataNode tile) in data.Get("tiles").Entries())
+        foreach ((string letter, TileData tile) in data.Tiles)
         {
             if (letter.Length != 1)
-                throw tile.Problem("is named by more than one letter; a tile is named by exactly one");
-            TileDefinition read = ReadTile(tile, tileSize);
-            if (tile.Has("pictures"))
+                throw new InvalidDataException($"The tile \"{letter}\" is named by more than one letter; a tile is named by exactly one.");
+            TileDefinition read = ReadTile(letter, tile, tileSize);
+            if (tile.Pictures is { } pictures)
             {
                 // A tile that moves as it is looked at names its pictures in turn, and how long each shows.
-                int updates = tile.Int("updates");
-                var frames = tile.List("pictures").Select(picture => picture.AsText()).ToList();
-                if (updates <= 0 || frames.Count == 0)
-                    throw tile.Problem("names pictures to step through, but none, or no positive number of updates for each");
-                read = read with { Frames = frames, FrameUpdates = updates };
+                int updates = tile.Updates ?? 0;
+                if (updates <= 0 || pictures.Count == 0)
+                    throw new InvalidDataException($"The tile \"{letter}\" names pictures to step through, but none, or no positive number of updates for each.");
+                read = read with { Frames = pictures, FrameUpdates = updates };
             }
 
             // A tile's glow may light the room about it: an elevator platform's zaps and lamps (#4570).
-            if (tile.Has("lights"))
-                read = read with { Lights = tile.Flag("lights") };
+            if (tile.Lights is { } lights)
+                read = read with { Lights = lights };
 
             // A tile may look otherwise to a revealing ability: a wall that is air shows as nothing.
-            if (tile.Has("seen"))
-                read = read with { SeenPicture = tile.Text("seen") };
+            if (tile.Seen is { } seen)
+                read = read with { SeenPicture = seen };
 
             // An open tile may continue another, as the cartridge's extension cells do: met as the tile it leads to.
-            if (tile.Has("continues"))
+            if (tile.Continues is { } way)
             {
-                int[] way = tile.List("continues").Select(step => step.AsInt()).ToArray();
-                if (read.Kind != TileKind.Empty || way.Length != 2 || (way[0] == 0 && way[1] == 0))
-                    throw tile.Get("continues").Problem("must be an open tile's two steps, across and down, to another tile");
+                if (read.Kind != TileKind.Empty || way.Count != 2 || (way[0] == 0 && way[1] == 0))
+                    throw new InvalidDataException($"The tile \"{letter}\" continues another, and must be an open tile's two steps, across and down, to it.");
                 read = read with { Continues = new Godot.Vector2I(way[0], way[1]) };
             }
 
             legend[letter[0]] = read;
         }
 
-        TileDefinition[][] tiles = ReadRows(data.Get("rows"), legend);
+        TileDefinition[][] tiles = ReadRows(data.Rows, legend);
         if (tiles.Length == 0)
-            throw data.Get("rows").Problem("has no rows");
+            throw new InvalidDataException("A layout has no rows.");
 
         var patches = new Dictionary<string, TerrainPatch>(StringComparer.Ordinal);
-        if (data.Has("patches"))
+        foreach ((string name, TerrainPatchData patch) in data.Patches ?? [])
         {
-            foreach ((string name, DataNode patch) in data.Get("patches").Entries())
-            {
-                var read = new TerrainPatch(patch.Int("column"), patch.Int("row"), ReadRows(patch.Get("rows"), legend));
-                if (read.Tiles.Length == 0 || read.Column < 0 || read.Row < 0 ||
-                    read.Row + read.Tiles.Length > tiles.Length || read.Column + read.Tiles[0].Length > tiles[0].Length)
-                    throw patch.Problem("does not lie inside the layout");
-                patches[name] = read;
-            }
+            var read = new TerrainPatch(patch.Column, patch.Row, ReadRows(patch.Rows, legend));
+            if (read.Tiles.Length == 0 || read.Column < 0 || read.Row < 0 ||
+                read.Row + read.Tiles.Length > tiles.Length || read.Column + read.Tiles[0].Length > tiles[0].Length)
+                throw new InvalidDataException($"The patch \"{name}\" does not lie inside the layout.");
+            patches[name] = read;
         }
 
-        Godot.Color? backdrop = data.Has("backdrop") ? data.Colour("backdrop") : null;
+        Godot.Color? backdrop = data.Backdrop is { } colour ? Ui.ColourChange.ReadColour(colour) : null;
 
         var halfway = new Dictionary<(int Column, int Row), string>();
-        if (data.Has("halfway"))
+        foreach (HalfwayReadData read in data.Halfway ?? [])
         {
-            foreach (DataNode read in data.List("halfway"))
-            {
-                (int column, int row) = (read.Int("column"), read.Int("row"));
-                if (column < 0 || row < 0 || row >= tiles.Length || column >= tiles[0].Length)
-                    throw read.Problem("does not lie inside the layout");
-                if (!halfway.TryAdd((column, row), read.Text("block")))
-                    throw read.Problem("names a tile another read halfway through already names");
-            }
+            (int column, int row) = (read.Column, read.Row);
+            if (column < 0 || row < 0 || row >= tiles.Length || column >= tiles[0].Length)
+                throw new InvalidDataException($"The read halfway through at column {column}, row {row} does not lie inside the layout.");
+            if (!halfway.TryAdd((column, row), read.Block))
+                throw new InvalidDataException($"The read halfway through at column {column}, row {row} names a tile another already names.");
         }
 
-        return new TerrainLayout(tileSize, tiles, patches, data.Has("graphics") ? data.Text("graphics") : "", backdrop, halfway);
+        return new TerrainLayout(tileSize, tiles, patches, data.Graphics ?? "", backdrop, halfway);
     }
 
     /// <summary>Reads what one letter stands for.</summary>
-    private static TileDefinition ReadTile(DataNode tile, int tileSize)
+    private static TileDefinition ReadTile(string letter, TileData tile, int tileSize)
     {
-        TileKind kind = tile.Get("kind").AsEnum<TileKind>();
-        string picture = tile.Has("picture") ? tile.Text("picture") : "";
+        TileKind kind = tile.Kind;
+        string picture = tile.Picture ?? "";
         switch (kind)
         {
             case TileKind.Empty:
             case TileKind.Solid:
                 return new TileDefinition(kind, null, "", 1, 1, picture);
             case TileKind.Slope:
-                int[] solid = tile.List("solid").Select(column => column.AsInt()).ToArray();
+                int[] solid = [.. tile.Solid ?? throw Problem("is a slope that gives no solid columns")];
                 if (solid.Length != tileSize)
-                    throw tile.Get("solid").Problem($"must list {tileSize} columns, one per pixel of a tile's width");
+                    throw Problem($"must list {tileSize} solid columns, one per pixel of a tile's width");
                 if (solid.Any(pixels => pixels < -tileSize || pixels > tileSize))
-                    throw tile.Get("solid").Problem($"must hold up to {tileSize} in each column, or as far as {-tileSize} for a surface beyond the tile");
-                bool fromTop = tile.Has("from") && tile.Get("from").AsEnum<SlopeAnchor>() == SlopeAnchor.Top;
-                int share = tile.Has("share") ? tile.Int("share") : SlopeShape.WholeShare;
+                    throw Problem($"must hold up to {tileSize} in each solid column, or as far as {-tileSize} for a surface beyond the tile");
+                bool fromTop = tile.From == SlopeAnchor.Top;
+                int share = tile.Share ?? SlopeShape.WholeShare;
                 if (share is < 1 or > SlopeShape.WholeShare)
-                    throw tile.Get("share").Problem($"must be 1 through {SlopeShape.WholeShare}, the 256ths of a move along the slope that get through");
-                bool holdsMiddle = tile.Has("holds");
-                if (holdsMiddle && tile.Text("holds") != "middle")
-                    throw tile.Get("holds").Problem("must be \"middle\", for a slope that holds things up by their middle, or be left out");
-                int step = tile.Has("step") ? tile.Int("step") : 1;
+                    throw Problem($"must give a share of 1 through {SlopeShape.WholeShare}, the 256ths of a move along the slope that get through");
+                bool holdsMiddle = tile.Holds is not null;
+                if (holdsMiddle && tile.Holds != "middle")
+                    throw Problem("must hold \"middle\", for a slope that holds things up by their middle, or leave holds out");
+                int step = tile.Step ?? 1;
                 if (step < 1 || step > tileSize)
-                    throw tile.Get("step").Problem($"must be 1 through {tileSize}, the pixels of each step the shape is cut in");
+                    throw Problem($"must give a step of 1 through {tileSize}, the pixels of each step the shape is cut in");
                 return new TileDefinition(kind, new SlopeShape(solid, fromTop, share, holdsMiddle, step), "", 1, 1, picture);
             case TileKind.Block:
-                int width = tile.Has("width") ? tile.Int("width") : 1;
-                int height = tile.Has("height") ? tile.Int("height") : 1;
+                int width = tile.Width ?? 1;
+                int height = tile.Height ?? 1;
                 if (width < 1 || height < 1)
-                    throw tile.Problem("is a block of no tiles: its width and height are each at least 1");
-                return new TileDefinition(kind, null, tile.Text("block"), width, height, picture);
+                    throw Problem("is a block of no tiles: its width and height are each at least 1");
+                return new TileDefinition(kind, null, tile.Block ?? throw Problem("is a block that names no block"), width, height, picture);
             default:
-                throw tile.Get("kind").Problem("is not a kind of tile");
+                throw Problem("is not a kind of tile");
         }
+
+        InvalidDataException Problem(string what) => new($"The tile \"{letter}\" {what}.");
     }
 
     /// <summary>Reads a grid of letters into tiles.</summary>
-    private static TileDefinition[][] ReadRows(DataNode rows, Dictionary<char, TileDefinition> legend)
+    private static TileDefinition[][] ReadRows(List<string> rows, Dictionary<char, TileDefinition> legend)
     {
         var read = new List<TileDefinition[]>();
-        foreach (DataNode row in rows.Items())
+        foreach (string letters in rows)
         {
-            string letters = row.AsText();
             if (read.Count > 0 && letters.Length != read[0].Length)
-                throw row.Problem($"is {letters.Length} tiles wide, but the first row is {read[0].Length}");
+                throw new InvalidDataException($"Row {read.Count} is {letters.Length} tiles wide, but the first row is {read[0].Length}.");
             read.Add(letters.Select(letter => legend.TryGetValue(letter, out TileDefinition? tile)
                 ? tile
-                : throw row.Problem($"uses the letter \"{letter}\", which \"tiles\" does not define")).ToArray());
+                : throw new InvalidDataException($"Row {read.Count} uses the letter \"{letter}\", which \"tiles\" does not define.")).ToArray());
         }
 
         return [.. read];

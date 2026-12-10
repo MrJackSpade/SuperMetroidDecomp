@@ -79,7 +79,7 @@ public partial class Intro
                 if (!_looking && Session.Player.Position.X.Whole < DiscoveryStopX)
                 {
                     _looking = true;
-                    Record(DemoRecording.Read(Session.Content.ReadData(Data().Text("discovery_look_demo"))));
+                    Record(DemoRecording.Read(Session.Content, Data().Text("discovery_look_demo")));
                 }
 
                 StepFlashback();

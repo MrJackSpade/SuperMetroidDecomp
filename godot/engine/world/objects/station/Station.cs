@@ -409,7 +409,7 @@ public partial class Station : RoomObject
             Show(WorkingTimeline);
         Sound(StartSound);
         if (effect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), Position + PixelOffset.FromWhole(WorkingEffectAt.X, WorkingEffectAt.Y),
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, effect), Position + PixelOffset.FromWhole(WorkingEffectAt.X, WorkingEffectAt.Y),
                 holdsPlace: WorkingEffectHoldsPlace));
     }
 
@@ -459,7 +459,7 @@ public partial class Station : RoomObject
     {
         if (timeline.Length == 0)
             return;
-        _timeline = new TimelinePlayer(FrameTimeline.Read(Room.Content.ReadData(timeline)));
+        _timeline = new TimelinePlayer(FrameTimeline.Read(Room.Content, timeline));
         ShowStep();
     }
 

@@ -50,7 +50,7 @@ public partial class Hopper : Enemy
         // the original's does.
         Random.Restart(37);
         Random.Next();
-        _hop.Curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _hop.Curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
         _hop.AcrossSpeed = Pixels.FromWhole(AcrossSpeed);
         _hop.FastestPlace = FastestMark * SpeedCurve.PartsPerMark;
         _hop.FromCeiling = OnCeiling;

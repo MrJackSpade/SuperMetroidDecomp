@@ -458,7 +458,7 @@ public sealed class ShinesparkState : PlayerState, ISamusLook
         samus.Room.Session.Sounds.Request(Sounds.ShinesparkEnd, channel: "samus");
         if (samus.ShinesparkEchoShot.Length == 0)
             return null;
-        ShotType shot = ShotType.Read(samus.Room.Content.ReadData(samus.ShinesparkEchoShot), samus.Room.Content);
+        ShotType shot = ShotType.Read(samus.Room.Content, samus.ShinesparkEchoShot);
         _firstEcho = Echo(samus, shot, _firstAngle);
         _secondEcho = Echo(samus, shot, _secondAngle);
         return null;

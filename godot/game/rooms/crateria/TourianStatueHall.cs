@@ -613,7 +613,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
         _dustRoundsLeft--;
         _dustWait = Data().Int("dust_updates");
         DataNode scatter = Data().Get("dust_scatter");
-        FrameTimeline dust = FrameTimeline.Read(room.Content.ReadData(Data().Text("dust")));
+        FrameTimeline dust = FrameTimeline.Read(room.Content, Data().Text("dust"));
         for (int puff = 0; puff < _dustHolds.Count; puff++)
         {
             PixelOffset thrown = room.Session.Random.Scatter(scatter.Int("width"), scatter.Int("height"), scatter.Int("middle_x"), scatter.Int("middle_y"));
@@ -637,7 +637,7 @@ public partial class TourianStatueHall : RoomSequence, IOpeningStep, IStepsWithB
             return null;
         // Each is one of the enemies' shots on the cartridge: it holds one of the room's places, and with none free it is
         // not made.
-        Effect effect = Effect.Of(FrameTimeline.Read(room.Content.ReadData(file)), at, holdsPlace: true);
+        Effect effect = Effect.Of(FrameTimeline.Read(room.Content, file), at, holdsPlace: true);
         // It is cut in its own guardian's light.
         return room.Spawn(effect) ? effect : null;
     }

@@ -150,7 +150,7 @@ public partial class EscapeRoom : RoomSequence
             }, ""),
         };
         if (effect.Length > 0)
-            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(effect)), at));
+            room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, effect), at));
         if (sound.Length > 0)
             room.Session.Sounds.Request(sound, channel: "room");
         return false;

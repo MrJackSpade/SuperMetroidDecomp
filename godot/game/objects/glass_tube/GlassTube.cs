@@ -253,7 +253,7 @@ public partial class GlassTube : RoomObject, IHittable
     /// </summary>
     private void LetOut(bool isShard, string timelineFile, PixelOffset from, PixelVelocity speed)
     {
-        FrameTimeline timeline = FrameTimeline.Read(Room.Content.ReadData(timelineFile));
+        FrameTimeline timeline = FrameTimeline.Read(Room.Content, timelineFile);
         TimelineStep first = timeline.Steps[0];
         ActorVisual Visual(string name)
         {
@@ -385,7 +385,7 @@ public partial class GlassTube : RoomObject, IHittable
     {
         if (effect.Length == 0)
             return;
-        Effect left = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(effect)), Position + from);
+        Effect left = Effect.Of(FrameTimeline.Read(Room.Content, effect), Position + from);
         left.Velocity = speed;
         Room.Spawn(left);
     }

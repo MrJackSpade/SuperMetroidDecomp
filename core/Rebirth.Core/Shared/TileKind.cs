@@ -1,4 +1,4 @@
-namespace Engine.World;
+namespace Rebirth.Shared;
 
 /// <summary>What a tile of terrain is.</summary>
 public enum TileKind

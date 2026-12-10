@@ -143,7 +143,7 @@ public partial class Remains : Node2D, IRoomEntity, Core.ISoundSource
             throw new InvalidOperationException($"The cue \"scatter:{asked}\" reaches further than one draw settles.");
         RandomDraw draw = room.Session.Random.Draw();
         PixelPosition at = Position + PixelOffset.FromWhole(draw.Part(0, digits) - reach, draw.Part(8, digits) - reach);
-        room.Spawn(Effect.Of(FrameTimeline.Read(room.Content.ReadData(asked[..split])), at));
+        room.Spawn(Effect.Of(FrameTimeline.Read(room.Content, asked[..split]), at));
     }
 
     /// <inheritdoc/>

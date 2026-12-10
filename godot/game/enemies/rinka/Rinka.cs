@@ -102,7 +102,7 @@ public partial class Rinka : Enemy, IReachedByBlast
     private void LeavePuff()
     {
         if (!_hidden && PuffEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(PuffEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, PuffEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
     }
 
     /// <inheritdoc/>

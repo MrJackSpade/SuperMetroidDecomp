@@ -94,7 +94,9 @@ public sealed class ColourChange
         return new Color(colour.R, colour.G, colour.B, Convert.ToInt32(text[6..], 16) / 255f);
     }
 
-    private static Color ReadColour(string text)
+    /// <summary>The colour <paramref name="text"/> writes as six hexadecimal digits.</summary>
+    /// <exception cref="InvalidDataException">It is not six hexadecimal digits.</exception>
+    public static Color ReadColour(string text)
     {
         if (text.Length != 6 || !text.All(Uri.IsHexDigit))
             throw new InvalidDataException($"A change of colours names the colour \"{text}\", which is not six hexadecimal digits.");

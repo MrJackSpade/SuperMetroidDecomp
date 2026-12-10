@@ -31,7 +31,7 @@ public sealed class NoItemFanfareChecks
         PlayerSettings.TasSync.Set(session.Options.Settings, false);
         foreach ((string item, string sound) in Table)
         {
-            ItemType type = ItemType.Read(session.Content.ReadData($"items/{item}.json"));
+            ItemType type = ItemType.Read(session.Content, $"items/{item}.json");
             PlayerSettings.NoItemFanfare.Set(session.Options.Settings, false);
             ItemAnnouncement own = session.Definition.AnnouncesItem(session, type);
             Expect.Equal("item_fanfare", own.Fanfare);
@@ -48,6 +48,6 @@ public sealed class NoItemFanfareChecks
         Expect.False(session.Definition.MessagesCutSoundsOff(session), "with it, a message box keeps the sounds playing");
         PlayerSettings.TasSync.Set(session.Options.Settings, true);
         Expect.True(session.Definition.MessagesCutSoundsOff(session), "under TAS SYNC a message box cuts them off");
-        Expect.Equal("item_fanfare", session.Definition.AnnouncesItem(session, ItemType.Read(session.Content.ReadData("items/bombs.json"))).Fanfare);
+        Expect.Equal("item_fanfare", session.Definition.AnnouncesItem(session, ItemType.Read(session.Content, "items/bombs.json")).Fanfare);
     }
 }

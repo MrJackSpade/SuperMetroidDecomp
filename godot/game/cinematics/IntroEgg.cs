@@ -188,7 +188,7 @@ public partial class IntroEgg : RoomObject
                     {
                         if (SlimeEffect.Length == 0)
                             continue;
-                        Effect drop = Effect.Of(FrameTimeline.Read(Room.Content.ReadData(SlimeEffect)), _babyAt);
+                        Effect drop = Effect.Of(FrameTimeline.Read(Room.Content, SlimeEffect), _babyAt);
                         Room.Spawn(drop);
                         _thrown.Add((drop, drift, high, 0, true));
                     }
@@ -271,7 +271,7 @@ public partial class IntroEgg : RoomObject
             }
 
             if (isSlime && SlimeSplashEffect.Length > 0)
-                Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(SlimeSplashEffect)), thing.Position));
+                Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, SlimeSplashEffect), thing.Position));
             Room.Remove(thing);
             _thrown.RemoveAt(index);
         }

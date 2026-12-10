@@ -72,7 +72,7 @@ public partial class Boulder : Enemy
     /// <inheritdoc/>
     protected override void OnEnterRoom()
     {
-        _curve = SpeedCurve.Read(Room.Content.ReadData(SpeedCurveFile));
+        _curve = SpeedCurve.Read(Room.Content, SpeedCurveFile);
         _restsAt = Position.Y.Whole;
         _lastY = Position.Y;
         // One that rolls from the start still begins a pixel above where it is placed.
@@ -196,7 +196,7 @@ public partial class Boulder : Enemy
     private void Break()
     {
         if (BreakEffect.Length > 0)
-            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content.ReadData(BreakEffect)), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
+            Room.Spawn(Effect.Of(FrameTimeline.Read(Room.Content, BreakEffect), Position, holdsPlace: true, staysWithin: Compatibility.EnemyView.Extent));
         Sound(BreakSound);
         Vanish();
     }

@@ -1,5 +1,7 @@
 # RetroArch shader filters
 
+**English** · [Español](retroarch-shaders.es.md)
+
 Rebirth can draw its picture through RetroArch's shader presets: CRT screens, scanlines, handheld LCDs, xBR smoothing
 and the rest. The game ships with none. You get them from RetroArch and put them in the game's `filters` folder.
 

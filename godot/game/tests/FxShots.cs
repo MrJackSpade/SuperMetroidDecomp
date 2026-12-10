@@ -178,6 +178,15 @@ public partial class FxShots : Node
 
     private static readonly (string Name, string Scene, string Entry, int X, int Y, Facing Facing, bool Charge, int Frames)[] Rooms =
     [
+        ("options_t4829m_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_t4829m_set-language=japanese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_t4829m_optpage-special_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_t4829m_optpage-special_set-language=japanese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_t4829m_optpage-buttons_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("options_t4829m_optpage-buttons_set-language=japanese_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("gameover_t4829m_at120", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 121),
+        ("fileselect_t4829m_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
+        ("fileselect_t4829m_hardsave_at60", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 61),
         ("msgbox_t4829n_msg-save_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("msgbox_t4829n_ask-save_confirmation_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
         ("msgbox_t4829n_msg-energy_recharge_completed_at70", "res://game/rooms/crateria/landing_site.tscn", "-", -1, -1, Facing.Right, false, 71),
@@ -894,6 +903,8 @@ public partial class FxShots : Node
                     return new Game.Menus.DifficultyMode();
                 if (room.Name.StartsWith("options", StringComparison.Ordinal))
                     return new Game.Menus.OptionsMode();
+                if (room.Name.StartsWith("gameover", StringComparison.Ordinal))
+                    return new Game.Menus.GameOverMode();
                 // A row "intro" plays the opening from its start, a button tapped every fifty updates to turn its pages;
                 // "introhold" holds shoot from its first update, to skip it.
                 if (room.Name.StartsWith("intro", StringComparison.Ordinal))
@@ -1964,6 +1975,15 @@ public partial class FxShots : Node
             // A row "_msg-<message>" asks for that message on its 20th update.
             if (System.Text.RegularExpressions.Regex.Match(name, "_msg-([a-z_]+?)(?=_set-|_at[0-9]|$)") is { Success: true } asked && _frames == 20)
                 _loop.Session.RequestMessage(asked.Groups[1].Value);
+            // A row "options..._optpage-<page>" turns the cartridge's options to that page (special, buttons) on its 40th update.
+            if (System.Text.RegularExpressions.Regex.Match(name, "_optpage-([a-z]+)") is { Success: true } optPage && _frames == 40)
+            {
+                Game.Menus.OptionsMode options = Everything(_loop).OfType<Game.Menus.OptionsMode>().First();
+                Type pages = typeof(Game.Menus.OptionsMode).GetNestedType("Page", BindingFlags.NonPublic)!;
+                object shown = Enum.Parse(pages, optPage.Groups[1].Value, ignoreCase: true);
+                typeof(Game.Menus.OptionsMode).GetMethod("Show", BindingFlags.NonPublic | BindingFlags.Instance, [pages])!.Invoke(options, [shown]);
+            }
+
             // A row "_ask-<message>" asks that question on its 20th update.
             if (System.Text.RegularExpressions.Regex.Match(name, "_ask-([a-z_]+?)(?=_at[0-9]|$)") is { Success: true } question && _frames == 20)
                 _loop.Session.RequestQuestion(question.Groups[1].Value, _ => { });

@@ -4,9 +4,9 @@ namespace Rebirth.Values;
 [Rebirth.Json.JsonSerializable]
 public sealed partial class OptionToggleData
 {
-    /// <summary>It on.</summary>
-    public PlacedPictureData On { get; set; } = new();
+    /// <summary>Its words with it on, the choice set lit.</summary>
+    public List<PlacedWordsData> On { get; set; } = [];
 
-    /// <summary>It off.</summary>
-    public PlacedPictureData Off { get; set; } = new();
+    /// <summary>Its words with it off, the choice set lit.</summary>
+    public List<PlacedWordsData> Off { get; set; } = [];
 }

@@ -20,16 +20,5 @@ public sealed partial class NoticeData
     public List<PlaceData> Lines { get; set; } = [];
 
     /// <summary>For a question, its answers, each in the lettering it shows in with this answer chosen.</summary>
-    public List<NoticeWordsData> Answers { get; set; } = [];
-}
-
-/// <summary>Words a message's box shows on one line of their own: an answer to its question.</summary>
-[Rebirth.Json.JsonSerializable]
-public sealed partial class NoticeWordsData : PlaceData
-{
-    /// <summary>The words, by name.</summary>
-    public string Words { get; set; } = "";
-
-    /// <summary>The lettering they are written in, a font's data file.</summary>
-    public string Lettering { get; set; } = "";
+    public List<PlacedWordsData> Answers { get; set; } = [];
 }

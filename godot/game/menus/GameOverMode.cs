@@ -59,10 +59,9 @@ public partial class GameOverMode : GameMode
         AddChild(layer);
         var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Backdrop) };
         layer.AddChild(backdrop);
-        layer.AddChild(new Sprite2D
-        {
-            Name = "Page", Centered = false, Texture = Session.Content.LoadTexture(_data.Page), TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-        });
+        var page = new Sprite2D { Name = "Page", Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+        Engine.Ui.PlacedWords.Show(page, _data.Page, Session.Content, Session.Text);
+        layer.AddChild(page);
         _baby = CinematicSprite.Of(Session.Content, timelines.Get("baby"), Place("baby"));
         _egg = CinematicSprite.Of(Session.Content, timelines.Get("egg"), Place("baby"));
         _cursor = CinematicSprite.Of(Session.Content, timelines.Get("cursor"), Place("cursor_yes"));

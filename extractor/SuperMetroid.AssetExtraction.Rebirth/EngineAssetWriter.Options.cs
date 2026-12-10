@@ -34,18 +34,6 @@ public sealed partial class EngineAssetWriter
         ScreenContent screens = _cartridge.Maps.Game;
         GameOptionsPresentation placed = screens.GameOptions;
 
-        // A picture of the menus' sheet, and where its corner lies on the page.
-        PlacedPictureData Laid(string frame, string name)
-        {
-            (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MenuPictures, frame);
-            return new PlacedPictureData
-            {
-                Picture = _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, frame, $"{folder}/{name}.png"),
-                X = -originX,
-                Y = -originY,
-            };
-        }
-
         var headings = new Dictionary<string, PlacedPictureData>(StringComparer.Ordinal);
         foreach (GameOptionsPage page in Enum.GetValues<GameOptionsPage>())
         {
@@ -60,22 +48,38 @@ public sealed partial class EngineAssetWriter
             };
         }
 
-        var special = new Dictionary<string, string>(StringComparer.Ordinal);
-        var languages = new Dictionary<string, PlacedPictureData>(StringComparer.Ordinal);
+        // A page the cartridge spells in each language has its words numbered in order down it: each language's words
+        // file holds that language's page's words under the numbers (#4829).
+        List<PlacedWordsData> LanguageWords(string frame, string prefix, TextLanguage language)
+        {
+            int index = 0;
+            return MenuWords(frame, words => language == TextLanguage.English
+                ? Words($"{prefix}_{index++}", words.Text)
+                : JapaneseWords($"{prefix}_{index++}", words.Text));
+        }
+
+        WordedPictureData LanguagePage(GameOptionsPage page, TextLanguage language, string name)
+        {
+            return MenuPage(GameOptionsNames.PageFrame(GameOptionsScreen.Shown(page, language)), $"{folder}/{name}.png",
+                frame => LanguageWords(frame, "options_" + Named(page), language));
+        }
+
+        var special = new Dictionary<string, WordedPictureData>(StringComparer.Ordinal);
+        var languages = new Dictionary<string, List<PlacedWordsData>>(StringComparer.Ordinal);
         var toggles = new Dictionary<string, Dictionary<string, OptionToggleData>>(StringComparer.Ordinal);
         foreach (TextLanguage language in Enum.GetValues<TextLanguage>())
         {
             string name = Named(language);
             GameOptionsScreen screen = GameOptionsScreen.Shown(GameOptionsPage.Special, language);
-            special[name] = Laid(GameOptionsNames.PageFrame(screen), "special_" + name).Picture;
-            languages[name] = Laid(GameOptionsNames.LanguageFrame(language), "language_" + name);
+            special[name] = LanguagePage(GameOptionsPage.Special, language, "special_" + name);
+            languages[name] = MenuWords(GameOptionsNames.LanguageFrame(language), "options");
             var states = new Dictionary<string, OptionToggleData>(StringComparer.Ordinal);
             foreach ((GameOptionsToggle toggle, string setting) in SpecialSettingNames)
             {
                 states[setting] = new OptionToggleData
                 {
-                    On = Laid(GameOptionsNames.ToggleFrame(screen, toggle, true), $"{setting}_{name}_on"),
-                    Off = Laid(GameOptionsNames.ToggleFrame(screen, toggle, false), $"{setting}_{name}_off"),
+                    On = MenuWords(GameOptionsNames.ToggleFrame(screen, toggle, true), "options"),
+                    Off = MenuWords(GameOptionsNames.ToggleFrame(screen, toggle, false), "options"),
                 };
             }
 
@@ -101,12 +105,9 @@ public sealed partial class EngineAssetWriter
         // The page of buttons: its picture in each language, which has its heading's words and its rows' words; the
         // cursor's place beside each of its rows, from the top; and where, on each action's row, the cartridge names
         // the button bound to it, which is where the Godot page writes the name of whatever button is.
-        var controller = new Dictionary<string, string>(StringComparer.Ordinal);
+        var controller = new Dictionary<string, WordedPictureData>(StringComparer.Ordinal);
         foreach (TextLanguage language in Enum.GetValues<TextLanguage>())
-        {
-            controller[Named(language)] = Laid(
-                GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Controller, language)), "controller_" + Named(language)).Picture;
-        }
+            controller[Named(language)] = LanguagePage(GameOptionsPage.Controller, language, "controller_" + Named(language));
 
         var buttonRows = new List<PlaceData>();
         foreach (GameOptionsControllerRow row in GameOptionsPageRows.Controller)
@@ -151,8 +152,8 @@ public sealed partial class EngineAssetWriter
             // The frame the special settings' heading is wrapped in, which the Godot game's own pages wrap theirs in at
             // any width: its edges are even between its corners.
             HeadingFrame = headings[Named(GameOptionsPage.Special)].Picture,
-            Primary = _sheets.WriteSprite(
-                _tree, SpriteSheetId.MenuPictures, GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Primary, TextLanguage.English)), folder + "/primary.png"),
+            Primary = MenuPage(
+                GameOptionsNames.PageFrame(GameOptionsScreen.Shown(GameOptionsPage.Primary, TextLanguage.English)), folder + "/primary.png", frame => MenuWords(frame, "options")),
             Special = special,
             Controller = controller,
             ButtonRows = buttonRows,

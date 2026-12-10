@@ -15,4 +15,10 @@ public sealed partial class PixelFontData
 
     /// <summary>How far apart its lines lie; the height of a cell when not given.</summary>
     public int? LineHeight { get; set; }
+
+    /// <summary>
+    /// How wide each character is, in the order of <see cref="Characters"/>, for a lettering whose letters are not all a
+    /// cell wide (#4829): each still lies at the left of its own cell of the picture. A cell wide each when not given.
+    /// </summary>
+    public List<int>? Widths { get; set; }
 }

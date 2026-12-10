@@ -13,9 +13,9 @@ using SuperMetroid.Core.Saves;
 namespace SuperMetroid.AssetExtraction.Engine;
 
 /// <summary>
-/// The choice of saved game, drawn with the old game's own pictures: its backdrop, a whole picture for each of its
-/// pages, the patches, digits, tanks and letters laid over a page for what each saved game holds, the helmets beside
-/// them, the missile that points at a row, and the arrow of a copy.
+/// The choice of saved game, drawn with the old game's own pictures: its backdrop, a picture of each of its pages with
+/// the words the game writes over it (#4829), the words, figures and tanks laid over a page for what each saved game
+/// holds, the helmets beside them, the missile that points at a row, and the arrow of a copy.
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
@@ -28,9 +28,13 @@ public sealed partial class EngineAssetWriter
 
         string Picture(string frame, string name) => _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, frame, $"{folder}/{name}.png");
 
-        var pages = new Dictionary<string, string>(StringComparer.Ordinal);
+        var pages = new Dictionary<string, WordedPictureData>(StringComparer.Ordinal);
         foreach (FileSelectPage page in Enum.GetValues<FileSelectPage>())
-            pages[Named(page)] = Picture(FileSelectParts.PageFrame(page), "page_" + Named(page));
+            pages[Named(page)] = MenuPage(FileSelectParts.PageFrame(page), $"{folder}/page_{Named(page)}.png", frame => MenuWords(frame, "file_select"));
+
+        // A field's words lie where the cartridge's patch of them lies from the field's place.
+        PlacedWordsData FieldWords(string frame) => MenuWords(frame, "file_select") is [var words] ? words
+            : throw new InvalidDataException($"The file select's picture {frame} does not spell one run of words.");
 
         // The headings are sprites, kept about their middles; the Godot game draws each from its corner.
         var borders = new Dictionary<string, PlacedPictureData>(StringComparer.Ordinal);
@@ -70,17 +74,13 @@ public sealed partial class EngineAssetWriter
 
         var mainSlots = new List<FileSlotData>();
         var dataSlots = new List<FileSlotData>();
-        var letters = new List<string>();
+        var slotNames = new List<PlacedWordsData>();
         foreach (SaveSlot slot in SaveSlots.All)
         {
             mainSlots.Add(Slot(FileSelectCursorPage.Main, slot));
             dataSlots.Add(Slot(FileSelectCursorPage.DataManagement, slot));
-            letters.Add(Picture(FileSelectParts.LetterFrame(slot), "letter_" + slot.ToString().ToLowerInvariant()));
+            slotNames.Add(FieldWords(FileSelectParts.LetterFrame(slot)));
         }
-
-        var digits = new List<string>();
-        for (int digit = 0; digit < FileSelectPresentationDefinitions.DigitCount; digit++)
-            digits.Add(Picture(FileSelectParts.DigitFrame(digit), $"digit_{digit}"));
 
         PlaceData Cursor(FileSelectCursorPage page, FileSelectItem item)
         {
@@ -180,14 +180,16 @@ public sealed partial class EngineAssetWriter
             BackgroundStarsWidth = StarsBesidePlanet(background),
             Pages = pages,
             Borders = borders,
-            Energy = Picture(FileSelectParts.PatchFrame(FileSelectPatch.Energy), "energy"),
-            NoData = Picture(FileSelectParts.PatchFrame(FileSelectPatch.NoData), "no_data"),
-            TimeColon = Picture(FileSelectParts.PatchFrame(FileSelectPatch.TimeColon), "time_colon"),
+            Lettering = CellLettering(Frontend.Menus.MenuLettering.Letters.Small, 0),
+            FieldWords = new(StringComparer.Ordinal)
+            {
+                ["energy"] = FieldWords(FileSelectParts.PatchFrame(FileSelectPatch.Energy)),
+                ["no_data"] = FieldWords(FileSelectParts.PatchFrame(FileSelectPatch.NoData)),
+                ["hard"] = FieldWords(FileSelectParts.HardWordFrame),
+            },
+            SlotNames = slotNames,
             TankFilled = Picture(FileSelectParts.TankFrame(true), "tank_filled"),
             TankEmpty = Picture(FileSelectParts.TankFrame(false), "tank_empty"),
-            Digits = digits,
-            Letters = letters,
-            Hard = Picture(FileSelectParts.HardWordFrame, "hard"),
             MainSlots = mainSlots,
             DataSlots = dataSlots,
             Places = places,

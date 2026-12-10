@@ -17,15 +17,33 @@ public sealed class PixelFont
 {
     private readonly string _file;
     private readonly Dictionary<char, int> _cells;
+    private readonly Dictionary<char, int>? _widths;
 
-    private PixelFont(string file, Texture2D picture, Vector2I cell, int lineHeight, Dictionary<char, int> cells)
+    private PixelFont(string file, Texture2D picture, Vector2I cell, int lineHeight, Dictionary<char, int> cells, Dictionary<char, int>? widths)
     {
         _file = file;
         Picture = picture;
         Cell = cell;
         LineHeight = lineHeight;
         _cells = cells;
-        Lettering = new LabelSettings { Font = Bitmap(picture, cell, cells), FontSize = cell.Y, FontColor = Colors.White };
+        _widths = widths;
+        Lettering = new LabelSettings { Font = Bitmap(picture, cell, cells, Advance), FontSize = cell.Y, FontColor = Colors.White };
+    }
+
+    /// <summary>Whether every letter is a cell wide, so that words lie on the grid of the font's cells.</summary>
+    public bool IsMonospaced => _widths is null;
+
+    /// <summary>How far along a line <paramref name="character"/> takes the next one: its width, or a cell's.</summary>
+    public int Advance(char character) => _widths is not null && _widths.TryGetValue(character, out int width) ? width : Cell.X;
+
+    /// <summary>How wide <paramref name="line"/> is, in pixels.</summary>
+    public int WidthOf(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        int width = 0;
+        foreach (char character in line)
+            width += Advance(character);
+        return width;
     }
 
     /// <summary>
@@ -67,7 +85,17 @@ public sealed class PixelFont
         int lineHeight = data.LineHeight ?? cell.Y;
         if (lineHeight <= 0)
             throw new ContentException(file, "gives a line height that is not a positive number of pixels.");
-        return new PixelFont(file, picture, cell, lineHeight, cells);
+        Dictionary<char, int>? widths = null;
+        if (data.Widths is { } given)
+        {
+            if (given.Count != characters.Length || given.Any(width => width <= 0 || width > cell.X))
+                throw new ContentException(file, $"gives {given.Count} widths for {characters.Length} characters, or a width that is not within a cell.");
+            widths = [];
+            for (int index = 0; index < characters.Length; index++)
+                widths[characters[index]] = given[index];
+        }
+
+        return new PixelFont(file, picture, cell, lineHeight, cells, widths);
     }
 
     /// <summary>
@@ -75,7 +103,7 @@ public sealed class PixelFont
     /// the picture, the glyph's index its character, its top at the line's top and its advance a cell's width. The
     /// picture is kept in RGBA, which the text server draws as it is, not tinted.
     /// </summary>
-    private static FontFile Bitmap(Texture2D picture, Vector2I cell, Dictionary<char, int> cells)
+    private static FontFile Bitmap(Texture2D picture, Vector2I cell, Dictionary<char, int> cells, Func<char, int> advance)
     {
         Image image = picture.GetImage();
         if (image.GetFormat() != Image.Format.Rgba8)
@@ -97,7 +125,7 @@ public sealed class PixelFont
         font.SetCacheDescent(0, cell.Y, 0);
         foreach ((char character, int index) in cells)
         {
-            font.SetGlyphAdvance(0, cell.Y, character, new Vector2(cell.X, 0));
+            font.SetGlyphAdvance(0, cell.Y, character, new Vector2(advance(character), 0));
             font.SetGlyphOffset(0, size, character, new Vector2(0, -cell.Y));
             font.SetGlyphSize(0, size, character, new Vector2(cell.X, cell.Y));
             font.SetGlyphUVRect(0, size, character, new Rect2(index * cell.X, 0, cell.X, cell.Y));
@@ -106,7 +134,7 @@ public sealed class PixelFont
 
         if (!cells.ContainsKey(' '))
         {
-            font.SetGlyphAdvance(0, cell.Y, ' ', new Vector2(cell.X, 0));
+            font.SetGlyphAdvance(0, cell.Y, ' ', new Vector2(advance(' '), 0));
             font.SetGlyphTextureIdx(0, size, ' ', -1);
         }
 

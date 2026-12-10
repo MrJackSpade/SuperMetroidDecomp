@@ -519,7 +519,7 @@ public sealed partial class EngineAssetWriter
         {
             Music = MusicName(GameOverMenuDefinitions.MenuSong),
             Backdrop = Colour(screens.Backdrops.Menus),
-            Page = _sheets.WriteSprite(_tree, SpriteSheetId.MenuPictures, GameOverPresentationDefinitions.PageFrame, folder + "/page.png"),
+            Page = MenuPage(GameOverPresentationDefinitions.PageFrame, folder + "/page.png", frame => MenuWords(frame, "game_over")),
             MoveSound = EngineNames.Sound(SamusSound.MenuCursor),
             // Black before its set-up: the update that stops the sounds, and waiting that update out.
             EntryBlackUpdates = 2,

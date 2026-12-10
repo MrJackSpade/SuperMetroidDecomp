@@ -20,13 +20,13 @@ public sealed partial class OptionsMenuData
     public string HeadingFrame { get; set; } = "";
 
     /// <summary>The first page.</summary>
-    public string Primary { get; set; } = "";
+    public WordedPictureData Primary { get; set; } = new();
 
     /// <summary>The special settings' page in each language, by the language.</summary>
-    public Dictionary<string, string> Special { get; set; } = [];
+    public Dictionary<string, WordedPictureData> Special { get; set; } = [];
 
     /// <summary>The controller's page in each language, by the language.</summary>
-    public Dictionary<string, string> Controller { get; set; } = [];
+    public Dictionary<string, WordedPictureData> Controller { get; set; } = [];
 
     /// <summary>Where the cursor rests on each row of the controller's page.</summary>
     public List<PlaceData> ButtonRows { get; set; } = [];
@@ -40,8 +40,8 @@ public sealed partial class OptionsMenuData
     /// <summary>How far it scrolls each update.</summary>
     public int ButtonsScrollStep { get; set; }
 
-    /// <summary>The mark of each language, by the language.</summary>
-    public Dictionary<string, PlacedPictureData> Languages { get; set; } = [];
+    /// <summary>The words of the first page's rows of languages as each language set shows them, the one set lit, by the language.</summary>
+    public Dictionary<string, List<PlacedWordsData>> Languages { get; set; } = [];
 
     /// <summary>Each special setting's toggle, by the setting, by the language.</summary>
     public Dictionary<string, Dictionary<string, OptionToggleData>> Toggles { get; set; } = [];

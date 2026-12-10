@@ -14,19 +14,26 @@ public sealed partial class FileSelectData
     public int BackgroundStarsWidth { get; set; }
 
     /// <summary>Each page's picture, by the page.</summary>
-    public Dictionary<string, string> Pages { get; set; } = [];
+    public Dictionary<string, WordedPictureData> Pages { get; set; } = [];
 
     /// <summary>Each heading's border, by the heading.</summary>
     public Dictionary<string, PlacedPictureData> Borders { get; set; } = [];
 
-    /// <summary>The word for energy.</summary>
-    public string Energy { get; set; } = "";
 
-    /// <summary>The mark of an empty saved game.</summary>
-    public string NoData { get; set; } = "";
+    /// <summary>The lettering a saved game's figures and the stop of its time are written in.</summary>
+    public string Lettering { get; set; } = "";
 
-    /// <summary>The colon of a play time.</summary>
-    public string TimeColon { get; set; } = "";
+    /// <summary>
+    /// The words of a saved game's fields, by name ("energy", "no_data", "hard"), each where it lies from its field's
+    /// place, in its lettering.
+    /// </summary>
+    public Dictionary<string, PlacedWordsData> FieldWords { get; set; } = [];
+
+    /// <summary>The words that name each saved game, in order (A, B, C), where they lie from their place, in their lettering.</summary>
+    public List<PlacedWordsData> SlotNames { get; set; } = [];
+
+
+
 
     /// <summary>A full tank.</summary>
     public string TankFilled { get; set; } = "";
@@ -34,14 +41,8 @@ public sealed partial class FileSelectData
     /// <summary>An empty tank.</summary>
     public string TankEmpty { get; set; } = "";
 
-    /// <summary>The digits, from 0 to 9.</summary>
-    public List<string> Digits { get; set; } = [];
 
-    /// <summary>The letters saved games are named by.</summary>
-    public List<string> Letters { get; set; } = [];
 
-    /// <summary>The mark of a game on Hard.</summary>
-    public string Hard { get; set; } = "";
 
     /// <summary>Each saved game's fields on the main page.</summary>
     public List<FileSlotData> MainSlots { get; set; } = [];

@@ -413,18 +413,21 @@ public partial class OptionsMode : GameMode
         {
             case Page.Primary:
                 heading = "primary";
-                picture.Texture = Session.Content.LoadTexture(data.Primary);
-                laid.AddChild(Laid("Language", data.Languages[language]));
+                PlacedWords.Show(picture, data.Primary, Session.Content, Session.Text);
+                PlacedWords.Lay(laid, data.Languages[language], Session.Content, Session.Text);
                 break;
             case Page.Special:
                 heading = "special";
-                picture.Texture = Session.Content.LoadTexture(data.Special[language]);
+                PlacedWords.Show(picture, data.Special[language], Session.Content, Session.Text);
                 foreach (string row in _specialRows)
-                    laid.AddChild(Laid(row, SpecialSetting(row).In(Session.Settings) ? data.Toggles[language][row].On : data.Toggles[language][row].Off));
+                {
+                    PlacedWords.Lay(
+                        laid, SpecialSetting(row).In(Session.Settings) ? data.Toggles[language][row].On : data.Toggles[language][row].Off, Session.Content, Session.Text);
+                }
                 break;
             case Page.Buttons:
                 heading = "controller";
-                picture.Texture = Session.Content.LoadTexture(data.Controller[language]);
+                PlacedWords.Show(picture, data.Controller[language], Session.Content, Session.Text);
 
                 // A control set here has one button. One that still has its standard two, a key and a controller's,
                 // keeps the one of the device the player came to the page on.
@@ -511,8 +514,6 @@ public partial class OptionsMode : GameMode
     }
 
     /// <summary>A picture the data places by its corner.</summary>
-    private Sprite2D Laid(string name, PlacedPictureData placed) => Picture(name, placed.Picture, placed.X, placed.Y);
-
     private Sprite2D Picture(string name, string file, int x, int y) => new()
     {
         Name = name,

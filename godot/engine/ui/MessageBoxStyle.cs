@@ -143,13 +143,7 @@ public sealed class MessageBoxStyle
         PixelFont lettering = PixelFont.Read(content, notice.Lettering);
         for (int line = 0; line < lines.Length; line++)
             shown.AddChild(new PixelText { Name = $"Line{line}", Font = lettering, Text = lines[line], Position = new Vector2(notice.Lines[line].X, notice.Lines[line].Y) });
-        foreach (NoticeWordsData words in notice.Answers)
-        {
-            shown.AddChild(new PixelText
-            {
-                Name = words.Words, Font = PixelFont.Read(content, words.Lettering), Text = text.Get(words.Words), Position = new Vector2(words.X, words.Y),
-            });
-        }
+        PlacedWords.Lay(shown, notice.Answers, content, text);
 
         return shown;
     }

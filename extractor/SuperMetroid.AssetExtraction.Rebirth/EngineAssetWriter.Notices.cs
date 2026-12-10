@@ -94,7 +94,7 @@ public sealed partial class EngineAssetWriter
                     Words = Words(MessageName(id), string.Join('\n', lines.Select(line => line.Words.ToString()))),
                     Lettering = LetteringOf(lines[0].Ink),
                     Lines = [.. lines.Select(line => new PlaceData { X = line.Column * Cell, Y = line.Row * Cell })],
-                    Answers = [.. answers.Select(answer => new NoticeWordsData
+                    Answers = [.. answers.Select(answer => new PlacedWordsData
                     {
                         Words = Words(AnswerWords[answer.Words.ToString()], answer.Words.ToString()),
                         Lettering = LetteringOf(answer.Ink),

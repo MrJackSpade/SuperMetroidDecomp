@@ -11,7 +11,7 @@ public sealed partial class GameOverData
     public string Backdrop { get; set; } = "";
 
     /// <summary>Its page.</summary>
-    public string Page { get; set; } = "";
+    public WordedPictureData Page { get; set; } = new();
 
     /// <summary>The cursor moving.</summary>
     public string MoveSound { get; set; } = "";

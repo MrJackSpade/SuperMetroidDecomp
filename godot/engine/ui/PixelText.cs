@@ -80,7 +80,7 @@ public partial class PixelText : Control
         if (_font is null || _text.Length == 0)
             return Vector2.Zero;
         string[] lines = _text.Split((char)10);
-        return new Vector2(lines.Max(line => line.Length) * _font.Cell.X, (lines.Length - 1) * _font.LineHeight + _font.Cell.Y);
+        return new Vector2(lines.Max(_font.WidthOf), (lines.Length - 1) * _font.LineHeight + _font.Cell.Y);
     }
 
     /// <inheritdoc/>
@@ -134,11 +134,12 @@ public partial class PixelText : Control
             return;
         for (int row = 0; row < _lines.Count; row++)
         {
-            int length = _lines[row].Text.Length;
+            int length = _lines[row].Text.Length, width = font.WidthOf(_lines[row].Text);
             float left = _alignment switch
             {
-                HorizontalAlignment.Center => ((int)Size.X / font.Cell.X - length) / 2 * font.Cell.X,
-                HorizontalAlignment.Right => Size.X - length * font.Cell.X,
+                HorizontalAlignment.Center when font.IsMonospaced => ((int)Size.X / font.Cell.X - length) / 2 * font.Cell.X,
+                HorizontalAlignment.Center => ((int)Size.X - width) / 2,
+                HorizontalAlignment.Right => Size.X - width,
                 _ => 0,
             };
             _lines[row].Position = new Vector2(left, row * font.LineHeight);

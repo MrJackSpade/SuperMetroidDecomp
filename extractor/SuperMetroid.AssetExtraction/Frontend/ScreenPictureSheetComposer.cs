@@ -55,7 +55,7 @@ internal static partial class ScreenPictureSheetComposer
     }
 
     /// <summary>Whether any cell of <paramref name="subject"/> paints a pixel other than colour zero over <paramref name="characters"/>.</summary>
-    private static bool ShowsAnything(ScreenPictureSubject subject, ScreenCharacters characters)
+    internal static bool ShowsAnything(ScreenPictureSubject subject, ScreenCharacters characters)
     {
         foreach (BackgroundTile? cell in subject.Tiles)
         {

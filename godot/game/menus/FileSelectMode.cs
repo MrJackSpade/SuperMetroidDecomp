@@ -124,7 +124,7 @@ public partial class FileSelectMode : GameMode
             Name = "Background", Centered = false, Texture = Session.Content.LoadTexture(_data.Background),
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, RepeatedBeyond = SidesBeyond.Left | SidesBeyond.Right, RepeatedWidth = _data.BackgroundStarsWidth,
         });
-        _page = Picture("Page", _data.Pages["main_empty"], PixelPosition.Origin);
+        _page = new Sprite2D { Name = "Page", Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         layer.AddChild(_page);
         _fields = new Node2D { Name = "Fields" };
         layer.AddChild(_fields);
@@ -507,7 +507,7 @@ public partial class FileSelectMode : GameMode
             Asking.ClearDone => ("clear_completed", "clear"),
             _ => throw new InvalidOperationException($"The choice of saved game has no question {asking}."),
         };
-        (_page ?? throw NotShown()).Texture = Session.Content.LoadTexture(data.Pages[page]);
+        PlacedWords.Show(_page ?? throw NotShown(), data.Pages[page], Session.Content, Session.Text);
         PlacedPictureData heading = data.Borders[border];
         Sprite2D shown = _border ?? throw NotShown();
         shown.Texture = Session.Content.LoadTexture(heading.Picture);
@@ -523,18 +523,25 @@ public partial class FileSelectMode : GameMode
         List<FileSlotData> slots = main ? data.MainSlots : data.DataSlots;
         for (int game = 0; game < SavedGames; game++)
             ShowSavedGame(fields, slots[game], game + 1);
-        List<string> letters = data.Letters;
+        // The saved games asked about are named, as the page's words name them, by their letters.
+        PixelText Named(string name, int game, string place)
+        {
+            PixelText named = PlacedWords.Of(data.SlotNames[game], Place(place).ToDisplay(), Session.Content, Session.Text);
+            named.Name = name;
+            return named;
+        }
+
         switch (asking)
         {
             case Asking.CopyTo:
-                fields.AddChild(Picture("From", letters[_from], Place("letter_copy_destination_source")));
+                fields.AddChild(Named("From", _from, "letter_copy_destination_source"));
                 break;
             case Asking.CopyConfirm or Asking.CopyDone:
-                fields.AddChild(Picture("From", letters[_from], Place("letter_copy_confirm_source")));
-                fields.AddChild(Picture("To", letters[_to], Place("letter_copy_confirm_destination")));
+                fields.AddChild(Named("From", _from, "letter_copy_confirm_source"));
+                fields.AddChild(Named("To", _to, "letter_copy_confirm_destination"));
                 break;
             case Asking.ClearConfirm or Asking.ClearDone:
-                fields.AddChild(Picture("From", letters[_from], Place("letter_clear_confirm_source")));
+                fields.AddChild(Named("From", _from, "letter_clear_confirm_source"));
                 break;
         }
 
@@ -617,23 +624,32 @@ public partial class FileSelectMode : GameMode
     private void ShowSavedGame(Node2D fields, FileSlotData layout, int slot)
     {
         FileSelectData data = ScreenData();
+        PixelText Words(string name, string field, PixelPosition at)
+        {
+            PixelText words = PlacedWords.Of(data.FieldWords[field], at.ToDisplay(), Session.Content, Session.Text);
+            words.Name = name;
+            return words;
+        }
+
         if (!Session.Saves.Has(slot))
         {
-            fields.AddChild(Picture($"NoData{slot}", data.NoData, At(layout.NoData)));
+            fields.AddChild(Words($"NoData{slot}", "no_data", At(layout.NoData)));
             return;
         }
 
         SaveData save = Session.Saves.Read(slot);
-        List<string> digits = data.Digits;
+        PixelFont lettering = Lettering();
         int glyph = data.GlyphWidth;
+        void Written(string name, string written, PixelPosition at) =>
+            fields.AddChild(new PixelText { Name = name, Font = lettering, Text = written, Position = at.ToDisplay() });
         void Digits(string name, int number, PixelPosition at)
         {
-            fields.AddChild(Picture($"{name}Tens{slot}", digits[number / 10], at));
-            fields.AddChild(Picture($"{name}Ones{slot}", digits[number % 10], at + PixelOffset.FromWhole(glyph, 0)));
+            Written($"{name}Tens{slot}", (number / 10).ToString(System.Globalization.CultureInfo.InvariantCulture), at);
+            Written($"{name}Ones{slot}", (number % 10).ToString(System.Globalization.CultureInfo.InvariantCulture), at + PixelOffset.FromWhole(glyph, 0));
         }
 
         PixelPosition energyAt = At(layout.Energy);
-        fields.AddChild(Picture($"Energy{slot}", data.Energy, energyAt));
+        fields.AddChild(Words($"Energy{slot}", "energy", energyAt));
         int perTank = data.EnergyPerTank;
         int energy = save.Amounts.GetValueOrDefault(Data.Amounts.Energy);
         Digits("Energy", energy % perTank, At(layout.Health));
@@ -652,13 +668,18 @@ public partial class FileSelectMode : GameMode
         int most = data.LargestTimePart, colon = data.ColonColumn;
         PixelPosition timeAt = At(layout.Time);
         Digits("Hours", (int)Math.Min(minutes / 60, most), timeAt);
-        fields.AddChild(Picture($"Colon{slot}", data.TimeColon, timeAt + PixelOffset.FromWhole(colon * glyph, 0)));
+        Written($"Colon{slot}", ":", timeAt + PixelOffset.FromWhole(colon * glyph, 0));
         Digits("Minutes", (int)(minutes % 60), timeAt + PixelOffset.FromWhole((colon + 1) * glyph, 0));
 
         // A game on Hard is marked so, a row below its time, in the menus' lettering (#3038).
         if (Game.Settings.HardModeRules.IsOn(save))
-            fields.AddChild(Picture($"Hard{slot}", data.Hard, timeAt + PixelOffset.FromWhole(0, HardBelowTime)));
+            fields.AddChild(Words($"Hard{slot}", "hard", timeAt + PixelOffset.FromWhole(0, HardBelowTime)));
     }
+
+    private PixelFont? _lettering;
+
+    /// <summary>The lettering a saved game's figures and the stop of its time are written in.</summary>
+    private PixelFont Lettering() => _lettering ??= PixelFont.Read(Session.Content, ScreenData().Lettering);
 
     /// <summary>How far below a saved game's time the mark of a game on Hard stands: a row of the lettering.</summary>
     private const int HardBelowTime = 8;

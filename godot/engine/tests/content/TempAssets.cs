@@ -23,12 +23,16 @@ public sealed class TempAssets : IDisposable
 
     private ContentLibrary? _library;
 
-    /// <summary>A new assets folder, holding no picture, and the stand-in player's values (<see cref="Core.StandInPlayer.ValuesFile"/>).</summary>
+    /// <summary>
+    /// A new assets folder, holding no picture, and the stand-in player's and enemy's values
+    /// (<see cref="Core.StandInPlayer.ValuesFile"/>, <see cref="Actors.StandInEnemy.ValuesFile"/>).
+    /// </summary>
     public TempAssets()
     {
         Directory.CreateDirectory(Folder);
         WritePictureNames();
         With(Core.StandInPlayer.ValuesFile, Core.StandInPlayer.StandardValues().Serialize());
+        With(Actors.StandInEnemy.ValuesFile, new Rebirth.Values.EnemyValues().Serialize());
     }
 
     /// <summary>A library reading the folder, made the first time it is asked for.</summary>

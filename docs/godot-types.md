@@ -2428,9 +2428,11 @@ core, `core/Rebirth.Core`: `GunshipValues` for the gunship, `EnemyValues` and a 
 that has values of its own. The extractor writes the thing's data file from that class; the thing reads the file
 into a new one and holds it (`Values`). The owner's decision, 2026-12-09: "Data classes in Core" (#4793).
 
-- A node that holds values has one setting: the data file its values come from (`DataFile`). Every node placed in
-  a scene names one. The values are not properties of the node and are not exported, so nothing from the ROM is
-  saved into a scene.
+- A node that holds values has one setting: the data file its values come from (`DataFile`). The values are not
+  properties of the node and are not exported, so nothing from the ROM is saved into a scene. A room object or a
+  cued shot of a kind that takes nothing from a file names none (an item, which reads its item type instead; a
+  station; a hidden area; a boss encounter; Bomb Torizo's fragments): it keeps the values its kind's class starts
+  with, and reads nothing.
 - A kind with values of its own makes its own class (`NewValues`), and takes from it, once it is read, what it
   keeps in forms of its own (`ReadValues`).
 - Every file the game reads or writes is such a class: a data file, the pictures' names, the options, a save. The

@@ -22,7 +22,10 @@ namespace Engine.Actors;
 /// </remarks>
 public partial class CuedProjectile : Projectile
 {
-    /// <summary>The data file its values are read from (<see cref="Values"/>).</summary>
+    /// <summary>
+    /// The data file its values are read from (<see cref="Values"/>); none for a shot that takes nothing from one, as
+    /// Bomb Torizo's fragments: it keeps its kind's own values and reads nothing.
+    /// </summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
@@ -67,9 +70,13 @@ public partial class CuedProjectile : Projectile
     protected override void OnLaunched(Room room)
     {
         CuedProjectileValues values = NewValues();
-        room.Content.ReadData(DataFile, values.Deserialize);
         _values = values;
-        ReadValues();
+        if (DataFile.Length > 0)
+        {
+            room.Content.ReadData(DataFile, values.Deserialize);
+            ReadValues();
+        }
+
         // The engine does not travel it: it keeps its speed to itself.
         Speed = Velocity;
         Velocity = PixelVelocity.Zero;

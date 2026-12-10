@@ -22,7 +22,10 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IRememb
     /// <inheritdoc/>
     public virtual bool MustBeRemembered => false;
 
-    /// <summary>The data file its values are read from (<see cref="Values"/>).</summary>
+    /// <summary>
+    /// The data file its values are read from (<see cref="Values"/>); none for a kind that takes nothing from one, as
+    /// an item, which reads its item type, and a station do: it keeps its kind's own values and reads nothing.
+    /// </summary>
     [Export(PropertyHint.File)]
     public string DataFile { get; set; } = "";
 
@@ -62,9 +65,13 @@ public abstract partial class RoomObject : Node2D, IRoomEntity, IPlaced, IRememb
         _room = room;
         Position = EntityNode.StartingPlace(this, Position);
         RoomObjectValues values = NewValues();
-        room.Content.ReadData(DataFile, values.Deserialize);
         _values = values;
-        ContentLibrary.Made(DataFile, ReadValues);
+        if (DataFile.Length > 0)
+        {
+            room.Content.ReadData(DataFile, values.Deserialize);
+            ContentLibrary.Made(DataFile, ReadValues);
+        }
+
         foreach (ActorVisual visual in GetChildren().OfType<ActorVisual>())
         {
             visual.Bind(room.Content);

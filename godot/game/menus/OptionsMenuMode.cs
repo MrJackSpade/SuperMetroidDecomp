@@ -267,11 +267,12 @@ public partial class OptionsMenuMode : GameMode
             new("GRAPHICS",
             [
                 Flag("ENABLE LIGHTS", PlayerSettings.Lights),
-                // The darkness and the effects in depth are the lighting's sub-items: with it off they are held, at none
-                // and off, the effects being lit by the lighting (#4517).
+                // The darkness, the visor's light and the effects in depth are the lighting's sub-items: with it off they
+                // are held, the darkness at none and the effects off, the effects being lit by the lighting (#4517).
                 new("DARKNESS", () => LightsOff() ? "0" : $"{PlayerSettings.Darkness.In(settings)}",
                     by => PlayerSettings.Darkness.Set(_writes, PlayerSettings.Darkness.In(settings) + by * PlayerSettings.Darkness.Step), LightsOff,
                     Sub: true, Level: () => LightsOff() ? 0 : PlayerSettings.Darkness.Share(settings)),
+                Level("VISOR LIGHT", PlayerSettings.VisorLight) with { Locked = LightsOff, Sub = true },
                 Toggle("3D EFFECTS", () => !LightsOff() && PlayerSettings.Effects3D.In(settings), on => PlayerSettings.Effects3D.Set(_writes, on)) with { Locked = LightsOff, Blasts = true, Sub = true },
                 new("FILTER", () => PlayerSettings.Filter.In(settings) is null ? "OFF" : "ON", Opens: "FILTER"),
                 .. WindowRows(),

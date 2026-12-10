@@ -203,12 +203,6 @@ public static class PlayerSettings
     /// </summary>
     public static readonly FlagSetting Stereo = new("stereo", fallback: true);
 
-    /// <summary>
-    /// ITEM DESCRIPTIONS (#4787): an item's message is written out, its name over the manual's description of it
-    /// (<see cref="Menus.ItemMessages"/>); off, it is the cartridge's own message. On by default.
-    /// </summary>
-    public static readonly FlagSetting ItemDescriptions = new("item_descriptions", fallback: true);
-
     /// <summary>The time the ending takes the game to have been cleared in, in place of the time played; off for the time played.</summary>
     public static readonly MinutesSetting EndingTime = new("ending_time");
 

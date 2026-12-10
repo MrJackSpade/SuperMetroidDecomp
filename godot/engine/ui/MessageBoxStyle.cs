@@ -13,9 +13,7 @@ namespace Engine.Ui;
 /// <list type="bullet">
 /// <item><c>pictures</c>: the folder of the messages' pictures, with one folder in it for each set of graphics; a
 /// message's picture there is named as the message is, with <c>_yes</c> or <c>_no</c> after it for the answer a
-/// question shows chosen, and, for a message that names a button, <c>_</c> and the control the action it names is on
-/// (one the lettering has a glyph of), or <c>_unbound</c> where that is none.</item>
-/// <item><c>buttons</c>: for each message whose picture names a button, the action it names.</item>
+/// question shows chosen.</item>
 /// <item><c>centre_y</c>: how far down the screen the window's middle line is, which the picture's own middle lies
 /// on.</item>
 /// <item><c>full_radius</c>, <c>radius_step</c>: how many lines above and below its middle the open window shows,
@@ -75,9 +73,6 @@ public sealed class MessageBoxStyle
     /// <summary>What a message the game writes is drawn with.</summary>
     public MessageLettering Lettering { get; private init; } = null!;
 
-    /// <summary>For each message whose picture names a button, the action it names.</summary>
-    private IReadOnlyDictionary<string, string> _buttons = new Dictionary<string, string>();
-
     /// <summary>Reads a style from its data file.</summary>
     /// <exception cref="ContentException">A value is missing or cannot be what it must be.</exception>
     public static MessageBoxStyle Read(DataNode data)
@@ -97,7 +92,6 @@ public sealed class MessageBoxStyle
             MoveActions = [.. data.List("move_actions").Select(action => new GameAction(action.AsText()))],
             MoveSound = data.Text("move_sound"),
             Lettering = MessageLettering.Read(data.Get("written")),
-            _buttons = data.Get("buttons").Entries().ToDictionary(entry => entry.Key, entry => entry.Value.AsText(), StringComparer.Ordinal),
         };
         if (style.FullRadius <= 0 || style.RadiusStep <= 0 || style.FullRadius % style.RadiusStep != 0)
             throw data.Problem("has a window that does not open to its full height in whole steps");
@@ -112,17 +106,9 @@ public sealed class MessageBoxStyle
     /// </summary>
     /// <param name="message">The message, by name.</param>
     /// <param name="answer">For a question, the answer that shows chosen; null for a message that asks nothing.</param>
-    /// <param name="options">The player's options, which put the action a message names on its control.</param>
-    public string PicturePath(string message, bool? answer, Core.Options options)
+    public string PicturePath(string message, bool? answer)
     {
-        ArgumentNullException.ThrowIfNull(options);
         string name = message;
-        if (_buttons.TryGetValue(message, out string? action))
-        {
-            string control = options.ControlOf(action);
-            name += "_" + (Lettering.GlyphOf(control) is null ? "unbound" : control);
-        }
-
         if (answer is { } yes)
             name += yes ? "_yes" : "_no";
         return $"{PictureFolder}/{ContentLibrary.GraphicsPlaceholder}/{name}.png";

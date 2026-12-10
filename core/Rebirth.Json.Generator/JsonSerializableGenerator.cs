@@ -22,6 +22,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     private const string NameAttribute = "Rebirth.Json.JsonNameAttribute";
     private const string TolerantAttribute = "Rebirth.Json.JsonTolerantAttribute";
     private const string ConverterAttribute = "Rebirth.Json.JsonConverterAttribute";
+    private const string NamingAttribute = "Rebirth.Json.JsonNamingAttribute";
 
     private static readonly DiagnosticDescriptor NotPartial = new(
         "RJ0001", "A serializable class is not partial", "{0} is marked [JsonSerializable] but it, or a type it is in, is not partial",
@@ -47,7 +48,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     {
         IncrementalValuesProvider<Output> outputs = context.SyntaxProvider.ForAttributeWithMetadataName(
             Attribute,
-            static (node, _) => node is ClassDeclarationSyntax,
+            static (node, _) => node is ClassDeclarationSyntax or RecordDeclarationSyntax { ClassOrStructKeyword.ValueText: not "struct" },
             static (context, _) => Generate((INamedTypeSymbol)context.TargetSymbol));
         context.RegisterSourceOutput(outputs, static (context, output) =>
         {
@@ -115,6 +116,9 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
             }
         }
 
+        // JsonCase.Pascal is 1: names as the code declares them.
+        bool pascal = type.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.ToDisplayString() == NamingAttribute)
+            ?.ConstructorArguments[0].Value is 1;
         var properties = new List<(IPropertySymbol Property, string Name, Shape Shape)>();
         foreach (IPropertySymbol property in DeclaredProperties(type))
         {
@@ -136,14 +140,14 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
             }
 
             string name = property.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.ToDisplayString() == NameAttribute)
-                ?.ConstructorArguments[0].Value as string ?? Snake(property.Name);
+                ?.ConstructorArguments[0].Value as string ?? (pascal ? property.Name : Snake(property.Name));
             properties.Add((property, name, shape));
         }
 
         if (diagnostics.Count > 0)
             return new Output(hint, null, diagnostics.ToImmutable());
 
-        return new Output(hint, Emit(type, serializableBase is not null, Has(type, TolerantAttribute), properties), diagnostics.ToImmutable());
+        return new Output(hint, Emit(type, serializableBase is not null, Has(type, TolerantAttribute), pascal, properties), diagnostics.ToImmutable());
     }
 
     /// <summary>The settable instance properties <paramref name="type"/> declares, in the order its source declares them.</summary>
@@ -304,7 +308,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     private static string TypeName(ITypeSymbol type) => type.ToDisplayString(TypeFormat);
 
     /// <summary>Writes the generated part of <paramref name="type"/>.</summary>
-    private static string Emit(INamedTypeSymbol type, bool derived, bool tolerant, List<(IPropertySymbol Property, string Name, Shape Shape)> properties)
+    private static string Emit(INamedTypeSymbol type, bool derived, bool tolerant, bool pascal, List<(IPropertySymbol Property, string Name, Shape Shape)> properties)
     {
         var enums = new Dictionary<string, INamedTypeSymbol>(StringComparer.Ordinal);
         var code = new Code();
@@ -441,7 +445,7 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         code.Close();
 
         foreach (INamedTypeSymbol enumType in enums.Values.OrderBy(each => each.ToDisplayString(), StringComparer.Ordinal))
-            EmitEnum(code, enumType);
+            EmitEnum(code, enumType, pascal);
 
         foreach (INamedTypeSymbol _ in outers)
             code.Close();
@@ -645,8 +649,9 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
     }
 
     /// <summary>The methods that write an enum's value as its name in snake case and read it back.</summary>
-    private static void EmitEnum(Code code, INamedTypeSymbol type)
+    private static void EmitEnum(Code code, INamedTypeSymbol type, bool pascal)
     {
+        Func<string, string> named = pascal ? static name => name : Snake;
         string name = TypeName(type);
         string key = Mangle(type);
         var members = type.GetMembers().OfType<IFieldSymbol>().Where(field => field.IsConst).ToList();
@@ -658,17 +663,17 @@ public sealed class JsonSerializableGenerator : IIncrementalGenerator
         {
             // Two names for one value write the first.
             if (written.Add(member.ConstantValue?.ToString() ?? member.Name))
-                code.Line($"{name}.{member.Name} => {Literal(Snake(member.Name))},");
+                code.Line($"{name}.{member.Name} => {Literal(named(member.Name))},");
         }
 
         code.Line($"_ => throw new global::System.InvalidOperationException($\"{{value}} is not a value of {type.Name} with a name.\"),");
         code.CloseWith("};");
         code.Line("");
-        string names = string.Join(", ", members.Select(member => Snake(member.Name)));
+        string names = string.Join(", ", members.Select(member => named(member.Name)));
         code.Line($"private static {name} JsonEnumValue_{key}(global::Rebirth.Json.JsonReader reader, string text) => text switch");
         code.Open();
         foreach (IFieldSymbol member in members)
-            code.Line($"{Literal(Snake(member.Name))} => {name}.{member.Name},");
+            code.Line($"{Literal(named(member.Name))} => {name}.{member.Name},");
         code.Line($"_ => throw reader.Fail($\"is \\\"{{text}}\\\", which is not one of: {names.Replace("\"", "\\\"")}\"),");
         code.CloseWith("};");
     }

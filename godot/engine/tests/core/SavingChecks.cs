@@ -36,6 +36,34 @@ public sealed class SavingChecks
     }
 
     [Check]
+    public void ASlotWrittenBeforeTheGameWroteItsOwnJsonIsRead()
+    {
+        using var assets = new TempAssets();
+        string folder = Path.Combine(assets.Folder, "saves");
+        var saves = new SaveFile(folder, 3);
+        Directory.CreateDirectory(folder);
+        // A save of v1.0.0: no updates of the game, carried equipment or settings, and the toggles and language it no longer keeps.
+        File.WriteAllText(Path.Combine(folder, "slot1.json"), """
+            {
+              "Facts": ["one"], "Explored": ["caves|3|4"], "PlayUpdates": 12, "Owned": ["boots"], "SwitchedOn": [],
+              "Amounts": { "energy": 55 }, "Capacities": { "energy": 99 }, "Room": "room.tscn", "EntryPoint": "Save",
+              "Toggles": { "moonwalk": true }, "Language": "english", "Controls": { "jump": "a" }
+            }
+            """);
+        SaveData read = saves.Read(1);
+        Expect.True(read.Facts.SequenceEqual(["one"]));
+        Expect.Equal(12L, read.PlayUpdates);
+        Expect.True(read.GameUpdates is null, "an older save counts no updates of the game");
+        Expect.Equal(0, read.Settings.Count);
+        Expect.Equal("a", read.Controls["jump"]);
+
+        saves.Write(1, read);
+        string written = File.ReadAllText(Path.Combine(folder, "slot1.json"));
+        Expect.True(written.Contains("\"PlayUpdates\": 12", StringComparison.Ordinal), "a save is written with the names it was written with before");
+        Expect.False(written.Contains("GameUpdates", StringComparison.Ordinal), "what the save does not hold is not written");
+    }
+
+    [Check]
     public void SlotsAreCopiedAndClearedAndNumberedFromOne()
     {
         using var assets = new TempAssets();
@@ -156,7 +184,8 @@ public sealed class SavingChecks
         string file = Path.Combine(assets.Folder, "options.json");
 
         // Before #4747 the directions were no control a player set: a file then holds their standard of then.
-        File.WriteAllText(file, """{ "Bindings": { "left": ["key:Left", "pad:13"], "jump": ["key:Space"] } }""");
+        // A file of v1.0.0, which kept the language and toggles that are settings now.
+        File.WriteAllText(file, """{ "Language": "english", "Toggles": {}, "Controls": {}, "Bindings": { "left": ["key:Left", "pad:13"], "jump": ["key:Space"] } }""");
         Options older = Options.Load(file, new Dictionary<string, List<string>>());
         Expect.True(older.Bindings[GameAction.Left.Name].SequenceEqual(Options.StandardBindings[GameAction.Left.Name]), "the left of an older file is the standard of now");
         Expect.True(older.Bindings[GameAction.Jump.Name].SequenceEqual(["key:Space"]), "the rest of it is kept");

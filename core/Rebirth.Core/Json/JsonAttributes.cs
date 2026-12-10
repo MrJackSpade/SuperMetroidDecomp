@@ -16,6 +16,27 @@ namespace Rebirth.Json;
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class JsonSerializableAttribute : Attribute;
 
+/// <summary>How a serializable class's property names and enum values are written.</summary>
+public enum JsonCase
+{
+    /// <summary>In snake case: <c>PadClosingSound</c> is <c>pad_closing_sound</c>. What a class is written in unless it says otherwise.</summary>
+    Snake,
+
+    /// <summary>As the code declares them, <c>PadClosingSound</c>: for files players already hold that were written so.</summary>
+    Pascal,
+}
+
+/// <summary>
+/// The case a serializable class's property names and enum values are written in, where it is not snake case. A
+/// dictionary's text keys are written as they are, whatever the case.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class JsonNamingAttribute(JsonCase naming) : Attribute
+{
+    /// <summary>The case.</summary>
+    public JsonCase Naming { get; } = naming;
+}
+
 /// <summary>A property of a serializable class that is neither written nor read.</summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class JsonIgnoreAttribute : Attribute;

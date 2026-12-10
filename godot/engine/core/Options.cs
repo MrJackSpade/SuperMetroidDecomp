@@ -1,6 +1,6 @@
-using System.Text.Json;
 using Engine.Input;
 using Godot;
+using Rebirth.Json;
 
 namespace Engine.Core;
 
@@ -14,7 +14,15 @@ namespace Engine.Core;
 /// controls as they stood when it was made (<see cref="SaveData.Controls"/>), for a game that gives a chosen save's
 /// back to the options.
 /// </summary>
-public sealed class Options
+/// <remarks>
+/// The file is written as it was before the game wrote its own JSON (#4793), with names as the code declares them, so
+/// that the options players hold read as they did. A value an older file lacks is read as missing, and a value an older
+/// file holds that the game no longer has is passed over.
+/// </remarks>
+[JsonSerializable]
+[JsonNaming(JsonCase.Pascal)]
+[JsonTolerant]
+public sealed partial class Options
 {
     /// <summary>The file the options were loaded from; empty when they were not loaded from one.</summary>
     private string _file = "";
@@ -23,7 +31,11 @@ public sealed class Options
     /// The home layer of the game's own settings (<see cref="LayeredSettings"/>): values by name as text, set before a
     /// game is begun, which every new game starts from.
     /// </summary>
-    public Dictionary<string, string> Settings { get; set; } = [];
+    public Dictionary<string, string> Settings => KeptSettings ??= [];
+
+    /// <summary>The home layer as the file keeps it: missing from a file older than v1.2.0.</summary>
+    [JsonName("Settings")]
+    private Dictionary<string, string>? KeptSettings { get; set; }
 
     /// <summary>
     /// The control each action is on, by the action's name, for the actions a game puts on a control other than
@@ -47,7 +59,11 @@ public sealed class Options
     /// of the controller as Godot gives it gives that control. A controller with a layout is read through it
     /// (<see cref="ControllerInput"/>).
     /// </summary>
-    public Dictionary<string, Dictionary<string, PadSource>> Layouts { get; set; } = [];
+    public Dictionary<string, Dictionary<string, PadSource>> Layouts => KeptLayouts ??= [];
+
+    /// <summary>The layouts as the file keeps them: missing from a file older than v1.3.0.</summary>
+    [JsonName("Layouts")]
+    private Dictionary<string, Dictionary<string, PadSource>>? KeptLayouts { get; set; }
 
     /// <summary>
     /// The engine's bindings for the controls of its own actions, which a game or a player may replace: a game by
@@ -85,7 +101,8 @@ public sealed class Options
     /// a file before it holds the directions' standard buttons of then, which no player chose, and they are read as
     /// unbound, to be given the standard buttons of now.
     /// </summary>
-    public int Version { get; set; }
+    [JsonName("Version")]
+    private int? KeptVersion { get; set; }
 
     /// <summary>The version of the file's layout this game writes (<see cref="Version"/>).</summary>
     private const int CurrentVersion = 1;
@@ -94,7 +111,7 @@ public sealed class Options
     /// How the controllers' sticks are read as directions, as the game's settings put it while it is played (#4747);
     /// not kept in the file. A binding of a stick's axis is held as the stick reads, not by the axis alone.
     /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore]
+    [JsonIgnore]
     public StickReading Stick { get; set; } = StickReading.Standard;
 
     /// <summary>The control an action is on: the one the game put it on, or its own, of the action's name.</summary>
@@ -121,15 +138,18 @@ public sealed class Options
         ArgumentNullException.ThrowIfNull(gameStandard);
         try
         {
-            Options options = File.Exists(file)
-                ? JsonSerializer.Deserialize(File.ReadAllText(file), OptionsJson.Default.OptionsFile)
-                    ?? throw new InvalidDataException($"The options file {file} holds nothing that can be read.")
-                : new Options { Version = CurrentVersion };
-            if (options.Version < CurrentVersion)
+            var options = new Options();
+            if (File.Exists(file))
+                options.Deserialize(File.ReadAllText(file));
+            else
+                options.KeptVersion = CurrentVersion;
+
+            // A file older than the version's own has none, and is of version 0.
+            if ((options.KeptVersion ?? 0) < CurrentVersion)
             {
                 foreach (GameAction direction in GameAction.Directions)
                     options.Bindings.Remove(direction.Name);
-                options.Version = CurrentVersion;
+                options.KeptVersion = CurrentVersion;
             }
 
             foreach ((string control, List<string> buttons) in gameStandard)
@@ -139,7 +159,7 @@ public sealed class Options
             options._file = file;
             return options;
         }
-        catch (JsonException exception)
+        catch (JsonReadException exception)
         {
             throw new InvalidDataException($"The options file {file} cannot be read: {exception.Message}", exception);
         }
@@ -166,7 +186,7 @@ public sealed class Options
     public void Save(string file)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file)) ?? ".");
-        File.WriteAllText(file, JsonSerializer.Serialize(this, OptionsJson.Default.OptionsFile));
+        File.WriteAllText(file, Serialize());
     }
 
     /// <summary>
@@ -287,11 +307,3 @@ public sealed class Options
             $"The binding \"{button}\" for \"{action}\" is not \"key:\" and a key's name, \"pad:\" and a button's number, or \"axis:\", an axis's number and \"+\" or \"-\".");
     }
 }
-
-/// <summary>
-/// The JSON of the options file, generated when the game is built rather than found by reflection as it runs: the
-/// Android game is compiled ahead of time (#4778).
-/// </summary>
-[System.Text.Json.Serialization.JsonSourceGenerationOptions(WriteIndented = true)]
-[System.Text.Json.Serialization.JsonSerializable(typeof(Options), TypeInfoPropertyName = "OptionsFile")]
-internal sealed partial class OptionsJson : System.Text.Json.Serialization.JsonSerializerContext;

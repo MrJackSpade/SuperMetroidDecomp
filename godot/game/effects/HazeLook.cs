@@ -118,13 +118,13 @@ public static class HazeLook
     public const float NoGround = -100000f;
 
     /// <summary>Fog through all of a place, drifting as <paramref name="look"/>, a fog's look data, says.</summary>
-    public static ShaderMaterial Fog(DataNode look) => Made(look);
+    public static ShaderMaterial Fog(OverlayLookData look) => Made(look);
 
     /// <summary>
     /// A low haze over the ground in <paramref name="ground"/> (where the ground lies beneath each tile of
     /// <paramref name="tileSize"/> pixels), drifting as <paramref name="look"/>, a fog's look data, says.
     /// </summary>
-    public static ShaderMaterial LowHaze(DataNode look, Texture2D ground, int tileSize)
+    public static ShaderMaterial LowHaze(OverlayLookData look, Texture2D ground, int tileSize)
     {
         ShaderMaterial made = Made(look);
         made.SetShaderParameter(LowUniform, true);
@@ -134,12 +134,12 @@ public static class HazeLook
     }
 
     /// <summary>The look, drifting as <paramref name="look"/> says.</summary>
-    private static ShaderMaterial Made(DataNode look)
+    private static ShaderMaterial Made(OverlayLookData look)
     {
         ArgumentNullException.ThrowIfNull(look);
-        DataNode drift = look.Get("drift");
+        FinePoint drift = look.Drift;
         var made = new ShaderMaterial { Shader = new Shader { Code = Code } };
-        made.SetShaderParameter(DriftUniform, new Vector2(drift.Distance("x").ToDisplay(), drift.Distance("y").ToDisplay()) * UpdatesPerSecond);
+        made.SetShaderParameter(DriftUniform, new Vector2(drift.X.ToDisplay(), drift.Y.ToDisplay()) * UpdatesPerSecond);
         return made;
     }
 }

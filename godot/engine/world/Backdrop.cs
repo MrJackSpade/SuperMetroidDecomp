@@ -171,12 +171,13 @@ public partial class Backdrop : Node2D, IPlaced, Ui.IRecoloured
         _maps = Picture.Length > 0 ? [content.LoadMapOf(Picture, ContentLibrary.EmissionMap)] : [];
         if (MovingFile.Length > 0)
         {
-            DataNode moving = content.ReadData(MovingFile);
-            _moving = [.. moving.List("pictures").Select(picture => content.LoadTexture(picture.AsText()))];
-            _maps = [.. moving.List("pictures").Select(picture => content.LoadMapOf(picture.AsText(), ContentLibrary.EmissionMap))];
-            _movingUpdates = moving.Int("updates");
+            var moving = new MovingBackdropData();
+            content.ReadData(MovingFile, moving.Deserialize);
+            _moving = [.. moving.Pictures.Select(content.LoadTexture)];
+            _maps = [.. moving.Pictures.Select(picture => content.LoadMapOf(picture, ContentLibrary.EmissionMap))];
+            _movingUpdates = moving.Updates;
             if (_moving.Length == 0 || _movingUpdates < 1)
-                throw moving.Problem("lists no pictures, or shows each for no time");
+                throw new ContentException(MovingFile, "lists no pictures, or shows each for no time.");
             _texture = _moving[0];
         }
 

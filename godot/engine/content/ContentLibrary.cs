@@ -721,10 +721,11 @@ public sealed class ContentLibrary
         {
             if (Has(path))
                 throw new ContentException(path, $"is both a sound and the list of layers {list}; a sound is one or the other.");
-            IReadOnlyList<DataNode> listed = ReadData(list).List("layers");
-            if (listed.Count == 0)
+            var layers = new SoundLayersData();
+            ReadData(list, layers.Deserialize);
+            if (layers.Layers.Count == 0)
                 throw new ContentException(list, "lists no layers.");
-            return [.. listed.Select(file => file.AsText())];
+            return layers.Layers;
         }
 
         var files = new List<string> { path };

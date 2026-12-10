@@ -51,15 +51,15 @@ public partial class FallingSpores : OverlayEffect
     {
         _room = room;
         _petals.Clear();
-        DataNode look = room.Content.ReadData(LookFile);
-        FrameTimeline timeline = FrameTimeline.Read(look.Get("timeline"));
+        OverlayLookData look = ReadLook(room.Content, LookFile);
+        FrameTimeline timeline = ContentLibrary.Made(LookFile, () => FrameTimeline.From(look.Timeline));
         ContentLibrary pictures = room.Session.Content.DrawnWith(room.Terrain.Graphics);
         _kinds = PetalsOf([.. timeline.Steps.Select(step => pictures.LoadTexture(step.Picture))]);
         _updatesEach = timeline.Steps[0].Updates;
-        _drift = new Vector2(look.Get("drift").Distance("x").ToDisplay(), look.Get("drift").Distance("y").ToDisplay());
-        _followsRoom = look.Distance("follows_room").ToDisplay() > 0;
-        _ownLook = new CanvasItemMaterial { BlendMode = BlendOf(look, look.Text("blend")) };
-        _ownDepth = look.Flag("behind") ? RoomDepth.BehindRoom : RoomDepth.Overlay;
+        _drift = new Vector2(look.Drift.X.ToDisplay(), look.Drift.Y.ToDisplay());
+        _followsRoom = look.FollowsRoom.ToDisplay() > 0;
+        _ownLook = new CanvasItemMaterial { BlendMode = BlendOf(look.Blend) };
+        _ownDepth = look.Behind ? RoomDepth.BehindRoom : RoomDepth.Overlay;
         base.OnSetup(room);
     }
 

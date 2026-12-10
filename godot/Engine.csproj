@@ -38,9 +38,11 @@
     <!-- The Android game makes its own assets on the device, so it alone carries the asset extractor. Game.RomAssets,
          which is built into the Android game alone, is the one thing that calls it. -->
     <ProjectReference Include="../extractor/SuperMetroid.AssetExtraction.Rebirth/SuperMetroid.AssetExtraction.Rebirth.csproj" />
-    <!-- Godot finds the game's scripts and their members by reflection, so the game and Godot's bindings are kept
-         whole, as Godot's own ahead-of-time builds keep them. -->
-    <TrimmerRootAssembly Include="GodotSharp" />
+    <!-- Godot finds the game's scripts and their members by reflection, so the game is kept whole. Godot's bindings are
+         not (#4817): what Godot reaches in them, it reaches without reflection. It wraps an object of the engine through
+         a table that names the constructor of every class's wrapper (Godot.Constructors), and calls a script's methods
+         through the methods its source generator writes into the script, which the game being whole keeps. The rest of
+         the bindings, each wrapper's methods that nothing calls, is left out. -->
     <TrimmerRootAssembly Include="$(TargetName)" />
     <!-- The checks and the tools are run on a computer, never on the handheld; nothing the game runs uses them. -->
     <Compile Remove="engine/tests/**;game/tests/**;game/tools/**" />

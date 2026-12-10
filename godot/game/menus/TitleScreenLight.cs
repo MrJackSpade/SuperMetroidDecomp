@@ -83,17 +83,17 @@ public partial class TitleScreenLight : Node2D
     /// whose picture is loaded from <paramref name="content"/>; <paramref name="index"/> is its place among the screens,
     /// which names it and sets its flicker apart from the others'.
     /// </summary>
-    public static TitleScreenLight Of(DataNode screen, int index, TurningFloor floor, ContentLibrary content)
+    public static TitleScreenLight Of(TitleScreenData screen, int index, TurningFloor floor, ContentLibrary content)
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(floor);
         ArgumentNullException.ThrowIfNull(content);
-        var middle = new Vector2(screen.Int("x") + screen.Int("width") / 2f, screen.Int("y") + screen.Int("height") / 2f);
+        var middle = new Vector2(screen.X + screen.Width / 2f, screen.Y + screen.Height / 2f);
         var look = new ShaderMaterial { Shader = new Shader { Code = Code } };
         look.SetShaderParameter(MiddleUniform, middle);
-        look.SetShaderParameter(ScreenUniform, new Vector4(screen.Int("x"), screen.Int("y"), screen.Int("width"), screen.Int("height")));
+        look.SetShaderParameter(ScreenUniform, new Vector4(screen.X, screen.Y, screen.Width, screen.Height));
         look.SetShaderParameter(ReachUniform, (float)Reach);
-        look.SetShaderParameter(ColourUniform, screen.Colour("colour"));
+        look.SetShaderParameter(ColourUniform, Engine.Ui.ColourChange.ReadColour(screen.Colour));
         look.SetShaderParameter(EnergyUniform, FullEnergy);
         return new TitleScreenLight
         {

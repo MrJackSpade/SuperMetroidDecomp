@@ -76,7 +76,7 @@ public partial class OptionsMenuMode : GameMode
     private readonly string _room;
     private Dictionary<string, string> _writes = [];
     private OptionsPage[] _pages = [];
-    private DataNode? _data;
+    private OptionsMenuData? _data;
     private IOptionsLook? _look;
     private ScreenFade? _fade;
     private Func<GameMode?>? _afterFade;
@@ -171,7 +171,8 @@ public partial class OptionsMenuMode : GameMode
     /// <inheritdoc/>
     protected override void Enter()
     {
-        DataNode data = _data = Session.Content.ReadData(OptionsMenuLook.DataFile);
+        OptionsMenuData data = _data = new OptionsMenuData();
+        Session.Content.ReadData(OptionsMenuLook.DataFile, data.Deserialize);
         _writes = AtHomeScreen ? Session.Options.Settings : Session.GameLayer;
         _mapping = new ButtonMapping(Session, keepsMenuDirections: false);
         _grantedAtEntry = TesterAssists.Of(Session).Settings.GrantsAllEquipment;
@@ -190,7 +191,7 @@ public partial class OptionsMenuMode : GameMode
         _fade = new ScreenFade { Name = "Fade", Layer = AtHomeScreen ? 20 : 31 };
         AddChild(_fade);
         if (AtHomeScreen)
-            Fade(toBlack: false, data.Int("fade_levels"), data.Int("fade_levels"));
+            Fade(toBlack: false, data.FadeLevels, data.FadeLevels);
         else if (Ring is { } turned)
             Fade(toBlack: false, turned.PageFade.Levels, turned.PageFade.InUpdates);
     }
@@ -209,7 +210,7 @@ public partial class OptionsMenuMode : GameMode
     /// <summary>The options' own fade out, as Start leaves for play and as the menu goes home or to the title.</summary>
     private void FadeOutAsOptions()
     {
-        int levels = (_data ?? throw NotShown()).Int("fade_levels");
+        int levels = (_data ?? throw NotShown()).FadeLevels;
         Fade(toBlack: true, levels, levels);
     }
 
@@ -644,7 +645,7 @@ public partial class OptionsMenuMode : GameMode
             else if (mapping.Pressed(input) is { } pressed && mapping.Bind(binding, pressed))
             {
                 _binding = null;
-                Sound("select_sound");
+                Sound(menu => menu.SelectSound);
             }
 
             look.ShowValues();
@@ -672,7 +673,7 @@ public partial class OptionsMenuMode : GameMode
         // leave while the game is paused (the owner's, 2026-12-08: "B doesn't leave menus when in the pause state", #4752).
         if (input.WasPressed(GameAction.Cancel) && (_page != 0 || Ring is null))
         {
-            Sound("select_sound");
+            Sound(menu => menu.SelectSound);
             if (_page != 0)
             {
                 Back();
@@ -687,7 +688,7 @@ public partial class OptionsMenuMode : GameMode
         if (move != 0)
         {
             _row = (_row + move) % shown.Length;
-            Sound("move_sound");
+            Sound(menu => menu.MoveSound);
             look.Choose(_row);
             return this;
         }
@@ -702,7 +703,7 @@ public partial class OptionsMenuMode : GameMode
         {
             if (!confirm)
                 return this;
-            Sound("select_sound");
+            Sound(menu => menu.SelectSound);
             _binding = binds;
             mapping.BeginTaking();
             look.ShowValues();
@@ -713,7 +714,7 @@ public partial class OptionsMenuMode : GameMode
         {
             if (!confirm)
                 return this;
-            Sound("select_sound");
+            Sound(menu => menu.SelectSound);
             if (_page != 0)
             {
                 Back();
@@ -727,7 +728,7 @@ public partial class OptionsMenuMode : GameMode
         {
             if (!confirm)
                 return this;
-            Sound("select_sound");
+            Sound(menu => menu.SelectSound);
             ShowPage(PageNamed(page));
             return this;
         }
@@ -736,7 +737,7 @@ public partial class OptionsMenuMode : GameMode
         {
             if (!confirm)
                 return this;
-            Sound("select_sound");
+            Sound(menu => menu.SelectSound);
             act();
             look.ShowValues();
             return this;
@@ -748,7 +749,7 @@ public partial class OptionsMenuMode : GameMode
 
         // A look changed shows changed at once, over the paused game too.
         ShownSettings.Apply(Session);
-        Sound("select_sound");
+        Sound(menu => menu.SelectSound);
         look.ShowValues();
         return this;
     }
@@ -806,7 +807,7 @@ public partial class OptionsMenuMode : GameMode
             TesterAssists.GrantEquipment(Session);
     }
 
-    private void Sound(string name) => Session.Sounds.Request((_data ?? throw NotShown()).Text(name), channel: "menu");
+    private void Sound(Func<OptionsMenuData, string> sound) => Session.Sounds.Request(sound(_data ?? throw NotShown()), channel: "menu");
 
     private static InvalidOperationException NotShown() => new("The options menu has not been shown.");
 }

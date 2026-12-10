@@ -133,7 +133,7 @@ public partial class TitleMode : GameMode
         ToDemo,
     }
 
-    private DataNode? _data;
+    private TitleData? _data;
     private TurningFloor? _floor;
     private CinematicSprite? _baby;
 
@@ -168,7 +168,7 @@ public partial class TitleMode : GameMode
     /// <summary>The choices the menu offers, top to bottom.</summary>
     private List<Choice> _offered = [];
     private CinematicSprite? _cursor;
-    private DataNode? _menuData;
+    private OptionsMenuData? _menuData;
     private Choice _choice;
 
     /// <inheritdoc/>
@@ -183,32 +183,33 @@ public partial class TitleMode : GameMode
             Game.Settings.ShownSettings.Apply(Session);
         }
 
-        _data = Session.Content.ReadData(DataFile);
+        _data = new TitleData();
+        Session.Content.ReadData(DataFile, _data.Deserialize);
         var layer = new ScreenLayer { Name = "Screen" };
         AddChild(layer);
-        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Text("backdrop")) };
+        var backdrop = new ScreenCover { Name = "Backdrop", Color = new Color(_data.Backdrop) };
         layer.AddChild(backdrop);
-        _floor = new TurningFloor { Name = "Floor", Repeats = false, Picture = _data.Text("floor"), PictureCorner = (Vector2I)Place(_data.Get("floor_corner")) };
+        _floor = new TurningFloor { Name = "Floor", Repeats = false, Picture = _data.Floor, PictureCorner = (Vector2I)Place(_data.FloorCorner) };
         layer.AddChild(_floor);
         _floor.Setup(Session.Content, new Vector2I(256, 224));
-        DataNode baby = _data.Get("baby");
-        _baby = CinematicSprite.Of(Session.Content, FrameTimeline.Read(baby.Get("timeline")), PixelPosition.FromWhole(baby.Int("x"), baby.Int("y")));
+        TitleBabyData baby = _data.Baby;
+        _baby = CinematicSprite.Of(Session.Content, ContentLibrary.Made(DataFile, () => FrameTimeline.From(baby.Timeline)), PixelPosition.FromWhole(baby.X, baby.Y));
         _baby.Name = "Baby";
         _floor.AddChild(_baby);
         // Not the cartridge's: the Wrecked Ship's low haze over the lab's floor, with 3D effects on (#4536), and the
         // light of its green screens, with the lighting on (#4537).
         if (Session.Light.Shows(Look.InDepth))
-            _floor.AddChild(Effects.TitleHaze.Over(Session.Content, _data.Get("haze")));
+            _floor.AddChild(Effects.TitleHaze.Over(Session.Content, _data.Haze));
         if (Session.Light.Shows(Look.Lighting))
-            _screenLights = [.. _data.List("screens").Select((screen, index) => TitleScreenLight.Of(screen, index, _floor, Session.Content))];
+            _screenLights = [.. _data.Screens.Select((screen, index) => TitleScreenLight.Of(screen, index, _floor, Session.Content))];
         foreach (TitleScreenLight light in _screenLights)
             _floor.AddChild(light);
         _card = new Node2D { Name = "Card" };
         layer.AddChild(_card);
-        DataNode opening = _data.Get("opening");
-        (_logo, _logoFade) = Fading("Logo", opening.Get("logo"));
+        TitleOpeningData opening = _data.Opening;
+        (_logo, _logoFade) = Fading("Logo", opening.Logo);
         layer.AddChild(_logo);
-        (_copyright, _copyrightFade) = Fading("Copyright", opening.Get("copyright"));
+        (_copyright, _copyrightFade) = Fading("Copyright", opening.Copyright);
         layer.AddChild(_copyright);
         _fade = new ScreenFade { Name = "Fade", Layer = 20 };
         AddChild(_fade);
@@ -217,7 +218,7 @@ public partial class TitleMode : GameMode
         if (_beginning is Beginning.AtRest or Beginning.FromOptions)
         {
             Rest(rebuilt: true);
-            _fade.FadeIn(opening.Int("skip_fade_updates"));
+            _fade.FadeIn(opening.SkipFadeUpdates);
             return;
         }
 
@@ -234,8 +235,8 @@ public partial class TitleMode : GameMode
     {
         foreach (TitleScreenLight light in _screenLights)
             light.Step(Session.Light.Given);
-        DataNode data = Data();
-        DataNode opening = data.Get("opening");
+        TitleData data = Data();
+        TitleOpeningData opening = data.Opening;
         if (_starting)
         {
             // The cartridge's start, as the game starts or starts again, is an update by itself: it starts the random
@@ -279,7 +280,7 @@ public partial class TitleMode : GameMode
                 {
                     // The copyright shows its first look on the update its hold begins.
                     _doing = Doing.Copyright;
-                    _hold = opening.Int("copyright_hold");
+                    _hold = opening.CopyrightHold;
                     (_copyright ?? throw NotShown()).Visible = true;
                     (_copyrightFade ?? throw NotShown()).Step();
                 }
@@ -294,7 +295,7 @@ public partial class TitleMode : GameMode
             case Doing.Rebuilding:
                 // The old game rebuilds the title at rest on the update after the skip's fade reaches black.
                 Rest(rebuilt: true);
-                fade.FadeIn(opening.Int("skip_fade_updates"));
+                fade.FadeIn(opening.SkipFadeUpdates);
                 return this;
             case Doing.Resting:
                 if (!fade.IsDone)
@@ -304,7 +305,7 @@ public partial class TitleMode : GameMode
                 }
 
                 // Being left alone long enough wins over a press on the same update.
-                if (DemoSets(data).Count > 0 && ++_idle >= data.Int("demo_after_updates"))
+                if (DemoSets(data).Count > 0 && ++_idle >= data.DemoAfterUpdates)
                     (_doing, pressed) = (Doing.ToDemo, false);
                 else if (_menu is not null)
                 {
@@ -318,8 +319,8 @@ public partial class TitleMode : GameMode
                     return this;
 
                 // Leaving, the screen darkens a level every so many updates, the first on the last of them.
-                fade.Levels = opening.Int("leave_fade_levels");
-                fade.FadeOut(opening.Int("leave_fade_updates"));
+                fade.Levels = opening.LeaveFadeLevels;
+                fade.FadeOut(opening.LeaveFadeUpdates);
                 return this;
             case Doing.ToSavedGames:
                 fade.Step();
@@ -348,7 +349,7 @@ public partial class TitleMode : GameMode
         if (pressed && !_skipping && _doing is Doing.Card or Doing.Pan or Doing.Zoom)
         {
             _skipping = true;
-            fade.FadeOut(opening.Int("skip_fade_updates"));
+            fade.FadeOut(opening.SkipFadeUpdates);
         }
 
         if (!_skipping)
@@ -360,7 +361,7 @@ public partial class TitleMode : GameMode
             return this;
 
         // Only a skip asks for the music at rest; the opening's own music runs on into it otherwise.
-        Session.Sounds.RequestMusic(data.Text("music"));
+        Session.Sounds.RequestMusic(data.Music);
         _skipping = false;
         _doing = Doing.Rebuilding;
         return this;
@@ -370,9 +371,10 @@ public partial class TitleMode : GameMode
     /// <summary>Lays the menu, hidden until the title rests, its cursor on OPTIONS where the options were left for it.</summary>
     private void LayMenu(ScreenLayer layer)
     {
-        DataNode data = _menuData = Session.Content.ReadData(OptionsMenuLook.DataFile);
+        OptionsMenuData data = _menuData = new OptionsMenuData();
+        Session.Content.ReadData(OptionsMenuLook.DataFile, data.Deserialize);
         _menuLayer = layer;
-        _cursor = CinematicSprite.Of(Session.Content, TimelineSet.ReadFrom(data).Get("cursor"), PixelPosition.Origin);
+        _cursor = CinematicSprite.Of(Session.Content, ContentLibrary.Made(OptionsMenuLook.DataFile, () => TimelineSet.From(OptionsMenuLook.DataFile, data.Timelines)).Get("cursor"), PixelPosition.Origin);
         _cursor.Name = "Cursor";
         _cursor.Visible = false;
         _choice = _beginning == Beginning.FromOptions ? Choice.Options : Choice.Play;
@@ -425,14 +427,14 @@ public partial class TitleMode : GameMode
         {
             _choice = _offered[(_offered.IndexOf(_choice) + move) % choices];
             _idle = 0;
-            MenuSound("move_sound");
+            MenuSound(menu => menu.MoveSound);
             PlaceCursor();
             return null;
         }
 
         if (!input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
             return null;
-        MenuSound("select_sound");
+        MenuSound(menu => menu.SelectSound);
         if (_choice == Choice.Update)
         {
             // The release's page opens in the web browser; the title stays as it is.
@@ -455,19 +457,19 @@ public partial class TitleMode : GameMode
         cursor.ShowPlace();
     }
 
-    private void MenuSound(string name) => Session.Sounds.Request((_menuData ?? throw NotShown()).Text(name), channel: "menu");
+    private void MenuSound(Func<OptionsMenuData, string> sound) => Session.Sounds.Request(sound(_menuData ?? throw NotShown()), channel: "menu");
 
-    private void AskForMusic(DataNode opening)
+    private void AskForMusic(TitleOpeningData opening)
     {
         Compatibility.CartridgeSounds.Of(Session).AskMusicSet("title_sequence");
-        Session.Sounds.RequestMusic(opening.Text("music"));
+        Session.Sounds.RequestMusic(opening.Music);
     }
 
     /// <summary>Begins a step of the opening; past the last of them the title fades in.</summary>
     private void Begin(int step)
     {
-        DataNode opening = Data().Get("opening");
-        IReadOnlyList<DataNode> steps = opening.List("steps");
+        TitleOpeningData opening = Data().Opening;
+        List<TitleStepData> steps = opening.Steps;
         _step = step;
         _age = 0;
         ClearCard();
@@ -476,14 +478,14 @@ public partial class TitleMode : GameMode
         {
             // The title shows its first look on the update the drawing back ends.
             _doing = Doing.Logo;
-            _hold = opening.Int("logo_hold");
+            _hold = opening.LogoHold;
             (_logo ?? throw NotShown()).Visible = true;
             (_logoFade ?? throw NotShown()).Step();
             return;
         }
 
-        DataNode now = steps[step];
-        if (now.Has("card"))
+        TitleStepData now = steps[step];
+        if (now.Card is not null)
         {
             // A card stands alone on the backdrop's colour.
             _doing = Doing.Card;
@@ -492,24 +494,25 @@ public partial class TitleMode : GameMode
             return;
         }
 
-        DataNode scene = now.Has("pan") ? now.Get("pan") : now.Get("zoom");
-        _doing = now.Has("pan") ? Doing.Pan : Doing.Zoom;
-        _perPixel = scene.Get("floor_per_pixel").AsPixels().ToDisplay();
-        _pan = new Vector2(scene.Int("x"), scene.Int("y"));
+        TitleSceneData scene = (TitleSceneData?)now.Pan ?? now.Zoom
+            ?? throw new ContentException(DataFile, $"gives its opening's step {step} no card, pan or zoom.");
+        _doing = now.Pan is not null ? Doing.Pan : Doing.Zoom;
+        _perPixel = scene.FloorPerPixel.ToDisplay();
+        _pan = new Vector2(scene.X, scene.Y);
         floor.Visible = true;
         TurnFloor();
     }
 
     /// <summary>Plays one update of a card: nothing at first, then its letters one after another, the last staying a while.</summary>
-    private void StepCard(DataNode opening)
+    private void StepCard(TitleOpeningData opening)
     {
-        DataNode card = opening.List("steps")[_step].Get("card");
-        IReadOnlyList<DataNode> letters = card.List("letters");
-        int each = opening.Int("letter_updates");
-        int since = _age++ - card.Int("opening_updates");
+        TitleCardData card = opening.Steps[_step].Card ?? throw new InvalidOperationException("The title plays a card on a step that is no card.");
+        List<PlacedPictureData> letters = card.Letters;
+        int each = opening.LetterUpdates;
+        int since = _age++ - card.OpeningUpdates;
         if (since < 0)
             return;
-        if (since >= (letters.Count - 1) * each + card.Int("hold_updates"))
+        if (since >= (letters.Count - 1) * each + card.HoldUpdates)
         {
             Begin(_step + 1);
             return;
@@ -521,19 +524,19 @@ public partial class TitleMode : GameMode
         _typed = typed;
         ClearCard();
         Node2D shown = _card ?? throw NotShown();
-        DataNode scroll = opening.Get("letter_scroll");
+        PlaceData scroll = opening.LetterScroll;
 
         // Each letter typed after a letter has moved it along once more.
         for (int letter = 0; letter < typed; letter++)
         {
-            string picture = letters[letter].Text("picture");
+            string picture = letters[letter].Picture;
             if (picture.Length == 0)
                 continue;
             int moved = typed - 1 - letter;
             shown.AddChild(new Sprite2D
             {
                 Texture = Session.Content.LoadTexture(picture), Centered = false, TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-                Position = new Vector2(letters[letter].Int("x") + scroll.Int("x") * moved, letters[letter].Int("y") + scroll.Int("y") * moved),
+                Position = new Vector2(letters[letter].X + scroll.X * moved, letters[letter].Y + scroll.Y * moved),
             });
         }
     }
@@ -541,13 +544,13 @@ public partial class TitleMode : GameMode
     /// <summary>Plays one update of a move across the floor, which ends where its step says.</summary>
     private void StepPan()
     {
-        DataNode pan = Data().Get("opening").List("steps")[_step].Get("pan");
-        _pan += new Vector2((float)pan.Get("move_x").AsPixels().ToDisplay(), (float)pan.Get("move_y").AsPixels().ToDisplay());
-        bool ended = pan.Text("ends") switch
+        TitlePanData pan = Data().Opening.Steps[_step].Pan ?? throw new InvalidOperationException("The title pans on a step that is no pan.");
+        _pan += new Vector2((float)pan.MoveX.ToDisplay(), (float)pan.MoveY.ToDisplay());
+        bool ended = pan.Ends switch
         {
-            "x_below" => Mathf.FloorToInt(_pan.X) < pan.Int("at"),
-            "y_at_least" => Mathf.FloorToInt(_pan.Y) >= pan.Int("at"),
-            _ => throw pan.Get("ends").Problem("must be \"x_below\" or \"y_at_least\""),
+            "x_below" => Mathf.FloorToInt(_pan.X) < pan.At,
+            "y_at_least" => Mathf.FloorToInt(_pan.Y) >= pan.At,
+            string ends => throw new ContentException(DataFile, $"ends a pan \"{ends}\", where it must be \"x_below\" or \"y_at_least\"."),
         };
         if (ended)
             Begin(_step + 1);
@@ -556,10 +559,10 @@ public partial class TitleMode : GameMode
     }
 
     /// <summary>Plays one update of the floor drawing back: a little on every so many updates, and on the first such update that finds it at its own size the title begins to fade in.</summary>
-    private void StepZoom(DataNode opening)
+    private void StepZoom(TitleOpeningData opening)
     {
-        DataNode zoom = opening.List("steps")[_step].Get("zoom");
-        if (_age++ % zoom.Int("every") != 0)
+        TitleZoomData zoom = opening.Steps[_step].Zoom ?? throw new InvalidOperationException("The title zooms on a step that is no zoom.");
+        if (_age++ % zoom.Every != 0)
             return;
         if (_perPixel >= 1)
         {
@@ -567,7 +570,7 @@ public partial class TitleMode : GameMode
             return;
         }
 
-        _perPixel = Math.Min(1, _perPixel + zoom.Get("grows_by").AsPixels().ToDisplay());
+        _perPixel = Math.Min(1, _perPixel + zoom.GrowsBy.ToDisplay());
         TurnFloor();
     }
 
@@ -575,7 +578,7 @@ public partial class TitleMode : GameMode
     private void TurnFloor()
     {
         (_floor ?? throw NotShown()).Turn(
-            0, _perPixel, Place(Data().Get("floor_centre")), new Vector2(Mathf.FloorToInt(_pan.X), Mathf.FloorToInt(_pan.Y)));
+            0, _perPixel, Place(Data().FloorCentre), new Vector2(Mathf.FloorToInt(_pan.X), Mathf.FloorToInt(_pan.Y)));
     }
 
     /// <summary>
@@ -585,21 +588,21 @@ public partial class TitleMode : GameMode
     /// </summary>
     private void Rest(bool rebuilt)
     {
-        DataNode data = Data();
+        TitleData data = Data();
         _doing = Doing.Resting;
         _idle = 0;
         ClearCard();
         TurningFloor floor = _floor ?? throw NotShown();
         floor.Visible = true;
-        floor.Turn(0, data.Get("floor_per_pixel").AsPixels().ToDisplay(), Place(data.Get("floor_centre")), Place(data.Get("floor_scroll")));
+        floor.Turn(0, data.FloorPerPixel.ToDisplay(), Place(data.FloorCentre), Place(data.FloorScroll));
         // The title rests in the colours its fade ends on.
         CinematicSprite logo = _logo ?? throw NotShown();
         logo.Visible = true;
-        ShowFaded(logo, _logoFade, "logo");
+        ShowFaded(logo, _logoFade, data.Opening.Logo);
         CinematicSprite copyright = _copyright ?? throw NotShown();
         copyright.Visible = true;
         if (rebuilt)
-            ShowFaded(copyright, _copyrightFade, "copyright");
+            ShowFaded(copyright, _copyrightFade, data.Opening.Copyright);
 
         // The menu shows as the title rests.
         if (_menu is { } menu)
@@ -621,10 +624,10 @@ public partial class TitleMode : GameMode
     /// Shows one of the two in the colours its fade ends on, at once: the fade is stopped and its last step's colours
     /// are shown under the fade's own name, so that they stand in its place.
     /// </summary>
-    private void ShowFaded(CinematicSprite sprite, ColourSteps? fade, string named)
+    private static void ShowFaded(CinematicSprite sprite, ColourSteps? fade, TitleFadingData named)
     {
         (fade ?? throw NotShown()).Stop();
-        ColourChange.Read(Data().Get("opening").Get(named).Get("fade").List("steps")[^1].Get("colours")).ShowOn(sprite, FadeName(sprite));
+        ColourChange.From(named.Fade.Steps[^1].Colours).ShowOn(sprite, FadeName(sprite));
     }
 
     /// <summary>The name a sprite's colours are changed under, by its fade and by the rest.</summary>
@@ -634,21 +637,21 @@ public partial class TitleMode : GameMode
     /// A picture that fades in where the data puts it, unseen until its turn, with the steps of colours it comes up
     /// by: one picture, whose colours the steps change.
     /// </summary>
-    private (CinematicSprite Sprite, ColourSteps Fade) Fading(string name, DataNode placed)
+    private (CinematicSprite Sprite, ColourSteps Fade) Fading(string name, TitleFadingData placed)
     {
-        var shown = new FrameTimeline([new TimelineStep(placed.Text("picture"), 1, [])], 0);
-        CinematicSprite sprite = CinematicSprite.Of(Session.Content, shown, PixelPosition.FromWhole(placed.Int("x"), placed.Int("y")));
+        var shown = new FrameTimeline([new TimelineStep(placed.Picture, 1, [])], 0);
+        CinematicSprite sprite = CinematicSprite.Of(Session.Content, shown, PixelPosition.FromWhole(placed.X, placed.Y));
         sprite.Name = name;
         sprite.Visible = false;
         sprite.Step();
-        var fade = new ColourSteps(placed.Get("fade"), FadeName(sprite));
+        var fade = ContentLibrary.Made(DataFile, () => new ColourSteps(placed.Fade, FadeName(sprite)));
         fade.ShowOn(sprite);
         return (sprite, fade);
     }
 
-    private static Vector2 Place(DataNode at) => new(at.Int("x"), at.Int("y"));
+    private static Vector2 Place(PlaceData at) => new(at.X, at.Y);
 
-    private DataNode Data() => _data ?? throw NotShown();
+    private TitleData Data() => _data ?? throw NotShown();
 
     private static InvalidOperationException NotShown() => new("The title has not been shown.");
 
@@ -656,11 +659,11 @@ public partial class TitleMode : GameMode
     /// The sets of demos the title goes through now, each the files of its demos: its own, and after them those of a
     /// completed game where the schedule has them shown.
     /// </summary>
-    private IReadOnlyList<IReadOnlyList<string>> DemoSets(DataNode data)
+    private IReadOnlyList<IReadOnlyList<string>> DemoSets(TitleData data)
     {
-        IEnumerable<DataNode> sets = data.List("demo_sets");
+        IEnumerable<List<string>> sets = data.DemoSets;
         if (Session.Service<DemoSchedule>().ShowsCompletionSets)
-            sets = sets.Concat(data.List("completed_demo_sets"));
-        return [.. sets.Select(set => (IReadOnlyList<string>)[.. set.Items().Select(file => file.AsText())])];
+            sets = sets.Concat(data.CompletedDemoSets);
+        return [.. sets];
     }
 }

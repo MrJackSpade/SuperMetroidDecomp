@@ -38,7 +38,7 @@ public partial class DifficultyMode : GameMode
     private readonly List<Label> _description = [];
     private ScreenLayer? _layer;
 
-    private DataNode? _data;
+    private OptionsMenuData? _data;
     private CinematicSprite? _cursor;
     private MenuRows? _rows;
     private ScreenFade? _fade;
@@ -48,7 +48,8 @@ public partial class DifficultyMode : GameMode
     /// <inheritdoc/>
     protected override void Enter()
     {
-        DataNode data = _data = Session.Content.ReadData(OptionsMenuLook.DataFile);
+        OptionsMenuData data = _data = new OptionsMenuData();
+        Session.Content.ReadData(OptionsMenuLook.DataFile, data.Deserialize);
         (ScreenLayer layer, CinematicSprite cursor, _) = OptionsMenuLook.Lay(this, Session, data, depth: 10);
         _cursor = cursor;
         _layer = layer;
@@ -80,7 +81,7 @@ public partial class DifficultyMode : GameMode
         // Cancel goes back to the choice of saved game, the cartridge's options not stopped at on the way (#4460).
         if (input.WasPressed(GameAction.Cancel))
         {
-            Sound("select_sound");
+            Sound(menu => menu.SelectSound);
             FadeOutTo(static () => new FileSelectMode());
             return this;
         }
@@ -90,14 +91,14 @@ public partial class DifficultyMode : GameMode
         if (move != 0)
         {
             _row = (_row + move) % Choices.Length;
-            Sound("move_sound");
+            Sound(menu => menu.MoveSound);
             PlaceCursor();
             return this;
         }
 
         if (!input.WasPressed(GameAction.Confirm) && !input.WasPressed(GameAction.Pause))
             return this;
-        Sound("select_sound");
+        Sound(menu => menu.SelectSound);
         // The new game's layer begins as chosen for it on the file select, with the difficulty.
         var layer = new Dictionary<string, string>(Session.GameLayer);
         PlayerSettings.HardMode.Set(layer, _row == HardRow);
@@ -137,7 +138,7 @@ public partial class DifficultyMode : GameMode
         }
     }
 
-    private void Sound(string name) => Session.Sounds.Request((_data ?? throw NotShown()).Text(name), channel: "menu");
+    private void Sound(Func<OptionsMenuData, string> sound) => Session.Sounds.Request(sound(_data ?? throw NotShown()), channel: "menu");
 
     private static InvalidOperationException NotShown() => new("The page of difficulties has not been shown.");
 }

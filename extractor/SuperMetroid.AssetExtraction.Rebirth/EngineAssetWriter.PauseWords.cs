@@ -93,11 +93,42 @@ public sealed partial class EngineAssetWriter
         throw new InvalidDataException($"The pause screen's backdrop {frame} spells no area's name.");
     }
 
+    /// <summary>
+    /// The words of <paramref name="subject"/>, a page that spells them in the alphabet of a letter a cell the areas'
+    /// names are in: each run of letters along a row, a cell between two of them a space; named from
+    /// <paramref name="prefix"/> and the words.
+    /// </summary>
+    private static IEnumerable<WordArt> CellWordsOf(ScreenPictureSubject subject, string prefix, string family)
+    {
+        int width = subject.Size.X;
+        for (int row = 0; row < subject.Size.Y; row++)
+        {
+            bool IsLetter(int column) => column >= 0 && column < width && subject.Tiles[row * width + column] is { } tile
+                && tile.Tile >= AreaNameFirstLetter && tile.Tile < AreaNameFirstLetter + 26;
+            int column = 0;
+            while (column < width)
+            {
+                if (!IsLetter(column))
+                {
+                    column++;
+                    continue;
+                }
+
+                int first = column;
+                while (IsLetter(column) || (IsLetter(column + 1) && IsLetter(column - 1)))
+                    column++;
+                string text = new([.. Enumerable.Range(first, column - first)
+                    .Select(at => IsLetter(at) ? (char)('A' + subject.Tiles[row * width + at]!.Value.Tile - AreaNameFirstLetter) : ' ')]);
+                yield return new WordArt(first, row, column - first, 1, text, LetterInk.AllButDarkest, $"{prefix}_{Slug(text)}", family, Cells: true);
+            }
+        }
+    }
+
     /// <summary>The words <paramref name="text"/> filling the whole of the picture <paramref name="frame"/>.</summary>
     private WordArt WholeWord(SpriteSheetId sheet, string frame, string text, LetterInk ink, string name, string family)
     {
         (int width, int height, _, _) = _sheets.SpriteSize(sheet, frame);
-        return new WordArt(0, 0, width / Cell, height / Cell, text, ink, name, family);
+        return new WordArt(0, 0, (width + Cell - 1) / Cell, (height + Cell - 1) / Cell, text, ink, name, family);
     }
 
     /// <summary>The name of the equipment <paramref name="label"/> on its label, after its bullet, on <paramref name="row"/>.</summary>
@@ -137,24 +168,27 @@ public sealed partial class EngineAssetWriter
     /// the same place, side by side; written to <paramref name="name"/>, and its data file given back.
     /// </summary>
     /// <exception cref="InvalidDataException">A picture is not a cell.</exception>
-    private string CellLettering(SpriteSheetId sheet, IReadOnlyList<string> frames, string characters, string name)
+    /// <param name="advance">How far one character lies from the next, when not a cell.</param>
+    private string CellLettering(SpriteSheetId sheet, IReadOnlyList<string> frames, string characters, string name, int? advance = null)
     {
-        var strip = new RgbaPixel[characters.Length * Cell * Cell];
+        int tall = _sheets.SpriteSize(sheet, frames[0]).Height;
+        var strip = new RgbaPixel[characters.Length * Cell * tall];
         for (int index = 0; index < frames.Count; index++)
         {
             (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(sheet, frames[index]);
-            if (width != Cell || height != Cell)
-                throw new InvalidDataException($"The picture {frames[index]} of a lettering is {width} by {height}, not a cell.");
-            for (int y = 0; y < Cell; y++)
+            if (width != Cell || height != tall)
+                throw new InvalidDataException($"The picture {frames[index]} of a lettering is {width} by {height}, not a cell wide and {tall} high.");
+            for (int y = 0; y < tall; y++)
                 pixels.AsSpan(y * Cell, Cell).CopyTo(strip.AsSpan(y * characters.Length * Cell + index * Cell, Cell));
         }
 
-        _tree.WritePicture(name + ".png", characters.Length * Cell, Cell, strip);
+        _tree.WritePicture(name + ".png", characters.Length * Cell, tall, strip);
         _tree.WriteData(name + ".json", new PixelFontData
         {
             Picture = name + ".png",
-            Cell = new CellSizeData { Width = Cell, Height = Cell },
+            Cell = new CellSizeData { Width = Cell, Height = tall },
             Characters = characters,
+            Widths = advance is { } step ? [.. characters.Select(_ => step)] : null,
         }.Serialize());
         return name + ".json";
     }

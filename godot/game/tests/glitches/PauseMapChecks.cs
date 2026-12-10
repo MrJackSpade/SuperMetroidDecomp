@@ -34,7 +34,7 @@ public sealed class PauseMapChecks
         Area area = Area.Read(play.Session.Content, "areas/crateria.json");
         var progress = new Progress();
         progress.Record(area.RevealedBy);
-        ScrollingMap map = ScrollingMap.Of(data, area, progress, play.Session.Content, Vector2I.Zero, Vector2I.Zero, ScrollingMap.MiddleOf(data, area, progress));
+        ScrollingMap map = ScrollingMap.Of(data, area, progress, play.Session.Content, play.Session.Text, Vector2I.Zero, Vector2I.Zero, ScrollingMap.MiddleOf(data, area, progress));
         Expect.True(map.CanScroll("right") && map.CanScroll("left"), "the revealed map of Crateria can be moved either way from its middle");
 
         var right = new GameInput([GameAction.MenuRight], []);

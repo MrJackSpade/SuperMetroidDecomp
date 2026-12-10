@@ -25,9 +25,10 @@ namespace Game;
 /// "auto_reserve" gives where the reserves' sign goes and its "full" and "empty" pictures, and "cleared", shown
 /// when she has reserves that do not refill by themselves. "minimap_at" is the top-left of the map, whose areas'
 /// files are in "area_folder"; "minimap_backing" is the picture of a cell of it that shows nothing, which lies under
-/// every cell, and is all that shows of the map in a room whose map is hidden. "timer" gives the countdown: its "label" and the ten "digits", and where each lies from the
-/// countdown's place ("label_at", "minutes_at", "seconds_at", "hundredths_at": the first of each pair of digits,
-/// the second "digit_spacing" to its right). Its child "Canvas" draws them; its child "Minimap" is the map.
+/// every cell, and is all that shows of the map in a room whose map is hidden. "timer" gives the countdown: its "label", the words written over it ("label_words"), the lettering of
+/// its "figures", and where each lies from the countdown's place ("label_at", "minutes_at", "seconds_at",
+/// "hundredths_at": the first of each pair of figures). Its child "Canvas" draws the pictures, its child "Timer" the
+/// countdown's words and figures (#4829); its child "Minimap" is the map.
 /// </remarks>
 public partial class Hud : GameHud
 {
@@ -60,7 +61,10 @@ public partial class Hud : GameHud
     private readonly List<string> _maxDigits = [];
     private readonly List<string> _selectedMaxDigits = [];
     private readonly List<Icon> _icons = [];
-    private readonly List<string> _timerDigits = [];
+    private List<Rebirth.Values.PlacedWordsData> _timerLabelWords = [];
+    private string _timerFigures = "";
+    private Node2D? _timer;
+    private Engine.Ui.PixelText? _minutes, _seconds, _hundredths;
     private readonly Dictionary<string, Area> _areas = new(StringComparer.Ordinal);
     private string _template = "";
 
@@ -77,7 +81,6 @@ public partial class Hud : GameHud
     private string _minimapBacking = "";
     private string _timerLabel = "";
     private Vector2I _timerLabelAt, _minutesAt, _secondsAt, _hundredthsAt;
-    private int _timerSpacing = DigitWidth;
     private ContentLibrary? _content;
 
     /// <summary>The strip's picture cut where its three parts begin, made the first time it is drawn.</summary>
@@ -95,6 +98,34 @@ public partial class Hud : GameHud
             shown++;
         return shown;
     }
+
+    /// <summary>
+    /// The countdown's words and figures, written in text nodes over the HUD (#4829): TIME and the marks of its minutes
+    /// and seconds over its label, and its figures in their lettering. Made when first shown.
+    /// </summary>
+    private Node2D Timer(GameSession session)
+    {
+        if (_timer is not null)
+            return _timer;
+        _timer = new Node2D { Name = "Timer" };
+        var label = new Node2D { Name = "Label", Position = _timerLabelAt };
+        Engine.Ui.PlacedWords.Lay(label, _timerLabelWords, session.Content, session.Text);
+        _timer.AddChild(label);
+        Engine.Ui.PixelFont figures = Engine.Ui.PixelFont.Read(session.Content, _timerFigures);
+        Engine.Ui.PixelText Figures(string name, Vector2I at)
+        {
+            var written = new Engine.Ui.PixelText { Name = name, Font = figures, Position = at };
+            _timer!.AddChild(written);
+            return written;
+        }
+
+        (_minutes, _seconds, _hundredths) = (Figures("Minutes", _minutesAt), Figures("Seconds", _secondsAt), Figures("Hundredths", _hundredthsAt));
+        AddChild(_timer);
+        return _timer;
+    }
+
+    /// <summary><paramref name="value"/> in two figures.</summary>
+    private static string TwoFigures(int value) => (value % 100).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Takes what it shows from its values, once they are read.</summary>
     private void ReadValues()
@@ -125,8 +156,13 @@ public partial class Hud : GameHud
         (_reserveAt, _reserveFull, _reserveEmpty, _reserveCleared) = (new Vector2I(reserve.X, reserve.Y), reserve.Full, reserve.Empty, reserve.Cleared);
         (_minimapAt, _minimapBacking) = (Place(data.MinimapAt), data.MinimapBacking);
         HudTimerData timer = data.Timer;
-        Fill(_timerDigits, timer.Digits, "timer digits");
-        (_timerLabel, _timerLabelAt, _timerSpacing) = (timer.Label, Place(timer.LabelAt), timer.DigitSpacing);
+        (_timerLabel, _timerLabelWords, _timerFigures, _timerLabelAt) = (timer.Label, timer.LabelWords, timer.Figures, Place(timer.LabelAt));
+        if (_timer is not null)
+        {
+            RemoveChild(_timer);
+            _timer.QueueFree();
+            _timer = null;
+        }
         (_minutesAt, _secondsAt, _hundredthsAt) = (Place(timer.MinutesAt), Place(timer.SecondsAt), Place(timer.HundredthsAt));
 
         static void Fill(List<string> pictures, List<string> given, string name)
@@ -237,10 +273,15 @@ public partial class Hud : GameHud
                 x + right.X * (x - Escape.CentreX) / (Escape.SettledX - Escape.CentreX),
                 y + display.Margin.Y * (y - Escape.SettledY) / (Escape.CentreY - Escape.SettledY));
             Draw(_timerLabel, at + _timerLabelAt);
-            DrawNumber(escape.Minutes, at + _minutesAt, 2, _timerDigits, _timerSpacing);
-            DrawNumber(escape.Seconds, at + _secondsAt, 2, _timerDigits, _timerSpacing);
-            DrawNumber(escape.Hundredths, at + _hundredthsAt, 2, _timerDigits, _timerSpacing);
+            Node2D timer = Timer(session);
+            timer.Position = at;
+            (_minutes ?? throw new InvalidOperationException("The timer has no minutes.")).Text = TwoFigures(escape.Minutes);
+            (_seconds ?? throw new InvalidOperationException("The timer has no seconds.")).Text = TwoFigures(escape.Seconds);
+            (_hundredths ?? throw new InvalidOperationException("The timer has no hundredths.")).Text = TwoFigures(escape.Hundredths);
         }
+
+        if (_timer is not null)
+            _timer.Visible = escape.IsShown;
 
         GetNode<HudCanvas>("Canvas").Show(pictures, marks);
         ShowWhiteOut(escape.Whitened);
@@ -333,7 +374,7 @@ public partial class Hud : GameHud
         }
         // The mark blinks by the short count, which a door's scroll starts over.
         minimap.Here = session.Clock.ShortUpdates / BlinkUpdates % 2 == 0 ? minimap.Centre : null;
-        minimap.Present(area, session.Progress, session.Content);
+        minimap.Present(area, session.Progress, session.Content, session.Text);
     }
 
     /// <summary>Reads its values from its data file.</summary>

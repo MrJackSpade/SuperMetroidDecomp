@@ -63,9 +63,10 @@ public sealed partial class EngineAssetWriter
     /// picture's corner. The letterings are written by <see cref="WriteCutLetterings"/>.
     /// </summary>
     /// <exception cref="InvalidDataException">A word's letters do not part as its text, or a letter is drawn otherwise than before.</exception>
-    private (string Picture, List<PlacedWordsData> Words) CutWords(SpriteSheetId sheet, string frame, string path, IReadOnlyList<WordArt> words)
+    private (string Picture, List<PlacedWordsData> Words) CutWords(SpriteSheetId sheet, string frame, string path, IReadOnlyList<WordArt> words,
+        params string[] shades)
     {
-        (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(sheet, frame);
+        (RgbaPixel[] pixels, int width, int height) = _sheets.SpritePixels(sheet, frame, shades);
         var placed = new List<PlacedWordsData>();
         foreach (WordArt word in words)
             placed.AddRange(CutWord(pixels, width, height, word, frame));
@@ -75,9 +76,11 @@ public sealed partial class EngineAssetWriter
 
     private IEnumerable<PlacedWordsData> CutWord(RgbaPixel[] pixels, int width, int height, WordArt word, string frame)
     {
-        int left = word.Column * Cell, top = word.Row * Cell, across = word.Columns * Cell, down = word.Rows * Cell;
-        if (left + across > width || top + down > height)
+        // A word's cells reach no further than its picture does: a sprite need not be whole cells wide.
+        int left = word.Column * Cell, top = word.Row * Cell;
+        if (left >= width || top >= height)
             throw new InvalidDataException($"The word {word.Text} lies outside the picture {frame}.");
+        int across = Math.Min(word.Columns * Cell, width - left), down = Math.Min(word.Rows * Cell, height - top);
         bool Inside(int x, int y) => x >= left && x < left + across && y >= top && y < top + down;
         static int Light(RgbaPixel pixel) => pixel.R * 299 + pixel.G * 587 + pixel.B * 114;
         RgbaPixel[] opaque = [.. Enumerable.Range(top, down).SelectMany(y => Enumerable.Range(left, across).Select(x => pixels[y * width + x])).Where(pixel => pixel.A != 0).Distinct()];
@@ -166,6 +169,16 @@ public sealed partial class EngineAssetWriter
             }
 
             int wanted = word.Text.Count(character => character != ' ');
+            // A letter of strokes apart (″) is its nearest shapes taken together.
+            shapes.Sort((one, other) => one.Min(pixel => pixel % width).CompareTo(other.Min(pixel => pixel % width)));
+            while (shapes.Count > wanted)
+            {
+                int nearest = Enumerable.Range(0, shapes.Count - 1)
+                    .MinBy(index => shapes[index + 1].Min(pixel => pixel % width) - shapes[index].Max(pixel => pixel % width));
+                shapes[nearest].AddRange(shapes[nearest + 1]);
+                shapes.RemoveAt(nearest + 1);
+            }
+
             while (shapes.Count < wanted)
             {
                 List<int> widest = shapes.MaxBy(shape => shape.Max(pixel => pixel % width) - shape.Min(pixel => pixel % width))!;

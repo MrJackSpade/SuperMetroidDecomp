@@ -14,6 +14,16 @@ namespace SuperMetroid.AssetExtraction.Engine;
 /// </summary>
 public sealed partial class EngineAssetWriter
 {
+    /// <summary>The words each elevator's destination spells on the map, a line to each row of cells.</summary>
+    private static readonly IReadOnlyDictionary<MapSpriteId, string[]> ElevatorWords = new Dictionary<MapSpriteId, string[]>
+    {
+        [MapSpriteId.ElevatorCrateria] = ["CRATERIA"],
+        [MapSpriteId.ElevatorBrinstar] = ["BRINSTAR"],
+        [MapSpriteId.ElevatorNorfair] = ["NORFAIR"],
+        [MapSpriteId.ElevatorWreckedShip] = ["WRECKED", "SHIP"],
+        [MapSpriteId.ElevatorMaridia] = ["MARIDIA"],
+    };
+
     /// <summary>
     /// The labels of <paramref name="area"/>'s map. A boss's sign shows once the area's map is had, as
     /// <paramref name="revealedBy"/> records, until the boss is beaten; then its cross and its sign in other colours
@@ -59,11 +69,20 @@ public sealed partial class EngineAssetWriter
         // The station above Zebes has no elevators to name.
         if (!AreaIds.IsZebes(area, out ZebesArea zebes))
             return labels;
+        // An elevator's destination is its words, coloured letters in a dark outline: the outline is the picture, the
+        // letters are written over it (#4829), each name in a lettering of its own, which lays it out as the outline is.
         foreach (MapElevatorLabel elevator in MapLandmarks.Elevators(zebes))
         {
-            AreaLabelData label = Label(MapLandmarks.ElevatorPicture(elevator.Destination), MapSpriteColouring.Labels, places.Get(elevator.Id));
-            label.When = revealedBy;
-            labels.Add(label);
+            MapSpriteId sprite = MapLandmarks.ElevatorPicture(elevator.Destination);
+            string frame = MapSpriteDefinitions.Names[sprite];
+            (int width, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
+            string[] lines = ElevatorWords[sprite];
+            (string picture, List<PlacedWordsData> words) = CutWords(SpriteSheetId.MapSprites, frame,
+                $"{folder}/{EngineSheets.FileName(frame)}_{Named(MapSpriteColouring.Labels)}.png",
+                [.. lines.Select((line, row) => new WordArt(0, row, width / Cell, 1, line, LetterInk.AllButDarkest, $"map_{Slug(line)}", $"map_label_{Slug(line)}"))],
+                MapSpriteShades.Drawn(screen, MapSpriteColouring.Labels).Key);
+            Position16<MapPixels> at = places.Get(elevator.Id);
+            labels.Add(new AreaLabelData { X = at.X - originX, Y = at.Y - originY, Picture = picture, Words = words, When = revealedBy });
         }
 
         return labels;

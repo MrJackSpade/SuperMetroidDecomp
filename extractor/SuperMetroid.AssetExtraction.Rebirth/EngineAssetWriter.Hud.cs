@@ -116,17 +116,12 @@ public sealed partial class EngineAssetWriter
 
         // The countdown: its label and digits lie about one place, each by the point of its picture the old game puts there.
         EscapeTimerPresentation timer = screens.EscapeTimer;
-        string TimerPicture(EscapeTimerGlyph glyph) => _sheets.WriteSprite(
-            _tree, SpriteSheetId.EscapeTimer, EscapeTimerComposition.FrameName(glyph), $"{folder}/timer_{EngineSheets.FileName(EscapeTimerComposition.FrameName(glyph))}.png");
         Point TimerAt(EscapeTimerAnchor anchor, EscapeTimerGlyph glyph)
         {
             (int _, int _, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.EscapeTimer, EscapeTimerComposition.FrameName(glyph));
             return At(timer.anchors[anchor].X - originX, timer.anchors[anchor].Y - originY);
         }
 
-        var timerDigits = new List<string>();
-        for (int digit = 0; digit < GameplayHudDefinitions.Numerals; digit++)
-            timerDigits.Add(TimerPicture(EscapeTimerComposition.DigitGlyph(digit)));
         EscapeTimerGlyph nought = EscapeTimerComposition.DigitGlyph(0);
 
         var data = new HudValues();
@@ -151,11 +146,23 @@ public sealed partial class EngineAssetWriter
         data.AutoReserve = reserve;
         data.MinimapAt = Corner(hidden);
         data.MinimapBacking = Picture(hidden.Image);
+        // TIME, and the marks of its minutes and seconds under it, are written over the label's outline (#4829); the
+        // figures are a lettering of their own, a figure every step of the timer's.
+        string labelFrame = EscapeTimerComposition.FrameName(EscapeTimerGlyph.Label);
+        (string label, List<PlacedWordsData> labelWords) = CutWords(SpriteSheetId.EscapeTimer, labelFrame, $"{folder}/timer_{EngineSheets.FileName(labelFrame)}.png",
+        [
+            new WordArt(0, 0, 3, 1, "TIME", LetterInk.AllButDarkest, "hud_timer_time", "hud_timer"),
+            new WordArt(2, 1, 1, 1, "\u2032", LetterInk.AllButDarkest, "hud_timer_minutes", "hud_timer"),
+            new WordArt(5, 1, 1, 1, "\u2033", LetterInk.AllButDarkest, "hud_timer_seconds", "hud_timer"),
+        ]);
+        string figures = CellLettering(SpriteSheetId.EscapeTimer, [.. Enumerable.Range(0, 10).Select(digit => EscapeTimerComposition.FrameName(EscapeTimerComposition.DigitGlyph(digit)))],
+            "0123456789", $"{folder}/timer_figures", timer.DigitSpacing);
         data.Timer = new HudTimerData
         {
-            Label = TimerPicture(EscapeTimerGlyph.Label),
+            Label = label,
+            LabelWords = labelWords,
             LabelAt = TimerAt(EscapeTimerAnchor.Label, EscapeTimerGlyph.Label),
-            Digits = timerDigits,
+            Figures = figures,
             MinutesAt = TimerAt(EscapeTimerAnchor.Minutes, nought),
             SecondsAt = TimerAt(EscapeTimerAnchor.Seconds, nought),
             HundredthsAt = TimerAt(EscapeTimerAnchor.Centiseconds, nought),

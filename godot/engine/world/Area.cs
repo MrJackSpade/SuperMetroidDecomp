@@ -151,7 +151,7 @@ public sealed class Area
 
     /// <summary>Reads one label.</summary>
     private static AreaLabel ReadLabel(AreaLabelData data) => new(
-        new Vector2I(data.X, data.Y), data.Picture, data.When ?? "", data.Unless ?? "");
+        new Vector2I(data.X, data.Y), data.Picture, data.When ?? "", data.Unless ?? "", data.Words);
 
     /// <summary>Reads one cell.</summary>
     private static AreaCell ReadCell(AreaCellData data) =>

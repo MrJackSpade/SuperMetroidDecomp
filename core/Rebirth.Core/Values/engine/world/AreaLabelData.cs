@@ -13,6 +13,9 @@ public sealed partial class AreaLabelData
     /// <summary>Its picture.</summary>
     public string Picture { get; set; } = "";
 
+    /// <summary>The words written over it, placed from its corner (#4829).</summary>
+    public List<PlacedWordsData> Words { get; set; } = [];
+
     /// <summary>A fact under which alone it shows.</summary>
     public string? When { get; set; }
 

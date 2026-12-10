@@ -216,5 +216,6 @@ public sealed partial class EngineAssetWriter
     private static readonly IReadOnlyDictionary<char, string> Marks = new Dictionary<char, string>
     {
         ['('] = "open", [')'] = "close", ['.'] = "stop", ['!'] = "bang", ['?'] = "question", [':'] = "colon", ['+'] = "plus",
+        ['['] = "open_bracket", [']'] = "close_bracket", ['\u2032'] = "minutes", ['\u2033'] = "seconds",
     };
 }

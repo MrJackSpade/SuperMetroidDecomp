@@ -190,6 +190,17 @@ public sealed partial class EngineAssetWriter
     /// </summary>
     private static string SavedEntryPoint(LoadStation station) => "At" + station.Name;
 
+    /// <summary>The words each area's name spells on the world map, a line to each row of cells.</summary>
+    private static readonly IReadOnlyDictionary<ZebesArea, string[]> WorldWords = new Dictionary<ZebesArea, string[]>
+    {
+        [ZebesArea.Crateria] = ["CRATERIA"],
+        [ZebesArea.Brinstar] = ["BRINSTAR"],
+        [ZebesArea.Norfair] = ["NORFAIR"],
+        [ZebesArea.WreckedShip] = ["WRECKED", "SHIP"],
+        [ZebesArea.Maridia] = ["MARIDIA"],
+        [ZebesArea.Tourian] = ["TOURIAN"],
+    };
+
     /// <summary>Writes the map of where a saved game was saved.</summary>
     private void WriteSaveMap()
     {
@@ -216,6 +227,21 @@ public sealed partial class EngineAssetWriter
             return at;
         }
 
+        // A map sprite of words, coloured letters in a dark outline, in one of this screen's colourings: the outline is the
+        // picture and the words are written over it, a line to each row of cells (#4829). The outline is drawn about each
+        // letter where the cartridge put it, so each name has a lettering of its own, which lays it out just so.
+        PlacedPictureData WordedSprite(MapSpriteId sprite, MapSpriteColouring colouring, int x, int y, string[] lines)
+        {
+            string frame = MapSpriteDefinitions.Names[sprite];
+            (int width, int height, int originX, int originY) = _sheets.SpriteSize(SpriteSheetId.MapSprites, frame);
+            int rows = (height + Cell - 1) / Cell / lines.Length;
+            (string picture, List<PlacedWordsData> words) = CutWords(SpriteSheetId.MapSprites, frame,
+                $"{folder}/{EngineSheets.FileName(frame)}_{Named(colouring)}.png",
+                [.. lines.Select((line, at) => new WordArt(0, at * rows, (width + Cell - 1) / Cell, rows, line, LetterInk.AllButDarkest, $"save_map_{Slug(line)}", $"save_map_label_{Slug(line)}"))],
+                MapSpriteShades.Drawn(MapSpriteScreen.FileSelect, colouring).Key);
+            return new PlacedPictureData { X = x - originX, Y = y - originY, Picture = picture, Words = words };
+        }
+
         var areas = new Dictionary<string, SaveMapAreaData>(StringComparer.Ordinal);
         var frames = new Dictionary<string, PlacedPictureData>(StringComparer.Ordinal);
         foreach (ZebesArea zebes in Enum.GetValues<ZebesArea>())
@@ -223,8 +249,8 @@ public sealed partial class EngineAssetWriter
             AreaId area = AreaIds.Area(zebes);
             string name = Named(area);
             Offset16<ScreenPixels> labelAt = screens.Maps.Labels.Get(zebes);
-            PlacedPictureData lit = Sprite(MapSpriteDefinitions.WorldLabels[zebes], MapSpriteColouring.Labels, labelAt.X, labelAt.Y);
-            PlacedPictureData dim = Sprite(MapSpriteDefinitions.WorldLabels[zebes], MapSpriteColouring.DimLabels, labelAt.X, labelAt.Y);
+            PlacedPictureData lit = WordedSprite(MapSpriteDefinitions.WorldLabels[zebes], MapSpriteColouring.Labels, labelAt.X, labelAt.Y, WorldWords[zebes]);
+            PlacedPictureData dim = WordedSprite(MapSpriteDefinitions.WorldLabels[zebes], MapSpriteColouring.DimLabels, labelAt.X, labelAt.Y, WorldWords[zebes]);
             FileSelectMapWindowMotion reveal = FileSelectMapWindowMotions.Get(zebes);
             areas[name] = new SaveMapAreaData
             {
@@ -237,7 +263,7 @@ public sealed partial class EngineAssetWriter
                 Label = new SaveMapLabelData
                 {
                     X = lit.X, Y = lit.Y,
-                    Lit = lit.Picture, Dim = dim.Picture,
+                    Lit = lit.Picture, Dim = dim.Picture, LitWords = lit.Words, DimWords = dim.Words,
                 },
                 // The window onto the area's map opens from its name: how long its edges move, and how far each
                 // moves an update, in 65536ths of a pixel.
@@ -251,11 +277,13 @@ public sealed partial class EngineAssetWriter
 
             // The frame of the area's map lies as far up the screen as the old game scrolls it; one the assets
             // lists as showing nothing has no picture.
+            // Its name and its legend are written over it (#4829).
             string roomFrame = AreaMapPictures.RoomFrameName(area);
+            (string framePicture, List<PlacedWordsData> frameWords) = CutWords(SpriteSheetId.RoomMapPictures, roomFrame, $"{folder}/frame_{name}.png",
+                [.. CellWordsOf(MapPictureSheets.RoomMapSubjects(_cartridge.Maps).Single(subject => subject.Name == roomFrame), "save_map", "map_frame")]);
             frames[name] = new PlacedPictureData
             {
-                Picture = _sheets.SpriteIsBlank(SpriteSheetId.RoomMapPictures, roomFrame)
-                    ? "" : _sheets.WriteSprite(_tree, SpriteSheetId.RoomMapPictures, roomFrame, $"{folder}/frame_{name}.png"),
+                Picture = framePicture, Words = frameWords,
                 X = 0, Y = -FileSelectMapDefinitions.RoomFrameVerticalScroll,
             };
         }
@@ -288,8 +316,9 @@ public sealed partial class EngineAssetWriter
             },
             World = new SaveMapWorldData
             {
-                Title = Sprite(
-                    MapSpriteId.WorldTitle, MapSpriteColouring.Labels, FileSelectMapDefinitions.WorldTitlePosition.X, FileSelectMapDefinitions.WorldTitlePosition.Y),
+                Title = WordedSprite(
+                    MapSpriteId.WorldTitle, MapSpriteColouring.Labels, FileSelectMapDefinitions.WorldTitlePosition.X, FileSelectMapDefinitions.WorldTitlePosition.Y,
+                    ["PLANET ZEBES"]),
                 Order = [.. FileSelectMapAreaOrder.Labels.Select(zebes => Named(AreaIds.Area(zebes)))],
                 Areas = areas,
             },

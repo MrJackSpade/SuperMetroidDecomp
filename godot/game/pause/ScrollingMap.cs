@@ -69,7 +69,7 @@ public partial class ScrollingMap : Node2D
     /// <param name="frameAt">Where the corner of the frame's picture lies on the screen, which its opening is a part of.</param>
     /// <param name="plane">Where the corner of the map's own plane lies on the screen before it is moved.</param>
     /// <param name="here">The place of the map it is first laid about.</param>
-    public static ScrollingMap Of(ScrollingMapData data, Area area, Progress progress, ContentLibrary content, Vector2I frameAt, Vector2I plane, Vector2I here)
+    public static ScrollingMap Of(ScrollingMapData data, Area area, Progress progress, ContentLibrary content, Engine.Shared.GameText text, Vector2I frameAt, Vector2I plane, Vector2I here)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(area);
@@ -89,14 +89,14 @@ public partial class ScrollingMap : Node2D
         var cells = new Vector2I(data.ScreenWidth / cell + 1, data.ScreenHeight / cell + 1);
         map._cells = new MapView { Name = "Cells", Window = cells, DrawsLabels = false, DrawsMarkers = false };
         window.AddChild(map._cells);
-        map._cells.Present(area, progress, content);
+        map._cells.Present(area, progress, content, text);
 
         // The signs lie within the opening too: nothing of the map is drawn over its frame. The labels lie over the
         // cells, and the markers over the labels, through an opening of their own, so that whoever shows the map can
         // lay something of theirs between the two.
         map._labels = new MapView { Name = "Labels", Window = cells, DrawsCells = false, DrawsMarkers = false };
         window.AddChild(map._labels);
-        map._labels.Present(area, progress, content);
+        map._labels.Present(area, progress, content, text);
         map._markersOpening = new Control
         {
             Name = "MarkersOpening", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore, Position = window.Position, Size = window.Size,
@@ -104,7 +104,7 @@ public partial class ScrollingMap : Node2D
         map.AddChild(map._markersOpening);
         map._markers = new MapView { Name = "Markers", Window = cells, DrawsCells = false, DrawsLabels = false };
         map._markersOpening.AddChild(map._markers);
-        map._markers.Present(area, progress, content);
+        map._markers.Present(area, progress, content, text);
 
         map._bounds = BoundsOf(data, area, progress);
 

@@ -60,14 +60,17 @@ public partial class MapView : Node2D
     private Texture2D? _hereSheet;
     private Texture2D? _fillSheet;
     private readonly Dictionary<AreaLabel, Texture2D> _labels = [];
+    private readonly Dictionary<AreaLabel, Node2D> _labelWords = [];
     private readonly Dictionary<string, Texture2D> _markers = new(StringComparer.Ordinal);
 
     /// <summary>Shows <paramref name="area"/>'s map as <paramref name="progress"/> has it, with pictures from <paramref name="content"/>.</summary>
-    public void Present(Area area, Progress progress, ContentLibrary content)
+    /// <remarks>A label's words are written over it in text nodes (#4829), in <paramref name="text"/>'s language.</remarks>
+    public void Present(Area area, Progress progress, ContentLibrary content, Shared.GameText text)
     {
         ArgumentNullException.ThrowIfNull(area);
         ArgumentNullException.ThrowIfNull(progress);
         ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(text);
         _area = area;
         _progress = progress;
         _sheet = content.LoadTexture(area.Sheet);
@@ -75,8 +78,24 @@ public partial class MapView : Node2D
         _hereSheet = area.HereSheet.Length > 0 ? content.LoadTexture(area.HereSheet) : null;
         _fillSheet = content.LoadTexture(area.FillSheet);
         _labels.Clear();
+        foreach (Node2D words in _labelWords.Values)
+        {
+            RemoveChild(words);
+            words.QueueFree();
+        }
+
+        _labelWords.Clear();
         foreach (AreaLabel label in area.Labels)
-            _labels[label] = content.LoadTexture(label.Picture);
+        {
+            if (label.Picture.Length > 0)
+                _labels[label] = content.LoadTexture(label.Picture);
+            if (label.Words.Count == 0)
+                continue;
+            var words = new Node2D { Name = "LabelWords", Visible = false };
+            Ui.PlacedWords.Lay(words, label.Words, content, text);
+            AddChild(words);
+            _labelWords[label] = words;
+        }
         _markers.Clear();
         foreach (string picture in area.Markers.SelectMany(marker => new[] { marker.Picture, marker.ChangedPicture }).Where(picture => picture.Length > 0))
             _markers[picture] = content.LoadTexture(picture);
@@ -174,10 +193,17 @@ public partial class MapView : Node2D
 
         // By kind: the labels lie over the cells, and the markers over the labels.
         Vector2I first = Window.X <= 0 || Window.Y <= 0 ? Vector2I.Zero : Centre - Window / 2;
-        if (DrawsLabels)
+        IReadOnlyList<AreaLabel> drawn = DrawsLabels ? LabelsDrawn() : [];
+        foreach ((AreaLabel label, Node2D words) in _labelWords)
         {
-            foreach (AreaLabel label in LabelsDrawn())
-                DrawTexture(_labels[label], label.Place - first * _area.TileSize);
+            words.Visible = drawn.Contains(label);
+            words.Position = label.Place - first * _area.TileSize;
+        }
+
+        foreach (AreaLabel label in drawn)
+        {
+            if (_labels.TryGetValue(label, out Texture2D? picture))
+                DrawTexture(picture, label.Place - first * _area.TileSize);
         }
 
         if (!DrawsMarkers)

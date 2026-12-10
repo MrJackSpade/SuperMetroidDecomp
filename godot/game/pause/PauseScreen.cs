@@ -555,7 +555,7 @@ public partial class PauseScreen : GameMode, Menus.IPageRing
         PlacedPictureData picture = BackdropOf(name);
         var plane = new Vector2I(picture.X, picture.Y);
         Vector2I here = name == _playing.Room.Area ? _here : ScrollingMap.MiddleOf(map, area, Session.Progress);
-        ScrollingMap shown = ScrollingMap.Of(map, area, Session.Progress, Session.Content, plane, plane, here);
+        ScrollingMap shown = ScrollingMap.Of(map, area, Session.Progress, Session.Content, Session.Text, plane, plane, here);
         shown.Reveal(Assists.TesterAssists.Of(Session).Now(Session).MapReveal);
         if (_map is { } old)
         {

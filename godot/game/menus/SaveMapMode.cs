@@ -247,7 +247,7 @@ public partial class SaveMapMode : GameMode
         glow.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
         _foreground.AddChild(glow);
         PlacedPictureData title = world.Title;
-        scene.AddChild(Picture("Title", title.Picture, title.X, title.Y));
+        scene.AddChild(Worded("Title", title.Picture, title.X, title.Y, title.Words));
         Progress progress = _progress ?? throw NotShown();
         foreach (string name in world.Order)
         {
@@ -257,7 +257,7 @@ public partial class SaveMapMode : GameMode
             if (!savedIn)
                 continue;
             SaveMapLabelData label = world.Areas[name].Label;
-            scene.AddChild(Picture($"Label{name}", name == _area ? label.Lit : label.Dim, label.X, label.Y));
+            scene.AddChild(Worded($"Label{name}", name == _area ? label.Lit : label.Dim, label.X, label.Y, name == _area ? label.LitWords : label.DimWords));
         }
 
         return scene;
@@ -276,7 +276,7 @@ public partial class SaveMapMode : GameMode
         PlacedPictureData frame = room.Frames[_area];
         var frameAt = new Vector2I(frame.X, frame.Y);
         if (frame.Picture.Length > 0)
-            scene.AddChild(Picture("Frame", frame.Picture, frameAt.X, frameAt.Y));
+            scene.AddChild(Worded("Frame", frame.Picture, frameAt.X, frameAt.Y, frame.Words));
         _marks = new Node2D { Name = "Marks" };
         _arrowMarks = new Node2D { Name = "Arrows" };
         LayMap(scene, frameAt);
@@ -313,7 +313,7 @@ public partial class SaveMapMode : GameMode
         Area area = Area.Read(Session.Content, $"{room.AreaFolder}/{_area}.json");
         PlaceData anchor = _data.Stations[_save.EntryPoint].Anchor;
         _map = ScrollingMap.Of(
-            room.Map, area, _progress ?? throw NotShown(), Session.Content, frameAt, Vector2I.Zero, new Vector2I(anchor.X, anchor.Y));
+            room.Map, area, _progress ?? throw NotShown(), Session.Content, Session.Text, frameAt, Vector2I.Zero, new Vector2I(anchor.X, anchor.Y));
         scene.AddChild(_map);
         if (_marks?.GetParent() == scene)
             scene.MoveChild(_map, _marks.GetIndex());
@@ -687,6 +687,16 @@ public partial class SaveMapMode : GameMode
             clip.Size = part.Size;
             scene.Position = -part.Position;
         }
+    }
+
+    /// <summary>A picture with its words written over it (#4829), placed from its corner.</summary>
+    private Sprite2D Worded(string name, string picture, int x, int y, List<PlacedWordsData> words)
+    {
+        Sprite2D shown = Picture(name, picture, x, y);
+        var written = new Node2D { Name = PlacedWords.WordsNode };
+        PlacedWords.Lay(written, words, Session.Content, Session.Text);
+        shown.AddChild(written);
+        return shown;
     }
 
     private Sprite2D Picture(string name, string picture, int x, int y) => new()

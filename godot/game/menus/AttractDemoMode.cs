@@ -31,7 +31,8 @@ namespace Game.Menus;
 /// </remarks>
 public partial class AttractDemoMode : PlayingMode
 {
-    private readonly DataNode _data;
+    private readonly string _file;
+    private readonly AttractDemoData _data;
     private readonly RecordedInputSource _recording;
 
     /// <summary>The updates the screen is black before play: the one its room is made ready on, and seven after.</summary>
@@ -63,9 +64,9 @@ public partial class AttractDemoMode : PlayingMode
     private bool _cancelled;
     private string? _next;
 
-    private AttractDemoMode(DataNode data, DemoRecording recording) : base(recording.Room, StartOf(data))
+    private AttractDemoMode(string file, AttractDemoData data, DemoRecording recording) : base(recording.Room, StartOf(file, data))
     {
-        _data = data;
+        (_file, _data) = (file, data);
         _recording = new RecordedInputSource(recording);
     }
 
@@ -73,11 +74,8 @@ public partial class AttractDemoMode : PlayingMode
     protected override void Enter()
     {
         // What the demo says has already happened is so before its room is entered.
-        if (_data.Has("facts"))
-        {
-            foreach (DataNode fact in _data.List("facts"))
-                Session.Progress.Record(fact.AsText());
-        }
+        foreach (string fact in _data.Facts ?? [])
+            Session.Progress.Record(fact);
 
         base.Enter();
 
@@ -95,8 +93,9 @@ public partial class AttractDemoMode : PlayingMode
     public static AttractDemoMode Of(ContentLibrary content, string file)
     {
         ArgumentNullException.ThrowIfNull(content);
-        DataNode data = content.ReadData(file);
-        return new AttractDemoMode(data, DemoRecording.Read(data));
+        var data = new AttractDemoData();
+        content.ReadData(file, data.Deserialize);
+        return new AttractDemoMode(file, data, ContentLibrary.Made(file, () => DemoRecording.From(data)));
     }
 
     /// <inheritdoc/>
@@ -135,7 +134,7 @@ public partial class AttractDemoMode : PlayingMode
                 }
 
                 // It plays one update and then for as long as it lasts; a recording that ends sooner presses nothing more.
-                if (_played > _data.Int("lasts_updates"))
+                if (_played > _data.LastsUpdates)
                     (_part, _left) = (Part.Holding, HoldUpdates);
                 return next;
 
@@ -168,20 +167,19 @@ public partial class AttractDemoMode : PlayingMode
     }
 
     /// <summary>Where Samus starts, as the demo's file says.</summary>
-    private static RoomEntry StartOf(DataNode data)
+    private static RoomEntry StartOf(string file, AttractDemoData data)
     {
-        DataNode start = data.Get("start");
-        Facing facing = start.Text("facing") switch
+        AttractStartData start = data.Start;
+        Facing facing = start.Facing switch
         {
             "left" => Facing.Left,
             "right" => Facing.Right,
-            _ => throw start.Get("facing").Problem("must be \"left\" or \"right\""),
+            string other => throw new ContentException(file, $"starts Samus facing \"{other}\", where she must face \"left\" or \"right\"."),
         };
-        DataNode view = data.Get("view");
         return new RoomEntry("", PixelVelocity.Zero, facing)
         {
-            At = PixelPosition.FromWhole(start.Int("x"), start.Int("y")),
-            ViewAt = (view.Int("x"), view.Int("y")),
+            At = PixelPosition.FromWhole(start.X, start.Y),
+            ViewAt = (data.View.X, data.View.Y),
         };
     }
 
@@ -191,9 +189,8 @@ public partial class AttractDemoMode : PlayingMode
     /// </summary>
     private void Stage(Samus samus)
     {
-        DataNode start = _data.Get("start");
         int forward = samus.Facing == Facing.Right ? 1 : -1;
-        switch (start.Text("as"))
+        switch (_data.Start.As)
         {
             case "standing":
                 break;
@@ -213,24 +210,20 @@ public partial class AttractDemoMode : PlayingMode
                 samus.ChangeState(ShinesparkState.Launched(forward, -1));
                 break;
             default:
-                throw start.Get("as").Problem("must be \"standing\", \"facing_forward\", \"rolling\", \"falling\", \"shinespark_across\" or \"shinespark_diagonal\"");
+                throw new ContentException(_file, $"starts Samus as \"{_data.Start.As}\", where she must start \"standing\", \"facing_forward\", \"rolling\", \"falling\", \"shinespark_across\" or \"shinespark_diagonal\".");
         }
     }
 
     /// <summary>Does to the demo's room, now built, what the demo's file says is done to it before play begins.</summary>
     private void SetUpRoom()
     {
-        if (_data.Has("screens"))
-        {
-            foreach (DataNode screen in _data.List("screens"))
-                Session.ScrollCells.Write(screen.Int("x"), screen.Int("y"), screen.Get("scroll").AsEnum<ScreenScroll>());
-        }
-
-        if (!_data.Has("kraid_waits_updates"))
+        foreach (AttractScreenData screen in _data.Screens ?? [])
+            Session.ScrollCells.Write(screen.X, screen.Y, screen.Scroll);
+        if (_data.KraidWaitsUpdates is not { } waits)
             return;
         Enemies.Kraid kraid = Room.Enemies.OfType<Enemies.Kraid>().FirstOrDefault()
-            ?? throw _data.Get("kraid_waits_updates").Problem("is given for a room that has no Kraid");
-        kraid.WaitBeforeRising(_data.Int("kraid_waits_updates"));
+            ?? throw new ContentException(_file, "gives Kraid a wait before rising for a room that has no Kraid.");
+        kraid.WaitBeforeRising(waits);
     }
 
     /// <summary>Puts Samus in <paramref name="state"/>, in the body that state is entered in, about the middle she has.</summary>
@@ -265,30 +258,16 @@ public partial class AttractDemoMode : PlayingMode
     /// <summary>Gives Samus what the demo says she has.</summary>
     private void Equip(Inventory inventory)
     {
-        if (_data.Has("equipment"))
+        foreach (string equipment in _data.Equipment ?? [])
+            inventory.Grant(equipment);
+        foreach (string equipment in _data.Off ?? [])
+            inventory.Switch(equipment, false);
+        foreach ((string amount, int quantity) in _data.Capacities ?? [])
+            inventory.SetCapacity(amount, quantity);
+        foreach ((string amount, int quantity) in _data.Amounts ?? [])
         {
-            foreach (DataNode equipment in _data.List("equipment"))
-                inventory.Grant(equipment.AsText());
-        }
-
-        if (_data.Has("off"))
-        {
-            foreach (DataNode equipment in _data.List("off"))
-                inventory.Switch(equipment.AsText(), false);
-        }
-
-        if (_data.Has("capacities"))
-        {
-            foreach ((string amount, DataNode quantity) in _data.Get("capacities").Entries())
-                inventory.SetCapacity(amount, quantity.AsInt());
-        }
-
-        if (!_data.Has("amounts"))
-            return;
-        foreach ((string amount, DataNode quantity) in _data.Get("amounts").Entries())
-        {
-            inventory.SetCapacity(amount, Math.Max(inventory.Capacity(amount), quantity.AsInt()));
-            inventory.Restore(amount, quantity.AsInt());
+            inventory.SetCapacity(amount, Math.Max(inventory.Capacity(amount), quantity));
+            inventory.Restore(amount, quantity);
         }
     }
 }

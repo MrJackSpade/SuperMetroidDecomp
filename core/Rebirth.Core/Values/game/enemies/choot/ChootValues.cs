@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of a choot gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class ChootValues : EnemyValues
+public sealed partial class ChootValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How near across Samus must come, in pixels, to set it off.</summary>
     public int Reach { get; set; } = 80;

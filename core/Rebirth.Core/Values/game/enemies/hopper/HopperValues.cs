@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of a hopper gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class HopperValues : EnemyValues
+public sealed partial class HopperValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>The data file of the speed curve its hops follow.</summary>
     [Rebirth.Json.JsonName("speed_curve")]

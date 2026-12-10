@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of a tripper gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class TripperValues : EnemyValues
+public sealed partial class TripperValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How far below where it is placed it rides, in pixels.</summary>
     public int RestingDepth { get; set; } = 1;

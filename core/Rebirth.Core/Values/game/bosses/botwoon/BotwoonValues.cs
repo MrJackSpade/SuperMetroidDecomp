@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of a botwoon gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class BotwoonValues : EnemyValues
+public sealed partial class BotwoonValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How many updates pass before it first moves.</summary>
     public int OpeningDelay { get; set; } = 256;

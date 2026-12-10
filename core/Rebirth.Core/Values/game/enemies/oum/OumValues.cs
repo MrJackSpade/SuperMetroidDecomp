@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of an oum gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class OumValues : EnemyValues
+public sealed partial class OumValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How near across Samus must be, in pixels, to set it rolling, and to push or be pushed by it.</summary>
     public int PushingReachAcross { get; set; } = 24;

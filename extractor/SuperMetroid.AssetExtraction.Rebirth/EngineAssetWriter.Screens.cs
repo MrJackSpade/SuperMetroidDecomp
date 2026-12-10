@@ -92,9 +92,10 @@ public sealed partial class EngineAssetWriter
     /// <summary>
     /// One of the old game's recordings as the Godot game's data writes one, played in a room from an entry point.
     /// The Godot game takes an action as pressed when it is first held; where the old recording says otherwise, the
-    /// stretch says what it presses.
+    /// stretch says what it presses. It is a <typeparamref name="TDemo"/>, the kind of demo it is played as.
     /// </summary>
-    private static DemoRecordingData Recording(DemoRecording recording, string room, string entryPoint)
+    private static TDemo Recording<TDemo>(DemoRecording recording, string room, string entryPoint)
+        where TDemo : DemoRecordingData, new()
     {
         var inputs = new List<DemoStretchData>();
         GameplayAction before = GameplayAction.None;
@@ -112,7 +113,7 @@ public sealed partial class EngineAssetWriter
             }
         }
 
-        var data = new DemoRecordingData { Room = room, EntryPoint = entryPoint, Inputs = inputs };
+        var data = new TDemo { Room = room, EntryPoint = entryPoint, Inputs = inputs };
         if (recording.End is DemoRecordingEnd.HoldLastInput)
             data.Ends = "holding";
         return data;

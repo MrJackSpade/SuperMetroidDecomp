@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of a beetom gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class BeetomValues : EnemyValues
+public sealed partial class BeetomValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How near across Samus must be, in pixels, for it to lunge at her.</summary>
     public int LungeDistance { get; set; } = 96;

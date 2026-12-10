@@ -75,6 +75,9 @@ internal sealed partial class EngineEnemy<TValues>
             : RoomEnemyAuxiliaryDefinitionCatalog.Definitions.TryGetValue(id, out RoomEnemyDefinition brought)
                 ? brought
                 : throw new InvalidDataException($"The old game lists no enemy {id}.");
+        // Every enemy that moves by a curve of speeds moves by the one curve the old game has.
+        if (Data is IFollowsSpeedCurve curved)
+            curved.SpeedCurveFile = EngineAssetWriter.SpeedCurveFile;
         Data.MaxHealth = Definition.Health;
         Data.ContactDamage = Definition.Damage;
         // A weapon's hit makes the old enemy flash that much longer than its own flash, and nearly every hit is a weapon's.

@@ -209,8 +209,7 @@ public sealed partial class EngineAssetWriter
 
         // The map is a plane behind the page, moved under it; over it lie the arrows that say which ways it can be
         // moved, their colours going round as the old highlight does, and the sign of where Samus is.
-        var map = new PauseMapData();
-        map.Deserialize(ScrollingMap(MapFramingDefinitions.Pause).Serialize());
+        PauseMapData map = ScrollingMap<PauseMapData>(MapFramingDefinitions.Pause);
         map.Highlight = MapHighlight(screens);
         map.Arrows = MapArrows(screens, MapFramingDefinitions.Pause, folder);
         map.Indicator = MapIndicatorPulse(MapSpriteScreen.Pause, folder, null);

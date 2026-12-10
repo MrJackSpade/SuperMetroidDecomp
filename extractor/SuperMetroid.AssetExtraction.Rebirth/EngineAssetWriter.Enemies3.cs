@@ -217,6 +217,7 @@ public sealed partial class EngineAssetWriter
             })
             .ProjectileData("enemies/polyp_rock.json", new PolypRockValues
                 {
+                    SpeedCurveFile = SpeedCurveFile,
                     CurveMarks = EngineNames.Marks(PolypLaunchDefinitions.RockFallStep),
                     FastestFallMark = EngineNames.Marks(PolypLaunchDefinitions.RockFastestFallPlace),
                 }.Serialize())

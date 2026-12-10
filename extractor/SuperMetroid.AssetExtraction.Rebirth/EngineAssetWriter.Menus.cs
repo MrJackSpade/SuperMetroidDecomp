@@ -381,8 +381,7 @@ public sealed partial class EngineAssetWriter
         // A demo with a second recording plays that one: the old game puts it in the first's place before the first plays.
         DemoRecording recording = DemoInputRecordings.Of(scene.Input.Continuation ?? scene.Input.Recording);
         // A demo is a recording, with how its room and Samus are set up for it.
-        var data = new AttractDemoData();
-        data.Deserialize(Recording(recording, RoomScene(scene.Room), "").Serialize());
+        AttractDemoData data = Recording<AttractDemoData>(recording, RoomScene(scene.Room), "");
         SamusPoseId? pose = scene.Samus.Setup switch
         {
             AttractDemoSamusSetup.Posed posed => posed.Pose,

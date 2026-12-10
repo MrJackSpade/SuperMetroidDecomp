@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of a geega gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class GeegaValues : EnemyValues
+public sealed partial class GeegaValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How far in front of it Samus may be, in pixels, and still bring it out.</summary>
     public int TriggerDistance { get; set; } = 192;

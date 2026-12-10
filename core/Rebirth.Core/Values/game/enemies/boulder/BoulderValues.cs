@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of a boulder gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class BoulderValues : EnemyValues
+public sealed partial class BoulderValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>The mark of the curve its speeds while bouncing rise to and stay at.</summary>
     public int FastestBouncingMark { get; set; } = 80;

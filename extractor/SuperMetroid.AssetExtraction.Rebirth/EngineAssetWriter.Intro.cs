@@ -307,8 +307,7 @@ public sealed partial class EngineAssetWriter
     /// <summary>A flashback's recording, with what Samus carries in it.</summary>
     private static FlashbackDemoData Flashback(DemoRecording recording, string room)
     {
-        var data = new FlashbackDemoData();
-        data.Deserialize(Recording(recording, room, IntroRoomEntry).Serialize());
+        FlashbackDemoData data = Recording<FlashbackDemoData>(recording, room, IntroRoomEntry);
         data.Amounts = new(StringComparer.Ordinal) { ["missiles"] = IntroCinematicDefinitions.Flashback.Missiles };
         data.Selected = "missiles";
         return data;

@@ -28,9 +28,11 @@ public sealed partial class EngineAssetWriter
 {
     /// <summary>
     /// How a map screen lays an area's map behind its frame and moves it, as <c>ScrollingMap</c> reads it: the size
-    /// of a cell and of the screen, the opening of the frame, where the map first lies, and how far a press moves it.
+    /// of a cell and of the screen, the opening of the frame, where the map first lies, and how far a press moves it;
+    /// as a <typeparamref name="TMap"/>, for a screen whose map has more.
     /// </summary>
-    private static ScrollingMapData ScrollingMap(MapFraming framing) => new()
+    private static TMap ScrollingMap<TMap>(MapFraming framing)
+        where TMap : ScrollingMapData, new() => new()
     {
         Cell = GameplayHudDefinitions.MinimapSquarePixels,
         ScreenWidth = ScreenGeometry.ScreenWidthPixels,
@@ -269,7 +271,7 @@ public sealed partial class EngineAssetWriter
             };
         }
 
-        ScrollingMapData map = ScrollingMap(framing);
+        ScrollingMapData map = ScrollingMap<ScrollingMapData>(framing);
         PlacedPictureData backing = Sprite(MapSpriteId.IndicatorBacking, MapSpriteColouring.Markers, 0, 0);
 
         // The load's fade takes a level an update from full, so its length is the number of levels.

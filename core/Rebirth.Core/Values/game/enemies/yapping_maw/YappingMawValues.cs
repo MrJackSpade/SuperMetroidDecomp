@@ -2,7 +2,7 @@ namespace Rebirth.Values;
 
 /// <summary>What the data file of a yapping maw gives it.</summary>
 [Rebirth.Json.JsonSerializable]
-public sealed partial class YappingMawValues : EnemyValues
+public sealed partial class YappingMawValues : EnemyValues, IFollowsSpeedCurve
 {
     /// <summary>How near Samus must be, in pixels, for it to hold back rather than strike.</summary>
     public int SafetyDistance { get; set; } = 32;

@@ -1,4 +1,5 @@
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -130,6 +131,49 @@ class ReleaseTests(unittest.TestCase):
                     archive.writestr(release.ANDROID_PUBLISHED + "arm64/" + carried, "debug")
                 with self.assertRaisesRegex(ValueError, "debug symbols or documentation"):
                     release.package("rebirth-android", apk, root / "out")
+
+    def test_android_engine_is_checked_and_swapped_into_the_build_template(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            package = io.BytesIO()
+            with zipfile.ZipFile(package, "w") as aar:
+                aar.writestr("jni/arm64-v8a/libgodot_android.so", "godot's engine")
+                aar.writestr("jni/arm64-v8a/libc++_shared.so", "godot's c++")
+                aar.writestr("classes.jar", "java")
+            template = root / "android_source.zip"
+            with zipfile.ZipFile(template, "w") as source:
+                source.writestr(release.ANDROID_ENGINE_PACKAGE, package.getvalue())
+                source.writestr("build.gradle", "gradle")
+            engine = root / "engine"
+            engine.mkdir()
+            (engine / "libgodot_android.so").write_bytes(b"our engine")
+            (engine / "libc++_shared.so").write_bytes(b"our c++")
+            release.swap_android_engine(template, engine)
+            with zipfile.ZipFile(template) as source, zipfile.ZipFile(io.BytesIO(source.read(release.ANDROID_ENGINE_PACKAGE))) as aar:
+                self.assertEqual(aar.read("jni/arm64-v8a/libgodot_android.so"), b"our engine")
+                self.assertEqual(aar.read("jni/arm64-v8a/libc++_shared.so"), b"our c++")
+                self.assertEqual(aar.read("classes.jar"), b"java")
+                self.assertEqual(source.read("build.gradle"), b"gradle")
+
+            # A release whose files are not the ones the repository keeps the sums of is refused.
+            kept = root / "kept"
+            kept.mkdir()
+            profile = b'{"type": "build_profile"}\n'
+            (kept / release.ANDROID_ENGINE_PROFILE).write_bytes(profile)
+            files = {"libgodot_android.so": b"our engine", "libc++_shared.so": b"our c++", release.ANDROID_ENGINE_PROFILE: profile}
+            (kept / "engine.sha256").write_text("".join(f"{release.hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in files.items()))
+
+            def download(*args, **kwargs):
+                folder = Path(args[args.index("--dir") + 1])
+                for name, data in files.items():
+                    (folder / name).write_bytes(data)
+                return ""
+
+            with patch.object(release, "ANDROID_ENGINE_FOLDER", kept), patch.object(release, "gh", side_effect=download):
+                release.fetch_android_engine(root / "fetched")
+                files["libgodot_android.so"] = b"another engine"
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    release.fetch_android_engine(root / "fetched")
 
     def test_windows_version_is_the_releases_numbers_and_code_stamped_once(self):
         with tempfile.TemporaryDirectory() as root:

@@ -121,9 +121,14 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python tools/release.py stamp-android godot/export_presets.cfg "$RELEASE_VERSION" "$RELEASE_CODE"
+          # The Android game runs on our own build of Godot's engine, without what it does not use (#4818): fetched from
+          # our fork's release, checked, and swapped into the Android build template. See docs/releases.md.
+          python tools/release.py prepare-android-template \
+            ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"/android_source.zip out/engine
           # The Android game is compiled ahead of time (#4778), linked by the Android NDK's clang from the PATH.
           ndk_bin="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
           [ -x "$ndk_bin/clang" ]

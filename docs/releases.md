@@ -39,9 +39,54 @@ A tag push runs it and publishes. Started by hand (`workflow_dispatch`) it build
 artifacts and publishes nothing: they are left on the run, for trying a build before it is
 tagged. The repository has no other workflow. Tag builds require the persistent signing secrets.
 
-Every build runs on Godot's official engine and export templates (`GODOT_RELEASE`). The
-Android game ran for a while on a patched engine of our own, for a crash on the Retroid Pocket
-Classic that turned out to be the device's GPU hanging on one of our shaders, not Godot (#4796).
+The Windows and Linux builds run on Godot's official engine and export templates (`GODOT_RELEASE`).
+(For a while #4796 also ran the Android game on a patched engine, for a crash on the Retroid Pocket Classic that
+turned out to be the device's GPU hanging on one of our shaders, not Godot.)
+
+### The Android game's engine (#4818)
+
+**What it is.** The Android game runs on our own build of Godot's engine. It is Godot's C# Android release template,
+built from Godot's own release with only a build profile added: the classes and build options the game does not use
+are left out.
+
+**Where it is built.**
+- The branch `rebirth-4.7.2-profile` of our fork, MrJackSpade/godot, holds Godot's `4.7.2-stable`, the profile
+  (`rebirth.gdbuild`) and the workflow `rebirth_android_engine.yml`. Godot's own CI is not carried there.
+- A pushed `rebirth-*` tag builds the template as Godot builds its official one, with `build_profile=rebirth.gdbuild`.
+- The tag's release holds the stripped engine, its symbols, `libc++_shared.so`, the profile and their SHA-256 sums.
+
+**How the game uses it.**
+- `tools/release.py` names the release (`ANDROID_ENGINE_RELEASE`) and `prepare-android-template` fetches it.
+- It checks each file against `tools/android-engine/engine.sha256`, and requires the release's profile to be
+  byte for byte the repository's `tools/android-engine/rebirth.gdbuild`.
+- It then swaps the two libraries into the export templates' `android_source.zip`, before the Android export
+  installs it as the build template.
+- The release workflow does this before its Android export. `godot/android-movie.ps1` does it on a copy of the
+  template it keeps for itself, so the movie plays on the engine players get. The installed templates are not
+  touched.
+
+**The profile.** `tools/android-engine/BuildProfile.cs` writes it. It does what the Godot editor's "Detect from
+Project" does, step for step, from the project:
+- the classes the project's scenes, resources and imported files use;
+- the classes the Android build's compiled game names (its `Engine.dll`), which the editor leaves to its
+  "force detect" field;
+- Godot's always-needed classes and the classes they depend on, with every class's parents;
+- the build options decided from those classes and the project's settings.
+
+It holds the editor's tables for Godot 4.7.2 and refuses another Godot. Run it after an Android export:
+
+```text
+dotnet run tools/android-engine/BuildProfile.cs -- godot godot/.godot/mono/temp/obj/ExportRelease/linux-bionic-arm64/Engine.dll <GodotSharp.dll the game builds against> tools/android-engine/rebirth.gdbuild
+```
+
+**When the game starts using a class the profile leaves out**, the Android game fails when it reaches that class, and
+only there. To take it in:
+1. Write the profile again.
+2. Commit it to the fork's branch and push a new `rebirth-4.7.2-profile-N` tag.
+3. Name that release in `release.py`, and put its sums in `engine.sha256`.
+
+**Moving to a new Godot release** means a new branch from that release, the editor's tables in `BuildProfile.cs`
+compared with its `editor_build_profile.cpp`, and the template folder `GODOT_TEMPLATES`.
 
 Godot's C# library, GodotSharp, is our own build of 4.7.2's, with one fix (#4807). Godot's calls into the
 engine took a pointer to a struct inside a managed object (a `StringName`'s, an `Array`'s) without

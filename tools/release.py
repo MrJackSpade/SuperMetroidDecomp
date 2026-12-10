@@ -2,6 +2,7 @@
 import base64
 import gzip
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -159,6 +160,78 @@ def package_android_symbols(source, output):
         shutil.copyfileobj(raw, packed)
     check_symbols(target)
     print(f"Verified the Android build's symbols: {target.name}")
+
+
+# The Android game runs on our own build of Godot's engine (#4818): the release of our fork, MrJackSpade/godot, built
+# with the build profile the game's repository writes (tools/android-engine/BuildProfile.cs), its files checked
+# against tools/android-engine/engine.sha256. See docs/releases.md.
+ANDROID_ENGINE_REPO = "MrJackSpade/godot"
+ANDROID_ENGINE_RELEASE = "rebirth-4.7.2-profile-3"
+ANDROID_ENGINE_FOLDER = Path(__file__).resolve().parent / "android-engine"
+ANDROID_ENGINE_PROFILE = "rebirth.gdbuild"
+ANDROID_ENGINE_PACKAGE = "libs/release/godot-lib.template_release.aar"
+ANDROID_ENGINE_LIBRARIES = ("libgodot_android.so", "libc++_shared.so")
+
+
+def rewrite_zip(data, replace):
+    # The same archive, entry for entry with the same names, dates and compression, but for the entries
+    # `replace` gives new bytes: replace(name, old bytes) returns the bytes to keep.
+    rebuilt = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as source, zipfile.ZipFile(rebuilt, "w") as target:
+        for info in source.infolist():
+            target.writestr(info, replace(info.filename, source.read(info)))
+    return rebuilt.getvalue()
+
+
+def fetch_android_engine(folder):
+    # Downloads the engine's release into `folder` and checks every file against the sums the repository keeps; the
+    # profile it was built with must be the repository's own, so the engine leaves out only what the game does not use.
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    names = (*ANDROID_ENGINE_LIBRARIES, ANDROID_ENGINE_PROFILE)
+    patterns = [argument for name in names for argument in ("--pattern", name)]
+    gh("release", "download", ANDROID_ENGINE_RELEASE, "--repo", ANDROID_ENGINE_REPO, *patterns, "--dir", str(folder), "--clobber")
+    sums = {}
+    for line in (ANDROID_ENGINE_FOLDER / "engine.sha256").read_text(encoding="utf-8").splitlines():
+        digest, name = line.split(maxsplit=1)
+        sums[name.lstrip("*")] = digest
+    for name in names:
+        digest = hashlib.sha256((folder / name).read_bytes()).hexdigest()
+        if sums.get(name) != digest:
+            raise ValueError(f"{ANDROID_ENGINE_RELEASE}'s {name} has the SHA-256 {digest}, not the {sums.get(name)} that engine.sha256 keeps.")
+    if (folder / ANDROID_ENGINE_PROFILE).read_bytes() != (ANDROID_ENGINE_FOLDER / ANDROID_ENGINE_PROFILE).read_bytes():
+        raise ValueError(f"{ANDROID_ENGINE_RELEASE} was built with another profile than tools/android-engine/{ANDROID_ENGINE_PROFILE}.")
+    print(f"Android engine {ANDROID_ENGINE_RELEASE} fetched and checked: {', '.join(names)}")
+
+
+def swap_android_engine(template, engine):
+    # The engine goes into the export templates' Android build template (android_source.zip), in place of Godot's
+    # arm64 libraries inside the release library package the game's gradle build is made from (#4796, #4818).
+    template, engine = Path(template), Path(engine)
+    ours = {name: (engine / name).read_bytes() for name in ANDROID_ENGINE_LIBRARIES}
+    swapped = []
+
+    def in_package(name, data):
+        library = name.removeprefix("jni/arm64-v8a/")
+        if library != name and library in ours:
+            swapped.append(library)
+            return ours[library]
+        return data
+
+    def in_template(name, data):
+        return rewrite_zip(data, in_package) if name == ANDROID_ENGINE_PACKAGE else data
+
+    rebuilt = rewrite_zip(template.read_bytes(), in_template)
+    if sorted(swapped) != sorted(ANDROID_ENGINE_LIBRARIES):
+        raise ValueError(f"The Android build template's {ANDROID_ENGINE_PACKAGE} should hold each of "
+                         f"{', '.join(ANDROID_ENGINE_LIBRARIES)} once for arm64; it held {sorted(swapped)}.")
+    template.write_bytes(rebuilt)
+    print(f"Android engine swapped into {template.name}: {', '.join(ANDROID_ENGINE_LIBRARIES)}")
+
+
+def prepare_android_template(template, folder):
+    fetch_android_engine(folder)
+    swap_android_engine(template, folder)
 
 
 def stamp_android(presets, version_name, code):
@@ -413,6 +486,8 @@ def main():
         stamp_android(*sys.argv[2:])
     elif command == "stamp-windows":
         stamp_windows(*sys.argv[2:])
+    elif command == "prepare-android-template":
+        prepare_android_template(*sys.argv[2:])
     elif command == "sign-android":
         sign_android(*sys.argv[2:])
     elif command == "publish":

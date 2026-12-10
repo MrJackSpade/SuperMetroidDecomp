@@ -1,7 +1,7 @@
 <Project>
   <!-- Every project runs the source generator: the code identity (CodeIdentityGenerator). -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'SuperMetroid.Generators'">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)src/SuperMetroid.Generators/SuperMetroid.Generators.csproj"
+    <ProjectReference Include="$(MSBuildThisFileDirectory)SuperMetroid.Generators/SuperMetroid.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
   </ItemGroup>

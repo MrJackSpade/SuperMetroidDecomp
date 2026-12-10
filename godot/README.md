@@ -25,10 +25,10 @@ git clone --depth 1 https://github.com/MrJackSpade/SuperMetroidDecomp.git
 cd SuperMetroidDecomp
 
 # 2. Build the asset extractor.
-dotnet build csharp/src/SuperMetroid.RebirthAssets -c Release
+dotnet build extractor/SuperMetroid.RebirthAssets -c Release
 
 # 3. Make the assets from your ROM into godot/assets.
-.\csharp\src\SuperMetroid.RebirthAssets\bin\Release\net10.0\SuperMetroidRebirthAssets.exe "C:\path\to\Super Metroid.smc" godot\assets
+.\extractor\SuperMetroid.RebirthAssets\bin\Release\net10.0\SuperMetroidRebirthAssets.exe "C:\path\to\Super Metroid.smc" godot\assets
 
 # 4. Build the project's C#.
 dotnet build godot\Engine.csproj
@@ -70,7 +70,7 @@ stops the game at start with an error naming it.
 ### Making the assets again
 
 The assets are made by the extractor as the checkout has it. After pulling a change to the extractor (anything
-under `csharp/src`), run steps 2 and 3 again.
+under `extractor`), run steps 2 and 3 again.
 
 `godot/assets.ps1` does steps 2 and 3 in one command, from the ROM beside the main checkout (`Super Metroid.smc`),
 and stops at once without one. With `-IfStale` it makes them only when the extractor's sources have changed since.

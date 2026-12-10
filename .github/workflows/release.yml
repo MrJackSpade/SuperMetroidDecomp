@@ -94,7 +94,7 @@ jobs:
           "$GODOT" --headless --path godot --export-release "Windows Desktop" "$PWD/out/rebirth-windows/SuperMetroidRebirth.exe"
           [ -s out/rebirth-windows/SuperMetroidRebirth.exe ]
           # The program that makes the game's assets from the player's own ROM goes beside the game.
-          dotnet publish csharp/src/SuperMetroid.RebirthAssets -c Release -r win-x64 --self-contained true \
+          dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r win-x64 --self-contained true \
             -p:PublishSingleFile=true -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool
           cp out/rebirth-assets-tool/SuperMetroidRebirthAssets.exe out/rebirth-windows/
           cp godot/REBIRTH-SETUP.md out/rebirth-windows/
@@ -110,7 +110,7 @@ jobs:
           # One x86_64 build for every distribution: Godot's templates are built against an old glibc (#4708).
           "$GODOT" --headless --path godot --export-release "Linux" "$PWD/out/rebirth-linux/SuperMetroidRebirth.x86_64"
           [ -s out/rebirth-linux/SuperMetroidRebirth.x86_64 ]
-          dotnet publish csharp/src/SuperMetroid.RebirthAssets -c Release -r linux-x64 --self-contained true \
+          dotnet publish extractor/SuperMetroid.RebirthAssets -c Release -r linux-x64 --self-contained true \
             -p:PublishSingleFile=true -p:Version="$RELEASE_VERSION" -o out/rebirth-assets-tool-linux
           cp out/rebirth-assets-tool-linux/SuperMetroidRebirthAssets out/rebirth-linux/
           cp godot/REBIRTH-SETUP.md godot/CREDITS.md out/rebirth-linux/

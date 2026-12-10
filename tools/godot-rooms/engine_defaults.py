@@ -4,7 +4,7 @@
 
 A type of the Godot project that names a data file reads each of its values from it, and a file that lacks one is
 refused. So that every file the extractor writes is whole, this lists each type's values with the default the type's
-own code gives it, as csharp/src/SuperMetroid.AssetExtraction.Rebirth/EngineDefaults.Generated.cs. The extractor starts
+own code gives it, as extractor/SuperMetroid.AssetExtraction.Rebirth/EngineDefaults.Generated.cs. The extractor starts
 a file from its type's list and then writes over whatever the old game's definitions say otherwise.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ import re
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..'))
 GODOT = os.path.join(REPO, 'godot')
-TARGET = os.path.join(REPO, 'csharp', 'src', 'SuperMetroid.AssetExtraction.Rebirth', 'EngineDefaults.Generated.cs')
+TARGET = os.path.join(REPO, 'extractor', 'SuperMetroid.AssetExtraction.Rebirth', 'EngineDefaults.Generated.cs')
 
 VALUE = re.compile(
     r'\[[^\]\n]*?DataValue\("(\w+)"([^\]\n]*)\]\s*(?:\[[^\]\n]*\]\s*)*public (?:new )?([\w<>\[\]?., ]+?) (\w+)\s*\{[^}]*\}(?:\s*=\s*([^;]+);)?')

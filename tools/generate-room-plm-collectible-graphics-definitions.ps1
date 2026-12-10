@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 try {
     $repoRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
     $romFile = [IO.Path]::GetFullPath((Join-Path $repoRoot $RomPath))
-    $outputFile = Join-Path $repoRoot 'csharp/src/SuperMetroid.AssetExtraction/Rooms/RoomObjectDynamicCollectibleGraphicsDefinitions.Generated.cs'
+    $outputFile = Join-Path $repoRoot 'extractor/SuperMetroid.AssetExtraction/Rooms/RoomObjectDynamicCollectibleGraphicsDefinitions.Generated.cs'
     $expectedHash = '12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72'
     $actualHash = (Get-FileHash -LiteralPath $romFile -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($actualHash -cne $expectedHash) {

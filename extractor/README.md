@@ -10,16 +10,16 @@ remains of it here is what the extractor reaches; the rest is in the repository'
 
 ## Projects
 
-`SuperMetroid.slnx` holds them all:
+`Extractor.slnx` holds them all:
 
 | Project | What it is |
 | --- | --- |
-| `src/SuperMetroid.RebirthAssets` | The program (`SuperMetroidRebirthAssets`) shipped beside the game: `SuperMetroidRebirthAssets ROM FOLDER` makes the assets into `FOLDER`. It reports its progress on standard output, a line of JSON each, and stops when its standard input closes (the game that asked for the assets went away). |
-| `src/SuperMetroid.AssetExtraction.Rebirth` | What it writes: every asset format of the Godot engine, from the decoded cartridge (`RebirthAssets.Make`). |
-| `src/SuperMetroid.AssetExtraction` | Reading the cartridge: decompression, levels, pictures, palettes, sounds. |
-| `src/SuperMetroid.Core` | The old game's definitions the extractor reads: rooms, doors, enemies, animations, the tables of the game's behaviour. Some of the room tools in `tools/godot-rooms` read files of it as text. |
-| `src/OggVorbisEncoder` | The Ogg Vorbis encoder the sounds are written with. |
-| `src/SuperMetroid.Generators` | The source generator that gives the extractor its version (`CodeIdentityGenerator`): a hash of the code, so assets made by another extractor are made again. |
+| `SuperMetroid.RebirthAssets` | The program (`SuperMetroidRebirthAssets`) shipped beside the game: `SuperMetroidRebirthAssets ROM FOLDER` makes the assets into `FOLDER`. It reports its progress on standard output, a line of JSON each, and stops when its standard input closes (the game that asked for the assets went away). |
+| `SuperMetroid.AssetExtraction.Rebirth` | What it writes: every asset format of the Godot engine, from the decoded cartridge (`RebirthAssets.Make`). |
+| `SuperMetroid.AssetExtraction` | Reading the cartridge: decompression, levels, pictures, palettes, sounds. |
+| `SuperMetroid.Core` | The old game's definitions the extractor reads: rooms, doors, enemies, animations, the tables of the game's behaviour. Some of the room tools in `tools/godot-rooms` read files of it as text. |
+| `OggVorbisEncoder` | The Ogg Vorbis encoder the sounds are written with. |
+| `SuperMetroid.Generators` | The source generator that gives the extractor its version (`CodeIdentityGenerator`): a hash of the code, so assets made by another extractor are made again. |
 
 ## Building and running
 
@@ -31,6 +31,6 @@ The extractor needs the unheadered Japan/USA v1.0 ROM (SHA-256
 
 ## Test fixtures
 
-`test-fixtures/` holds the recorded movies and their compact traces, which the Godot movie runs play
+`csharp/test-fixtures/` holds the recorded movies and their compact traces, which the Godot movie runs play
 (`godot/movie.ps1`, [SMV gameplay parity](../docs/smv-gameplay-parity.md)), and the native captures the Godot glitch
 checks compare against. They are kept in Git LFS.

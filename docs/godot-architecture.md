@@ -4,7 +4,7 @@ This is the design guide for the v1.0.0 Godot game. [The v1.0.0 manifesto](v1.0.
 the rules; this document says how the project is built. Where they disagree, the manifesto wins.
 
 The game is written new in Godot. The old C# code is reference material for what the game does: what the asset
-extractor reads of it is in `csharp/src`, and the rest, deleted with the Classic game, is in the repository's
+extractor reads of it is in `extractor/`, and the rest, deleted with the Classic game, is in the repository's
 history. Nothing in its structure is a constraint unless the player could see the difference.
 
 This guide is not complete and is not meant to be. Each section ends with a note, **Why, and extending it**, that

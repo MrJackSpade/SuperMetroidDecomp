@@ -1,7 +1,7 @@
 # The one sanctioned build entry point (tools/require-build-script.py refuses a direct `dotnet build`): builds once,
 # keeps the full output in a log and prints the errors once, each on one line.
 # Usage: pwsh -File tools/build.ps1 [project or solution] [extra dotnet build arguments...]
-param([string] $Target = 'csharp/SuperMetroid.slnx', [Parameter(ValueFromRemainingArguments)] [string[]] $BuildArguments = @())
+param([string] $Target = 'extractor/Extractor.slnx', [Parameter(ValueFromRemainingArguments)] [string[]] $BuildArguments = @())
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $log = Join-Path ([IO.Path]::GetTempPath()) "supermetroid-build-$PID.log"
@@ -13,7 +13,7 @@ try {
     Write-Output "build exit $code after $([int]((Get-Date) - $started).TotalSeconds) s; full output $log"
     if ($code -ne 0) {
         Select-String -Path $log -Pattern ': error ' |
-            ForEach-Object { $_.Line -replace ' \[.*', '' -replace '.*SuperMetroidDecomp\\csharp\\', '' -replace '\(https[^)]*\)', '' } |
+            ForEach-Object { $_.Line -replace ' \[.*', '' -replace '.*SuperMetroidDecomp\\', '' -replace '\(https[^)]*\)', '' } |
             Sort-Object -Unique
     }
     exit $code

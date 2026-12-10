@@ -30,7 +30,7 @@
   <ItemGroup Condition=" '$(GodotTargetPlatform)' == 'android' ">
     <!-- The Android game makes its own assets on the device, so it alone carries the asset extractor. Game.RomAssets,
          which is built into the Android game alone, is the one thing that calls it. -->
-    <ProjectReference Include="../csharp/src/SuperMetroid.AssetExtraction.Rebirth/SuperMetroid.AssetExtraction.Rebirth.csproj" />
+    <ProjectReference Include="../extractor/SuperMetroid.AssetExtraction.Rebirth/SuperMetroid.AssetExtraction.Rebirth.csproj" />
     <!-- Godot finds the game's scripts and their members by reflection, so the game and Godot's bindings are kept
          whole, as Godot's own ahead-of-time builds keep them. -->
     <TrimmerRootAssembly Include="GodotSharp" />

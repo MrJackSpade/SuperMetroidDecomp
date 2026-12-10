@@ -16,7 +16,7 @@ import os
 import re
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..'))
-ENGINE = os.path.join(REPO, 'csharp', 'src', 'SuperMetroid.AssetExtraction.Rebirth')
+ENGINE = os.path.join(REPO, 'extractor', 'SuperMetroid.AssetExtraction.Rebirth')
 MANIFEST = os.path.join(REPO, 'godot', 'engine', 'content', 'asset-manifest.md')
 
 

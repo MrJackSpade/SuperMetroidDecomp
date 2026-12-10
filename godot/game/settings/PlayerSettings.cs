@@ -140,6 +140,9 @@ public static class PlayerSettings
     /// <summary>BACKGROUND INPUT (#4720): the controller is read while the game's window is not in focus. Off by default (the owner's, 2026-12-08).</summary>
     public static readonly FlagSetting BackgroundInput = new("background_input", fallback: false);
 
+    /// <summary>Whether the player's controller vibrates on the game's impacts.</summary>
+    public static readonly FlagSetting Rumble = new("rumble", fallback: true);
+
     /// <summary>
     /// DEADZONE (#4747): how far, of its whole reach, a controller's stick or trigger is pushed before what it is bound to
     /// is held, in hundredths. Godot's own for an action by default, 0.2 (<c>InputMap.AddAction</c>'s), as the owner asked.

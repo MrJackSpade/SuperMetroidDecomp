@@ -553,6 +553,7 @@ public partial class Samus : Player
     /// </summary>
     public void PowerBombBlastEnded(PowerBomb bomb)
     {
+        Game.Haptics.Pulse(Room.Session, 0.60f, 0.90f, 0.25f);
         ArgumentNullException.ThrowIfNull(bomb);
         if (Room.UpdateIsSuspended)
             OfferCrystalFlash(bomb);
@@ -988,6 +989,7 @@ public partial class Samus : Player
     /// <summary>A beam or a missile fired holds her own bombs off her for its count.</summary>
     protected internal override void OnFired(WeaponStats weapon, IReadOnlyList<Projectile> shots)
     {
+        Game.Haptics.Pulse(Room.Session, 0.12f, 0.25f, 0.07f);
         StartFromShotPlaces(weapon, shots);
         if (IsOnRedux)
             ReduxOnFired(weapon, shots);
@@ -2686,6 +2688,7 @@ public partial class Samus : Player
     /// <inheritdoc/>
     protected override void OnHurt(Hit hit, Facing from)
     {
+        Game.Haptics.Pulse(Room.Session, 0.35f, 0.75f, 0.18f);
         // A hurt keeps her charge, as the cartridge's does: a knockback neither counts it on nor lets it go. Her hurt
         // is heard from the hurt's flash, on its second count.
 

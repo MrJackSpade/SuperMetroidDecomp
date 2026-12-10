@@ -77,9 +77,9 @@ public static class RoomDepth
     public const int Launched = 13;
 
     /// <summary>
-    /// In front of what is launched and left in the room: where something launched lies that is drawn over the rest
-    /// of what is launched, as the bursts of the player's own shots are over what enemies launch. Behind the room's
-    /// own front.
+    /// In front of what is launched and left in the room, and behind the room's own front: where something lies that is
+    /// drawn over Samus and over what is launched and still under the tiles drawn in front of the room's things, as
+    /// Kraid's grown body is, which the ledge hides as he grows and the floor as he sinks.
     /// </summary>
     public const int OverLaunched = 14;
 
@@ -104,9 +104,11 @@ public static class RoomDepth
     public const int InFrontOfRoom = 30;
 
     /// <summary>
-    /// A weapon's blast drawn in depth: over every tile, those drawn in front of the room's things too, so that a burst
-    /// at a door is not cut by its shell; under what lies in front of the room, which the cartridge draws over
-    /// its bursts, as a Draygon cannon's shield flashing as a missile strikes it.
+    /// A weapon's blast, drawn in depth or as its picture (what stands <see cref="Standing.Topmost"/>): over every
+    /// tile, those drawn in front of the room's things too, so that a burst at a door is not cut by its shell nor one
+    /// at a wall by the wall (the cartridge draws the bursts of Samus's shots and bombs over every tile, #4804); under
+    /// what lies in front of the room, which the cartridge draws over its bursts, as a Draygon cannon's shield
+    /// flashing as a missile strikes it.
     /// </summary>
     public const int Blasts = 25;
 
@@ -158,7 +160,7 @@ public static class RoomDepth
         Standing.Frontmost => Frontmost,
         Standing.Hindmost => BehindAllThings,
         Standing.Foremost => Launched,
-        Standing.Topmost => OverLaunched,
+        Standing.Topmost => Blasts,
         _ => throw new ArgumentOutOfRangeException(nameof(standing), standing, "Undefined standing."),
     };
 

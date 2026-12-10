@@ -28,7 +28,9 @@ public sealed class PauseMapChecks
     {
         GlitchRoom room = GlitchRoom.Open("pause_map_scroll", 16, 16, (_, row) => row == 12);
         using var play = new GlitchPlay(room, PixelPosition.FromWhole(128, 171), Facing.Right);
-        DataNode data = play.Session.Content.ReadData("pause/pause.json").Get("map");
+        var pause = new PauseData();
+        play.Session.Content.ReadData("pause/pause.json", pause.Deserialize);
+        PauseMapData data = pause.Map;
         Area area = Area.Read(play.Session.Content, "areas/crateria.json");
         var progress = new Progress();
         progress.Record(area.RevealedBy);

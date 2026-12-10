@@ -251,9 +251,6 @@ public sealed class ContentLibrary
     /// <summary>The text of the file at <paramref name="path"/>.</summary>
     public string ReadText(string path) => File.ReadAllText(RequireFile(path));
 
-    /// <summary>The data file at <paramref name="path"/>.</summary>
-    public DataNode ReadData(string path) => DataNode.Parse(path, ReadText(path));
-
     /// <summary>
     /// Reads the data file at <paramref name="path"/> through <paramref name="deserialize"/>, the <c>Deserialize</c> of
     /// the class it is written as.

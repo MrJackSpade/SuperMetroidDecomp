@@ -13,7 +13,19 @@ namespace Engine.Tests.Core;
 /// </summary>
 public partial class StandInPlayer : Player
 {
+    /// <summary>The data file a stand-in player reads its values from, which every check's assets folder holds.</summary>
+    public const string ValuesFile = "stand_in_player.json";
+
     private int _ongoingHundredths;
+
+    /// <summary>A stand-in player, reading its values from <see cref="ValuesFile"/>.</summary>
+    public StandInPlayer() => DataFile = ValuesFile;
+
+    /// <summary>
+    /// The values a stand-in player has unless a check says otherwise: the engine's own, with its three forms a
+    /// standing, crouching and crawling body's halves of height.
+    /// </summary>
+    public static PlayerValues StandardValues() => new() { Forms = new() { [Standing] = 20, [Crouching] = 14, [Crawling] = 7 } };
 
     /// <inheritdoc/>
     protected override Pixels AfterGravity(Pixels speed, PlayerMedium medium)

@@ -23,11 +23,12 @@ public sealed class TempAssets : IDisposable
 
     private ContentLibrary? _library;
 
-    /// <summary>A new assets folder, holding no picture.</summary>
+    /// <summary>A new assets folder, holding no picture, and the stand-in player's values (<see cref="Core.StandInPlayer.ValuesFile"/>).</summary>
     public TempAssets()
     {
         Directory.CreateDirectory(Folder);
         WritePictureNames();
+        With(Core.StandInPlayer.ValuesFile, Core.StandInPlayer.StandardValues().Serialize());
     }
 
     /// <summary>A library reading the folder, made the first time it is asked for.</summary>

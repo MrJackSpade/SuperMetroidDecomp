@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Engine.Content;
 
 /// <summary>
@@ -67,55 +65,31 @@ public sealed class PictureNames
     /// <summary>Reads each name's id, turn and size from the file at <paramref name="file"/>.</summary>
     private static (Dictionary<string, (ulong Id, PictureTurn Turn)> Ids, Dictionary<string, Godot.Vector2I> Sizes) ReadIds(string file)
     {
+        var data = new PictureNamesData();
+        try
+        {
+            data.Deserialize(System.IO.File.ReadAllText(file));
+        }
+        catch (Rebirth.Json.JsonReadException exception)
+        {
+            throw new ContentException(File, exception.Message, exception);
+        }
+
         var ids = new Dictionary<string, (ulong Id, PictureTurn Turn)>(StringComparer.Ordinal);
         var sizes = new Dictionary<string, Godot.Vector2I>(StringComparer.Ordinal);
-        var reader = new Utf8JsonReader(System.IO.File.ReadAllBytes(file));
-        Expect(reader.Read() && reader.TokenType == JsonTokenType.StartObject, "is not an object");
-        Expect(reader.Read() && reader.TokenType == JsonTokenType.PropertyName && reader.ValueTextEquals("pictures"), "does not begin with its pictures");
-        Expect(reader.Read() && reader.TokenType == JsonTokenType.StartObject, "does not list its pictures as an object");
-        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        foreach ((string name, PictureNameData picture) in data.Pictures)
         {
-            string name = reader.GetString()!;
-            Expect(reader.Read() && reader.TokenType == JsonTokenType.StartObject, $"gives the picture {name} as no object");
-            Expect(reader.Read() && reader.TokenType == JsonTokenType.PropertyName && reader.ValueTextEquals("id"), $"gives the picture {name} no id first");
-            Expect(reader.Read() && reader.TokenType == JsonTokenType.String, $"gives the picture {name} an id that is no text");
-            string id = reader.GetString()!;
-            if (id.Length != IdDigits || !ulong.TryParse(id, System.Globalization.NumberStyles.AllowHexSpecifier, null, out ulong number))
-                throw new ContentException(File, $"gives the picture {name} the id \"{id}\", not {IdDigits} hexadecimal digits.");
-            Expect(reader.Read() && reader.TokenType == JsonTokenType.PropertyName && reader.ValueTextEquals("turn"), $"gives the picture {name} no turn after its id");
-            Expect(reader.Read() && reader.TokenType == JsonTokenType.Number, $"gives the picture {name} a turn that is no number");
-            if (!reader.TryGetInt32(out int turn))
-                throw new ContentException(File, $"gives the picture {name} a turn that is no whole number.");
-            if ((turn & ~(int)PictureTurns.Every) != 0)
-                throw new ContentException(File, $"gives the picture {name} the turn {turn}, which holds more than the turns' three flags.");
-            Expect(reader.Read() && reader.TokenType == JsonTokenType.PropertyName && reader.ValueTextEquals("size"), $"gives the picture {name} no size after its turn");
-            Expect(reader.Read() && reader.TokenType == JsonTokenType.StartArray, $"gives the picture {name} a size that is no list");
-            int width = Side(ref reader, name), height = Side(ref reader, name);
-            Expect(reader.Read() && reader.TokenType == JsonTokenType.EndArray, $"gives the picture {name} a size of more than its width and height");
-            Expect(reader.Read() && reader.TokenType == JsonTokenType.EndObject, $"gives the picture {name} more than its id, turn and size");
-            ids[name] = (number, (PictureTurn)turn);
+            if (picture.Id.Length != IdDigits || !ulong.TryParse(picture.Id, System.Globalization.NumberStyles.AllowHexSpecifier, null, out ulong number))
+                throw new ContentException(File, $"gives the picture {name} the id \"{picture.Id}\", not {IdDigits} hexadecimal digits.");
+            if ((picture.Turn & ~(int)PictureTurns.Every) != 0)
+                throw new ContentException(File, $"gives the picture {name} the turn {picture.Turn}, which holds more than the turns' three flags.");
+            if (picture.Size is not [int width, int height] || width <= 0 || height <= 0)
+                throw new ContentException(File, $"gives the picture {name} a size that is not its width and height, each a whole number above none.");
+            ids[name] = (number, (PictureTurn)picture.Turn);
             sizes[name] = new Godot.Vector2I(width, height);
         }
 
-        Expect(reader.TokenType == JsonTokenType.EndObject && reader.Read() && reader.TokenType == JsonTokenType.EndObject,
-            "holds more than its pictures");
         return (ids, sizes);
-    }
-
-    /// <summary>Reads a side of the picture named <paramref name="name"/>'s size: a whole number of the game's pixels, more than none.</summary>
-    private static int Side(ref Utf8JsonReader reader, string name)
-    {
-        Expect(reader.Read() && reader.TokenType == JsonTokenType.Number, $"gives the picture {name} a size whose sides are not numbers");
-        if (!reader.TryGetInt32(out int side) || side <= 0)
-            throw new ContentException(File, $"gives the picture {name} a side of its size that is no whole number above none.");
-        return side;
-    }
-
-    /// <exception cref="ContentException"><paramref name="holds"/> is false: the file is not as the game reads it.</exception>
-    private static void Expect(bool holds, string otherwise)
-    {
-        if (!holds)
-            throw new ContentException(File, otherwise + ".");
     }
 
     /// <summary>Whether a picture is named <paramref name="name"/>.</summary>

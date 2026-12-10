@@ -152,11 +152,3 @@ public sealed class SaveFile
         return Path.Combine(_folder, $"slot{slot}.json");
     }
 }
-
-/// <summary>
-/// The JSON of a save slot, generated when the game is built rather than found by reflection as it runs: the Android
-/// game is compiled ahead of time (#4778).
-/// </summary>
-[System.Text.Json.Serialization.JsonSourceGenerationOptions(WriteIndented = true)]
-[System.Text.Json.Serialization.JsonSerializable(typeof(SaveData))]
-internal sealed partial class SaveDataJson : System.Text.Json.Serialization.JsonSerializerContext;

@@ -198,18 +198,10 @@ public sealed class RoomChecks
     public void OngoingDamageIsTakenALittleEachUpdateAndCancelledByEquipment()
     {
         using var world = new StandInWorld(OpenRoom).StartAt(40, 80);
-        // A player's data file gives every value: the check's own is the values the player has, with what cancels
-        // heat's damage said over them.
-        System.Text.Json.Nodes.JsonObject data = StandInData.ValuesOf(world.Player);
-        data["forms"] = new System.Text.Json.Nodes.JsonObject(
-            world.Player.Forms.Select(form => KeyValuePair.Create(form.Key, (System.Text.Json.Nodes.JsonNode?)form.Value)));
-        data["mediums"] = new System.Text.Json.Nodes.JsonObject();
-        data["ongoing_damage_cancelled_by"] = new System.Text.Json.Nodes.JsonObject
-        {
-            ["heat"] = new System.Text.Json.Nodes.JsonArray("heat suit"),
-        };
-        world.Assets.With("player.json", data.ToJsonString());
-        world.Player.DataFile = "player.json";
+        // The stand-in player's values, with what cancels heat's damage said over them.
+        PlayerValues values = Engine.Tests.Core.StandInPlayer.StandardValues();
+        values.OngoingDamageCancelledBy = new() { ["heat"] = ["heat suit"] };
+        world.Assets.With(Engine.Tests.Core.StandInPlayer.ValuesFile, values.Serialize());
         world.Place(new StandInHeat { Name = "Heat", EffectName = "heat", DamageHundredths = 25 }, 0, 0);
         world.Setup();
 

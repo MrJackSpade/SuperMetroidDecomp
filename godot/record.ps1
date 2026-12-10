@@ -3,13 +3,16 @@
 # or a recorded movie played through the game as godot/movie.ps1 plays it, checked against the cartridge as it goes.
 # The game records itself (game/tools/recorder, Recording): every frame at 1920x1080, as fast as the machine draws them,
 # encoded losslessly by ffmpeg on the graphics card's own HEVC encoder as it goes, and its sound mixed an update at a time.
-# The two are then put together as a WebM in the codecs and at the rates of the stream YouTube serves most viewers of the
-# game's 1080p60 footage, so its re-encode stays in the same format: VP9, 8-bit 4:2:0, at 1309 kbps, with Opus at
-# 130 kbps, in one pass of libvpx, never two.
-# Usage: pwsh -File godot/record.ps1 [-Movie <movie> [-Until N] | -Demos N | -Ending | -Showcase] [-NoLights] [-No3D] [-Darkness N] [-Out <file.webm>] [-Clean] [-Lossless | -Hashes] [-NoBuild]
+# The two are then put together in the codec -Codec names, which must be given wherever the recording is encoded:
+#   -Codec VP9: a WebM in the codecs and at the rates of the stream YouTube serves most viewers of the game's 1080p60
+#   footage, so its re-encode stays in the same format: VP9, 8-bit 4:2:0, at 1309 kbps, with Opus at 130 kbps, in one
+#   pass of libvpx, never two. Slow: for a video to upload.
+#   -Codec H264: an MP4 to watch and review, H.264 8-bit 4:2:0 at a constant quality on the graphics card's own encoder,
+#   in one pass, with AAC at 192 kbps. Quick.
+# Usage: pwsh -File godot/record.ps1 [-Movie <movie> [-Until N] | -Demos N | -Ending | -Showcase] [-NoLights] [-No3D] [-Darkness N] [-Out <file>] [-Clean] (-Codec H264|VP9 | -Lossless | -Hashes) [-NoBuild]
 #   -Movie records that movie, a folder under csharp/test-fixtures/replay-traces (full-100-percent, ...) or a path, in
 #   place of the attract sequence; -Until N stops after its update N.
-#   -Out is where the video is written; <movie>.webm, or attract.webm, in the current folder unless given. Beside it the
+#   -Out is where the video is written; <movie>.webm (.mp4 for H264), or attract.webm, in the current folder unless given. Beside it the
 #   index of its rooms is written (<out>.rooms.json): each stretch of frames spent in one room, in order, with its
 #   frames and seconds, to find and cut out a room's part of the video by.
 #   -Demos N stops the attract sequence after its first N demos (a short one).
@@ -19,7 +22,7 @@
 #   opening, the options' graphics page with the 3D effects switched off and on and the darkness taken from where it
 #   starts down to none, up to its most and back, and a new game begun, to the first update it is played on; showcase.webm unless -Out is given.
 #   -Lossless writes the recording as it was made, its video lossless and its sound in FLAC, in a Matroska file (-Out
-#   ending .mkv), in place of the encode for YouTube: to cut and join recordings before their one lossy encode.
+#   ending .mkv), in place of an encode (-Codec): to cut and join recordings before their one lossy encode.
 #   -NoLights draws the recording with the lights off (ENABLE LIGHTS), -No3D with the 3D effects off (3D EFFECTS),
 #   -Darkness N at the darkness N (DARKNESS: 0 is none, 40 where it starts) in place of where it starts.
 #   -Hashes writes, in place of the video and its sound, the SHA-256 of every frame's pixels, one line a frame,
@@ -33,7 +36,9 @@
 #   -NoBuild renders the project as it was last built.
 # It ends with 0 when the video is written, Godot failing as it shuts down after the recording is whole told of and
 # the video written all the same, and 2 on an error.
+[CmdletBinding(DefaultParameterSetName = 'Encoded')]
 param(
+    [Parameter(Mandatory, ParameterSetName = 'Encoded')][ValidateSet('H264', 'VP9')][string]$Codec,
     [string]$Movie = '',
     [int]$Until = 0,
     [string]$Out = '',
@@ -43,8 +48,8 @@ param(
     [switch]$NoLights,
     [switch]$No3D,
     [switch]$Clean,
-    [switch]$Lossless,
-    [switch]$Hashes,
+    [Parameter(Mandatory, ParameterSetName = 'Lossless')][switch]$Lossless,
+    [Parameter(Mandatory, ParameterSetName = 'Hashes')][switch]$Hashes,
     [int]$Darkness = 0,
     [string]$RenderingDriver = '',
     [switch]$NoBuild
@@ -57,7 +62,6 @@ try {
     if ($Demos -gt 0 -and $Movie) { throw '-Demos is the attract sequence''s; a movie is recorded without it.' }
     if ($Ending -and ($Movie -or $Demos -gt 0)) { throw '-Ending records the ending by itself; give it without -Movie and -Demos.' }
     if ($Showcase -and ($Ending -or $Movie -or $Demos -gt 0)) { throw '-Showcase records the showcase by itself; give it without -Ending, -Movie and -Demos.' }
-    if ($Hashes -and $Lossless) { throw '-Hashes writes the frames'' hashes in place of a video; give it without -Lossless.' }
     $trace = ''
     if ($Movie) {
         $trace = $Movie
@@ -65,8 +69,10 @@ try {
         if (-not (Test-Path $trace)) { throw "No movie trace at $Movie or under csharp/test-fixtures/replay-traces." }
         $trace = (Resolve-Path $trace).Path
     }
-    if (-not $Out) { $Out = Join-Path (Get-Location) ($(if ($trace) { (Split-Path $trace -Leaf) } elseif ($Ending) { 'ending' } elseif ($Showcase) { 'showcase' } else { 'attract' }) + $(if ($Hashes) { '.hashes.txt' } elseif ($Lossless) { '.mkv' } else { '.webm' })) }
+    if (-not $Out) { $Out = Join-Path (Get-Location) ($(if ($trace) { (Split-Path $trace -Leaf) } elseif ($Ending) { 'ending' } elseif ($Showcase) { 'showcase' } else { 'attract' }) + $(if ($Hashes) { '.hashes.txt' } elseif ($Lossless) { '.mkv' } elseif ($Codec -eq 'H264') { '.mp4' } else { '.webm' })) }
     if ($Lossless -and [IO.Path]::GetExtension($Out) -ne '.mkv') { throw "-Lossless writes a Matroska file; give -Out ending .mkv, not $Out." }
+    if ($Codec -eq 'H264' -and [IO.Path]::GetExtension($Out) -ne '.mp4') { throw "-Codec H264 writes an MP4; give -Out ending .mp4, not $Out." }
+    if ($Codec -eq 'VP9' -and [IO.Path]::GetExtension($Out) -ne '.webm') { throw "-Codec VP9 writes a WebM; give -Out ending .webm, not $Out." }
 
     # The assets as the extractor makes them now, made again only where its sources changed since they were made.
     & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'assets.ps1') -IfStale
@@ -149,8 +155,14 @@ try {
         Write-Output "Written $Out, its rooms indexed in $index"
         exit 0
     }
-    & $ffmpeg -hide_banner -loglevel error -y -i $video -i $sound -map 0:v -map 1:a -c:v libvpx-vp9 -b:v 1309k `
-        -deadline good -cpu-used 2 -row-mt 1 -tile-columns 2 -pix_fmt yuv420p -g 120 -c:a libopus -b:a 130k $Out
+    if ($Codec -eq 'H264') {
+        & $ffmpeg -hide_banner -loglevel error -y -i $video -i $sound -map 0:v -map 1:a -c:v h264_nvenc -preset p5 `
+            -rc constqp -qp 18 -pix_fmt yuv420p -g 120 -c:a aac -b:a 192k -movflags +faststart $Out
+    }
+    else {
+        & $ffmpeg -hide_banner -loglevel error -y -i $video -i $sound -map 0:v -map 1:a -c:v libvpx-vp9 -b:v 1309k `
+            -deadline good -cpu-used 2 -row-mt 1 -tile-columns 2 -pix_fmt yuv420p -g 120 -c:a libopus -b:a 130k $Out
+    }
     if ($LASTEXITCODE -ne 0) { throw "ffmpeg ended with $LASTEXITCODE putting $video and $sound together as $Out." }
     Remove-Item $video, $sound
     Write-Output "Written $Out, its rooms indexed in $index"

@@ -19,9 +19,10 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-# One hash standing for every file under extractor as the checkout has it now, tracked or new, committed or not.
+# One hash standing for every file under extractor and core (the files are written with the shared core) as the checkout
+# has it now, tracked or new, committed or not.
 function Get-ExtractorSources([string] $Root) {
-    $paths = @(& git -C $Root ls-files --cached --others --exclude-standard -- extractor)
+    $paths = @(& git -C $Root ls-files --cached --others --exclude-standard -- extractor core)
     if ($LASTEXITCODE -ne 0) { throw 'git could not list the extractor''s sources.' }
     $present = @($paths | Where-Object { Test-Path -LiteralPath (Join-Path $Root $_) })
     $hashes = @($present | & git -C $Root hash-object --stdin-paths)

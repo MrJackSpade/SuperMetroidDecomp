@@ -5,6 +5,8 @@
     <Project Path="SuperMetroid.AssetExtraction.Rebirth/SuperMetroid.AssetExtraction.Rebirth.csproj" />
     <Project Path="OggVorbisEncoder/OggVorbisEncoder.csproj" />
     <Project Path="SuperMetroid.Generators/SuperMetroid.Generators.csproj" />
+    <Project Path="../core/Rebirth.Core/Rebirth.Core.csproj" />
+    <Project Path="../core/Rebirth.Json.Generator/Rebirth.Json.Generator.csproj" />
   </Folder>
   <Folder Name="/Tools/">
     <Project Path="SuperMetroid.RebirthAssets/SuperMetroid.RebirthAssets.csproj" />

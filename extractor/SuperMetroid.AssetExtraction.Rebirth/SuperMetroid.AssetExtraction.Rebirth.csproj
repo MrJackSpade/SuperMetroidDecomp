@@ -11,9 +11,9 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Code this runs that is compiled elsewhere, whose tokens make part of its code's identity (CodeIdentity, #4566):
-         the encoder, and the generators that write part of it. -->
-    <AdditionalFiles Include="../OggVorbisEncoder/**/*.cs;../SuperMetroid.Generators/**/*.cs"
-                     Exclude="../OggVorbisEncoder/obj/**;../OggVorbisEncoder/bin/**;../SuperMetroid.Generators/obj/**;../SuperMetroid.Generators/bin/**"
+         the encoder, the shared core the files are written with, and the generators that write part of it. -->
+    <AdditionalFiles Include="../OggVorbisEncoder/**/*.cs;../SuperMetroid.Generators/**/*.cs;../../core/**/*.cs"
+                     Exclude="../OggVorbisEncoder/obj/**;../OggVorbisEncoder/bin/**;../SuperMetroid.Generators/obj/**;../SuperMetroid.Generators/bin/**;../../core/**/obj/**;../../core/**/bin/**"
                      CodeIdentity="true" />
     <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="CodeIdentity" />
   </ItemGroup>

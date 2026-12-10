@@ -39,6 +39,11 @@
     <Compile Remove="engine/tests/**;game/tests/**;game/tools/**" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The files the game reads and writes are JSON, written and read by the shared core's generated code (#4793). -->
+    <ProjectReference Include="../core/Rebirth.Core/Rebirth.Core.csproj" />
+    <ProjectReference Include="../core/Rebirth.Json.Generator/Rebirth.Json.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- System.Threading has a Barrier of its own; the engine's Barrier is the one meant everywhere in this project. -->
     <Using Remove="System.Threading" />
     <Using Remove="System.Threading.Tasks" />

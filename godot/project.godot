@@ -12,8 +12,14 @@ config_version=5
 
 config/name="Engine"
 run/main_scene="res://engine/core/game_loop.tscn"
+run/flush_stdout_on_print.android=true
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://game/icon/icon.svg"
+
+[debug]
+
+file_logging/enable_file_logging.android=true
+file_logging/log_path.android="/storage/emulated/0/Android/data/org.supermetroid.rebirth/files/Documents/logs/godot.log"
 
 [display]
 

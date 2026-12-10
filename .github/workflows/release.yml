@@ -39,10 +39,6 @@ jobs:
     env:
       GODOT_RELEASE: 4.7.2-stable
       GODOT_TEMPLATES: 4.7.2.stable.mono
-      # The Android game runs on our own Godot engine (#4796): this release of our fork, MrJackSpade/godot,
-      # whose libraries are checked against tools/android-engine.sha256. See docs/releases.md.
-      ANDROID_ENGINE_REPO: MrJackSpade/godot
-      ANDROID_ENGINE_RELEASE: rebirth-4.7.2-1
       RELEASE_VERSION: ${{ needs.version.outputs.version }}
       RELEASE_CODE: ${{ needs.version.outputs.code }}
     steps:
@@ -83,14 +79,6 @@ jobs:
           godot="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.x86_64')"
           [ -x "$godot" ]
           echo "GODOT=$godot" >> "$GITHUB_ENV"
-      - name: Fetch our Android engine
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh release download "$ANDROID_ENGINE_RELEASE" --repo "$ANDROID_ENGINE_REPO" \
-            --pattern 'libgodot_android.so' --pattern 'libc++_shared.so' --dir out/engine
-          (cd out/engine && sha256sum --check --strict "$GITHUB_WORKSPACE/tools/android-engine.sha256")
       - name: Build the game and import the project
         run: |
           set -euo pipefail
@@ -141,8 +129,6 @@ jobs:
           [ -x "$ndk_bin/clang" ]
           export PATH="$ndk_bin:$PATH"
           mkdir -p out/rebirth-android
-          # The build template carries our own Android engine in place of Godot's (#4796).
-          python tools/release.py swap-android-engine ~/.local/share/godot/export_templates/"$GODOT_TEMPLATES"/android_source.zip out/engine
           # Exported by Godot's gradle build, from the build template installed with it (#4778).
           "$GODOT" --headless --path godot --install-android-build-template --export-release "Android" "$PWD/out/rebirth-android/unsigned.apk"
           [ -s out/rebirth-android/unsigned.apk ]

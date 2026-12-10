@@ -10,6 +10,10 @@ A release tag is pushed from the release's own branch (`release/vX.Y.Z`), never 
 `tools/require-release-tag-push.py` refuses making a tag on GitHub by any route but a push (`gh release create`,
 `gh api` on tags). The owner's rule, 2026-12-10: "I want to start blocking pushing version tags to main because in
 every instance I said to push from the branch", and "-test tags on main should still be allowed".
+A release tag is pushed only once its release branch is merged back into main and main is pushed: `.githooks/pre-push`
+refuses one whose commit main on the remote does not reach (main as last fetched, or as the same push leaves it). The
+owner's rule, 2026-12-10: "Can you make the hook refuse to accept a tag push until the branch has been merged back
+into main cleanly?" and "I'm trying to enforce a workflow here".
 
 Downloads are Rebirth for Windows (`SuperMetroid-Rebirth-windows-x64.zip`), for Linux
 (`SuperMetroid-Rebirth-linux-x86_64.tar.gz`, a tar so that its two programs keep their leave to run, #4708) and

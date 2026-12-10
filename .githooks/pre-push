@@ -30,14 +30,25 @@ EOF
 # main: the owner's rule, 2026-12-10, "I want to start blocking pushing version tags to main because in every instance
 # I said to push from the branch". A test tag (vX.Y.Z-test.N) is still tagged on main. Main is main as last fetched,
 # the local main, and main as this push leaves it.
+#
+# Refuse a release tag, too, until the commit it is on has been merged back into main and main pushed: the owner's
+# words, 2026-12-10, "Can you make the hook refuse to accept a tag push until the branch has been merged back into main
+# cleanly?" and "I'm trying to enforce a workflow here". The work is done on the release branch, merged into main, main
+# pushed, and only then the release branch tagged. Main published is main as last fetched from the remote, and main as
+# this push leaves it; a local main not yet pushed is not.
 remote=${1:-origin}
 mains=""
+published=""
 for known in "refs/remotes/$remote/main" refs/heads/main; do
     sha=$(git rev-parse -q --verify "$known^{commit}" 2>/dev/null || true)
     [ -n "$sha" ] && mains="$mains $sha"
+    [ -n "$sha" ] && [ "$known" = "refs/remotes/$remote/main" ] && published="$published $sha"
 done
 while read -r local_ref local_sha remote_ref remote_sha; do
-    [ "$remote_ref" = refs/heads/main ] && [ "$local_sha" != "$zero" ] && mains="$mains $local_sha"
+    if [ "$remote_ref" = refs/heads/main ] && [ "$local_sha" != "$zero" ]; then
+        mains="$mains $local_sha"
+        published="$published $local_sha"
+    fi
 done <<EOF
 $pushed
 EOF
@@ -62,6 +73,16 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             exit 1
         fi
     done
+    merged=""
+    for main in $published; do
+        if git merge-base --is-ancestor "$commit" "$main"; then
+            merged=yes
+        fi
+    done
+    if [ -z "$merged" ]; then
+        echo "Push blocked: the release tag $tag is on $commit, which is not merged back into main yet. Merge its release branch into main and push main first (fetch $remote if main was pushed elsewhere); then push the tag." >&2
+        exit 1
+    fi
 done <<EOF
 $pushed
 EOF
